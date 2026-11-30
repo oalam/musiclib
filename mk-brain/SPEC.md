@@ -93,7 +93,9 @@ Le portage sur le Pi vient en fin de MVP.
 - Microcontrôleur (Teensy, ESP32) : écarté pour le MVP, le HID des écrans y
   serait trop coûteux à porter.
 - Audio (sauf la capture du main pour le journal de session, slice 25,
-  révisé le 2026-11-26), sampling, navigateur de samples, séquenceur propre.
+  révisé le 2026-11-26, et le départ d'effet, slice 26, en cadrage
+  depuis le 2026-11-30), sampling, navigateur de samples, séquenceur
+  propre.
 - Maschine MK3, Mikro, Maschine+ : MK2 seulement.
 
 ## Décisions arbitrées
@@ -1586,6 +1588,169 @@ après `sessions pull`, un rapport qui retrouve chaque changement de
 pattern à la mesure près, l'origine de chaque mute, et au moins un
 constat juste à la relecture ; aucun lag aux pads pendant la capture.
 
+## Slice 26 : départ d'effet par track (cadrage ouvert le 2026-11-30, deux options, non arbitré)
+
+Exemple : le pattern tourne, tu tiens le bouton de départ de la MK2 et tu
+frappes le pad 3. La caisse claire de la track 3 part dans une reverb
+longue pendant que tu tiens ; tu relâches, la queue de reverb finit seule
+et le sec reprend. Avec l'encodeur maître tu doses le retour de l'effet.
+
+But : un effet audio temps réel, hors de la DT2, utilisé comme départ
+créatif, **choisi track par track** depuis la MK2 (priorité donnée par
+l'utilisateur le 2026-11-30). Le retour de l'effet dans la DT2 n'est pas
+une exigence.
+
+**Statut** : deux options décrites, aucune retenue. Rien n'est à coder
+avant l'arbitrage. Cette slice révise la ligne « Audio » du hors
+périmètre.
+
+### Ce que mk-brain fait dans les deux options
+
+- **Choisir les tracks envoyées** : un bouton tenu + pad n ouvre le
+  départ de la track n tant que le pad est tenu ; avec SHIFT, le départ
+  reste ouvert (bascule). Bouton à choisir parmi les non affectés
+  (proposition : `SAMPLING`), à arbitrer.
+- **Doser l'effet** : niveau du retour à l'encodeur maître, bouton de
+  départ tenu ; coupure du retour d'un geste (à arbitrer).
+- **Montrer l'état** : pads des tracks envoyées allumés bouton tenu,
+  niveau du retour à l'écran droit.
+- **Boucle de gestes** (slice 22) : les gestes de départ s'y enregistrent
+  comme les autres.
+
+### Option A : le pan comme départ, effet dans un Daisy Pod
+
+```
+MK2 <--USB HID--> Pi (mk-brain) <--USB MIDI--> DT2 (USB MIDI seul)
+                       |                        |            |
+                       | MIDI : mutes, niveaux, | MAIN OUT L | MAIN OUT R
+                       | paramètres d'effet     | (sec)      | (départ)
+                       v                        |            v
+                   Daisy Pod <------------------|------------+
+                   (effet seul, 100 % traité)   |
+                       | OUT L / R              |
+                       v                        v
+                   table : voies 2-3 (retour)   voie 1 (sec, au centre)
+```
+
+- **Principe** : le main de la DT2 n'est plus une paire stéréo mais deux
+  bus mono. À gauche le sec, à droite ce qui part dans l'effet. Le pan
+  d'une track règle sa part envoyée.
+- **mk-brain** : le départ de la track n est son pan, CC 90 sur le canal
+  de la track (`digitakt/kb/cc-nrpn.md`). Départ fermé = pan à fond à
+  gauche, départ ouvert = pan vers la droite, à une valeur réglable.
+  Aucun flux audio sur le Pi.
+- **Daisy Pod** : livrable séparé, hors du paquet `mk-brain` (firmware
+  C++ ou Pure Data compilé, à cadrer à part). Entrée = main R, sortie
+  stéréo 100 % traitée, commandé en MIDI par le Pi : mute de l'entrée
+  (la queue d'effet continue), niveau du retour, paramètres de l'effet.
+  Ses potentiomètres servent de secours si le Pi tombe.
+- **Liaison Pi → Daisy**, à choisir (question 21) : MIDI série depuis les
+  broches du Pi vers la prise TRS du Pod (préférée, rien de plus sur le
+  bus USB) ; USB MIDI ; ou la sortie DIN de la DT2.
+- **Variante additive** : un câble en Y sur MAIN OUT R, une branche vers
+  la table (voie 2, au centre), l'autre vers le Daisy. La table somme L
+  et R pour le sec : la track reste présente quel que soit son pan, le
+  pan ne règle plus que l'envoi. Quatre voies de table au lieu de trois.
+  Sans ce Y, tourner le pan fait baisser le sec à mesure que l'envoi
+  monte.
+
+Coûts connus :
+
+- **Le sec est mono.**
+- **Les pans des kits sont à revoir** : tracks sèches à fond à gauche
+  dans tous les patterns de solaris.
+- **Ce qui est stéréo dans la DT2 fuit dans le départ** : delay, reverb
+  et chorus internes, samples stéréo, LFO sur le pan.
+- **Une table** avec trois ou quatre voies libres.
+- **Un second firmware** à écrire et à maintenir.
+
+Vérifié sur la DT2 le 2026-11-30 (cf. Constats pan, question 22) :
+
+- **Le CC 90 sur le canal de la track pilote son pan**, 0 = gauche,
+  127 = droite. Loi à puissance constante : sans le Y, le sec perd
+  2,7 dB au centre puis disparaît ; avec le Y, la somme L + R est la
+  même aux deux extrêmes et gonfle de 3,2 dB au centre.
+- **Le geste ouvre donc le départ à 127 et le referme à 0**, sans
+  valeur intermédiaire par défaut : avec le Y le sec ne bouge pas.
+- **Le pan ne revient pas tout seul** : la valeur reçue reste dans le
+  pattern en mémoire, y compris après un changement de pattern et
+  retour. mk-brain referme lui-même chaque départ : au relâchement, au
+  changement de pattern, à l'arrêt du transport, à son extinction. Une
+  sauvegarde faite départ ouvert enregistre le pan à droite.
+- **En LIVE REC, les gestes de départ s'écrivent dans le pattern** en
+  trigs de verrouillage portant un p-lock de pan. À arbitrer : les
+  laisser s'écrire (un départ enregistré se rejoue seul) ou bloquer le
+  geste pendant le LIVE REC.
+
+Reste à vérifier : les prises MIDI du Pod.
+
+### Option B : routage USB par Overwitch, effet dans le Pi
+
+```
+MK2 <--USB HID--> Pi (mk-brain) <--USB MIDI--> DT2 (mode Overbridge)
+                   |                             ^      |
+                   | JACK : branche la track n   |      | USB audio : 16 tracks
+                   v sur l'entrée de l'effet     |      v séparées
+              moteur d'effets <---- Overwitch <--+------+
+                   |                    |
+                   +---> retour USB ----+--> entrée Main de la DT2 --> MAIN OUT
+                                                                       stéréo
+```
+
+- **Principe** : la DT2 en mode Overbridge livre ses 16 tracks séparées
+  par USB. Overwitch (Overbridge sous Linux) les expose à JACK sur le
+  Pi ; un moteur d'effets traite les tracks choisies et renvoie son
+  retour par USB dans l'entrée Main de la DT2.
+- **mk-brain** : le départ de la track n est une connexion JACK (track n
+  L / R vers l'entrée de l'effet), ouverte et fermée par le geste. Les
+  pans ne sont pas touchés.
+- **Ce que ça garde** : le sec stéréo, les kits tels quels, une seule
+  paire de sorties vers la sono, pas de table.
+- **Réglage DT2** : `USB CONFIG` en Overbridge, contre la valeur de
+  « Réglages DT2 requis » (USB MIDI). Le port MIDI USB reste présent
+  dans ce mode (constaté).
+- **Moteur d'effets** : non choisi, non mesuré.
+
+Coûts et blocages connus (cf. Constats Overwitch) :
+
+- **Le Pi 3B n'est pas fiable sur la durée avec ce flux** : trois
+  plantages noyau et une carte SD devenue illisible le 2026-11-30, cause
+  non départagée entre alimentation, carte SD et pilote USB. Un
+  plantage fige l'USB, donc la MK2 et le MIDI : tout l'instrument tombe.
+- **Deux règles d'exploitation** : après un plantage du Pi, éteindre
+  puis rallumer la DT2 ; ne pas éteindre la DT2 après un passage
+  d'Overwitch.
+- **Jamais mesurés** : la latence de la boucle track → Pi → DT2, la
+  charge avec un moteur d'effets.
+
+Préalables, dans l'ordre : alimentation officielle 2,5 A et carte SD
+neuve (commandées le 2026-11-30), journal persistant sur le Pi, banc
+long en réception seule, essai du pilote `dwc2` refait proprement,
+mesure de la latence du retour.
+
+### Comparaison
+
+| | A : pan + Daisy Pod | B : Overwitch sur le Pi |
+|---|---|---|
+| Sélection par track | oui, par le pan | oui, par connexion JACK |
+| Sec | mono | stéréo |
+| Kits solaris | pans à revoir | inchangés |
+| Table | 3 ou 4 voies | aucune |
+| Audio sur le Pi | aucun | 16 tracks + retour |
+| Latence de l'effet | environ 1 ms (annoncé, à mesurer) | non mesurée |
+| Risque pour mk-brain en live | nul (pannes indépendantes) | fort tant que la cause des plantages n'est pas trouvée |
+| À développer | gestes mk-brain + firmware Daisy | gestes mk-brain + moteur d'effets + service Overwitch |
+| Matériel à acheter | Daisy Pod, câbles | rien si le 3B tient, sinon Pi 4 ou 5 |
+
+### Critère de fin (par option, à préciser à l'arbitrage)
+
+- **A** : sur un pattern de solaris aux pans révisés, bouton de départ
+  tenu + pad 3 envoie la seule track 3 dans l'effet, le relâchement
+  laisse finir la queue, le sec ne bouge pas de niveau (variante
+  additive) ; Pi débranché, le Daisy continue de sonner.
+- **B** : même geste, sec stéréo intact, une heure de jeu sans xrun,
+  sans erreur Overwitch et sans plantage, mk-brain actif.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**
@@ -2445,6 +2610,7 @@ conditionne tout le reste.
 | 23 | **Mode ACID V** : STEP bascule, page d'encodeurs ACID sur les VAL1-8 de la track MIDI (cutoff, résonance, env mod, decay, accent, drive, distorsion, FX1 d'Acid V), accent par vélocité fixe sur les `X`, slide `~` (notes chevauchées) dans les motifs | cf. « Slice 23 », critère de fin | cadrée le 2026-11-13, à coder après le commit de la slice 22 |
 | 24 | **Menu des réglages** : SHIFT + appui maître, 6 rubriques aux boutons d'écran (`JEU`, `TOUCH`, `ENC`, `AFF`, `MIDI`, `SYS`), entrées aux encodeurs, `state/settings.json` synchronisé ; mode 2 joueurs, panique, profils de vélocité, écran de mesure, santé du Pi | cf. « Slice 24 », critère de fin | cadrée le 2026-11-13, à coder après la 23 (24.A à 24.D) |
 | 25 | **Journal de session et rapport** : armé par REC à l'écran de sélection, journal des patterns, mutes (origine), CC, notes et gestes ; capture audio du main de la DT2 avec garde-fou disque ; `sessions pull` et rapport HTML sur le Mac | cf. « Slice 25 », critère de fin | 25.A journal codée le 2026-11-26 (v0.51.0), à essayer sur le Pi ; restent 25.B audio après vérification sur le Pi, 25.C rapport sans audio, 25.D rapport avec audio ; analyse précisée le 2026-11-26 |
+| 26 | **Départ d'effet par track** : effet audio externe à la DT2, tracks envoyées choisies depuis la MK2 ; option A pan comme départ + Daisy Pod, option B routage USB par Overwitch sur le Pi | cf. « Slice 26 », critère de fin par option | cadrage ouvert le 2026-11-30, deux options, non arbitré ; bancs Overwitch du même jour dans « Constats Overwitch » ; rien à coder avant l'arbitrage |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 
@@ -2487,8 +2653,10 @@ la slice 0.
    `digitakt/kb/cc-nrpn.md`). La DT2 les enregistre en p-locks, un par pas,
    qu'ils arrivent sur l'AUTO CHANNEL ou sur le canal de la track. En mode
    design, les encodeurs envoient donc sur l'AUTO CHANNEL, et la track
-   active est visée sans régler de canal. Reste à préciser : un pas sans
-   trig reçoit-il un p-lock ?
+   active est visée sans régler de canal. ~~Reste à préciser : un pas
+   sans trig reçoit-il un p-lock ?~~ Oui (constaté le 2026-11-30, CC 90
+   de pan) : la DT2 y pose un trig de verrouillage qui porte le p-lock
+   (cf. Constats pan).
 9. ~~SHIFT + CONTROL~~ : **tranché le 2026-11-09** (slice 0). En HID brut,
    la combinaison remonte au Pi (SHIFT on, CONTROL on/off, SHIFT off) et la
    MK2 ne bascule pas en mode MIDI : la bascule de mode est conservée.
@@ -2572,6 +2740,26 @@ la slice 0.
     Program Change reçus, aucun CC 110. Réponse : non. Le rapport 25.C
     ne peut pas lire dans le journal les mutes enregistrés d'un pattern ;
     il lui faut une autre source, à choisir au cadrage de 25.C.
+
+21. **Liaison Pi → Daisy Pod** (slice 26, option A, à choisir) : MIDI
+    série depuis les broches du Pi vers la prise TRS du Pod (petit
+    montage à faire, prises du Pod à vérifier sur sa fiche) ; USB MIDI
+    (un appareil de plus sur un bus déjà en sous-tension) ; ou la sortie
+    DIN de la DT2, si elle peut émettre vers le Daisy des CC commandés
+    par le Pi (à vérifier dans le manuel).
+
+22. ~~**Le pan comme départ**~~ (slice 26, option A) : **vérifié le
+    2026-11-30** sur la DT2 branchée au Mac (cf. Constats pan). CC 90 :
+    0 = gauche, 127 = droite, loi à puissance constante ; le pan reçu
+    reste dans le pattern en mémoire, sans retour au changement de
+    pattern ; en LIVE REC il s'écrit en trigs de verrouillage. Reste
+    ouvert : l'effet audible de ces verrouillages à la relecture (non
+    retrouvé à la mesure, valeurs écrites non relevées).
+
+23. **Fiabilité du Pi 3B avec Overwitch** (slice 26, option B) : les
+    plantages du 2026-11-30 viennent-ils de l'alimentation, de la carte
+    SD ou du pilote USB ? À reprendre avec l'alimentation officielle et
+    la carte neuve, journal persistant activé (cf. Constats Overwitch).
 
 ## Constats HID (slice 0, 2026-11-09)
 
@@ -2675,6 +2863,86 @@ textes) et le rechargement de la police à chaque texte. L'aftertouch n'y
 était pour rien (au plus un message par canal toutes les 10 ms). Correctif
 v0.30.2 : polices et tracés en cache (`render._CachedFont`), 1,8 + 2,2 ms,
 pixels identiques. Non mesuré : le temps d'écriture HID d'une trame d'écran.
+
+## Constats pan (slice 26 option A, 2026-11-30, DT2 sur le Mac)
+
+DT2 en `USB AUDIO/MIDI` sur le Mac, pattern de test, track 1 seule,
+envois d'effets à zéro, capture du main USB, CC 90 envoyé sur le
+canal 1. Niveaux RMS sur 2,7 s, répétables à 0,2 dB près.
+
+| CC 90 | Gauche | Droite | Somme L + R |
+|---|---|---|---|
+| 0 | -16,4 dB | -55,1 dB | -16,4 dB |
+| 16 | -16,6 | -30,2 | -15,0 |
+| 32 | -17,2 | -24,6 | -14,2 |
+| 48 | -18,2 | -21,7 | -13,9 |
+| 64 | -19,1 | -19,2 | -13,2 |
+| 80 | -21,4 | -18,0 | -13,6 |
+| 96 | -24,7 | -17,3 | -14,3 |
+| 112 | -30,6 | -16,6 | -15,1 |
+| 127 | -60,8 | -16,6 | -16,6 |
+
+- **Loi à puissance constante** : -2,7 dB par côté au centre
+  (-16,4 → -19,1), somme L + R à +3,2 dB au centre (-13,2 contre -16,4).
+- **Dosage du départ** par rapport au plein envoi (-16,6 dB) : CC 16 =
+  -13,6 dB, CC 32 = -8,0 dB, CC 64 = -2,6 dB.
+- **Fuite d'une track à fond à gauche dans le côté droit** : -55,1 dB,
+  soit 38,7 dB sous le sec, non corrélée au signal. Le son de test
+  n'était pas parfaitement mono (corrélation L / R de 0,95 au centre).
+- **Persistance** : pan mis à 127 par CC, changement de pattern puis
+  retour : toujours à droite (-61,0 dB à gauche, -16,5 dB à droite).
+- **LIVE REC** : 8 s d'alternance 127 / 0 (un message par seconde)
+  envoyées enregistrement armé. Relevé sur la DT2 par l'utilisateur : la
+  track porte 4 trigs et 4 trigs de verrouillage avec p-lock de pan.
+  À la relecture, capture de 12 s sans envoi : pan resté au centre à
+  5 dB près, aucun saut franc ; les valeurs des p-locks n'ont pas été
+  relevées, l'écart avec l'écriture constatée n'est pas expliqué.
+- Écart non expliqué : centre remesuré à -20,1 dB par côté après le
+  changement de pattern, contre -19,2 dB avant.
+
+## Constats Overwitch (2026-11-30, Pi 3B, DT2 en Overbridge)
+
+Bancs de la slice 26, option B. Overwitch 2.3 compilé dans
+`~/bench/overwitch` sur le Pi (non installé dans le système), JACK en
+backend `dummy`, sans DAC et sans moteur d'effets.
+
+- **La source ne peut pas être le main** : le main USB contient les
+  entrées audio dès que leur monitoring est ouvert (gain mesuré
+  +17,7 dB), d'où une boucle. Les tracks séparées ne les contiennent
+  pas.
+- **Carte des 42 canaux reçus** : main 1-2, track n sur 2n+1 / 2n+2
+  (3 à 34), delay 35-36, reverb 37-38, chorus 39-40, entrées 41-42.
+  **8 canaux vers la DT2** : main, delay, reverb, chorus (ports JACK
+  `Digitakt II:Main L Input`, etc.).
+- **Rééchantillonnage** : `-q 4` ou `-q 3`, environ 24 % d'un cœur,
+  0 xrun aux périodes 256 et 1024. La qualité par défaut (2) dépasse
+  100 % d'un cœur et produit des xruns : inutilisable sur le 3B.
+- **Cohabitation** : avec mk-brain actif (environ 40 % d'un cœur),
+  horloge MIDI de la DT2 toujours reçue, service stable, 10 cycles
+  démarrage / arrêt sans casse. Banc propre de 5 min en réception seule
+  sans xrun ni erreur (noyau 6.12.75).
+- **Retour USB** : un signal envoyé sur `Main L / R Input` sort sur la
+  sortie analogique de la DT2 (entendu par l'utilisateur). Latence non
+  mesurée : le main USB était au zéro numérique pendant l'essai.
+- **Plantages** : trois Oops noyau dans la journée, dans trois
+  sous-systèmes sans rapport (kernfs à la libération USB, déchargement
+  de module, libération de mémoire), puis `Input/output error` sur le
+  système de fichiers racine. `Undervoltage detected` à chaque
+  démarrage (chargeur de téléphone et câble micro-USB séparé). Une ligne
+  `dwc_otg: ... trimming xfer length` à chaque premier lancement
+  d'Overwitch. Cause non départagée.
+- **DT2 bloquée après un plantage du Pi** : au lancement suivant,
+  `LIBUSB_TRANSFER_TIMED_OUT` en continu à l'envoi et silence en
+  réception, quels que soient le pilote et le noyau ; seul un
+  extinction / rallumage de la DT2 rétablit. L'essai du pilote `dwc2`
+  du même jour a été fait dans cet état : il ne prouve rien.
+- **Éteindre la DT2 après un passage d'Overwitch fige le Pi** (ping
+  présent, plus de session SSH), sous les noyaux 6.18.60 et 6.12.75.
+- **Pièges de banc** : changer la période JACK à chaud fait planter
+  Overwitch ; l'Ethernet du 3B passe par l'USB, tout essai de pilote ou
+  de noyau demande une garde de retour arrière qui se désactive
+  elle-même ; contrôler le contenu des canaux, pas seulement les xruns,
+  et ne rien renvoyer vers la DT2 sans l'avoir contrôlé.
 
 ## Références
 
