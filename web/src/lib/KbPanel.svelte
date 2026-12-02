@@ -1,6 +1,8 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { createMarked, replaceWikilinks } from './markdown'
+  import VideoOverlay from './VideoOverlay.svelte'
+  import { parseYoutube, type YoutubeRef } from './youtube'
   import { api, grilleUrl, manualUrl, normalize, type KbHit, type KbLot, type KbNote } from './api'
 
   // page : vue Knowledge du panneau lateral, toujours ouverte ; sinon overlay
@@ -18,6 +20,8 @@
   let input: HTMLInputElement | undefined = $state()
   let body: HTMLDivElement | undefined = $state()
   let timer: ReturnType<typeof setTimeout> | undefined
+  // lecteur YouTube en overlay ; `n` distingue deux clics sur le même lien
+  let video = $state<(YoutubeRef & { n: number }) | null>(null)
 
   // notes locales du vault (lib/markdown.ts) ; wikilinks Obsidian rendus en lien ou en texte
   const marked = createMarked()
@@ -158,7 +162,7 @@
     }
   })
 
-  /** Clics dans la fiche : § -> manuel, wikilink -> autre fiche. */
+  /** Clics dans la fiche : § -> manuel, wikilink -> autre fiche, lien YouTube -> lecteur en overlay. */
   function onNoteClick(e: MouseEvent) {
     const a = (e.target as HTMLElement).closest('a')
     if (!a) return
@@ -169,6 +173,12 @@
       e.preventDefault()
       const [path, section] = a.getAttribute('href')!.slice(4).split('#')
       openPath(path, section)
+    } else if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) {
+      // clic simple : lecteur en overlay ; avec un modificateur, le lien garde son nouvel onglet
+      const yt = parseYoutube(a.getAttribute('href') ?? '')
+      if (!yt) return
+      e.preventDefault()
+      video = { ...yt, n: (video?.n ?? 0) + 1 }
     }
   }
 
@@ -367,6 +377,7 @@
       </div>
     {/if}
   </svelte:element>
+  {#if video}<VideoOverlay {video} onclose={() => (video = null)} />{/if}
 {/if}
 
 <style>
