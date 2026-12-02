@@ -92,7 +92,7 @@ sans retoucher les niveaux.
 
 **Chez nous** (arbitré le 2026-11-11) :
 - **Même règle partout** : à la main dans Live avec Pro-Q 4 pour les sons
-  fabriqués ([[kb/tutos/maison-premaster-samples]]), et automatiquement à
+  fabriqués ([[kb/tutos/4-sounddesign/09-maison-premaster-samples]]), et automatiquement à
   l'export pour tout ce qui part. L'export calcule le spectre lissé du son,
   l'incline de +4,5 dB/oct et règle le gain pour que son maximum touche la
   ligne. Un son déjà préparé dans Live ressort à un gain proche de 0 dB.
@@ -110,7 +110,7 @@ sans retoucher les niveaux.
 
 **Où** : les projets Live du set, `<MEDIA>/Sets/solaris/<banque>/` (par
 exemple `C Groove (A# aeo 143)/kickbass_tribecore_A#_143/`), dans le projet
-modèle à deux groupes OB et SD ([[kb/tutos/maison-sounddesign-grave-live]]
+modèle à deux groupes OB et SD ([[kb/tutos/4-sounddesign/01-maison-sounddesign-grave-live]]
 §1.3). **Quoi** : chaque sample fabriqué est préparé avant son rendu, selon
 sa **nature** (one-shot, boucle, tonal) et sa **track** dans la grille
 ([[doctrine]] §1). Le but est qu'il se mixe tout seul sur la DT2.
@@ -152,7 +152,7 @@ de pack, resample de la DT2 par Overbridge) :
    banque. Il ne part en rendu qu'une fois validé là ; le +Drive ne reçoit
    pas de brouillons.
 7. **Rendu** : 48 kHz, 24 bits, sans normalisation, sans queue ajoutée,
-   mono pour le grave ([[kb/tutos/maison-grave-rendu-dt2]] §7.1). L'export
+   mono pour le grave ([[kb/tutos/4-sounddesign/08-maison-grave-rendu-dt2]] §7.1). L'export
    fait ensuite le passage en 16 bits.
 
 ### Par track : points de départ
@@ -326,7 +326,7 @@ Exemple pour A :
 Dans un bloc, l'ordre reprend l'arbre de l'export : la sous-catégorie
 d'abord (CLEAN, HARD, SUB…), puis le nom. Les variantes voisines se
 parcourent en balayant le slot, au p-lock ou au LFO
-([[kb/tutos/elektronauts-ctrl-all]] §2).
+([[kb/tutos/2-elektronauts/04-elektronauts-ctrl-all]] §2).
 
 **Règles** :
 

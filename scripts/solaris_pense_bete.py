@@ -91,7 +91,7 @@ def footer(p: Page, y_used: float) -> None:
     assert y_used <= H - M - 22, f"déborde : {y_used:.0f}"
     p.raw(f'<line x1="{M}" y1="{H-M-14}" x2="{W-M}" y2="{H-M-14}" stroke="{RULE}" stroke-width="0.5"/>')
     p.text(M, H - M - 2, "Source : digitakt/doctrine-dt2-solaris.md (fait foi) · doctrine générale §1, §10, §11 · "
-           "KT5 · kb/tutos/maison-groove-tribe-battement", 7.5, fill=GREY)
+           "KT5 · kb/tutos/3-recettes-maison/03-maison-groove-tribe-battement", 7.5, fill=GREY)
     p.text(W - M, H - M - 2, "A4 paysage · imprimer à 100 % · couleur", 7.5, fill=GREY, anchor="end")
 
 

@@ -675,7 +675,7 @@ dans le kick).
 
 Rejoue les trigs d'**une track d'un pattern** de bank sur l'**AUTO CHANNEL**
 pendant que la DT2 enregistre en LIVE RECORDING (aucun NRPN ne pose un trig,
-cf. [[../digitakt/kb/cc-nrpn]]). **La DT2 mène** : le script attend son Start
+cf. [[../digitakt/kb/fiches/5-midi/01-cc-nrpn]]). **La DT2 mène** : le script attend son Start
 MIDI puis cale chaque pas sur son horloge (24 ppqn, 6 clocks par
 double-croche ; pas 0 = premier clock après le Start), un seul passage. Un
 Stop de la DT2 avant la fin annule et coupe les notes tenues ; sans Start en
@@ -687,7 +687,7 @@ python dt2_midi.py <slug> --pattern 1 --track 9 --channel 10   # port DT2 par d�
 python dt2_midi.py <slug> --pattern 1 --track 9 --channel 10 --octave 2   # basse montée de 2 octaves
 ```
 
-Côté DT2 (fiche [[../digitakt/kb/midi-config]]) : `INPUT FROM` / `OUTPUT TO` =
+Côté DT2 (fiche [[../digitakt/kb/fiches/2-patterns/02-midi-config]]) : `INPUT FROM` / `OUTPUT TO` =
 USB, `RECEIVE NOTES`, `CLOCK SEND`, `TRANSPORT SEND`, `AUTO CHANNEL` = le
 canal passé ; sélectionner la track, LEN du pattern = nombre de pas de la
 bank, puis `[RECORD] + [PLAY]`. Notes et longueur identiques au `.mid` de bank
@@ -918,7 +918,7 @@ BL basse.
 
 # kb.py — base de connaissance Digitakt II (Phase 7.D, 7.F)
 
-Corpus : `digitakt/kb/**/*.md` (fiches machine à la racine, notes de KT
+Corpus : `digitakt/kb/**/*.md` (fiches machine dans `fiches/`, notes de KT
 théorie dans `theorie/`, hubs `_index.md` compris, cf. SPEC 7.M2) +
 `digitakt/doctrine.md`, découpés en sections (`##` / `###`). Recherche plein
 texte **sans index ni RAG** : le corpus est relu à chaque requête (une note
@@ -951,7 +951,7 @@ lot** (en-tête de groupe = son hub, statut non vérifié surligné), la
 recherche surligne les extraits. Une fiche affiche ses **pages du manuel**
 en tête (`§11.7 amp page p56`), les `§` du texte et les wikilinks deviennent
 cliquables (manuel, section de la doctrine, autre note : `[[../euclidien]]`
-et `[[theorie/_index]]` résolus depuis le dossier de la note, `[[polymetrie]]`
+et `[[theorie/_index]]` résolus depuis le dossier de la note, `[[07-polymetrie]]`
 par nom court). Le manuel s'ouvre dans le panneau élargi à la bonne page
 (`#page=N`, visionneuse PDF du navigateur) ou dans un nouvel onglet.
 

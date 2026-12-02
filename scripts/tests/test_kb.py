@@ -171,6 +171,20 @@ def test_table_of_contents_groups_by_lot(vault: Path):
     assert toc[3].notes == []  # lot declare dans le hub, aucune note encore
 
 
+def test_table_of_contents_keeps_lot_folders_in_their_group(vault: Path):
+    """Une note rangee dans un dossier de lot (`tutos/4-sounddesign/`) reste
+    dans le groupe `tutos`, avec le hub `tutos/_index.md`."""
+    tutos = vault / "digitakt" / "kb" / "tutos"
+    (tutos / "4-sounddesign").mkdir(parents=True)
+    (tutos / "_index.md").write_text("# Tutos\n\n## Lot 4 — Sound design\n", encoding="utf-8")
+    (tutos / "4-sounddesign" / "04-kick.md").write_text(
+        "---\ntheme: Kick\nlot: 4\nordre: 3\nstatut: draft\n---\n# Kick\n", encoding="utf-8")
+    lots = [lot for lot in kb.table_of_contents() if lot.group.startswith("tutos")]
+    assert [(lot.group, lot.number, lot.name, lot.hub) for lot in lots] == [
+        ("tutos", 4, "Sound design", "digitakt/kb/tutos/_index.md")]
+    assert [e.path for e in lots[0].notes] == ["digitakt/kb/tutos/4-sounddesign/04-kick.md"]
+
+
 def test_live_doctrine_in_corpus_and_doctrine_refs(vault: Path):
     hits = kb.search("half-time", kb.load_corpus())
     assert [h.path for h in hits] == ["digitakt/doctrine-dt2-solaris.md"]

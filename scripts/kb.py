@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Base de connaissance Digitakt II (Phase 7.D, 7.F) : notes markdown + recherche.
 
-Corpus = `digitakt/kb/**/*.md` (fiches machine a la racine, notes de KT
+Corpus = `digitakt/kb/**/*.md` (fiches machine dans `fiches/`, notes de KT
 theorie dans `theorie/`, hubs `_index.md` compris) + les doctrines
 `digitakt/doctrine*.md` (doctrine generale et doctrines de live) + le guide
 utilisateur de mk-brain (`mk-brain/docs/GUIDE.md`), decoupes
@@ -9,8 +9,10 @@ en sections (titres `##` / `###`). Recherche plein texte sans index
 ni RAG : le corpus tient en memoire, on le relit a chaque requete (les notes
 editees dans Obsidian sont vues tout de suite).
 
-Sommaire (7.M2) : un groupe par dossier (`fiches` = racine, puis un groupe
-par sous-dossier), chaque groupe range ses notes par `lot` puis `ordre` ; les
+Sommaire (7.M2) : un groupe par dossier de premier niveau (`fiches` =
+racine, puis un groupe par sous-dossier ; les dossiers de lot rangés sous un
+groupe, ex. `tutos/4-sounddesign/`, restent dans ce groupe), chaque groupe
+range ses notes par `lot` puis `ordre` ; les
 noms des lots viennent du hub `_index.md` du dossier (`## Lot N — nom` ou
 `### Lot N — nom`). Les doctrines forment le groupe `doctrine` (un seul lot,
 dans l'ordre des fichiers : la doctrine generale d'abord). Le guide mk-brain
@@ -51,7 +53,7 @@ _HEADING_BONUS = 5
 _SECTION_REF = re.compile(r"§(\d+(?:\.\d+)*)(?:\s*-\s*(\d+(?:\.\d+)*))?")
 _DOCTRINE_BEFORE = re.compile(r"doctrine\]*\s*\(?\s*$", re.IGNORECASE)  # « doctrine §3 », « [[../doctrine]] (§3 »
 _LOT_HEADING = re.compile(r"^#{2,3}\s+Lot\s+(\d+)\s*[—–-]\s*(.+?)\s*$", re.MULTILINE)
-ROOT_GROUP = "fiches"   # groupe des notes a la racine de `digitakt/kb/`
+ROOT_GROUP = "fiches"   # fiches machine : `digitakt/kb/fiches/<lot>/`, hub a la racine de la KB
 DOCTRINE_GROUP = "doctrine"   # doctrine generale + doctrines de live (`digitakt/doctrine*.md`)
 MK_BRAIN_GROUP = "mk-brain"   # guide utilisateur de mk-brain (Maschine MK2 -> DT2)
 ASSET_EXT = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
@@ -312,6 +314,20 @@ def _lot_names(hub: Path) -> dict[int, str]:
     return {int(n): name for n, name in _LOT_HEADING.findall(hub.read_text(encoding="utf-8"))}
 
 
+def group_of(path: Path) -> str:
+    """Groupe d'une note : son dossier de premier niveau
+    (`tutos/4-sounddesign/x.md` -> `tutos`, `fiches/5-midi/x.md` -> `fiches`) ;
+    une note a la racine de la KB est aussi du groupe `fiches`."""
+    parts = path.relative_to(KB_DIR).parts
+    return ROOT_GROUP if len(parts) == 1 else parts[0]
+
+
+def _hub_dir(group: str) -> Path:
+    """Dossier du hub `_index.md` d'un groupe : la racine de la KB pour les
+    fiches machine (rangees sous `fiches/`), le dossier du groupe sinon."""
+    return KB_DIR if group == ROOT_GROUP else KB_DIR / group
+
+
 def table_of_contents() -> list[KbLot]:
     """Notes rangees par groupe (dossier), lot puis `ordre`.
 
@@ -324,7 +340,9 @@ def table_of_contents() -> list[KbLot]:
     doctrines = doctrine_files()
     guides = guide_files()
     for hub in sorted(KB_DIR.rglob("_index.md")) if KB_DIR.exists() else []:
-        group = ROOT_GROUP if hub.parent == KB_DIR else hub.parent.relative_to(KB_DIR).as_posix()
+        group = group_of(hub)
+        if hub.parent != _hub_dir(group):
+            continue   # un `_index.md` dans un dossier de lot n'est pas le hub du groupe
         hubs[group] = hub
         for n in _lot_names(hub):
             lots.setdefault((group, n), [])
@@ -335,8 +353,8 @@ def table_of_contents() -> list[KbLot]:
         fm = parse_frontmatter(raw)
         if not fm.get("lot", "").isdigit():
             continue
-        group = ROOT_GROUP if f.parent == KB_DIR else f.parent.relative_to(KB_DIR).as_posix()
-        hubs.setdefault(group, f.parent / "_index.md")
+        group = group_of(f)
+        hubs.setdefault(group, _hub_dir(group) / "_index.md")
         m = re.search(r"^#\s+(.+)$", strip_frontmatter(raw), re.MULTILINE)
         lots.setdefault((group, int(fm["lot"])), []).append(KbEntry(
             path=f.relative_to(VAULT_ROOT).as_posix(),

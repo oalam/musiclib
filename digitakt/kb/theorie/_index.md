@@ -45,47 +45,54 @@ WHERE ordre
 SORT lot ASC, ordre ASC
 ```
 
+Rangement (2026-12-01) : un dossier par lot (`1-socle-rythmique/`,
+`2-socle-harmonique-forme/`, `3-styles-coeur/`, et `4-styles-connexes/` à
+créer avec sa première note), notes préfixées à deux chiffres dans l'ordre
+du champ `ordre`. Le numéro de KT (KT5, KT23…) reste celui du champ
+`ordre`, pas le préfixe : KT23 est
+`2-socle-harmonique-forme/06-kt-kickbass-contre-kick-basse`.
+
 ### Lot 1 — Socle rythmique
 
 | # | KT | Fichier | Apporte | Renvoie à | Statut |
 |---|---|---|---|---|---|
-| 1 | Cellules rythmiques | [[kt-cellules-rythmiques]] | tresillo, cinquillo, claves son / rumba, hémiole, table E(k,n), rotation | [[../euclidien]] | draft |
-| 2 | Polymétrie, polyrythmie, dissonance métrique | [[kt-polymetrie-polyrythmie]] | ppcm, 3:4, 5:4, 7:8, groupement / déplacement (Butler), cycles | [[../polymetrie]] | draft |
-| 3 | Swing, microtiming, ghost notes, densité | [[kt-swing-microtiming]] | binaire / ternaire, pourcentages, vélocité, accents, conditions comme densité ; hats fermé / ouvert, contretemps et syncope (`sync`) | [[../microtiming-retrigs]], [[../fill-conditions]] | draft |
-| 4 | Backbeat, half-time, passerelles de tempo | [[kt-halftime-passerelles]] | 90 / 180, 140 / 186, 175 ; ouvrir un live à 190 vers DnB et dubstep | [[../slice-breaks]] | draft |
-| 20 | Hats, ride et haut du spectre | [[kt-hats]] | fermé = grille, ouvert = contretemps, « a » = anticipation, vélocités de grille, choke, bande high par style, polymétrie des hats, masquage | [[../parameter-preset-locks]], [[../microtiming-retrigs]], [[../polymetrie]] | draft |
-| 21 | Basses : rythmes et rôles | [[kt-basses]] | dix rythmes de basse sur une note (contretemps, rolling, galop, tenue, absente), ducking contre contretemps, basse-Id, basse comme voix harmonique | [[../rumble-grave]], [[../send-fx-compresseur]] | draft |
-| 24 | Percussions : toms, rims et la voix du milieu | [[kt-percussions]] | bande mid par style, trois rôles des 3-4-5 (répond, parle, répond ou boucle), cellules de 8 pas, tom accordé (tonique / quinte / octave), delay 3/16, étage de la phrase, break percussif, qui va sur quelle track dans la banque | [[../euclidien]], [[../parameter-preset-locks]], [[../send-fx-compresseur]], [[../../kt-banque-samples]] | draft |
+| 1 | Cellules rythmiques | [[01-kt-cellules-rythmiques]] | tresillo, cinquillo, claves son / rumba, hémiole, table E(k,n), rotation | [[../fiches/2-patterns/05-euclidien]] | draft |
+| 2 | Polymétrie, polyrythmie, dissonance métrique | [[02-kt-polymetrie-polyrythmie]] | ppcm, 3:4, 5:4, 7:8, groupement / déplacement (Butler), cycles | [[../fiches/2-patterns/07-polymetrie]] | draft |
+| 3 | Swing, microtiming, ghost notes, densité | [[03-kt-swing-microtiming]] | binaire / ternaire, pourcentages, vélocité, accents, conditions comme densité ; hats fermé / ouvert, contretemps et syncope (`sync`) | [[../fiches/2-patterns/04-microtiming-retrigs]], [[../fiches/3-sons-transitions/08-fill-conditions]] | draft |
+| 4 | Backbeat, half-time, passerelles de tempo | [[04-kt-halftime-passerelles]] | 90 / 180, 140 / 186, 175 ; ouvrir un live à 190 vers DnB et dubstep | [[../fiches/3-sons-transitions/10-slice-breaks]] | draft |
+| 20 | Hats, ride et haut du spectre | [[05-kt-hats]] | fermé = grille, ouvert = contretemps, « a » = anticipation, vélocités de grille, choke, bande high par style, polymétrie des hats, masquage | [[../fiches/2-patterns/03-parameter-preset-locks]], [[../fiches/2-patterns/04-microtiming-retrigs]], [[../fiches/2-patterns/07-polymetrie]] | draft |
+| 21 | Basses : rythmes et rôles | [[06-kt-basses]] | dix rythmes de basse sur une note (contretemps, rolling, galop, tenue, absente), ducking contre contretemps, basse-Id, basse comme voix harmonique | [[../fiches/3-sons-transitions/09-rumble-grave]], [[../fiches/3-sons-transitions/06-send-fx-compresseur]] | draft |
+| 24 | Percussions : toms, rims et la voix du milieu | [[07-kt-percussions]] | bande mid par style, trois rôles des 3-4-5 (répond, parle, répond ou boucle), cellules de 8 pas, tom accordé (tonique / quinte / octave), delay 3/16, étage de la phrase, break percussif, qui va sur quelle track dans la banque | [[../fiches/2-patterns/05-euclidien]], [[../fiches/2-patterns/03-parameter-preset-locks]], [[../fiches/3-sons-transitions/06-send-fx-compresseur]], [[../../kt-banque-samples]] | draft |
 
 ### Lot 2 — Socle harmonique et forme
 
 | # | KT | Fichier | Apporte | Renvoie à | Statut |
 |---|---|---|---|---|---|
-| 5 | Tonalité du grave | [[kt-tonalite-du-grave]] | kick / rumble / basse accordés, Hz, kickbass, bandes | doctrine §11, [[../rumble-grave]], [[../kick-mental-vst]], [[../../../sounddesign/rumble]] | draft |
-| 6 | Modes de la techno | [[kt-modes-techno]] | éolien, phrygien, dorien, phrygien dominant, mineur harmonique ; mode sur tonique fixe | [[../keyboard-gammes]] | draft |
-| 7 | Tensions et lignes | [[kt-tensions-lignes]] | pentatonique, blue note, b2, triton, chromatisme, atonalité contrôlée | générateur acid 9.A | draft |
-| 8 | Accords, voicings, rythme harmonique | [[kt-accords-voicings]] | min7 / min9 / sus / quintes nues, voicing ouvert, accords monophoniques, Camelot | doctrine §11 | draft |
-| 9 | Phrasage et tension | [[kt-phrasage-tension]] | 4 / 8 / 16 / 32, build / breakdown / drop, soustraction, call and response, turnaround | doctrine §6, [[../mutes]], [[../patterns-chaines]] | draft |
-| 23 | Kickbass contre kick + basse | [[kt-kickbass-contre-kick-basse]] | qui tient le sub : kickbass (Neurotribe, Six ou Sept), kick-sub (Floxytek), kick + rumble (Kodaman), kick + basse (Tekotak) mesurés par `kt_kick_profile` ; une architecture à la fois, ce que chacune permet, changement par le break | KT5, KT10, KT11, KT21, [[../kick-mental-vst]], [[../rumble-grave]] | draft |
+| 5 | Tonalité du grave | [[01-kt-tonalite-du-grave]] | kick / rumble / basse accordés, Hz, kickbass, bandes | doctrine §11, [[../fiches/3-sons-transitions/09-rumble-grave]], [[../fiches/3-sons-transitions/11-kick-mental-vst]], [[../../../sounddesign/rumble]] | draft |
+| 6 | Modes de la techno | [[02-kt-modes-techno]] | éolien, phrygien, dorien, phrygien dominant, mineur harmonique ; mode sur tonique fixe | [[../fiches/2-patterns/06-keyboard-gammes]] | draft |
+| 7 | Tensions et lignes | [[03-kt-tensions-lignes]] | pentatonique, blue note, b2, triton, chromatisme, atonalité contrôlée | générateur acid 9.A | draft |
+| 8 | Accords, voicings, rythme harmonique | [[04-kt-accords-voicings]] | min7 / min9 / sus / quintes nues, voicing ouvert, accords monophoniques, Camelot | doctrine §11 | draft |
+| 9 | Phrasage et tension | [[05-kt-phrasage-tension]] | 4 / 8 / 16 / 32, build / breakdown / drop, soustraction, call and response, turnaround | doctrine §6, [[../fiches/4-set-live/03-mutes]], [[../fiches/4-set-live/02-patterns-chaines]] | draft |
+| 23 | Kickbass contre kick + basse | [[06-kt-kickbass-contre-kick-basse]] | qui tient le sub : kickbass (Neurotribe, Six ou Sept), kick-sub (Floxytek), kick + rumble (Kodaman), kick + basse (Tekotak) mesurés par `kt_kick_profile` ; une architecture à la fois, ce que chacune permet, changement par le break | KT5, KT10, KT11, KT21, [[../fiches/3-sons-transitions/11-kick-mental-vst]], [[../fiches/3-sons-transitions/09-rumble-grave]] | draft |
 
 ### Lot 3 — Styles cœur du live
 
 | # | KT | Fichier | Apporte | Renvoie à | Statut |
 |---|---|---|---|---|---|
-| 10 | Tribe / hardtek | [[kt-style-tribe]] | tribe kick et pitch envelope, toms en call and response, samples en points d'orgue, plateaux | [[../../../technique/patches/tribe]] | draft |
-| 11 | Acid core / mental | [[kt-style-acidcore]] | acid line 303 (accents, slides, octaves, 13 / 15 pas), phrygien, kickbass, narration au filtre | 9.A, [[../kick-mental-vst]] | draft |
-| 12 | Frenchcore / hardcore / bouncy | [[kt-style-frenchcore]] | offbeat bassline `.xxx`, galop, pitched kick, kick en trois couches, breaks 3/4 et 5/8 | | draft |
-| 13 | Hard techno et schranz | [[kt-style-hard-techno]] | double kick, pression, hats offbeat, ligne sur 3 mesures ; cadrer sur la rythmique | [[../rumble-grave]] | draft |
+| 10 | Tribe / hardtek | [[01-kt-style-tribe]] | tribe kick et pitch envelope, toms en call and response, samples en points d'orgue, plateaux | [[../../../technique/patches/tribe]] | draft |
+| 11 | Acid core / mental | [[02-kt-style-acidcore]] | acid line 303 (accents, slides, octaves, 13 / 15 pas), phrygien, kickbass, narration au filtre | 9.A, [[../fiches/3-sons-transitions/11-kick-mental-vst]] | draft |
+| 12 | Frenchcore / hardcore / bouncy | [[03-kt-style-frenchcore]] | offbeat bassline `.xxx`, galop, pitched kick, kick en trois couches, breaks 3/4 et 5/8 | | draft |
+| 13 | Hard techno et schranz | [[04-kt-style-hard-techno]] | double kick, pression, hats offbeat, ligne sur 3 mesures ; cadrer sur la rythmique | [[../fiches/3-sons-transitions/09-rumble-grave]] | draft |
 
 ### Lot 4 — Styles connexes
 
 | # | KT | Fichier | Apporte | Renvoie à | Statut |
 |---|---|---|---|---|---|
-| 14 | Dub techno | `kt-style-dub-techno` | accords et voicings, delay 3/16, scoop, évolution lente | [[../send-fx-compresseur]] | à rédiger |
-| 15 | Techno hypnotique / loop | `kt-style-hypnotique` | soustraction, cycles 3-5-7, microvariation, dubbing live | [[../mutes]] | à rédiger |
-| 16 | Industrial / Birmingham / Detroit / broken | `kt-style-industrial-broken` | 3+3+4+3+3, tom interplay, clusters | [[../amp-overdrive-bitreduction]] | à rédiger |
-| 17 | Electro / breakbeat | `kt-style-electro` | tresillo au kick, electro bounce, clave | [[../euclidien]] | à rédiger |
-| 18 | Dubstep / DnB / jungle | `kt-style-dubstep-dnb` | halftime, 2-step, Amen, chopping, sub / mid split | [[../slice-breaks]], patches dnb / dubstep | à rédiger |
+| 14 | Dub techno | `kt-style-dub-techno` | accords et voicings, delay 3/16, scoop, évolution lente | [[../fiches/3-sons-transitions/06-send-fx-compresseur]] | à rédiger |
+| 15 | Techno hypnotique / loop | `kt-style-hypnotique` | soustraction, cycles 3-5-7, microvariation, dubbing live | [[../fiches/4-set-live/03-mutes]] | à rédiger |
+| 16 | Industrial / Birmingham / Detroit / broken | `kt-style-industrial-broken` | 3+3+4+3+3, tom interplay, clusters | [[../fiches/3-sons-transitions/03-amp-overdrive-bitreduction]] | à rédiger |
+| 17 | Electro / breakbeat | `kt-style-electro` | tresillo au kick, electro bounce, clave | [[../fiches/2-patterns/05-euclidien]] | à rédiger |
+| 18 | Dubstep / DnB / jungle | `kt-style-dubstep-dnb` | halftime, 2-step, Amen, chopping, sub / mid split | [[../fiches/3-sons-transitions/10-slice-breaks]], patches dnb / dubstep | à rédiger |
 | 19 | Trance / psy | `kt-style-trance-psy` | rolling bass, gated arp, phrygien dominant, passerelle vers le mental | | à rédiger |
 
 ## Passe `rhythm_signature` — morceaux de référence par style
@@ -100,7 +107,7 @@ repliés sur 16 pas par bande (sub 20-200 Hz, mid 200-2000 Hz, high > 2 kHz),
 régularité. Sortie du 2026-10-15 (relancée le 2026-10-15 avant le lot 1 :
 patterns identiques, seuls quelques BPM diffèrent après réanalyse des
 sidecars, dont deux lectures à la moitié du tempo, Liberté Naturel 184,6 →
-90,7 et Maureen 215,3 → 108,2, commentées dans [[kt-halftime-passerelles]]) :
+90,7 et Maureen 215,3 → 108,2, commentées dans [[04-kt-halftime-passerelles]]) :
 
 ### tribe
 
@@ -219,7 +226,7 @@ _ vide.
 
 Sans stem (Area 23, Apre, Liberté Naturel) : non analysables, la basse
 compte comme un kick. Les passes sur grille fixe donnaient 13 à 26 mesures
-« décalées » chacune : toutes artefacts. Détail dans [[kt-style-tribe]],
+« décalées » chacune : toutes artefacts. Détail dans [[01-kt-style-tribe]],
 qui ajoute le profil du kick et du rumble des cinq morceaux avec stems
 (`scripts/kt_kick_profile.py <slug> <mesure> <mesure>` : enveloppe,
 hauteur de la queue, spectre, saturation, click, rumble par stem) : trois

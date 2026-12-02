@@ -8,7 +8,7 @@ puis cale chaque pas sur son horloge (24 ppqn, 6 clocks par double-croche),
 un seul passage du pattern. Un Stop de la DT2 avant la fin annule l'envoi ;
 un nouveau Start le relance au pas 0 (second Start du PREROLL).
 
-Reglages DT2 (fiche [[digitakt/kb/midi-config]]) : PORT CONFIG `INPUT FROM` et
+Reglages DT2 (fiche [[digitakt/kb/fiches/2-patterns/02-midi-config]]) : PORT CONFIG `INPUT FROM` et
 `OUTPUT TO` = USB, `RECEIVE NOTES` = on ; SYNC `CLOCK SEND` et
 `TRANSPORT SEND` = on ; CHANNELS `AUTO CHANNEL` = canal passe ici.
 

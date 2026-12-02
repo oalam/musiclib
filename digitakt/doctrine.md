@@ -1,12 +1,25 @@
 ---
 tags: [digitakt, doctrine, live, set, elektron]
 source: "https://youtu.be/y_YijodbZYI"
-updated: 2026-10-30
+updated: 2026-12-02
 status: living document
 ---
 
 # Doctrine Digitakt II — live techno
 
+> **Banks simplifiées le 2026-11-24** : cinq sections par bank, slots 1 à 5
+> (intro, main 1, break, main 2, outro), master en slot 16, slots 6-15
+> libres (§2) ; le master est l'amont pour tout nouveau son (§2) ; un seul
+> mode de mute, celui de pattern (§4). Remplace les « slots 1-8 nommés par
+> rôle » du 2026-10-26.
+>
+> **Grille révisée le 2026-11-07** : la rangée haute passe en quatre paires :
+> 1-2 kick, sub / rumble ; 3-4 clap / snare, percs / toms ; 5-6 hats,
+> cymbales ; 7-8 textures rythmiques en call and response (Id1 occupe
+> désormais 7-8, plus la 5). Les tranches 909 arrivent par un seul sample
+> de 16 slices partagé par 3, 4, 5, 6 ([[../technique/chaine-909-slices]]).
+> `grille.html` et `KIT_TRACK_FOR` (analyzer) restent à aligner.
+>
 > **Grille révisée le 2026-10-19** : 1-2-3 kick, rumble, clap / snare ;
 > 4 perc ; 5 Id1 rythmique ; 6-7-8 hat fermé, hat ouvert, ride (ordre de
 > la sérigraphie DT1) ; 13-14 Id2 bas-médium et Id3 médium-aigu. Cette
@@ -17,7 +30,7 @@ status: living document
 > est écrit pour 4 tours (§2) ; chaque changement a son étage, conditions
 > pour le tour, mutes pour la phrase, pattern pour la section (§4, §6
 > principe 3) ; slots 1-8 nommés par rôle (§2). Le *pourquoi* est dans la
-> KT9 [[kb/theorie/kt-phrasage-tension]].
+> KT9 [[kb/theorie/2-socle-harmonique-forme/05-kt-phrasage-tension]].
 
 Règles **arbitrées** pour préparer et jouer un live sur Digitakt II. Elles
 servent aussi de contrat à l'analyzer [[../scripts/README|digitakt.py]]
@@ -53,10 +66,10 @@ ils pilotent la track proposée au 0-KIT (`KIT_TRACK_FOR`).
 | 2 | **Rumble / sub** | RM | 30-80 Hz | Kick resamplé + reverb + saturation + passe-bas ; même pas que le kick + ducking (cf. §9) |
 | 3 | **Clap / snare** | SD, CP | 200 Hz-2 kHz | Temps 2 et 4 en four-on-floor, plus libre en tribe |
 | 4 | **Perc** | TM, PC | variable | One-shots : toms, rims, shakers, claves, métalliques… |
-| 5 | **Id1 rythmique** | BR, DL, PL (ou TM, PC) | toute bande, transitoires | Identité rythmique du pattern : boucle, ou seconde voix de perc en one-shots (cf. §12) |
-| 6 | **Hat fermé** | HH | 6-12 kHz | Contretemps, doubles croches |
-| 7 | **Hat ouvert** | OH | 5-10 kHz | Un seul bien placé vaut mieux qu'un empilement |
-| 8 | **Ride** | CY | 4-10 kHz | Couleur de « plein régime », sort en peak ; dernière entrée de la montée |
+| 5 | **Hats** | HH, OH | 5-12 kHz | Charley maison en croches (slice par défaut) ; OH 909 en p-lock Slice + AMP decay sur quelques contretemps ; une seule voix = choke CH / OH gratuit |
+| 6 | **Cymbales** | CY | 4-10 kHz | Crash (défaut) + ride en p-lock ; crash sur conditions FILL ou 1:4 ; couleur de « plein régime », dernière entrée de la montée |
+| 7 | **Id1 rythmique — appel** | BR, DL, PL (ou TM, PC) | toute bande, transitoires | Identité rythmique du pattern : boucle, ou seconde voix de perc en one-shots (cf. §12) |
+| 8 | **Id1 rythmique — réponse** | BR, DL, PL (ou TM, PC) | toute bande, transitoires | Répond à la 7 : même sample, slice par défaut différent, conditions décalées (A:B / B:A) ou longueur polymétrique |
 
 ### Mélodique et textures — tracks 9 à 16 (seconde rangée)
 
@@ -74,14 +87,15 @@ ils pilotent la track proposée au 0-KIT (`KIT_TRACK_FOR`).
 **Règles dérivées** :
 
 - Une track vide reste vide, **jamais réaffectée à un autre rôle** pour « gagner
-  une place ». Un pattern qui n'a pas besoin de ride laisse la 8 vide.
-- Id1 / Id2 / Id3 (5, 13-14) sont les seules tracks dont le *contenu* change franchement
+  une place ». Un pattern qui n'a pas besoin de cymbale laisse la 6 vide.
+- Id1 / Id2 / Id3 (7-8, 13-14) sont les seules tracks dont le *contenu* change franchement
   d'un pattern à l'autre. C'est là qu'on reconnaît « le morceau ».
 - Les 8 premières touches = le corps, les 8 suivantes = la tête. Muter toute la
   seconde rangée = break percussif ; muter la première (Id1 compris, elle est
   rythmique) = break mélodique.
 - Sur la rangée haute, le spectre monte de gauche à droite : grave (1-2),
-  médium (3-5), aigu (6-8). Couper 6-7-8 d'une main retire tout l'aigu.
+  médium (3-4), aigu (5-6), textures (7-8). Couper 5-6 retire tout l'aigu,
+  couper 7-8 retire l'identité rythmique.
 
 ## 2. Pattern modèle, banks et rangement
 
@@ -93,19 +107,47 @@ master réglé). **Chaque nouveau pattern démarre par une copie du modèle.** S
 **Banks** : une bank = un morceau, ou une bank = un « acte » du set. Les patterns
 sont rangés **dans l'ordre où on compte les jouer**.
 
-Convention de slots proposée (16 patterns par bank) :
+Convention de slots (révisée le 2026-11-24, cinq sections par bank) :
 
-| Slots | Usage |
-|---|---|
-| 1 | Intro : peu de tracks, pose le kick et la tonalité |
-| 2-3 | Main A et main B : B diffère d'A par **une seule chose** (note de basse, mélodie, figure de hats) ; chacun écrit pour 4 tours (ci-dessous) |
-| 4-5 | Variantes A' et B' si le morceau en a (transposition, seconde ligne), sinon libres |
-| 6 | Break : kick, rumble et basse absents, atmo et Id1 tournent |
-| 7 | Drop et peak : souvent A ou B rejoué tout démuté, un impact sur le 1 |
-| 8 | Sortie : soustraction en ordre inverse de l'entrée |
-| 9-12 | Variations pour les grosses bascules (drop, break total, double-time) |
-| 13-15 | Patterns **réservoir** : à sortir si l'énergie retombe ou si la salle en redemande |
-| 16 | Copie du pattern modèle (point de départ propre, jamais joué tel quel) |
+| Slot | Section | Mutes de pattern à l'entrée (§4) |
+|---|---|---|
+| 1 | **Intro** : pose le kick et la tonalité | tout coupé sauf le kick et une ou deux tracks |
+| 2 | **Main 1** : écrit pour 4 tours (ci-dessous) | plein, ou presque |
+| 3 | **Break** : atmo et Id1 tournent | kick, rumble et basse coupés (1, 2, 9) |
+| 4 | **Main 2** : diffère de Main 1 par **une seule chose** (note de basse, mélodie, figure de hats) ; sert aussi de drop et de peak, tout démuté | plein |
+| 5 | **Outro** : soustraction en ordre inverse de l'entrée | les tracks de tête déjà coupées |
+| 6-15 | libres, sans convention | — |
+| 16 | **Master** : la copie du pattern modèle de la bank, jamais jouée | — |
+
+Les cinq sections sont cinq copies du master (slot 16) : mêmes sons, mêmes
+niveaux, mêmes envois. Elles diffèrent par leurs trigs et par leurs mutes
+de pattern, pas par leur kit.
+
+### Le master est l'amont
+
+Sur la DT2 chaque pattern porte sa **copie** des sons : rien n'est lié
+(§13, « Charger = copier »). Un son ajouté dans une section ne remonte donc
+jamais seul vers le master ni vers les autres sections.
+
+- **Règle** : un nouveau son se pose **d'abord sur le master** (slot 16),
+  puis se colle vers les slots 1 à 5. Si l'idée vient en travaillant une
+  section, on la remonte au master dans la même séance.
+- **Un son, une track** : sur le pattern à jour, `[TRK] + [RECORD]`
+  (GRID RECORDING éteint) ; sur chaque autre pattern, même track,
+  `[TRK] + [STOP]`. Cinq collages pour une bank (quatre sections et le
+  master). Les trigs ne suivent pas *(à vérifier : envois FX copiés ou
+  non)*.
+- **Plusieurs tracks** : `[PRESET/KIT]` > KIT `SAVE` sur le pattern à jour,
+  puis charger ce kit dans chaque autre pattern ; la séquence reste *(à
+  vérifier)*. Écrase toute différence de son entre sections ; supprimer
+  ensuite le kit intermédiaire du +Drive.
+- **Un sample remplacé, pas ajouté** : changer le contenu du slot de
+  sample du projet, tous les patterns qui pointent dessus suivent *(à
+  vérifier)*.
+- Le perform kit ([[kb/fiches/4-set-live/04-perform-kit-temp-save]]) fait suivre le kit courant
+  d'un pattern à l'autre, mais en jeu seulement : rien n'est écrit.
+
+Gestes : [[kb/fiches/1-cadre/03-copier-coller]], [[kb/fiches/1-cadre/02-presets-kits-pool]].
 
 **Longueur de pattern** : jusqu'à 128 pas = 8 pages de 16 pas = 8 mesures en
 doubles croches. À 190 BPM : 1 mesure = 4 × 60 / 190 = 1,263 s, donc 8 mesures
@@ -122,7 +164,7 @@ ligne en `4:4`. Ce qui vit à l'intérieur du pattern est la **variation** ;
 les lignes de basse et de mélodie y restent fixes. Les patterns courts de
 2 ou 4 mesures sont réservés aux transitions et aux FX (track 15), jamais
 aux mains. Repères pour entendre le tour et l'arrivée du 1 : KT9
-[[kb/theorie/kt-phrasage-tension]], section « Compter sans compter ».
+[[kb/theorie/2-socle-harmonique-forme/05-kt-phrasage-tension]], section « Compter sans compter ».
 
 ## 3. Conseils qui changent tout en live
 
@@ -147,7 +189,7 @@ aux mains. Repères pour entendre le tour et l'arrivée du 1 : KT9
   bascules.
 - **Temp save et reload** : avant de triturer un pattern en live, faire un temp
   save ([FUNC] + [YES]) ; [FUNC] + [NO] revient à l'état propre (cf.
-  [[kb/perform-kit-temp-save]]).
+  [[kb/fiches/4-set-live/04-perform-kit-temp-save]]).
 
 ## 4. Mutes : le vrai séquenceur du live
 
@@ -155,14 +197,26 @@ Un pattern plein + un ordre de mutes = un morceau. Ordre type pour une montée
 (une entrée à la fois, toutes les 8 / 16 / 32 mesures) :
 
 ```
-kick seul (1) → +rumble (2) → +hat fermé (6) → +basse (9) → +clap (3)
-→ +perc (4) → +Id1 (5) → +lead (10) → +Id2 (13) → +Id3 (14)
-→ +hat ouvert (7) → +ride (8) = peak
+kick seul (1) → +rumble (2) → +hats (5) → +basse (9) → +clap (3)
+→ +perc (4) → +Id1 appel (7) → +lead (10) → +Id2 (13) → +Id3 (14)
+→ +Id1 réponse (8) → +cymbales (6) = peak
 ```
 
-Et pour un break : muter 1 + 2 + 9 (kick, rumble, basse) en début de phrase,
-laisser tourner atmo / Id1, riser sur la 15, démuter les trois **ensemble** sur le
-1 de la phrase suivante.
+**Un seul mode : le mute de pattern** (touches magenta, `[FUNC]` + double
+appui `[TRK]`, [[kb/fiches/4-set-live/03-mutes]]). Il est enregistré avec le pattern, donc il
+fait deux choses à la fois : il donne l'**état d'entrée** de chaque section
+(colonne « Mutes de pattern » du §2) et il sert au jeu à l'intérieur de la
+section. Le mute global n'est plus utilisé : un seul mode à l'écran, pas de
+track coupée « partout » par oubli. Avant de jouer une section,
+`[FUNC] + [YES]` (temp save) ; `[FUNC] + [NO]` rend l'état d'entrée *(à
+vérifier : le temp reload restaure bien les mutes de pattern)*.
+
+Le break est une **section** (slot 3), atteinte par changement de pattern :
+kick, rumble et basse y sont coupés à l'entrée, atmo / Id1 tournent, riser
+sur la 15, et le retour se fait en basculant sur Main 2 (slot 4) sur le 1.
+Un break court à l'intérieur d'un main reste possible aux mutes : préparer
+1 + 2 + 9 avec `[FUNC]` maintenu, lâcher sur le 1, les démuter **ensemble**
+sur le 1 de la phrase suivante.
 
 C'est exactement ce que l'analyzer extrait d'un morceau de référence : pour chaque
 section, quelles tracks sont actives. On lit la « partition de mutes » d'un
@@ -217,7 +271,7 @@ le kick disparaît et le riser monte. On relâche : le kick retombe sur le temps
    Chaque changement a son **étage** et son outil : le **tour** (8 mesures,
    variation écrite dans le pattern en conditions et p-locks, joue seul), la
    **phrase** (32 à 128 mesures, entrée ou sortie d'une track, aux mutes, en
-   live), la **section** (intro, main A ou B, break, drop, sortie : la matière
+   live), la **section** (intro, main 1, break, main 2, outro : la matière
    change, ligne de basse ou mélodie, par changement de pattern avec `CHANGE`
    à 128 pour atterrir sur un tour). Moduler une ligne à chaque tour à la
    main est l'erreur type : la vraie modulation attend la section.
@@ -235,7 +289,7 @@ le kick disparaît et le riser monte. On relâche : le kick retombe sur le temps
 8. **Varier les textures autant que le rythme** : distorsion, reverb, filtrage,
    timbre des percs. Souvent plus efficace qu'un nouveau rythme.
 9. **Préparer, mais garder de la marge pour improviser** : patterns rangés,
-   transitions répétées, patterns réservoir (slots 13-15).
+   transitions répétées, slots 6 à 15 libres pour un pattern de secours.
 10. **Le silence et l'espace sont des instruments.** Laisser respirer
     fréquences et temps.
 11. **Soigner le début et la fin.** Les deux premières minutes installent la
@@ -272,13 +326,13 @@ le kick disparaît et le riser monte. On relâche : le kick retombe sur le temps
 Il n'y a pas de pattern « modèle » officiel dans la Digitakt : aucune fonction ne désigne un pattern comme template. C'est une convention que tu te fixes toi-même.
 
 **1. Choisis un emplacement fixe**  
-Prends un slot que tu n'utiliseras jamais pour jouer, toujours le même dans tous tes projets. Par exemple **H16**, le tout dernier pattern de la dernière bank. Il est facile à retrouver et ne gêne pas tes banks de set, qui commencent en A. Certains préfèrent **A01** et commencent leurs morceaux en A02. Le choix n'a aucune importance, seule compte la constance.
+Prends un slot que tu n'utiliseras jamais pour jouer, toujours le même dans tous tes projets. Chez nous c'est le **slot 16 de chaque bank** (§2) : un master par bank, puisque chaque bank a son kit (§13). Il est facile à retrouver et ne gêne pas les sections, qui occupent les slots 1 à 5. Certains préfèrent **A01** et commencent leurs morceaux en A02. Le choix n'a aucune importance, seule compte la constance.
 
 **2. Construis le modèle**  
 Dans ce pattern, mets ta répartition des tracks : le kick sur la 1, le rumble sur la 2, les hats, la basse sur la 9, la track de transitions, etc. Charge des sons de base, règle les volumes, les envois d'effets, les LFO de riser, et pose quelques trigs FILL et NOT FILL déjà préparés. Laisse la séquence presque vide, ou juste un kick en 4/4.
 
 **3. Copie-le pour chaque nouveau pattern**  
-Hors GRID RECORDING, sélectionne le pattern modèle et fais [FUNC] + [RECORD] (copier). Va sur le pattern de destination, puis fais [FUNC] + [STOP] (coller). Tu repars de ton modèle à chaque fois. Variante sans quitter le modèle : [PTN], puis [TRIG] du modèle + [RECORD], et [TRIG] de chaque destination + [STOP] (manuel §10.1.1, §17 ; détail dans [[kb/copier-coller]]).
+Hors GRID RECORDING, sélectionne le pattern modèle et fais [FUNC] + [RECORD] (copier). Va sur le pattern de destination, puis fais [FUNC] + [STOP] (coller). Tu repars de ton modèle à chaque fois. Variante sans quitter le modèle : [PTN], puis [TRIG] du modèle + [RECORD], et [TRIG] de chaque destination + [STOP] (manuel §10.1.1, §17 ; détail dans [[kb/fiches/1-cadre/03-copier-coller]]).
 
 **4. Bonus : sauvegarde aussi les sons en kit**  
 La Digitakt II peut sauvegarder l'ensemble des sons des 16 tracks en **kit**, via le menu PRESET/KIT. Sauvegarde ton modèle en kit : tu pourras recharger ces sons dans n'importe quel pattern, même dans un autre projet, sans écraser la séquence. Le pattern modèle donne la structure complète, le kit seulement la palette de sons.
@@ -296,7 +350,7 @@ La Digitakt II peut sauvegarder l'ensemble des sons des 16 tracks en **kit**, vi
 2. **Resampler** : la reverb est un envoi partagé, donc on fige le rumble en
    sample. Muter tout sauf la 2, `[SAMPLING]` : `SRC` = MAIN (sortie main,
    reverb comprise), `R.LEN` = 16 pour une mesure (cf.
-   [[kb/sampling-resampling]]).
+   [[kb/fiches/3-sons-transitions/01-sampling-resampling]]).
 3. **Sculpter** le sample : passe-bas (Lowpass 4) bas avec un peu de résonance,
    overdrive, accordé sur la tonique (cf. §11).
 4. **Le faire respirer** : sidechain du compresseur (cf. §10), attaque lente sur
@@ -343,7 +397,7 @@ grandeur, à ajuster à l'oreille :
   Étalonner une fois via Overbridge + analyseur de spectre (SPAN) et noter
   les repères dans `kb/` ; la machine **Equalizer** est plus adaptée au réglage
   de bandes *(à vérifier sur la machine : affichage en Hz, le manuel ne le
-  dit pas ; cf. [[kb/filtres]])*.
+  dit pas ; cf. [[kb/fiches/3-sons-transitions/04-filtres]])*.
 
 ## 10. Compresseur master : routing et sidechain
 
@@ -370,7 +424,7 @@ rumble, basse, atmo (et éventuellement percs) dans le routing.
 **Kick fantôme** : dupliquer le kick sur une track libre (16 si non utilisée en
 MIDI), la retirer du main dans l'AUDIO ROUTING, la mettre en source. Le vrai
 kick peut alors être muté / NOT FILL pendant les breaks sans arrêter le
-pompage (cf. [[kb/send-fx-compresseur]]) *(à vérifier sur la machine : une
+pompage (cf. [[kb/fiches/3-sons-transitions/06-send-fx-compresseur]]) *(à vérifier sur la machine : une
 track hors main déclenche-t-elle encore le sidechain ? le manuel ne le dit
 pas)*.
 
@@ -390,7 +444,7 @@ avant le master si on finit dans le DAW (multipiste Overbridge).
 2. **Mesurer sa note** sur la queue (pas l'attaque) : accordeur ou analyseur via
    Overbridge (~55 Hz ≈ La, ~65 Hz ≈ Do), ou à l'oreille contre une sinus.
 3. Fixer la **tonique du morceau** sur cette note : KEYBOARD SETUP de la track →
-   gamme + tonique (cf. [[kb/keyboard-gammes]]).
+   gamme + tonique (cf. [[kb/fiches/2-patterns/06-keyboard-gammes]]).
 4. Accorder rumble (même TUNE que le kick au départ), basse (tonique ou quinte),
    puis lead et Id dans la gamme.
 
@@ -400,6 +454,23 @@ avant le master si on finit dans le DAW (multipiste Overbridge).
 - **Nommer les samples avec leur note** : `kick_tribe_F#.wav`.
 - Un kick court et sec n'a pas de note perceptible : c'est alors la basse qui
   fixe la tonalité.
+
+**Quelle note viser pour le sub (octave 1).** Fréquences vérifiées (La 440,
+f = 440 × 2^((n − 69) / 12), n = numéro MIDI ; ex. F1 = 440 × 2^(−40/12) =
+43,65 Hz), arrondies comme dans [[kb/theorie/2-socle-harmonique-forme/01-kt-tonalite-du-grave]],
+qui porte la table complète et le calcul. La colonne « rendu » est un
+repère d'usage reçu le 2026-12-02, sans source ni mesure sur notre
+système : à confirmer à l'oreille sur le sound system.
+
+| Note | Hz | Rendu sur le kick et le sub |
+|---|---|---|
+| Do (C1) | 32,7 | très profond, souvent trop bas pour la majorité des caissons (perte d'impact) |
+| Ré (D1) | 36,7 | lourd et massif, pour les très gros systèmes ; délicat sur écoute standard |
+| Mi (E1) | 41,2 | le grand classique : profond, rond, efficace sur presque tous les systèmes |
+| Fa (F1) | 43,7 | le standard en club : équilibre entre profondeur physique et définition |
+| Fa# (F#1) | 46,2 | très percutant, garde du poids, facile à mixer |
+| Sol (G1) | 49,0 | très punchy, traverse le mix ; kicks rapides et secs |
+| La (A1) | 55,0 | audible même sur de petites enceintes, commence à manquer d'infrabasse |
 
 ### Modes et changements de tonalité
 
@@ -439,7 +510,7 @@ arcs du set. Trois Id, qui ne se battent jamais sur le même terrain :
 
 | Track | Id | Terrain | Contenu type |
 |---|---|---|---|
-| 5 | **Id1** | le temps (rythmique, rangée haute) | break (BR), boucle de drums (DL) ou de percs (PL), ou seconde voix de perc en one-shots (TM, PC) pour un call and response avec la 4 |
+| 7-8 | **Id1** | le temps (rythmique, rangée haute) | break (BR), boucle de drums (DL) ou de percs (PL), ou seconde voix de perc en one-shots (TM, PC) ; 7 appelle, 8 répond (même sample, slice et conditions différentes) |
 | 13 | **Id2** | le bas-médium (100-800 Hz) | boucle de basse (BL) passe-haut, stabs graves, chops graves ; jamais dans le sub, qui appartient à la 9 |
 | 14 | **Id3** | le médium-aigu (800 Hz-8 kHz) | boucle mélodique (ML), stabs, chops, textures |
 
@@ -511,8 +582,8 @@ pattern modèle.
 - **Rupture assumée** : silence ou impact, puis nouvelle partie franche.
 - Tempo global au projet ou par pattern : `[TEMPO]`, puis `[FUNC]` + DATA
   ENTRY E pour changer de mode. En song, `ROW TEMPO` fixe le BPM par ligne ;
-  un tempo de song écrase tous les autres (cf. [[kb/tempo-metronome]],
-  [[kb/song-mode]]).
+  un tempo de song écrase tous les autres (cf. [[kb/fiches/1-cadre/05-tempo-metronome]],
+  [[kb/fiches/4-set-live/01-song-mode]]).
 
 ### Tribe vs mental (tendances, frontières floues)
 
@@ -531,7 +602,7 @@ mélodique devient acid, l'Id rythmique perd ses percs, mode vers le phrygien.
 
 | Action | Manip | Statut |
 |---|---|---|
-| Mode keyboard, gamme, tonique | [KEYBOARD] ; [FUNC] + [KEYBOARD] = KEYBOARD SETUP (cf. [[kb/keyboard-gammes]]) | manuel §8.5.2 |
+| Mode keyboard, gamme, tonique | [KEYBOARD] ; [FUNC] + [KEYBOARD] = KEYBOARD SETUP (cf. [[kb/fiches/2-patterns/06-keyboard-gammes]]) | manuel §8.5.2 |
 | Trig mode (Tracks / Velocity / Retrigs / Slice / Preset Pool) | [FUNC] + [HAUT] / [BAS] | manuel §8.5.4 |
 | Preset Pool en trig mode | pool vide = toutes les touches jouent le même son ; remplir via PRESET/KIT | forum |
 | Step recording | [RECORD] + [STOP] ; choisir le pas ([TRIG] ou [LEFT] / [RIGHT]), [FUNC] + [TRIG n] pose un trig sur la track n, ou [KEYBOARD] maintenu + [TRIG] pour une note ; le pas avance ; [NO] = silence ou effacement ; [RECORD] + double [STOP] = mode JUMP | manuel §10.2.4 |
@@ -539,10 +610,10 @@ mélodique devient acid, l'Id rythmique perd ses percs, mode vers le phrygien.
 | Fill | [PAGE] maintenu hors grid recording ; [YES] + [PAGE] = un tour de pattern ; [PAGE] + [YES] en lâchant [PAGE] d'abord = verrouillé, [PAGE] libère | manuel §10.8.4 |
 | Effacer un paramètre locké sur toute la track | LIVE REC : maintenir [NO] + maintenir le bouton du paramètre (efface au fil de la lecture) ; sur un seul trig : [TRIG] + appui sur le bouton | manuel §10.8.1 |
 | Effacer les p-locks de toutes les tracks | Pas de commande dédiée : [FUNC] + [NO] = reload temporaire du pattern (retour au dernier temp save). Un trig effacé puis reposé perd ses locks | manuel §10.8.1, §17 |
-| Effacer trig + locks | GRID REC : [TRIG] + [PLAY] (cf. [[kb/copier-coller]]) | manuel §17 |
+| Effacer trig + locks | GRID REC : [TRIG] + [PLAY] (cf. [[kb/fiches/1-cadre/03-copier-coller]]) | manuel §17 |
 | Factory reset | [FUNC] maintenu à l'allumage → FACTORY RESET ; écrase le slot projet 1, samples d'usine et persos conservés. **Jamais** FORMAT +DRIVE | Elektron |
 | Écouter la DT2 sur le Mac | mode USB Overbridge + Overbridge Engine ; monitoring via DAW, GarageBand ou LadioCast. BlackHole inutile pour ça | |
-| Injecter les `.mid` du §7 | sortie MIDI du DAW → Digitakt II, canal = track (ou auto = track active), horloge + transport depuis le DAW, LIVE REC ([RECORD] + [PLAY]) ; quantize auto : [RECORD] + double [PLAY] ; après coup : [FUNC] + [TRIG PARAMETERS] | manuel §10.2.3, §10.6 ; import multi-canal *(à vérifier, cf. [[kb/midi-config]])* |
+| Injecter les `.mid` du §7 | sortie MIDI du DAW → Digitakt II, canal = track (ou auto = track active), horloge + transport depuis le DAW, LIVE REC ([RECORD] + [PLAY]) ; quantize auto : [RECORD] + double [PLAY] ; après coup : [FUNC] + [TRIG PARAMETERS] | manuel §10.2.3, §10.6 ; import multi-canal *(à vérifier, cf. [[kb/fiches/2-patterns/02-midi-config]])* |
 
 **P-locks** : maintenir un trig + tourner un bouton = valeur pour ce pas
 seulement. **Trig-less lock** : lock sans note, pour modifier un son en cours.
@@ -551,6 +622,8 @@ seulement. **Trig-less lock** : lock sans note, pour modifier un son en cours.
 ## Liens
 
 - [[../SPEC]] — Phase 7 (Digitakt)
+- [[doctrine-samples]] — gestion des samples : arbre du +Drive, format, niveaux, sauvegardes
 - [[../technique/anatomie-kick]] — pourquoi le kick ne bouge jamais
+- [[../technique/chaine-909-slices]] — le 909 Core Kit de Live en un sample de 16 slices
 
 #digitakt #doctrine #live

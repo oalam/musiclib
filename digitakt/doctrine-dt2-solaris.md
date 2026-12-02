@@ -74,7 +74,7 @@ Cinq banques nommées, jouées dans l'ordre B → F, tempos fixes : le saut de t
 
 ## Structure du set
 
-Un live de 1h05 à 1h30 en cinq banques à tempo fixe. Le tempo ne bouge plus à l'intérieur d'une banque : il retombe une fois, de 160 à 142 après l'ouverture, puis remonte de banque en banque jusqu'à 170. À l'intérieur d'une banque l'énergie monte par la densité, la saturation et la couleur du mode, pas par le tempo. Le la# de la techno est fixé par son groove ([[kb/tutos/maison-groove-tribe-battement]], testé le 2026-11-04 : c'est en la# que ça sonne ; le tuto est réglé à 143, la banque joue à 142).
+Un live de 1h05 à 1h30 en cinq banques à tempo fixe. Le tempo ne bouge plus à l'intérieur d'une banque : il retombe une fois, de 160 à 142 après l'ouverture, puis remonte de banque en banque jusqu'à 170. À l'intérieur d'une banque l'énergie monte par la densité, la saturation et la couleur du mode, pas par le tempo. Le la# de la techno est fixé par son groove ([[kb/tutos/3-recettes-maison/03-maison-groove-tribe-battement]], testé le 2026-11-04 : c'est en la# que ça sonne ; le tuto est réglé à 143, la banque joue à 142).
 
 | Banque | Section | Durée | Rôle |
 | --- | --- | --- | --- |
@@ -102,11 +102,11 @@ Une tonique stable par banque : fa → la# → fa. Fa → la# est une quarte asc
 **Qui joue quelles notes** (notation anglaise : F = fa, G = sol, A = la, ♭ = bémol ; `KB SCALE`, `ROOT NOTE` et notes de chaque gamme : tableau du plan)
 
 Le mode donne les notes jouables ; la hauteur décide qui a le droit de les
-jouer (KT5 [[kb/theorie/kt-tonalite-du-grave]], [[doctrine]] §11) : sous
+jouer (KT5 [[kb/theorie/2-socle-harmonique-forme/01-kt-tonalite-du-grave]], [[doctrine]] §11) : sous
 120 Hz la tonique seule, la quinte étant la seule autre note stable du grave ;
 la tierce et la seconde vivent au-dessus. `KB SCALE` et `ROOT NOTE` se
 règlent par track (9, 10, 12, 13) dans KEYBOARD SETUP, `KB FOLD` ON, et sont
-sauvés dans le pattern ([[kb/keyboard-gammes]]) : chaque banque porte sa gamme.
+sauvés dans le pattern ([[kb/fiches/2-patterns/06-keyboard-gammes]]) : chaque banque porte sa gamme.
 
 | Banque | Kick 1, rumble / sub 2 | Basse 9 (80-250 Hz) | Acid 10, Id, voix : couleur du mode |
 | --- | --- | --- | --- |
@@ -129,7 +129,7 @@ sauvés dans le pattern ([[kb/keyboard-gammes]]) : chaque banque porte sa gamme.
   voulue** : le stab D♭2 de la techno, tierce mineure de B♭1 posée dans le
   sub sur les contretemps ; le battement à ~13 Hz entre la queue du kick et
   le stab est précisément le roulement du groove
-  ([[kb/tutos/maison-groove-tribe-battement]]). C'est la signature de la
+  ([[kb/tutos/3-recettes-maison/03-maison-groove-tribe-battement]]). C'est la signature de la
   banque C ; ré bémol est aussi dans la# phrygien, le garder ou non sous
   l'acid en D se décide à l'oreille.
 - Les pivots en degrés : B♭ et D♭ = quarte et sixte bémol de F mineur
@@ -168,7 +168,7 @@ Cinq banques de patterns dans un seul projet, une par section, dans l'ordre de j
 
 **Track 16, kick fantôme du sidechain** (décidé le 2026-11-26) : la réserve de la grille porte ici une copie du kick, retirée du main dans l'AUDIO ROUTING et mise en source du compresseur ([[doctrine]] §10). Le vrai kick (1) peut alors être muté ou passé en NOT FILL pendant un break sans arrêter le pompage. Ses trigs se posent sur la DT2 : avec l'AUTO CHANNEL sur le canal 16, la MK2 ne peut ni la sélectionner ni la muter (`mk-brain/SPEC.md`). La track 16 n'est donc plus disponible pour le Preset Pool dans ce set : le pool de FX vit sur la 15. *(À vérifier sur la machine : une track hors main déclenche-t-elle bien le sidechain ?)*
 
-**Track 15, pool de FX** (décidé le 2026-11-26) : la track FX porte un petit jeu de presets du Preset Pool, pour varier les transitions sans prendre d'autre track ([[kb/preset-pool]], cas 3 et 5).
+**Track 15, pool de FX** (décidé le 2026-11-26) : la track FX porte un petit jeu de presets du Preset Pool, pour varier les transitions sans prendre d'autre track ([[kb/fiches/3-sons-transitions/12-preset-pool]], cas 3 et 5).
 
 | Slot du pool | Preset | Rôle |
 | --- | --- | --- |

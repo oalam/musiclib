@@ -4,7 +4,7 @@ Deux cibles :
 - **dt2** : la DT2 mene. Le lecteur attend son Start puis cale chaque pas
   sur son horloge (24 ppqn, 6 clocks par double-croche) et boucle jusqu'au
   Stop de la DT2 (retour en attente) ou a l'arret depuis le front. Notes sur
-  l'AUTO CHANNEL ou le `CHAN` d'une track MIDI (reglages : [[digitakt/kb/midi-config]]).
+  l'AUTO CHANNEL ou le `CHAN` d'une track MIDI (reglages : [[digitakt/kb/fiches/2-patterns/02-midi-config]]).
 - **mac** : horloge interne au BPM demande, sortie seule vers un port
   virtuel (bus IAC) ecoute par le VST.
 

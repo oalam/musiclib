@@ -163,7 +163,7 @@ l'attaque, et le dosage de la couche change d'une tranche à l'autre.
 2. Track 1 (kick), machine **GRID** (`[FUNC] + [SRC]`), `GRID` = nombre de
    tranches du rendu (8).
 3. Poser les trigs du kick, puis **CREATE RANDOM LOCKS** sur `SLICE` : chaque
-   trig tire une tranche (cf. [[digitakt/kb/slice-breaks]]).
+   trig tire une tranche (cf. [[digitakt/kb/fiches/3-sons-transitions/10-slice-breaks]]).
 4. Variante dirigée : locker `SLICE` à la main, tranches basses dans le
    break, hautes au drop. Ou p-locks de `SLICE` sous condition `FILL`.
 5. Sauvegarder le preset de la track : la grille de tranches est sauvée
@@ -182,7 +182,7 @@ l'attaque, et le dosage de la couche change d'une tranche à l'autre.
 
 ## Ressources
 
-- [[digitakt/kb/slice-breaks]] : machines SLICE / GRID, CREATE RANDOM LOCKS.
+- [[digitakt/kb/fiches/3-sons-transitions/10-slice-breaks]] : machines SLICE / GRID, CREATE RANDOM LOCKS.
 - [[sounddesign/rumble]] : la chaîne rumble device par device.
 - [[digitakt/doctrine]] § 1 : grille des tracks (kick sur la 1).
 

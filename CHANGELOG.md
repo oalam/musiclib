@@ -6,8 +6,84 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
 
 ## [Non publié]
 
+### Modifié
+
+- [7.M] KB tutos rangée par dossiers de lot (`1-sessions/`,
+  `2-elektronauts/`, `3-recettes-maison/`, `4-sounddesign/`,
+  `5-prepa-kick/`), fiches préfixées à deux chiffres ; 751 liens et chemins
+  réécrits dans le vault et les docstrings. `scripts/kb.py` : le groupe
+  d'une note est son dossier de premier niveau (`group_of`), un dossier de
+  lot ne crée plus de groupe dans le sommaire.
+- [7.M] Fiches machine rangées de même sous `digitakt/kb/fiches/`
+  (`1-cadre/` à `5-midi/`, préfixe à deux chiffres dans l'ordre du champ
+  `ordre`) ; la racine de la KB ne garde que `_index.md`, hub du groupe
+  `fiches` (`_hub_dir` dans `scripts/kb.py`). 835 liens et 71 chemins en
+  clair réécrits, dont les renvois de la façade DT2 (`web/src/lib/dt2.ts`,
+  `Dt2SendPanel.svelte`).
+- [7.M] Notes de théorie rangées de même dans `digitakt/kb/theorie/`
+  (`1-socle-rythmique/`, `2-socle-harmonique-forme/`, `3-styles-coeur/`,
+  préfixe à deux chiffres dans l'ordre du champ `ordre`) ; 530 liens
+  réécrits. Le numéro de KT reste le champ `ordre`.
+
+### Corrigé
+
+- [7.M] Frontmatter YAML invalide (deux-points dans une valeur non
+  guillemetée) sur sept fiches de tutos.
+
 ### Ajouté
 
+- [7.H] Doctrine §11 : table « quelle note viser pour le sub » (Do1 à
+  La1, fréquences vérifiées, rendu sur le kick et le sub donné comme
+  repère d'usage non sourcé).
+- [7.M] Front, panneau KB : un clic sur un lien YouTube d'une note ouvre un
+  lecteur flottant calé sur l'horodatage (`web/src/lib/VideoOverlay.svelte`,
+  `web/src/lib/youtube.ts`). Un seul lecteur réutilisé : un autre
+  horodatage de la même vidéo déplace la lecture sans recharger. Encart
+  déplaçable, fermé par la croix ou Échap ; un clic avec modificateur
+  garde l'ouverture dans un nouvel onglet.
+- [7.M] Tutos lot 6 « Formats longs consolidés » : nouvelle forme de fiche
+  (plan de la vidéo, sections avec commandes à refaire et lien vers la
+  séquence, antisèche, passages écartés), décrite dans
+  [[digitakt/kb/tutos/_index]]. Première fiche
+  [[digitakt/kb/tutos/6-formats-longs/01-ezbot-ambient-dt2]] (EZBot,
+  ambient sur DT2, live de 1 h 55, 15 sections), rédigée depuis la
+  transcription automatique. Draft, rien d'essayé.
+- [7.M] Tutos lot 6, deuxième fiche
+  [[digitakt/kb/tutos/6-formats-longs/02-ezbot-hard-techno-dt2]] (EZBot,
+  hard techno sur DT2 et Digitone II, live de 1 h 32, 14 sections : reverb
+  pompée par le kick puis resamplée, delay filtré sur le kick, compresseur
+  en suiveur d'enveloppe). Draft, rien d'essayé.
+- [7.M] Tutos lot 6, troisième fiche
+  [[digitakt/kb/tutos/6-formats-longs/03-ezbot-techno-dt2-seul]] (EZBot,
+  techno sur DT2 seul, live de 2 h 13, 12 sections : rumble resamplé, kick
+  fantôme de sidechain en track 16, kit en double joué aux mutes préparés,
+  clics de single cycles). Draft, rien d'essayé.
+- [7.M] Tutos lot 6, quatrième fiche
+  [[digitakt/kb/tutos/6-formats-longs/04-ezbot-dt2-synthe-patches]] (EZBot,
+  la DT2 en synthétiseur, live de 2 h 14, 16 sections : quatorze patches
+  depuis les sons d'usine en trois familles, single cycle, wavetable en
+  Grid, bruit dans le filtre en peigne ; LFO en un coup utilisé comme
+  enveloppe). Variante « vidéo de recettes » du format ajoutée à l'index.
+  Draft, rien d'essayé.
+- [7.M] Tutos lot 6, cinquième fiche
+  [[digitakt/kb/tutos/6-formats-longs/05-ezbot-workflow-semi-improv]]
+  (EZBot, workflow de scène en semi-improvisation sur DT2 et Digitone II,
+  live de 1 h 50, 12 sections : mutes globaux contre mutes de pattern,
+  file de mutes, kits jumeaux, track 16 de sidechain, track 15 de fill,
+  état d'entrée d'un pattern). Draft, rien d'essayé.
+- [7.M] Tutos lot 5 « Préparation kick » : hub
+  [[digitakt/kb/tutos/5-prepa-kick/01-maison-prepa-kick]] (kick de base en track 1, couche
+  d'automation de 4 mesures en track 2, exemple à 160 BPM ; quatre kicks
+  de base, huit couches pas à pas) et tuto transverse
+  [[digitakt/kb/tutos/5-prepa-kick/02-maison-automation-live]] (automation dans Live 12
+  Intro). Drafts, rien d'essayé.
+- [7.M] Tutos lot 4, fiche 11 : veille recettes de kicks
+  ([[digitakt/kb/tutos/4-sounddesign/12-maison-veille-kicks-recettes]]), articles puis
+  transcriptions de vidéos tribe / mental / acidcore. Draft.
+- [7.M] Tutos lot 4, fiche 10 : veille clippers et limiters
+  ([[digitakt/kb/tutos/4-sounddesign/11-maison-veille-clippers-limiters]]), natifs Live
+  Intro, gratuits, payants, à coder ; le clipper comme outil de timbre, le
+  limiter hors du rendu des samples. Draft, rien d'écouté.
 - [7.M3] Le guide utilisateur de mk-brain (`mk-brain/docs/GUIDE.md`) entre
   dans le panneau KB du front : onglet « mk-brain », recherche plein texte,
   captures d'écran affichées (route `/api/kb/asset`, limitée aux images de
@@ -36,7 +112,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   Synthackers sur la gestion des samples de la DT2 : arbre numéroté dans
   l'ordre de la grille, 48 kHz / 16 bits, niveau sur la ligne inclinée à
   4,5 dB/oct avec crête à -6 dBFS, pré-mastering dans Live, sauvegardes
-  datées. Nouveau tuto [[digitakt/kb/tutos/maison-premaster-samples]]
+  datées. Nouveau tuto [[digitakt/kb/tutos/4-sounddesign/09-maison-premaster-samples]]
   (lot 4, ch. 8) pour le pas à pas dans Live 12 Intro avec Pro-Q 4.
 - [7.J9] Doctrine des samples : section « Pool du projet ». La banque du
   pool suit la position de la track (A corps BD/RM/CP/SD avec le 0-KIT en
@@ -115,7 +191,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   côté de Date et A→Z, second clic pour inverser le sens (mémorisé), morceaux
   sans BPM toujours en fin de liste, égalités départagées par artiste.
 - [7.M] KB tutos, lot 4 : début de la transposition du chapitre 2 vers
-  Live, nouvelle fiche [[maison-grave-projet-live]] avec le seul §2.4,
+  Live, nouvelle fiche [[02-maison-grave-projet-live]] avec le seul §2.4,
   saturation lourde sans multibande. Le splitter, le pin connector et le
   joiner de Reaper sont remplacés par un Audio Effect Rack « Trash 3
   bandes » : trois chaînes SUB / BODY / CLICK, le même EQ Three dans
@@ -125,7 +201,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   creux à 100 Hz (crossover monté à 140-150 Hz) passe par la macro. Hub,
   ch. 3 kick (renvois « hub §8 »), index et version Reaper y renvoient ;
   la version Reaper fait foi pour le reste du chapitre.
-- [7.M] KB tutos, recette maison 3 [[maison-groove-tribe-battement]] :
+- [7.M] KB tutos, recette maison 3 [[03-maison-groove-tribe-battement]] :
   un extrait de live tribe à 143,25 BPM démonté (analyse rangée dans
   `refs/`, sons isolés dans `~/Downloads/sons_isoles_live/`, destination
   à arbitrer) et traduit en six recettes DT2 / Reaper : kick glissant qui
@@ -138,23 +214,23 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   comme réglage de groove, en écart assumé avec KT5 et la doctrine §11.
   Index des tutos et de `refs/` mis à jour.
 - [7.M] KB tutos, lot 4 « Sound design préparatoire » : l'ex-recette
-  maison 3 [[maison-sounddesign-grave-live]], devenue trop longue
+  maison 3 [[01-maison-sounddesign-grave-live]], devenue trop longue
   (860 lignes), est découpée en un hub (arbitrages, stack, notions
   Reaper, pièges, exercices, ressources) et six chapitres
-  [[maison-grave-projet-reaper]], [[maison-grave-kick]],
-  [[maison-grave-rumble]], [[maison-grave-kickbass]],
-  [[maison-grave-basse]], [[maison-grave-rendu-dt2]] ; numérotation des
+  [[03-maison-grave-projet-reaper]], [[04-maison-grave-kick]],
+  [[05-maison-grave-rumble]], [[06-maison-grave-kickbass]],
+  [[07-maison-grave-basse]], [[08-maison-grave-rendu-dt2]] ; numérotation des
   sections conservée, renvois croisés préfixés du lien de la fiche,
-  liens entrants ([[kick-mental-vst]], [[rumble-grave]], KT23, README)
+  liens entrants ([[11-kick-mental-vst]], [[09-rumble-grave]], KT23, README)
   mis à jour, `kb.py toc` montre le lot. Nouveau §7.3 dans le chapitre
   rendu : chaîne de seize kicks ordonnés par intensité rendue en un seul
   WAV de 4 mesures (une tranche par temps, enveloppe de paramètre dans
   Reaper, table des longueurs de tranche par format), lue sur la track 1
   en machine GRID 16 avec VEL → VOL off et VEL MOD → SRC:SLICE, essayée
   à la machine le 2026-10-31 ; exception à la règle « kick en ONESHOT »
-  documentée dans [[machines-src]], renvoi depuis
-  [[elektronauts-velocite-macros]] §1.
-- [7.M] KB tutos, recette maison 3 [[maison-sounddesign-grave-live]]
+  documentée dans [[02-machines-src]], renvoi depuis
+  [[06-elektronauts-velocite-macros]] §1.
+- [7.M] KB tutos, recette maison 3 [[01-maison-sounddesign-grave-live]]
   (d'abord écrite dans `technique/`, déplacée dans la KB pour être dans le
   hub) : tuto complet du grave sur Mac avec la stack gratuite (Reaper, Vital, Maschine Drumsynth Kick,
   Kick 3, iZotope Trash Lite, SPAN, ReaComp, Acid V) : projet modèle au
@@ -166,7 +242,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   `gritty`, kickbass saturé contre sinus et limite de tempo vers le
   kick-sub, basse en contretemps (one-shot par note) et ligne Acid V,
   rendu 48 kHz mono nommé avec la note, pièges de la stack, cinq
-  exercices ; liens retour depuis [[kick-mental-vst]], [[rumble-grave]]
+  exercices ; liens retour depuis [[11-kick-mental-vst]], [[09-rumble-grave]]
   et KT23. Couche pédagogique Reaper : dix notions (track, item, FX
   chain, sélection temporelle, sends et canaux, dossiers, render,
   modèles), glossaire Reaper → Digitakt, construction du projet modèle
@@ -192,7 +268,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   barres SK6812, soft takeover, ~115 €) et [[station-ecoute-odroid]]
   (Odroid XU4 « chamos », MPD sur U-SABRE en mono, ympd, iptables,
   AirPlay et DietPi à venir).
-- [7.M] KT24 [[kt-percussions]] : la voix du milieu (tracks 3, 4, 5), bande
+- [7.M] KT24 [[07-kt-percussions]] : la voix du milieu (tracks 3, 4, 5), bande
   mid de la passe `rhythm_signature` par style (tribe, acid, tekno :
   `X..X` par temps, le temps puis le « a »), trois rôles plutôt que trois
   sons (répond au kick, parle, répond ou boucle), cellules de 8 pas et
@@ -202,18 +278,18 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   va sur quelle track dans la banque de samples (TM et SKIN en 4, WOOD et
   METAL en 5, SHAKER en 4 seulement en hard techno ; constat sur le kit
   Solaris : peau, peau, peau, aucun TM en bank C-TRIBE) ; cinq exercices.
-- [7.M] KT23 [[kt-kickbass-contre-kick-basse]] : qui tient le sub, trois
+- [7.M] KT23 [[06-kt-kickbass-contre-kick-basse]] : qui tient le sub, trois
   architectures du grave (kickbass, kick + rumble, kick + basse) ancrées
   sur `kt_kick_profile` : Neurotribe *Le côté obscur* et Six ou Sept *Acid
   Pirate* (banks générées, sub entre les kicks dans le stem drums à +5,5 et
   +3,2 dB, stem bass à -2,7 et -17 dB) et les cinq kicks tribe de KT10 ;
   une architecture à la fois, ce que chacune permet, contrainte de tempo
   du kickbass saturé, changement par le break ; quatre exercices.
-- [7.M] KB tutos : session 3 [[elektronauts-un-pattern-six-sections]]
+- [7.M] KB tutos : session 3 [[03-elektronauts-un-pattern-six-sections]]
   (Wolkenhauer 2017, un morceau entier sur un seul pattern Digitakt, six
   sections aux mutes, `FILL` / `NOT FILL` pour deux sons par track, `3:3`,
   `1ST`, one-shots aux touches de track, transposé sur notre grille) et
-  recette maison 2 [[maison-progression-par-phrases]] (pattern main écrit
+  recette maison 2 [[02-maison-progression-par-phrases]] (pattern main écrit
   pour 4 tours en conditions, partition de mutes sur trois cycles de 32,
   changement de pattern à une seule différence ; piège d'une condition par
   trig et pas voisin micro-timé). Le lot 1 accepte les sessions écrites.
@@ -235,17 +311,23 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   marqué. Liste des morceaux : **plage de BPM** min / max (inclusive, vide =
   pas de borne), persistée avec le reste du filtre.
 - [7.M] KB tutos, lot 3 « Recettes maison » : fiche
-  [[maison-rumble-dans-le-kick]], rumble fabriqué dans la queue sèche du
+  [[01-maison-rumble-dans-le-kick]], rumble fabriqué dans la queue sèche du
   kick (track 1) par lock trigs, LFO one-shot ou delay en contretemps, puis
   figé en sample ; le piège de l'envoi reverb (le send dose l'entrée, pas la
   queue) est expliqué avant les recettes. Draft, à rejouer à la machine.
 
 ### Modifié
 
+- [7] Doctrine DT2 simplifiée le 2026-11-24 ([[digitakt/doctrine]] §2, §4) :
+  cinq sections par bank (slots 1 à 5 : intro, main 1, break, main 2,
+  outro), master en slot 16, slots 6-15 libres ; règle « le master est
+  l'amont » et gestes de mise à jour d'un son après copie ; un seul mode de
+  mute, celui de pattern. Fiches alignées : `kb/fiches/4-set-live/03-mutes`, `kb/fiches/3-sons-transitions/10-slice-breaks`,
+  `kb/theorie/2-socle-harmonique-forme/05-kt-phrasage-tension`, `kb/tutos/3-recettes-maison/02-maison-progression-par-phrases`.
 - [7.L] Live solaris, track 15 en pool de FX (2026-11-26) : huit presets
   `FX-` rangés par fonction dans les slots 1 à 8 du Preset Pool, section
   dédiée dans [[digitakt/doctrine-dt2-solaris]] ; cas 5 ajouté à
-  [[digitakt/kb/preset-pool]].
+  [[digitakt/kb/fiches/3-sons-transitions/12-preset-pool]].
 - [7.L] Live solaris, prose de [[digitakt/doctrine-dt2-solaris]] réécrite le
   2026-11-26 sur le plan à cinq banques (B-FLATIRON, C-DAVYL, D-AVIRUS,
   E-NEPTUNE, F-OMINOUS) : structure du set et transitions, progression
@@ -256,6 +338,14 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   (déroulé, chrono et sauts de tempo, notes par banque, grille des 16
   tracks avec le kick fantôme en 16) ; transitions, rappels de jeu, fills
   et samples sortent de la fiche, les deux anciens SVG sont supprimés.
+- [7.L] Live solaris, banques D et E inversées le 2026-11-20 : D-TRIBE
+  (tribe percussive et bruitée, kickbass à longue queue, la# phrygien,
+  152 → 162) et E-ACID (acid en la# mineur, 162, fin en respiration). Les
+  tempos restent attachés à la position, la tonalité suit le genre, les
+  variations de rumble vont surtout dans le mental. `solaris.json` (74
+  samples de E-TRIBE passés en D-TRIBE), [[digitakt/doctrine-dt2-solaris]],
+  `scripts/solaris_pense_bete.py` et ses deux SVG, `mk-brain/projects/solaris.yaml`
+  régénéré, tests et exemples de mk-brain alignés.
 - [7.L] Doctrine, grille révisée le 2026-11-07 : rangée haute en quatre
   paires, 1-2 kick / sub-rumble, 3-4 clap-snare / percs-toms, 5-6 hats /
   cymbales, 7-8 textures rythmiques en call and response (Id1 passe de la 5
@@ -282,7 +372,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   est retirée au profit d'une colonne unique.
 - [7.L] Doctrine du live solaris [[digitakt/doctrine-dt2-solaris]] : section
   « Groove tribe » ajoutée après la DnB, retombée à 143 BPM sur le groove
-  kick-sub en la# de [[maison-groove-tribe-battement]] (testé, c'est en la#
+  kick-sub en la# de [[03-maison-groove-tribe-battement]] (testé, c'est en la#
   que ça sonne) puis montée par paliers de 2 BPM jusqu'au tribe ; les
   tonalités sont recalées autour du la# : fa, fa phrygien, la#, la#, la#
   phrygien, do (finish sec sur do 2, do 1 sortant sous l'accord des
@@ -300,7 +390,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   vert, do violet), lié depuis la checklist de la doctrine.
 - [7.M] KB tutos, lot 4 « Sound design préparatoire » : le DAW retenu
   devient Ableton Live 12 Intro à la place de Reaper. Hub renommé
-  `maison-sounddesign-grave-reaper` → [[maison-sounddesign-grave-live]]
+  `maison-sounddesign-grave-reaper` → [[01-maison-sounddesign-grave-live]]
   (liens entrants corrigés : index, chapitres, README, KB, KT23) et
   réécrit : stack Live 12 Intro (16 pistes, 2 retours, sans EQ Eight ni
   Spectrum ; devices natifs à la place des Rea*,
@@ -311,7 +401,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   circuits : DT2 → Live par Overbridge, Live → DT2 en direct par `SRC` =
   USB pour essayer, Live → fichier → +Drive pour figer), pièges Live et
   Overbridge, exercice 6 d'aller-retour par les deux voies. Chapitre 3
-  [[maison-grave-kick]] transposé à Live : recettes A (Drumsynth) et B
+  [[04-maison-grave-kick]] transposé à Live : recettes A (Drumsynth) et B
   (Kick 3) adaptées, recette C réécrite en **Vital multi-couche** (OSC 1
   sub direct, OSC 2 thump par le filtre 1 avec Drive, SAMPLE click par le
   filtre 2, une enveloppe de niveau et de pitch par couche, macros pour la
@@ -334,7 +424,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   « ≈ 80 ms » à 88-94 ms (60 / 165 / 4 = 91 ms). Les repères chiffrés des
   fiches KB, des KT et de `sounddesign/` (une soixantaine de mentions à
   185-200 BPM) restent à recaler dans une passe dédiée.
-- [7.M] [[rumble-grave]] : lecture complète de Myloops *Techno Kick
+- [7.M] [[09-rumble-grave]] : lecture complète de Myloops *Techno Kick
   Rumble*, sept repères ajoutés (pas de modulation de reverb, resample à
   -6 dBFS et second traitement, pitch du rumble -5 à -12 demi-tons,
   couche sinus une octave sous, lookahead, sidechain automatisé intro vers
@@ -356,14 +446,14 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   qui allongent la période), KT11 (plan hypnotique de 64 mesures,
   breakdowns de 2-4 mesures, filtre en EXP), KT13 (kick conçu en premier,
   rumble en send), KT21 (double-croche du kick vide, basse en trois
-  couches, release = 60 000 / BPM) ; fiche [[rumble-grave]] : table des
+  couches, release = 60 000 / BPM) ; fiche [[09-rumble-grave]] : table des
   repères chiffrés recalés à 180-200 BPM et sources écrites.
-- [7.M] KT21 [[kt-basses]] : entrées et sorties de la 9 à l'étage de la
+- [7.M] KT21 [[06-kt-basses]] : entrées et sorties de la 9 à l'étage de la
   décision, en miroir de la table des hats (entrée sur le 1 d'une phrase
   de 16 ou 32 pour toute la section, pas d'annonce, trou de tension d'un
   tour, break avec kick et rumble, note changée à la section), cas du
   kickbass sans basse, exercice 4.
-- [7.M] KT20 [[kt-hats]] : entrées et sorties des tracks 6, 7, 8 à l'étage
+- [7.M] KT20 [[05-kt-hats]] : entrées et sorties des tracks 6, 7, 8 à l'étage
   du tour (statut de chaque track, table des durées : entrée 2 tours
   minimum, annonce sur 4 mesures, respiration d'un tour, sortie sur le 1
   d'une phrase de 16 en ordre inverse), préparation dans le pattern en
@@ -378,7 +468,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   conditions, phrase : mutes, section : pattern). KT9 renvoie dessus.
   Idée hors doctrine notée en SPEC 7.B3 (variations par tour dans la
   bank), à venir.
-- [7.M] KT9 [[kt-phrasage-tension]] : section « Compter sans compter »,
+- [7.M] KT9 [[05-kt-phrasage-tension]] : section « Compter sans compter »,
   les repères de phrase (conventions techno par étage, en regard des
   haltes et roulements mesurés sur Kodaman et Tekotak) et six façons de
   faire compter la DT2 (`1:4` sur une track de 128 pas, `NOT 4:4` pour le
@@ -401,13 +491,13 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   scan de la source ignore ce dossier (`EXPORT_DIR_RE`, `NN curated` au
   premier niveau) pour ne pas relire les rendus comme des samples à trier.
 
-- [7.M] KT20 [[kt-hats]] proposait une ride en `3:4` et `4:4` sur les mêmes
+- [7.M] KT20 [[05-kt-hats]] proposait une ride en `3:4` et `4:4` sur les mêmes
   trigs : une condition par trig, donc `NOT 1:4`, deux trigs voisins
   micro-timés, ou les mutes.
-- [7.M] [[rumble-grave]] plaçait `OVER` sur la page AMP ; l'overdrive est
+- [7.M] [[09-rumble-grave]] plaçait `OVER` sur la page AMP ; l'overdrive est
   sur la page FX (manuel §11.8), avec `OD.RT` pour le passer avant ou après
   le filtre.
-- [7.M] Fader de resample ([[elektronauts-resampling]] astuce 2, exercice 2
+- [7.M] Fader de resample ([[05-elektronauts-resampling]] astuce 2, exercice 2
   du panorama) : la recette du fil (profondeurs de LFO3 de signes opposés)
   ne tient pas, le CTRL-ALL est additif ; l'inversion vient de la phase du
   LFO de la track resample. Constaté puis vérifié à la machine le
@@ -419,7 +509,7 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
 
 ### Ajouté
 
-- [7.M] Fiche tuto [[synthackers-techno-acid]] (lot 1 des tutos, ordre 2) :
+- [7.M] Fiche tuto [[02-synthackers-techno-acid]] (lot 1 des tutos, ordre 2) :
   seconde session one-box de Synthackers (*Let's Grill a Techno Banger*,
   2025-10-14, 49 min) ramenée à vingt tricks horodatés : kick puis ligne
   acid depuis un preset Substance, sidechain du kick sur la basse et sur
@@ -427,13 +517,13 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   builds au breath controller, choix du clap. Statut draft, non rejouée.
 - [7.M] Astuces Elektronauts dans la KB tutos, **lot 2** : le fil *Digitakt II
   Tips & Tricks* (564 posts) ramené à onze fiches, une par famille
-  ([[elektronauts-presets-pool]] … [[elektronauts-raccourcis]]), chaque
+  ([[02-elektronauts-presets-pool]] … [[12-elektronauts-raccourcis]]), chaque
   astuce déroulée pas à pas avec son post d'origine, plus un
-  [[elektronauts-panorama]] (vocabulaire, pièges, exercices d'ensemble).
+  [[01-elektronauts-panorama]] (vocabulaire, pièges, exercices d'ensemble).
   Remplace la KT22 d'abord rangée dans le hub théorie (lot 5 retiré).
   Statut draft, non rejouées.
 
-- [7.M] Fiche KB [[presets-substance]] (lot 3, ordre 37) : pack Substance de
+- [7.M] Fiche KB [[14-presets-substance]] (lot 3, ordre 37) : pack Substance de
   Synthackers (64 presets `.dt2pst`, 32 BASS / 32 SYNTH, ondes d'usine, zéro
   RAM), installation par Transfer, macros, place dans la grille et catalogue
   à remplir à l'écoute. `digitakt/presets/` ajouté au `.gitignore` (licence).

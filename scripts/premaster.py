@@ -6,7 +6,7 @@ Chaque son est mis en forme pour le pack perso (`/Users/tom/Documents/samples/so
 120 Hz (grave entierement mono), gain qui pose le haut de son spectre incline
 (+4,5 dB/oct) sur la ligne du kick de reference, crete au plus a -6 dBFS. Pas
 de normalisation. Le reste (debut, fin, creux) se fait a l'oreille dans Live
-(`digitakt/kb/tutos/maison-premaster-samples.md`).
+(`digitakt/kb/tutos/4-sounddesign/09-maison-premaster-samples.md`).
 
 Sortie : `<DEST>/NN NOM/<CODE> <desc> <pack>.wav` (arbre numerote, noms de 18
 caracteres), plus `<DEST>/_import.tsv` (source, cible, gain, crete, plafond).

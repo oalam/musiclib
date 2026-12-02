@@ -180,7 +180,7 @@
 
     {#if error}<p class="err small">{error}</p>{/if}
     <p class="small muted">Réglages DT2 requis :
-      <button class="link small" onclick={() => onhelp('digitakt/kb/midi-config.md')}>fiche Configuration MIDI</button>
+      <button class="link small" onclick={() => onhelp('digitakt/kb/fiches/2-patterns/02-midi-config.md')}>fiche Configuration MIDI</button>
       (INPUT / OUTPUT = USB, RECEIVE NOTES, CLOCK SEND, TRANSPORT SEND).</p>
   </div>
 </details>

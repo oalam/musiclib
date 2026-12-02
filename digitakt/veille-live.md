@@ -25,7 +25,7 @@ Chaque piste indique ce qu'elle apporterait par rapport à
 
 ## A. Transitions et arrangement en live
 
-### [x] A1. Patterns de transition dédiés → [[kb/patterns-chaines]]
+### [x] A1. Patterns de transition dédiés → [[kb/fiches/4-set-live/02-patterns-chaines]]
 
 Intercaler des patterns pont entre deux morceaux, organiser les banks en
 4 × 4 (4 patterns = 1 morceau). Complète doctrine §2 (slots) et §13
@@ -34,7 +34,7 @@ Intercaler des patterns pont entre deux morceaux, organiser les banks en
 - [x] [3 steps to make your musical transitions more impactful](https://www.youtube.com/watch?v=lqz_ptoYzd4)
 - [x] [Gearspace — Live techno transitions](https://gearspace.com/threads/live-techno-transitions.965788/) (forum)
 
-### [x] A2. Live looping et resampling du main en jeu → [[kb/live-looping]]
+### [x] A2. Live looping et resampling du main en jeu → [[kb/fiches/4-set-live/05-live-looping]]
 
 Resampler les dernières mesures de la sortie pour triturer la boucle ou faire
 le pont vers le morceau suivant (`SRC` = MAIN, `R.LEN` = 64). Nouveau par
@@ -45,14 +45,14 @@ rapport à la KB, où le sampling n'est vu qu'en préparation.
 
 ## B. Son : kick, rumble, distorsion
 
-### [x] B1. Rumble sur Digitakt (comparer à la recette doctrine §9) → [[kb/rumble-grave]]
+### [x] B1. Rumble sur Digitakt (comparer à la recette doctrine §9) → [[kb/fiches/3-sons-transitions/09-rumble-grave]]
 
 Recettes concurrentes de la nôtre, pour valider ou amender §9.
 
 - [x] [Techno rumble kick tutorial / Elektron Digitakt jam (Almec Beats #27)](https://www.youtube.com/watch?v=eqXsdujBUoQ)
 - [x] [Techno kick with rumble — Digitakt](https://www.youtube.com/watch?v=lfKkU0DWYy0)
 
-### [x] B2. Kick mental / acidcore fabriqué en VST puis échantillonné → [[kb/kick-mental-vst]]
+### [x] B2. Kick mental / acidcore fabriqué en VST puis échantillonné → [[kb/fiches/3-sons-transitions/11-kick-mental-vst]]
 
 Fabriquer le kickbass mental au Mac (synthé VST + distorsion), puis le
 charger dans la DT2 nommé avec sa note (doctrine §11). Le cœur du son
@@ -64,27 +64,27 @@ Kick 2 : payants ou non, déjà installés ou non).
 - [x] [How to make acidcore / mentalcore kick bass in 7 min (Ableton, FR)](https://www.youtube.com/watch?v=H5GSTi9U8ck)
 - [x] [Hardcore techno kicks (no bullshit tutorial)](https://www.youtube.com/watch?v=12SVqssNbrI) (outil non précisé)
 
-### [x] B3. Techniques hard techno spécifiques à la DT2 → [[kb/rumble-grave]]
+### [x] B3. Techniques hard techno spécifiques à la DT2 → [[kb/fiches/3-sons-transitions/09-rumble-grave]]
 
 - [x] [Essential hard techno techniques with the Digitakt II](https://www.youtube.com/watch?v=N2xsQEeRinA)
 
 ## C. Rythme
 
-### [x] C1. Polymétrie pour le groove tribe → [[kb/polymetrie]]
+### [x] C1. Polymétrie pour le groove tribe → [[kb/fiches/2-patterns/07-polymetrie]]
 
 Longueurs de track différentes (3, 5, 7, 12, 14 contre 16), motifs qui se
 décalent sur plusieurs mesures. Doctrine §12 le cite comme outil, sans
-recette. Recoupe [[kb/page-setup]] et [[kb/euclidien]].
+recette. Recoupe [[kb/fiches/1-cadre/04-page-setup]] et [[kb/fiches/2-patterns/05-euclidien]].
 
 - [x] [3-5-7 polymeter — Digitakt](https://www.youtube.com/watch?v=qQF71MdaQ-Y)
 - [x] [Digitakt polyphonic and polymetric demo](https://www.youtube.com/watch?v=cBjD0ReQ72Q)
 - [x] [Get the max out of 1 pattern (Digitakt tutorial #8)](https://www.youtube.com/watch?v=bynEIvTpydA)
 - [x] [How to keep your boring loop endlessly spicy with polymeters](https://www.youtube.com/watch?v=0SPaGLLlBsM) (machine non précisée)
 
-### [x] C2. Breaks et slice pour les ouvertures DnB / jungle → [[kb/slice-breaks]]
+### [x] C2. Breaks et slice pour les ouvertures DnB / jungle → [[kb/fiches/3-sons-transitions/10-slice-breaks]]
 
 Machine Slice (OS 1.15+), chopper un amen, séquencer les slices : pour les
-parties DnB du set (doctrine §13). Recoupe [[kb/machines-src]].
+parties DnB du set (doctrine §13). Recoupe [[kb/fiches/3-sons-transitions/02-machines-src]].
 
 - [x] [Live Dispatch : diving into Digitakt II's Slice machine (Elektron)](https://www.youtube.com/watch?v=LYqHfMtR28U)
 - [x] [Hardware only jungle track breakdown // chopping breakbeats on the Digitakt](https://www.youtube.com/watch?v=Ww-NpzbYFpY)
@@ -93,24 +93,24 @@ parties DnB du set (doctrine §13). Recoupe [[kb/machines-src]].
 
 ## D. Outils de performance de la DT2
 
-### [x] D1. Trig parameters et Perform Kit en jeu → [[kb/fill-conditions]], [[kb/perform-kit-temp-save]]
+### [x] D1. Trig parameters et Perform Kit en jeu → [[kb/fiches/3-sons-transitions/08-fill-conditions]], [[kb/fiches/4-set-live/04-perform-kit-temp-save]]
 
 Lock trigs posés en réserve et convertis en note trigs en jeu ; Control All
 sur la probabilité pour vider le kit d'un geste avant un reload (astuce de
-forum à tester). À rattacher à [[kb/fill-conditions]] et
-[[kb/perform-kit-temp-save]].
+forum à tester). À rattacher à [[kb/fiches/3-sons-transitions/08-fill-conditions]] et
+[[kb/fiches/4-set-live/04-perform-kit-temp-save]].
 
 - [x] [Digitakt II trig parameters explained (full tutorial)](https://www.youtube.com/watch?v=ajhX48LWIo0)
 - [x] [Perform Kit mode, quirks and tips (Digitakt / Digitone 2)](https://www.youtube.com/watch?v=PNtuCAqFnqs) (geste commun aux deux)
 
 ## E. Digitakt II + Mac : Overbridge, DAW, VST
 
-### [x] E1. Overbridge en live : multipiste et effets VST par track → [[kb/overbridge-live-vst]]
+### [x] E1. Overbridge en live : multipiste et effets VST par track → [[kb/fiches/5-midi/04-overbridge-live-vst]]
 
 Streamer les 16 tracks dans le DAW, traiter certaines tracks avec des VST
 (delay dub, distorsion, sidechain plus fin que le compresseur interne),
 enregistrer le set en multipiste (doctrine §6, principe 12). Prolonge
-[[kb/audio-routing-overbridge]], qui ne couvre que la configuration.
+[[kb/fiches/5-midi/03-audio-routing-overbridge]], qui ne couvre que la configuration.
 
 - [x] [Elektron finally dropped Overbridge for Digitakt 2 // Ableton setup tutorial](https://www.youtube.com/watch?v=i_MjSIeomwM) (DT2)
 - [x] [Multitrack recording with Elektron Overbridge](https://www.youtube.com/watch?v=VP2HDXqbGj8)
@@ -118,12 +118,12 @@ enregistrer le set en multipiste (doctrine §6, principe 12). Prolonge
 - [x] [Configuring Overbridge for Digitakt in Logic Pro with FX](https://www.youtube.com/watch?v=EosDRHyf0Ug) (DT1, Logic)
 - [x] [Using automation to control Digitakt via Ableton Live and Overbridge](https://www.youtube.com/watch?v=t7mig0QU0qI) (DT1)
 
-### [x] E2. Tracks MIDI de la DT2 vers des synthés VST (acid line) → [[kb/midi-vst]]
+### [x] E2. Tracks MIDI de la DT2 vers des synthés VST (acid line) → [[kb/fiches/5-midi/05-midi-vst]]
 
 Séquencer depuis la DT2 un synthé VST sur le Mac (émulation 303 pour la
 ligne acid de la track 10, ou nappe polyphonique pour les accords du §11,
 la DT2 restant monophonique par track audio). Le retour audio passe par
-Overbridge. Prolonge [[kb/tracks-midi]].
+Overbridge. Prolonge [[kb/fiches/5-midi/02-tracks-midi]].
 
 - [x] [Digitakt — the MIDI tracks](https://www.youtube.com/watch?v=ZyFY0o44DK8) (DT1)
 - [x] [Sequencing MIDI on the Digitakt? As good as a software DAW?](https://www.youtube.com/watch?v=6qn-KMwLjj8) (DT1)

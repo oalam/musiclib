@@ -32,9 +32,9 @@ pour **enrichir le vocabulaire de musicien par la pratique**.
   styles, les fiches se construiront à l'oreille et par analyse de morceaux
   de la library (`scripts/analyze.py`, `groove.py`, `rhythm_signature.py`).
 - Ce qui existe déjà dans le vault et ne doit pas être réécrit : machine
-  côté [[kb/polymetrie]], [[kb/euclidien]], [[kb/keyboard-gammes]],
-  [[kb/microtiming-retrigs]], [[kb/fill-conditions]], [[kb/rumble-grave]],
-  [[kb/kick-mental-vst]], [[kb/slice-breaks]] ; doctrine §11 (tonalité,
+  côté [[kb/fiches/2-patterns/07-polymetrie]], [[kb/fiches/2-patterns/05-euclidien]], [[kb/fiches/2-patterns/06-keyboard-gammes]],
+  [[kb/fiches/2-patterns/04-microtiming-retrigs]], [[kb/fiches/3-sons-transitions/08-fill-conditions]], [[kb/fiches/3-sons-transitions/09-rumble-grave]],
+  [[kb/fiches/3-sons-transitions/11-kick-mental-vst]], [[kb/fiches/3-sons-transitions/10-slice-breaks]] ; doctrine §11 (tonalité,
   modes sur tonique fixe, progressions, Camelot) et §12 (Id) ; notebooks
   [[../sounddesign/rumble]] et [[../sounddesign/riser]] ; générateur acid
   9.A (`analyzer/acid.py`, gammes de `harmony.SCALES`). Une note de KT
@@ -59,7 +59,7 @@ Notation : 16 pas = 1 mesure 4/4 en doubles croches, `x` trig, `.` vide,
 - **Euclidien E(k,n)** (Toussaint) : k attaques réparties au plus
   régulièrement sur n pas. E(3,8) tresillo, E(5,8) cinquillo, E(5,16)
   `x..x..x..x..x...`, E(7,16) `x..x.x.x..x.x.x.` (corrigé le 2026-10-15,
-  cf. [[kb/theorie/kt-cellules-rythmiques]]), E(4,7) `x.x.x.x`, E(3,12). La rotation d'un pas change
+  cf. [[kb/theorie/1-socle-rythmique/01-kt-cellules-rythmiques]]), E(4,7) `x.x.x.x`, E(3,12). La rotation d'un pas change
   la clave (3-2 devient 2-3).
 - **Polyrythmie** (subdivisions concurrentes dans un même cycle : 3:2, 3:4,
   5:4) contre **polymétrie** (cycles de longueurs différentes qui dérivent
@@ -100,7 +100,7 @@ Notation : 16 pas = 1 mesure 4/4 en doubles croches, `x` trig, `.` vide,
    pas de chacune ; comparer son 3-2 / 2-3 et rumba.
 3. Micro-timing : hats 16 pas, décaler les pas pairs seuls (+ quelques
    ticks), puis les impairs, puis vélocité 30 sur un pas sur deux ; noter le
-   seuil où le droit bascule en shuffle (cf. [[kb/microtiming-retrigs]]).
+   seuil où le droit bascule en shuffle (cf. [[kb/fiches/2-patterns/04-microtiming-retrigs]]).
 
 ### A2. Harmonie et tonalité
 
@@ -143,10 +143,10 @@ Notation : 16 pas = 1 mesure 4/4 en doubles croches, `x` trig, `.` vide,
 **Sur la DT2**
 
 1. Kick (1) et basse (9) calés sur F1, puis G, puis A : noter ce qui masque
-   ou renforce le rumble (2) (cf. [[kb/rumble-grave]]).
+   ou renforce le rumble (2) (cf. [[kb/fiches/3-sons-transitions/09-rumble-grave]]).
 2. Ligne de 8 pas sur 10 en pentatonique mineure ; remplacer une seule note
    par Bb (phrygien), puis Eb (triton), puis G# (sensible) ; quatre variantes
-   enregistrées, comparer la tension (gamme fixée dans [[kb/keyboard-gammes]]).
+   enregistrées, comparer la tension (gamme fixée dans [[kb/fiches/2-patterns/06-keyboard-gammes]]).
 3. Rythme harmonique : drone sur 11, tonique changée par p-lock de note
    toutes les 2, 8 puis 16 mesures ; noter quand ça sonne « progression »
    plutôt que « texture ».
@@ -179,9 +179,9 @@ Notation : 16 pas = 1 mesure 4/4 en doubles croches, `x` trig, `.` vide,
 
 1. Build en soustraction : pattern complet, couper une track toutes les 4
    mesures jusqu'au kick seul, tout remettre sur le 1 d'une phrase de 16 ;
-   compter à voix haute (cf. [[kb/mutes]]).
+   compter à voix haute (cf. [[kb/fiches/4-set-live/03-mutes]]).
 2. Un clap en `1:4`, un en `3:4`, un en `FILL` : une mesure devient une
-   phrase de 4 (cf. [[kb/fill-conditions]]).
+   phrase de 4 (cf. [[kb/fiches/3-sons-transitions/08-fill-conditions]]).
 3. Appel sur 13 en `1:2`, réponse sur 14 en `2:2`, retrig croissant 1/8,
    1/16, 1/32 en fin de phrase comme turnaround.
 
@@ -276,7 +276,7 @@ mesures par p-lock.
 - **Vocabulaire** : rumble, double kick, sidechain, offbeat hat, pression,
   gain staging, reverse kick.
 
-**Ressources** : Attack Beat Dissected *Dark techno rumble* <https://www.attackmagazine.com/technique/beat-dissected/dark-techno-rumble/> `[V]` ; Ableton Sara Landry (ci-dessus) `[V]` ; Production Music Live, *rumbling techno kick (Johannes Menzel)* <https://productionmusiclive.com/blogs/news/6-steps-to-create-that-rumbling-techno-kick-you-love-with-johannes-menzel> `[R]` ; Sinee, *Next generation hard techno* <https://sinee.de/en/next-generation-hard-techno-how-to-make-a-track/HTMAT-007/> `[R]` payant. Doublon partiel avec [[../sounddesign/rumble]] et [[kb/rumble-grave]].
+**Ressources** : Attack Beat Dissected *Dark techno rumble* <https://www.attackmagazine.com/technique/beat-dissected/dark-techno-rumble/> `[V]` ; Ableton Sara Landry (ci-dessus) `[V]` ; Production Music Live, *rumbling techno kick (Johannes Menzel)* <https://productionmusiclive.com/blogs/news/6-steps-to-create-that-rumbling-techno-kick-you-love-with-johannes-menzel> `[R]` ; Sinee, *Next generation hard techno* <https://sinee.de/en/next-generation-hard-techno-how-to-make-a-track/HTMAT-007/> `[R]` payant. Doublon partiel avec [[../sounddesign/rumble]] et [[kb/fiches/3-sons-transitions/09-rumble-grave]].
 
 **Sur la DT2** : rumble (2) en `.xxx` passe-bas, avec et sans ducking ;
 hats (5) micro-timing 0-10 ticks + `PRE` / `NEI` ; acid (10) en 12 pas
@@ -341,7 +341,7 @@ variation `3:4` sur un rim.
 
 **Sur la DT2** : kick 3+3+4+3+3 sur 1 avec clap fixe sur 2 et 4 ; retrait
 d'un trig de kick sur 2 mesures comblé par un tom sur 7 ; retrig 1/16 à
-vélocité décroissante + bitcrush (cf. [[kb/amp-overdrive-bitreduction]]).
+vélocité décroissante + bitcrush (cf. [[kb/fiches/3-sons-transitions/03-amp-overdrive-bitreduction]]).
 
 ### C4. Electro / breakbeat
 
@@ -356,7 +356,7 @@ vélocité décroissante + bitcrush (cf. [[kb/amp-overdrive-bitreduction]]).
 **Ressources** : Toussaint et Wikipedia (A1) ; arXiv, *On the Euclidean Algorithm: Rhythm Without Recursion* <https://arxiv.org/pdf/2206.12421> `[?]` ; Attack Beat Dissected *Punchy house* <https://www.attackmagazine.com/technique/beat-dissected/punchy-house/> `[R]` et *Deep afro house* <https://www.attackmagazine.com/technique/beat-dissected/deep-afro-house/> `[R]` (kick syncopé). Pas de tutoriel electro classique fiable.
 
 **Sur la DT2** : kick en euclidien E(3,8) puis hat E(5,16) (cf.
-[[kb/euclidien]]) ; clave sur 8 décalée d'un pas toutes les 4 mesures ;
+[[kb/fiches/2-patterns/05-euclidien]]) ; clave sur 8 décalée d'un pas toutes les 4 mesures ;
 fills de clap par retrig 1/8 en `A:B`.
 
 ### C5. Dubstep halftime et DnB / jungle
@@ -377,7 +377,7 @@ fills de clap par retrig 1/8 en `A:B`.
 - **Vocabulaire** : half-time, 2-step, chopping, time-stretch, reese,
   wobble, ghost snare.
 
-**Ressources** : Attack Beat Dissected *Mystik dubstep* <https://www.attackmagazine.com/technique/beat-dissected/mystik-dubstep/> `[V]` ; Ableton, *Beats Dissected* (présentation, dont Found Sound 2-Step) <https://www.ableton.com/en/blog/beats-dissected-diverse-drum-beat-tutorials-attack-magazine/> `[V]` ; EDMProd, *How to make jungle* <https://www.edmprod.com/how-to-make-jungle-music/> `[V]` ; MusicRadar, *6 jungle and DnB grooves* <https://www.musicradar.com/how-to/how-to-program-6-different-jungle-and-drum-n-bass-grooves> `[?]` paywall ; MusicRadar, *Amen-style break* <https://musicradar.com/tuition/tech/how-to-program-an-amen-style-break-637374> `[R]` ; Attack, *5/4 drum and bass (Machinedrum)* <https://www.attackmagazine.com/technique/video-tutorials/beat-dissected-5-4-drum-and-bass-inspired-by-machinedrum-using-loopcloud/> `[R]`. Complète [[../technique/patches/dnb]], [[../technique/patches/dubstep]] et [[kb/slice-breaks]].
+**Ressources** : Attack Beat Dissected *Mystik dubstep* <https://www.attackmagazine.com/technique/beat-dissected/mystik-dubstep/> `[V]` ; Ableton, *Beats Dissected* (présentation, dont Found Sound 2-Step) <https://www.ableton.com/en/blog/beats-dissected-diverse-drum-beat-tutorials-attack-magazine/> `[V]` ; EDMProd, *How to make jungle* <https://www.edmprod.com/how-to-make-jungle-music/> `[V]` ; MusicRadar, *6 jungle and DnB grooves* <https://www.musicradar.com/how-to/how-to-program-6-different-jungle-and-drum-n-bass-grooves> `[?]` paywall ; MusicRadar, *Amen-style break* <https://musicradar.com/tuition/tech/how-to-program-an-amen-style-break-637374> `[R]` ; Attack, *5/4 drum and bass (Machinedrum)* <https://www.attackmagazine.com/technique/video-tutorials/beat-dissected-5-4-drum-and-bass-inspired-by-machinedrum-using-loopcloud/> `[R]`. Complète [[../technique/patches/dnb]], [[../technique/patches/dubstep]] et [[kb/fiches/3-sons-transitions/10-slice-breaks]].
 
 **Sur la DT2** : tempo 90, halftime snare sur 3, puis 180 : même pattern,
 ressenti changé ; Amen en 16 slices réordonnées avec `2:4` ; sub (9) en 12
@@ -431,22 +431,22 @@ Format et emplacement à arbitrer (voir questions en fin de note).
 ### Socle (priorité 1)
 
 - [ ] **KT1 Cellules rythmiques** : tresillo, cinquillo, claves, hémiole,
-  table E(k,n), rotation. Théorie derrière [[kb/euclidien]].
+  table E(k,n), rotation. Théorie derrière [[kb/fiches/2-patterns/05-euclidien]].
 - [ ] **KT2 Polymétrie, polyrythmie, dissonance métrique** : ppcm, 3:4, 5:4,
   7:8, groupement / déplacement (Butler), tableau des cycles. Théorie
-  derrière [[kb/polymetrie]].
+  derrière [[kb/fiches/2-patterns/07-polymetrie]].
 - [ ] **KT3 Swing, microtiming, ghost notes, densité** : binaire / ternaire,
   pourcentages, vélocité, accents, conditions de trig comme outil de
-  densité. Théorie derrière [[kb/microtiming-retrigs]] et
-  [[kb/fill-conditions]].
+  densité. Théorie derrière [[kb/fiches/2-patterns/04-microtiming-retrigs]] et
+  [[kb/fiches/3-sons-transitions/08-fill-conditions]].
 - [ ] **KT4 Backbeat, half-time, double-time, passerelles de tempo** :
   90 / 180, 140 / 186, 175 ; comment un live à 190 ouvre vers DnB et dubstep.
 - [ ] **KT5 Tonalité du grave** : kick / rumble / basse accordés, repères en
   Hz, kickbass, qui occupe quelle bande. Théorie derrière doctrine §11,
-  [[kb/rumble-grave]], [[kb/kick-mental-vst]], [[../sounddesign/rumble]].
+  [[kb/fiches/3-sons-transitions/09-rumble-grave]], [[kb/fiches/3-sons-transitions/11-kick-mental-vst]], [[../sounddesign/rumble]].
 - [ ] **KT6 Modes de la techno** : éolien, phrygien, dorien, phrygien
   dominant, mineur harmonique ; formules, couleur, changement de mode sur
-  tonique fixe. Théorie derrière [[kb/keyboard-gammes]].
+  tonique fixe. Théorie derrière [[kb/fiches/2-patterns/06-keyboard-gammes]].
 - [ ] **KT7 Tensions et lignes** : pentatonique, blue note, seconde mineure,
   triton, chromatisme, atonalité contrôlée ; applicable à l'acid et aux Id.
 - [ ] **KT8 Accords, voicings, rythme harmonique** : min7 / min9 / sus /
@@ -454,7 +454,7 @@ Format et emplacement à arbitrer (voir questions en fin de note).
   rhythm, Camelot entre parties. Complète doctrine §11 « progressions ».
 - [ ] **KT9 Phrasage et tension** : 4 / 8 / 16 / 32, build / breakdown /
   drop, soustraction, call and response, turnaround, durées à 190 BPM.
-  Complète doctrine §6 et [[kb/mutes]], [[kb/patterns-chaines]].
+  Complète doctrine §6 et [[kb/fiches/4-set-live/03-mutes]], [[kb/fiches/4-set-live/02-patterns-chaines]].
 
 ### Styles cœur (priorité 1)
 
@@ -467,7 +467,7 @@ Format et emplacement à arbitrer (voir questions en fin de note).
   galop, pitched kick, kick en trois couches, breaks en 3/4 et 5/8. Bouncy à
   documenter par analyse de morceaux.
 - [ ] **KT13 Hard techno et schranz** : double kick, pression, hats offbeat,
-  ligne sur 3 mesures. Risque de doublon avec [[kb/rumble-grave]] : à
+  ligne sur 3 mesures. Risque de doublon avec [[kb/fiches/3-sons-transitions/09-rumble-grave]] : à
   cadrer sur la rythmique, pas le son.
 
 ### Styles connexes (priorité 2)
@@ -481,7 +481,7 @@ Format et emplacement à arbitrer (voir questions en fin de note).
 - [ ] **KT17 Electro / breakbeat** : tresillo au kick, electro bounce,
   clave. Fusion possible avec KT1 ou KT16.
 - [ ] **KT18 Dubstep / DnB / jungle** : halftime, 2-step, Amen, chopping,
-  sub / mid split. Complète les patches Tidal et [[kb/slice-breaks]].
+  sub / mid split. Complète les patches Tidal et [[kb/fiches/3-sons-transitions/10-slice-breaks]].
 - [ ] **KT19 Trance / psy** : rolling bass, gated arp, phrygien dominant,
   passerelle vers le mental.
 
@@ -511,9 +511,9 @@ Liens : [[veille-live]] · [[doctrine]] · [[kb/_index]] ·
 ## F. Veille du 2026-10-26 : phrases, tension, kick / basse
 
 Recherche web ciblée (14 requêtes, 20 pages ouvertes) pour creuser KT9
-[[kb/theorie/kt-phrasage-tension]] (progression par phrases d'un morceau
+[[kb/theorie/2-socle-harmonique-forme/05-kt-phrasage-tension]] (progression par phrases d'un morceau
 qui tourne sur une boucle) et le couple kick / basse (KT5
-[[kb/theorie/kt-tonalite-du-grave]], [[kb/rumble-grave]]). Limites : aucun
+[[kb/theorie/2-socle-harmonique-forme/01-kt-tonalite-du-grave]], [[kb/fiches/3-sons-transitions/09-rumble-grave]]). Limites : aucun
 résultat YouTube exploitable (pas de chapitres vérifiables), toutes les
 valeurs chiffrées sont données pour 125-140 BPM et **aucune n'est recalée
 pour 170-200 BPM**. Statut `[V]` partout sauf mention.
@@ -542,11 +542,11 @@ pour 170-200 BPM**. Statut `[V]` partout sauf mention.
 
 | Source | Ce qu'elle apporte |
 |---|---|
-| Myloops, *How To Build a Techno Kick Rumble That Actually Mixes*, <https://www.myloops.net/creating-techno-kick-rumbles> | la chaîne la plus chiffrée : kick 150-300 ms, fondamentale 50-65 Hz accordée tonique / quinte / octave ; HPF 100-150 Hz avant reverb ; reverb 100 % wet, pre-delay 0, decay 1,5 s (au-dessus de 135 BPM) à 3 s ; LPF 24 dB/oct après reverb à 200-250 Hz (peak) ou 130-170 Hz (hypnotique) ; sidechain du retour 4:1 à 8:1, release 100-200 ms (une croche) ; mono sous 120 Hz ; sub 20-60 Hz = kick seul, 60-150 Hz = rumble, la basse au-dessus ; LPF résonant automatisé sur 16-32 mesures ; resample de 2 mesures à -6 dBFS, réduction de gain 6-12 dB par kick ; pitch du rumble -5 à -12 demi-tons en vari-speed ; couche sinus une octave sous, 10-12 dB sous le rumble ; pas de modulation de reverb (wobble), lookahead off ; sidechain automatisé intro → drop ; break : reverb 6 s et HPF 300 Hz ; variante rumble par **sample** (bruit, drone, field recording, HPF 30 / LPF 200-250, mixé 3-6 dB sous le seuil d'audibilité seul) et combinaison reverb + sample ; tableau de dépannage repris dans [[kb/rumble-grave]]. À 180-200 BPM la croche vaut 150-167 ms, viser un decay de 1 à 1,5 s |
+| Myloops, *How To Build a Techno Kick Rumble That Actually Mixes*, <https://www.myloops.net/creating-techno-kick-rumbles> | la chaîne la plus chiffrée : kick 150-300 ms, fondamentale 50-65 Hz accordée tonique / quinte / octave ; HPF 100-150 Hz avant reverb ; reverb 100 % wet, pre-delay 0, decay 1,5 s (au-dessus de 135 BPM) à 3 s ; LPF 24 dB/oct après reverb à 200-250 Hz (peak) ou 130-170 Hz (hypnotique) ; sidechain du retour 4:1 à 8:1, release 100-200 ms (une croche) ; mono sous 120 Hz ; sub 20-60 Hz = kick seul, 60-150 Hz = rumble, la basse au-dessus ; LPF résonant automatisé sur 16-32 mesures ; resample de 2 mesures à -6 dBFS, réduction de gain 6-12 dB par kick ; pitch du rumble -5 à -12 demi-tons en vari-speed ; couche sinus une octave sous, 10-12 dB sous le rumble ; pas de modulation de reverb (wobble), lookahead off ; sidechain automatisé intro → drop ; break : reverb 6 s et HPF 300 Hz ; variante rumble par **sample** (bruit, drone, field recording, HPF 30 / LPF 200-250, mixé 3-6 dB sous le seuil d'audibilité seul) et combinaison reverb + sample ; tableau de dépannage repris dans [[kb/fiches/3-sons-transitions/09-rumble-grave]]. À 180-200 BPM la croche vaut 150-167 ms, viser un decay de 1 à 1,5 s |
 | Attack Magazine, *Sculpting Warehouse-Style Rolling Techno Basslines*, Aykan Esen, 2020-07, <https://www.attackmagazine.com/technique/tutorials/warehouse-rolling-techno-bass/> | basse en trois couches (sub = queue de kick LPF 80 Hz, synthé HPF 65 / LPF 350 Hz, percussive = kick + delay 1/16) ; la tonalité du kick fixe celle de la basse, cloche de -4,5 dB dans le kick à la fondamentale de la basse ; **la basse laisse la double-croche du kick vide** : un placement de trigs avant tout compresseur |
 | Futureproof, *How to Make Hard Techno: Kick Design, Rumble, and Club Mixing*, 2026-08, <https://futureproofmusicschool.com/blog/making-hard-techno-a-path-to-unique-sound-design> | rumble en send : reverb 3-5 s, distorsion **après** la reverb, HPF 30 Hz, shelf au-dessus de 150-200 Hz, retour en mono et sidechainé ; désaccord avec Myloops sur le HPF (30 Hz contre 100-150 avant reverb) et le decay |
 | Gearnews, *Sidechain Compression in Techno*, Marcus Schmahl, 2026-06, <https://www.gearnews.com/sidechain-compression-in-techno-workshop/> | règle « release max = 60 000 / BPM » (300-333 ms à 180-200, viser 120-200 ms) ; attaque 1-10 ms, 6-12 dB de réduction ; multibande sur la basse (8-12 dB sous 200 Hz, 2-4 dB jusqu'à 2 kHz) ; ghost kick ; ducking déclenché sur le contretemps, non détaillé |
-| Elektronauts, *Elektron Syntakt techno rumble*, 2022-08, <https://www.elektronauts.com/t/elektron-syntakt-techno-rumble/178253> | recettes sans DAW : kick dupliqué décalé de 2 pas, HPF, reverb + delay ; **LFO one-shot sur le send** pour n'envoyer que le corps du kick ; rumble par résonance de filtre et p-locks sans reverb. Même famille que [[kb/tutos/maison-rumble-dans-le-kick]] |
+| Elektronauts, *Elektron Syntakt techno rumble*, 2022-08, <https://www.elektronauts.com/t/elektron-syntakt-techno-rumble/178253> | recettes sans DAW : kick dupliqué décalé de 2 pas, HPF, reverb + delay ; **LFO one-shot sur le send** pour n'envoyer que le corps du kick ; rumble par résonance de filtre et p-locks sans reverb. Même famille que [[kb/tutos/3-recettes-maison/01-maison-rumble-dans-le-kick]] |
 | Bonedo, *Bass Drum Rumble & Rattle for Techno*, 2022-04, <https://www.bonedo.de/?p=932209> (allemand) | rumble par delay + reverb + LPF 250 Hz ; variante multibande (croches sous 200 Hz, triolets 200-1000, doubles-croches au-dessus) ; automation de 1-2 dB du send |
 | Audiofanzine, *[TUTO] Faire un kick tribe / hardcore / acid core*, 2019-04, <https://fr.audiofanzine.com/groove-machine/korg/electribe-2014/forums/t.689392,tuto-faire-un-kick-tribe-hardcore-acid-core.html> (FR) ; *kick / bass pour acidcore ?*, 2016, <https://fr.audiofanzine.com/groove-machine/korg/electribe-emx-1/forums/t.616849,kick-bass-pour-acidcore.html> (FR) | seules sources trouvées sur le couple kick / basse en acid core, et en une phrase : « pour une basse en contretemps, decay court », kick « souffle » seul quand la basse domine ; aucun Hz, aucun accordage |
 

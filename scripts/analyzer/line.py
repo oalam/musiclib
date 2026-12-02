@@ -1,7 +1,7 @@
 """Niveau sur la ligne inclinee (doctrine-samples, « Niveaux » et « Pre-mastering »).
 
 Equivalent automatique du pas a pas Pro-Q 4 de
-`digitakt/kb/tutos/maison-premaster-samples.md` :
+`digitakt/kb/tutos/4-sounddesign/09-maison-premaster-samples.md` :
 
 - spectre aux maxima maintenus (Freeze de Pro-Q) : FFT de 8192 points, maximum
   par bin sur toutes les trames, lisse au 1/6 d'octave ;
