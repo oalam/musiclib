@@ -10,7 +10,10 @@ PluginProcessor::PluginProcessor()
 {
 }
 
-void PluginProcessor::prepareToPlay (double, int) {}
+void PluginProcessor::prepareToPlay (double sampleRate, int)
+{
+    samplePlayer.prepare (sampleRate);
+}
 
 void PluginProcessor::releaseResources() {}
 
@@ -25,6 +28,7 @@ void PluginProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Midi
     // Thread audio : ni allocation, ni verrou, ni entree-sortie.
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
+    samplePlayer.render (buffer);
 }
 
 juce::AudioProcessorEditor* PluginProcessor::createEditor()

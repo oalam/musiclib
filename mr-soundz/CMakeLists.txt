@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrSoundz VERSION 0.1.0 LANGUAGES C CXX)
+project(MrSoundz VERSION 0.4.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -28,6 +28,14 @@ endif()
 
 # Sources communes au plugin et aux tests (tout sauf le point d'entree du plugin).
 set(MRSOUNDZ_SOURCES
+    src/engine/SamplePlayer.cpp
+    src/engine/SampleCache.cpp
+    src/data/MediaPaths.cpp
+    src/data/ApiClient.cpp
+    src/data/FolderSource.cpp
+    src/data/FolderList.cpp
+    src/ui/WaveformView.cpp
+    src/ui/BrowserView.cpp
     src/plugin/PluginProcessor.cpp
     src/plugin/PluginEditor.cpp)
 
@@ -60,10 +68,18 @@ target_link_libraries(MrSoundz
 enable_testing()
 add_executable(mr-soundz-tests
     ${MRSOUNDZ_SOURCES}
+    tests/engine/SamplePlayerTest.cpp
+    tests/engine/SampleCacheTest.cpp
+    tests/data/MediaPathsTest.cpp
+    tests/data/ApiClientTest.cpp
+    tests/data/FolderSourceTest.cpp
+    tests/data/FolderListTest.cpp
+    tests/ui/WaveformViewTest.cpp
     tests/plugin/PluginProcessorTest.cpp)
 target_include_directories(mr-soundz-tests PRIVATE src)
 target_compile_definitions(mr-soundz-tests PRIVATE
     JUCE_WEB_BROWSER=0
+    JUCE_MODAL_LOOPS_PERMITTED=1  # runDispatchLoopUntil dans les tests
     JUCE_USE_CURL=0)
 target_link_libraries(mr-soundz-tests PRIVATE
     juce::juce_audio_utils

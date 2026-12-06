@@ -1,5 +1,8 @@
 #pragma once
 
+#include "engine/SampleCache.h"
+#include "engine/SamplePlayer.h"
+
 #include <juce_audio_processors/juce_audio_processors.h>
 
 namespace mrsoundz
@@ -7,7 +10,8 @@ namespace mrsoundz
 
 /** Coeur du plugin : possede le moteur et repond au thread audio.
 
-    Slice 0 : sort du silence. Le moteur de lecture arrive a la slice 1. */
+    Le lecteur et le cache vivent ici, pas dans la fenetre : un hote peut
+    fermer et rouvrir l'editeur sans couper le son ni vider le cache. */
 class PluginProcessor final : public juce::AudioProcessor
 {
 public:
@@ -36,7 +40,13 @@ public:
     void getStateInformation (juce::MemoryBlock&) override {}
     void setStateInformation (const void*, int) override {}
 
+    SamplePlayer& player() noexcept { return samplePlayer; }
+    SampleCache& cache() noexcept { return sampleCache; }
+
 private:
+    SamplePlayer samplePlayer;
+    SampleCache sampleCache;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PluginProcessor)
 };
 
