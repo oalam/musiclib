@@ -405,7 +405,7 @@ mutes, FX de transition, principes d'arc).
 |---|---|---|
 | 7.A | Doctrine `digitakt/doctrine.md` | fait |
 | 7.B | `digitakt.py` : draft de bank (JSON + note + MIDI par pattern) | fait |
-| 7.C | Front POC : FastAPI (`scripts/api.py`) + Svelte/Vite + wavesurfer.js (`web/`) : lib, lecteur, vue bank synchronisée ; natif Mac ensuite via Tauri | fait (POC web) |
+| 7.C | Front POC : FastAPI (`scripts/api.py`) + Svelte/Vite + wavesurfer.js (`web/`) : lib, lecteur, vue bank synchronisée ; natif Mac : révisé le 2026-12-06, JUCE et non Tauri, projet séparé [[mr-soundz/SPEC]] | fait (POC web) |
 | 7.B2 | Premier temps de la mesure + structure déduite des patterns + réutilisation de slots (cf. plan ci-dessous) | fait (premier temps à valider à l'oreille) |
 | 7.D | Base de connaissance `digitakt/kb/*.md` + recherche plein texte dans le front | fait : recherche + panneau, 25 fiches en 5 lots (statut draft, à tester sur la machine) |
 | 7.E | Enregistrement assisté (requalifié) : script mido qui rejoue les `.mid` de bank track par track sur l'AUTO CHANNEL pendant un `[RECORD]`, plus pré-réglage des sons par CC / NRPN (cf. [[digitakt/kb/cc-nrpn]]) | en cours : envoi d'une track depuis le front fait (`dt2_midi.py`, à valider sur la machine) ; sortie du lecteur vers la DT2 pour l'échantillonner faite (à valider sur la machine) ; pré-réglage CC / NRPN à venir |
@@ -1346,6 +1346,10 @@ l'enveloppe AMP) ; enregistrement de la ligne en LIVE REC (voie 7.E).
   d'entraînement). À reconsidérer si on bascule sur DnB plus mainstream.
 - **aubio, madmom** : ne s'installent pas sur Python 3.14.4. Pas la
   peine de retenter sans changement upstream.
+- **App native (2026-12-06)** : pas de coquille Tauri autour du front web.
+  Le lecteur natif est un projet C++ / JUCE séparé, `mr-soundz/`, dont le
+  moteur est un plugin audio ; le front web reste en service. Cf.
+  [[mr-soundz/SPEC]].
 - **`infer --force` écrasant par vide** : précédemment effacait les
   édits manuels. Corrigé : `--force` n'écrase non-vide que par non-vide,
   jamais par vide.

@@ -8,6 +8,10 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
 
 ### Modifié
 
+- [7.C] App native : la piste Tauri est remplacée par un projet C++ / JUCE
+  séparé, `mr-soundz/` (lecteur natif de samples et de morceaux, moteur
+  écrit comme plugin audio). Cadrage dans `mr-soundz/SPEC.md` ; suivi dans
+  `mr-soundz/CHANGELOG.md`.
 - [7.M] KB tutos rangée par dossiers de lot (`1-sessions/`,
   `2-elektronauts/`, `3-recettes-maison/`, `4-sounddesign/`,
   `5-prepa-kick/`), fiches préfixées à deux chiffres ; 751 liens et chemins
