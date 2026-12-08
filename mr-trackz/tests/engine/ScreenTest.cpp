@@ -122,7 +122,7 @@ TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en vide
     mrtrackz::drawStatus (s, st);
     const int fader = lit (s, 0, 50, Screen::width, 14);
 
-    st.menu.page = menu::Page::root; // BACK choisie, FX dessous
+    st.menu.page = menu::Page::root; // BACK choisie, FX et SCENE dessous
     mrtrackz::drawStatus (s, st);
     REQUIRE (lit (s, 35, 37, 26, 3) == 0);                    // plus de barre de KILL
     REQUIRE (lit (s, 0, 50, Screen::width, 14) == fader);     // le fondu reste a l'ecran
@@ -130,7 +130,8 @@ TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en vide
     const int plain = lit (s, 0, 19, Screen::width, 8);       // FX, en clair
     REQUIRE (plain > 0);
     REQUIRE (plain < 60);
-    REQUIRE (lit (s, 0, 27, Screen::width, 16) == 0);         // 2 lignes seulement
+    REQUIRE (lit (s, 0, 27, Screen::width, 8) > 0);           // SCENE
+    REQUIRE (lit (s, 0, 35, Screen::width, 8) == 0);          // 3 lignes seulement
 
     st.menu.cursor = 1;
     mrtrackz::drawStatus (s, st);
@@ -153,6 +154,33 @@ TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en vide
     mrtrackz::drawStatus (s, st);
     REQUIRE (lit (s, 0, 34, Screen::width, 9) > 128 * 9 / 2);
     REQUIRE (lit (s, 0, 11, Screen::width, 7) < 150);
+}
+
+TEST_CASE ("menu SCENE : la question de confirmation seule en video inverse, a droite de la ligne", "[screen][menu][scenes]")
+{
+    namespace menu = mrtrackz::menu;
+    Screen s;
+    Status st;
+    st.menu.page = menu::Page::scene;
+    st.menu.cursor = 1; // CLR A choisie : bandeau allume, rien a droite
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 0, 18, Screen::width, 9) > 128 * 9 / 2);
+    const int plainB = lit (s, 0, 27, Screen::width, 8); // CLR B, en clair
+    REQUIRE (plainB > 0);
+
+    st.menu.confirming = true; // CLR A en clair, `OK ?` en video inverse
+    mrtrackz::drawStatus (s, st);
+    const int w = Screen::textWidth (menu::confirmText);
+    REQUIRE (lit (s, 0, 19, 60, 7) > 0);
+    REQUIRE (lit (s, 0, 19, 60, 7) < 150);
+    REQUIRE (lit (s, 60, 18, Screen::width - 60 - w - 4, 9) == 0);
+    REQUIRE (lit (s, Screen::width - w - 4, 18, w + 4, 9) > (w + 4) * 9 / 2);
+    REQUIRE (lit (s, 0, 27, Screen::width, 8) == plainB); // la ligne voisine ne change pas
+
+    st.menu.cursor = 2; // la question suit la ligne choisie
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, Screen::width - w - 4, 18, w + 4, 8) == 0); // le pave de la ligne suivante commence a y = 26
+    REQUIRE (lit (s, Screen::width - w - 4, 26, w + 4, 9) > (w + 4) * 9 / 2);
 }
 
 TEST_CASE ("scenes : numeros autour du fondu, reperes A et B, scene tenue dans les cases", "[screen][scenes]")

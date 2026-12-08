@@ -867,3 +867,123 @@ TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : tout au neutre, valeurs co
     hold (rig, cc::buttonB, false);
     REQUIRE (rig.engine.status().lockMask[1] == 1u << param::rev);
 }
+
+// Slice 4.B : rubrique SCENE du menu.
+
+namespace
+{
+    /** Ouvre le menu sur la rubrique SCENE, curseur sur la ligne `line` (1 : CLR A, 2 : CLR B). */
+    void openSceneMenu (Rig& rig, int line)
+    {
+        pressSelect (rig);
+        rig.setLength (2);
+        pressSelect (rig);
+        rig.setLength (line);
+    }
+}
+
+TEST_CASE ("menu SCENE : CLR B vide la scene en B au second appui, et elle seule", "[engine][menu][scenes]")
+{
+    Rig rig;
+    turn (rig, param::lofi, 200);
+    hold (rig, cc::buttonA, true);
+    turn (rig, param::filt, -300);
+    hold (rig, cc::buttonA, false);
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::kill, 1024);
+    turn (rig, param::rev, 600);
+    rig.master (1); // scene 03 en B, verrouillee elle aussi
+    turn (rig, param::dly, 500);
+    hold (rig, cc::buttonB, false);
+    const float lofi = rig.engine.status().params[param::lofi];
+
+    openSceneMenu (rig, 2);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::scene);
+    pressSelect (rig); // premier appui : demande, rien n'est vide
+    REQUIRE (rig.engine.status().menu.confirming);
+    REQUIRE (rig.engine.status().lockMask[1] == 1u << param::dly);
+
+    pressSelect (rig); // second appui
+    auto st = rig.engine.status();
+    REQUIRE_FALSE (st.menu.confirming);
+    REQUIRE (st.menu.page == menu::Page::scene);
+    REQUIRE (st.lockMask[1] == 0u);
+    REQUIRE (st.lockMask[0] == 1u << param::filt);  // la scene en A garde son verrou
+    REQUIRE (st.params[param::lofi] == lofi);       // les valeurs courantes aussi
+
+    hold (rig, cc::buttonB, true); // la scene 02, qui n'est pas en place, n'est pas touchee
+    rig.master (-1);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().lockMask[1] == (1u << param::kill | 1u << param::rev));
+
+    openSceneMenu (rig, 1); // CLR A
+    pressSelect (rig);
+    pressSelect (rig);
+    st = rig.engine.status();
+    REQUIRE (st.lockMask[0] == 0u);
+    REQUIRE (st.lockMask[1] == (1u << param::kill | 1u << param::rev));
+}
+
+TEST_CASE ("menu SCENE : la molette, le bouton A et l'appui long annulent la demande", "[engine][menu][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::kill, 1024);
+    hold (rig, cc::buttonB, false);
+    const unsigned kept = 1u << param::kill;
+
+    openSceneMenu (rig, 2);
+    pressSelect (rig);
+    rig.setLength (-1); // molette : CLR A, sans demande
+    REQUIRE_FALSE (rig.engine.status().menu.confirming);
+    rig.setLength (1);
+    pressSelect (rig);  // a nouveau un premier appui
+    REQUIRE (rig.engine.status().menu.confirming);
+    REQUIRE (rig.engine.status().lockMask[1] == kept);
+
+    hold (rig, cc::buttonA, true); // referme le menu
+    hold (rig, cc::buttonA, false);
+    openSceneMenu (rig, 2);
+    REQUIRE_FALSE (rig.engine.status().menu.confirming);
+    pressSelect (rig);
+    REQUIRE (rig.engine.status().lockMask[1] == kept);
+
+    // Appui long sur la demande : il referme tout et ne confirme pas en passant.
+    rig.engine.control (cc::shift, 127);
+    rig.engine.control (cc::masterPush, 127);
+    rig.run (33600); // 0,7 s
+    rig.engine.control (cc::masterPush, 0);
+    rig.engine.control (cc::shift, 0);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+    REQUIRE (rig.engine.status().lockMask[1] == kept);
+}
+
+TEST_CASE ("menu : l'appui agit au relachement, SHIFT compte a l'enfoncement", "[engine][menu]")
+{
+    Rig rig;
+    rig.engine.control (cc::shift, 127);
+    rig.engine.control (cc::masterPush, 127);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed); // enfonce : rien encore
+    rig.engine.control (cc::shift, 0); // SHIFT lache avant le poussoir
+    rig.engine.control (cc::masterPush, 0);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::root);
+
+    // Menu ferme, appui long : il n'ouvre rien.
+    pressSelect (rig); // BACK : ferme
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+    rig.engine.control (cc::shift, 127);
+    rig.engine.control (cc::masterPush, 127);
+    rig.run (33600);
+    rig.engine.control (cc::masterPush, 0);
+    rig.engine.control (cc::shift, 0);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+
+    // Bouton A enfonce pendant l'appui : le relachement ne rouvre pas le menu.
+    rig.engine.control (cc::shift, 127);
+    rig.engine.control (cc::masterPush, 127);
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::masterPush, 0);
+    rig.engine.control (cc::shift, 0);
+    hold (rig, cc::buttonA, false);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+}

@@ -12,8 +12,9 @@ namespace menu
     {
         switch (page)
         {
-            case Page::root: return 2;
-            case Page::fx:   return 1 + settingCount;
+            case Page::root:  return 3;
+            case Page::fx:    return 1 + settingCount;
+            case Page::scene: return 3;
             case Page::closed: break;
         }
         return 0;
@@ -23,12 +24,23 @@ namespace menu
     {
         if (line <= 0 || line >= lineCount (page))
             return "BACK";
-        return page == Page::root ? "FX" : items[(std::size_t) (line - 1)].name;
+        if (page == Page::root)
+            return line == 1 ? "FX" : "SCENE";
+        if (page == Page::scene)
+            return line == 1 ? "CLR A" : "CLR B";
+        return items[(std::size_t) (line - 1)].name;
     }
 
     int settingOf (Page page, int line) noexcept
     {
         return page == Page::fx && line >= 1 && line <= settingCount ? line - 1 : -1;
+    }
+
+    Action actionOf (Page page, int line) noexcept
+    {
+        if (page != Page::scene)
+            return Action::none;
+        return line == 1 ? Action::clearSceneA : line == 2 ? Action::clearSceneB : Action::none;
     }
 
     void valueText (int setting, int value, char* out, std::size_t size) noexcept
@@ -43,7 +55,7 @@ namespace menu
     }
 }
 
-void Menu::press() noexcept
+menu::Action Menu::press() noexcept
 {
     using menu::Page;
     switch (state.page)
@@ -57,7 +69,7 @@ void Menu::press() noexcept
                 close();
             else
             {
-                state.page = Page::fx;
+                state.page = state.cursor == 1 ? Page::fx : Page::scene;
                 state.cursor = 0;
             }
             break;
@@ -71,7 +83,22 @@ void Menu::press() noexcept
             else
                 state.editing = ! state.editing;
             break;
+        case Page::scene:
+            if (state.cursor == 0)
+            {
+                state.page = Page::root;
+                state.cursor = 2;
+            }
+            else if (! state.confirming) // premier appui : demande de confirmation
+                state.confirming = true;
+            else
+            {
+                state.confirming = false;
+                return menu::actionOf (state.page, state.cursor);
+            }
+            break;
     }
+    return menu::Action::none;
 }
 
 bool Menu::turn (int steps) noexcept
@@ -79,6 +106,7 @@ bool Menu::turn (int steps) noexcept
     if (! isOpen())
         return false;
 
+    state.confirming = false; // la molette annule une demande de confirmation
     const int setting = menu::settingOf (state.page, state.cursor);
     if (state.editing && setting >= 0)
     {
@@ -98,6 +126,7 @@ void Menu::close() noexcept
     state.page = menu::Page::closed;
     state.cursor = 0;
     state.editing = false;
+    state.confirming = false;
 }
 
 } // namespace mrtrackz

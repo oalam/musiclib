@@ -64,3 +64,16 @@ TEST_CASE ("les verrous appartiennent a la scene, pas a l'emplacement ; butees d
     s.select (Scenes::a, -40);
     REQUIRE (s.slot (Scenes::a) == 0);
 }
+
+TEST_CASE ("clearAll vide la scene de l'emplacement, et elle seule", "[scenes]")
+{
+    Scenes s;
+    s.lock (Scenes::a, 0, 100);
+    s.lock (Scenes::a, 5, 900);
+    s.lock (Scenes::b, 5, 300);
+    s.clearAll (Scenes::a);
+    for (int i = 0; i < mrtrackz::param::count; ++i)
+        REQUIRE_FALSE (s.locked (Scenes::a, i));
+    REQUIRE (s.locked (Scenes::b, 5));
+    REQUIRE (s.lockValue (Scenes::b, 5) == 300);
+}

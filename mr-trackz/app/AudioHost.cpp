@@ -250,6 +250,7 @@ void AudioHost::publish() noexcept
     menuPage.store ((int) s.menu.page);
     menuCursor.store (s.menu.cursor);
     menuEditing.store (s.menu.editing);
+    menuConfirming.store (s.menu.confirming);
     for (std::size_t i = 0; i < menuValues.size(); ++i)
         menuValues[i].store (s.menu.values[i]);
     if (s.overviewGeneration != overviewGeneration.load())
@@ -296,6 +297,7 @@ Status AudioHost::status() const noexcept
     s.menu.page = (menu::Page) menuPage.load();
     s.menu.cursor = menuCursor.load();
     s.menu.editing = menuEditing.load();
+    s.menu.confirming = menuConfirming.load();
     for (std::size_t i = 0; i < menuValues.size(); ++i)
         s.menu.values[i] = menuValues[i].load();
     return s;

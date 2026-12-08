@@ -30,6 +30,8 @@ public:
     int lockValue (int side, int index) const noexcept { return scene (side).raw[(std::size_t) index]; }
     void lock (int side, int index, int raw) noexcept;
     void clear (int side, int index) noexcept { scene (side).locked[(std::size_t) index] = false; }
+    /** Vide la scene de l'emplacement : tous ses verrous sont retires. */
+    void clearAll (int side) noexcept { scene (side).locked.fill (false); }
 
     /** Valeur jouee, en pas bruts, pour la valeur courante `current` et la
         position `x` du fader (0 = butee A, 1 = butee B). */

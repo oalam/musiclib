@@ -78,7 +78,8 @@ namespace
     constexpr int menuLines = 4; // lignes visibles, a la place des deux rangees de cases
     constexpr int menuPitch = 8;
 
-    /** Lignes du menu : la ligne choisie en video inverse ; en edition, sa valeur seule. */
+    /** Lignes du menu : la ligne choisie en video inverse ; en edition, sa valeur seule ;
+        en attente de confirmation, la question seule, a la place de la valeur. */
     void drawMenu (Screen& screen, const menu::View& view) noexcept
     {
         const int count = menu::lineCount (view.page);
@@ -89,16 +90,20 @@ namespace
             const int y = cellY + row * menuPitch;
             const bool chosen = line == view.cursor;
             const int setting = menu::settingOf (view.page, line);
-            const bool editing = chosen && view.editing && setting >= 0;
+            const bool confirming = chosen && view.confirming && menu::actionOf (view.page, line) != menu::Action::none;
+            const bool editing = (chosen && view.editing && setting >= 0) || confirming;
 
             if (chosen && ! editing)
                 screen.fill (0, y - 1, Screen::width, menuPitch + 1);
             screen.text (margin, y, menu::lineName (view.page, line), 1, ! (chosen && ! editing));
 
-            if (setting >= 0)
+            if (setting >= 0 || confirming)
             {
                 char value[8];
-                menu::valueText (setting, view.values[(std::size_t) setting], value, sizeof value);
+                if (confirming)
+                    std::snprintf (value, sizeof value, "%s", menu::confirmText);
+                else
+                    menu::valueText (setting, view.values[(std::size_t) setting], value, sizeof value);
                 const int w = Screen::textWidth (value);
                 const int x = Screen::width - margin - w;
                 if (editing)

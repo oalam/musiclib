@@ -31,18 +31,20 @@ TEST_CASE ("ferme au depart, reglages a leur valeur par defaut", "[menu]")
     REQUIRE_FALSE (m.isOpen());
 }
 
-TEST_CASE ("racine BACK / FX, puis les 4 reglages", "[menu]")
+TEST_CASE ("racine BACK / FX / SCENE, puis les 4 reglages de FX", "[menu]")
 {
     Menu m;
     m.press();
     REQUIRE (m.view().page == menu::Page::root);
     REQUIRE (m.view().cursor == 0);
-    REQUIRE (menu::lineCount (menu::Page::root) == 2);
+    REQUIRE (menu::lineCount (menu::Page::root) == 3);
     REQUIRE (std::string_view (menu::lineName (menu::Page::root, 0)) == "BACK");
     REQUIRE (std::string_view (menu::lineName (menu::Page::root, 1)) == "FX");
+    REQUIRE (std::string_view (menu::lineName (menu::Page::root, 2)) == "SCENE");
 
     m.turn (5); // bute sur la derniere ligne
-    REQUIRE (m.view().cursor == 1);
+    REQUIRE (m.view().cursor == 2);
+    m.turn (-1);
     m.press();
     REQUIRE (m.view().page == menu::Page::fx);
     REQUIRE (m.view().cursor == 0);
@@ -107,6 +109,68 @@ TEST_CASE ("close referme tout et garde les reglages", "[menu]")
     m.press(); // rouvert a la racine, hors edition
     REQUIRE (m.view().page == menu::Page::root);
     REQUIRE (m.view().cursor == 0);
+}
+
+TEST_CASE ("rubrique SCENE : CLR A et CLR B, le second appui rend l'action", "[menu][scenes]")
+{
+    using menu::Action;
+    Menu m;
+    m.press();
+    m.turn (2);
+    REQUIRE (m.press() == Action::none);
+    REQUIRE (m.view().page == menu::Page::scene);
+    REQUIRE (m.view().cursor == 0);
+    REQUIRE (menu::lineCount (menu::Page::scene) == 3);
+    REQUIRE (std::string_view (menu::lineName (menu::Page::scene, 1)) == "CLR A");
+    REQUIRE (std::string_view (menu::lineName (menu::Page::scene, 2)) == "CLR B");
+    REQUIRE (menu::settingOf (menu::Page::scene, 1) == -1);
+    REQUIRE (menu::actionOf (menu::Page::scene, 0) == Action::none);
+    REQUIRE (menu::actionOf (menu::Page::fx, 1) == Action::none);
+
+    m.turn (1); // CLR A
+    REQUIRE (m.press() == Action::none); // premier appui : demande
+    REQUIRE (m.view().confirming);
+    REQUIRE (m.press() == Action::clearSceneA);
+    REQUIRE_FALSE (m.view().confirming);
+    REQUIRE (m.view().page == menu::Page::scene); // on reste sur la ligne
+    REQUIRE (m.view().cursor == 1);
+
+    m.turn (1); // CLR B
+    REQUIRE (m.press() == Action::none);
+    REQUIRE (m.press() == Action::clearSceneB);
+
+    m.turn (-2);
+    m.press(); // BACK : retour a la racine, sur SCENE
+    REQUIRE (m.view().page == menu::Page::root);
+    REQUIRE (m.view().cursor == 2);
+}
+
+TEST_CASE ("confirmation annulee par la molette et par close", "[menu][scenes]")
+{
+    using menu::Action;
+    Menu m;
+    m.press();
+    m.turn (2);
+    m.press();
+    m.turn (1);
+    m.press();
+    REQUIRE (m.view().confirming);
+    m.turn (1); // la molette annule et passe a CLR B
+    REQUIRE_FALSE (m.view().confirming);
+    REQUIRE (m.view().cursor == 2);
+    REQUIRE (m.press() == Action::none); // c'est a nouveau un premier appui
+    REQUIRE (m.view().confirming);
+    m.turn (0); // un message de molette sans cran annule aussi
+    REQUIRE_FALSE (m.view().confirming);
+
+    m.press();
+    m.close();
+    REQUIRE_FALSE (m.view().confirming);
+    m.press(); // rouvert a la racine
+    m.turn (2);
+    m.press();
+    m.turn (2);
+    REQUIRE (m.press() == Action::none); // la demande d'avant close est oubliee
 }
 
 TEST_CASE ("valeurs telles qu'elles s'affichent", "[menu]")

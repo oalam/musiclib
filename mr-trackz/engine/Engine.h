@@ -132,7 +132,7 @@ private:
     bool clearHeld = false;
 
     Menu menu;
-    bool selectHeld = false;        // poussoir de SELECT tenu, appui long pas encore compte
+    bool selectHeld = false;        // poussoir de SELECT tenu : valide au relachement, sauf appui long
     std::int64_t selectSince = 0;
     std::int64_t longPress = 0;     // en echantillons
 

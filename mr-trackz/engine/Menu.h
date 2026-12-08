@@ -6,7 +6,8 @@
 namespace mrtrackz
 {
 
-/** Reglages de la rubrique `FX` du menu (SPEC.md, « Menu » et « Slice 3 », 3.D). */
+/** Reglages de la rubrique `FX` du menu et lignes de la rubrique `SCENE`
+    (SPEC.md, « Menu », « Slice 3 » 3.D et « Slice 4 » 4.B). */
 namespace menu
 {
     enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, settingCount };
@@ -29,7 +30,12 @@ namespace menu
     inline constexpr std::array<const char*, 4> delayNames { "1/16", "1/8", "3/16", "1/4" };
     inline constexpr std::array<const char*, 4> retrigNames { "1/4", "1/8", "1/16", "1/32" };
 
-    enum class Page { closed, root, fx };
+    enum class Page { closed, root, fx, scene };
+
+    /** Ce qu'un appui demande au moteur, une fois confirme. */
+    enum class Action { none, clearSceneA, clearSceneB };
+
+    inline constexpr const char* confirmText = "OK ?";
 
     using Values = std::array<int, settingCount>;
 
@@ -47,6 +53,7 @@ namespace menu
         Page page = Page::closed;
         int cursor = 0;
         bool editing = false;
+        bool confirming = false; // la ligne choisie attend un second appui
         Values values = initialValues();
     };
 
@@ -54,8 +61,10 @@ namespace menu
     int lineCount (Page page) noexcept;
     /** Nom de la ligne ; la ligne 0 est toujours `BACK`. */
     const char* lineName (Page page, int line) noexcept;
-    /** Reglage porte par la ligne, ou -1 (`BACK`, rubrique). */
+    /** Reglage porte par la ligne, ou -1 (`BACK`, rubrique, action). */
     int settingOf (Page page, int line) noexcept;
+    /** Action portee par la ligne, a confirmer par un second appui, ou `none`. */
+    Action actionOf (Page page, int line) noexcept;
     /** Valeur telle qu'elle s'affiche : `3/16`, `50%`. */
     void valueText (int setting, int value, char* out, std::size_t size) noexcept;
 }
@@ -63,15 +72,20 @@ namespace menu
 /** Menu de la boite : SELECT et son poussoir, sans timing (l'appui long est
     compte par le moteur, qui appelle `close`).
 
-    Racine : `BACK`, `FX`. Page `FX` : `BACK` puis les 4 reglages. Un appui sur
-    un reglage le met en edition : la molette change alors sa valeur, qui
-    s'applique aussitot ; un nouvel appui en sort. La molette bute aux deux
-    bouts, des listes comme des valeurs. */
+    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 4 reglages. Un
+    appui sur un reglage le met en edition : la molette change alors sa valeur,
+    qui s'applique aussitot ; un nouvel appui en sort. La molette bute aux deux
+    bouts, des listes comme des valeurs.
+
+    Page `SCENE` : `BACK`, `CLR A`, `CLR B`. Un premier appui demande
+    confirmation, le second rend l'action au moteur ; la molette, `BACK` ou
+    `close` annulent la demande. */
 class Menu final
 {
 public:
-    /** Appui sur SELECT : ouvre le menu, puis valide la ligne choisie. */
-    void press() noexcept;
+    /** Appui sur SELECT : ouvre le menu, puis valide la ligne choisie.
+        Rend l'action confirmee par cet appui, a executer par le moteur. */
+    menu::Action press() noexcept;
     /** Molette, en crans. Rend vrai si un reglage a change. */
     bool turn (int steps) noexcept;
     /** Referme tout (appui long, bouton A ou B). */

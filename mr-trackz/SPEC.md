@@ -640,7 +640,7 @@ question 16 les retient.
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
-| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B et 4.C à coder |
+| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), à essayer ; 4.C à coder |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
@@ -1179,8 +1179,8 @@ Choix faits en codant :
 
 - **L'appui agit à l'enfoncement**, pas au relâchement. Un appui long
   commence donc par valider la ligne choisie, puis referme tout : sans
-  conséquence tant qu'aucune ligne n'écrase un état (à revoir avec les
-  confirmations de la slice 4).
+  conséquence tant qu'aucune ligne n'écrase un état. Revu en 4.B :
+  l'appui agit désormais au relâchement (cf. « Menu `SCENE` (4.B) »).
 - **Le curseur s'ouvre sur `BACK`** et bute aux deux bouts des listes,
   sans reboucler. `BACK` de la page `FX` ramène à la racine, sur `FX`.
 - **Écran** : les lignes du menu prennent la place des deux rangées de
@@ -1235,7 +1235,7 @@ Choix faits en codant :
 6. Remise au neutre par ERASE tenu + encodeur.
 7. Nouvel écran à 8 cases, `LOOP` en petit sur la ligne d'état.
 
-## Slice 4 : scènes et projets, sur le Mac (cadrée le 2026-12-08 ; 4.A codée, v0.8.0, à essayer)
+## Slice 4 : scènes et projets, sur le Mac (cadrée le 2026-12-08 ; 4.A et 4.B codées, v0.9.0, à essayer)
 
 Exemple : boucle de 2 mesures, fader en B. GROUP B tenu, encodeur 6
 tourné à fond : `KILL` est verrouillé à fond dans la scène 02, en place
@@ -1336,13 +1336,74 @@ Critère de fin de 4.A :
   07 en B, aller par un chemin, retour par un autre) ; balayage du
   filtre au fader sans marches.
 
-### Menu `SCENE` (4.B) et projets (4.C)
+### Menu `SCENE` (4.B, codée le 2026-12-08, à essayer)
+
+Exemple : scène 02 en B, `KILL` et `REV` verrouillés. SHIFT tenu, appui :
+le menu s'ouvre. Deux crans, appui : `BACK`, `CLR A`, `CLR B`. Deux
+crans, appui : `OK ?` s'affiche en vidéo inverse à droite de `CLR B`.
+Appui : `OK ?` disparaît, la scène 02 n'a plus de verrou, et le fader ne
+touche plus à `KILL` ni à `REV`.
+
+Posé au cadrage : lignes `CLR A` et `CLR B` ; un premier appui demande
+confirmation, le second vide la scène ; l'appui du menu passe au
+relâchement, pour qu'un appui long ne valide plus rien en passant.
+
+Arborescence :
+
+| Page | Lignes |
+|---|---|
+| racine | `BACK`, `FX`, `SCENE` |
+| `SCENE` | `BACK`, `CLR A`, `CLR B` |
+
+Choix faits en codant (à juger à l'essai) :
+
+- **Vider une scène** retire ses 8 verrous. Il s'agit de la scène en
+  place dans l'emplacement au moment du second appui ; les valeurs
+  courantes, l'autre emplacement et les scènes qui ne sont pas en place
+  ne sont pas touchés. Si la même scène est en A et en B, elle est vidée
+  des deux côtés, puisque c'est la même.
+- **Question `OK ?`** à droite de la ligne, seule en vidéo inverse, là
+  où un réglage de `FX` montre sa valeur en édition. Aucun signe ajouté
+  à la police.
+- **Annulation** : la molette (elle déplace aussi le curseur), `BACK`,
+  l'appui long, GROUP A ou B. Aucun délai n'annule la demande : `OK ?`
+  reste affiché tant qu'on n'y touche pas.
+- **Après le second appui** : le curseur reste sur la ligne, le menu
+  reste ouvert. Le numéro de la scène vidée se lit sur la ligne du
+  fondu (`A01`, `B02`), qui reste à l'écran menu ouvert.
+- **Pas de retour arrière** avant la 4.C : une scène vidée l'est pour de
+  bon, jusqu'à ce que « recharger » le projet existe.
+- **Fader du côté de la scène vidée** : les paramètres reviennent à leur
+  valeur courante en glissant (lissage de 15 ms des effets), comme pour
+  un CLEAR à l'encodeur.
+- **Appui au relâchement**, pour tout le menu : ouvrir, valider, entrer
+  en édition. SHIFT est lu à l'enfoncement et peut être lâché avant le
+  poussoir. Un appui tenu 0,6 s referme tout et son relâchement ne fait
+  plus rien ; menu fermé, il n'ouvre rien. GROUP A ou B enfoncé pendant
+  un appui l'annule aussi.
+- **ERASE tenu + appui de l'encodeur maître** (remise au neutre
+  générale, 4.A) : inchangé, il agit toujours à l'enfoncement et sans
+  confirmation.
+- **Code** : `menu::Action` rendue par `Menu::press`, exécutée par
+  `Engine::pressSelect` ; `Scenes::clearAll` ; `View::confirming` lu par
+  `engine/Screen`.
+
+Critère de fin de 4.B :
+
+- **Tests** : racine à 3 lignes ; `CLR A` et `CLR B`, action rendue au
+  second appui seulement ; demande annulée par la molette, `close`, le
+  bouton A et l'appui long ; `CLR B` vide la scène en B et elle seule
+  (scène en A, valeurs courantes et scène hors emplacement intactes) ;
+  appui au relâchement, SHIFT lâché avant le poussoir, appui long menu
+  fermé sans effet ; `OK ?` en vidéo inverse sur la ligne choisie.
+- **À la main** : l'exemple ci-dessus sur la MK2 ; lisibilité de
+  `OK ?` ; le relâchement ne donne pas une impression de retard à
+  l'ouverture du menu et à l'entrée en édition.
+
+### Projets (4.C)
 
 À détailler au moment de les coder. Points déjà posés :
 
-- **4.B** : lignes `CLR A` et `CLR B` ; un premier appui demande
-  confirmation, le second vide la scène. L'appui du menu passe alors au
-  relâchement, pour qu'un appui long ne valide plus rien en passant.
 - **4.C** : un fichier par projet dans le dossier de l'app
   (proposition : JSON, `~/Library/Application Support/mr-trackz/`),
   lu et écrit par l'hôte hors du thread audio. Un projet contient les

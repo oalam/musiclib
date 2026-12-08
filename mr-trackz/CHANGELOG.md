@@ -4,6 +4,24 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.9.0] - 2026-12-08
+
+### Ajouté
+
+- [4.B] Menu, rubrique `SCENE` à la racine (`BACK`, `FX`, `SCENE`) : lignes
+  `CLR A` et `CLR B`. Un premier appui affiche `OK ?` à droite de la ligne,
+  le second retire tous les verrous de la scène en place dans cet
+  emplacement. La molette, `BACK`, l'appui long et GROUP A ou B annulent la
+  demande. Les valeurs courantes et les 15 autres scènes ne sont pas touchées.
+- [4.B] Tests de la rubrique `SCENE` et de l'appui au relâchement (98 tests).
+
+### Modifié
+
+- [4.B] L'appui du menu agit au relâchement du poussoir, et plus à
+  l'enfoncement : un appui long referme tout sans rien valider en passant, et
+  n'ouvre plus le menu quand il est fermé. SHIFT est lu à l'enfoncement, il
+  peut être lâché avant le poussoir.
+
 ## [0.8.0] - 2026-12-08
 
 ### Ajouté

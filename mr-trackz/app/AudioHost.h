@@ -93,7 +93,7 @@ private:
     std::atomic<int> barsSinceFade { 0 }, program { -1 };
     std::array<std::atomic<float>, param::count> params {};
     std::atomic<int> menuPage { 0 }, menuCursor { 0 };
-    std::atomic<bool> menuEditing { false };
+    std::atomic<bool> menuEditing { false }, menuConfirming { false };
     std::array<std::atomic<int>, 2> scene {};
     std::atomic<int> heldSide { -1 };
     std::array<std::atomic<unsigned>, 2> lockMask {};

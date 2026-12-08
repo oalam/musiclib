@@ -120,6 +120,7 @@ void Engine::holdSide (int side, bool down) noexcept
     {
         heldSide = side; // le dernier enfonce l'emporte
         menu.close();    // l'encodeur maitre choisit alors une scene
+        selectHeld = false; // un appui de SELECT en cours ne rouvre pas le menu
     }
     else if (heldSide == side)
         heldSide = sideHeld[(std::size_t) (1 - side)] ? 1 - side : -1;
@@ -167,23 +168,31 @@ void Engine::pressSelect (bool down) noexcept
 {
     if (! down)
     {
-        selectHeld = false;
+        // L'appui du menu agit au relachement : un appui long (cf. process) a
+        // deja tout referme et ne valide rien en passant.
+        if (selectHeld)
+        {
+            selectHeld = false;
+            switch (menu.press())
+            {
+                case menu::Action::clearSceneA: scenes.clearAll (Scenes::a); break;
+                case menu::Action::clearSceneB: scenes.clearAll (Scenes::b); break;
+                case menu::Action::none: break;
+            }
+        }
         return;
     }
     if (clearHeld && ! shiftHeld) // ERASE tenu + appui : tout au neutre, valeurs courantes et scenes en place
     {
         for (int i = 0; i < param::count; ++i)
-        {
             rawParams[(std::size_t) i] = param::neutral (i);
-            scenes.clear (Scenes::a, i);
-            scenes.clear (Scenes::b, i);
-        }
+        scenes.clearAll (Scenes::a);
+        scenes.clearAll (Scenes::b);
         return;
     }
     if (! shiftHeld) // sans SHIFT l'encodeur maitre est le crossfader, son appui ne fait rien
         return;
-    menu.press(); // l'appui agit aussitot ; tenu `longPressSeconds`, il referme tout (cf. process)
-    selectHeld = true;
+    selectHeld = true; // SHIFT compte a l'enfoncement, il peut etre lache avant le poussoir
     selectSince = written;
 }
 
