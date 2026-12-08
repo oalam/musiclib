@@ -25,7 +25,8 @@ namespace
     {
         Engine engine;
         std::int64_t n = 0;
-        std::int64_t nextTick = 0;
+        double nextTick = 0.0;
+        double period = tick; // echantillons par tic, change pour un autre tempo
         bool clockOn = true;
         bool sine = false;
         std::vector<float> outL, outR;
@@ -49,10 +50,10 @@ namespace
             float inL[block], inR[block], oL[block], oR[block];
             while (samples > 0)
             {
-                while (clockOn && nextTick <= n) // tics deja passes au debut du bloc, comme dans l'hote
+                while (clockOn && nextTick <= (double) n) // tics deja passes au debut du bloc, comme dans l'hote
                 {
-                    engine.clockTick ((double) nextTick);
-                    nextTick += tick;
+                    engine.clockTick (nextTick);
+                    nextTick += period;
                 }
                 const int count = (int) std::min<std::int64_t> (block, samples);
                 for (int i = 0; i < count; ++i)
@@ -354,4 +355,111 @@ TEST_CASE ("les commandes des slices suivantes sont sans effet", "[engine]")
     REQUIRE (s.fader == 0);
     REQUIRE (s.lengthBars == 2);
     REQUIRE_FALSE (s.loop);
+}
+
+//==============================================================================
+// Slice 2 : etirement par tranches.
+
+namespace
+{
+    double periodAt (double bpm) { return rate * 60.0 / (24.0 * bpm); }
+
+    /** Boucle de 2 mesures figee a 160 BPM (mesures 2 et 3), fader en B. */
+    void loopInB (Rig& rig)
+    {
+        rig.runTo (4 * bar + 100);
+        rig.pressCapture();
+        rig.toB();
+    }
+}
+
+TEST_CASE ("160 vers 142 puis 170 BPM : chaque tranche part a moins de 1 ms de son tic, sans derive sur 16 tours", "[engine][stretch]")
+{
+    for (double bpm : { 142.0, 170.0 })
+    {
+        Rig rig;
+        loopInB (rig);
+        rig.runTo (6 * bar);
+        rig.period = periodAt (bpm);
+        const double origin = rig.nextTick; // tic 576, barre de la mesure 6 : debut de boucle
+
+        for (int k = 32; k < 17 * 32; k += 7) // de la mesure qui suit le saut jusqu'a 16 tours plus loin
+        {
+            const auto t = (std::int64_t) std::llround (origin + 6.0 * k * rig.period);
+            rig.runTo (t + 101);
+            const std::int64_t expected = 2 * bar + (k % 32) * 4500 + 100;
+            REQUIRE (std::llabs (rig.source (rig.outL.size() - 1) - expected) <= 48);
+        }
+    }
+}
+
+TEST_CASE ("aucun clic aux quatre rapports de tempo de solaris", "[engine][stretch]")
+{
+    {
+        for (double ratio : { 0.888, 1.085, 1.039, 1.063 })
+        {
+            Rig rig;
+            rig.sine = true;
+            loopInB (rig);
+            rig.runTo (6 * bar);
+            rig.period = periodAt (160.0 * ratio);
+            rig.run (6 * bar);
+            float jump = 0.0f;
+            for (std::size_t i = 1; i < rig.outL.size(); ++i)
+                jump = std::max (jump, std::abs (rig.outL[i] - rig.outL[i - 1]));
+            REQUIRE (jump < 0.05f); // la sinusoide seule : 0,0123 ; un clic : de l'ordre de 1
+        }
+    }
+}
+
+TEST_CASE ("Stop de la DT2 : la boucle continue au dernier tempo ; Start : elle repart de son debut", "[engine][stretch]")
+{
+    Rig rig;
+    loopInB (rig);
+    rig.runTo (6 * bar + 1000);
+    rig.engine.clockStop();
+    rig.clockOn = false;
+    rig.run (2 * bar);
+    requireLoop (rig, 2 * bar, 2 * bar);
+
+    rig.engine.clockStart();
+    rig.clockOn = true;
+    rig.nextTick = (double) rig.n;
+    rig.run (301);
+    REQUIRE (std::llabs (rig.source (300) - (2 * bar + 300)) <= 48);
+}
+
+TEST_CASE ("l'etat porte le tempo de la capture, la tete de lecture et un apercu de la boucle", "[engine][stretch]")
+{
+    Rig rig;
+    rig.sine = true;
+    REQUIRE (rig.engine.status().overviewGeneration == 0);
+    loopInB (rig);
+    const auto s = rig.engine.status();
+    REQUIRE (s.loopBpm == Approx (160.0).margin (0.01));
+    REQUIRE (s.overviewGeneration == 1);
+    REQUIRE (s.loopPhase >= 0.0f);
+    REQUIRE (s.loopPhase < 1.0f);
+    for (float peak : rig.engine.overview())
+        REQUIRE (peak > 0.9f);
+}
+
+TEST_CASE ("mesures comptees depuis le dernier mouvement du fondu, pattern de la DT2 dans l'etat", "[engine]")
+{
+    Rig rig;
+    REQUIRE (rig.engine.status().program == -1);
+    rig.engine.programChange (18); // B03
+    REQUIRE (rig.engine.status().program == 18);
+
+    rig.runTo (4 * bar + 100); // barres 0 a 4
+    REQUIRE (rig.engine.status().barsSinceFade == 5);
+    rig.master (3);
+    REQUIRE (rig.engine.status().barsSinceFade == 0);
+    rig.runTo (6 * bar + 100);
+    REQUIRE (rig.engine.status().barsSinceFade == 2);
+    rig.master (Engine::faderSteps); // deja en route vers B : un mouvement de plus remet a zero
+    REQUIRE (rig.engine.status().barsSinceFade == 0);
+    rig.runTo (7 * bar + 100);
+    rig.master (1); // en butee B : le fondu ne bouge pas, le compte continue
+    REQUIRE (rig.engine.status().barsSinceFade == 1);
 }

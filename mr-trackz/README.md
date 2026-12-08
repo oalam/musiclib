@@ -4,7 +4,8 @@ Boîte de transition pour le live DT2 : capture du mix, boucle au tempo,
 crossfader. Cadrage, décisions et phases : [SPEC.md](SPEC.md).
 
 État : slice 1 faite et validée à l'essai (prototype sur le Mac : capture et
-boucle, fondu à l'encodeur maître de la MK2). Interface en anglais.
+boucle, fondu à l'encodeur maître de la MK2). Slice 2 faite (la boucle suit le
+tempo de la DT2, par tranches). Interface en anglais.
 
 ## Rangement
 
@@ -49,6 +50,11 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | REC | capture ; boucle audible : recapture à la barre de mesure suivante |
 | SHIFT tenu + encodeur maître | longueur de la prochaine capture : 1, 2 ou 4 mesures |
 
+Sous l'écran, la fenêtre montre la forme d'onde de la boucle figée et sa tête
+de lecture ; elle s'allume en vert à chaque nouvelle capture. En haut à
+droite : le pattern de la DT2 (si elle envoie ses Program Change) et les
+mesures passées depuis le dernier mouvement du fondu.
+
 Les mesures sont comptées depuis le Start de la DT2 : si l'écran affiche
 `START ?`, arrêter puis relancer la DT2.
 
@@ -60,5 +66,6 @@ ctest --preset default -R "recapture"                # un test, par nom
 ~/.cache/mr-trackz/build/mr-trackz-tests "[engine]"  # un fichier, par tag
 ```
 
-Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[screen]`
+Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
+(étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[screen]`
 (ScreenTest).

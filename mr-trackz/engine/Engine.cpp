@@ -32,13 +32,32 @@ void Engine::prepare (double sampleRate, double slowestBpm)
     {
         v.left.assign (loopMax, 0.0f);
         v.right.assign (loopMax, 0.0f);
+        v.player.prepare (sampleRate);
     }
     gainCoeff = 1.0f - (float) std::exp (-1.0 / (gainSeconds * sampleRate));
+}
+
+void Engine::clockStart() noexcept
+{
+    clock.start();
+    for (auto& v : voices)
+        if (v.active)
+            v.player.resync (clock, true);
+}
+
+void Engine::clockContinue() noexcept
+{
+    clock.resume();
+    for (auto& v : voices)
+        if (v.active)
+            v.player.resync (clock, false);
 }
 
 void Engine::clockTick (double samplePos) noexcept
 {
     clock.tick (samplePos);
+    if (clock.running() && clock.onBar())
+        ++barsSinceFade;
     if (recapturePending && clock.running() && clock.onBar() && capture (clock.position()))
         recapturePending = false;
 }
@@ -74,6 +93,7 @@ void Engine::moveFader (int steps) noexcept
     fader = std::clamp (fader + steps, 0, faderSteps);
     if (fader == before)
         return;
+    barsSinceFade = 0;
 
     const double x = (double) fader / faderSteps; // puissance constante
     targetA = fader == faderSteps ? 0.0f : (float) std::cos (x * halfPi);
@@ -127,8 +147,18 @@ bool Engine::capture (std::int64_t barPos) noexcept
         v.right[at] += w * (ringR[ringAt (before)] - v.right[at]);
     }
 
+    // Apercu pour la fenetre : crete de chaque case.
+    for (int b = 0; b < overviewBins; ++b)
+    {
+        float peak = 0.0f;
+        for (std::int64_t i = b * length / overviewBins; i < (b + 1) * length / overviewBins; ++i)
+            peak = std::max ({ peak, std::abs (v.left[(std::size_t) i]), std::abs (v.right[(std::size_t) i]) });
+        peaks[(std::size_t) b] = peak;
+    }
+    ++overviewGeneration;
+
     v.length = (int) length;
-    v.pos = (int) ((written - end) % length); // en phase avec la mesure en cours
+    v.player.begin ((int) length, bars, (int) ((written - end) % length), barPos, clock); // en phase avec la mesure en cours
     v.active = true;
 
     switchLeft = voices[(std::size_t) current].active ? splice : 0;
@@ -138,6 +168,7 @@ bool Engine::capture (std::int64_t barPos) noexcept
 
     hasLoop = true;
     loopBars = bars;
+    loopBpm = clock.bpm();
     recapturePending = false;
     return true;
 }
@@ -146,6 +177,18 @@ void Engine::release() noexcept
 {
     hasLoop = false; // la voix s'eteint quand le gain de la boucle est retombe
     recapturePending = false;
+}
+
+void Engine::render (Voice& v, float gain, float& l, float& r) noexcept
+{
+    std::array<SlicePlayer::Tap, 2> taps;
+    const int n = v.player.next (written - 1, clock, taps);
+    for (int i = 0; i < n; ++i)
+    {
+        const float g = gain * taps[(std::size_t) i].gain;
+        l += g * v.left[(std::size_t) taps[(std::size_t) i].pos];
+        r += g * v.right[(std::size_t) taps[(std::size_t) i].pos];
+    }
 }
 
 void Engine::process (const float* inL, const float* inR, float* outL, float* outR, int numSamples) noexcept
@@ -177,14 +220,10 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
             if (switchLeft > 0) // remplacement : l'ancienne voix s'efface sous la nouvelle
             {
                 in = 1.0f - (float) switchLeft / (float) splice;
-                loopL = (1.0f - in) * old.left[(std::size_t) old.pos];
-                loopR = (1.0f - in) * old.right[(std::size_t) old.pos];
-                if (++old.pos >= old.length) old.pos = 0;
+                render (old, 1.0f - in, loopL, loopR);
                 if (--switchLeft == 0) old.active = false;
             }
-            loopL += in * now.left[(std::size_t) now.pos];
-            loopR += in * now.right[(std::size_t) now.pos];
-            if (++now.pos >= now.length) now.pos = 0;
+            render (now, in, loopL, loopR);
 
             if (! hasLoop && gainB == 0.0f && targetB == 0.0f) // relachee et inaudible
             {
@@ -211,6 +250,12 @@ Status Engine::status() const noexcept
     s.recapturePending = recapturePending;
     s.fader = fader;
     s.faderSteps = faderSteps;
+    const auto& v = voices[(std::size_t) current];
+    s.loopBpm = hasLoop ? loopBpm : 0.0;
+    s.loopPhase = hasLoop && v.length > 0 ? (float) v.player.position() / (float) v.length : 0.0f;
+    s.overviewGeneration = overviewGeneration;
+    s.barsSinceFade = barsSinceFade;
+    s.program = program;
     return s;
 }
 

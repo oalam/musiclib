@@ -141,6 +141,11 @@ void AudioHost::handleIncomingMidiMessage (juce::MidiInput* source, const juce::
         else if (message.isMidiStart())    e.kind = Event::Kind::start;
         else if (message.isMidiStop())     e.kind = Event::Kind::stop;
         else if (message.isMidiContinue()) e.kind = Event::Kind::resume;
+        else if (message.isProgramChange()) // pattern en cours : banque * 16 + rang, comme dans mk-brain
+        {
+            e.kind = Event::Kind::program;
+            e.value = message.getProgramChangeNumber();
+        }
         else return;
         clockQueue.push (e);
     }
@@ -176,6 +181,7 @@ void AudioHost::drain (Queue& queue, double nowMs) noexcept
             case Event::Kind::stop:    engine.clockStop(); break;
             case Event::Kind::resume:  engine.clockContinue(); break;
             case Event::Kind::control: engine.control (e.controller, e.value); break;
+            case Event::Kind::program: engine.programChange (e.value); break;
         }
     }
 }
@@ -227,6 +233,23 @@ void AudioHost::publish() noexcept
     loopBars.store (s.loopBars);
     recapturePending.store (s.recapturePending);
     fader.store (s.fader);
+    loopBpm.store (s.loopBpm);
+    loopPhase.store (s.loopPhase);
+    barsSinceFade.store (s.barsSinceFade);
+    program.store (s.program);
+    if (s.overviewGeneration != overviewGeneration.load())
+    {
+        const auto& source = engine.overview();
+        for (std::size_t i = 0; i < source.size(); ++i)
+            peaks[i].store (source[i]);
+        overviewGeneration.store (s.overviewGeneration);
+    }
+}
+
+void AudioHost::overview (Overview& out) const noexcept
+{
+    for (std::size_t i = 0; i < out.size(); ++i)
+        out[i] = peaks[i].load();
 }
 
 Status AudioHost::status() const noexcept
@@ -240,6 +263,11 @@ Status AudioHost::status() const noexcept
     s.loopBars = loopBars.load();
     s.recapturePending = recapturePending.load();
     s.fader = fader.load();
+    s.loopBpm = loopBpm.load();
+    s.loopPhase = loopPhase.load();
+    s.overviewGeneration = overviewGeneration.load();
+    s.barsSinceFade = barsSinceFade.load();
+    s.program = program.load();
     return s;
 }
 

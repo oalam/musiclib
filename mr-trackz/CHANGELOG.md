@@ -4,6 +4,26 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.3.0] - 2026-12-08
+
+### Ajouté
+
+- [2] Étirement au tempo par tranches (`engine/SlicePlayer`) : la boucle est
+  découpée en doubles croches, chaque tranche part sur son tic à vitesse
+  d'origine. Tempo plus rapide : fondu d'entrée de 2 ms avant le tic. Tempo
+  plus lent : trou comblé par la fin de la tranche relue à l'envers, en fondu
+  (choisi à l'oreille contre une queue en fondu). Tempo de la capture : lecture continue, identique à la v0.2.
+- [2] Stop de la DT2 : la boucle continue au dernier tempo connu ; au Start
+  elle repart de son début.
+- [2] Écran : `LOOP 160` quand la clock s'écarte du tempo de la capture.
+- [2] Fenêtre du prototype Mac : forme d'onde de la boucle figée avec la tête
+  de lecture et un trait par temps, allumée en vert 1 s à chaque nouvelle
+  capture, avec numéro, longueur et tempo de la capture.
+- [2] Fenêtre : pattern en cours de la DT2 (Program Change) et nombre de
+  mesures depuis le dernier mouvement du fondu.
+- [2] Tests : `tests/engine/SlicePlayerTest.cpp` et tests d'étirement du
+  moteur (38 tests).
+
 ## [0.2.2] - 2026-12-08
 
 ### Ajouté

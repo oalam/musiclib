@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.2.2 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.3.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,7 +21,8 @@ FetchContent_MakeAvailable(Catch2)
 add_library(mr-trackz-engine STATIC
     engine/ClockFollower.cpp
     engine/Engine.cpp
-    engine/Screen.cpp)
+    engine/Screen.cpp
+    engine/SlicePlayer.cpp)
 target_include_directories(mr-trackz-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(mr-trackz-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
@@ -63,7 +64,8 @@ enable_testing()
 add_executable(mr-trackz-tests
     tests/engine/ClockFollowerTest.cpp
     tests/engine/EngineTest.cpp
-    tests/engine/ScreenTest.cpp)
+    tests/engine/ScreenTest.cpp
+    tests/engine/SlicePlayerTest.cpp)
 target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-engine Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)

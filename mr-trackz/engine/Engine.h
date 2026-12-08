@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/ClockFollower.h"
+#include "engine/SlicePlayer.h"
 
 #include <array>
 #include <cstdint>
@@ -21,6 +22,11 @@ struct Status
     bool recapturePending = false;
     int fader = 0;             // 0 = butee A, faderSteps = butee B
     int faderSteps = 16;
+    double loopBpm = 0.0;      // tempo de la capture de la boucle figee
+    float loopPhase = 0.0f;    // tete de lecture dans la boucle, de 0 a 1
+    int overviewGeneration = 0; // change a chaque capture (cf. Engine::overview)
+    int barsSinceFade = 0;     // barres de mesure passees depuis le dernier mouvement du fondu
+    int program = -1;          // dernier Program Change de la DT2 (banque * 16 + pattern), -1 : inconnu
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -29,7 +35,7 @@ struct Status
     methodes hors `prepare` s'appellent du thread audio : l'hote y fait
     entrer la clock et les commandes par une file sans verrou.
 
-    Slice 1 : la boucle joue au tempo de sa capture, sans etirement ni effet. */
+    Slice 2 : la boucle suit la clock par tranches (SlicePlayer), sans effet. */
 class Engine final
 {
 public:
@@ -37,15 +43,19 @@ public:
     static constexpr int barsInMemory = 5;       // 4 mesures capturees + la mesure en cours
     static constexpr double spliceSeconds = 0.005; // fondu du point de bouclage et des remplacements
     static constexpr double gainSeconds = 0.010;   // lissage du fondu entre deux crans
+    static constexpr int overviewBins = 320;       // apercu de la boucle pour la fenetre du prototype
 
     /** Hors thread audio. `slowestBpm` dimensionne la memoire tournante. */
     void prepare (double sampleRate, double slowestBpm = 120.0);
 
-    void clockStart() noexcept { clock.start(); }
+    void clockStart() noexcept;
     void clockStop() noexcept { clock.stop(); }
-    void clockContinue() noexcept { clock.resume(); }
+    void clockContinue() noexcept;
     /** `samplePos` : instant du tic dans le temps du moteur (cf. `now`). */
     void clockTick (double samplePos) noexcept;
+
+    /** Program Change de la DT2 : le pattern en cours, pour l'affichage seulement. */
+    void programChange (int number) noexcept { program = number; }
 
     /** Control Change de la table (Messages.h). SHIFT, crans et butees sont interpretes ici. */
     void control (int controller, int value) noexcept;
@@ -57,6 +67,8 @@ public:
     std::int64_t now() const noexcept { return written; }
 
     Status status() const noexcept;
+    /** Cretes de la boucle figee, `overviewBins` cases. Ecrit a la capture, sur le thread audio. */
+    const std::array<float, overviewBins>& overview() const noexcept { return peaks; }
     const ClockFollower& clockFollower() const noexcept { return clock; }
 
 private:
@@ -64,7 +76,7 @@ private:
     {
         std::vector<float> left, right;
         int length = 0;
-        int pos = 0;
+        SlicePlayer player;
         bool active = false;
     };
 
@@ -73,6 +85,7 @@ private:
     /** Fige les `bars` mesures qui s'achevent a la barre `barPos`. */
     bool capture (std::int64_t barPos) noexcept;
     void release() noexcept;
+    void render (Voice& v, float gain, float& l, float& r) noexcept;
 
     ClockFollower clock;
     double rate = 48000.0;
@@ -87,7 +100,12 @@ private:
 
     bool hasLoop = false;
     int loopBars = 0;
+    double loopBpm = 0.0;
     bool recapturePending = false;
+    std::array<float, overviewBins> peaks {};
+    int overviewGeneration = 0;
+    int barsSinceFade = 0;
+    int program = -1;
 
     int lengthIndex = 1;   // dans {1, 2, 4}
     int fader = 0;

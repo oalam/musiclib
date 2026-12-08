@@ -75,3 +75,22 @@ TEST_CASE ("LOOP ne s'affiche qu'avec une boucle figee", "[screen]")
     mrtrackz::drawStatus (s, st);
     REQUIRE (lit (s, 0, 24, Screen::width, 14) > 0);
 }
+
+TEST_CASE ("LOOP porte le tempo de sa capture quand la clock s'en ecarte", "[screen]")
+{
+    Screen s;
+    Status st;
+    st.bpm = 160.0;
+    st.clockRunning = true;
+    st.countedFromStart = true;
+    st.loop = true;
+    st.loopBars = 2;
+    st.loopBpm = 160.0;
+    mrtrackz::drawStatus (s, st);
+    const int same = lit (s, 0, 24, Screen::width, 14);
+
+    st.bpm = 142.0; // LOOP 160
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 0, 24, Screen::width, 14) > same);
+    REQUIRE (Screen::textWidth ("LOOP 160", 2) <= Screen::width);
+}

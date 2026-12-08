@@ -33,6 +33,10 @@ public:
     bool mk2Connected() const noexcept { return mk2In != nullptr; }
     juce::String audioSummary() const;
 
+    /** Cretes de la boucle figee, pour la forme d'onde de la fenetre. */
+    using Overview = std::array<float, Engine::overviewBins>;
+    void overview (Overview& peaks) const noexcept;
+
     void audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
                                            float* const* outputs, int numOutputs,
                                            int numSamples,
@@ -45,7 +49,7 @@ public:
 private:
     struct Event
     {
-        enum class Kind { tick, start, stop, resume, control };
+        enum class Kind { tick, start, stop, resume, control, program };
         Kind kind = Kind::tick;
         int controller = 0;
         int value = 0;
@@ -84,6 +88,11 @@ private:
 
     std::atomic<double> bpm { 0.0 };
     std::atomic<int> lengthBars { 2 }, loopBars { 0 }, fader { 0 };
+    std::atomic<double> loopBpm { 0.0 };
+    std::atomic<float> loopPhase { 0.0f };
+    std::atomic<int> barsSinceFade { 0 }, program { -1 };
+    std::atomic<int> overviewGeneration { 0 };
+    std::array<std::atomic<float>, Engine::overviewBins> peaks {};
     std::atomic<bool> clockRunning { false }, countedFromStart { false }, loop { false }, recapturePending { false };
 };
 

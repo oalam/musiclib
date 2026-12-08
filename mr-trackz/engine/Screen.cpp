@@ -1,5 +1,6 @@
 #include "engine/Screen.h"
 
+#include <cmath>
 #include <cstdio>
 
 namespace mrtrackz
@@ -136,7 +137,13 @@ void drawStatus (Screen& screen, const Status& status) noexcept
 
     if (status.loop)
     {
-        const char* label = status.recapturePending ? "RECAP" : "LOOP";
+        char label[12]; // tempo de la capture affiche quand la clock s'en ecarte
+        if (status.recapturePending)
+            std::snprintf (label, sizeof label, "RECAP");
+        else if (status.bpm > 0.0 && status.loopBpm > 0.0 && std::abs (status.bpm - status.loopBpm) >= 0.5)
+            std::snprintf (label, sizeof label, "LOOP %.0f", status.loopBpm);
+        else
+            std::snprintf (label, sizeof label, "LOOP");
         screen.text ((Screen::width - Screen::textWidth (label, 2)) / 2, loopY, label, 2);
         if (status.loopBars != status.lengthBars) // la boucle qui joue garde sa longueur
         {
