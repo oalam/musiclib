@@ -4,6 +4,40 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.11.0] - 2026-12-08
+
+### Ajouté
+
+- [4.A] Emplacement vide : A ou B tenu + encodeur maître un cran sous la
+  scène 01 donne `A:--` ou `B:--`. Le côté vaut alors la valeur courante, et
+  aucune scène de la banque n'est touchée.
+
+- [4.A] Retouche passagère : l'encodeur seul déplace aussi, d'autant, les
+  verrous du paramètre dans les scènes en place, sans rien écrire dans la
+  banque. La retouche s'oublie quand l'emplacement change de scène ou se
+  vide, ou avec ERASE tenu + encodeur pour un seul paramètre.
+
+### Modifié
+
+- [4.A] Reset général (ERASE tenu + appui de l'encodeur maître) : il vide les
+  deux emplacements au lieu d'effacer les verrous des deux scènes en place.
+  Les 16 scènes de la banque gardent leurs verrous.
+- [4.A] Au lancement, les deux emplacements sont vides (avant : scène 01 en
+  A, 02 en B).
+- [4.B] Les lignes `CLR A` et `CLR B` du menu nomment la scène qu'elles
+  vident : `CLR A:01`, `CLR B:07`.
+- Tests : 106.
+
+## [0.10.1] - 2026-12-08
+
+### Modifié
+
+- [4.A] [4.D] Scènes en place écrites `A:01` et `B:02` au lieu de `A01` et
+  `B02`, sur l'écran de la boîte et sur l'écran droit de la MK2 : la lettre
+  est l'emplacement, le numéro la scène de la banque commune. Le fondu
+  raccourcit pour leur faire la place (boîte : de 84 à 72 pixels ; MK2 : de
+  168 à 142 pixels).
+
 ## [0.10.0] - 2026-12-08
 
 ### Ajouté

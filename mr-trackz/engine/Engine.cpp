@@ -142,10 +142,18 @@ void Engine::turnEncoder (int index, int steps) noexcept
     }
 
     auto& raw = rawParams[(std::size_t) index];
-    if (clearHeld) // ERASE tenu : le parametre revient au neutre
+    if (clearHeld) // ERASE tenu : le parametre revient au neutre, et ses verrous a leur valeur de la banque
+    {
         raw = param::neutral (index);
-    else
+        scenes.forget (Scenes::a, index);
+        scenes.forget (Scenes::b, index);
+    }
+    else // l'encodeur seul deplace ce qu'on entend : la valeur courante et, en retouche passagere, les verrous en place
+    {
         raw = std::clamp (raw + steps, 0, param::course);
+        scenes.nudge (Scenes::a, index, steps);
+        scenes.nudge (Scenes::b, index, steps);
+    }
 }
 
 void Engine::refreshParams() noexcept
@@ -182,12 +190,12 @@ void Engine::pressSelect (bool down) noexcept
         }
         return;
     }
-    if (clearHeld && ! shiftHeld) // ERASE tenu + appui : tout au neutre, valeurs courantes et scenes en place
+    if (clearHeld && ! shiftHeld) // ERASE tenu + appui : valeurs courantes au neutre, emplacements vides ; la banque n'est pas touchee
     {
         for (int i = 0; i < param::count; ++i)
             rawParams[(std::size_t) i] = param::neutral (i);
-        scenes.clearAll (Scenes::a);
-        scenes.clearAll (Scenes::b);
+        scenes.release (Scenes::a);
+        scenes.release (Scenes::b);
         return;
     }
     if (! shiftHeld) // sans SHIFT l'encodeur maitre est le crossfader, son appui ne fait rien

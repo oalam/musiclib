@@ -212,7 +212,7 @@ est reliée en permanence d'une prise à l'autre.
 | Crossfader | A = direct de la DT2, B = boucle traitée ; fondu du volume et des paramètres mémorisés entre les deux |
 | 8 encodeurs sans fin, à poussoir | un paramètre d'effet chacun (liste en § Effets sur la boucle) ; poussoir = CLEAR, avec A ou B tenu |
 | Encodeur SELECT, gros, à crans, à poussoir | avec A ou B tenu : scène de cet emplacement ; seul, menu fermé : longueur de la boucle, 1, 2 ou 4 mesures ; poussoir : ouvre le menu (§ Menu) |
-| Écran | une case par encodeur, disposées comme eux : nom court du paramètre, barre de la valeur jouée, repères des valeurs des scènes A et B ; ligne d'état : scènes en place (`A 01 / B 07`), tempo reçu, longueur, boucle en mémoire (proposition) |
+| Écran | une case par encodeur, disposées comme eux : nom court du paramètre, barre de la valeur jouée, repères des valeurs des scènes A et B ; ligne d'état : scènes en place (`A:01`, `B:07`), tempo reçu, longueur, boucle en mémoire (proposition) |
 | Boutons A et B | tenu + encodeur d'effet tourné = la valeur est mémorisée dans la scène de cet emplacement |
 | Bouton CAPTURE | fige les mesures qui viennent de passer, la boucle tourne aussitôt ; facultatif, le fader qui quitte A capture de lui-même (§ Capture et boucle) |
 | Longueur | 1, 2 ou 4 mesures, à SELECT tourné seul, menu fermé (décision du 2026-12-08) ; affichée sur la ligne d'état ; un changement vaut pour la capture suivante, la boucle qui joue garde sa longueur (proposition) |
@@ -238,13 +238,19 @@ Scènes :
 
 - **16 scènes numérotées par projet.** A et B sont deux emplacements,
   chacun reçoit une des 16 scènes : A ou B tenu + SELECT tourné.
+- **Un emplacement peut être vide** (`A:--`, décision du 2026-12-08) :
+  son côté vaut alors la valeur courante. Vider un emplacement ne
+  touche à aucune scène de la banque ; vider une scène (CLEAR) retire
+  ses verrous où qu'elle soit posée.
 - **Une scène ne porte que des verrous** : les paramètres qu'on y a
   mémorisés, de 0 à 8.
 - **Poser un verrou** : A ou B tenu + encodeur d'effet tourné.
 - **CLEAR** : A ou B tenu + appui sur l'encodeur d'effet, le paramètre
   est retiré de la scène de cet emplacement.
 - **Encodeur d'effet tourné seul** : il règle la valeur courante du
-  paramètre, hors scène.
+  paramètre, hors scène, et retouche en passant les verrous de ce
+  paramètre dans les scènes en place (v0.11.0, cf. « Slice 4 »,
+  retouche passagère). La banque n'est pas modifiée.
 
 Ce que fait le crossfader d'un paramètre :
 
@@ -706,7 +712,7 @@ soit déjà celle de la boîte.
 | GROUP A | bouton A | CC 27 |
 | GROUP B | bouton B | CC 28 |
 | REC | CAPTURE | CC 29 |
-| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; tenu + appui de l'encodeur maître : tout au neutre, valeurs courantes et scènes en place | CC 30 |
+| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
   précédent, 64 + n pour n pas vers la droite, 64 − n vers la gauche.
@@ -1283,17 +1289,45 @@ Gestes sur la MK2 :
 |---|---|
 | GROUP A ou B tenu + encodeur 1 à 8 | pose ou déplace le verrou du paramètre dans la scène de cet emplacement |
 | GROUP A ou B tenu + ERASE tenu + encodeur tourné | CLEAR : le verrou est retiré de cette scène |
-| GROUP A ou B tenu + encodeur maître, sans SHIFT | scène de cet emplacement, de 01 à 16, butées aux deux bouts |
-| Encodeur 1 à 8 seul | valeur courante du paramètre, hors scène (comme avant) |
-| ERASE tenu + encodeur, sans A ni B | la valeur courante revient au neutre (comme avant) |
-| ERASE tenu + appui de l'encodeur maître, sans SHIFT, ni A ni B | tout revient au neutre d'un coup (demande du 2026-12-08) : les 8 valeurs courantes, et tous les verrous des deux scènes en place en A et en B, sans confirmation ; les 14 autres scènes ne sont pas touchées |
+| GROUP A ou B tenu + encodeur maître, sans SHIFT | scène de cet emplacement : vide (`--`), puis de 01 à 16, butées aux deux bouts |
+| Encodeur 1 à 8 seul | valeur courante du paramètre, hors scène ; depuis la v0.11.0, retouche passagère des verrous de ce paramètre dans les scènes en place (cf. plus bas) |
+| ERASE tenu + encodeur, sans A ni B | la valeur courante revient au neutre ; depuis la v0.11.0, la retouche passagère de ce paramètre est oubliée |
+| ERASE tenu + appui de l'encodeur maître, sans SHIFT, ni A ni B | tout revient au neutre d'un coup (demande du 2026-12-08, revue le même jour en v0.11.0) : les 8 valeurs courantes, et les deux emplacements A et B sont vidés (`A:--`, `B:--`), sans confirmation ; aucune des 16 scènes de la banque ne perd ses verrous |
 
 Confirmé par l'utilisateur le 2026-12-08 (les cinq premiers points) :
 
 - **Premier verrou** : il part de la valeur jouée à cet instant, puis
   suit l'encodeur. On verrouille donc ce qu'on entend, sans saut.
-- **Au lancement** : scène 01 en A, scène 02 en B, toutes vides. La
-  même scène peut être en A et en B : le fader ne bouge alors rien.
+- **Au lancement** : les deux emplacements vides, `A:--` et `B:--`
+  (v0.11.0 ; avant : scène 01 en A, 02 en B). La même scène peut être
+  en A et en B : le fader ne bouge alors rien.
+- **Emplacement vide** (v0.11.0, décision de l'utilisateur du
+  2026-12-08) : un cran sous la scène 01. Son côté vaut la valeur
+  courante. A ou B tenu + encodeur n'y verrouille rien, puisqu'il n'y a
+  pas de scène où écrire (choix fait en codant, à juger à l'essai).
+  Raison : les 16 scènes se préparent à l'avance et se posent en A ou
+  en B au fil du set ; retirer une scène d'un emplacement ne doit pas
+  l'effacer.
+- **Retouche passagère** (v0.11.0, demande de l'utilisateur du
+  2026-12-08 : pouvoir surcharger un verrou en jeu sans toucher à la
+  scène préparée). Exemple : `KILL` verrouillé à fond dans la scène 02
+  en B, fader en B. L'encodeur 6 seul, tourné d'un demi-tour en
+  arrière : `KILL` descend à mi-course. B tenu, un cran en avant puis
+  un cran en arrière : la scène 02 revient, `KILL` à fond.
+  Règle (choix faits en codant, à juger à l'essai) :
+  - l'encodeur seul déplace du même nombre de pas la valeur courante
+    et, pour chaque emplacement où le paramètre est verrouillé, un
+    décalage ajouté au verrou ; ce qu'on entend bouge donc d'autant,
+    où que soit le fader, aux butées de la course près ;
+  - le décalage appartient à l'emplacement, il n'est jamais écrit
+    dans la banque ;
+  - il s'oublie quand l'emplacement change de scène ou se vide
+    (reset général compris), et pour un seul paramètre avec ERASE
+    tenu + encodeur, qui ramène aussi la valeur courante au neutre ;
+  - A ou B tenu + encodeur reste le geste de préparation : le verrou
+    part de la valeur retouchée et l'écrit dans la banque ;
+  - à l'écran, les repères A et B montrent le verrou tel qu'il se
+    joue, retouche comprise.
 - **A et B tenus ensemble** : le dernier enfoncé l'emporte.
 - **Interpolation en pas bruts**, linéaire sur la course du fader
   (fader / 16, pas la loi à puissance constante du volume), avant la
@@ -1302,7 +1336,7 @@ Confirmé par l'utilisateur le 2026-12-08 (les cinq premiers points) :
 - **Fader en butée A** : les paramètres valent leur côté A, sans
   conséquence audible puisque la boucle est muette.
 - **Écran** : les numéros de scène de part et d'autre du fondu
-  (`A01`, `B02`, le fondu raccourci de 104 à 84 pixels) ; l'emplacement
+  (`A:01`, `B:02` depuis la v0.10.1 : la lettre est l'emplacement, le numéro la scène de la banque commune ; le fondu raccourci de 104 à 72 pixels) ; l'emplacement
   tenu en vidéo inverse ; repère A au-dessus de chaque barre, repère B
   dessous.
 - **Rien n'est sauvé** avant la 4.C : les scènes vivent le temps d'un
@@ -1320,8 +1354,11 @@ Choix faits en codant (à juger à l'essai) :
 - **Remise à zéro générale**, revue à l'essai du 2026-12-08 : la
   première version ne touchait que les valeurs courantes, et ne
   faisait donc rien à l'oreille sur un paramètre verrouillé. Décision
-  de l'utilisateur : le geste vide aussi les deux scènes en place. Il
-  agit de même avec A ou B tenu.
+  de l'utilisateur : le geste vide aussi les deux scènes en place.
+  Revue une seconde fois en v0.11.0 : le geste vide les deux
+  emplacements au lieu d'effacer les verrous des deux scènes, le
+  résultat à l'oreille est le même et la banque reste intacte. Il agit
+  de même avec A ou B tenu.
 - **Code** : `engine/Scenes` (banque de 16 scènes, verrous,
   interpolation), tests en miroir ; `Engine::refreshParams` calcule
   les valeurs jouées.
@@ -1358,6 +1395,11 @@ Arborescence :
 | racine | `BACK`, `FX`, `SCENE` |
 | `SCENE` | `BACK`, `CLR A`, `CLR B` |
 
+Depuis la v0.11.0, les deux lignes nomment à l'écran l'emplacement et la
+scène qu'elles vident : `CLR A:01`, `CLR B:07`. Sur un emplacement vide
+(`CLR A:--`), la confirmation s'affiche mais le second appui ne fait
+rien.
+
 Choix faits en codant (à juger à l'essai) :
 
 - **Vider une scène** retire ses 8 verrous. Il s'agit de la scène en
@@ -1373,7 +1415,7 @@ Choix faits en codant (à juger à l'essai) :
   reste affiché tant qu'on n'y touche pas.
 - **Après le second appui** : le curseur reste sur la ligne, le menu
   reste ouvert. Le numéro de la scène vidée se lit sur la ligne du
-  fondu (`A01`, `B02`), qui reste à l'écran menu ouvert.
+  fondu (`A:01`, `B:02`), qui reste à l'écran menu ouvert.
 - **Pas de retour arrière** avant la 4.C : une scène vidée l'est pour de
   bon, jusqu'à ce que « recharger » le projet existe.
 - **Fader du côté de la scène vidée** : les paramètres reviennent à leur
@@ -1408,7 +1450,7 @@ Critère de fin de 4.B :
 Exemple : `mk-brain trackz` et l'app lancés. L'écran gauche de la MK2
 montre `160.0`, `LOOP`, `2 BAR`, et sous ce bandeau `FILT`, `DLY`,
 `FRZ`, `RTRG`, chacun avec sa barre, au-dessus des encodeurs 1 à 4.
-L'écran droit montre `A01`, le fondu, `B02`, puis `SPD`, `KILL`, `LOFI`,
+L'écran droit montre `A:01`, le fondu, `B:02`, puis `SPD`, `KILL`, `LOFI`,
 `REV` au-dessus des encodeurs 5 à 8. Encodeur 6 tourné : la barre de
 `KILL` se remplit juste au-dessus de lui. SHIFT + appui : `BACK`, `FX`,
 `SCENE` prennent la place des quatre cases de gauche.

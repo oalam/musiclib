@@ -36,6 +36,13 @@ namespace
         {
             engine.prepare (rate);
             engine.clockStart();
+            // Scene 01 en A, 02 en B : le point de depart des tests (au lancement les emplacements sont vides).
+            engine.control (cc::buttonA, 127);
+            engine.control (cc::master, cc::relativeCenter + 1);
+            engine.control (cc::buttonA, 0);
+            engine.control (cc::buttonB, 127);
+            engine.control (cc::master, cc::relativeCenter + 2);
+            engine.control (cc::buttonB, 0);
         }
 
         float input (std::int64_t i) const
@@ -835,7 +842,7 @@ TEST_CASE ("scenes : entre deux crans du fondu le parametre glisse, sans marche"
     REQUIRE (rig.engine.status().params[param::kill] > 1.0f / 16.0f + 0.95f / 16.0f);
 }
 
-TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : tout au neutre, valeurs courantes et scenes en place", "[engine][scenes]")
+TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : valeurs courantes au neutre, emplacements vides, banque intacte", "[engine][scenes]")
 {
     Rig rig;
     turn (rig, param::filt, -300);
@@ -860,12 +867,32 @@ TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : tout au neutre, valeurs co
         REQUIRE (st.params[(std::size_t) i] == 0.0f);
     REQUIRE (st.lockMask[0] == 0u);
     REQUIRE (st.lockMask[1] == 0u);
+    REQUIRE (st.scene[0] == -1); // A:-- et B:--
+    REQUIRE (st.scene[1] == -1);
     REQUIRE (st.menu.page == menu::Page::closed); // ce n'est pas un appui de SELECT
 
-    hold (rig, cc::buttonB, true); // la scene 02, qui n'est plus en place, garde son verrou
-    rig.master (-1);
-    hold (rig, cc::buttonB, false);
+    hold (rig, cc::buttonB, true); // les scenes 02 et 03 gardent leurs verrous dans la banque
+    rig.master (2);
     REQUIRE (rig.engine.status().lockMask[1] == 1u << param::rev);
+    rig.master (1);
+    REQUIRE (rig.engine.status().lockMask[1] == 1u << param::kill);
+    hold (rig, cc::buttonB, false);
+}
+
+TEST_CASE ("au lancement les emplacements sont vides : A ou B tenu + encodeur ne verrouille rien", "[engine][scenes]")
+{
+    Engine engine;
+    engine.prepare (rate);
+    REQUIRE (engine.status().scene[0] == -1);
+    REQUIRE (engine.status().scene[1] == -1);
+    engine.control (cc::buttonB, 127);
+    engine.control (cc::encoderFirst + param::kill, cc::relativeCenter + 20);
+    REQUIRE (engine.status().lockMask[1] == 0u);
+    engine.control (cc::master, cc::relativeCenter + 1); // scene 01 en B
+    REQUIRE (engine.status().scene[1] == 0);
+    REQUIRE (engine.status().lockMask[1] == 0u);
+    engine.control (cc::master, cc::relativeCenter - 1); // un cran sous 01 : vide
+    REQUIRE (engine.status().scene[1] == -1);
 }
 
 // Slice 4.B : rubrique SCENE du menu.
@@ -986,4 +1013,34 @@ TEST_CASE ("menu : l'appui agit au relachement, SHIFT compte a l'enfoncement", "
     rig.engine.control (cc::shift, 0);
     hold (rig, cc::buttonA, false);
     REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+}
+
+TEST_CASE ("retouche passagere : l'encodeur seul deplace le verrou joue, la scene revient intacte", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::kill, 1024); // KILL verrouille a fond dans la scene 02
+    hold (rig, cc::buttonB, false);
+    rig.toB();
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+
+    turn (rig, param::kill, -512); // encodeur seul, fader en B : la retouche s'entend
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (0.5f));
+    REQUIRE (rig.engine.status().locks[1][param::kill] == Approx (0.5f));
+
+    hold (rig, cc::buttonB, true); // la scene 02 quitte B et y revient : verrou d'origine
+    rig.master (1);
+    rig.master (-1);
+    hold (rig, cc::buttonB, false);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+
+    turn (rig, param::kill, -200);
+    rig.engine.control (cc::clear, 127); // ERASE + encodeur : la retouche de ce parametre est oubliee
+    turn (rig, param::kill, 1);
+    rig.engine.control (cc::clear, 0);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
 }

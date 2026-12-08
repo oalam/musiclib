@@ -56,29 +56,29 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | Encodeurs 1, 6, 7 | `FILT` (centre neutre), `KILL`, `LOFI` sur la boucle ; un tour pour la course |
 | Encodeurs 4, 5 | `RTRG` (le début de chaque croche répété 2, 3, 4, 8 ou 16 fois), `SPD` (centre neutre ; hors du centre la boucle défile en bande libre : à droite jusqu'à 2 fois la vitesse, à gauche ralenti, arrêt, puis à l'envers ; elle se recale au retour au centre) |
 | Encodeurs 2, 3, 8 | `DLY` (niveau du delay calé sur la clock), `FRZ` (la boucle se fige sur son dernier fragment), `REV` (envoi dans la reverb) |
-| ERASE tenu + encodeur | le paramètre revient au neutre |
+| ERASE tenu + encodeur | le paramètre revient au neutre, et ses verrous à leur valeur préparée |
 | SHIFT tenu + appui de l'encodeur maître | ouvre le menu, puis valide la ligne choisie, au relâchement ; tenu 0,6 s : referme tout, sans rien valider |
 | SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
 | GROUP A ou B tenu + encodeur | verrou du paramètre dans la scène de cet emplacement ; avec ERASE tenu : le verrou est retiré |
-| GROUP A ou B tenu + encodeur maître | scène de cet emplacement, de 01 à 16 (referme aussi le menu) |
-| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes et les verrous des deux scènes en place en A et en B |
+| GROUP A ou B tenu + encodeur maître | scène de cet emplacement : vide (`--`), puis de 01 à 16 (referme aussi le menu) |
+| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes, et les emplacements A et B sont vidés (`A:--`, `B:--`) ; les 16 scènes gardent leurs verrous |
 
 Scènes : le fader mène chaque paramètre de son côté A à son côté B ; un côté
-sans verrou vaut la valeur réglée à l'encodeur seul. À l'écran, `A01` et `B02`
+sans verrou vaut la valeur réglée à l'encodeur seul. À l'écran, `A:01` et `B:02`
 autour du fondu, un repère au-dessus de la barre pour le verrou de A, dessous
 pour celui de B. Les scènes ne sont pas encore sauvées.
 
 Menu : `BACK`, `FX` et `SCENE` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
 3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
 1/32). Les réglages reviennent à leur valeur par défaut à chaque lancement.
-Rubrique `SCENE` : `CLR A` et `CLR B` vident la scène en place en A ou en B
+Rubrique `SCENE` : `CLR A` et `CLR B` (affichées avec la scène, `CLR A:01`) vident la scène en place en A ou en B
 (tous ses verrous) ; un premier appui affiche `OK ?`, le second vide, la
 molette annule.
 
 Écrans de la MK2 : l'app les dessine et `mk-brain trackz` les affiche. À
 gauche, tempo, état de la boucle et longueur, puis `FILT`, `DLY`, `FRZ`, `RTRG`
 au-dessus des encodeurs 1 à 4 (le menu ouvert prend leur place). À droite, le
-fondu entre `A01` et `B02`, puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
+fondu entre `A:01` et `B:02`, puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
 encodeurs 5 à 8. A ou B tenu : les cases montrent la scène tenue.
 
 Sous l'écran, la fenêtre montre la forme d'onde de la boucle figée et sa tête

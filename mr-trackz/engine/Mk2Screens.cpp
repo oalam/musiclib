@@ -20,7 +20,7 @@ namespace
     constexpr int barW = cellW - 2 * margin;
     constexpr int markW = 2;       // reperes des verrous : A au-dessus de la barre, B dessous
     constexpr int markH = 3;
-    constexpr int faderX = 44;     // de part et d'autre : A01, B02
+    constexpr int faderX = 57;     // de part et d'autre : A:01, B:02 ; course du curseur de 128 pixels
     constexpr int faderW = mk2::width - 2 * faderX;
     constexpr int cursorW = 12;
     constexpr int menuY = 18;
@@ -115,7 +115,7 @@ void drawMk2 (Screen& left, Screen& right, const Status& status) noexcept
     for (int side = 0; side < 2; ++side)
     {
         char name[8];
-        std::snprintf (name, sizeof name, "%c%02d", side == 0 ? 'A' : 'B', status.scene[(std::size_t) side] % 100 + 1);
+        slotText (side, status.scene[(std::size_t) side], name, sizeof name);
         const int w = Screen::textWidth (name, scale);
         const int x = side == 0 ? margin : mk2::width - margin - w;
         if (held == side)
@@ -130,7 +130,7 @@ void drawMk2 (Screen& left, Screen& right, const Status& status) noexcept
     // Cases : encodeurs 1 a 4 a gauche (ou le menu), 5 a 8 a droite.
     const bool menuOpen = status.menu.page != menu::Page::closed;
     if (menuOpen)
-        drawMenuLines (left, status.menu, menuY, menuLines, menuPitch, scale);
+        drawMenuLines (left, status.menu, status.scene, menuY, menuLines, menuPitch, scale);
     for (int i = 0; i < param::count; ++i)
     {
         if (i < 4 && ! menuOpen)

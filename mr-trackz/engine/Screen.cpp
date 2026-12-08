@@ -47,6 +47,7 @@ namespace
         { 'Y', { 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100 } },
         { 'Z', { 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111 } },
         { '.', { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100 } },
+        { ':', { 0b00000, 0b01100, 0b01100, 0b00000, 0b01100, 0b01100, 0b00000 } },
         { '-', { 0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000 } },
         { '/', { 0b00001, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b10000 } },
         { '%', { 0b11001, 0b11001, 0b00010, 0b00100, 0b01000, 0b10011, 0b10011 } },
@@ -71,7 +72,7 @@ namespace
     constexpr int barH = 5;
     constexpr int barW = cellW - 4;
     constexpr int faderY = 50;
-    constexpr int faderX = 22;  // de part et d'autre : A01, B02
+    constexpr int faderX = 28;  // de part et d'autre : A:01, B:02
     constexpr int faderW = Screen::width - 2 * faderX;
     constexpr int faderH = 9;
     constexpr int cursorW = 6;
@@ -133,7 +134,16 @@ bool Screen::hasGlyph (char c) noexcept
     return find (c) != nullptr;
 }
 
-void drawMenuLines (Screen& screen, const menu::View& view, int top, int lines, int pitch, int scale) noexcept
+void slotText (int side, int scene, char* out, std::size_t size) noexcept
+{
+    if (scene < 0)
+        std::snprintf (out, size, "%c:--", side == 0 ? 'A' : 'B');
+    else
+        std::snprintf (out, size, "%c:%02d", side == 0 ? 'A' : 'B', scene % 100 + 1);
+}
+
+void drawMenuLines (Screen& screen, const menu::View& view, const std::array<int, 2>& scenes,
+                    int top, int lines, int pitch, int scale) noexcept
 {
     const int count = menu::lineCount (view.page);
     const int first = std::max (0, std::min (view.cursor - (lines - 1), count - lines)); // la liste defile sous le curseur
@@ -145,12 +155,23 @@ void drawMenuLines (Screen& screen, const menu::View& view, int top, int lines, 
         const int y = top + row * pitch;
         const bool chosen = line == view.cursor;
         const int setting = menu::settingOf (view.page, line);
-        const bool confirming = chosen && view.confirming && menu::actionOf (view.page, line) != menu::Action::none;
+        const auto action = menu::actionOf (view.page, line);
+        const bool confirming = chosen && view.confirming && action != menu::Action::none;
         const bool editing = (chosen && view.editing && setting >= 0) || confirming;
 
         if (chosen && ! editing)
             screen.fill (0, y - 1, screen.columns(), bandH);
-        screen.text (side, y, menu::lineName (view.page, line), scale, ! (chosen && ! editing));
+        char name[16];
+        if (action == menu::Action::none)
+            std::snprintf (name, sizeof name, "%s", menu::lineName (view.page, line));
+        else // la ligne dit quelle scene de la banque elle vide
+        {
+            const int slot = action == menu::Action::clearSceneA ? 0 : 1;
+            char place[8];
+            slotText (slot, scenes[(std::size_t) slot], place, sizeof place);
+            std::snprintf (name, sizeof name, "CLR %s", place);
+        }
+        screen.text (side, y, name, scale, ! (chosen && ! editing));
 
         if (setting >= 0 || confirming)
         {
@@ -213,7 +234,7 @@ void drawStatus (Screen& screen, const Status& status) noexcept
     screen.text ((Screen::width - Screen::textWidth (label)) / 2 + 2, stateY, label);
 
     if (status.menu.page != menu::Page::closed)
-        drawMenuLines (screen, status.menu, cellY, menuLines, menuPitch, 1);
+        drawMenuLines (screen, status.menu, status.scene, cellY, menuLines, menuPitch, 1);
 
     // Deux rangees de 4 cases, disposees comme les encodeurs : nom court et barre de la valeur.
     // A ou B tenu : les cases montrent la scene de cet emplacement, sans barre la ou rien n'est verrouille.
@@ -259,7 +280,7 @@ void drawStatus (Screen& screen, const Status& status) noexcept
     for (int side = 0; side < 2; ++side)
     {
         char name[8];
-        std::snprintf (name, sizeof name, "%c%02d", side == 0 ? 'A' : 'B', status.scene[(std::size_t) side] % 100 + 1);
+        slotText (side, status.scene[(std::size_t) side], name, sizeof name);
         const int w = Screen::textWidth (name);
         const int x = side == 0 ? margin : Screen::width - margin - w;
         if (held == side)

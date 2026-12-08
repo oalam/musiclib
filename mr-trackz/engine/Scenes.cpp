@@ -8,14 +8,28 @@ namespace mrtrackz
 void Scenes::select (int side, int steps) noexcept
 {
     auto& s = slots[(std::size_t) side];
-    s = std::clamp (s + steps, 0, count - 1);
+    const int next = std::clamp (s + steps, none, count - 1);
+    if (next != s) // la scene qui part reprend ses valeurs de la banque
+        forget (side);
+    s = next;
 }
 
 void Scenes::lock (int side, int index, int raw) noexcept
 {
+    if (empty (side))
+        return;
     auto& s = scene (side);
     s.raw[(std::size_t) index] = std::clamp (raw, 0, param::course);
     s.locked[(std::size_t) index] = true;
+    forget (side, index);
+}
+
+void Scenes::nudge (int side, int index, int steps) noexcept
+{
+    if (! locked (side, index))
+        return;
+    const int stored = storedValue (side, index);
+    offsets[(std::size_t) side][(std::size_t) index] = std::clamp (lockValue (side, index) + steps, 0, param::course) - stored;
 }
 
 float Scenes::blend (int index, int current, float x) const noexcept

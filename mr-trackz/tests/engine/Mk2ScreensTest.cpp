@@ -104,9 +104,9 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
         REQUIRE (lit (left, column * 64, 42, 64, 13) > 0);  // cadre de la barre
     }
     const int emptyKill = lit (right, 64, 44, 64, 9);
-    REQUIRE (lit (right, 0, 0, 40, 16) > 0);    // A01
-    REQUIRE (lit (right, 216, 0, 40, 16) > 0);  // B02
-    const int cursorAtA = lit (right, 45, 2, 12, 12);
+    REQUIRE (lit (right, 0, 0, 52, 16) > 0);    // A:01
+    REQUIRE (lit (right, 204, 0, 52, 16) > 0);  // B:02
+    const int cursorAtA = lit (right, 58, 2, 12, 12);
     REQUIRE (cursorAtA == 12 * 12);             // curseur en butee A
 
     st.bpm = 160.0;
@@ -117,8 +117,8 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
     st.params[param::filt] = -1.0f;
     mrtrackz::drawMk2 (left, right, st);
     REQUIRE (lit (left, 90, 0, 76, 16) > 0);              // LOOP
-    REQUIRE (lit (right, 45, 2, 12, 12) == 0);
-    REQUIRE (lit (right, 199, 2, 12, 12) == 12 * 12);     // curseur en butee B
+    REQUIRE (lit (right, 58, 2, 12, 12) == 0);
+    REQUIRE (lit (right, 186, 2, 12, 12) == 12 * 12);     // curseur en butee B
     REQUIRE (lit (right, 64, 44, 64, 9) > emptyKill + 400); // barre de KILL pleine : 56 x 9
     REQUIRE (lit (left, 4, 44, 28, 9) == 28 * 9);         // FILT a fond a gauche du centre
     REQUIRE (lit (left, 33, 44, 26, 9) == 0);
@@ -141,7 +141,7 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
     REQUIRE (lit (right, 0, 40, 64, 20) == 0);
     REQUIRE (lit (left, 0, 40, 256, 20) == 0);
     REQUIRE (lit (left, 0, 20, 64, 14) > 0);
-    REQUIRE (lit (right, 216, 0, 40, 16) > 20 * 16);  // B02 en video inverse
+    REQUIRE (lit (right, 204, 0, 52, 16) > 26 * 16);  // B:02 en video inverse
 
     st.heldSide = -1;
     st.menu.page = mrtrackz::menu::Page::scene;
