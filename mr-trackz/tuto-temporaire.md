@@ -22,8 +22,8 @@ Disposition indicative, la façade se dessine en slice 5.
 |  +------------------------------+          gros, à crans,    |
 |                                              à poussoir      |
 |    (1)      (2)      (3)      (4)                            |
-|    FILT     DLY      GEL      RTRG         longueur          |
-|                                            1 / 2 / 4         |
+|    FILT     DLY      GEL      RTRG                           |
+|                                                              |
 |    (5)      (6)      (7)      (8)                            |
 |    VIT      KILL     LOFI     REV          [ BYPASS ]        |
 |                                                              |
@@ -35,12 +35,12 @@ Disposition indicative, la façade se dessine en slice 5.
 - **Crossfader** : en butée A, la sono joue la DT2 en direct. En butée B,
   elle joue la boucle traitée. Entre les deux, un fondu.
 - **8 encodeurs d'effet** : un paramètre chacun, sur la boucle seulement
-  (liste (P) : filtre, delay, gel du delay, retrig, vitesse, kill du
-  grave, lo-fi, reverb). Chacun a un poussoir.
+  (filtre, delay, gel du delay, retrig, vitesse, kill du grave, lo-fi,
+  reverb). Chacun a un poussoir.
 - **Boutons A et B** : on les tient pour agir sur la scène de ce côté.
 - **CAPTURE** : fige les mesures qui viennent de passer.
-- **SELECT** : choisit les scènes, et ouvre le menu.
-- **Longueur** : 1, 2 ou 4 mesures.
+- **SELECT** : tourné seul, il choisit la longueur de la boucle (1, 2
+  ou 4 mesures) ; il choisit aussi les scènes, et ouvre le menu.
 - **BYPASS** : la DT2 va droit à la sono, boîte hors circuit.
 
 ## L'écran
@@ -77,7 +77,7 @@ C'est aussi vrai boîte éteinte.
 La boîte enregistre en permanence ce que joue la DT2, dans une mémoire
 qui tourne. Il y a donc toujours de quoi faire une boucle.
 
-1. La DT2 joue. Longueur sur 2.
+1. La DT2 joue. Tournez SELECT jusqu'à lire `2 mes` à l'écran.
 2. Poussez le fader vers B. Dès qu'il quitte la butée A, la boîte fige
    d'elle-même les 2 dernières mesures et les fait tourner, calées sur
    la DT2. La boucle remplace peu à peu le direct.
@@ -170,11 +170,15 @@ sauvegarde.
 2. Molette jusqu'à `PROJET`, appui.
 3. Molette jusqu'à `SAUVER`, appui, puis un second appui pour confirmer.
 
-Dans le même menu :
+Dans le même menu, rubrique `PROJET` :
 
 - **`CHARGER`** : un autre projet parmi 8, avec ses 16 scènes.
 - **`RECHARGER`** : revient au dernier état sauvé. Utile après un live
   où vous avez malmené vos scènes.
+
+La rubrique `EFFETS` porte les réglages qui n'ont pas d'encodeur : temps
+et feedback du delay, résonance du filtre, division du retrig. Ils sont
+sauvés avec le projet et ne suivent pas le fader.
 
 Le menu ne bloque rien : fader, encodeurs et CAPTURE répondent pendant
 qu'il est ouvert. Tenir A ou B le referme.
@@ -203,6 +207,7 @@ qu'il est ouvert. Tenir A ou B le referme.
 | Encodeur d'effet tourné seul | règle la valeur courante du paramètre |
 | A ou B tenu + encodeur tourné | pose un verrou dans la scène de ce côté |
 | A ou B tenu + appui sur l'encodeur | CLEAR : retire ce verrou |
+| SELECT tourné seul, menu fermé | longueur de la boucle : 1, 2 ou 4 mesures |
 | A ou B tenu + SELECT tourné | change la scène de ce côté (1 à 16) |
 | Fader qui quitte A | capture automatique des 1, 2 ou 4 dernières mesures, sauf si CAPTURE l'a déjà fait |
 | CAPTURE, fader en A | fige les dernières mesures, pour un fondu lancé plus tard |
@@ -216,7 +221,6 @@ qu'il est ouvert. Tenir A ou B le referme.
 
 - **Le calage exact des captures** sur la barre de mesure, à vérifier
   sur la machine (question 4).
-- **La liste des 8 paramètres** et une éventuelle seconde page
-  (questions 5 et 10).
-- **La longueur** : sélecteur ou SELECT (question 17).
+- **Les courses exactes des 8 paramètres** (question 5) ; la reverb cède sa place au comb si le
+  Daisy ne suit pas.
 - **Le reste des questions ouvertes** : voir la spec.

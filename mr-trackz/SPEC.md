@@ -85,6 +85,16 @@ DT2 MAIN OUT L / R ------------------ fil direct (bypass) ----------------+
   parcourir, poussoir pour valider. Aucun réglage caché derrière une
   combinaison de boutons. Les gestes de jeu (verrou, CLEAR, choix de
   scène, CAPTURE, fader) gardent leurs commandes. Détail dans § Menu.
+- **8 paramètres d'effet, une seule page** : filtre, delay, gel du
+  delay, retrig, vitesse (reverse en moitié négative), kill du grave,
+  lo-fi, reverb. Le comb remplace la reverb si la charge ne tient pas.
+  Les réglages secondaires (temps et feedback du delay, résonance du
+  filtre, division du retrig) se font au menu `EFFETS`, par projet, hors
+  scènes. Raison : une seule page à lire en jeu, et 8 verrous au plus
+  par scène. Détail dans § Effets sur la boucle.
+- **Longueur de la boucle à SELECT tourné seul**, menu fermé, sans
+  sélecteur à 3 positions. Raison : une commande et une broche de
+  moins, la boîte finale tient en 31 broches.
 - **Commande MIDI par mk-brain reportée à plus tard**, hors du premier
   montage (slice 28 de [[mk-brain/SPEC]], reportée). La seule entrée
   MIDI du premier montage est la clock de la DT2.
@@ -177,7 +187,7 @@ IN pointe --+------------------------------------> repos   \
                                   |      |       |
                                   +--> −14 dB --> Daisy Seed3 --> +14 dB
                                                   ^    ^    ^
-              crossfader (entrée analogique), ---+    |    +--- boutons, sélecteur,
+              crossfader (entrée analogique), ---+    |    +--- boutons, SELECT,   
               8 encodeurs (entrées logiques)          |         écran (SPI)
                                           clock DIN de la DT2 (optocoupleur)
 
@@ -193,12 +203,12 @@ est reliée en permanence d'une prise à l'autre.
 | Contrôle | Rôle |
 |---|---|
 | Crossfader | A = direct de la DT2, B = boucle traitée ; fondu du volume et des paramètres mémorisés entre les deux |
-| 8 encodeurs sans fin, à poussoir | un paramètre d'effet chacun (affectation en question 5) ; poussoir = CLEAR, avec A ou B tenu |
-| Encodeur SELECT, gros, à crans, à poussoir | avec A ou B tenu : scène de cet emplacement ; seul : page de paramètres (si une seconde page est retenue, question 10) ; poussoir : ouvre le menu (§ Menu) |
+| 8 encodeurs sans fin, à poussoir | un paramètre d'effet chacun (liste en § Effets sur la boucle) ; poussoir = CLEAR, avec A ou B tenu |
+| Encodeur SELECT, gros, à crans, à poussoir | avec A ou B tenu : scène de cet emplacement ; seul, menu fermé : longueur de la boucle, 1, 2 ou 4 mesures ; poussoir : ouvre le menu (§ Menu) |
 | Écran | une case par encodeur, disposées comme eux : nom court du paramètre, barre de la valeur jouée, repères des valeurs des scènes A et B ; ligne d'état : scènes en place (`A 01 / B 07`), tempo reçu, longueur, boucle en mémoire (proposition) |
 | Boutons A et B | tenu + encodeur d'effet tourné = la valeur est mémorisée dans la scène de cet emplacement |
 | Bouton CAPTURE | fige les mesures qui viennent de passer, la boucle tourne aussitôt ; facultatif, le fader qui quitte A capture de lui-même (§ Capture et boucle) |
-| Longueur | 1, 2 ou 4 mesures ; proposition : sélecteur à 3 positions (question 6) |
+| Longueur | 1, 2 ou 4 mesures, à SELECT tourné seul, menu fermé (décision du 2026-12-08) ; affichée sur la ligne d'état ; un changement vaut pour la capture suivante, la boucle qui joue garde sa longueur (proposition) |
 | Bypass | interrupteur physique, force le relais en position fil |
 | LED | position du relais, câblée sur sa commande ; la clock reçue et la boucle en mémoire passent à l'écran (proposition, cf. budget de broches) |
 
@@ -247,7 +257,8 @@ Changement de scène en jeu :
 Projets :
 
 - **8 projets numérotés.** Un projet contient les 16 scènes, les deux
-  scènes en place en A et B, et les valeurs courantes des 8 paramètres
+  scènes en place en A et B, les réglages secondaires des effets
+  (rubrique `EFFETS` du menu) et les valeurs courantes des 8 paramètres
   (proposition pour ces dernières).
 - **Les scènes se modifient en mémoire vive.** Rien n'est écrit sans un
   geste explicite.
@@ -284,11 +295,13 @@ Arborescence (proposition, liste à arrêter au fil des slices) :
 |---|---|
 | `PROJET` | charger (1 à 8), sauver, recharger |
 | `SCÈNE` | vider la scène en A, vider la scène en B |
+| `EFFETS` | temps du delay, feedback du delay, résonance du filtre, division du retrig (décision du 2026-12-08, cf. § Effets sur la boucle) |
 | `RÉGLAGES` | luminosité de l'écran, accélération des encodeurs, loi du fondu |
 
-Les réglages sont communs à tous les projets et sauvés en flash avec
-eux. La longueur de la boucle (1, 2 ou 4 mesures) reste pour l'instant
-sur son sélecteur : question 17.
+Les lignes de `RÉGLAGES` sont communes à tous les projets et sauvées en
+flash avec eux. Celles de `EFFETS` appartiennent au projet : elles se
+sauvent et se rechargent avec lui, et n'entrent pas dans les scènes. La longueur de la boucle (1, 2 ou 4 mesures) n'est pas au menu : elle
+se choisit à SELECT tourné seul, menu fermé (§ Contrôles).
 
 ## Capture et boucle
 
@@ -356,24 +369,58 @@ Le paramètre de vitesse reste un effet à part : lui change la hauteur.
 
 ## Effets sur la boucle
 
-Filtre bipolaire (passe-bas d'un côté, passe-haut de l'autre), delay
-synchronisé à la clock, retrig, vitesse et reverse. Aucun effet sur le
-direct.
+Aucun effet sur le direct. Une seule page de 8 paramètres, un par
+encodeur (liste arrêtée le 2026-12-08).
 
-### Candidats repris de l'Octatrack (inventaire du 2026-12-08, non arbitré)
+Exemple : scène 04 en B avec KILL à fond et REV aux trois quarts. Fader
+vers B, le grave de la boucle disparaît pendant que le kick de la banque
+suivante entre sur la DT2, et la boucle se noie dans la reverb.
+
+Rangée du haut, puis rangée du bas, comme à l'écran :
+
+| Enc. | Nom court | Paramètre | Course (proposition) |
+|---|---|---|---|
+| 1 | `FILT` | filtre bipolaire | centre neutre ; vers la gauche passe-bas qui se ferme, vers la droite passe-haut qui monte |
+| 2 | `DLY` | delay synchronisé à la clock | de 0 à plein : niveau d'envoi de la boucle dans le delay |
+| 3 | `GEL` | gel du delay | de 0 à plein : l'entrée du delay se ferme et le feedback monte vers 100 %, la queue tourne seule |
+| 4 | `RTRG` | retrig, taille de la tranche | 0 = aucun ; au-delà, à chaque division (réglée au menu) la tranche repart, et l'encodeur raccourcit la part de la division qu'elle occupe, de la division entière à un grain court (décision du 2026-12-08) |
+| 5 | `VIT` | vitesse, avec la hauteur | centre = vitesse d'origine ; moitié négative de la course = reverse |
+| 6 | `KILL` | kill du grave | de 0 à plein : coupe-bas, le grave de la boucle disparaît |
+| 7 | `LOFI` | lo-fi | de 0 à plein : réduction de fréquence d'échantillonnage et de bits, saturation |
+| 8 | `REV` | reverb | de 0 à plein : niveau d'envoi dans la reverb |
+
+- **Encodeur 8 : reverb, comb en repli.** Si la charge du Daisy ne tient
+  pas avec la reverb, mesurée en slice 3, le comb prend sa place.
+- **Le gel garde son encodeur** : c'est un paramètre continu, donc
+  verrouillable dans une scène (fader en B = queue gelée).
+- **Pas de seconde page.** Les réglages secondaires se font au menu,
+  rubrique `EFFETS`, par projet et hors scènes :
+
+  | Réglage | Valeurs (proposition) |
+  |---|---|
+  | Temps du delay | divisions de la mesure : 1/16, 1/8, 3/16, 1/4 |
+  | Feedback du delay | 0 à 100 % |
+  | Résonance du filtre | 0 à 100 % |
+  | Division du retrig | 1/4, 1/8, 1/16, 1/32 |
+
+- **À préciser en cadrant la slice 3** : les courses exactes des
+  8 paramètres (question 5).
+
+### Candidats repris de l'Octatrack (inventaire du 2026-12-08)
 
 L'Octatrack offre 14 effets par track (10 en FX1, les mêmes plus 4 en
 FX2 : Echo Freeze Delay et trois reverbs). Tri pour une boucle de mix
-entier en transition :
+entier en transition ; la colonne « Suite » reprend l'arbitrage du
+2026-12-08 :
 
-| Effet Octatrack | Intérêt ici | Dans DaisySP | Avis |
+| Effet Octatrack | Intérêt ici | Dans DaisySP | Suite |
 |---|---|---|---|
-| Multi Mode Filter 12/24 dB | fermer ou amincir la boucle | `svf`, `ladder` | déjà retenu |
-| Echo Freeze Delay | delay synchronisé, et gel de la queue pour finir une transition | à écrire (ligne à retard à confirmer) | déjà retenu, ajouter le gel |
-| DJ-style Kill EQ | couper le grave de la boucle pendant que le kick suivant entre | à écrire (3 bandes) | à ajouter |
-| Lo-fi Collection | réduction de fréquence d'échantillonnage et de bits, saturation | `sampleratereducer`, `decimator`, `overdrive` | à ajouter |
-| Comb Filter | résonance métallique accordée, montée | non vu, à écrire | à ajouter si la place le permet |
-| Dark Reverb | noyer la boucle avant de la couper | non confirmé (dépôt DaisySP-LGPL à lire) | à ajouter si la charge le permet |
+| Multi Mode Filter 12/24 dB | fermer ou amincir la boucle | `svf`, `ladder` | retenu, encodeur 1 |
+| Echo Freeze Delay | delay synchronisé, et gel de la queue pour finir une transition | à écrire (ligne à retard à confirmer) | retenu, encodeurs 2 et 3 |
+| DJ-style Kill EQ | couper le grave de la boucle pendant que le kick suivant entre | à écrire (3 bandes) | retenu, encodeur 6 (grave seul) |
+| Lo-fi Collection | réduction de fréquence d'échantillonnage et de bits, saturation | `sampleratereducer`, `decimator`, `overdrive` | retenu, encodeur 7 |
+| Comb Filter | résonance métallique accordée, montée | non vu, à écrire | repli de la reverb, encodeur 8 |
+| Dark Reverb | noyer la boucle avant de la couper | non confirmé (dépôt DaisySP-LGPL à lire) | retenu, encodeur 8, sous réserve de la charge |
 | Gatebox Plate, Spring Reverb | variantes de reverb | non confirmé | une seule reverb suffit |
 | Phaser, Flanger, Chorus | modulation, peu lisible sur un mix entier | `phaser`, `flanger`, `chorus` | écarté |
 | Spatializer | élargissement stéréo, risqué sur une sono sommée en mono dans le grave | à écrire | écarté |
@@ -402,7 +449,7 @@ Les colonnes « Dans DaisySP » viennent de la liste des fichiers du dépôt
   (atténuateur à commande numérique, sommateur), alimentation ±15 V,
   relais, entrée MIDI isolée par optocoupleur (clock de la DT2),
   crossfader, 8 encodeurs à poussoir, encodeur SELECT, écran, 3 boutons,
-  sélecteur de longueur, interrupteur de bypass, LED.
+  interrupteur de bypass, LED.
 - **Encodeur SELECT** : gros, à crans francs, à poussoir, sur le modèle
   de l'encodeur maître de la MK2. Référence à choisir avec la façade
   (question 12) ; sur la plaque d'essai, un EC11 à crans avec un gros
@@ -419,17 +466,18 @@ Les colonnes « Dans DaisySP » viennent de la liste des fichiers du dépôt
 
 La Seed3 offre 31 broches d'entrée-sortie, D0 à D30, dont 12 lisibles
 en analogique (cf. Constats slice 0). Câblées une à une, les commandes
-en demandent 46 : encodeurs d'effet 8 × 2 = 16, leurs poussoirs 8,
-SELECT 3, écran 5, atténuateur 3, crossfader 1, boutons 3, sélecteur 2,
+en demandent 44 : encodeurs d'effet 8 × 2 = 16, leurs poussoirs 8,
+SELECT 3, écran 5, atténuateur 3, crossfader 1, boutons 3,
 entrée MIDI 1, relais 1, LED 3, soit
-16 + 8 + 3 + 5 + 3 + 1 + 3 + 2 + 1 + 1 + 3 = 46.
+16 + 8 + 3 + 5 + 3 + 1 + 3 + 1 + 1 + 3 = 44. La longueur de la boucle
+passe par SELECT et ne prend aucune broche (décision du 2026-12-08, le
+sélecteur à 3 positions est abandonné).
 
 Économies retenues (propositions, à vérifier sur la plaque d'essai) :
 
 | Astuce | Avant | Après |
 |---|---|---|
 | Les 8 poussoirs de CLEAR sur une échelle de résistances, lue par une seule entrée analogique : chaque poussoir donne une tension différente. Un seul appui lu à la fois, ce qui suffit au CLEAR | 8 | 1 |
-| Sélecteur de longueur sur une entrée analogique, 3 tensions | 2 | 1 |
 | Écran sans broche de remise à zéro (circuit RC au démarrage, à vérifier sur la fiche du module) | 5 | 4 |
 | Atténuateur sur le bus SPI de l'écran, avec sa seule broche de sélection (à vérifier sur les fiches des deux composants) | 3 | 1 |
 | Clock et boucle affichées à l'écran, LED du relais câblée sur la commande du relais | 3 | 0 |
@@ -448,17 +496,19 @@ répondre sans retard.
 | Atténuateur | 0 | 1 |
 | Crossfader | 1 | 1 |
 | Boutons A, B, CAPTURE | 3 | 3 |
-| Sélecteur de longueur | 1 | 1 |
 | Entrée MIDI | 1 | 1 |
 | Relais | 0 | 1 |
-| **Total** | **30** | **32** |
+| **Total** | **29** | **31** |
 
-- **Prototype** : 30 broches sur 31, sans circuit d'extension. Entrées
-  analogiques occupées : 3 sur 12 (crossfader, échelle, sélecteur).
-- **Boîte finale** : 32 pour 31, donc une broche de trop, et D29 / D30
-  portent l'USB HS en fonction première. À trancher en slice 5
-  (question 16) : libérer des broches, ou lire les 16 voies des
-  encodeurs par deux registres à décalage (3 broches au lieu de 16).
+- **Prototype** : 16 + 1 + 3 + 4 + 1 + 3 + 1 = 29 broches sur 31, sans
+  circuit d'extension. Entrées analogiques occupées : 2 sur 12
+  (crossfader, échelle).
+- **Boîte finale** : 29 + atténuateur 1 + relais 1 = 31 pour 31. Tout
+  tient, mais sans marge, et D29 / D30 portent l'USB HS en fonction
+  première. À vérifier en slice 5 (question 16) : ces deux broches
+  sont-elles utilisables en entrée-sortie ordinaire ; sinon, lire les
+  16 voies des encodeurs par deux registres à décalage (3 broches au
+  lieu de 16).
 
 ### Liste d'achat du prototype (slices 1 à 4)
 
@@ -473,12 +523,11 @@ répondre sans retard.
 | Encodeur rotatif EC11 à crans et à poussoir, avec gros capuchon | 1 | tient lieu de SELECT ; le modèle définitif se choisit avec la façade |
 | Écran OLED 128 × 64 en SPI (SSD1306 ou SSD1309) | 1 | taille et référence à vérifier sur fiche avant commande (§ Matériel) |
 | Bouton poussoir pour plaque d'essai | 4 | A, B, CAPTURE + 1 de rechange ; les boutons définitifs (type clavier mécanique) se choisissent avec la façade |
-| Inverseur à levier 3 positions (ON-OFF-ON) | 1 | longueur 1 / 2 / 4 mesures |
 | Optocoupleur H11L1 | 2 | entrée MIDI + 1 de rechange ; référence à aligner sur le montage MIDI 3,3 V de la fiche Seed3 |
 | Embase DIN 5 broches femelle | 1 | clock de la DT2 |
 | Diode 1N4148 | 5 | protection des entrées MIDI |
 | Embase jack 6,35 mm mono | 4 | entrées et sorties L / R |
-| Assortiment de résistances couche métal 1 % | 1 | dont 220 Ω (MIDI), 10 kΩ et 2,4 kΩ (pont d'entrée), et de quoi monter l'échelle des 8 poussoirs et celle du sélecteur |
+| Assortiment de résistances couche métal 1 % | 1 | dont 220 Ω (MIDI), 10 kΩ et 2,4 kΩ (pont d'entrée), et de quoi monter l'échelle des 8 poussoirs |
 | Condensateurs céramique 100 nF | 10 | découplage |
 | LED 3 mm et résistances 1 kΩ | 5 | clock, boucle, relais |
 | Câble MIDI DIN | 1 | DT2 MIDI OUT vers le prototype |
@@ -511,7 +560,7 @@ question 16 les retient.
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur plaque d'essai (Seed3 nue, crossfader, encodeurs, écran, boutons, entrée MIDI) : réception de la clock, mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures au bouton, boucle au tempo de capture | à cadrer |
 | 2 | Étirement : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
-| 3 | Effets : 8 paramètres aux 8 encodeurs, valeurs à l'écran (liste en question 10) | à cadrer |
+| 3 | Effets : 8 paramètres aux 8 encodeurs, valeurs à l'écran, rubrique `EFFETS` du menu, mesure de la charge avec la reverb (liste en § Effets sur la boucle) | à cadrer |
 | 4 | Scènes et projets (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, crossfader (fondu numérique sur le prototype), sauvegarde des projets en flash | à cadrer |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
@@ -549,11 +598,12 @@ Critère de fin du projet :
    change-t-elle de pattern en fin de mesure, de sorte que la boucle
    reste en phase après le changement de banque ? À vérifier sur la
    machine.
-5. **Affectation des 8 encodeurs** : proposition filtre, delay, gel du
-   delay, retrig, vitesse bipolaire (le reverse est la moitié négative
-   de la course), kill du grave, lo-fi, reverb ou comb.
-6. **Choix de la longueur** : sélecteur à 3 positions (proposition),
-   à confirmer.
+5. **Affectation des 8 encodeurs** : liste arrêtée le 2026-12-08
+   (§ Effets sur la boucle). `RTRG` balaie la taille de la tranche, la
+   division se règle au menu (tranché le 2026-12-08). Reste à préciser,
+   en cadrant la slice 3 : les courses exactes des 8 paramètres.
+6. ~~**Choix de la longueur**~~ : tranché le 2026-12-08, SELECT tourné
+   seul, sans sélecteur (cf. question 17).
 7. **Saut de tempo** : la DT2 passe de 160 à 142 d'un coup. La boucle
    saute-t-elle avec elle, ou glisse-t-elle sur quelques temps avant de
    se recaler ?
@@ -563,10 +613,10 @@ Critère de fin du projet :
    slice 26.
 9. ~~**Sorties de la DT2**~~ : lues en slice 0, +18 dBu en crête,
    symétrie d'impédance, 440 Ω.
-10. **Effets retenus** : 8 encodeurs, 8 paramètres. Liste à confirmer
-    parmi les candidats (§ Effets), la reverb sous réserve de la charge.
-    L'écran rend possible une seconde page de 8 paramètres (temps et
-    feedback du delay, résonance du filtre) : à décider.
+10. ~~**Effets retenus**~~ : tranché le 2026-12-08, cf. Décisions
+    arbitrées et § Effets sur la boucle. Pas de seconde page, les
+    réglages secondaires passent au menu `EFFETS`. Reste la charge de la
+    reverb, à mesurer en slice 3.
 11. **Commande MIDI depuis mk-brain** (reportée) : liaison Pi → boîte,
     table des messages, retour d'état vers les écrans de la MK2. À
     rouvrir avec la slice 28 de [[mk-brain/SPEC]].
@@ -588,19 +638,19 @@ Critère de fin du projet :
     plaque ; le projet chargé à l'allumage (proposition : le dernier
     sauvé).
 16. **Budget de broches** (§ Budget de broches) : le prototype tient en
-    30 broches sur 31 avec les astuces proposées. La boîte finale en
-    demande 32, et D29 / D30 portent l'USB HS. À trancher en slice 5 :
-    libérer des broches ou passer les encodeurs par des registres à
-    décalage, en vérifiant qu'aucun cran n'est perdu en rotation rapide.
+    29 broches sur 31 avec les astuces proposées. La boîte finale en
+    demande 31 sur 31, dont D29 / D30 qui portent l'USB HS. À vérifier
+    en slice 5 : ces deux broches en entrée-sortie ordinaire, sinon les
+    encodeurs passent par des registres à décalage, en vérifiant
+    qu'aucun cran n'est perdu en rotation rapide.
     À essayer dès le prototype : la lecture de l'échelle de résistances
     (8 tensions bien séparées, pas de faux appui).
-17. **Longueur de la boucle : sélecteur ou SELECT** (ouverte le
-    2026-12-08). La configuration passe par SELECT, mais la longueur
-    est un geste de jeu, choisi juste avant la capture. La garder sur
-    un sélecteur à 3 positions : lisible au doigt, 1 broche. La passer
-    au menu ou à la molette : une broche de moins, ce qui ramène la
-    boîte finale à 31 broches, mais la molette seule sert déjà aux
-    pages de paramètres si la seconde page est retenue (question 10).
+17. ~~**Longueur de la boucle : sélecteur ou SELECT**~~ : tranché le
+    2026-12-08, SELECT tourné seul, menu fermé, sans sélecteur. Reste
+    en proposition : un changement de longueur vaut pour la capture
+    suivante ; la longueur est-elle sauvée avec le projet ; un cran de
+    SELECT donné par mégarde en jeu change la longueur sans bruit, à
+    juger sur la plaque d'essai.
 
 ## Constats slice 0 (2026-12-08, lecture de fiches, rien de mesuré)
 

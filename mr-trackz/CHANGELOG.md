@@ -33,3 +33,12 @@ encore de firmware : la version vit ici.
   poussoirs de CLEAR sur une échelle de résistances (1 broche au lieu de 8),
   prototype à 30 broches sans circuit d'extension, boîte finale à 32
   (question 16).
+- [0] Longueur de la boucle à SELECT tourné seul, sélecteur à 3 positions
+  abandonné (questions 6 et 17 closes) : prototype à 29 broches, boîte
+  finale à 31 sur 31.
+- [0] Effets (`SPEC.md` § Effets sur la boucle) : liste des 8 paramètres
+  arrêtée (filtre, delay, gel, retrig, vitesse, kill du grave, lo-fi, reverb
+  avec comb en repli), pas de seconde page, réglages secondaires dans une
+  rubrique `EFFETS` du menu, sauvés par projet. Question 10 close, question 5
+  réduite aux courses exactes ; `RTRG` balaie la taille de la tranche, division
+  au menu.
