@@ -479,7 +479,7 @@ ligne) :
 |---|---|
 | 8 encodeurs d'effet | les 8 encodeurs sans fin de la MK2 |
 | SELECT (molette et poussoir) | SHIFT tenu + encodeur maître de la MK2 (décision du 2026-12-08) : tourné, longueur de la boucle ou parcours du menu ; appui, ouvre le menu et valide. A ou B tenu + encodeur maître : scène de cet emplacement, sans SHIFT (proposition) |
-| Boutons A, B, CAPTURE | trois boutons de la MK2, à choisir en cadrant la slice 1 |
+| Boutons A, B, CAPTURE | GROUP A, GROUP B et REC (décision du 2026-12-08) |
 | CLEAR (poussoir de l'encodeur) | les encodeurs de la MK2 n'ont pas de poussoir : A ou B tenu + ERASE + encodeur tourné |
 | Crossfader | la MK2 n'en a pas : encodeur maître tourné seul (décision du 2026-12-08), vers la droite pour aller en B. Butées en A et en B, position affichée dans la fenêtre ; nombre de crans de la course et accélération à régler (question 18) |
 | Écran | fenêtre de l'app ; les écrans de la MK2 en option |
@@ -630,7 +630,7 @@ question 16 les retient.
 | Slice | Contenu | Statut |
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
-| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | à cadrer |
+| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | cadrée le 2026-12-08 (cf. « Slice 1 »), à coder ; préalable : `mk-brain trackz` |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
@@ -646,6 +646,106 @@ Critère de fin du projet :
 - **Transition** : sur B → C (160 → 142), capture de 2 mesures, fondu
   vers B, changement de banque, retour en A, sans clic ni saut de niveau.
 - **Panne** : alimentation retirée en plein jeu, le direct continue.
+
+## Slice 1 : capture et boucle sur le Mac (cadrée le 2026-12-08, à coder)
+
+Exemple : la DT2 joue B-FLATIRON à 160 BPM, branchée au Mac en USB.
+`mk-brain trackz` tourne dans un terminal, l'app `mr-trackz` est
+ouverte et affiche `160 BPM  2 mes`. Un appui sur REC : `BOUCLE`
+s'allume, rien ne change à l'oreille. Encodeur maître tourné vers la
+droite : le direct s'efface, les 2 dernières mesures tournent en
+boucle. Retour à gauche jusqu'en butée : le direct revient, `BOUCLE`
+s'éteint.
+
+But : entendre une boucle capturée et le fondu, avec les commandes de
+la MK2. Pas encore d'étirement (slice 2), d'effets (slice 3) ni de
+scènes (slice 4).
+
+Ce que la slice livre :
+
+- **Clock** : tics, Start et Stop de la DT2 reçus par son port MIDI
+  USB ; tempo affiché ; barres de mesure comptées depuis le Start
+  (96 tics).
+- **Mémoire tournante** de l'entrée, 4 mesures au tempo le plus lent
+  (§ Capture et boucle).
+- **Capture** de 1, 2 ou 4 mesures, calée sur la dernière barre de
+  mesure passée : au bouton, à la sortie de la butée A, et recapture à
+  la barre suivante quand une boucle joue. Relâchement au retour en A.
+- **Boucle au tempo de sa capture** : si la DT2 change de tempo, la
+  boucle se décale, c'est attendu jusqu'à la slice 2.
+- **Fondu numérique** entre le direct et la boucle, à puissance
+  constante (proposition), lissé entre deux crans de l'encodeur maître.
+- **Longueur** : SHIFT tenu + encodeur maître.
+- **Fenêtre** : l'écran de la boîte en 128 × 64, agrandi, réduit à la
+  ligne d'état (tempo, longueur, boucle en mémoire) et à la position du
+  fondu.
+
+Hors de la slice : menu, cases de paramètres, boutons A et B (transmis
+par mk-brain mais sans effet avant la slice 4), projets.
+
+### Table des messages MIDI, MK2 → app (fait foi)
+
+Port virtuel `mk-brain trackz`, créé par mk-brain, canal 1.
+mk-brain ne fait que traduire : SHIFT, l'accélération des encodeurs et
+le sens des gestes sont interprétés dans l'app, pour que cette logique
+soit déjà celle de la boîte.
+
+| Commande MK2 | Rôle | Message |
+|---|---|---|
+| Encodeurs 1 à 8 | paramètres d'effet (slice 3) | CC 16 à 23, relatif |
+| Encodeur maître | crossfader ; SELECT avec SHIFT | CC 24, relatif |
+| Appui de l'encodeur maître | poussoir de SELECT avec SHIFT | CC 25 |
+| SHIFT | bascule l'encodeur maître en SELECT | CC 26 |
+| GROUP A | bouton A | CC 27 |
+| GROUP B | bouton B | CC 28 |
+| REC | CAPTURE | CC 29 |
+| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) | CC 30 |
+
+- **Relatif** : la valeur porte le déplacement depuis le message
+  précédent, 64 + n pour n pas vers la droite, 64 − n vers la gauche.
+  Encodeurs 1 à 8 : n en pas bruts (1024 par tour). Encodeur maître :
+  n en crans (16 par tour).
+- **Boutons** : 127 à l'appui, 0 au relâchement.
+- **Retour de l'app vers la MK2** (LED, écrans) : aucun dans cette
+  slice. mk-brain allume lui-même GROUP A, GROUP B et REC (proposition).
+
+### Côté mk-brain
+
+Une sous-commande `mk-brain trackz` : elle ouvre la MK2, crée le port
+virtuel et traduit selon la table. Elle n'ouvre pas la DT2 et ne lance
+pas le moteur de mk-brain : pendant l'essai, la MK2 ne joue pas la DT2.
+À cadrer et coder dans [[mk-brain/SPEC]] (slice 28 reprise sous cette
+forme), avec sa version et son CHANGELOG.
+
+### Côté mr-trackz
+
+Rangement (proposition), sur le modèle de mr-soundz (CMake, JUCE et
+Catch2 par FetchContent, tests en miroir) :
+
+| Dossier | Contenu |
+|---|---|
+| `engine/` | moteur C++ sans JUCE ni libDaisy : suivi de la clock, mémoire tournante, capture, lecteur de boucle, fondu, et l'interprétation des commandes (SHIFT, crans, butées) |
+| `app/` | hôte JUCE autonome : entrées et sorties audio, ports MIDI, fenêtre |
+| `tests/` | tests du moteur, sur signaux et clock simulés |
+
+- **Audio** : entrée = le périphérique Overbridge de la DT2, canaux du
+  main L / R ; sortie = la carte son du Mac ; 48 kHz. À vérifier au
+  premier lancement : la place du main dans les canaux Overbridge, et
+  l'ouverture de deux périphériques distincts en entrée et en sortie.
+- **Rien de bloquant dans le callback audio** : les commandes et la
+  clock y entrent par une file sans verrou.
+
+### Critère de fin
+
+- **Tests** : à 160 BPM et 48 kHz, une capture de 2 mesures fait
+  8 temps × 60 / 160 = 3 s, soit 3 × 48 000 = 144 000 échantillons, et
+  commence sur une barre de mesure ; 1 et 4 mesures de même (72 000 et
+  288 000) ; la capture à la sortie de A, la recapture à la barre
+  suivante et le relâchement en A sont couverts.
+- **À l'oreille** : boucle de 2 mesures de B-FLATIRON sans clic au
+  point de bouclage sur 16 tours, en place avec la DT2 qui continue de
+  jouer au même tempo ; aller-retour du fondu sans saut de niveau.
+- **Tempo affiché** égal à celui de la DT2, à 0,1 BPM près.
 
 ## Hors périmètre
 
@@ -735,12 +835,14 @@ Critère de fin du projet :
     crans) et accélération. À confirmer : A ou B tenu + encodeur maître
     choisit la scène sans SHIFT ; l'appui sans SHIFT ne fait rien. Le
     geste de fader lui-même se juge sur la plaque d'essai (slice 4.P).
-19. **MK2 sur le Mac, par mk-brain** (ouverte le 2026-12-08) : la
-    lecture HID de la MK2 sur le Mac sans les agents NI reste à
-    confirmer (essai en attente côté mk-brain) ; table des messages
-    MIDI du port virtuel à écrire ici ; boutons de la MK2 pour A, B et
-    CAPTURE à choisir ; retour d'état vers les écrans de la MK2, ou
-    fenêtre de l'app seule.
+19. **MK2 sur le Mac, par mk-brain** (ouverte le 2026-12-08). Lecture
+    HID confirmée par essai le 2026-12-08, agents NI en marche : les
+    8 encodeurs, l'encodeur maître et son appui, les pads avec leur
+    pression et les boutons (GROUP A, GROUP B) arrivent par le module
+    `hid_mk2` de mk-brain, sans rien couper. Tranché le même jour :
+    GROUP A et GROUP B pour A et B, REC pour CAPTURE ; table des
+    messages en « Slice 1 ». Reste : le retour d'état vers les LED et
+    les écrans de la MK2, ou la fenêtre de l'app seule.
 
 ## Constats slice 0 (2026-12-08, lecture de fiches, rien de mesuré)
 

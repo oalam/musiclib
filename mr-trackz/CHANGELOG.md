@@ -39,6 +39,10 @@ encore de firmware : la version vit ici.
   slice 4.P de portage sur Seed3, achat reporté ; crossfader du prototype à
   l'encodeur maître de la MK2, SELECT sous SHIFT (question 18) ; question
   19 (MK2 sur le Mac) ouverte.
+- [1] Slice 1 cadrée (`SPEC.md` § Slice 1) : capture et boucle sur le Mac,
+  table des messages MIDI de la MK2 (CC 16 à 30, port `mk-brain trackz`),
+  GROUP A / GROUP B / REC pour A / B / CAPTURE, lecture HID de la MK2 sur
+  le Mac confirmée par essai. Rien de codé.
 - [0] Longueur de la boucle à SELECT tourné seul, sélecteur à 3 positions
   abandonné (questions 6 et 17 closes) : prototype à 29 broches, boîte
   finale à 31 sur 31.
