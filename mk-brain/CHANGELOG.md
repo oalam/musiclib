@@ -3,6 +3,19 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.56.0] - 2026-12-08
+
+### Ajouté
+
+- [28] `mk-brain trackz` : les pads partent en CC 32 à 47 (pad 1 en bas à
+  gauche), une fois à la frappe et une fois au relâchement. L'app mr-trackz
+  s'en sert pour poser une scène en A ou en B.
+- [28] LED des scènes, d'après l'état que l'app renvoie en SysEx
+  (`7D 02 ...`) : pad éteint pour une scène vide, couleur faible du groupe
+  pour une scène verrouillée (rouge, jaune, vert, bleu par rangée), blanc
+  pour la scène en A, magenta pour celle en B ; GROUP A et GROUP B à la
+  teinte de leur emplacement, éteints s'il est vide.
+
 ## [0.55.0] - 2026-12-08
 
 ### Ajouté

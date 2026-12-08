@@ -6,16 +6,29 @@ SHIFT, l'accélération des encodeurs et le sens des gestes sont interprétés p
 
 Retour de l'app : les images des deux écrans, dessinées par l'app et reçues par
 tranches de 8 lignes en SysEx (`mr-trackz/SPEC.md`, « Slice 4 », 4.D). mk-brain
-les pousse telles quelles à la MK2.
+les pousse telles quelles à la MK2. L'état des scènes (4.E) arrive de même et
+allume les pads et GROUP A / GROUP B ; les couleurs se choisissent ici.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence, Set
+from dataclasses import dataclass
 
 from mk_brain import display
 from mk_brain.engine import ControlChange
-from mk_brain.hid_mk2 import GROUPS, LED_MAX, RGB, ButtonEvent, EncoderEvent, Event, LedState
+from mk_brain.hid_mk2 import (
+    GROUPS,
+    LED_MAX,
+    N_PADS,
+    RGB,
+    ButtonEvent,
+    EncoderEvent,
+    Event,
+    LedState,
+    PadEvent,
+    pad_label,
+)
 
 PORT_NAME = "mk-brain trackz"
 CHANNEL = 0  # canal 1
@@ -30,10 +43,13 @@ BUTTON_CC: dict[str, int] = {
     "REC": 29,
     "ERASE": 30,
 }
+CC_PAD_FIRST = 32  # pads 1 à 16 : CC 32 à 47, 127 à la frappe, 0 au relâchement
 
 SYSEX_MANUFACTURER = 0x7D  # identifiant hors commerce
 SYSEX_CHUNK = 0x01  # tranche d'écran : 7D 01 <écran> <tranche> <293 octets de 7 bits>
 SYSEX_HEADER = 4
+SYSEX_SCENES = 0x02  # état des scènes : 7D 02 <A> <B> <tenu> <m0> <m1> <m2>
+SYSEX_SCENES_LEN = 8
 PACKED_BYTES = display.CHUNK_BYTES + (display.CHUNK_BYTES + 6) // 7  # 256 + 37 = 293
 
 RELATIVE_CENTER = 64
@@ -45,6 +61,30 @@ LIT_BUTTONS: tuple[str, ...] = ("GROUP_A", "GROUP_B", "REC")  # LED tenues par m
 LED_REST = 0x18
 GROUP_REST: RGB = (LED_REST, LED_REST, LED_REST)
 GROUP_HELD: RGB = (LED_MAX, LED_MAX, LED_MAX)
+
+SIDES: tuple[str, str] = ("A", "B")
+# Teinte de l'emplacement, pleine lumière : la scène en place et le bouton tenu.
+SIDE_FULL: tuple[RGB, RGB] = ((LED_MAX, LED_MAX, LED_MAX), (LED_MAX, 0, LED_MAX))  # blanc, magenta
+SIDE_REST: tuple[RGB, RGB] = ((LED_REST, LED_REST, LED_REST), (LED_REST, 0, LED_REST))
+# Couleur faible d'une scène qui porte un verrou, par groupe de quatre (rangée du bas d'abord) :
+# BEAT REPEATS rouge, STUTTER EFFECTS jaune, STRETCH EFFECTS vert, FILTERS bleu.
+SCENE_GROUP_DIM: tuple[RGB, ...] = (
+    (LED_REST, 0, 0),
+    (LED_REST, LED_REST, 0),
+    (0, LED_REST, 0),
+    (0, 0, LED_REST),
+)
+PAD_INDEX: dict[int, int] = {pad_label(i): i for i in range(N_PADS)}  # numéro imprimé → index HID
+
+
+@dataclass(frozen=True, slots=True)
+class SceneState:
+    """État des scènes envoyé par l'app : scène en place en A et en B (1 à 16, 0 = vide),
+    emplacement tenu (0 = A, 1 = B, None) et scènes qui portent un verrou (bit n − 1)."""
+
+    slots: tuple[int, int] = (0, 0)
+    held: int | None = None
+    used: int = 0
 
 
 def relative(control: int, delta: int) -> list[ControlChange]:
@@ -61,7 +101,8 @@ def relative(control: int, delta: int) -> list[ControlChange]:
 
 
 def translate(ev: Event) -> list[ControlChange]:
-    """Messages d'un évènement de la MK2 ; rien pour les pads et les boutons hors table."""
+    """Messages d'un évènement de la MK2 ; rien pour les boutons hors table. Les pads
+    passent par `pad_messages`, qui retient leur état."""
     if isinstance(ev, EncoderEvent):
         control = CC_MASTER if ev.index == 0 else CC_ENCODER_FIRST + ev.index - 1
         return relative(control, ev.delta)
@@ -70,15 +111,56 @@ def translate(ev: Event) -> list[ControlChange]:
     return []
 
 
-def leds(held: Set[str]) -> LedState:
-    """GROUP A, GROUP B et REC : faibles au repos, pleins tant qu'ils sont tenus."""
+def pad_messages(ev: PadEvent, down: set[int]) -> list[ControlChange]:
+    """CC d'un pad, à la frappe et au relâchement seulement : `down` retient les pads
+    enfoncés, la MK2 répétant l'évènement tant que la pression change."""
+    if ev.pressed == (ev.index in down):
+        return []
+    (down.add if ev.pressed else down.discard)(ev.index)
+    control = CC_PAD_FIRST + pad_label(ev.index) - 1
+    return [ControlChange(CHANNEL, control, PRESSED if ev.pressed else RELEASED)]
+
+
+def scene_state(data: Sequence[int]) -> SceneState | None:
+    """État des scènes porté par un SysEx de l'app (sans F0 ni F7), ou rien."""
+    if len(data) != SYSEX_SCENES_LEN or data[0] != SYSEX_MANUFACTURER or data[1] != SYSEX_SCENES:
+        return None
+    a, b, held = data[2], data[3], data[4]
+    if a > N_PADS or b > N_PADS or held > len(SIDES):
+        return None
+    used = data[5] | data[6] << 7 | (data[7] & 0x03) << 14
+    return SceneState(slots=(a, b), held=held - 1 if held else None, used=used)
+
+
+def leds(held: Set[str], scenes: SceneState | None = None) -> LedState:
+    """LED de la façade.
+
+    Sans état des scènes (l'app ne tourne pas) : GROUP A, GROUP B et REC faibles au
+    repos, pleins tant qu'ils sont tenus. Avec : GROUP A et GROUP B prennent la teinte
+    de leur emplacement, éteints s'il est vide, pleins tant qu'ils sont tenus ; un pad
+    est éteint pour une scène vide, à la couleur faible de son groupe pour une scène
+    qui porte un verrou, à la teinte pleine de l'emplacement pour la scène en place.
+    A ou B tenu : seule la scène de cet emplacement est en pleine lumière.
+    """
     state = LedState.off()
-    for name in LIT_BUTTONS:
-        on = name in held
-        if name.startswith("GROUP_"):
-            state.groups[GROUPS.index(name[-1])] = GROUP_HELD if on else GROUP_REST
+    state.buttons["REC"] = LED_MAX if "REC" in held else LED_REST
+    for side, letter in enumerate(SIDES):
+        on = f"GROUP_{letter}" in held
+        if scenes is None:
+            colour = GROUP_HELD if on else GROUP_REST
+        elif on:
+            colour = SIDE_FULL[side]
         else:
-            state.buttons[name] = LED_MAX if on else LED_REST
+            colour = SIDE_REST[side] if scenes.slots[side] else (0, 0, 0)
+        state.groups[GROUPS.index(letter)] = colour
+    if scenes is None:
+        return state
+    for number in range(1, N_PADS + 1):
+        if scenes.used >> (number - 1) & 1:
+            state.pads[PAD_INDEX[number]] = SCENE_GROUP_DIM[(number - 1) // 4]
+    for side in (1, 0) if scenes.held is None else (scenes.held,):  # A l'emporte sur B
+        if scenes.slots[side]:
+            state.pads[PAD_INDEX[scenes.slots[side]]] = SIDE_FULL[side]
     return state
 
 

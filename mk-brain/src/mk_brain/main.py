@@ -516,6 +516,8 @@ def cmd_trackz(show: bool) -> int:
     stop = _Stop()
     decoder = InputDecoder()
     held: set[str] = set()
+    pads_down: set[int] = set()
+    scenes: trackz.SceneState | None = None  # connu quand l'app mr-trackz l'envoie
     try:
         out = VirtualOut.open(trackz.PORT_NAME)
         screens = VirtualSysexIn.open(trackz.PORT_NAME)
@@ -529,19 +531,29 @@ def cmd_trackz(show: bool) -> int:
         while not stop.requested():
             leds_dirty = False
             for ev in decoder.feed(dev.read(timeout_ms=5)):
-                for msg in trackz.translate(ev):
+                msgs = (
+                    trackz.pad_messages(ev, pads_down)
+                    if isinstance(ev, PadEvent)
+                    else trackz.translate(ev)
+                )
+                for msg in msgs:
                     out.send(msg)
                     if show:
                         print(f"CC {msg.control:3d}  {msg.value:3d}")
                 if isinstance(ev, ButtonEvent) and ev.name in trackz.LIT_BUTTONS:
                     (held.add if ev.pressed else held.discard)(ev.name)
                     leds_dirty = True
-            if leds_dirty:
-                dev.send_leds(trackz.leds(held))
             for data in screens.drain():  # écrans dessinés par l'app, poussés tels quels
                 report = trackz.screen_report(data)
                 if report is not None:
                     dev.write(report)
+                    continue
+                state = trackz.scene_state(data)
+                if state is not None and state != scenes:
+                    scenes = state
+                    leds_dirty = True
+            if leds_dirty:
+                dev.send_leds(trackz.leds(held, scenes))
     finally:
         try:
             dev.send_leds(LedState.off())

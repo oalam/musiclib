@@ -1919,6 +1919,12 @@ But : donner à l'app `mr-trackz` (prototype sur le Mac, « Slice 1 » de
 - **LED** (proposition de mr-trackz, codée ainsi) : GROUP A, GROUP B et
   REC faibles au repos, pleins tant qu'ils sont tenus. Aucun retour de
   l'app dans cette slice.
+- **Pads et LED des scènes** (v0.56.0, 2026-12-08) : les 16 pads partent
+  en CC 32 à 47, une fois à la frappe et une fois au relâchement ; l'app
+  renvoie l'état des scènes en SysEx et mk-brain allume les pads et
+  GROUP A / GROUP B. Messages, couleurs et règles : [[mr-trackz/SPEC]],
+  « Scènes aux pads de la MK2 (4.E) », qui fait foi. Code :
+  `trackz.pad_messages`, `trackz.scene_state`, `trackz.leds`.
 - **Écrans** : `TRACKZ` à gauche, rien à droite ; éteints à la sortie.
   Depuis la v0.55.0 (2026-12-08), dès que l'app tourne, ce sont ses
   images qui s'affichent : le port `mk-brain trackz` existe aussi en

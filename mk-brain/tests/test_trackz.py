@@ -46,7 +46,7 @@ def test_buttons_send_127_on_press_and_0_on_release(name: str, control: int) -> 
 
 
 def test_pads_and_other_buttons_send_nothing() -> None:
-    assert trackz.translate(PadEvent(0, True, 2000)) == []
+    assert trackz.translate(PadEvent(0, True, 2000)) == []  # les pads passent par pad_messages
     assert trackz.translate(ButtonEvent("PLAY", True)) == []
     assert trackz.translate(ButtonEvent("GROUP_C", True)) == []
 
@@ -124,3 +124,60 @@ def test_screen_report_is_the_hid_report_of_the_chunk() -> None:
 )
 def test_screen_report_ignores_anything_else(data: list[int]) -> None:
     assert trackz.screen_report(data) is None
+
+
+def test_pads_send_cc_32_to_47_once_per_press_and_release() -> None:
+    down: set[int] = set()
+    # index 0 = pad 13 (en haut à gauche) : CC 32 + 12
+    assert trackz.pad_messages(PadEvent(0, True, 2000), down) == [ControlChange(0, 44, 127)]
+    assert trackz.pad_messages(PadEvent(0, True, 2500), down) == []  # pression qui change
+    assert trackz.pad_messages(PadEvent(0, False, 0), down) == [ControlChange(0, 44, 0)]
+    assert trackz.pad_messages(PadEvent(0, False, 0), down) == []
+    # index 12 = pad 1 (en bas à gauche)
+    assert trackz.pad_messages(PadEvent(12, True, 2000), down) == [ControlChange(0, 32, 127)]
+
+
+def test_scene_state_reads_slots_held_side_and_used_scenes() -> None:
+    # ce que l'app envoie pour A:--, B:14, B tenu, scènes 1, 8 et 16 verrouillées
+    state = trackz.scene_state([0x7D, 0x02, 0, 14, 2, 0x01, 0x01, 0x02])
+    assert state == trackz.SceneState(slots=(0, 14), held=1, used=1 | 1 << 7 | 1 << 15)
+    assert trackz.scene_state([0x7D, 0x02, 0, 14, 0, 0, 0, 0]) == trackz.SceneState(slots=(0, 14))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        [0x7D, 0x02, 0, 14, 2, 0, 0],  # trop court
+        [0x7D, 0x03, 0, 14, 2, 0, 0, 0],  # autre commande
+        [0x7D, 0x02, 17, 0, 0, 0, 0, 0],  # scène hors bornes
+        [0x7D, 0x02, 0, 0, 3, 0, 0, 0],  # emplacement tenu hors bornes
+    ],
+)
+def test_scene_state_ignores_anything_else(data: list[int]) -> None:
+    assert trackz.scene_state(data) is None
+
+
+def test_scene_leds_show_groups_dim_and_slots_in_two_tints() -> None:
+    # A:01, B:14 ; scènes 1, 6 et 14 verrouillées, 15 aussi mais nulle part en place
+    scenes = trackz.SceneState(slots=(1, 14), used=1 | 1 << 5 | 1 << 13 | 1 << 14)
+    state = trackz.leds(set(), scenes)
+    pad = trackz.PAD_INDEX
+    assert state.pads[pad[1]] == trackz.SIDE_FULL[0]  # scène en A : blanc
+    assert state.pads[pad[14]] == trackz.SIDE_FULL[1]  # scène en B : magenta
+    assert state.pads[pad[6]] == trackz.SCENE_GROUP_DIM[1]  # STUTTER, faible
+    assert state.pads[pad[15]] == trackz.SCENE_GROUP_DIM[3]  # FILTERS, faible
+    assert state.pads[pad[2]] == (0, 0, 0)  # scène vide
+    assert state.groups[GROUPS.index("A")] == trackz.SIDE_REST[0]
+    assert state.groups[GROUPS.index("B")] == trackz.SIDE_REST[1]
+
+    held_b = trackz.leds({"GROUP_B"}, trackz.SceneState(slots=(1, 14), held=1, used=scenes.used))
+    assert held_b.pads[pad[14]] == trackz.SIDE_FULL[1]
+    assert held_b.pads[pad[1]] == trackz.SCENE_GROUP_DIM[0]  # A n'est pas tenu : couleur du groupe
+    assert held_b.groups[GROUPS.index("B")] == trackz.SIDE_FULL[1]
+
+
+def test_empty_slot_turns_its_group_button_off() -> None:
+    state = trackz.leds(set(), trackz.SceneState(slots=(0, 3)))
+    assert state.groups[GROUPS.index("A")] == (0, 0, 0)
+    assert state.groups[GROUPS.index("B")] == trackz.SIDE_REST[1]
+    assert state.pads[trackz.PAD_INDEX[3]] == trackz.SIDE_FULL[1]
