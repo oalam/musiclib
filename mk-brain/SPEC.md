@@ -39,13 +39,13 @@ Le portage sur le Pi vient en fin de MVP.
 
 - **7.D (vault music)** : la MK2 joue déjà la DT2 via le Mac, en mode MIDI
   par Controller Editor, avec le template `digitakt/maschine/DT2 Pads.ncm2`
-  et un routeur mido. Fiche : `digitakt/kb/controleur-maschine.md`.
+  et un routeur mido. Fiche : `digitakt/kb/fiches/5-midi/06-controleur-maschine.md`.
   Limites : il faut le Mac et Controller Editor, sans horloge, sans
   quantize, sans écrans.
 - **7.E (vault music)** : `scripts/dt2_midi.py` suit déjà l'horloge de la
   DT2 (24 ppqn, 6 clocks par double-croche, Start/Stop) pour rejouer une
   track en LIVE REC. Pièges déjà constatés et repris ici (fiche
-  `digitakt/kb/midi-config.md`) :
+  `digitakt/kb/fiches/2-patterns/02-midi-config.md`) :
   - Elektron Transfer ouvert fait perdre la moitié des clocks USB ;
   - la DT2 envoie ses clocks en continu, même à l'arrêt ;
   - la gigue USB est d'environ ±1 ms.
@@ -95,7 +95,8 @@ Le portage sur le Pi vient en fin de MVP.
 - Audio (sauf la capture du main pour le journal de session, slice 25,
   révisé le 2026-11-26, et le départ d'effet, slice 26, en cadrage
   depuis le 2026-11-30), sampling, navigateur de samples, séquenceur
-  propre.
+  propre (sauf la grille de pas du mode STEP, slice 27, levé le
+  2026-12-07 : 1, 2 ou 4 mesures tenues et rejouées par le Pi).
 - Maschine MK3, Mikro, Maschine+ : MK2 seulement.
 
 ## Décisions arbitrées
@@ -1216,6 +1217,11 @@ la DT2 relit les mêmes notes et le mouvement de CUT.
 
 ## Slice 23 : mode ACID V (cadré le 2026-11-13, à coder)
 
+> **Révisé le 2026-12-07** : STEP passe à la grille de pas (slice 27).
+> ACID V doit prendre un autre bouton, **à confirmer** ; proposé : SCENE
+> (non affecté ; SAMPLING est cité pour le départ d'effet, slice 26). Le
+> texte ci-dessous dit encore STEP.
+
 Exemple : track 10 de la DT2 en machine MIDI, `CHAN` = 1, sortie vers une
 piste Live armée qui joue Acid V (Arturia, émulation 303). STEP allume
 ACID V. En ARPG, motif `ACID` (`X-.x x~X- .xx~ X.x-`), pads Bb, Db et F
@@ -1604,6 +1610,12 @@ une exigence.
 avant l'arbitrage. Cette slice révise la ligne « Audio » du hors
 périmètre.
 
+**Projet voisin** (2026-12-08) : la boîte de transition
+[[mr-trackz/SPEC]] (capture du mix, boucle au tempo, crossfader) est un
+projet distinct, sans lien avec le Pi. Elle a besoin du main stéréo de la
+DT2, que l'option A transforme en deux bus mono : la cohabitation est à
+reprendre à l'arbitrage (question 8 de sa spec).
+
 ### Ce que mk-brain fait dans les deux options
 
 - **Choisir les tracks envoyées** : un bouton tenu + pad n ouvre le
@@ -1636,7 +1648,7 @@ MK2 <--USB HID--> Pi (mk-brain) <--USB MIDI--> DT2 (USB MIDI seul)
   bus mono. À gauche le sec, à droite ce qui part dans l'effet. Le pan
   d'une track règle sa part envoyée.
 - **mk-brain** : le départ de la track n est son pan, CC 90 sur le canal
-  de la track (`digitakt/kb/cc-nrpn.md`). Départ fermé = pan à fond à
+  de la track (`digitakt/kb/fiches/5-midi/01-cc-nrpn.md`). Départ fermé = pan à fond à
   gauche, départ ouvert = pan vers la droite, à une valeur réglable.
   Aucun flux audio sur le Pi.
 - **Daisy Pod** : livrable séparé, hors du paquet `mk-brain` (firmware
@@ -1750,6 +1762,192 @@ mesure de la latence du retour.
   additive) ; Pi débranché, le Daisy continue de sonner.
 - **B** : même geste, sec stéréo intact, une heure de jeu sans xrun,
   sans erreur Overwitch et sans plantage, mk-brain actif.
+
+## Slice 27 : grille de pas, mode STEP (cadré le 2026-12-07, à coder après les sondes)
+
+Exemple : DT2 lancée à 152 BPM, track 3 sélectionnée, grille de 2 mesures.
+STEP allume la grille : les 16 pads montrent la mesure 1, pas 1 en haut à
+gauche, une rangée par temps. Un appui sur les pads des pas 1, 5, 9 et 13
+pose quatre coups, qui jouent dès le tour suivant. Pad du pas 13 tenu,
+l'encodeur CUT descend à 40 : ce coup seul sonne fermé, les trois autres
+gardent le filtre de la track. Flèche de transport ▶ : mesure 2, encore
+vide ; un coup sur le pas 15, pad tenu, encodeur `NOTE` monté d'un degré.
+La DT2 passée en LIVE REC pendant un tour garde les coups en trigs et les
+valeurs en p-locks.
+
+**Arbitré le 2026-12-07** (réponses de l'utilisateur) :
+
+- **Le Pi tient la grille et la rejoue**, il ne reflète pas le pattern de
+  la DT2 : il ne peut ni lire les trigs de la machine ni en effacer en
+  MIDI. La ligne « séquenceur propre » du hors-périmètre est levée pour
+  ce mode (cf. Périmètre).
+- **STEP bascule la grille** ; le mode ACID V de la slice 23 quitte ce
+  bouton (cf. slice 23, bouton de remplacement à confirmer).
+- **Longueur 1, 2 ou 4 mesures**, en 1/16 (16, 32 ou 64 pas).
+- **Pads = pas** d'une mesure, de gauche à droite et de haut en bas :
+
+  | Rangée | Pads MK2 | Pas |
+  |---|---|---|
+  | haut | 13 14 15 16 | 1 2 3 4 |
+  | | 9 10 11 12 | 5 6 7 8 |
+  | | 5 6 7 8 | 9 10 11 12 |
+  | bas | 1 2 3 4 | 13 14 15 16 |
+
+- **Pad tenu + encodeur = valeur verrouillée sur ce pas**, comme TRIG
+  tenu + bouton sur la DT2 : tous les paramètres des pages d'encodeurs
+  (p1, p2, dont MW, BC et PB), plus la hauteur et la longueur de la note.
+
+**Proposé, à confirmer** (détail non arbitré, à valider avant ou pendant
+le code) :
+
+- **Une grille par track**, 16 au plus ; toutes jouent ensemble, les pads
+  montrent et éditent celle de la track sélectionnée. SELECT + pad et
+  MUTE + pad gardent leur rôle (track n), la grille affichée suit la
+  sélection.
+- **Appui** : sur un pas vide, le pas est posé à l'appui, vélocité = la
+  pression. Sur un pas posé, un appui bref (moins de 300 ms, sans
+  encodeur tourné) le retire au relâché ; tenu ou suivi d'un réglage, il
+  reste. Transport arrêté, poser un pas fait entendre sa note une fois.
+- **Page `STP`**, en tête des pages d'encodeurs tant que la grille est
+  active (BROWSE ◀ ▶ passe ensuite à p1 et p2) :
+
+  | Encodeur | 1 | 2 | 3 | 4-8 |
+  |---|---|---|---|---|
+  | Étiquette | NOTE | LEN | VEL | — |
+  | Effet, pad tenu | hauteur du pas : par degré de la gamme de la banque, par tranche sur une track de la table `mpc` | durée de la note, de 1/4 de pas à 16 pas | vélocité du pas | sans effet |
+
+  Sans pad tenu, `NOTE`, `LEN` et `VEL` règlent les valeurs des prochains
+  pas posés sur cette track. Note de départ : la dernière jouée aux pads
+  sur la track, sinon `step.default_note`.
+- **Encodeur de p1 / p2, pad tenu** : la valeur est verrouillée sur le
+  pas, rien ne part vers la DT2 avant le passage du pas. Sans pad tenu,
+  l'encodeur fait ce qu'il fait hors grille (CC immédiat, valeur de la
+  track). Plusieurs pads tenus : le même verrou sur chacun.
+- **Lecture d'un verrou** : au pas, le Pi envoie les CC verrouillés puis
+  la note ; au pas suivant, il renvoie la valeur de la track pour chaque
+  paramètre que ce pas ne verrouille pas à son tour (valeur connue du Pi,
+  cf. Encodeurs → DT2). MW, BC et PB suivent la même règle.
+- **Retirer les verrous d'un pas** : ERASE tenu + pad. ERASE bref, grille
+  active : vide la grille de la track sélectionnée (la boucle de gestes
+  n'est vidée par ERASE que hors grille).
+- **Longueur** : STEP tenu + boutons d'écran 1 à 3 = 1, 2, 4 mesures,
+  commune à toutes les grilles. Allonger ajoute des mesures vides ;
+  raccourcir cache les mesures en trop sans les effacer.
+- **Mesure affichée** : flèches de transport ◀ ▶ (l'octave passe par
+  `NOTE`), LED pleine du côté où il reste une mesure. Pas de suivi
+  automatique de la lecture.
+- **LED des pads** : pas vide éteint, pas posé à la couleur de la track,
+  pas verrouillé en blanc, pas en cours de lecture en surbrillance (sur
+  la mesure affichée seulement).
+- **Écrans** : à gauche, les 1 à 4 mesures en miniature (pas posés,
+  mesure affichée encadrée, tête de lecture) ; à droite, étiquette de
+  mode `STEP` et, pad tenu, les valeurs du pas (`NOTE`, `LEN`, `VEL` et
+  les verrous de la page en cours, les autres en `--`).
+- **Entrée et sortie** : STEP entre depuis `MPC`, `KEYS` ou `ARPG` (LED
+  allumée) et y ramène ; PAD MODE sort vers `MPC`. Sortie du mode : les
+  grilles continuent de jouer, les pads retrouvent leur rôle. SHIFT +
+  STEP coupe ou relance toutes les grilles sans les vider.
+- **Transport** : calé sur le départ du transport, Start repart du pas 1,
+  Stop coupe les notes. Swing du Pi appliqué, comme au repeat. La grille
+  s'édite transport arrêté.
+- **En mémoire seulement**, comme la boucle de gestes : perdue à
+  l'extinction et au changement de projet ; un changement de pattern sur
+  la DT2 la laisse tourner.
+- **Boucle de gestes (slice 22)** : les deux jouent ensemble ; les gestes
+  faits en mode STEP ne sont pas enregistrés par REC.
+
+**Points durs, à trancher en codant** :
+
+1. Valeur de la track inconnue du Pi (jamais vue : 64 par défaut) : le
+   retour après un pas verrouillé enverrait 64 au lieu de la vraie
+   valeur. Proposé : refuser le verrou tant que le paramètre n'a pas été
+   tourné une fois (`turn it first`).
+2. Encodeur tourné à la main pendant que la grille renvoie la valeur de
+   la track : la main l'emporte, la nouvelle valeur devient celle du
+   retour.
+3. Note plus longue que l'écart au pas suivant de la même track : note
+   off avant le nouveau note on, ou chevauchement laissé à la DT2.
+4. Paramètres globaux (`FBK`, marqué `fx`) : verrouillables par pas ou
+   exclus.
+
+**Préalables, sondes sur la DT2** (questions 24 et 25) : ce que le
+retour à la valeur de la track écrit en LIVE REC, et ce que la DT2 garde
+de la longueur de note, de MW, BC, PB et de l'aftertouch reçus en MIDI.
+Leur résultat borne ce que la gravure promet ; tant que le Pi rejoue,
+tout s'entend.
+
+**Hors périmètre** : lecture ou effacement des trigs de la DT2,
+sauvegarde des grilles (par pattern, par projet), plus de 4 mesures,
+autre division que le 1/16, longueur propre à chaque track, micro-timing,
+probabilité, conditions et ratchets par pas, copier / coller, annuler /
+rétablir, pas saisis en jouant (LIVE REC du Pi), pilotage du LIVE REC de
+la DT2 depuis la MK2.
+
+**Critère de fin** : l'exemple ci-dessus tourne trois tours sans note
+bloquée ni dérive contre le kick ; le coup verrouillé sonne fermé et les
+autres gardent le filtre de la track ; retirer un pas le fait taire au
+tour suivant ; changer de track montre une autre grille pendant que la
+première joue ; un tour capté en LIVE REC sur la DT2 relit les mêmes
+coups et le verrou de CUT.
+
+## Slice 28 : commande de mr-trackz (reportée le 2026-12-08)
+
+> **Reportée le 2026-12-08** : la boîte mr-trackz porte finalement ses
+> propres contrôles (8 potards, 3 boutons, crossfader). La commande
+> depuis la MK2 devient une option pour plus tard ; le texte ci-dessous
+> date de la version sans contrôles et sera à reprendre, en particulier
+> « la capture se lance depuis la MK2 seulement », qui ne tient plus.
+>
+> **Note du 2026-12-08** : le prototype de mr-trackz se joue d'abord sur
+> le Mac, MK2 pour façade. mk-brain y traduit la MK2 en messages MIDI
+> sur un port virtuel, écouté par l'app mr-trackz (§ Prototype sur le
+> Mac et question 19 de [[mr-trackz/SPEC]], qui porte la table des
+> messages). Cette slice est à reprendre sous cette forme avant la
+> slice 1 de mr-trackz.
+
+Exemple : fin de la banque B-FLATIRON. Le geste de capture sur la MK2
+fait figer à la boîte [[mr-trackz/SPEC]] les 2 mesures qui viennent
+de passer, la boucle tourne. Les 8 encodeurs règlent les effets de la boucle ; bouton de
+scène B tenu, l'encodeur du filtre descend : la valeur est mémorisée
+pour le côté B. Le crossfader, lui, est sur la boîte.
+
+But : mk-brain est le contrôleur de la boîte de transition mr-trackz,
+qui n'a ni potards ni boutons (décision du 2026-12-08). La boîte est un
+projet distinct ; cette slice ne couvre que le côté MK2 et Pi.
+
+**Arbitré le 2026-12-08** :
+
+- **La capture se lance depuis la MK2 seulement.**
+- **Le crossfader et le bypass restent sur la boîte**, mk-brain ne les
+  commande pas.
+- **La clock de la boîte vient de la DT2 en DIN**, mk-brain ne la relaie
+  pas.
+
+**À cadrer** (rien n'est arbitré, rien à coder avant) :
+
+- **Entrée dans le mode** : quel bouton, parmi les non affectés (SCENE
+  et SAMPLING sont déjà proposés pour les slices 23 et 26).
+- **Capture et longueur** : geste de capture, choix de 1, 2 ou 4 mesures.
+- **Encodeurs** : une page de 8 paramètres d'effet.
+- **Scènes** : geste de mémorisation pour A et pour B.
+- **Écrans** : longueur, paramètres, valeurs mémorisées ; mk-brain
+  n'affiche que ce qu'il a envoyé tant que la boîte ne renvoie rien
+  (question 11 de la spec mr-trackz).
+- **Boucle de gestes** (slice 22) : ces gestes s'y enregistrent-ils ?
+- **Sortie MIDI vers la boîte** : liaison isolée, question 26.
+- **Réglage DT2** : la boîte prend sa clock sur la prise MIDI OUT, ce
+  qui demande `OUTPUT TO` = `MIDI+USB` au lieu de `USB` (« Réglages DT2
+  requis »). À essayer avant de changer la valeur requise (question 13
+  de la spec mr-trackz).
+
+Dépendances : la table des messages MIDI est tenue dans
+`mr-trackz/SPEC.md` (question 11) et fait foi ; mk-brain la consomme.
+Préalable : slice 1 de mr-trackz.
+
+Critère de fin, à préciser : boîte branchée, le geste de capture lance
+une boucle de la longueur choisie, les 8 encodeurs agissent sur elle,
+une valeur mémorisée en B s'entend quand le crossfader y arrive ; boîte
+débranchée, mk-brain fonctionne comme avant.
 
 ## Modes : live et design
 
@@ -2087,7 +2285,7 @@ v0.48.0, à essayer)** : le Mac sert à travailler, le Pi au live.
 ### Pads, dispositions, LED
 
 - Reprise des groupes A-H de `DT2 Pads.ncm2` (table dans
-  `digitakt/kb/controleur-maschine.md`) en données YAML :
+  `digitakt/kb/fiches/5-midi/06-controleur-maschine.md`) en données YAML :
   - A : notes 0-15 sur l'AUTO CHANNEL = tracks 1-16, pad n = track n (les
     doublons 9-16 du template 7.D sont abandonnés, cf. Pads en live) ;
   - B : chromatique ;
@@ -2121,7 +2319,7 @@ v0.48.0, à essayer)** : le Mac sert à travailler, le Pi au live.
   éteintes, couleurs par rôle de la grille (doctrine §1).
 - **Track 16 et Preset Pool** : le pool se joue depuis les touches `[TRIG]`
   de la DT2, en trig mode Preset Pool. La MK2 ne peut pas choisir un preset
-  du pool (vérifié le 2026-11-09, fiche `digitakt/kb/preset-pool.md`).
+  du pool (vérifié le 2026-11-09, fiche `digitakt/kb/fiches/3-sons-transitions/12-preset-pool.md`).
 
 **Couleurs des pads en mode design** (décidé le 2026-11-09), calculées
 depuis la tonique et le mode de la banque :
@@ -2552,12 +2750,12 @@ Noms de la face avant MK2, tous décodés en HID le 2026-11-09 (slice 0, cf. Con
 
 ## Réglages DT2 requis
 
-Repris de `digitakt/kb/midi-config.md` :
+Repris de `digitakt/kb/fiches/2-patterns/02-midi-config.md` :
 
 - `USB CONFIG` = USB MIDI. En `USB AUDIO/MIDI`, `INT TO MAIN` = `AUTO`
   coupe la sortie principale et le casque dès que l'hôte ouvre le flux
   audio USB (constaté le 2026-11-09, cf.
-  `digitakt/kb/audio-routing-overbridge.md`) ;
+  `digitakt/kb/fiches/5-midi/03-audio-routing-overbridge.md`) ;
 - `INPUT FROM` et `OUTPUT TO` = USB ;
 - `RECEIVE NOTES` et `RECEIVE CC/NRPN` = on ;
 - `CLOCK SEND` et `TRANSPORT SEND` = on ;
@@ -2607,10 +2805,12 @@ conditionne tout le reste.
 | 20 | **Pas probabilistes** : pas `?` dans `arp.motifs` (note jouée une fois sur deux, silence sinon), motif `HASA` | cf. « Slice 20 », critère de fin | codée le 2026-11-11 (v0.42.0), essayée sur la DT2 et validée par l'utilisateur le 2026-11-11 |
 | 21 | **Renversements** : encodeur 5 `INV` PATTERN tenu, à la place de `PRE` (`OFF`, `1`, `2`, `FIX` = accords gardés dans l'octave au-dessus du pad), gardé dans les presets | cf. « Slice 21 », critère de fin | codée le 2026-11-11 (v0.43.0), essayée sur la DT2 et validée par l'utilisateur le 2026-11-11 |
 | 22 | **Boucle de gestes** : REC de la MK2 enregistre dans le Pi pads, encodeurs, réglages de l'arpège et divisions sur 1, 2, 4 ou 8 mesures, rejoués en boucle par le moteur, overdub, annuler / rétablir geste par geste (SHIFT + pad 1 / pad 2), ERASE pour vider ; en mémoire | cf. « Slice 22 », critère de fin | cadrée le 2026-11-11, annulation arbitrée le 2026-11-12, codée le 2026-11-12 (v0.46.0), gestes REC / ERASE tels que proposés ; SHIFT + REC (couper sans vider) et étiquette clignotante ajoutés en v0.49.0 ; à essayer sur la MK2 et la DT2 (critère de fin, LIVE REC) |
-| 23 | **Mode ACID V** : STEP bascule, page d'encodeurs ACID sur les VAL1-8 de la track MIDI (cutoff, résonance, env mod, decay, accent, drive, distorsion, FX1 d'Acid V), accent par vélocité fixe sur les `X`, slide `~` (notes chevauchées) dans les motifs | cf. « Slice 23 », critère de fin | cadrée le 2026-11-13, à coder après le commit de la slice 22 |
+| 23 | **Mode ACID V** : STEP bascule (bouton à changer, STEP pris par la slice 27 le 2026-12-07), page d'encodeurs ACID sur les VAL1-8 de la track MIDI (cutoff, résonance, env mod, decay, accent, drive, distorsion, FX1 d'Acid V), accent par vélocité fixe sur les `X`, slide `~` (notes chevauchées) dans les motifs | cf. « Slice 23 », critère de fin | cadrée le 2026-11-13, à coder après le commit de la slice 22 |
 | 24 | **Menu des réglages** : SHIFT + appui maître, 6 rubriques aux boutons d'écran (`JEU`, `TOUCH`, `ENC`, `AFF`, `MIDI`, `SYS`), entrées aux encodeurs, `state/settings.json` synchronisé ; mode 2 joueurs, panique, profils de vélocité, écran de mesure, santé du Pi | cf. « Slice 24 », critère de fin | cadrée le 2026-11-13, à coder après la 23 (24.A à 24.D) |
 | 25 | **Journal de session et rapport** : armé par REC à l'écran de sélection, journal des patterns, mutes (origine), CC, notes et gestes ; capture audio du main de la DT2 avec garde-fou disque ; `sessions pull` et rapport HTML sur le Mac | cf. « Slice 25 », critère de fin | 25.A journal codée le 2026-11-26 (v0.51.0), à essayer sur le Pi ; restent 25.B audio après vérification sur le Pi, 25.C rapport sans audio, 25.D rapport avec audio ; analyse précisée le 2026-11-26 |
 | 26 | **Départ d'effet par track** : effet audio externe à la DT2, tracks envoyées choisies depuis la MK2 ; option A pan comme départ + Daisy Pod, option B routage USB par Overwitch sur le Pi | cf. « Slice 26 », critère de fin par option | cadrage ouvert le 2026-11-30, deux options, non arbitré ; bancs Overwitch du même jour dans « Constats Overwitch » ; rien à coder avant l'arbitrage |
+| 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
+| 28 | **Commande de mr-trackz** : mk-brain contrôleur optionnel de la boîte de transition, qui porte ses propres contrôles | cf. « Slice 28 » | reportée le 2026-12-08, à recadrer après le premier montage de mr-trackz |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 
@@ -2644,13 +2844,13 @@ la slice 0.
 6. **Latence de bout en bout** pad → son : budget visé sous 5 ms hors
    quantize. À mesurer en phase 2.
 7. ~~Numérotation des Program Change~~ : **vérifiée le 2026-11-09**
-   (fiche `digitakt/kb/midi-config.md`). PC = banque × 16 + (pattern − 1),
+   (fiche `digitakt/kb/fiches/2-patterns/02-midi-config.md`). PC = banque × 16 + (pattern − 1),
    sur un seul canal. Transport lancé, le PC arrive 10 clocks avant la
    mesure du nouveau pattern : le Pi bascule le contexte et remet la phrase
    à 1 sur la mesure suivante, pas à la réception. Le PC qui accompagne un
    Stop ne change pas le contexte.
 8. ~~CC reçus en LIVE REC~~ : **vérifié le 2026-11-09** (fiche
-   `digitakt/kb/cc-nrpn.md`). La DT2 les enregistre en p-locks, un par pas,
+   `digitakt/kb/fiches/5-midi/01-cc-nrpn.md`). La DT2 les enregistre en p-locks, un par pas,
    qu'ils arrivent sur l'AUTO CHANNEL ou sur le canal de la track. En mode
    design, les encodeurs envoient donc sur l'AUTO CHANNEL, et la track
    active est visée sans régler de canal. ~~Reste à préciser : un pas
@@ -2662,7 +2862,7 @@ la slice 0.
    MK2 ne bascule pas en mode MIDI : la bascule de mode est conservée.
 10. **Polyphonie d'une track audio DT2** : conditionne le mode accords.
 11. ~~AUTO CHANNEL et canaux de track~~ : **vérifié le 2026-11-09** (fiche
-    `digitakt/kb/midi-config.md`). Sur un canal partagé, l'AUTO CHANNEL
+    `digitakt/kb/fiches/2-patterns/02-midi-config.md`). Sur un canal partagé, l'AUTO CHANNEL
     l'emporte : notes et CC vont à la track active, la track de ce canal
     n'est plus joignable. AUTO CHANNEL = 16 (décidé le 2026-11-09) : seule
     la track 16, jouée depuis la DT2, perd ses faders et son mute en live.
@@ -2760,6 +2960,20 @@ la slice 0.
     plantages du 2026-11-30 viennent-ils de l'alimentation, de la carte
     SD ou du pilote USB ? À reprendre avec l'alimentation officielle et
     la carte neuve, journal persistant activé (cf. Constats Overwitch).
+
+24. **Retour à la valeur de la track en LIVE REC** (slice 27, à sonder
+    sur la DT2) : après un pas verrouillé, le Pi renvoie la valeur de la
+    track au pas suivant. Ce CC écrit-il un trig de verrouillage sur ce
+    pas (attendu d'après la question 8) ? S'entend-il à la relecture, et
+    encombre-t-il le pattern au point de gêner l'édition sur la machine ?
+
+25. **Ce que la DT2 garde du MIDI reçu en LIVE REC** (slice 27, à sonder) :
+    la longueur de la note (écart note on / note off), la molette, le
+    breath, le pitch bend et l'aftertouch, pas par pas ?
+26. **Liaison MIDI Pi → mr-trackz** (slice 28) : sortie série des
+    broches du Pi ou interface USB MIDI, isolée par optocoupleur côté
+    boîte. Reportée avec la slice 28. Cf. question 11 de
+    [[mr-trackz/SPEC]].
 
 ## Constats HID (slice 0, 2026-11-09)
 
@@ -2953,5 +3167,5 @@ backend `dummy`, sans DAC et sans moteur d'effets.
   sans se fier au chat de cadrage.
 - Manuel Digitakt II OS 1.17 : §10.2.3, §10.2.4, §14.4, §14.8.1, annexe MIDI
   (CC).
-- Vault music : `digitakt/kb/controleur-maschine.md`,
-  `digitakt/kb/midi-config.md`, `scripts/dt2_midi.py`, `SPEC.md` 7.D et 7.E.
+- Vault music : `digitakt/kb/fiches/5-midi/06-controleur-maschine.md`,
+  `digitakt/kb/fiches/2-patterns/02-midi-config.md`, `scripts/dt2_midi.py`, `SPEC.md` 7.D et 7.E.
