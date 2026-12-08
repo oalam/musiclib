@@ -4,6 +4,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -349,7 +350,7 @@ TEST_CASE ("les commandes des slices suivantes sont sans effet", "[engine]")
 {
     Rig rig;
     rig.runTo (3 * bar);
-    for (int c : { cc::encoderFirst, cc::encoderLast, cc::masterPush, cc::buttonA, cc::buttonB, cc::clear })
+    for (int c : { cc::masterPush, cc::buttonA, cc::buttonB })
         rig.engine.control (c, 127);
     const auto s = rig.engine.status();
     REQUIRE (s.fader == 0);
@@ -462,4 +463,81 @@ TEST_CASE ("mesures comptees depuis le dernier mouvement du fondu, pattern de la
     rig.runTo (7 * bar + 100);
     rig.master (1); // en butee B : le fondu ne bouge pas, le compte continue
     REQUIRE (rig.engine.status().barsSinceFade == 1);
+}
+
+//==============================================================================
+// Slice 3.A : parametres d'effet aux encodeurs.
+
+namespace
+{
+    namespace param = mrtrackz::param;
+    void turn (Rig& rig, int index, int steps)
+    {
+        while (steps != 0) // un message relatif porte au plus 63 pas
+        {
+            const int n = std::clamp (steps, -63, 63);
+            rig.engine.control (cc::encoderFirst + index, cc::relativeCenter + n);
+            steps -= n;
+        }
+    }
+}
+
+TEST_CASE ("encodeurs : un tour pour la course, butees, zone neutre au centre des bipolaires", "[engine][fx]")
+{
+    Rig rig;
+    for (float v : rig.engine.status().params)
+        REQUIRE (v == 0.0f);
+
+    turn (rig, param::kill, 512);
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (0.5f));
+    turn (rig, param::kill, 2000);
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+    turn (rig, param::kill, -5000);
+    REQUIRE (rig.engine.status().params[param::kill] == 0.0f);
+
+    turn (rig, param::filt, 20); // 4 % de 1 024 pas : 20 de chaque cote du centre
+    REQUIRE (rig.engine.status().params[param::filt] == 0.0f);
+    turn (rig, param::filt, 1);
+    REQUIRE (rig.engine.status().params[param::filt] > 0.0f);
+    turn (rig, param::filt, 600);
+    REQUIRE (rig.engine.status().params[param::filt] == 1.0f);
+    turn (rig, param::filt, -1024);
+    REQUIRE (rig.engine.status().params[param::filt] == -1.0f);
+}
+
+TEST_CASE ("ERASE tenu + encodeur : le parametre revient au neutre", "[engine][fx]")
+{
+    Rig rig;
+    turn (rig, param::filt, -300);
+    turn (rig, param::lofi, 700);
+    rig.engine.control (cc::clear, 127);
+    turn (rig, param::filt, 5);
+    rig.engine.control (cc::clear, 0);
+    REQUIRE (rig.engine.status().params[param::filt] == 0.0f);
+    REQUIRE (rig.engine.status().params[param::lofi] == Approx (700.0f / 1024.0f));
+    turn (rig, param::filt, 5); // ERASE relache : l'encodeur reprend du centre
+    REQUIRE (rig.engine.status().params[param::filt] == 0.0f);
+    turn (rig, param::filt, 30);
+    REQUIRE (rig.engine.status().params[param::filt] > 0.0f);
+}
+
+TEST_CASE ("les effets ne touchent que la boucle : le direct reste au bit pres en butee A", "[engine][fx]")
+{
+    Rig rig;
+    rig.sine = true;
+    rig.runTo (4 * bar + 100);
+    rig.pressCapture();
+    turn (rig, param::kill, 1024);
+    turn (rig, param::lofi, 1024);
+    turn (rig, param::filt, -400);
+    rig.run (4800);
+    for (std::size_t i = 0; i < rig.outL.size(); ++i)
+        REQUIRE (rig.outL[i] == rig.input (rig.n - 4800 + (std::int64_t) i));
+
+    rig.toB(); // et la boucle, elle, est bien traitee
+    rig.run (4800);
+    float peak = 0.0f;
+    for (float x : rig.outL)
+        peak = std::max (peak, std::abs (x));
+    REQUIRE (peak < 0.5f); // sinusoide a 94 Hz d'amplitude 1, grave retire
 }

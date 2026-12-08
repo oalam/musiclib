@@ -1,6 +1,8 @@
 #pragma once
 
 #include "engine/ClockFollower.h"
+#include "engine/LoopFx.h"
+#include "engine/Params.h"
 #include "engine/SlicePlayer.h"
 
 #include <array>
@@ -27,6 +29,7 @@ struct Status
     int overviewGeneration = 0; // change a chaque capture (cf. Engine::overview)
     int barsSinceFade = 0;     // barres de mesure passees depuis le dernier mouvement du fondu
     int program = -1;          // dernier Program Change de la DT2 (banque * 16 + pattern), -1 : inconnu
+    ParamValues params {};     // valeurs jouees des 8 parametres d'effet (cf. Params.h)
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -35,7 +38,8 @@ struct Status
     methodes hors `prepare` s'appellent du thread audio : l'hote y fait
     entrer la clock et les commandes par une file sans verrou.
 
-    Slice 2 : la boucle suit la clock par tranches (SlicePlayer), sans effet. */
+    La boucle suit la clock par tranches (SlicePlayer) puis traverse les
+    effets (LoopFx) ; le direct ne passe par aucun traitement. */
 class Engine final
 {
 public:
@@ -81,6 +85,7 @@ private:
     };
 
     void moveFader (int steps) noexcept;
+    void turnEncoder (int index, int steps) noexcept;
     void pressCapture() noexcept;
     /** Fige les `bars` mesures qui s'achevent a la barre `barPos`. */
     bool capture (std::int64_t barPos) noexcept;
@@ -110,6 +115,10 @@ private:
     int lengthIndex = 1;   // dans {1, 2, 4}
     int fader = 0;
     bool shiftHeld = false;
+    bool clearHeld = false;
+
+    std::array<int, param::count> rawParams {}; // en pas bruts, de 0 a param::course
+    LoopFx fx;
 
     float gainA = 1.0f, gainB = 0.0f;
     float targetA = 1.0f, targetB = 0.0f;

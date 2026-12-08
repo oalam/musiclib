@@ -636,7 +636,7 @@ question 16 les retient.
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
-| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D, 7 points à confirmer, à coder |
+| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A codée (v0.4.0, 46 tests verts), à essayer à l'oreille ; 3.B à 3.D à coder |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
@@ -921,7 +921,7 @@ DT2 (question 4, essai sur la machine).
 - **Charge** : pas de décrochage audio sur le Mac ; la mesure sur la
   Seed3 attend la slice 4.P.
 
-## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08, à confirmer avant de coder)
+## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A codée, v0.4.0, à essayer)
 
 Exemple : boucle de 2 mesures de B-FLATIRON, fader en B. Encodeur 6 de
 la MK2 tourné vers la droite : la case `KILL` se remplit à l'écran, le
@@ -933,7 +933,7 @@ MK2, leurs valeurs à l'écran, la rubrique `EFFETS` du menu. Aucun
 effet sur le direct. Pas de scènes (slice 4) : une seule valeur par
 paramètre, celle qui est jouée.
 
-### Découpage (proposition)
+### Découpage
 
 | Slice | Contenu | Version |
 |---|---|---|
@@ -972,7 +972,7 @@ les réglages du menu valent leur valeur par défaut.
   testable sans dépendance ; DaisySP reste un repli en slice 4.P si la
   charge ou le son l'exigent.
 
-### Courses (question 5, proposition)
+### Courses (question 5)
 
 | Enc. | Nom | Course | Neutre |
 |---|---|---|---|
@@ -982,21 +982,47 @@ les réglages du menu valent leur valeur par défaut.
 | 4 | `RTRG` | à chaque division (1/8 par défaut) la tranche repart ; la part jouée de la division va de 100 % à 1/16 de la division | 0 = hors circuit |
 | 5 | `SPD` | à droite : de 1 à 2 fois la vitesse (+ 1 octave) ; à gauche : de 1 à 0 au quart de course, puis à l'envers jusqu'à − 1 en butée ; chaque tranche part toujours sur son tic | centre |
 | 6 | `KILL` | passe-haut 24 dB, coupure de 20 à 250 Hz | 0 |
-| 7 | `LOFI` | fréquence d'échantillonnage de 48 à 4 kHz, de 16 à 6 bits, saturation croissante, niveau compensé | 0 |
+| 7 | `LOFI` | première moitié : saturation chaude de plus en plus poussée, aigu adouci de 18 à 7 kHz ; seconde moitié : écrêtage, de 12 à 4 bits, fréquence d'échantillonnage de 48 à 4 kHz, filtrée avant et après ; niveau compensé (revu le 2026-12-08) | 0 |
 | 8 | `REV` | envoi de 0 à 100 % dans la reverb, durée fixe d'environ 3 s | 0 |
 
 ### Critère de fin de 3.A
 
 - **Tests** : chaque paramètre au neutre laisse la boucle intacte,
   échantillon par échantillon ; `FILT` à gauche atténue un 5 kHz de
-  plus de 24 dB et garde un 50 Hz, à droite l'inverse ; `KILL` à fond
+  plus de 24 dB et garde un 50 Hz, à droite il atténue le 50 Hz et
+  garde un 15 kHz ; `KILL` à fond
   atténue un 60 Hz de plus de 30 dB et garde un 1 kHz à 1 dB près ;
   `LOFI` à fond ne dépasse pas le niveau d'entrée ; butées et remise
   au neutre ; le direct reste au bit près en butée A.
 - **À l'oreille** : pas de bruit de fermeture éclair en tournant un
   encodeur, pas de saut de niveau au passage du neutre.
 
-### À confirmer avant de coder
+### Choix faits en codant la 3.A (2026-12-08, à juger à l'essai)
+
+- **Ligne d'état** : le tempo s'affiche sans `BPM` (`160.0`), pour
+  laisser la place à `LOOP 160` au centre. Avec une boucle figée,
+  `STOP` et `START ?` ne s'affichent plus : `LOOP` a la priorité.
+- **Longueur de la boucle qui joue** : elle n'est plus à l'écran de la
+  boîte quand elle diffère de la prochaine capture (elle reste dans la
+  légende de la fenêtre du Mac). À remettre si elle manque.
+- **Lissage** : 15 ms sur chaque paramètre, coefficients des filtres
+  recalculés tous les 16 échantillons.
+- **Résonance de `FILT`** : fixée à 20 % (Q ≈ 0,93) en attendant le
+  menu de la 3.D.
+- **`LOFI`**, revu après l'essai du 2026-12-08 (repliement jugé
+  désagréable, saturation voulue plus forte, « on sature chaudement
+  au début, on détruit tout à la fin ») : gain de saturation de 1 à
+  24 sur la course, en 24 × course^1,3 pour mordre dès le début (au
+  deuxième essai l'effet ne se sentait que vers 45 %) : environ 3 à
+  20 %, 10 à mi-course ; sur la seconde moitié la saturation vire à l'écrêtage, et un
+  passe-bas avant et après la réduction de fréquence retire le
+  repliement aigre ; filtre de fin de course remonté de 0,8 à 3,2 kHz
+  au deuxième essai, pour garder du mordant ; niveau compensé d'après
+  le gain de saturation (jusqu'à − 13 dB en sortie).
+- **Code** : `engine/Params.h` (noms, courses, zone neutre),
+  `engine/LoopFx` (effets), cases dessinées par `engine/Screen`.
+
+### Confirmé par l'utilisateur le 2026-12-08
 
 1. Découpage en 3.A à 3.D.
 2. Effets écrits dans le moteur, sans DaisySP.
@@ -1034,7 +1060,8 @@ les réglages du menu valent leur valeur par défaut.
 5. **Affectation des 8 encodeurs** : liste arrêtée le 2026-12-08
    (§ Effets sur la boucle). `RTRG` balaie la taille de la tranche, la
    division se règle au menu (tranché le 2026-12-08). Courses exactes
-   proposées au cadrage de la slice 3 (§ Slice 3, Courses), à confirmer.
+   arrêtées au cadrage de la slice 3 (§ Slice 3, Courses), confirmées
+   le 2026-12-08, à juger à l'oreille.
 6. ~~**Choix de la longueur**~~ : tranché le 2026-12-08, SELECT tourné
    seul, sans sélecteur (cf. question 17).
 7. **Saut de tempo** : la DT2 passe de 160 à 142 d'un coup. La boucle

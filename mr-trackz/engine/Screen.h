@@ -37,7 +37,7 @@ private:
     std::array<std::uint8_t, width * height / 8> bits {};
 };
 
-/** Slice 1 : ligne d'etat (tempo, longueur, boucle en memoire) et position du fondu. */
+/** Ligne d'etat (tempo, boucle en memoire, longueur), 8 cases de parametres, position du fondu. */
 void drawStatus (Screen& screen, const Status& status) noexcept;
 
 } // namespace mrtrackz

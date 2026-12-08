@@ -28,7 +28,12 @@ namespace
         { 'A', { 0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001 } },
         { 'B', { 0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110 } },
         { 'C', { 0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110 } },
+        { 'D', { 0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110 } },
         { 'E', { 0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111 } },
+        { 'F', { 0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000 } },
+        { 'G', { 0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111 } },
+        { 'I', { 0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110 } },
+        { 'K', { 0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001 } },
         { 'L', { 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111 } },
         { 'M', { 0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001 } },
         { 'O', { 0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 } },
@@ -36,6 +41,9 @@ namespace
         { 'R', { 0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001 } },
         { 'S', { 0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110 } },
         { 'T', { 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100 } },
+        { 'V', { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100 } },
+        { 'Y', { 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100 } },
+        { 'Z', { 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111 } },
         { '.', { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100 } },
         { '-', { 0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000 } },
         { '?', { 0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b00000, 0b00100 } },
@@ -51,9 +59,13 @@ namespace
     }
 
     constexpr int margin = 2;
-    constexpr int stateY = 2;      // tempo a gauche, longueur a droite
-    constexpr int transportY = 12; // STOP, START ?
-    constexpr int loopY = 24;      // LOOP, RECAP, en double taille
+    constexpr int stateY = 1;   // tempo a gauche, etat au centre, longueur a droite
+    constexpr int cellW = Screen::width / 4;
+    constexpr int cellY = 11;   // premiere rangee de cases
+    constexpr int cellH = 16;   // nom (7), espace, barre (5)
+    constexpr int barY = 9;     // barre, depuis le haut de la case
+    constexpr int barH = 5;
+    constexpr int barW = cellW - 4;
     constexpr int faderY = 50;
     constexpr int faderX = 12;
     constexpr int faderW = Screen::width - 2 * faderX;
@@ -119,37 +131,54 @@ void drawStatus (Screen& screen, const Status& status) noexcept
 {
     screen.clear();
 
-    char tempo[16];
+    // Ligne d'etat : tempo, etat de la boucle ou du transport, longueur de la prochaine capture.
+    char tempo[8];
     if (status.bpm > 0.0)
-        std::snprintf (tempo, sizeof tempo, "%.1f BPM", status.bpm);
+        std::snprintf (tempo, sizeof tempo, "%.1f", status.bpm);
     else
-        std::snprintf (tempo, sizeof tempo, "--- BPM");
+        std::snprintf (tempo, sizeof tempo, "---");
     screen.text (margin, stateY, tempo);
 
     char length[8];
     std::snprintf (length, sizeof length, "%d BAR", status.lengthBars);
     screen.text (Screen::width - margin - Screen::textWidth (length), stateY, length);
 
-    if (status.bpm > 0.0 && ! status.clockRunning)
-        screen.text (margin, transportY, "STOP");
-    else if (status.bpm > 0.0 && ! status.countedFromStart)
-        screen.text (margin, transportY, "START ?"); // mesures comptees sans Start vu
-
+    char label[12] = "";
     if (status.loop)
     {
-        char label[12]; // tempo de la capture affiche quand la clock s'en ecarte
         if (status.recapturePending)
             std::snprintf (label, sizeof label, "RECAP");
         else if (status.bpm > 0.0 && status.loopBpm > 0.0 && std::abs (status.bpm - status.loopBpm) >= 0.5)
-            std::snprintf (label, sizeof label, "LOOP %.0f", status.loopBpm);
+            std::snprintf (label, sizeof label, "LOOP %.0f", status.loopBpm); // la clock s'ecarte du tempo de la capture
         else
             std::snprintf (label, sizeof label, "LOOP");
-        screen.text ((Screen::width - Screen::textWidth (label, 2)) / 2, loopY, label, 2);
-        if (status.loopBars != status.lengthBars) // la boucle qui joue garde sa longueur
+    }
+    else if (status.bpm > 0.0 && ! status.clockRunning)
+        std::snprintf (label, sizeof label, "STOP");
+    else if (status.bpm > 0.0 && ! status.countedFromStart)
+        std::snprintf (label, sizeof label, "START ?"); // mesures comptees sans Start vu
+    screen.text ((Screen::width - Screen::textWidth (label)) / 2 + 2, stateY, label);
+
+    // Deux rangees de 4 cases, disposees comme les encodeurs : nom court et barre de la valeur.
+    for (int i = 0; i < param::count; ++i)
+    {
+        const int x = (i % 4) * cellW + margin;
+        const int y = cellY + (i / 4) * cellH;
+        const float value = status.params[(std::size_t) i];
+        screen.text (x, y, param::names[(std::size_t) i]);
+        screen.frame (x, y + barY, barW, barH);
+
+        const int inner = barW - 2;
+        if (param::bipolar[(std::size_t) i]) // barre qui part du centre
         {
-            char bars[4];
-            std::snprintf (bars, sizeof bars, "%d", status.loopBars);
-            screen.text (Screen::width - margin - Screen::textWidth (bars), transportY, bars);
+            const int centre = x + 1 + inner / 2;
+            const int reach = (int) std::lround (std::abs (value) * (float) (inner / 2));
+            screen.fill (value < 0.0f ? centre - reach : centre, y + barY + 1, reach, barH - 2);
+            screen.fill (centre, y + barY - 1, 1, barH + 2); // repere du neutre
+        }
+        else
+        {
+            screen.fill (x + 1, y + barY + 1, (int) std::lround (value * (float) inner), barH - 2);
         }
     }
 

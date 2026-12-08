@@ -34,6 +34,9 @@ void Engine::prepare (double sampleRate, double slowestBpm)
         v.right.assign (loopMax, 0.0f);
         v.player.prepare (sampleRate);
     }
+    for (int i = 0; i < param::count; ++i)
+        rawParams[(std::size_t) i] = param::neutral (i);
+    fx.prepare (sampleRate);
     gainCoeff = 1.0f - (float) std::exp (-1.0 / (gainSeconds * sampleRate));
 }
 
@@ -82,9 +85,28 @@ void Engine::control (int controller, int value) noexcept
             if (value >= cc::pressed)
                 pressCapture();
             break;
-        default: // encodeurs d'effet, boutons A et B, CLEAR, appui de SELECT : slices 3 et 4
+        case cc::clear:
+            clearHeld = value >= cc::pressed;
             break;
+        default:
+            if (controller >= cc::encoderFirst && controller <= cc::encoderLast)
+                turnEncoder (controller - cc::encoderFirst, value - cc::relativeCenter);
+            break; // boutons A et B, appui de SELECT : slices 3.D et 4
     }
+}
+
+void Engine::turnEncoder (int index, int steps) noexcept
+{
+    auto& raw = rawParams[(std::size_t) index];
+    if (clearHeld) // ERASE tenu : le parametre revient au neutre
+        raw = param::neutral (index);
+    else
+        raw = std::clamp (raw + steps, 0, param::course);
+
+    ParamValues values;
+    for (int i = 0; i < param::count; ++i)
+        values[(std::size_t) i] = param::value (i, rawParams[(std::size_t) i]);
+    fx.setTargets (values);
 }
 
 void Engine::moveFader (int steps) noexcept
@@ -224,6 +246,7 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
                 if (--switchLeft == 0) old.active = false;
             }
             render (now, in, loopL, loopR);
+            fx.process (loopL, loopR);
 
             if (! hasLoop && gainB == 0.0f && targetB == 0.0f) // relachee et inaudible
             {
@@ -256,6 +279,8 @@ Status Engine::status() const noexcept
     s.overviewGeneration = overviewGeneration;
     s.barsSinceFade = barsSinceFade;
     s.program = program;
+    for (int i = 0; i < param::count; ++i)
+        s.params[(std::size_t) i] = param::value (i, rawParams[(std::size_t) i]);
     return s;
 }
 

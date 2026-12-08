@@ -4,6 +4,25 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.4.0] - 2026-12-08
+
+### Ajouté
+
+- [3.A] Paramètres d'effet aux 8 encodeurs de la MK2 (`engine/Params.h`) :
+  un tour pour la course, butées, zone neutre de 4 % au centre des
+  bipolaires, remise au neutre par ERASE tenu + encodeur.
+- [3.A] Effets sur la boucle (`engine/LoopFx`), écrits dans le moteur sans
+  DaisySP : `LOFI` (saturation chaude puis écrêtage, bits et fréquence
+  réduits en fin de course, filtrés contre le repliement ; revu à l'essai), `FILT` (passe-bas à gauche,
+  passe-haut à droite, 12 dB), `KILL` (passe-haut 24 dB de 20 à 250 Hz).
+  Valeurs lissées ; au neutre la boucle sort intacte ; le direct n'y passe pas.
+- [3.A] Tests : `tests/engine/LoopFxTest.cpp`, tests des encodeurs (46 tests).
+
+### Modifié
+
+- [3.A] Écran : ligne d'état resserrée (tempo sans `BPM`, `LOOP` au centre),
+  deux rangées de 4 cases (nom du paramètre et barre de valeur), fondu en bas.
+
 ## [0.3.0] - 2026-12-08
 
 ### Ajouté

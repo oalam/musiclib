@@ -237,6 +237,8 @@ void AudioHost::publish() noexcept
     loopPhase.store (s.loopPhase);
     barsSinceFade.store (s.barsSinceFade);
     program.store (s.program);
+    for (std::size_t i = 0; i < params.size(); ++i)
+        params[i].store (s.params[i]);
     if (s.overviewGeneration != overviewGeneration.load())
     {
         const auto& source = engine.overview();
@@ -268,6 +270,8 @@ Status AudioHost::status() const noexcept
     s.overviewGeneration = overviewGeneration.load();
     s.barsSinceFade = barsSinceFade.load();
     s.program = program.load();
+    for (std::size_t i = 0; i < params.size(); ++i)
+        s.params[i] = params[i].load();
     return s;
 }
 
