@@ -1903,7 +1903,9 @@ coups et le verrou de CUT.
 > sur un port virtuel, écouté par l'app mr-trackz (§ Prototype sur le
 > Mac et question 19 de [[mr-trackz/SPEC]], qui porte la table des
 > messages). Cette slice est à reprendre sous cette forme avant la
-> slice 1 de mr-trackz.
+> slice 1 de mr-trackz : sous-commande `mk-brain trackz`, qui ouvre la
+> MK2, crée le port virtuel et traduit, sans DT2 ni moteur (« Slice 1 »
+> de [[mr-trackz/SPEC]], table des messages CC 16 à 30).
 
 Exemple : fin de la banque B-FLATIRON. Le geste de capture sur la MK2
 fait figer à la boîte [[mr-trackz/SPEC]] les 2 mesures qui viennent
