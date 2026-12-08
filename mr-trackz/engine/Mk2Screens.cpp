@@ -92,6 +92,20 @@ namespace mk2
     }
 }
 
+int mk2::sceneMessage (const Status& status, std::uint8_t* out) noexcept
+{
+    const unsigned mask = status.sceneMask;
+    const std::uint8_t message[sceneMessageBytes] = {
+        sysexStart, manufacturer, sceneCommand,
+        (std::uint8_t) (status.scene[0] + 1), (std::uint8_t) (status.scene[1] + 1),
+        (std::uint8_t) (status.heldSide + 1),
+        (std::uint8_t) (mask & 0x7F), (std::uint8_t) (mask >> 7 & 0x7F), (std::uint8_t) (mask >> 14 & 0x03),
+        sysexEnd,
+    };
+    std::copy (message, message + sceneMessageBytes, out);
+    return sceneMessageBytes;
+}
+
 void drawMk2 (Screen& left, Screen& right, const Status& status) noexcept
 {
     left.clear();

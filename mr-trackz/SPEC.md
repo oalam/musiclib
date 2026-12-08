@@ -646,7 +646,7 @@ question 16 les retient.
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
-| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), essayée ; 4.D écrans de la MK2 codée (v0.10.0, 102 tests verts), à essayer ; 4.C à coder |
+| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), essayée ; 4.D écrans de la MK2 codée (v0.10.0, 102 tests verts), à essayer ; 4.E scènes aux pads codée (v0.12.0, 108 tests verts), à essayer ; 4.C à coder |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
@@ -712,6 +712,7 @@ soit déjà celle de la boîte.
 | GROUP A | bouton A | CC 27 |
 | GROUP B | bouton B | CC 28 |
 | REC | CAPTURE | CC 29 |
+| Pads 1 à 16 | A ou B tenu + pad : scène de cet emplacement (4.E) ; seul, rien | CC 32 à 47 |
 | ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
@@ -1264,6 +1265,7 @@ menu et les projets dans des fichiers.
 | 4.B | Menu, rubrique `SCENE` : vider la scène en A, vider la scène en B, avec confirmation | 0.9.0 |
 | 4.C | Projets : 8 fichiers sur le Mac, rubrique `PROJECT` (charger, sauver, recharger), projet repris au lancement | à venir |
 | 4.D | Écrans de la MK2 (demande du 2026-12-08, passée avant la 4.C) : deux images de 256 × 64 dessinées par l'app, affichées par mk-brain | 0.10.0 |
+| 4.E | Scènes aux pads de la MK2 : A ou B tenu + pad, quatre groupes de quatre scènes, LED des pads et de GROUP A / B | 0.12.0 |
 
 La rubrique `RÉGLAGES` (luminosité, accélération des encodeurs, loi du
 fondu) attend la plaque d'essai, slice 4.P.
@@ -1516,6 +1518,79 @@ Critère de fin de 4.D :
   ou dans l'autre ; lisibilité à distance de jeu ; pas de retard
   visible entre un encodeur et sa barre ; mk-brain relancé seul, puis
   l'app relancée seule.
+
+### Scènes aux pads de la MK2 (4.E, cadrée et codée le 2026-12-08, v0.12.0, à essayer)
+
+Exemple : GROUP B tenu, pad 14 frappé : la scène 14, deuxième du groupe
+`FILTERS`, prend la place en B, l'écran affiche `B:14`, le pad 14
+s'allume. GROUP B relâché, un pad frappé seul : rien ne se passe.
+
+But : choisir une scène d'un geste, sans compter les crans de l'encodeur
+maître, et lire sur les pads où sont les scènes.
+
+- **Un pad = une scène.** Les 16 pads sont les 16 scènes de la banque,
+  pad 1 en bas à gauche, pad 16 en haut à droite (numérotation de la
+  MK2).
+- **Geste** : A ou B tenu + pad, la scène du pad prend la place dans cet
+  emplacement. A ou B tenu + encodeur maître reste valable (c'est le
+  seul geste de la boîte, qui n'a pas de pads).
+- **Pad seul, sans A ni B : rien** (arbitré par l'utilisateur). Une frappe par mégarde ne fait pas sauter les
+  paramètres.
+- **Quatre groupes de quatre scènes**, une rangée de pads par groupe,
+  noms repris de la façade Hyper FX d'EZBOT pour la Digitakt (image
+  fournie par l'utilisateur le 2026-12-08) :
+
+  | Pads et scènes | Groupe | Paramètres attendus |
+  |---|---|---|
+  | 1 à 4 (rangée du bas) | `BEAT REPEATS` | `RTRG` |
+  | 5 à 8 | `STUTTER EFFECTS` | `RTRG` court, `GEL`, `LOFI` |
+  | 9 à 12 | `STRETCH EFFECTS` | `VIT` |
+  | 13 à 16 (rangée du haut) | `FILTERS` | `FILT`, `KILL` |
+
+  Le groupe est un rangement : aucune règle du moteur n'empêche de
+  verrouiller un autre paramètre dans une scène. Le `MASTER LOOPER` de
+  la façade n'est pas repris, c'est le rôle de CAPTURE.
+- **LED des pads** (arbitré : avec LED, couleur seule, deux teintes) :
+
+  | Scène | Pad |
+  |---|---|
+  | vide | éteint |
+  | porte au moins un verrou | couleur du groupe, faible : rouge `BEAT REPEATS`, jaune `STUTTER EFFECTS`, vert `STRETCH EFFECTS`, bleu `FILTERS` |
+  | en place en A | blanc, pleine lumière |
+  | en place en B | magenta, pleine lumière |
+
+  A ou B tenu : seule la scène de cet emplacement est en pleine
+  lumière. La même scène en A et en B, rien de tenu : blanc.
+- **LED de GROUP A et GROUP B** : teinte de l'emplacement (blanc, magenta),
+  faible quand il porte une scène, éteinte quand il est vide (`A:--`),
+  pleine tant que le bouton est tenu. Tant que l'app n'a rien envoyé,
+  elles restent comme avant (faibles au repos).
+- **Le nom du groupe ne s'affiche pas** : la couleur des pads suffit
+  (arbitré).
+- **Contenu des scènes** (arbitré) : des scènes préparées par groupe,
+  mais réglées par l'utilisateur lui-même, à la main. Le code ne
+  verrouille rien d'avance : la banque part vide, et les scènes
+  préparées tiendront d'un lancement à l'autre avec les projets (4.C).
+- **Messages** (table de la « Slice 1 », qui fait foi) : pads 1 à 16 en
+  CC 32 à 47, 127 à la frappe, 0 au relâchement, une fois par geste.
+  Retour de l'app, sur le port des écrans, à chaque changement et toutes
+  les deux secondes : `F0 7D 02 <A> <B> <tenu> <m0> <m1> <m2> F7`, où A
+  et B sont le numéro de la scène en place (1 à 16, 0 = vide), tenu
+  vaut 0 (aucun), 1 (A) ou 2 (B), et m0, m1, m2 portent les scènes
+  verrouillées (bits 0 à 6, 7 à 13, 14 et 15). mk-brain choisit les
+  couleurs.
+
+Choix faits en codant, à juger à l'essai : les couleurs et leurs
+niveaux ; les pads en CC plutôt qu'en notes, pour rester dans la table
+des boutons.
+
+Critère de fin, à l'essai sur la MK2 : A ou B tenu + pad pose la scène,
+l'écran et le pad suivent ; un pad seul ne change rien ; un verrou posé
+allume le pad en couleur de groupe ; `A:--` éteint GROUP A.
+
+Côté mk-brain : `trackz.py` traduit les pads et pilote leurs LED, une
+slice de sa spec. Côté boîte : rien, les pads n'existent pas sur la
+Seed3.
 
 ### Projets (4.C)
 

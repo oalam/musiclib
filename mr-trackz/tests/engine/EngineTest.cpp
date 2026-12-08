@@ -1044,3 +1044,28 @@ TEST_CASE ("retouche passagere : l'encodeur seul deplace le verrou joue, la scen
     rig.run (9600);
     REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
 }
+
+TEST_CASE ("scenes aux pads : A ou B tenu + pad pose la scene, un pad seul ne fait rien", "[engine][scenes][pads]")
+{
+    Rig rig;
+    rig.engine.control (cc::padFirst + 13, 127); // pad 14 seul
+    REQUIRE (rig.engine.status().scene[0] == 0); // le banc part de 01 en A, 02 en B
+    REQUIRE (rig.engine.status().scene[1] == 1);
+
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::padFirst + 13, 127);
+    rig.engine.control (cc::padFirst + 13, 0); // le relachement ne fait rien
+    REQUIRE (rig.engine.status().scene[1] == 13); // scene 14 en B
+    REQUIRE (rig.engine.status().scene[0] == 0);
+    REQUIRE (rig.engine.status().fader == 0);
+
+    rig.engine.control (cc::encoderFirst + 5, 64 + 20); // un verrou dans la scene 14
+    REQUIRE (rig.engine.status().sceneMask == 1u << 13);
+    hold (rig, cc::buttonB, false);
+
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::padFirst + 2, 127);
+    REQUIRE (rig.engine.status().scene[0] == 2); // scene 03 en A
+    REQUIRE (rig.engine.status().scene[1] == 13);
+    REQUIRE (rig.engine.status().sceneMask == 1u << 13); // la scene 03 est vide
+}

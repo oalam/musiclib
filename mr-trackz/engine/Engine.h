@@ -34,6 +34,7 @@ struct Status
     ParamValues params {};     // valeurs jouees des 8 parametres d'effet (cf. Params.h)
     menu::View menu {};        // menu ouvert ou non, ligne choisie, reglages (cf. Menu.h)
     std::array<int, 2> scene { -1, -1 }; // rang de la scene en place en A et en B (de 0 a 15), ou -1 : emplacement vide
+    unsigned sceneMask = 0;             // bit i : la scene de rang i porte au moins un verrou
     int heldSide = -1;                  // emplacement tenu : 0 = A, 1 = B, -1 = aucun
     std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B
     std::array<ParamValues, 2> locks {}; // valeurs verrouillees, comme `params`

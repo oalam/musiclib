@@ -35,6 +35,7 @@ private:
     std::unique_ptr<juce::MidiOutput> out;
     std::array<Screen, mk2::screens> screens { Screen (mk2::width), Screen (mk2::width) };
     std::array<Frame, mk2::screens> sent {};
+    std::array<std::uint8_t, mk2::sceneMessageBytes> scenesSent {}; // etat des scenes, pour les LED
     int ticks = 0;
 };
 

@@ -14,6 +14,22 @@ void Scenes::select (int side, int steps) noexcept
     s = next;
 }
 
+void Scenes::place (int side, int index) noexcept
+{
+    if (index < 0 || index >= count)
+        return;
+    auto& s = slots[(std::size_t) side];
+    if (index != s) // la scene qui part reprend ses valeurs de la banque
+        forget (side);
+    s = index;
+}
+
+bool Scenes::used (int index) const noexcept
+{
+    const auto& locked = bank[(std::size_t) index].locked;
+    return std::find (locked.begin(), locked.end(), true) != locked.end();
+}
+
 void Scenes::lock (int side, int index, int raw) noexcept
 {
     if (empty (side))

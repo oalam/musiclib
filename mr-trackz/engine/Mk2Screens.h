@@ -35,6 +35,17 @@ namespace mk2
         octet qui porte leurs bits de poids fort (bit i : octet i du groupe).
         `out` doit tenir `messageBytes` octets ; rend la longueur ecrite. */
     int chunkMessage (const Screen& screen, int screenIndex, int chunk, std::uint8_t* out) noexcept;
+
+    inline constexpr std::uint8_t sceneCommand = 0x02;
+    inline constexpr int sceneMessageBytes = 10;
+
+    /** SysEx de l'etat des scenes, pour les LED des pads et de GROUP A / B
+        (SPEC.md, « Slice 4 », 4.E) : `F0 7D 02 <A> <B> <tenu> <m0> <m1> <m2> F7`.
+        A et B : numero de la scene en place, de 1 a 16, 0 pour un emplacement
+        vide. Tenu : 0 aucun, 1 A, 2 B. m0, m1, m2 : scenes qui portent un
+        verrou, bits 0 a 6, 7 a 13, 14 et 15. mk-brain choisit les couleurs.
+        `out` doit tenir `sceneMessageBytes` octets ; rend la longueur ecrite. */
+    int sceneMessage (const Status& status, std::uint8_t* out) noexcept;
 }
 
 /** Ecran gauche : tempo, etat de la boucle, longueur, puis les cases des

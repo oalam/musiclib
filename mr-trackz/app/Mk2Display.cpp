@@ -52,6 +52,14 @@ void Mk2Display::update (const Status& status, int ticksPerSecond)
 
     drawMk2 (screens[0], screens[1], status);
     send (everything);
+
+    std::array<std::uint8_t, mk2::sceneMessageBytes> scenes;
+    const int size = mk2::sceneMessage (status, scenes.data());
+    if (everything || scenes != scenesSent)
+    {
+        scenesSent = scenes;
+        out->sendMessageNow (juce::MidiMessage::createSysExMessage (scenes.data() + 1, size - 2)); // sans F0 ni F7
+    }
 }
 
 void Mk2Display::send (bool everything)

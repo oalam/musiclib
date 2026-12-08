@@ -96,6 +96,7 @@ private:
     std::atomic<bool> menuEditing { false }, menuConfirming { false };
     std::array<std::atomic<int>, 2> scene {};
     std::atomic<int> heldSide { -1 };
+    std::atomic<unsigned> sceneMask { 0 };
     std::array<std::atomic<unsigned>, 2> lockMask {};
     std::array<std::array<std::atomic<float>, param::count>, 2> locks {};
     std::array<std::atomic<int>, menu::settingCount> menuValues {};

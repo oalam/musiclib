@@ -36,6 +36,10 @@ public:
     bool empty (int side) const noexcept { return slot (side) == none; }
     /** Change la scene de l'emplacement, en crans, avec butees : vide, 01 ... 16. */
     void select (int side, int steps) noexcept;
+    /** Pose la scene de rang `index` (de 0 a 15) dans l'emplacement. */
+    void place (int side, int index) noexcept;
+    /** La scene de rang `index` porte au moins un verrou. */
+    bool used (int index) const noexcept;
     /** Vide l'emplacement ; la scene qui y etait garde ses verrous. */
     void release (int side) noexcept
     {

@@ -108,6 +108,9 @@ void Engine::control (int controller, int value) noexcept
         default:
             if (controller >= cc::encoderFirst && controller <= cc::encoderLast)
                 turnEncoder (controller - cc::encoderFirst, value - cc::relativeCenter);
+            else if (controller >= cc::padFirst && controller <= cc::padLast
+                     && value >= cc::pressed && heldSide >= 0) // A ou B tenu + pad ; un pad seul ne fait rien
+                scenes.place (heldSide, controller - cc::padFirst);
             break;
     }
     refreshParams();
@@ -424,6 +427,9 @@ Status Engine::status() const noexcept
             }
     }
     s.scene = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
+    for (int i = 0; i < Scenes::count; ++i)
+        if (scenes.used (i))
+            s.sceneMask |= 1u << i;
     s.heldSide = heldSide;
     s.menu = menu.view();
     return s;

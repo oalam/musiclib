@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.12.0] - 2026-12-08
+
+### Ajouté
+
+- [4.E] Scènes aux pads de la MK2 : A ou B tenu + pad pose la scène du pad
+  dans cet emplacement (pads 1 à 16 en CC 32 à 47). Un pad frappé seul ne
+  fait rien.
+- [4.E] État des scènes renvoyé à mk-brain pour les LED, en SysEx
+  (`7D 02 <A> <B> <tenu> <m0> <m1> <m2>`) : scènes en place, emplacement
+  tenu, scènes qui portent un verrou.
+- Tests : 108.
+
 ## [0.11.0] - 2026-12-08
 
 ### Ajouté

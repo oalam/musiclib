@@ -240,6 +240,7 @@ void AudioHost::publish() noexcept
     for (std::size_t i = 0; i < params.size(); ++i)
         params[i].store (s.params[i]);
     heldSide.store (s.heldSide);
+    sceneMask.store (s.sceneMask);
     for (std::size_t side = 0; side < 2; ++side)
     {
         scene[side].store (s.scene[side]);
@@ -287,6 +288,7 @@ Status AudioHost::status() const noexcept
     for (std::size_t i = 0; i < params.size(); ++i)
         s.params[i] = params[i].load();
     s.heldSide = heldSide.load();
+    s.sceneMask = sceneMask.load();
     for (std::size_t side = 0; side < 2; ++side)
     {
         s.scene[side] = scene[side].load();

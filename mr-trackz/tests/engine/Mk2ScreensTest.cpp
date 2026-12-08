@@ -158,3 +158,16 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
     REQUIRE (lit (left, 0, 33, 120, 14) < 600);
     REQUIRE (lit (left, 210, 32, 46, 16) > 46 * 16 / 2);
 }
+
+TEST_CASE ("etat des scenes : SysEx de 10 octets, emplacements, cote tenu et scenes verrouillees", "[mk2][pads]")
+{
+    Status st;
+    st.scene = { -1, 13 };          // A:-- et B:14
+    st.heldSide = 1;                // B tenu
+    st.sceneMask = 1u << 0 | 1u << 7 | 1u << 15;
+
+    std::array<std::uint8_t, mk2::sceneMessageBytes> message {};
+    REQUIRE (mk2::sceneMessage (st, message.data()) == mk2::sceneMessageBytes);
+    const std::array<std::uint8_t, mk2::sceneMessageBytes> expected { 0xF0, 0x7D, 0x02, 0, 14, 2, 0x01, 0x01, 0x02, 0xF7 };
+    REQUIRE (message == expected);
+}
