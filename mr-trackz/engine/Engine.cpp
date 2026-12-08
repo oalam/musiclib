@@ -107,6 +107,11 @@ void Engine::turnEncoder (int index, int steps) noexcept
     for (int i = 0; i < param::count; ++i)
         values[(std::size_t) i] = param::value (i, rawParams[(std::size_t) i]);
     fx.setTargets (values);
+    for (auto& v : voices) // vitesse et retrig se jouent dans le lecteur, pas dans les effets
+    {
+        v.player.setSpeed (values[param::spd]);
+        v.player.setRetrig (values[param::rtrg]);
+    }
 }
 
 void Engine::moveFader (int steps) noexcept
@@ -207,9 +212,20 @@ void Engine::render (Voice& v, float gain, float& l, float& r) noexcept
     const int n = v.player.next (written - 1, clock, taps);
     for (int i = 0; i < n; ++i)
     {
-        const float g = gain * taps[(std::size_t) i].gain;
-        l += g * v.left[(std::size_t) taps[(std::size_t) i].pos];
-        r += g * v.right[(std::size_t) taps[(std::size_t) i].pos];
+        const auto& tap = taps[(std::size_t) i];
+        const float g = gain * tap.gain;
+        const auto at = (std::size_t) tap.pos;
+        if (tap.frac == 0.0f) // vitesse d'origine : l'echantillon tel quel
+        {
+            l += g * v.left[at];
+            r += g * v.right[at];
+        }
+        else // vitesse changee : interpolation lineaire vers l'echantillon suivant
+        {
+            const auto after = at + 1 < (std::size_t) v.length ? at + 1 : 0;
+            l += g * (v.left[at] + tap.frac * (v.left[after] - v.left[at]));
+            r += g * (v.right[at] + tap.frac * (v.right[after] - v.right[at]));
+        }
     }
 }
 

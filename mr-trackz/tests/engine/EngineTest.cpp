@@ -541,3 +541,68 @@ TEST_CASE ("les effets ne touchent que la boucle : le direct reste au bit pres e
         peak = std::max (peak, std::abs (x));
     REQUIRE (peak < 0.5f); // sinusoide a 94 Hz d'amplitude 1, grave retire
 }
+
+//==============================================================================
+// Slice 3.C : vitesse et retrig, dans le lecteur.
+
+TEST_CASE ("SPD en butee droite : la boucle avance de 2 echantillons par echantillon", "[engine][speed]")
+{
+    Rig rig;
+    loopInB (rig);
+    turn (rig, param::spd, 512);
+    REQUIRE (rig.engine.status().params[param::spd] == 1.0f);
+    rig.runTo (6 * bar); // debut de boucle
+    for (int k : { 3, 17, 40 })
+    {
+        rig.runTo (6 * bar + k * 4500 + 1001);
+        const std::size_t last = rig.outL.size() - 1;
+        REQUIRE (rig.outL[last] - rig.outL[last - 10] == 20.0f);
+        REQUIRE (rig.outR[last] == -rig.outL[last]);
+    }
+}
+
+TEST_CASE ("SPD sur une sinusoide : ni clic en tournant l'encodeur, ni niveau au-dessus de l'entree", "[engine][speed]")
+{
+    Rig rig;
+    rig.sine = true;
+    loopInB (rig);
+    float peak = 0.0f, jump = 0.0f, last = 0.0f;
+    auto measure = [&]
+    {
+        for (float x : rig.outL)
+        {
+            peak = std::max (peak, std::abs (x));
+            jump = std::max (jump, std::abs (x - last));
+            last = x;
+        }
+    };
+    rig.run (4800);
+    last = rig.outL.back();
+    for (int step = 0; step < 128; ++step) // un tour vers la gauche puis retour, en 2 mesures environ
+    {
+        turn (rig, param::spd, step < 64 ? -8 : 8);
+        rig.run (1125);
+        measure();
+    }
+    REQUIRE (peak <= 1.001f);
+    REQUIRE (jump < 0.08f); // sinusoide seule : 0,0123 ; a vitesse double : 0,0246 ; un clic : de l'ordre de 1
+}
+
+TEST_CASE ("RTRG a fond : tout ce qui joue vient du premier seizieme de chaque croche", "[engine][retrig]")
+{
+    Rig rig;
+    loopInB (rig);
+    turn (rig, param::rtrg, 1024);
+    rig.runTo (6 * bar); // debut de boucle
+    for (int d = 1; d < 32; d += 3) // croches, sur 2 tours
+        for (int j : { 0, 7, 15 })  // grains de 562,5 echantillons
+        {
+            rig.runTo (6 * bar + d * 9000 + (std::int64_t) std::llround (562.5 * j) + 201);
+            const std::int64_t in = rig.source (rig.outL.size() - 1) - (2 * bar + (d % 16) * 9000);
+            REQUIRE (std::llabs (in - 200) <= 1);
+        }
+
+    turn (rig, param::rtrg, -1024); // hors circuit : la boucle reprend sa place
+    rig.runTo (11 * bar + 101);
+    REQUIRE (rig.source (rig.outL.size() - 1) == 2 * bar + bar + 100);
+}

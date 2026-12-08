@@ -394,7 +394,7 @@ Rangée du haut, puis rangée du bas, comme à l'écran :
 | 1 | `FILT` | filtre bipolaire | centre neutre ; vers la gauche passe-bas qui se ferme, vers la droite passe-haut qui monte |
 | 2 | `DLY` | delay synchronisé à la clock | de 0 à plein : niveau d'envoi de la boucle dans le delay |
 | 3 | `GEL` | gel du delay | de 0 à plein : l'entrée du delay se ferme et le feedback monte vers 100 %, la queue tourne seule |
-| 4 | `RTRG` | retrig, taille de la tranche | 0 = aucun ; au-delà, à chaque division (réglée au menu) la tranche repart, et l'encodeur raccourcit la part de la division qu'elle occupe, de la division entière à un grain court (décision du 2026-12-08) |
+| 4 | `RTRG` | retrig, taille du grain | 0 = aucun ; au-delà, à chaque division (réglée au menu) le début de la division est répété bout à bout, et l'encodeur raccourcit le grain par crans, de la moitié au seizième de la division (décisions du 2026-12-08, cf. « Slice 3 ») |
 | 5 | `VIT` | vitesse, avec la hauteur | centre = vitesse d'origine ; moitié négative de la course = reverse |
 | 6 | `KILL` | kill du grave | de 0 à plein : coupe-bas, le grave de la boucle disparaît |
 | 7 | `LOFI` | lo-fi | de 0 à plein : réduction de fréquence d'échantillonnage et de bits, saturation |
@@ -636,7 +636,7 @@ question 16 les retient.
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
-| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C et 3.D à coder |
+| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus après un premier essai, à réessayer ; 3.D à coder |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
@@ -921,7 +921,7 @@ DT2 (question 4, essai sur la machine).
 - **Charge** : pas de décrochage audio sur le Mac ; la mesure sur la
   Seed3 attend la slice 4.P.
 
-## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A et 3.B faites, v0.5.0)
+## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A, 3.B et 3.C faites, v0.6.0)
 
 Exemple : boucle de 2 mesures de B-FLATIRON, fader en B. Encodeur 6 de
 la MK2 tourné vers la droite : la case `KILL` se remplit à l'écran, le
@@ -979,8 +979,8 @@ les réglages du menu valent leur valeur par défaut.
 | 1 | `FILT` | à gauche : passe-bas 12 dB, coupure de 20 kHz à 80 Hz ; à droite : passe-haut 12 dB, de 20 Hz à 8 kHz ; coupure sur une échelle exponentielle | centre |
 | 2 | `DLY` | niveau du retour du delay, de 0 à 100 % ; temps 3/16 et feedback 50 % par défaut, calés sur la clock | 0 |
 | 3 | `FRZ` | l'entrée du delay passe de 100 à 0 %, le feedback de sa valeur de menu à 100 %, et la boucle sèche se fond dans le fragment gelé | 0 |
-| 4 | `RTRG` | à chaque division (1/8 par défaut) la tranche repart ; la part jouée de la division va de 100 % à 1/16 de la division | 0 = hors circuit |
-| 5 | `SPD` | à droite : de 1 à 2 fois la vitesse (+ 1 octave) ; à gauche : de 1 à 0 au quart de course, puis à l'envers jusqu'à − 1 en butée ; chaque tranche part toujours sur son tic | centre |
+| 4 | `RTRG` | à chaque division (1/8 par défaut) le début de la division est répété bout à bout ; 5 crans : 2, 3, 4, 8 puis 16 répétitions par division (précisé puis revu à l'essai le 2026-12-08) | 0 = hors circuit |
+| 5 | `SPD` | à droite : de 1 à 2 fois la vitesse (+ 1 octave) ; à gauche : de 1 à 0 au quart de course, puis à l'envers jusqu'à − 1 en butée ; hors du centre la boucle défile en bande libre et sort de la mesure (revu à l'essai le 2026-12-08) | centre |
 | 6 | `KILL` | passe-haut 24 dB, coupure de 20 à 250 Hz | 0 |
 | 7 | `LOFI` | première moitié : saturation chaude de plus en plus poussée, aigu adouci de 18 à 7 kHz ; seconde moitié : écrêtage, de 12 à 4 bits, fréquence d'échantillonnage de 48 à 4 kHz, filtrée avant et après ; niveau compensé (revu le 2026-12-08) | 0 |
 | 8 | `REV` | envoi de 0 à 100 % dans la reverb, durée fixe d'environ 3 s | 0 |
@@ -1070,6 +1070,63 @@ les réglages du menu valent leur valeur par défaut.
 - **À l'oreille** : échos en place avec la DT2, y compris après un
   changement de tempo ; gel qui tient ; reverb sans résonance
   métallique ; niveaux des retours par rapport à la boucle.
+
+### Choix faits en codant la 3.C (2026-12-08, revus à l'essai)
+
+Exemple : boucle de 2 mesures à 160 BPM, `RTRG` à 60 % de la course.
+Chaque croche dure 187,5 ms ; son début est répété 8 fois, en grains de
+187,5 / 8 = 23,4 ms. À fond : 16 grains de 187,5 / 16 = 11,7 ms, un
+bourdonnement vers 85 Hz (1 000 / 11,7).
+
+- **`RTRG`, arbitré par l'utilisateur le 2026-12-08** : grain répété
+  (contre un hachage avec silence, ou une tranche figée), et taille du
+  grain par crans musicaux (contre un glissement continu). La boucle
+  continue d'avancer de division en division. Chaque grain part sur son
+  instant de la clock, avec le fondu d'entrée de 2 ms des tranches ; au
+  ralenti, la fin du grain est comblée à l'envers comme une tranche.
+- **Crans de `RTRG`, revus après l'essai du 2026-12-08** (6, 8 et 12
+  répétitions ne se distinguaient pas entre 50 et 90 % de la course) :
+  5 crans, 2, 3 et 4 répétitions sur la première moitié (un sixième de
+  course chacun), 8 de 50 à 75 %, 16 au-delà. 6 et 12 sont retirés.
+- **`SPD` en bande libre, revu après l'essai du 2026-12-08** (la
+  première version, où chaque double croche repartait de son début,
+  était jugée trop hachée) : hors du centre, la boucle défile en
+  continu à la vitesse réglée, sans repartir aux tranches. Elle sort
+  donc de la mesure tant que `SPD` n'est pas au centre ; au retour au
+  centre elle se recale sur la tranche suivante, en fondu. La ligne
+  « chaque tranche part toujours sur son tic » du tableau des courses
+  ne vaut plus pour `SPD`.
+- **Loi de `SPD`** : linéaire, de 1 à 2 à droite, de 1 à − 1 à gauche
+  (0 à mi-chemin). Sous 1/16 de la vitesse, le niveau descend jusqu'à
+  0 à l'arrêt, pour ne pas tenir une valeur continue. Vitesse lissée
+  sur 15 ms. Placement de l'arrêt et de l'envers jugé mal placé à
+  l'essai de la première version : à rejuger en bande libre avant de
+  toucher à la loi.
+- **Interpolation linéaire** entre deux échantillons quand la vitesse
+  change, sans filtre contre le repliement : à 2 fois la vitesse,
+  l'aigu au-dessus de 12 kHz se replie. À juger à l'oreille ; un
+  filtre avant la lecture reste possible.
+- **`SPD` et `RTRG` ensemble** : le grain répété repart sur son
+  instant et il est lu à la vitesse de `SPD`.
+- **Division du retrig** : la croche (12 tics), en attendant le menu
+  de la 3.D.
+- **Code** : `engine/SlicePlayer` (grille des départs en tics
+  fractionnaires, prises avec part entre deux échantillons),
+  interpolation dans `Engine::render`.
+
+### Critère de fin de 3.C
+
+- **Tests** : au centre et à zéro, lecture continue, identique à la
+  slice 2 au bit près, y compris après un aller-retour de l'encodeur ;
+  `SPD` en butée droite, 2 échantillons de boucle par échantillon sans
+  repartir aux tranches ; en butée gauche, défilement à l'envers ;
+  silence à l'arrêt ; bande qui ne s'éteint pas à un autre tempo ; un
+  tour d'encodeur aller-retour sur une sinusoïde sans saut au-delà de
+  0,08 ; `RTRG` à 4 et à 16 grains, chaque grain à 1 échantillon près
+  de son instant, à 142, 160 et 170 BPM.
+- **À l'oreille** : crans de `RTRG` en place avec la DT2 ; glissement
+  de `SPD` sans clic ; passage par l'arrêt et l'envers ; repliement à
+  2 fois la vitesse ; retour au neutre sans saut.
 
 ### Confirmé par l'utilisateur le 2026-12-08
 

@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.6.0] - 2026-12-08
+
+### Ajouté
+
+- [3.C] `SPD` : vitesse de lecture de la boucle, hauteur comprise, dans le
+  lecteur par tranches. À droite de 1 à 2 fois la vitesse ; à gauche de 1 à 0
+  à mi-chemin, puis à l'envers jusqu'à − 1. Hors du centre la boucle défile en
+  bande libre, sans repartir aux tranches (revu à l'essai : la première
+  version était trop hachée) ; elle se recale au retour au centre. Vitesse
+  lissée sur 15 ms, niveau qui descend vers 0 autour de l'arrêt de la bande.
+- [3.C] `RTRG` : à chaque croche, le début de la croche est répété bout à
+  bout 2, 3, 4, 8 ou 16 fois (crans musicaux, resserrés à l'essai : 6 et 12
+  retirés), chaque grain sur son instant de la clock, à tous les tempos.
+- [3.C] Prises entre deux échantillons (`Tap::frac`), interpolées par le
+  moteur ; à vitesse d'origine la boucle sort toujours au bit près.
+- [3.C] Tests de la vitesse et du retrig (66 tests).
+
 ## [0.5.0] - 2026-12-08
 
 ### Ajouté

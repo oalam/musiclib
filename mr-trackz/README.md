@@ -6,7 +6,7 @@ crossfader. Cadrage, décisions et phases : [SPEC.md](SPEC.md).
 État : slice 1 faite et validée à l'essai (prototype sur le Mac : capture et
 boucle, fondu à l'encodeur maître de la MK2). Slice 2 faite (la boucle suit le
 tempo de la DT2, par tranches). Slice 3.A faite (effets `FILT`, `KILL`, `LOFI`
-aux encodeurs). Slice 3.B faite (`DLY`, `FRZ`, `REV`). Interface en anglais.
+aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Interface en anglais.
 
 ## Rangement
 
@@ -51,6 +51,7 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | REC | capture ; boucle audible : recapture à la barre de mesure suivante |
 | SHIFT tenu + encodeur maître | longueur de la prochaine capture : 1, 2 ou 4 mesures |
 | Encodeurs 1, 6, 7 | `FILT` (centre neutre), `KILL`, `LOFI` sur la boucle ; un tour pour la course |
+| Encodeurs 4, 5 | `RTRG` (le début de chaque croche répété 2, 3, 4, 8 ou 16 fois), `SPD` (centre neutre ; hors du centre la boucle défile en bande libre : à droite jusqu'à 2 fois la vitesse, à gauche ralenti, arrêt, puis à l'envers ; elle se recale au retour au centre) |
 | Encodeurs 2, 3, 8 | `DLY` (niveau du delay calé sur la clock), `FRZ` (la boucle se fige sur son dernier fragment), `REV` (envoi dans la reverb) |
 | ERASE tenu + encodeur | le paramètre revient au neutre |
 
@@ -71,5 +72,5 @@ ctest --preset default -R "recapture"                # un test, par nom
 ```
 
 Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
-(étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[screen]`
+(étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
 (ScreenTest).

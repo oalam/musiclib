@@ -161,3 +161,167 @@ TEST_CASE ("clock arretee : les tranches continuent au dernier tempo, un Start r
     REQUIRE (rig.count == 1);
     REQUIRE (std::abs (rig.taps[0].pos - 200) <= 48);
 }
+
+//==============================================================================
+// Slice 3.C : vitesse et retrig.
+
+TEST_CASE ("lois de SPD et de RTRG", "[slice][speed][retrig]")
+{
+    REQUIRE (SlicePlayer::speedOf (0.0f) == 1.0);
+    REQUIRE (SlicePlayer::speedOf (1.0f) == 2.0);
+    REQUIRE (SlicePlayer::speedOf (0.5f) == 1.5);
+    REQUIRE (SlicePlayer::speedOf (-0.5f) == 0.0);
+    REQUIRE (SlicePlayer::speedOf (-1.0f) == -1.0);
+
+    REQUIRE (SlicePlayer::retrigCountOf (0.0f) == 1);
+    REQUIRE (SlicePlayer::retrigCountOf (0.01f) == 2);
+    REQUIRE (SlicePlayer::retrigCountOf (0.2f) == 3);
+    REQUIRE (SlicePlayer::retrigCountOf (0.4f) == 4);
+    REQUIRE (SlicePlayer::retrigCountOf (0.6f) == 8);
+    REQUIRE (SlicePlayer::retrigCountOf (1.0f) == 16);
+}
+
+namespace
+{
+    /** Avance de la tete de lecture sur `steps` echantillons, ramenee autour de 0. */
+    int travel (Rig& rig, int steps)
+    {
+        rig.step();
+        const int from = rig.taps[0].pos;
+        for (int i = 0; i < steps; ++i)
+        {
+            rig.step();
+            REQUIRE (rig.count == 1);
+            REQUIRE (rig.taps[0].gain == 1.0f);
+        }
+        int d = (rig.taps[0].pos - from) % length;
+        if (d > length / 2)  d -= length;
+        if (d < -length / 2) d += length;
+        return d;
+    }
+}
+
+TEST_CASE ("SPD a droite : la boucle defile deux fois plus vite, sans repartir aux tranches", "[slice][speed]")
+{
+    Rig rig (750.0);
+    rig.player.setSpeed (1.0f);
+    rig.runTo (4 * slice); // vitesse posee
+    for (int k = 5; k <= 70; k += 5)
+    {
+        rig.runTo (rig.boundary (k) - 1000); // a cheval sur un debut de tranche
+        REQUIRE (travel (rig, 2000) == 4000);
+    }
+}
+
+TEST_CASE ("SPD a mi-vitesse : prises entre deux echantillons", "[slice][speed]")
+{
+    Rig rig (750.0);
+    rig.player.setSpeed (-0.25f); // vitesse 0,5
+    rig.runTo (4 * slice);
+    rig.runTo (rig.boundary (6) - 1000);
+    REQUIRE (travel (rig, 2000) == 1000);
+    const float frac = rig.taps[0].frac;
+    rig.step();
+    REQUIRE (std::abs (rig.taps[0].frac - frac) == 0.5f);
+}
+
+TEST_CASE ("SPD en butee gauche : la boucle defile a l'envers", "[slice][speed]")
+{
+    Rig rig (750.0);
+    rig.player.setSpeed (-1.0f);
+    rig.runTo (4 * slice);
+    for (int k = 5; k <= 70; k += 5)
+    {
+        rig.runTo (rig.boundary (k) - 1000);
+        REQUIRE (travel (rig, 2000) == -2000);
+    }
+}
+
+TEST_CASE ("SPD hors du centre a un autre tempo : la bande ne s'eteint pas dans un comblement", "[slice][speed]")
+{
+    Rig rig (periodAt (142.0));
+    rig.runTo (rig.boundary (4) + slice + 100); // dans le trou comble a l'envers
+    rig.player.setSpeed (0.5f);
+    rig.runTo (rig.boundary (8));
+    REQUIRE (travel (rig, 20000) == 30000);
+}
+
+TEST_CASE ("SPD a l'arret de la bande : silence", "[slice][speed]")
+{
+    Rig rig (750.0);
+    rig.player.setSpeed (-0.5f);
+    rig.runTo (8 * slice);
+    for (int i = 0; i < 2 * slice; ++i)
+    {
+        rig.step();
+        for (int t = 0; t < rig.count; ++t)
+            REQUIRE (rig.taps[(std::size_t) t].gain == 0.0f);
+    }
+}
+
+TEST_CASE ("SPD revenu au centre : la lecture redevient continue, sans interpolation", "[slice][speed]")
+{
+    Rig rig (750.0);
+    rig.player.setSpeed (0.7f);
+    rig.runTo (5 * slice + 300);
+    rig.player.setSpeed (0.0f);
+    rig.runTo (8 * slice);
+    for (std::int64_t i = rig.now; i < 8 * slice + length; ++i)
+    {
+        rig.step();
+        REQUIRE (rig.count == 1);
+        REQUIRE (rig.taps[0].gain == 1.0f);
+        REQUIRE (rig.taps[0].frac == 0.0f);
+        REQUIRE (rig.taps[0].pos == (int) (i % length));
+    }
+}
+
+TEST_CASE ("RTRG : le debut de la croche est repete 4 fois, chaque grain sur son instant", "[slice][retrig]")
+{
+    Rig rig (750.0);
+    rig.player.setRetrig (0.4f); // 4 grains par croche : 2 250 echantillons
+    rig.runTo (2 * slice);
+    for (int d = 2; d <= 40; ++d) // croches, plus de 2 tours
+        for (int j = 0; j < 4; ++j)
+        {
+            rig.runTo (d * 9000 + j * 2250 + 100);
+            rig.step();
+            REQUIRE (rig.count == 1);
+            REQUIRE (rig.taps[0].gain == 1.0f);
+            REQUIRE (rig.taps[0].pos == (d % 16) * 9000 + 100);
+        }
+}
+
+TEST_CASE ("RTRG a fond : 16 grains par croche, y compris a un autre tempo", "[slice][retrig]")
+{
+    for (double bpm : { 160.0, 142.0, 170.0 })
+    {
+        Rig rig (periodAt (bpm));
+        rig.player.setRetrig (1.0f);
+        rig.runTo (rig.boundary (4));
+        for (int d = 3; d <= 36; ++d)
+            for (int j : { 0, 5, 15 })
+            {
+                rig.runTo ((std::int64_t) std::llround ((12.0 * d + 0.75 * j) * rig.period) + 50);
+                rig.step();
+                REQUIRE (rig.taps[rig.count - 1].gain == 1.0f);
+                REQUIRE (std::abs (rig.taps[rig.count - 1].pos - ((d % 16) * 9000 + 50)) <= 1);
+            }
+    }
+}
+
+TEST_CASE ("RTRG revenu a zero : la lecture redevient continue", "[slice][retrig]")
+{
+    Rig rig (750.0);
+    rig.player.setRetrig (0.7f);
+    rig.runTo (5 * slice + 300);
+    rig.player.setRetrig (0.0f);
+    rig.runTo (8 * slice);
+    for (std::int64_t i = rig.now; i < 8 * slice + length; ++i)
+    {
+        rig.step();
+        REQUIRE (rig.count == 1);
+        REQUIRE (rig.taps[0].gain == 1.0f);
+        REQUIRE (rig.taps[0].pos == (int) (i % length));
+    }
+}
