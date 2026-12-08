@@ -39,7 +39,7 @@ public:
     static constexpr double tailSeconds = 0.003;      // duree minimale du fondu de la fin a l'envers
     static constexpr double speedSeconds = 0.015;     // lissage de la vitesse
     static constexpr double quietSpeed = 0.0625;       // sous cette vitesse le niveau descend vers 0
-    static constexpr int defaultRetrigTicks = 12;     // division du retrig : la croche (menu en 3.D)
+    static constexpr int defaultRetrigTicks = 12;     // division du retrig : la croche (menu FX)
     static constexpr std::array<int, 5> retrigCounts { 2, 3, 4, 8, 16 };
     /** Fin de la plage de chaque cran sur la course : 2, 3 et 4 sur la premiere moitie, 8 et 16 sur la seconde. */
     static constexpr std::array<float, 5> retrigUpTo { 1.0f / 6.0f, 2.0f / 6.0f, 0.5f, 0.75f, 1.0f };
@@ -69,6 +69,8 @@ public:
     /** Valeurs jouees de `SPD` et de `RTRG` (cf. Params.h). */
     void setSpeed (float value) noexcept { speedTarget = speedOf (value); }
     void setRetrig (float value) noexcept { retrig = retrigCountOf (value); }
+    /** Division du retrig, en tics : 24, 12, 6 ou 3 (menu FX). */
+    void setRetrigTicks (int ticks) noexcept { retrigTicks = ticks > 0 ? ticks : defaultRetrigTicks; }
 
     /** Avance d'un echantillon, a l'instant `now`. Rend le nombre de prises. */
     int next (std::int64_t now, const ClockFollower& clock, std::array<Tap, 2>& taps) noexcept;

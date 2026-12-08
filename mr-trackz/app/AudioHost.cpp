@@ -239,6 +239,11 @@ void AudioHost::publish() noexcept
     program.store (s.program);
     for (std::size_t i = 0; i < params.size(); ++i)
         params[i].store (s.params[i]);
+    menuPage.store ((int) s.menu.page);
+    menuCursor.store (s.menu.cursor);
+    menuEditing.store (s.menu.editing);
+    for (std::size_t i = 0; i < menuValues.size(); ++i)
+        menuValues[i].store (s.menu.values[i]);
     if (s.overviewGeneration != overviewGeneration.load())
     {
         const auto& source = engine.overview();
@@ -272,6 +277,11 @@ Status AudioHost::status() const noexcept
     s.program = program.load();
     for (std::size_t i = 0; i < params.size(); ++i)
         s.params[i] = params[i].load();
+    s.menu.page = (menu::Page) menuPage.load();
+    s.menu.cursor = menuCursor.load();
+    s.menu.editing = menuEditing.load();
+    for (std::size_t i = 0; i < menuValues.size(); ++i)
+        s.menu.values[i] = menuValues[i].load();
     return s;
 }
 

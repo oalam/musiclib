@@ -288,8 +288,11 @@ Navigation :
 
 - **Appui sur SELECT** : ouvre le menu, puis valide la ligne choisie.
 - **Molette** : parcourt les lignes, ou change la valeur d'un réglage.
-- **Sortie** (proposition) : une ligne `RETOUR` en tête de chaque liste,
-  et un appui long sur SELECT qui referme tout.
+- **Sortie** : une ligne `RETOUR` (`BACK` à l'écran) en tête de chaque
+  liste, et un appui long sur SELECT qui referme tout (codé en 3.D).
+- **Édition d'un réglage** : un appui le met en édition, la molette
+  change sa valeur, appliquée aussitôt, un nouvel appui en sort
+  (décision du 2026-12-08, 3.D).
 - **Confirmation** par un second appui pour ce qui écrase un état :
   charger, recharger, sauver, vider une scène.
 - **Le menu ne bloque jamais le jeu** : fader, encodeurs d'effet,
@@ -636,7 +639,7 @@ question 16 les retient.
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
-| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus après un premier essai, à réessayer ; 3.D à coder |
+| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
@@ -921,7 +924,7 @@ DT2 (question 4, essai sur la machine).
 - **Charge** : pas de décrochage audio sur le Mac ; la mesure sur la
   Seed3 attend la slice 4.P.
 
-## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A, 3.B et 3.C faites, v0.6.0)
+## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A à 3.D faites, v0.7.0)
 
 Exemple : boucle de 2 mesures de B-FLATIRON, fader en B. Encodeur 6 de
 la MK2 tourné vers la droite : la case `KILL` se remplit à l'écran, le
@@ -942,8 +945,9 @@ paramètre, celle qui est jouée.
 | 3.C | Effets de lecture, dans le lecteur par tranches : `RTRG`, `SPD` (vitesse) | 0.6.0 |
 | 3.D | Menu : ouverture au poussoir de SELECT, rubrique `EFFETS` (temps et feedback du delay, résonance, division du retrig) | 0.7.0 |
 
-Chaque sous-slice s'essaie à l'oreille avant la suivante. Avant 3.D,
-les réglages du menu valent leur valeur par défaut.
+Chaque sous-slice s'essaie à l'oreille avant la suivante. Les réglages
+du menu partent de leur valeur par défaut à chaque lancement, tant que
+les projets n'existent pas (slice 4).
 
 ### Socle (3.A)
 
@@ -1007,8 +1011,8 @@ les réglages du menu valent leur valeur par défaut.
   légende de la fenêtre du Mac). À remettre si elle manque.
 - **Lissage** : 15 ms sur chaque paramètre, coefficients des filtres
   recalculés tous les 16 échantillons.
-- **Résonance de `FILT`** : fixée à 20 % (Q ≈ 0,93) en attendant le
-  menu de la 3.D.
+- **Résonance de `FILT`** : 20 % par défaut (Q ≈ 0,93), réglable au
+  menu depuis la 3.D.
 - **`LOFI`**, revu après l'essai du 2026-12-08 (repliement jugé
   désagréable, saturation voulue plus forte, « on sature chaudement
   au début, on détruit tout à la fin ») : gain de saturation de 1 à
@@ -1108,8 +1112,8 @@ bourdonnement vers 85 Hz (1 000 / 11,7).
   filtre avant la lecture reste possible.
 - **`SPD` et `RTRG` ensemble** : le grain répété repart sur son
   instant et il est lu à la vitesse de `SPD`.
-- **Division du retrig** : la croche (12 tics), en attendant le menu
-  de la 3.D.
+- **Division du retrig** : la croche (12 tics) par défaut, réglable au
+  menu depuis la 3.D.
 - **Code** : `engine/SlicePlayer` (grille des départs en tics
   fractionnaires, prises avec part entre deux échantillons),
   interpolation dans `Engine::render`.
@@ -1127,6 +1131,99 @@ bourdonnement vers 85 Hz (1 000 / 11,7).
 - **À l'oreille** : crans de `RTRG` en place avec la DT2 ; glissement
   de `SPD` sans clic ; passage par l'arrêt et l'envers ; repliement à
   2 fois la vitesse ; retour au neutre sans saut.
+
+### Menu (3.D, cadré, codé et essayé le 2026-12-08)
+
+Exemple : SHIFT tenu, appui sur l'encodeur maître : les 8 cases laissent
+la place à deux lignes, `BACK` et `FX`. Un cran à droite, appui : `BACK`,
+`DLY TIME 3/16`, `DLY FBK 50%`, `FILT RES 20%`, `RTRG DIV 1/8`. Deux
+crans, appui : `50%` passe en vidéo inverse. Quatre crans à droite :
+`70%`, et les échos durent déjà plus longtemps. Appui long : les 8 cases
+reviennent.
+
+Arbitré par l'utilisateur le 2026-12-08 :
+
+1. **Racine `BACK` / `FX` dès maintenant**, même avec une seule
+   rubrique : le geste est déjà celui de la boîte. `PROJET`, `SCÈNE` et
+   `RÉGLAGES` arrivent en slice 4.
+2. **Édition** : un appui sur un réglage le met en édition, la molette
+   change sa valeur, un nouvel appui en sort. **La valeur s'applique
+   tout de suite**, à chaque cran.
+3. **Pas de 5 % par cran** pour le feedback et la résonance : 21 valeurs,
+   20 crans / 16 = 1,25 tour pour la course.
+
+Gestes sur la MK2 (table des messages de la slice 1, inchangée) :
+
+| Geste | Effet |
+|---|---|
+| SHIFT tenu + appui de l'encodeur maître (CC 25) | menu fermé : l'ouvre à la racine ; ouvert : valide la ligne choisie |
+| SHIFT tenu + encodeur maître | menu ouvert : parcourt les lignes, ou change la valeur en édition ; menu fermé : longueur de la boucle, comme avant |
+| Appui tenu 0,6 s | referme tout |
+| GROUP A ou GROUP B | referme le menu |
+| Appui sans SHIFT | rien : sans SHIFT l'encodeur maître est le crossfader |
+
+Réglages de la rubrique `FX` :
+
+| Ligne | Valeurs | Défaut | Dans le moteur |
+|---|---|---|---|
+| `DLY TIME` | `1/16`, `1/8`, `3/16`, `1/4` de mesure | `3/16` | 6, 12, 18 ou 24 tics |
+| `DLY FBK` | 0 à 100 %, par 5 | 50 % | gain du retour, de 0 à 1 |
+| `FILT RES` | 0 à 100 %, par 5 | 20 % | Q = 0,707 × 4^résonance, de 0,707 à 2,83 |
+| `RTRG DIV` | `1/4`, `1/8`, `1/16`, `1/32` de mesure | `1/8` | 24, 12, 6 ou 3 tics |
+
+Les quatre réglages sont validés à l'essai par l'utilisateur le
+2026-12-08. Sortie du menu jugée longue par les `BACK` : l'appui long
+et GROUP A / B existent, un geste plus rapide reste à décider.
+
+Choix faits en codant :
+
+- **L'appui agit à l'enfoncement**, pas au relâchement. Un appui long
+  commence donc par valider la ligne choisie, puis referme tout : sans
+  conséquence tant qu'aucune ligne n'écrase un état (à revoir avec les
+  confirmations de la slice 4).
+- **Le curseur s'ouvre sur `BACK`** et bute aux deux bouts des listes,
+  sans reboucler. `BACK` de la page `FX` ramène à la racine, sur `FX`.
+- **Écran** : les lignes du menu prennent la place des deux rangées de
+  cases, 4 lignes visibles de 8 pixels ; la ligne d'état et le fondu
+  restent. Ligne choisie en vidéo inverse ; en édition, la valeur seule.
+  La page `FX` a 5 lignes : la liste défile sous le curseur.
+- **Rien ne bloque le jeu** : fader, encodeurs d'effet, REC et ERASE
+  agissent menu ouvert. Les valeurs des 8 paramètres ne se voient plus
+  tant que le menu est ouvert.
+- **Temps du delay changé en jeu** : il glisse vers sa nouvelle valeur
+  en une fraction de seconde, avec le même effet de bande qu'à un
+  changement de tempo.
+- **Garde-fou du feedback** (ajout hors cadrage, à valider) : le delay
+  enregistre toujours la boucle à plein niveau, donc un feedback proche
+  de 100 % accumulerait sans fin. Le retour réinjecté est laissé intact
+  jusqu'à la pleine échelle, puis borné en douceur à 2 fois celle-ci.
+  Le fragment gelé par `FRZ`, qui reste sous la pleine échelle, n'est
+  pas touché.
+- **Résonance** : la loi de la 3.A est gardée, 100 % ne donne que
+  Q = 2,83, une bosse de 9 dB à la coupure. Sage pour un mix entier ; à
+  pousser si elle manque de caractère.
+- **`RTRG DIV` à `1/32` avec 16 répétitions** : grains de
+  3 / 16 de tic, soit 0,1875 × 750 = 141 échantillons à 160 BPM
+  (2,9 ms, un bourdonnement vers 340 Hz) ; le fondu d'entrée de 2 ms en
+  occupe l'essentiel.
+- **Réglages non sauvés** : retour aux valeurs par défaut à chaque
+  lancement, en attendant les projets.
+- **Code** : `engine/Menu` (navigation et réglages, sans timing),
+  appui long compté par `Engine`, lignes dessinées par `engine/Screen`.
+
+### Critère de fin de 3.D
+
+- **Tests** : navigation, butées et édition du menu ; SHIFT + appui
+  ouvre, appui sans SHIFT ne fait rien, SELECT ne touche plus à la
+  longueur menu ouvert, le fondu reste jouable ; appui long et bouton A
+  referment ; écho à 9 000 échantillons au temps `1/8` (12 × 750) ; un
+  seul écho à 0 % de feedback ; retour borné à 100 % sous une entrée
+  continue à pleine échelle ; bosse de − 3 dB à 0 % de résonance et de
+  + 9 dB à 100 % ; grains du retrig sur leur instant à la noire et à la
+  triple croche, à 142, 160 et 170 BPM ; lignes du menu à l'écran.
+- **À l'oreille et à la main** : le geste SHIFT + appui sur la MK2 ;
+  lisibilité des lignes ; chaque réglage s'entend en tournant la
+  molette ; feedback à 100 % sans emballement ; résonance à 100 %.
 
 ### Confirmé par l'utilisateur le 2026-12-08
 

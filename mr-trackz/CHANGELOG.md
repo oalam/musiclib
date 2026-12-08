@@ -4,6 +4,24 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.7.0] - 2026-12-08
+
+### Ajouté
+
+- [3.D] Menu : SHIFT + appui de l'encodeur maître l'ouvre, SHIFT + encodeur
+  maître parcourt les lignes, un appui valide, un appui long (0,6 s) ou le
+  bouton A ou B referme tout. Racine `BACK` / `FX`.
+- [3.D] Rubrique `FX` : temps du delay (`1/16`, `1/8`, `3/16`, `1/4`),
+  feedback du delay et résonance du filtre (0 à 100 %, par 5), division du
+  retrig (`1/4`, `1/8`, `1/16`, `1/32`). Un réglage en édition s'applique à
+  chaque cran. Valeurs par défaut inchangées, non sauvées d'un lancement à
+  l'autre.
+- [3.D] Écran : les lignes du menu à la place des 8 cases, ligne choisie en
+  vidéo inverse ; signes `X`, `/` et `%`.
+- [3.D] Garde-fou du feedback du delay : le retour réinjecté est borné en
+  douceur au-delà de la pleine échelle.
+- [3.D] Tests du menu, de ses réglages et de son écran (79 tests).
+
 ## [0.6.0] - 2026-12-08
 
 ### Ajouté

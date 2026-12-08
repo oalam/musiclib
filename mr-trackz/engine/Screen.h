@@ -28,7 +28,8 @@ public:
 
     void fill (int x, int y, int w, int h, bool on = true) noexcept;
     void frame (int x, int y, int w, int h) noexcept;
-    void text (int x, int y, std::string_view s, int scale = 1) noexcept;
+    /** `on` faux : signes eteints, pour ecrire sur un fond allume. */
+    void text (int x, int y, std::string_view s, int scale = 1, bool on = true) noexcept;
 
     static int textWidth (std::string_view s, int scale = 1) noexcept;
     static bool hasGlyph (char c) noexcept;
@@ -37,7 +38,8 @@ private:
     std::array<std::uint8_t, width * height / 8> bits {};
 };
 
-/** Ligne d'etat (tempo, boucle en memoire, longueur), 8 cases de parametres, position du fondu. */
+/** Ligne d'etat (tempo, boucle en memoire, longueur), 8 cases de parametres, position du fondu.
+    Menu ouvert : ses lignes prennent la place des 8 cases, le reste ne bouge pas. */
 void drawStatus (Screen& screen, const Status& status) noexcept;
 
 } // namespace mrtrackz

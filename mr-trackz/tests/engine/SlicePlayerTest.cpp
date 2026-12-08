@@ -310,6 +310,39 @@ TEST_CASE ("RTRG a fond : 16 grains par croche, y compris a un autre tempo", "[s
     }
 }
 
+TEST_CASE ("RTRG, division du menu : a la noire et a la triple croche, chaque grain sur son instant", "[slice][retrig][menu]")
+{
+    for (double bpm : { 160.0, 142.0, 170.0 })
+    {
+        Rig quarter (periodAt (bpm));
+        quarter.player.setRetrigTicks (24);
+        quarter.player.setRetrig (0.4f); // 4 grains par noire : une double croche chacun
+        quarter.runTo (quarter.boundary (8));
+        for (int d = 2; d <= 20; ++d)
+            for (int j = 0; j < 4; ++j)
+            {
+                quarter.runTo ((std::int64_t) std::llround ((24.0 * d + 6.0 * j) * quarter.period) + 100);
+                quarter.step();
+                REQUIRE (quarter.taps[quarter.count - 1].gain == 1.0f);
+                REQUIRE (std::abs (quarter.taps[quarter.count - 1].pos - ((d % 8) * 18000 + 100)) <= 1);
+            }
+
+        Rig fine (periodAt (bpm));
+        fine.player.setRetrigTicks (3);
+        fine.player.setRetrig (1.0f); // 16 grains par triple croche : 3 / 16 de tic, 141 echantillons a 160 BPM
+        fine.runTo (fine.boundary (4));
+        for (int d = 12; d <= 140; d += 7)
+            for (int j : { 0, 5, 15 })
+            {
+                // 20 echantillons apres l'instant : a 170 BPM le grain suivant entre en fondu des le 36e
+                fine.runTo ((std::int64_t) std::llround ((3.0 * d + 0.1875 * j) * fine.period) + 20);
+                fine.step();
+                REQUIRE (fine.taps[fine.count - 1].gain == 1.0f);
+                REQUIRE (std::abs (fine.taps[fine.count - 1].pos - ((d % 64) * 2250 + 20)) <= 1);
+            }
+    }
+}
+
 TEST_CASE ("RTRG revenu a zero : la lecture redevient continue", "[slice][retrig]")
 {
     Rig rig (750.0);

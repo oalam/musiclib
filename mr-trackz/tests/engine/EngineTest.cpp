@@ -606,3 +606,105 @@ TEST_CASE ("RTRG a fond : tout ce qui joue vient du premier seizieme de chaque c
     rig.runTo (11 * bar + 101);
     REQUIRE (rig.source (rig.outL.size() - 1) == 2 * bar + bar + 100);
 }
+
+//==============================================================================
+// Slice 3.D : menu.
+
+namespace
+{
+    namespace menu = mrtrackz::menu;
+
+    /** Appui court sur SELECT : SHIFT tenu + appui de l'encodeur maitre. */
+    void pressSelect (Rig& rig)
+    {
+        rig.engine.control (cc::shift, 127);
+        rig.engine.control (cc::masterPush, 127);
+        rig.engine.control (cc::masterPush, 0);
+        rig.engine.control (cc::shift, 0);
+    }
+}
+
+TEST_CASE ("menu : SHIFT + appui l'ouvre, SELECT parcourt les lignes au lieu de la longueur", "[engine][menu]")
+{
+    Rig rig;
+    rig.engine.control (cc::masterPush, 127); // sans SHIFT : rien
+    rig.engine.control (cc::masterPush, 0);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+
+    pressSelect (rig);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::root);
+    rig.setLength (1); // SELECT d'un cran : la ligne FX, la longueur ne bouge pas
+    REQUIRE (rig.engine.status().menu.cursor == 1);
+    REQUIRE (rig.engine.status().lengthBars == 2);
+
+    rig.master (4); // sans SHIFT, le fondu reste jouable menu ouvert
+    REQUIRE (rig.engine.status().fader == 4);
+    REQUIRE (rig.engine.status().menu.cursor == 1);
+    rig.master (-4);
+
+    pressSelect (rig); // page FX
+    rig.setLength (2);
+    pressSelect (rig); // DLY FBK en edition
+    rig.setLength (3);
+    REQUIRE (rig.engine.status().menu.editing);
+    REQUIRE (rig.engine.status().menu.values[menu::delayFeedback] == 65);
+
+    rig.run (48000); // un appui court, meme ancien, ne referme rien
+    REQUIRE (rig.engine.status().menu.page == menu::Page::fx);
+}
+
+TEST_CASE ("menu : un appui long sur SELECT referme tout, le bouton A aussi", "[engine][menu]")
+{
+    Rig rig;
+    pressSelect (rig);
+    rig.setLength (1);
+    pressSelect (rig);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::fx);
+
+    rig.engine.control (cc::shift, 127);
+    rig.engine.control (cc::masterPush, 127);
+    rig.run (24000); // 0,5 s : pas encore
+    REQUIRE (rig.engine.status().menu.page != menu::Page::closed);
+    rig.run (9600);  // 0,7 s
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+    rig.engine.control (cc::masterPush, 0);
+    rig.engine.control (cc::shift, 0);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+
+    pressSelect (rig);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::root);
+    rig.engine.control (cc::buttonA, 127);
+    REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+    rig.setLength (1); // menu ferme : SELECT regle a nouveau la longueur
+    REQUIRE (rig.engine.status().lengthBars == 4);
+}
+
+TEST_CASE ("menu : la division du retrig passe au lecteur de la boucle", "[engine][menu]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 30000);
+    rig.pressCapture();
+    rig.toB();
+    rig.engine.control (cc::encoderFirst + mrtrackz::param::rtrg, cc::relativeCenter + 63); // quelques grains par division
+    rig.engine.control (cc::encoderFirst + mrtrackz::param::rtrg, cc::relativeCenter + 63);
+    rig.engine.control (cc::encoderFirst + mrtrackz::param::rtrg, cc::relativeCenter + 63); // 189 / 1024 : 3 grains
+
+    // Division par defaut, la croche (9 000 echantillons, grains de 3 000) : a 12 100 echantillons
+    // dans la 2e noire, le 2e grain de sa 2e croche, donc le debut de cette croche.
+    rig.runTo (6 * bar);
+    rig.run (36000);
+    REQUIRE (rig.source (18000 + 12100) % bar == 27000 + 100);
+
+    // Menu : FX, RTRG DIV, un cran a gauche = la noire.
+    pressSelect (rig);
+    rig.setLength (1);
+    pressSelect (rig);
+    rig.setLength (4);
+    pressSelect (rig);
+    rig.setLength (-1);
+    REQUIRE (rig.engine.status().menu.values[menu::retrigDivision] == 0);
+
+    rig.runTo (8 * bar);
+    rig.run (36000);
+    REQUIRE (rig.source (18000 + 12100) % bar == 18000 + 100); // grains de 6 000 : le 3e repart du debut de la noire
+}

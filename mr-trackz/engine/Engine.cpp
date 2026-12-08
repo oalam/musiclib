@@ -37,6 +37,8 @@ void Engine::prepare (double sampleRate, double slowestBpm)
     for (int i = 0; i < param::count; ++i)
         rawParams[(std::size_t) i] = param::neutral (i);
     fx.prepare (sampleRate);
+    longPress = (std::int64_t) std::llround (longPressSeconds * sampleRate);
+    applySettings();
     gainCoeff = 1.0f - (float) std::exp (-1.0 / (gainSeconds * sampleRate));
 }
 
@@ -75,12 +77,25 @@ void Engine::control (int controller, int value) noexcept
         case cc::master:
         {
             const int steps = value - cc::relativeCenter;
-            if (shiftHeld) // SELECT : longueur de la prochaine capture
-                lengthIndex = std::clamp (lengthIndex + steps, 0, (int) lengths.size() - 1);
-            else
+            if (! shiftHeld)
                 moveFader (steps);
+            else if (menu.isOpen()) // SELECT, menu ouvert : lignes, ou valeur du reglage en edition
+            {
+                if (menu.turn (steps))
+                    applySettings();
+            }
+            else // SELECT, menu ferme : longueur de la prochaine capture
+                lengthIndex = std::clamp (lengthIndex + steps, 0, (int) lengths.size() - 1);
             break;
         }
+        case cc::masterPush:
+            pressSelect (value >= cc::pressed);
+            break;
+        case cc::buttonA:
+        case cc::buttonB:
+            if (value >= cc::pressed) // A ou B tenu : SELECT choisira une scene (slice 4), le menu se referme
+                menu.close();
+            break;
         case cc::capture:
             if (value >= cc::pressed)
                 pressCapture();
@@ -91,7 +106,7 @@ void Engine::control (int controller, int value) noexcept
         default:
             if (controller >= cc::encoderFirst && controller <= cc::encoderLast)
                 turnEncoder (controller - cc::encoderFirst, value - cc::relativeCenter);
-            break; // boutons A et B, appui de SELECT : slices 3.D et 4
+            break;
     }
 }
 
@@ -112,6 +127,30 @@ void Engine::turnEncoder (int index, int steps) noexcept
         v.player.setSpeed (values[param::spd]);
         v.player.setRetrig (values[param::rtrg]);
     }
+}
+
+void Engine::pressSelect (bool down) noexcept
+{
+    if (! down)
+    {
+        selectHeld = false;
+        return;
+    }
+    if (! shiftHeld) // sans SHIFT l'encodeur maitre est le crossfader, son appui ne fait rien
+        return;
+    menu.press(); // l'appui agit aussitot ; tenu `longPressSeconds`, il referme tout (cf. process)
+    selectHeld = true;
+    selectSince = written;
+}
+
+void Engine::applySettings() noexcept
+{
+    const auto& v = menu.values();
+    fx.setDelayTicks (menu::delayTicks[(std::size_t) v[menu::delayTime]]);
+    fx.setDelayFeedback ((float) v[menu::delayFeedback] / 100.0f);
+    fx.setResonance ((double) v[menu::resonance] / 100.0);
+    for (auto& voice : voices)
+        voice.player.setRetrigTicks (menu::retrigTicks[(std::size_t) v[menu::retrigDivision]]);
 }
 
 void Engine::moveFader (int steps) noexcept
@@ -239,6 +278,11 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
     auto& old = voices[(std::size_t) (1 - current)];
     if (clock.hasTempo())
         fx.setSamplesPerTick (clock.samplesPerTick());
+    if (selectHeld && written - selectSince >= longPress) // appui long sur SELECT
+    {
+        menu.close();
+        selectHeld = false;
+    }
 
     for (int i = 0; i < numSamples; ++i)
     {
@@ -300,6 +344,7 @@ Status Engine::status() const noexcept
     s.program = program;
     for (int i = 0; i < param::count; ++i)
         s.params[(std::size_t) i] = param::value (i, rawParams[(std::size_t) i]);
+    s.menu = menu.view();
     return s;
 }
 

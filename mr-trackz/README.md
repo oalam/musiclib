@@ -6,7 +6,8 @@ crossfader. Cadrage, décisions et phases : [SPEC.md](SPEC.md).
 État : slice 1 faite et validée à l'essai (prototype sur le Mac : capture et
 boucle, fondu à l'encodeur maître de la MK2). Slice 2 faite (la boucle suit le
 tempo de la DT2, par tranches). Slice 3.A faite (effets `FILT`, `KILL`, `LOFI`
-aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Interface en anglais.
+aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Slice 3.D
+faite (menu, rubrique `FX`). Interface en anglais.
 
 ## Rangement
 
@@ -54,6 +55,13 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | Encodeurs 4, 5 | `RTRG` (le début de chaque croche répété 2, 3, 4, 8 ou 16 fois), `SPD` (centre neutre ; hors du centre la boucle défile en bande libre : à droite jusqu'à 2 fois la vitesse, à gauche ralenti, arrêt, puis à l'envers ; elle se recale au retour au centre) |
 | Encodeurs 2, 3, 8 | `DLY` (niveau du delay calé sur la clock), `FRZ` (la boucle se fige sur son dernier fragment), `REV` (envoi dans la reverb) |
 | ERASE tenu + encodeur | le paramètre revient au neutre |
+| SHIFT tenu + appui de l'encodeur maître | ouvre le menu, puis valide la ligne choisie ; tenu 0,6 s : referme tout |
+| SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
+| GROUP A ou GROUP B | referme le menu |
+
+Menu : `BACK` et `FX` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
+3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
+1/32). Les réglages reviennent à leur valeur par défaut à chaque lancement.
 
 Sous l'écran, la fenêtre montre la forme d'onde de la boucle figée et sa tête
 de lecture ; elle s'allume en vert à chaque nouvelle capture. En haut à
@@ -73,4 +81,4 @@ ctest --preset default -R "recapture"                # un test, par nom
 
 Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
-(ScreenTest).
+(ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers).

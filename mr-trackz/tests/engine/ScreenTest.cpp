@@ -34,7 +34,8 @@ TEST_CASE ("pixels, bords compris", "[screen]")
 
 TEST_CASE ("tous les signes de l'ecran ont un dessin", "[screen]")
 {
-    for (char c : std::string_view ("0123456789.- BAR LOOP RECAP STOP START ? A B FILT DLY FRZ RTRG SPD KILL LOFI REV"))
+    for (char c : std::string_view ("0123456789.- BAR LOOP RECAP STOP START ? A B FILT DLY FRZ RTRG SPD KILL LOFI REV"
+                                    " BACK FX DLY TIME DLY FBK FILT RES RTRG DIV 3/16 100%"))
         REQUIRE (Screen::hasGlyph (c));
     REQUIRE_FALSE (Screen::hasGlyph ('z'));
     REQUIRE (Screen::textWidth ("160.0 BAR") == 9 * 6 - 1);
@@ -110,4 +111,46 @@ TEST_CASE ("une case par parametre : la barre suit la valeur, du centre pour un 
     mrtrackz::drawStatus (s, st);
     REQUIRE (lit (s, 3, 21, 13, 3) == 0);
     REQUIRE (lit (s, 17, 21, 12, 3) == 12 * 3);
+}
+
+TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en video inverse", "[screen][menu]")
+{
+    namespace menu = mrtrackz::menu;
+    Screen s;
+    Status st;
+    st.params[mrtrackz::param::kill] = 1.0f;
+    mrtrackz::drawStatus (s, st);
+    const int fader = lit (s, 0, 50, Screen::width, 14);
+
+    st.menu.page = menu::Page::root; // BACK choisie, FX dessous
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 35, 37, 26, 3) == 0);                    // plus de barre de KILL
+    REQUIRE (lit (s, 0, 50, Screen::width, 14) == fader);     // le fondu reste a l'ecran
+    REQUIRE (lit (s, 0, 10, Screen::width, 9) > 128 * 9 / 2); // bandeau allume sur la ligne 0
+    const int plain = lit (s, 0, 19, Screen::width, 8);       // FX, en clair
+    REQUIRE (plain > 0);
+    REQUIRE (plain < 60);
+    REQUIRE (lit (s, 0, 27, Screen::width, 16) == 0);         // 2 lignes seulement
+
+    st.menu.cursor = 1;
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 0, 11, Screen::width, 7) < 80);
+    REQUIRE (lit (s, 0, 19, Screen::width, 7) > 128 * 7 / 2);
+
+    // Page FX, DLY FBK en edition : son nom en clair, sa valeur seule en video inverse.
+    st.menu.page = menu::Page::fx;
+    st.menu.cursor = 2;
+    st.menu.editing = true;
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 0, 27, 60, 7) < 150);
+    REQUIRE (lit (s, 0, 27, 60, 7) > 0);
+    REQUIRE (lit (s, 108, 26, 18, 9) > 18 * 9 / 2);
+    REQUIRE (lit (s, 0, 35, Screen::width, 7) > 0); // 4e ligne visible : FILT RES
+
+    // Derniere ligne choisie : la liste defile, RTRG DIV en bas, BACK sorti de l'ecran.
+    st.menu.editing = false;
+    st.menu.cursor = 4;
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 0, 34, Screen::width, 9) > 128 * 9 / 2);
+    REQUIRE (lit (s, 0, 11, Screen::width, 7) < 150);
 }

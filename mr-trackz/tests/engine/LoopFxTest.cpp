@@ -195,6 +195,72 @@ TEST_CASE ("DLY : echos cales sur la clock, a 3/16 de mesure, feedback 50 %", "[
     REQUIRE (second < 0.5f);
 }
 
+TEST_CASE ("menu FX : le temps du delay passe a la croche, l'echo avance", "[fx][delay][menu]")
+{
+    Tail t (only (param::dly, 1.0f));
+    t.fx.setDelayTicks (12);
+    t.run (48000, 0.0f); // le temps glisse vers sa nouvelle valeur
+    t.left.clear();
+    t.run (2 * echo, 1.0f);
+    constexpr int eighth = 12 * 750; // 9 000 echantillons
+    REQUIRE (t.peak (1, eighth - 50) < 1.0e-3f);
+    REQUIRE (t.peak (eighth - 50, eighth + 50) > 0.5f);
+}
+
+TEST_CASE ("menu FX : feedback a 0 %, un seul echo ; a 100 %, les echos tiennent sans s'emballer", "[fx][delay][menu]")
+{
+    Tail none (only (param::dly, 1.0f));
+    none.fx.setDelayFeedback (0.0f);
+    none.run (3 * echo, 1.0f);
+    REQUIRE (none.peak (echo - 50, echo + 50) > 0.5f);
+    REQUIRE (none.peak (2 * echo - 200, 2 * echo + 200) < 1.0e-4f);
+
+    // Feedback a 100 % sous une entree continue a pleine echelle : le retour reste borne.
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setSamplesPerTick (tick);
+    fx.setDelayFeedback (1.0f);
+    fx.setTargets (only (param::dly, 1.0f));
+    float peak = 0.0f;
+    for (int i = 0; i < 40 * echo; ++i) // periode de 135 echantillons : chaque tour retombe en phase
+    {
+        float l = (float) std::sin (twoPi * i / 135.0), r = l;
+        fx.process (l, r);
+        peak = std::max (peak, std::abs (l));
+    }
+    REQUIRE (peak > 2.0f);  // le retour s'est bien accumule
+    REQUIRE (peak < 4.5f);  // boucle 1 + retour borne a 1 + 2
+}
+
+TEST_CASE ("menu FX : la resonance creuse une bosse a la coupure du filtre", "[fx][menu]")
+{
+    auto bump = [] (double resonance)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setResonance (resonance);
+        fx.setTargets (only (param::filt, -0.5f)); // passe-bas a mi-course : 20 000 x (80 / 20 000)^0,5 = 1 265 Hz
+        double in = 0.0, out = 0.0;
+        for (int i = 0; i < 48000; ++i)
+        {
+            const auto x = (float) (0.25 * std::sin (twoPi * 1265.0 * i / rate));
+            float l = x, r = x;
+            fx.process (l, r);
+            if (i >= 24000)
+            {
+                in += (double) x * x;
+                out += (double) l * l;
+            }
+        }
+        return 10.0 * std::log10 (out / in);
+    };
+    REQUIRE (bump (0.0) < -2.0);  // Q 0,707 : - 3 dB a la coupure
+    REQUIRE (bump (0.0) > -4.0);
+    REQUIRE (bump (1.0) > 8.0);   // Q 2,83 : + 9 dB
+    REQUIRE (bump (1.0) < 10.0);
+    REQUIRE (bump (0.2) > bump (0.0));
+}
+
 TEST_CASE ("DLY suit le tempo : a 142 BPM l'echo recule", "[fx][delay]")
 {
     Tail t (only (param::dly, 1.0f));

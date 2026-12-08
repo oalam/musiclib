@@ -45,9 +45,9 @@ class LoopFx final
 public:
     static constexpr int controlInterval = 16;
     static constexpr double smoothingSeconds = 0.015;
-    static constexpr double resonance = 0.2; // resonance du filtre, au menu en 3.D
-    static constexpr int delayTicks = 18;        // temps du delay : 3/16 de mesure, au menu en 3.D
-    static constexpr float delayFeedback = 0.5f; // au menu en 3.D
+    static constexpr double defaultResonance = 0.2;     // resonance du filtre (menu FX)
+    static constexpr int defaultDelayTicks = 18;        // temps du delay : 3/16 de mesure (menu FX)
+    static constexpr float defaultDelayFeedback = 0.5f; // (menu FX)
     static constexpr double reverbSeconds = 3.0; // duree de la reverb (- 60 dB)
     static constexpr int reverbLines = 8;
     static constexpr float reverbReturn = 0.27f; // envoi a fond : retour au niveau de la boucle (mesure du 2026-12-08)
@@ -59,6 +59,10 @@ public:
     /** Vide les queues du delay et de la reverb (boucle relachee). */
     void clearTails() noexcept;
     void setTargets (const ParamValues& newTargets) noexcept { targets = newTargets; }
+    /** Reglages du menu FX. Le temps du delay glisse vers sa nouvelle valeur, comme a un changement de tempo. */
+    void setDelayTicks (int ticks) noexcept { delayTicks = ticks; }
+    void setDelayFeedback (float amount) noexcept { delayFeedback = amount; }
+    void setResonance (double amount) noexcept { resonance = amount; }
     void process (float& left, float& right) noexcept;
 
 private:
@@ -81,6 +85,7 @@ private:
     // FILT : passe-bas a gauche, passe-haut a droite
     std::array<Svf, 2> filter;
     int filterMode = 0; // -1 passe-bas, 0 hors circuit, 1 passe-haut
+    double resonance = defaultResonance;
 
     // KILL : passe-haut 24 dB, deux cellules par canal
     std::array<Svf, 4> kill;
@@ -90,6 +95,8 @@ private:
     void delay (float inL, float inR, float& outL, float& outR) noexcept;
     std::vector<float> delayL, delayR;
     int delayWrite = 0;
+    int delayTicks = defaultDelayTicks;
+    float delayFeedback = defaultDelayFeedback;
     double samplesPerTick = 0.0, delayLength = 0.0;
     float dampLowL = 0.0f, dampLowR = 0.0f, dampHighL = 0.0f, dampHighR = 0.0f;
     float dampLowCoeff = 0.0f, dampHighCoeff = 0.0f;

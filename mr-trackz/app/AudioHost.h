@@ -92,6 +92,9 @@ private:
     std::atomic<float> loopPhase { 0.0f };
     std::atomic<int> barsSinceFade { 0 }, program { -1 };
     std::array<std::atomic<float>, param::count> params {};
+    std::atomic<int> menuPage { 0 }, menuCursor { 0 };
+    std::atomic<bool> menuEditing { false };
+    std::array<std::atomic<int>, menu::settingCount> menuValues {};
     std::atomic<int> overviewGeneration { 0 };
     std::array<std::atomic<float>, Engine::overviewBins> peaks {};
     std::atomic<bool> clockRunning { false }, countedFromStart { false }, loop { false }, recapturePending { false };

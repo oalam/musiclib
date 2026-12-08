@@ -106,8 +106,15 @@ void LoopFx::delay (float inL, float inR, float& outL, float& outR) noexcept
         high += dampHighCoeff * (low - high); // grave allege
         return x + open * (low - high - x);
     };
-    delayL[(std::size_t) delayWrite] = open * inL + feedback * colour (outL, dampLowL, dampHighL);
-    delayR[(std::size_t) delayWrite] = open * inR + feedback * colour (outR, dampLowR, dampHighR);
+    // Garde-fou du retour : transparent jusqu'a la pleine echelle, borne a 2 au-dela, pour
+    // qu'un feedback proche de 100 % ne s'emballe pas sous une boucle qui entre a plein niveau.
+    auto bound = [] (float x) noexcept
+    {
+        const float a = std::abs (x);
+        return a <= 1.0f ? x : std::copysign (1.0f + std::tanh (a - 1.0f), x);
+    };
+    delayL[(std::size_t) delayWrite] = open * inL + bound (feedback * colour (outL, dampLowL, dampHighL));
+    delayR[(std::size_t) delayWrite] = open * inR + bound (feedback * colour (outR, dampLowR, dampHighR));
     if (++delayWrite >= size)
         delayWrite = 0;
 }

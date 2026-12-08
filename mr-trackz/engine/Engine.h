@@ -2,6 +2,7 @@
 
 #include "engine/ClockFollower.h"
 #include "engine/LoopFx.h"
+#include "engine/Menu.h"
 #include "engine/Params.h"
 #include "engine/SlicePlayer.h"
 
@@ -30,6 +31,7 @@ struct Status
     int barsSinceFade = 0;     // barres de mesure passees depuis le dernier mouvement du fondu
     int program = -1;          // dernier Program Change de la DT2 (banque * 16 + pattern), -1 : inconnu
     ParamValues params {};     // valeurs jouees des 8 parametres d'effet (cf. Params.h)
+    menu::View menu {};        // menu ouvert ou non, ligne choisie, reglages (cf. Menu.h)
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -48,6 +50,7 @@ public:
     static constexpr double spliceSeconds = 0.005; // fondu du point de bouclage et des remplacements
     static constexpr double gainSeconds = 0.010;   // lissage du fondu entre deux crans
     static constexpr int overviewBins = 320;       // apercu de la boucle pour la fenetre du prototype
+    static constexpr double longPressSeconds = 0.6; // appui long sur SELECT : referme le menu
 
     /** Hors thread audio. `slowestBpm` dimensionne la memoire tournante. */
     void prepare (double sampleRate, double slowestBpm = 120.0);
@@ -87,6 +90,8 @@ private:
     void moveFader (int steps) noexcept;
     void turnEncoder (int index, int steps) noexcept;
     void pressCapture() noexcept;
+    void pressSelect (bool down) noexcept;
+    void applySettings() noexcept;
     /** Fige les `bars` mesures qui s'achevent a la barre `barPos`. */
     bool capture (std::int64_t barPos) noexcept;
     void release() noexcept;
@@ -116,6 +121,11 @@ private:
     int fader = 0;
     bool shiftHeld = false;
     bool clearHeld = false;
+
+    Menu menu;
+    bool selectHeld = false;        // poussoir de SELECT tenu, appui long pas encore compte
+    std::int64_t selectSince = 0;
+    std::int64_t longPress = 0;     // en echantillons
 
     std::array<int, param::count> rawParams {}; // en pas bruts, de 0 a param::course
     LoopFx fx;

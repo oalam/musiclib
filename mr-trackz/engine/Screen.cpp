@@ -1,5 +1,6 @@
 #include "engine/Screen.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -41,11 +42,14 @@ namespace
         { 'R', { 0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001 } },
         { 'S', { 0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110 } },
         { 'T', { 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100 } },
+        { 'X', { 0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001 } },
         { 'V', { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100 } },
         { 'Y', { 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100 } },
         { 'Z', { 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111 } },
         { '.', { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100 } },
         { '-', { 0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000 } },
+        { '/', { 0b00001, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b10000 } },
+        { '%', { 0b11001, 0b11001, 0b00010, 0b00100, 0b01000, 0b10011, 0b10011 } },
         { '?', { 0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b00000, 0b00100 } },
         { ' ', { 0, 0, 0, 0, 0, 0, 0 } },
     };
@@ -71,6 +75,38 @@ namespace
     constexpr int faderW = Screen::width - 2 * faderX;
     constexpr int faderH = 9;
     constexpr int cursorW = 6;
+    constexpr int menuLines = 4; // lignes visibles, a la place des deux rangees de cases
+    constexpr int menuPitch = 8;
+
+    /** Lignes du menu : la ligne choisie en video inverse ; en edition, sa valeur seule. */
+    void drawMenu (Screen& screen, const menu::View& view) noexcept
+    {
+        const int count = menu::lineCount (view.page);
+        const int top = std::max (0, std::min (view.cursor - (menuLines - 1), count - menuLines)); // la liste defile sous le curseur
+        for (int row = 0; row < menuLines && top + row < count; ++row)
+        {
+            const int line = top + row;
+            const int y = cellY + row * menuPitch;
+            const bool chosen = line == view.cursor;
+            const int setting = menu::settingOf (view.page, line);
+            const bool editing = chosen && view.editing && setting >= 0;
+
+            if (chosen && ! editing)
+                screen.fill (0, y - 1, Screen::width, menuPitch + 1);
+            screen.text (margin, y, menu::lineName (view.page, line), 1, ! (chosen && ! editing));
+
+            if (setting >= 0)
+            {
+                char value[8];
+                menu::valueText (setting, view.values[(std::size_t) setting], value, sizeof value);
+                const int w = Screen::textWidth (value);
+                const int x = Screen::width - margin - w;
+                if (editing)
+                    screen.fill (x - 2, y - 1, w + 4, menuPitch + 1);
+                screen.text (x, y, value, 1, ! chosen);
+            }
+        }
+    }
 }
 
 void Screen::set (int x, int y, bool on) noexcept
@@ -104,7 +140,7 @@ void Screen::frame (int x, int y, int w, int h) noexcept
     fill (x + w - 1, y, 1, h);
 }
 
-void Screen::text (int x, int y, std::string_view s, int scale) noexcept
+void Screen::text (int x, int y, std::string_view s, int scale, bool on) noexcept
 {
     for (char c : s)
     {
@@ -112,7 +148,7 @@ void Screen::text (int x, int y, std::string_view s, int scale) noexcept
         for (int row = 0; row < glyphHeight; ++row)
             for (int col = 0; col < glyphWidth; ++col)
                 if (g == nullptr || (g->rows[(std::size_t) row] >> (glyphWidth - 1 - col) & 1) != 0)
-                    fill (x + col * scale, y + row * scale, scale, scale);
+                    fill (x + col * scale, y + row * scale, scale, scale, on);
         x += (glyphWidth + 1) * scale;
     }
 }
@@ -159,8 +195,11 @@ void drawStatus (Screen& screen, const Status& status) noexcept
         std::snprintf (label, sizeof label, "START ?"); // mesures comptees sans Start vu
     screen.text ((Screen::width - Screen::textWidth (label)) / 2 + 2, stateY, label);
 
+    if (status.menu.page != menu::Page::closed)
+        drawMenu (screen, status.menu);
+
     // Deux rangees de 4 cases, disposees comme les encodeurs : nom court et barre de la valeur.
-    for (int i = 0; i < param::count; ++i)
+    for (int i = 0; status.menu.page == menu::Page::closed && i < param::count; ++i)
     {
         const int x = (i % 4) * cellW + margin;
         const int y = cellY + (i / 4) * cellH;
