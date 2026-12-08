@@ -630,7 +630,7 @@ question 16 les retient.
 | Slice | Contenu | Statut |
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
-| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | cadrée le 2026-12-08 (cf. « Slice 1 »), à coder ; préalable : `mk-brain trackz` |
+| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | cadrée le 2026-12-08 (cf. « Slice 1 »), à coder ; préalable `mk-brain trackz` fait le 2026-12-08 (mk-brain v0.54.0) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
@@ -714,8 +714,8 @@ soit déjà celle de la boîte.
 Une sous-commande `mk-brain trackz` : elle ouvre la MK2, crée le port
 virtuel et traduit selon la table. Elle n'ouvre pas la DT2 et ne lance
 pas le moteur de mk-brain : pendant l'essai, la MK2 ne joue pas la DT2.
-À cadrer et coder dans [[mk-brain/SPEC]] (slice 28 reprise sous cette
-forme), avec sa version et son CHANGELOG.
+Codée le 2026-12-08 dans mk-brain v0.54.0 ([[mk-brain/SPEC]], slice 28) ;
+option `--show` pour voir chaque message dans la console.
 
 ### Côté mr-trackz
 

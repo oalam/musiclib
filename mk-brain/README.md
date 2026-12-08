@@ -88,6 +88,10 @@ la tonique et le mode affichés ; en design, celle choisie par GROUP.
 .venv/bin/mk-brain convert ../digitakt/doctrine-dt2-solaris.md   # → projects/solaris.yaml
 .venv/bin/mk-brain clock              # BPM, transport, gigue d'arrivée des ticks
 .venv/bin/mk-brain clock --bench-note 3   # + note 3 (track 4) envoyée à chaque noire, gigue d'envoi
+.venv/bin/mk-brain trackz             # façade MK2 de mr-trackz : encodeurs, maître, SHIFT, GROUP A / B,
+                                      # REC, ERASE → CC 16 à 30 sur le port virtuel « mk-brain trackz »
+                                      # (table dans mr-trackz/SPEC.md) ; sans DT2 ni moteur
+.venv/bin/mk-brain trackz --show      # + chaque message envoyé dans la console
 ```
 
 ## Tests

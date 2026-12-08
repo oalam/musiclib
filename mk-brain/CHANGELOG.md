@@ -3,6 +3,18 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.54.0] - 2026-12-08
+
+### Ajouté
+
+- [28] Sous-commande `mk-brain trackz` : façade MK2 du prototype Mac de
+  mr-trackz. Elle ouvre la MK2, crée le port MIDI virtuel
+  `mk-brain trackz` et traduit selon la table de `mr-trackz/SPEC.md`
+  (encodeurs 1 à 8 en CC 16 à 23 relatifs, maître en CC 24, appui maître,
+  SHIFT, GROUP A, GROUP B, REC, ERASE en CC 25 à 30), sans DT2 ni moteur.
+  GROUP A, GROUP B et REC faibles au repos, pleins tenus ; `--show` affiche
+  chaque message.
+
 ## [0.53.2] - 2026-11-26
 
 ### Corrigé

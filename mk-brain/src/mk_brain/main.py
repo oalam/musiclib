@@ -1,4 +1,5 @@
-"""CLI mk-brain : `spike` (slice 0, HID), `play` (slices 1-5, pads → DT2), `clock` (slice 2)."""
+"""CLI mk-brain : `spike` (slice 0, HID), `play` (slices 1-5, pads → DT2), `clock` (slice 2),
+`trackz` (slice 28, MK2 → port MIDI virtuel pour mr-trackz)."""
 
 from __future__ import annotations
 
@@ -503,6 +504,49 @@ def cmd_clock(bench_note: int | None, every: int) -> int:
     return 0
 
 
+def cmd_trackz(show: bool) -> int:
+    """Façade MK2 de mr-trackz : traduit la MK2 en CC sur un port virtuel, sans DT2 ni moteur."""
+    from mk_brain import trackz
+    from mk_brain.midi_io import VirtualOut
+
+    dev = Mk2Device.open()
+    out: VirtualOut | None = None
+    stop = _Stop()
+    decoder = InputDecoder()
+    held: set[str] = set()
+    try:
+        out = VirtualOut.open(trackz.PORT_NAME)
+        stop.install()
+        _show(dev, 0, display.big_text_image("TRACKZ"))
+        _show(dev, 1, display.new_image())
+        dev.send_leds(trackz.leds(held))
+        print(
+            f"trackz : port MIDI virtuel {trackz.PORT_NAME!r} ouvert, canal 1 ; Ctrl-C pour finir"
+        )
+        while not stop.requested():
+            leds_dirty = False
+            for ev in decoder.feed(dev.read(timeout_ms=5)):
+                for msg in trackz.translate(ev):
+                    out.send(msg)
+                    if show:
+                        print(f"CC {msg.control:3d}  {msg.value:3d}")
+                if isinstance(ev, ButtonEvent) and ev.name in trackz.LIT_BUTTONS:
+                    (held.add if ev.pressed else held.discard)(ev.name)
+                    leds_dirty = True
+            if leds_dirty:
+                dev.send_leds(trackz.leds(held))
+    finally:
+        try:
+            dev.send_leds(LedState.off())
+            for s in (0, 1):
+                _show(dev, s, display.new_image())
+        finally:
+            dev.close()
+            if out is not None:
+                out.close()
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mk-brain")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -539,6 +583,10 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument(
         "--every", type=int, default=24, help="intervalle du banc en ticks (24 = noire)"
     )
+    tp = sub.add_parser(
+        "trackz", help="slice 28 : MK2 → CC sur un port MIDI virtuel, pour l'app mr-trackz"
+    )
+    tp.add_argument("--show", action="store_true", help="console : chaque message envoyé")
     args = parser.parse_args(argv)
     try:
         if args.cmd == "list":
@@ -555,6 +603,8 @@ def main(argv: list[str] | None = None) -> int:
 
             print(f"écrit : {write_project(args.doctrine)}")
             return 0
+        if args.cmd == "trackz":
+            return cmd_trackz(show=args.show)
         if args.cmd == "clock":
             return cmd_clock(bench_note=args.bench_note, every=args.every)
         return cmd_spike(chase=not args.no_chase, raw=args.raw, step_s=args.step)

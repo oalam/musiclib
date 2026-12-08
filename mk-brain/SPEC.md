@@ -1890,22 +1890,51 @@ tour suivant ; changer de track montre une autre grille pendant que la
 première joue ; un tour capté en LIVE REC sur la DT2 relit les mêmes
 coups et le verrou de CUT.
 
-## Slice 28 : commande de mr-trackz (reportée le 2026-12-08)
+## Slice 28 : façade MK2 de mr-trackz, `mk-brain trackz` (reprise et codée le 2026-12-08, v0.54.0)
+
+Exemple : sur le Mac, MK2 branchée, `mk-brain trackz --show` dans un
+terminal. L'écran gauche affiche `TRACKZ`, GROUP A, GROUP B et REC
+luisent faiblement. Un cran de l'encodeur maître vers la droite :
+`CC  24   65` part sur le port MIDI virtuel `mk-brain trackz`. REC
+appuyé puis relâché : `CC  29  127`, `CC  29    0`, et sa LED passe en
+plein le temps de l'appui.
+
+But : donner à l'app `mr-trackz` (prototype sur le Mac, « Slice 1 » de
+[[mr-trackz/SPEC]]) la MK2 pour façade, sans qu'elle lise le HID.
+
+- **Sous-commande `mk-brain trackz`** : ouvre la MK2, crée le port
+  virtuel `mk-brain trackz` et traduit. Elle n'ouvre pas la DT2 et ne
+  lance pas le moteur : pendant l'essai, la MK2 ne joue pas la DT2.
+  `mk-brain play` et `mk-brain trackz` ne tournent pas en même temps
+  (une seule ouverture de la MK2).
+- **Table des messages** : celle de [[mr-trackz/SPEC]] (« Slice 1 »,
+  CC 16 à 30, canal 1), qui fait foi. `trackz.py` la consomme et ne la
+  redéfinit pas ici.
+- **Traduction seule** : SHIFT, l'accélération et le sens des gestes
+  sont interprétés par l'app. Les pads et les boutons hors table
+  n'envoient rien.
+- **Déplacement de plus de 63 pas** entre deux lectures : envoyé en
+  plusieurs messages dont la somme rend le déplacement (la valeur
+  relative porte au plus 64 ± 63).
+- **LED** (proposition de mr-trackz, codée ainsi) : GROUP A, GROUP B et
+  REC faibles au repos, pleins tant qu'ils sont tenus. Aucun retour de
+  l'app dans cette slice.
+- **Écrans** : `TRACKZ` à gauche, rien à droite ; éteints à la sortie.
+- **`--show`** : chaque message envoyé s'affiche dans la console.
+
+Critère de fin : les messages de la table arrivent tels quels à une app
+qui écoute le port (vérifié le 2026-12-08 en boucle locale : CC 24, CC
+18 et CC 29 reçus) ; à confirmer avec l'app `mr-trackz` quand elle
+existe, et à la main sur chaque commande de la table avec `--show`.
+
+### Commande de la boîte depuis le Pi (reportée le 2026-12-08)
 
 > **Reportée le 2026-12-08** : la boîte mr-trackz porte finalement ses
 > propres contrôles (8 potards, 3 boutons, crossfader). La commande
-> depuis la MK2 devient une option pour plus tard ; le texte ci-dessous
-> date de la version sans contrôles et sera à reprendre, en particulier
-> « la capture se lance depuis la MK2 seulement », qui ne tient plus.
->
-> **Note du 2026-12-08** : le prototype de mr-trackz se joue d'abord sur
-> le Mac, MK2 pour façade. mk-brain y traduit la MK2 en messages MIDI
-> sur un port virtuel, écouté par l'app mr-trackz (§ Prototype sur le
-> Mac et question 19 de [[mr-trackz/SPEC]], qui porte la table des
-> messages). Cette slice est à reprendre sous cette forme avant la
-> slice 1 de mr-trackz : sous-commande `mk-brain trackz`, qui ouvre la
-> MK2, crée le port virtuel et traduit, sans DT2 ni moteur (« Slice 1 »
-> de [[mr-trackz/SPEC]], table des messages CC 16 à 30).
+> depuis la MK2, sur le Pi et en live, devient une option pour plus
+> tard ; le texte ci-dessous date de la version sans contrôles et sera
+> à reprendre, en particulier « la capture se lance depuis la MK2
+> seulement », qui ne tient plus.
 
 Exemple : fin de la banque B-FLATIRON. Le geste de capture sur la MK2
 fait figer à la boîte [[mr-trackz/SPEC]] les 2 mesures qui viennent
@@ -2812,7 +2841,7 @@ conditionne tout le reste.
 | 25 | **Journal de session et rapport** : armé par REC à l'écran de sélection, journal des patterns, mutes (origine), CC, notes et gestes ; capture audio du main de la DT2 avec garde-fou disque ; `sessions pull` et rapport HTML sur le Mac | cf. « Slice 25 », critère de fin | 25.A journal codée le 2026-11-26 (v0.51.0), à essayer sur le Pi ; restent 25.B audio après vérification sur le Pi, 25.C rapport sans audio, 25.D rapport avec audio ; analyse précisée le 2026-11-26 |
 | 26 | **Départ d'effet par track** : effet audio externe à la DT2, tracks envoyées choisies depuis la MK2 ; option A pan comme départ + Daisy Pod, option B routage USB par Overwitch sur le Pi | cf. « Slice 26 », critère de fin par option | cadrage ouvert le 2026-11-30, deux options, non arbitré ; bancs Overwitch du même jour dans « Constats Overwitch » ; rien à coder avant l'arbitrage |
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
-| 28 | **Commande de mr-trackz** : mk-brain contrôleur optionnel de la boîte de transition, qui porte ses propres contrôles | cf. « Slice 28 » | reportée le 2026-12-08, à recadrer après le premier montage de mr-trackz |
+| 28 | **Façade MK2 de mr-trackz** : sous-commande `mk-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mk-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `mr-trackz` ; commande depuis le Pi reportée le 2026-12-08 |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 
@@ -2974,7 +3003,7 @@ la slice 0.
     breath, le pitch bend et l'aftertouch, pas par pas ?
 26. **Liaison MIDI Pi → mr-trackz** (slice 28) : sortie série des
     broches du Pi ou interface USB MIDI, isolée par optocoupleur côté
-    boîte. Reportée avec la slice 28. Cf. question 11 de
+    boîte. Reportée avec la commande depuis le Pi (slice 28). Cf. question 11 de
     [[mr-trackz/SPEC]].
 
 ## Constats HID (slice 0, 2026-11-09)

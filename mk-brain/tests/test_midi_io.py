@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import mido
 import pytest
 
 from mk_brain import midi_io
 from mk_brain.config import Config
-from mk_brain.engine import Aftertouch, Engine, NoteOff, NoteOn
+from mk_brain.engine import Aftertouch, ControlChange, Engine, NoteOff, NoteOn
 
 
 def test_find_port(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -72,3 +73,29 @@ def test_send_cc_and_program_change() -> None:
         "control_change channel=6 control=74 value=66 time=0",
         "program_change channel=9 program=70 time=0",
     ]
+
+
+def test_virtual_out_creates_a_virtual_port(monkeypatch: pytest.MonkeyPatch) -> None:
+    port = FakePort()
+    seen: dict[str, object] = {}
+
+    def open_output(name: str, virtual: bool = False) -> FakePort:
+        seen.update(name=name, virtual=virtual)
+        return port
+
+    monkeypatch.setattr(mido, "open_output", open_output)
+    out = midi_io.VirtualOut.open("mk-brain trackz")
+    out.send(ControlChange(0, 24, 65))
+    assert seen == {"name": "mk-brain trackz", "virtual": True}
+    assert [(m.type, m.channel, m.control, m.value) for m in port.sent] == [  # type: ignore[attr-defined]
+        ("control_change", 0, 24, 65)
+    ]
+
+
+def test_virtual_out_failure_is_a_midi_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def open_output(name: str, virtual: bool = False) -> FakePort:
+        raise NotImplementedError("pas de port virtuel")
+
+    monkeypatch.setattr(mido, "open_output", open_output)
+    with pytest.raises(midi_io.MidiError):
+        midi_io.VirtualOut.open("mk-brain trackz")

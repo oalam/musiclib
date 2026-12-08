@@ -99,3 +99,15 @@ def test_version_comes_from_the_repository(tmp_path: Path) -> None:
     pyproject.write_text('[project]\nversion = "9.8.7"\n', encoding="utf-8")
     assert cli._version(pyproject) == "9.8.7"
     assert cli._version(tmp_path / "absent.toml") != "9.8.7"  # repli sur le paquet installé
+
+
+def test_trackz_runs_its_own_command(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[bool] = []
+
+    def cmd_trackz(show: bool) -> int:
+        seen.append(show)
+        return 0
+
+    monkeypatch.setattr(cli, "cmd_trackz", cmd_trackz)
+    assert cli.main(["trackz", "--show"]) == 0
+    assert seen == [True]

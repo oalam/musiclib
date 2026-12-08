@@ -99,6 +99,17 @@ class Dt2Out:
         self._port.close()
 
 
+class VirtualOut(Dt2Out):
+    """Port de sortie virtuel créé par mk-brain, qu'une autre app écoute (`mk-brain trackz`)."""
+
+    @classmethod
+    def open(cls, name: str) -> VirtualOut:
+        try:
+            return cls(mido.open_output(name, virtual=True))
+        except Exception as exc:  # backend sans port virtuel, CoreMIDI ou ALSA en erreur
+            raise MidiError(f"création du port virtuel {name!r} impossible : {exc}") from exc
+
+
 class Dt2In:
     """Entrée DT2 : le callback ne fait qu'horodater et empiler (fil MIDI in de la SPEC)."""
 
