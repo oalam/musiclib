@@ -110,6 +110,40 @@ class VirtualOut(Dt2Out):
             raise MidiError(f"création du port virtuel {name!r} impossible : {exc}") from exc
 
 
+class VirtualSysexIn:
+    """Port d'entrée virtuel créé par mk-brain, où une autre app écrit des SysEx
+    (`mk-brain trackz` : les écrans dessinés par mr-trackz). Le callback ne fait qu'empiler."""
+
+    def __init__(self, port: Any, inbox: queue.SimpleQueue[tuple[int, ...]]) -> None:
+        self._port = port
+        self.inbox = inbox
+
+    @classmethod
+    def open(cls, name: str) -> VirtualSysexIn:
+        inbox: queue.SimpleQueue[tuple[int, ...]] = queue.SimpleQueue()
+
+        def callback(msg: Any) -> None:
+            if msg.type == "sysex":
+                inbox.put(tuple(msg.data))
+
+        try:
+            return cls(mido.open_input(name, virtual=True, callback=callback), inbox)
+        except Exception as exc:  # backend sans port virtuel, CoreMIDI ou ALSA en erreur
+            raise MidiError(f"création du port virtuel {name!r} impossible : {exc}") from exc
+
+    def drain(self) -> list[tuple[int, ...]]:
+        """SysEx reçus depuis le dernier appel, sans F0 ni F7."""
+        out: list[tuple[int, ...]] = []
+        while True:
+            try:
+                out.append(self.inbox.get_nowait())
+            except queue.Empty:
+                return out
+
+    def close(self) -> None:
+        self._port.close()
+
+
 class Dt2In:
     """Entrée DT2 : le callback ne fait qu'horodater et empiler (fil MIDI in de la SPEC)."""
 

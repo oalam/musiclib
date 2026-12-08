@@ -1920,6 +1920,14 @@ But : donner à l'app `mr-trackz` (prototype sur le Mac, « Slice 1 » de
   REC faibles au repos, pleins tant qu'ils sont tenus. Aucun retour de
   l'app dans cette slice.
 - **Écrans** : `TRACKZ` à gauche, rien à droite ; éteints à la sortie.
+  Depuis la v0.55.0 (2026-12-08), dès que l'app tourne, ce sont ses
+  images qui s'affichent : le port `mk-brain trackz` existe aussi en
+  entrée, l'app y envoie chaque écran par tranches de 8 lignes en SysEx
+  et mk-brain pousse chaque tranche telle quelle en HID, sans rien
+  dessiner. Format et mise en page : [[mr-trackz/SPEC]], « Écrans de la
+  MK2 (4.D) », qui fait foi. Un SysEx qui n'est pas une tranche valide
+  est ignoré. Code : `trackz.screen_report`, `midi_io.VirtualSysexIn`,
+  `display.chunk_report`.
 - **`--show`** : chaque message envoyé s'affiche dans la console.
 
 Critère de fin : les messages de la table arrivent tels quels à une app
@@ -2841,7 +2849,7 @@ conditionne tout le reste.
 | 25 | **Journal de session et rapport** : armé par REC à l'écran de sélection, journal des patterns, mutes (origine), CC, notes et gestes ; capture audio du main de la DT2 avec garde-fou disque ; `sessions pull` et rapport HTML sur le Mac | cf. « Slice 25 », critère de fin | 25.A journal codée le 2026-11-26 (v0.51.0), à essayer sur le Pi ; restent 25.B audio après vérification sur le Pi, 25.C rapport sans audio, 25.D rapport avec audio ; analyse précisée le 2026-11-26 |
 | 26 | **Départ d'effet par track** : effet audio externe à la DT2, tracks envoyées choisies depuis la MK2 ; option A pan comme départ + Daisy Pod, option B routage USB par Overwitch sur le Pi | cf. « Slice 26 », critère de fin par option | cadrage ouvert le 2026-11-30, deux options, non arbitré ; bancs Overwitch du même jour dans « Constats Overwitch » ; rien à coder avant l'arbitrage |
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
-| 28 | **Façade MK2 de mr-trackz** : sous-commande `mk-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mk-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `mr-trackz` ; commande depuis le Pi reportée le 2026-12-08 |
+| 28 | **Façade MK2 de mr-trackz** : sous-commande `mk-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mk-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `mr-trackz` ; écrans dessinés par l'app et affichés par mk-brain ajoutés le 2026-12-08 (v0.55.0), à essayer ; commande depuis le Pi reportée le 2026-12-08 |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 

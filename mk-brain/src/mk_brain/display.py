@@ -33,16 +33,27 @@ def image_to_frame(image: Image.Image) -> bytes:
     return image.convert("1").tobytes()
 
 
-def frame_reports(display: int, frame: bytes) -> list[bytes]:
+CHUNK_BYTES = ROW_BYTES * CHUNK_ROWS
+N_CHUNKS = HEIGHT // CHUNK_ROWS
+
+
+def chunk_report(display: int, chunk: int, rows: bytes) -> bytes:
+    """Rapport HID d'une tranche de 8 lignes : `chunk` de 0 (haut) à 7."""
     if not 0 <= display < N_DISPLAYS:
         raise DisplayError(f"écran {display} inexistant")
+    if not 0 <= chunk < N_CHUNKS:
+        raise DisplayError(f"tranche {chunk} inexistante")
+    if len(rows) != CHUNK_BYTES:
+        raise DisplayError(f"tranche de {len(rows)} octets, attendu {CHUNK_BYTES}")
+    return bytes([0xE0 | display, 0, 0, chunk * CHUNK_ROWS, 0, ROW_BYTES, 0, CHUNK_ROWS, 0]) + rows
+
+
+def frame_reports(display: int, frame: bytes) -> list[bytes]:
     if len(frame) != FRAME_BYTES:
         raise DisplayError(f"trame de {len(frame)} octets, attendu {FRAME_BYTES}")
-    chunk = ROW_BYTES * CHUNK_ROWS
     return [
-        bytes([0xE0 | display, 0, 0, y, 0, ROW_BYTES, 0, CHUNK_ROWS, 0])
-        + frame[y * ROW_BYTES : y * ROW_BYTES + chunk]
-        for y in range(0, HEIGHT, CHUNK_ROWS)
+        chunk_report(display, chunk, frame[chunk * CHUNK_BYTES : (chunk + 1) * CHUNK_BYTES])
+        for chunk in range(N_CHUNKS)
     ]
 
 

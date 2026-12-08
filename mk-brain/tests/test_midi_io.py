@@ -99,3 +99,31 @@ def test_virtual_out_failure_is_a_midi_error(monkeypatch: pytest.MonkeyPatch) ->
     monkeypatch.setattr(mido, "open_output", open_output)
     with pytest.raises(midi_io.MidiError):
         midi_io.VirtualOut.open("mk-brain trackz")
+
+
+def test_virtual_sysex_in_queues_sysex_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: dict[str, object] = {}
+
+    def open_input(name: str, virtual: bool = False, callback: object = None) -> FakePort:
+        seen.update(name=name, virtual=virtual, callback=callback)
+        return FakePort()
+
+    monkeypatch.setattr(mido, "open_input", open_input)
+    port = midi_io.VirtualSysexIn.open("mk-brain trackz")
+    assert (seen["name"], seen["virtual"]) == ("mk-brain trackz", True)
+    callback = seen["callback"]
+    assert callable(callback)
+    callback(mido.Message("sysex", data=[0x7D, 1, 0, 0]))
+    callback(mido.Message("control_change", control=24, value=65))
+    callback(mido.Message("sysex", data=[0x7D, 1, 1, 7]))
+    assert port.drain() == [(0x7D, 1, 0, 0), (0x7D, 1, 1, 7)]
+    assert port.drain() == []
+
+
+def test_virtual_sysex_in_failure_is_a_midi_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def open_input(name: str, virtual: bool = False, callback: object = None) -> FakePort:
+        raise NotImplementedError("pas de port virtuel")
+
+    monkeypatch.setattr(mido, "open_input", open_input)
+    with pytest.raises(midi_io.MidiError):
+        midi_io.VirtualSysexIn.open("mk-brain trackz")

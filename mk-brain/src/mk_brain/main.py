@@ -505,17 +505,20 @@ def cmd_clock(bench_note: int | None, every: int) -> int:
 
 
 def cmd_trackz(show: bool) -> int:
-    """Façade MK2 de mr-trackz : traduit la MK2 en CC sur un port virtuel, sans DT2 ni moteur."""
+    """Façade MK2 de mr-trackz : traduit la MK2 en CC sur un port virtuel, sans DT2 ni moteur,
+    et affiche les écrans que l'app renvoie par tranches en SysEx."""
     from mk_brain import trackz
-    from mk_brain.midi_io import VirtualOut
+    from mk_brain.midi_io import VirtualOut, VirtualSysexIn
 
     dev = Mk2Device.open()
     out: VirtualOut | None = None
+    screens: VirtualSysexIn | None = None
     stop = _Stop()
     decoder = InputDecoder()
     held: set[str] = set()
     try:
         out = VirtualOut.open(trackz.PORT_NAME)
+        screens = VirtualSysexIn.open(trackz.PORT_NAME)
         stop.install()
         _show(dev, 0, display.big_text_image("TRACKZ"))
         _show(dev, 1, display.new_image())
@@ -535,6 +538,10 @@ def cmd_trackz(show: bool) -> int:
                     leds_dirty = True
             if leds_dirty:
                 dev.send_leds(trackz.leds(held))
+            for data in screens.drain():  # écrans dessinés par l'app, poussés tels quels
+                report = trackz.screen_report(data)
+                if report is not None:
+                    dev.write(report)
     finally:
         try:
             dev.send_leds(LedState.off())
@@ -544,6 +551,8 @@ def cmd_trackz(show: bool) -> int:
             dev.close()
             if out is not None:
                 out.close()
+            if screens is not None:
+                screens.close()
     return 0
 
 

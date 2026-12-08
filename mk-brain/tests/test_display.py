@@ -56,3 +56,16 @@ def test_text_image_framed_draws_border() -> None:
     w, h = img.size
     assert all(img.getpixel(xy) for xy in [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)])
     assert not display.text_image(["DESIGN"]).getpixel((0, h - 1))
+
+
+def test_chunk_report_header_and_bounds() -> None:
+    from mk_brain.display import CHUNK_BYTES, chunk_report
+
+    rows = bytes(range(256))
+    report = chunk_report(0, 7, rows)
+    assert report[:9] == bytes([0xE0, 0, 0, 56, 0, 32, 0, 8, 0])
+    assert report[9:] == rows
+    assert CHUNK_BYTES == 256
+    for screen, chunk, data in ((2, 0, rows), (0, 8, rows), (0, 0, rows[:-1])):
+        with pytest.raises(DisplayError):
+            chunk_report(screen, chunk, data)

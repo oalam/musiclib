@@ -3,12 +3,17 @@
 La table des messages est tenue dans `mr-trackz/SPEC.md` (« Slice 1 », table des
 messages MIDI) et fait foi ; ce module la consomme. mk-brain ne fait que traduire :
 SHIFT, l'accélération des encodeurs et le sens des gestes sont interprétés par l'app.
+
+Retour de l'app : les images des deux écrans, dessinées par l'app et reçues par
+tranches de 8 lignes en SysEx (`mr-trackz/SPEC.md`, « Slice 4 », 4.D). mk-brain
+les pousse telles quelles à la MK2.
 """
 
 from __future__ import annotations
 
-from collections.abc import Set
+from collections.abc import Sequence, Set
 
+from mk_brain import display
 from mk_brain.engine import ControlChange
 from mk_brain.hid_mk2 import GROUPS, LED_MAX, RGB, ButtonEvent, EncoderEvent, Event, LedState
 
@@ -25,6 +30,11 @@ BUTTON_CC: dict[str, int] = {
     "REC": 29,
     "ERASE": 30,
 }
+
+SYSEX_MANUFACTURER = 0x7D  # identifiant hors commerce
+SYSEX_CHUNK = 0x01  # tranche d'écran : 7D 01 <écran> <tranche> <293 octets de 7 bits>
+SYSEX_HEADER = 4
+PACKED_BYTES = display.CHUNK_BYTES + (display.CHUNK_BYTES + 6) // 7  # 256 + 37 = 293
 
 RELATIVE_CENTER = 64
 RELATIVE_MAX = 63  # déplacement porté par un message ; au-delà, plusieurs messages
@@ -70,3 +80,29 @@ def leds(held: Set[str]) -> LedState:
         else:
             state.buttons[name] = LED_MAX if on else LED_REST
     return state
+
+
+def unpack(packed: Sequence[int]) -> bytes:
+    """Octets de 8 bits d'une suite de groupes de 7 : chaque groupe est précédé d'un
+    octet qui porte leurs bits de poids fort (bit i : octet i du groupe)."""
+    out = bytearray()
+    for at in range(0, len(packed), 8):
+        high = packed[at]
+        out.extend(b | ((high >> i & 1) << 7) for i, b in enumerate(packed[at + 1 : at + 8]))
+    return bytes(out)
+
+
+def screen_report(data: Sequence[int]) -> bytes | None:
+    """Rapport HID de la tranche d'écran portée par un SysEx de l'app (sans F0 ni F7).
+
+    Rien pour un SysEx qui n'est pas une tranche valide : autre identifiant, écran ou
+    tranche hors bornes, longueur fausse.
+    """
+    if len(data) != SYSEX_HEADER + PACKED_BYTES:
+        return None
+    if data[0] != SYSEX_MANUFACTURER or data[1] != SYSEX_CHUNK:
+        return None
+    screen, chunk = data[2], data[3]
+    if screen >= display.N_DISPLAYS or chunk >= display.N_CHUNKS:
+        return None
+    return display.chunk_report(screen, chunk, unpack(data[SYSEX_HEADER:]))

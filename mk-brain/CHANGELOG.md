@@ -3,6 +3,19 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.55.0] - 2026-12-08
+
+### Ajouté
+
+- [28] `mk-brain trackz` affiche les écrans que l'app mr-trackz dessine :
+  le port virtuel `mk-brain trackz` existe aussi en entrée, l'app y envoie
+  chaque écran par tranches de 8 lignes en SysEx (`7D 01 <écran> <tranche>`
+  puis 293 octets de 7 bits, table dans `mr-trackz/SPEC.md`, 4.D), et
+  mk-brain pousse chaque tranche telle quelle à la MK2. Un SysEx qui n'est
+  pas une tranche valide est ignoré.
+- [28] `display.chunk_report` : rapport HID d'une tranche d'écran, dont
+  `frame_reports` se sert désormais.
+
 ## [0.54.0] - 2026-12-08
 
 ### Ajouté
