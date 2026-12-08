@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/AudioHost.h"
+#include "app/Mk2Display.h"
 #include "engine/Screen.h"
 
 namespace mrtrackz
@@ -22,12 +23,14 @@ private:
     static constexpr int pad = 16;
     static constexpr int lineHeight = 20;
     static constexpr int waveHeight = 90;
+    static constexpr int timerHz = 30;
 
     void timerCallback() override;
     void showAudioSettings();
     void paintWave (juce::Graphics& g, juce::Rectangle<int> area) const;
 
     AudioHost host;
+    Mk2Display mk2Display; // ecrans de la MK2, par le port de retour de mk-brain
     Screen screen;
     juce::TextButton audioButton { "Audio..." };
     Status status;

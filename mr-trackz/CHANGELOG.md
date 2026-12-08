@@ -4,6 +4,27 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.10.0] - 2026-12-08
+
+### Ajouté
+
+- [4.D] Écrans de la MK2 : l'app dessine deux images de 256 × 64 et les
+  envoie à `mk-brain trackz` (v0.55.0), qui les affiche. Écran gauche :
+  tempo, état de la boucle, longueur, et les cases `FILT`, `DLY`, `FRZ`,
+  `RTRG` au-dessus des encodeurs 1 à 4, ou le menu quand il est ouvert.
+  Écran droit : fondu, scènes en place, et les cases `SPD`, `KILL`, `LOFI`,
+  `REV` au-dessus des encodeurs 5 à 8. Police de la boîte doublée.
+- [4.D] Retour vers mk-brain en SysEx sur le port `mk-brain trackz`, par
+  tranches de 8 lignes ; seules les tranches qui changent partent, tout est
+  renvoyé à la connexion puis toutes les 2 secondes. Écrans éteints à la
+  fermeture de l'app.
+- [4.D] Tests des écrans de la MK2 et des paquets (102 tests).
+
+### Modifié
+
+- [4.D] `engine/Screen` accepte une largeur de 256 pixels ; l'écran de la
+  boîte reste en 128 × 64, son rendu ne change pas.
+
 ## [0.9.0] - 2026-12-08
 
 ### Ajouté

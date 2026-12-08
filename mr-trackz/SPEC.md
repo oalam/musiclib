@@ -489,7 +489,7 @@ ligne) :
 | Boutons A, B, CAPTURE | GROUP A, GROUP B et REC (décision du 2026-12-08) |
 | CLEAR (poussoir de l'encodeur) | les encodeurs de la MK2 n'ont pas de poussoir : A ou B tenu + ERASE + encodeur tourné |
 | Crossfader | la MK2 n'en a pas : encodeur maître tourné seul (décision du 2026-12-08), vers la droite pour aller en B. Butées en A et en B, position affichée dans la fenêtre ; nombre de crans de la course et accélération à régler (question 18) |
-| Écran | fenêtre de l'app ; les écrans de la MK2 en option |
+| Écran | fenêtre de l'app, et les deux écrans de la MK2 (4.D, cf. « Slice 4 ») |
 | Bypass, relais, voie sèche | absents |
 
 Ce que ce montage ne dit pas :
@@ -640,7 +640,7 @@ question 16 les retient.
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
-| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), à essayer ; 4.C à coder |
+| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), essayée ; 4.D écrans de la MK2 codée (v0.10.0, 102 tests verts), à essayer ; 4.C à coder |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
@@ -713,8 +713,10 @@ soit déjà celle de la boîte.
   Encodeurs 1 à 8 : n en pas bruts (1024 par tour). Encodeur maître :
   n en crans (16 par tour).
 - **Boutons** : 127 à l'appui, 0 au relâchement.
-- **Retour de l'app vers la MK2** (LED, écrans) : aucun dans cette
-  slice. mk-brain allume lui-même GROUP A, GROUP B et REC (proposition).
+- **Retour de l'app vers la MK2** : aucun dans cette slice pour les
+  LED, mk-brain allume lui-même GROUP A, GROUP B et REC (proposition).
+  Les écrans reviennent en SysEx depuis la 4.D (cf. « Écrans de la MK2
+  (4.D) », dont la table fait foi).
 
 ### Côté mk-brain
 
@@ -1235,7 +1237,7 @@ Choix faits en codant :
 6. Remise au neutre par ERASE tenu + encodeur.
 7. Nouvel écran à 8 cases, `LOOP` en petit sur la ligne d'état.
 
-## Slice 4 : scènes et projets, sur le Mac (cadrée le 2026-12-08 ; 4.A et 4.B codées, v0.9.0, à essayer)
+## Slice 4 : scènes et projets, sur le Mac (cadrée le 2026-12-08 ; 4.A, 4.B et 4.D codées, v0.10.0, à essayer)
 
 Exemple : boucle de 2 mesures, fader en B. GROUP B tenu, encodeur 6
 tourné à fond : `KILL` est verrouillé à fond dans la scène 02, en place
@@ -1254,7 +1256,8 @@ menu et les projets dans des fichiers.
 |---|---|---|
 | 4.A | Scènes en mémoire : verrous, CLEAR, choix de la scène en A et en B, interpolation au fader, écran | 0.8.0 |
 | 4.B | Menu, rubrique `SCENE` : vider la scène en A, vider la scène en B, avec confirmation | 0.9.0 |
-| 4.C | Projets : 8 fichiers sur le Mac, rubrique `PROJECT` (charger, sauver, recharger), projet repris au lancement | 0.10.0 |
+| 4.C | Projets : 8 fichiers sur le Mac, rubrique `PROJECT` (charger, sauver, recharger), projet repris au lancement | à venir |
+| 4.D | Écrans de la MK2 (demande du 2026-12-08, passée avant la 4.C) : deux images de 256 × 64 dessinées par l'app, affichées par mk-brain | 0.10.0 |
 
 La rubrique `RÉGLAGES` (luminosité, accélération des encodeurs, loi du
 fondu) attend la plaque d'essai, slice 4.P.
@@ -1399,6 +1402,78 @@ Critère de fin de 4.B :
 - **À la main** : l'exemple ci-dessus sur la MK2 ; lisibilité de
   `OK ?` ; le relâchement ne donne pas une impression de retard à
   l'ouverture du menu et à l'entrée en édition.
+
+### Écrans de la MK2 (4.D, codée le 2026-12-08, à essayer)
+
+Exemple : `mk-brain trackz` et l'app lancés. L'écran gauche de la MK2
+montre `160.0`, `LOOP`, `2 BAR`, et sous ce bandeau `FILT`, `DLY`,
+`FRZ`, `RTRG`, chacun avec sa barre, au-dessus des encodeurs 1 à 4.
+L'écran droit montre `A01`, le fondu, `B02`, puis `SPD`, `KILL`, `LOFI`,
+`REV` au-dessus des encodeurs 5 à 8. Encodeur 6 tourné : la barre de
+`KILL` se remplit juste au-dessus de lui. SHIFT + appui : `BACK`, `FX`,
+`SCENE` prennent la place des quatre cases de gauche.
+
+Arbitré par l'utilisateur le 2026-12-08 :
+
+1. **Mise en page propre à la MK2** : une case par paramètre, au-dessus
+   de son encodeur, et non la copie de l'écran 128 × 64 de la boîte.
+2. **L'app dessine, mk-brain affiche.** Le rendu est écrit en C++ à côté
+   de celui de la boîte ; mk-brain reste un traducteur et pousse les
+   images telles quelles.
+
+Table du retour, app → mk-brain (fait foi). Port virtuel
+`mk-brain trackz`, dans le sens inverse de la table de la slice 1 :
+
+| Message | Contenu |
+|---|---|
+| SysEx `F0 7D 01 <écran> <tranche> <293 octets> F7` | une tranche de 8 lignes d'un écran : écran 0 (gauche) ou 1 (droit), tranche 0 (haut) à 7 |
+
+- **Tranche** : 8 lignes de 256 pixels, 32 octets par ligne, bit de
+  poids fort à gauche, soit 256 octets : le contenu d'un rapport HID
+  d'écran de la MK2.
+- **Octets de 7 bits** : les 256 octets partent par groupes de 7, chaque
+  groupe précédé d'un octet qui porte leurs bits de poids fort (bit i :
+  octet i du groupe). 37 groupes : 256 + 37 = 293 octets, et un message
+  de 5 + 293 + 1 = 299 octets.
+- **`7D`** : identifiant SysEx réservé aux usages hors commerce.
+
+Choix faits en codant (à juger à l'essai) :
+
+- **Police** : celle de la boîte, doublée (10 × 14 pixels).
+- **Écran gauche** : bandeau du haut comme la ligne d'état de la boîte
+  (tempo, état, longueur de la prochaine capture). **Écran droit** :
+  bandeau avec le fondu entre les numéros de scène, l'emplacement tenu
+  en vidéo inverse.
+- **Cases** : nom, barre de 58 × 13 pixels, repère du neutre pour `FILT`
+  et `SPD`, repère du verrou de A au-dessus de la barre et de B dessous
+  (2 × 3 pixels). A ou B tenu : la scène tenue, le nom seul là où rien
+  n'est verrouillé, comme sur la boîte.
+- **Menu** : sur l'écran gauche, à la place des cases 1 à 4, 3 lignes
+  visibles. L'écran droit garde le fondu et ses 4 cases.
+- **Ce qui n'y est pas** : la forme d'onde de la boucle, le pattern de
+  la DT2 et les mesures depuis le dernier fondu restent dans la fenêtre
+  de l'app.
+- **Envoi** : 30 fois par seconde au plus, les tranches qui ont changé
+  seulement. Tout est renvoyé à l'ouverture du port puis toutes les
+  2 secondes (16 messages de 299 octets), pour qu'un mk-brain relancé
+  retrouve ses écrans. L'app cherche le port une fois par seconde.
+- **À la fermeture de l'app** : écrans éteints. Sans app, mk-brain
+  garde son `TRACKZ`.
+- **Code** : `engine/Mk2Screens` (dessin et paquets, testés ; ne va pas
+  sur la boîte), `engine/Screen` élargi à 256 pixels, `app/Mk2Display`
+  (port et envoi). Côté mk-brain : [[mk-brain/SPEC]], slice 28.
+
+Critère de fin de 4.D :
+
+- **Tests** : écran de 256 de large, tassement des pixels ; paquet d'une
+  tranche, en-tête, octets de 7 bits, aller-retour des 256 octets ;
+  bandeaux, cases, barres, curseur du fondu aux deux butées ; repères,
+  scène tenue, menu et `OK ?` sur l'écran gauche. Côté mk-brain :
+  rapport HID d'une tranche, SysEx étrangers ignorés.
+- **À l'essai** : les deux écrans s'allument au lancement, dans un ordre
+  ou dans l'autre ; lisibilité à distance de jeu ; pas de retard
+  visible entre un encodeur et sa barre ; mk-brain relancé seul, puis
+  l'app relancée seule.
 
 ### Projets (4.C)
 

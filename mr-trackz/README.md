@@ -8,7 +8,8 @@ boucle, fondu à l'encodeur maître de la MK2). Slice 2 faite (la boucle suit le
 tempo de la DT2, par tranches). Slice 3.A faite (effets `FILT`, `KILL`, `LOFI`
 aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Slice 3.D
 faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. Slice 4.B codée (menu,
-rubrique `SCENE`), à essayer. Interface en anglais.
+rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
+Interface en anglais.
 
 ## Rangement
 
@@ -74,6 +75,12 @@ Rubrique `SCENE` : `CLR A` et `CLR B` vident la scène en place en A ou en B
 (tous ses verrous) ; un premier appui affiche `OK ?`, le second vide, la
 molette annule.
 
+Écrans de la MK2 : l'app les dessine et `mk-brain trackz` les affiche. À
+gauche, tempo, état de la boucle et longueur, puis `FILT`, `DLY`, `FRZ`, `RTRG`
+au-dessus des encodeurs 1 à 4 (le menu ouvert prend leur place). À droite, le
+fondu entre `A01` et `B02`, puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
+encodeurs 5 à 8. A ou B tenu : les cases montrent la scène tenue.
+
 Sous l'écran, la fenêtre montre la forme d'onde de la boucle figée et sa tête
 de lecture ; elle s'allume en vert à chaque nouvelle capture. En haut à
 droite : le pattern de la DT2 (si elle envoie ses Program Change) et les
@@ -93,4 +100,4 @@ ctest --preset default -R "recapture"                # un test, par nom
 Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
 (ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
-(ScenesTest, et les scènes dans les autres fichiers).
+(ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest).

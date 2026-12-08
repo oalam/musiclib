@@ -77,57 +77,22 @@ namespace
     constexpr int cursorW = 6;
     constexpr int menuLines = 4; // lignes visibles, a la place des deux rangees de cases
     constexpr int menuPitch = 8;
-
-    /** Lignes du menu : la ligne choisie en video inverse ; en edition, sa valeur seule ;
-        en attente de confirmation, la question seule, a la place de la valeur. */
-    void drawMenu (Screen& screen, const menu::View& view) noexcept
-    {
-        const int count = menu::lineCount (view.page);
-        const int top = std::max (0, std::min (view.cursor - (menuLines - 1), count - menuLines)); // la liste defile sous le curseur
-        for (int row = 0; row < menuLines && top + row < count; ++row)
-        {
-            const int line = top + row;
-            const int y = cellY + row * menuPitch;
-            const bool chosen = line == view.cursor;
-            const int setting = menu::settingOf (view.page, line);
-            const bool confirming = chosen && view.confirming && menu::actionOf (view.page, line) != menu::Action::none;
-            const bool editing = (chosen && view.editing && setting >= 0) || confirming;
-
-            if (chosen && ! editing)
-                screen.fill (0, y - 1, Screen::width, menuPitch + 1);
-            screen.text (margin, y, menu::lineName (view.page, line), 1, ! (chosen && ! editing));
-
-            if (setting >= 0 || confirming)
-            {
-                char value[8];
-                if (confirming)
-                    std::snprintf (value, sizeof value, "%s", menu::confirmText);
-                else
-                    menu::valueText (setting, view.values[(std::size_t) setting], value, sizeof value);
-                const int w = Screen::textWidth (value);
-                const int x = Screen::width - margin - w;
-                if (editing)
-                    screen.fill (x - 2, y - 1, w + 4, menuPitch + 1);
-                screen.text (x, y, value, 1, ! chosen);
-            }
-        }
-    }
 }
 
 void Screen::set (int x, int y, bool on) noexcept
 {
-    if (x < 0 || y < 0 || x >= width || y >= height)
+    if (x < 0 || y < 0 || x >= cols || y >= height)
         return;
-    const auto byte = (std::size_t) (y * (width / 8) + x / 8);
+    const auto byte = (std::size_t) (y * (cols / 8) + x / 8);
     const auto mask = (std::uint8_t) (0x80 >> (x % 8));
     bits[byte] = on ? (std::uint8_t) (bits[byte] | mask) : (std::uint8_t) (bits[byte] & ~mask);
 }
 
 bool Screen::get (int x, int y) const noexcept
 {
-    if (x < 0 || y < 0 || x >= width || y >= height)
+    if (x < 0 || y < 0 || x >= cols || y >= height)
         return false;
-    return (bits[(std::size_t) (y * (width / 8) + x / 8)] & (0x80 >> (x % 8))) != 0;
+    return (bits[(std::size_t) (y * (cols / 8) + x / 8)] & (0x80 >> (x % 8))) != 0;
 }
 
 void Screen::fill (int x, int y, int w, int h, bool on) noexcept
@@ -168,40 +133,87 @@ bool Screen::hasGlyph (char c) noexcept
     return find (c) != nullptr;
 }
 
+void drawMenuLines (Screen& screen, const menu::View& view, int top, int lines, int pitch, int scale) noexcept
+{
+    const int count = menu::lineCount (view.page);
+    const int first = std::max (0, std::min (view.cursor - (lines - 1), count - lines)); // la liste defile sous le curseur
+    const int bandH = Screen::glyphHeight * scale + 2;
+    const int side = margin * scale;
+    for (int row = 0; row < lines && first + row < count; ++row)
+    {
+        const int line = first + row;
+        const int y = top + row * pitch;
+        const bool chosen = line == view.cursor;
+        const int setting = menu::settingOf (view.page, line);
+        const bool confirming = chosen && view.confirming && menu::actionOf (view.page, line) != menu::Action::none;
+        const bool editing = (chosen && view.editing && setting >= 0) || confirming;
+
+        if (chosen && ! editing)
+            screen.fill (0, y - 1, screen.columns(), bandH);
+        screen.text (side, y, menu::lineName (view.page, line), scale, ! (chosen && ! editing));
+
+        if (setting >= 0 || confirming)
+        {
+            char value[8];
+            if (confirming)
+                std::snprintf (value, sizeof value, "%s", menu::confirmText);
+            else
+                menu::valueText (setting, view.values[(std::size_t) setting], value, sizeof value);
+            const int w = Screen::textWidth (value, scale);
+            const int x = screen.columns() - side - w;
+            if (editing)
+                screen.fill (x - 2 * scale, y - 1, w + 4 * scale, bandH);
+            screen.text (x, y, value, scale, ! chosen);
+        }
+    }
+}
+
+void tempoText (const Status& status, char* out, std::size_t size) noexcept
+{
+    if (status.bpm > 0.0)
+        std::snprintf (out, size, "%.1f", status.bpm);
+    else
+        std::snprintf (out, size, "---");
+}
+
+void stateText (const Status& status, char* out, std::size_t size) noexcept
+{
+    if (size > 0)
+        out[0] = 0;
+    if (status.loop)
+    {
+        if (status.recapturePending)
+            std::snprintf (out, size, "RECAP");
+        else if (status.bpm > 0.0 && status.loopBpm > 0.0 && std::abs (status.bpm - status.loopBpm) >= 0.5)
+            std::snprintf (out, size, "LOOP %.0f", status.loopBpm); // la clock s'ecarte du tempo de la capture
+        else
+            std::snprintf (out, size, "LOOP");
+    }
+    else if (status.bpm > 0.0 && ! status.clockRunning)
+        std::snprintf (out, size, "STOP");
+    else if (status.bpm > 0.0 && ! status.countedFromStart)
+        std::snprintf (out, size, "START ?"); // mesures comptees sans Start vu
+}
+
 void drawStatus (Screen& screen, const Status& status) noexcept
 {
     screen.clear();
 
     // Ligne d'etat : tempo, etat de la boucle ou du transport, longueur de la prochaine capture.
     char tempo[8];
-    if (status.bpm > 0.0)
-        std::snprintf (tempo, sizeof tempo, "%.1f", status.bpm);
-    else
-        std::snprintf (tempo, sizeof tempo, "---");
+    tempoText (status, tempo, sizeof tempo);
     screen.text (margin, stateY, tempo);
 
     char length[8];
     std::snprintf (length, sizeof length, "%d BAR", status.lengthBars);
     screen.text (Screen::width - margin - Screen::textWidth (length), stateY, length);
 
-    char label[12] = "";
-    if (status.loop)
-    {
-        if (status.recapturePending)
-            std::snprintf (label, sizeof label, "RECAP");
-        else if (status.bpm > 0.0 && status.loopBpm > 0.0 && std::abs (status.bpm - status.loopBpm) >= 0.5)
-            std::snprintf (label, sizeof label, "LOOP %.0f", status.loopBpm); // la clock s'ecarte du tempo de la capture
-        else
-            std::snprintf (label, sizeof label, "LOOP");
-    }
-    else if (status.bpm > 0.0 && ! status.clockRunning)
-        std::snprintf (label, sizeof label, "STOP");
-    else if (status.bpm > 0.0 && ! status.countedFromStart)
-        std::snprintf (label, sizeof label, "START ?"); // mesures comptees sans Start vu
+    char label[12];
+    stateText (status, label, sizeof label);
     screen.text ((Screen::width - Screen::textWidth (label)) / 2 + 2, stateY, label);
 
     if (status.menu.page != menu::Page::closed)
-        drawMenu (screen, status.menu);
+        drawMenuLines (screen, status.menu, cellY, menuLines, menuPitch, 1);
 
     // Deux rangees de 4 cases, disposees comme les encodeurs : nom court et barre de la valeur.
     // A ou B tenu : les cases montrent la scene de cet emplacement, sans barre la ou rien n'est verrouille.

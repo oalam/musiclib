@@ -23,12 +23,13 @@ MainComponent::MainComponent()
     audioButton.onClick = [this] { showAudioSettings(); };
     setSize (Screen::width * scale + 2 * pad, Screen::height * scale + waveHeight + 4 * pad + 3 * lineHeight);
     timerCallback();
-    startTimerHz (30);
+    startTimerHz (timerHz);
 }
 
 void MainComponent::timerCallback()
 {
     status = host.status();
+    mk2Display.update (status, timerHz);
     host.overview (wave);
     if (status.overviewGeneration != seenGeneration) // nouvelle capture : la forme d'onde s'allume
     {
