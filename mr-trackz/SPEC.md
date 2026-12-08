@@ -635,7 +635,7 @@ question 16 les retient.
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
-| 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
+| 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | cadrée le 2026-12-08 (cf. « Slice 2 »), 4 points à confirmer, à coder |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
@@ -787,6 +787,102 @@ Catch2 par FetchContent, tests en miroir) :
   jouer au même tempo ; aller-retour du fondu sans saut de niveau.
 - **Tempo affiché** égal à celui de la DT2, à 0,1 BPM près.
 
+## Slice 2 : étirement au tempo sur le Mac (cadrée le 2026-12-08, à coder)
+
+Exemple : la DT2 joue B-FLATIRON à 160 BPM, une boucle de 2 mesures
+tourne, fader en B. Passage à C-DAVYL : la DT2 tombe à 142 BPM. En
+slice 1 la boucle reste à 160 et part en vrac contre la DT2 dès qu'on
+ramène le fader. En slice 2 elle ralentit avec la clock, à la même
+hauteur : fader au milieu, le kick de la boucle tombe sur celui de la
+DT2.
+
+But : la boucle reste en place avec la DT2 quand le tempo change,
+méthode par tranches (§ Étirement au tempo). Pas d'effets (slice 3) ni
+de scènes (slice 4).
+
+Ce que la slice livre :
+
+- **Tranches d'une double croche** : la boucle est découpée en tranches
+  de 6 tics, 16 par mesure, donc 16, 32 ou 64 tranches pour 1, 2 ou
+  4 mesures. À 48 kHz une tranche capturée à 160 BPM fait
+  60 / 160 / 4 = 93,75 ms, soit 0,09375 × 48 000 = 4 500 échantillons.
+- **Position tenue par la clock** : chaque tranche part sur son tic,
+  lue à vitesse d'origine. Le numéro de la tranche vient du compte de
+  tics depuis la barre de mesure, pas d'un compteur d'échantillons.
+- **Instant du tic** : celui de la droite de régression du suivi de
+  clock (slice 1), pas l'arrivée brute du tic, pour que la gigue de
+  l'USB ne fasse pas trembler les tranches.
+- **Tempo plus rapide** que celui de la capture : la fin de la tranche
+  est coupée par un fondu court vers la suivante. De 160 à 170 BPM, la
+  tranche jouée fait 60 / 170 / 4 = 88,24 ms, soit 4 235 échantillons :
+  4 500 − 4 235 = 265 échantillons coupés.
+- **Tempo plus lent** : la tranche est jouée en entier, puis un trou
+  reste à combler. De 160 à 142 BPM, la tranche dure
+  60 / 142 / 4 = 105,63 ms, soit 5 070 échantillons :
+  5 070 − 4 500 = 570 échantillons, 11,9 ms. Deux comblements à
+  comparer à l'oreille :
+  - **queue en fondu** (proposition par défaut) : la lecture continue
+    un peu au-delà de la tranche, en fondu vers le silence ;
+  - **fin répétée à l'envers** : les dernières millisecondes de la
+    tranche sont relues à rebours, en fondu.
+- **Tempo égal à celui de la capture** : la lecture reste continue,
+  sans fondu aux tranches, identique à la slice 1. Le recalage ne se
+  déclenche que si la tête de lecture s'écarte de plus d'un seuil de
+  l'instant prévu (proposition : 1 ms, 48 échantillons).
+- **Saut de tempo** (question 7) : la boucle saute avec la DT2, sans
+  glissement, puisque chaque tranche attend son tic.
+- **Stop de la DT2**, boucle audible (proposition) : la boucle continue
+  au dernier tempo connu, pour ne pas laisser de silence en pleine
+  transition ; au Start suivant elle se recale sur la barre de mesure.
+- **Écran** : quand le tempo de la clock s'écarte de celui de la
+  capture, le tempo de la capture s'affiche à côté de `LOOP`
+  (proposition : `LOOP 160`).
+
+Hors de la slice : recouvrement de grains (type WSOLA), à n'ouvrir que
+si les tranches ne passent pas à l'oreille sur les basses tenues ;
+paramètre de vitesse (slice 3) ; calage au changement de pattern de la
+DT2 (question 4, essai sur la machine).
+
+### Côté mr-trackz
+
+- **Moteur** : un lecteur de boucle par tranches dans `engine/`
+  (proposition : `SlicePlayer`, tests en miroir), qui reçoit du suivi
+  de clock l'instant prévu de chaque tic. `Engine` lui confie la voix
+  qui joue ; capture, recapture, relâchement et fondu ne changent pas.
+- **App** : une bascule temporaire dans la fenêtre pour comparer les
+  deux comblements, retirée une fois le choix fait. Elle n'existera pas
+  sur la boîte.
+- **mk-brain** : rien à changer.
+
+### À confirmer avant de coder
+
+1. Comblement par défaut : queue en fondu, avec la fin à l'envers en
+   comparaison.
+2. Stop de la DT2 : la boucle continue au dernier tempo connu.
+3. Affichage `LOOP 160` quand les tempos diffèrent.
+4. Plage garantie : rapports de 0,75 à 1,33 (solaris va de 0,888 à
+   1,085) ; au-delà la boucle suit toujours, sans promesse sur le son.
+
+### Critère de fin
+
+- **Tests**, clock simulée, 48 kHz, capture de 2 mesures à 160 BPM :
+  - à 160 BPM, la sortie est identique à celle de la slice 1,
+    échantillon par échantillon ;
+  - à 142 puis à 170 BPM, chaque tranche part à moins de 1 ms de son
+    tic, et après 16 tours de boucle l'écart n'a pas grandi ;
+  - sur une sinusoïde capturée, aucun saut entre deux échantillons
+    au-delà de celui de la sinusoïde elle-même, aux quatre rapports de
+    solaris (0,888, 1,085, 1,039, 1,063) ;
+  - saut de 160 à 142 BPM en cours de boucle : la tranche suivante part
+    sur son tic.
+- **À l'oreille** : les quatre transitions de solaris (B → C, C → D,
+  D → E, E → F), boucle de 2 mesures, fader au milieu pendant
+  16 mesures après le changement de tempo : kick de la boucle en place
+  avec celui de la DT2, pas de clic, hauteur inchangée ; choix du
+  comblement.
+- **Charge** : pas de décrochage audio sur le Mac ; la mesure sur la
+  Seed3 attend la slice 4.P.
+
 ## Hors périmètre
 
 - Le départ d'effet par track (slice 26 de [[mk-brain/SPEC]]).
@@ -820,7 +916,8 @@ Catch2 par FetchContent, tests en miroir) :
    seul, sans sélecteur (cf. question 17).
 7. **Saut de tempo** : la DT2 passe de 160 à 142 d'un coup. La boucle
    saute-t-elle avec elle, ou glisse-t-elle sur quelques temps avant de
-   se recaler ?
+   se recaler ? Proposition du cadrage de la slice 2 : elle saute avec
+   elle, chaque tranche attend son tic ; à juger à l'oreille.
 8. **Cohabitation avec la slice 26** : si l'option A (pan + Daisy) est
    retenue là-bas, un seul des deux montages est branché à la fois, ou
    un mode de plus dans ce firmware. À reprendre à l'arbitrage de la

@@ -6,6 +6,12 @@ est aussi celle de `CMakeLists.txt`.
 
 ## [0.2.2] - 2026-12-08
 
+### Ajouté
+
+- [2] Slice 2 cadrée (`SPEC.md` § Slice 2) : étirement au tempo par tranches
+  d'une double croche tenues par la clock, deux comblements à comparer,
+  4 points à confirmer avant de coder. Rien de codé.
+
 ### Modifié
 
 - [1] Interface en anglais : écran de la boîte (`BAR` au lieu de `MES`, `LOOP`
