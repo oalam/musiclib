@@ -1,0 +1,35 @@
+# Changelog — mr-trackz
+
+Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
+de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. Pas
+encore de firmware : la version vit ici.
+
+## [0.1.0] - 2026-12-08
+
+### Ajouté
+
+- [0] Cadrage du projet et vérifications sur fiches : carte Seed3 retenue,
+  sorties de la DT2 (+18 dBu en crête, symétrie d'impédance, 440 Ω),
+  atténuateur PGA2320 en ±15 V, réglages MIDI de la DT2, schéma de principe
+  de la voie sèche. Constats dans `SPEC.md` § Constats slice 0. Restent deux
+  essais sur la machine (questions 4 et 13).
+
+### Modifié
+
+- [0] Façade : 8 encodeurs sans fin à poussoir et un écran OLED à la place
+  des 8 potards (question 14 tranchée). Liste d'achat du prototype revue,
+  écran sorti du hors-périmètre.
+- [0] Scènes et projets cadrés (`SPEC.md` § Scènes et projets) : banque de
+  16 scènes par projet affectées aux emplacements A et B, scènes à verrous,
+  CLEAR au poussoir des encodeurs, encodeur SELECT gros et cranté à poussoir,
+  8 projets sauvés en flash par un geste explicite. Les presets sortent du
+  hors-périmètre.
+- [0] Menu (`SPEC.md` § Menu) : toute la configuration passe par la molette
+  et le poussoir de SELECT, arborescence proposée (projet, scène, réglages).
+- [0] Capture (`SPEC.md` § Capture et boucle) : capture automatique quand le
+  fader quitte la butée A, boucle relâchée au retour en A, recapture à la
+  barre de mesure suivante si CAPTURE est pressé pendant qu'une boucle joue.
+- [0] Budget de broches : brochage de la Seed3 lu (31 broches, D0 à D30),
+  poussoirs de CLEAR sur une échelle de résistances (1 broche au lieu de 8),
+  prototype à 30 broches sans circuit d'extension, boîte finale à 32
+  (question 16).

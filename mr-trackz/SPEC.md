@@ -1,0 +1,678 @@
+---
+tags: [projet, spec, daisy, effets, live]
+statut: draft
+cree: 2026-12-08
+---
+
+# SPEC — mr-trackz : boîte de transition pour le live DT2
+
+## En une phrase
+
+Un boîtier sans ordinateur, branché entre la DT2 et la sono. Il capture
+quelques mesures du mix, les fait tourner en boucle calée sur le tempo de
+la DT2, et son crossfader passe du direct intact à la boucle traitée. Il
+est autonome : un crossfader, 8 encodeurs d'effet, un encodeur de
+sélection, un écran, 3 boutons et un bypass.
+
+Exemple : fin de la banque B-FLATIRON à 160 BPM. Un appui sur CAPTURE
+fige les 2 dernières mesures, la boucle tourne aussitôt. Crossfader
+vers B : la sono joue la boucle, filtre qui se ferme et retrig qui
+s'installe à mesure que le fader avance. Pendant ce temps la DT2 passe à
+C-DAVYL, 142 BPM ; la boucle suit la clock et ralentit avec elle.
+Crossfader ramené en A : le direct de la DT2 reprend, par un chemin qui ne
+touche pas au son.
+
+```
+DT2 MAIN OUT L / R
+      |
+      +--------------------> voie sèche, analogique ------------+
+      |                      (gain commandé par le fader)       |
+      |                                                         v
+      +--> entrée du Daisy --> capture, boucle, --> sortie --> somme --> relais --> sono
+                               étirement, effets   du Daisy               ^
+                                    ^                                     |
+DT2 MIDI OUT (DIN) --> optocoupleur + (clock, start, stop)                |
+                                                                          |
+DT2 MAIN OUT L / R ------------------ fil direct (bypass) ----------------+
+```
+
+## D'où on part
+
+- **Ce qui manque à la DT2 par rapport à une Octatrack** : le resampling
+  live qui survit à un changement de pattern et de tempo, et les scènes
+  au crossfader. Le fondu de resample par inversion de phase du LFO
+  existe déjà sur la machine, mais il vit dans le pattern.
+- **Le plan de set solaris** (`library/lives/`, doctrine §1) enchaîne des
+  banques à tempos fixes : 160, 142, 154, 160, 170 BPM. Les transitions
+  entre banques sont l'usage visé.
+- **Slice 26 de [[mk-brain/SPEC]]** : départ d'effet track par track,
+  commandé depuis la MK2. C'est une autre fonction (effet en parallèle,
+  par track). Son option A utilise aussi un Daisy et transforme le main
+  de la DT2 en deux bus mono : incompatible avec mr-trackz, qui a besoin
+  du mix stéréo. Les deux ne se branchent donc pas en même temps tels
+  quels (question 8).
+
+## Décisions arbitrées (2026-12-08)
+
+- **Projet distinct**, dans `music/mr-trackz/`, hors du paquet `mk-brain`.
+- **Boîte autonome : crossfader, 8 encodeurs, écran, 3 boutons (A, B,
+  CAPTURE), bypass.** Quatrième version du même jour : la première
+  portait 4 potards, la deuxième aucun contrôle et une commande en MIDI
+  par mk-brain, la troisième 8 potards sans écran. Raison du retour à
+  une façade : quitte à en monter une, autant que la boîte se joue sans
+  le Pi.
+- **Encodeurs sans fin et écran, à la place des potards.** Raison : un
+  potard garde sa position quand le crossfader déplace la valeur d'un
+  paramètre mémorisé dans une scène, et l'écart entre position et valeur
+  se paie au geste suivant. L'encodeur repart toujours de la valeur
+  jouée ; l'écran la montre, avec le nom du paramètre et les valeurs des
+  scènes A et B. Écartés pour le premier montage : les couronnes de LED
+  autour des encodeurs (8 anneaux à câbler, pas de nom de paramètre) et
+  les encodeurs à axe lumineux (une couleur, pas un niveau).
+- **Banque de 16 scènes par projet, 8 projets.** A et B sont deux
+  emplacements qui reçoivent chacun une des 16 scènes, comme sur
+  l'Octatrack. Raison : changer de scène, c'est changer de type de
+  transition, d'un geste.
+- **Scènes à verrous.** Une scène ne porte que les paramètres qu'on y a
+  mémorisés, de 0 à 8. Le poussoir d'un encodeur d'effet sert au CLEAR :
+  il retire le paramètre de la scène.
+- **Un encodeur SELECT en plus des 8**, gros, à crans et à poussoir,
+  comme l'encodeur maître de la MK2 : choix des scènes et menu du
+  projet.
+- **Les projets se sauvent sur la boîte**, par un geste explicite. Le
+  détail est dans § Scènes et projets.
+- **Toute la configuration passe par SELECT et l'écran** : molette pour
+  parcourir, poussoir pour valider. Aucun réglage caché derrière une
+  combinaison de boutons. Les gestes de jeu (verrou, CLEAR, choix de
+  scène, CAPTURE, fader) gardent leurs commandes. Détail dans § Menu.
+- **Commande MIDI par mk-brain reportée à plus tard**, hors du premier
+  montage (slice 28 de [[mk-brain/SPEC]], reportée). La seule entrée
+  MIDI du premier montage est la clock de la DT2.
+- **Capture rétroactive, sur mémoire tournante** (retenue pour
+  démarrer, révisable après essai) : la boîte enregistre en permanence,
+  le geste fige les mesures qui viennent de passer.
+- **Capture automatique à la sortie de la butée A, boucle relâchée au
+  retour en A.** Sans boucle figée, le fader qui quitte A fige de
+  lui-même les dernières mesures : il n'y a jamais de côté B sans
+  boucle, et une transition se joue au fader seul. Le bouton CAPTURE
+  sert à choisir le moment, avant le fondu ou pendant. Raison du
+  relâchement : chaque transition part d'une matière fraîche, jamais de
+  la boucle d'une banque précédente.
+- **CAPTURE pendant qu'une boucle joue = recapture à la barre de mesure
+  suivante**, depuis ce que joue la DT2 à cet instant.
+- **Le tempo de la boucle suit la DT2 par la clock MIDI.** La boucle est
+  étirée ou resserrée au mieux, sans changer de hauteur ; la qualité de
+  l'étirement est celle d'une transition, pas d'un master.
+- **La qualité sonore du direct n'est en aucun cas dégradée.** Côté A, le
+  signal de la DT2 ne passe par aucune conversion numérique. Cette règle
+  porte sur le côté A ; côté B, la boucle passe par le convertisseur du
+  Daisy, ce qui est admis.
+- **Voie sèche : fil en butée A, atténuateur à commande numérique
+  pendant le fondu.** Pendant le fondu, le direct passe par de
+  l'électronique analogique transparente (étage d'entrée, atténuateur,
+  sommateur) : admis par l'utilisateur. Écartés : l'amplificateur
+  commandé en tension, le crossfader qui porte l'audio, et la boîte sans
+  voie sèche branchée sur une table.
+
+## Voie sèche
+
+- **Le direct ne traverse jamais le Daisy.** Le Daisy ne produit que la
+  boucle traitée. Le direct suit une voie analogique en parallèle, et les
+  deux sont sommés en sortie.
+- **Crossfader en butée A = un fil.** Le relais relie les prises d'entrée
+  aux prises de sortie : le direct ne voit que des contacts et du fil.
+- **Le relais est en position fil au repos** : boîte éteinte,
+  alimentation coupée ou firmware planté (chien de garde), le son de la
+  DT2 passe.
+- **Hors de la butée A**, le relais bascule sur la voie active : étage
+  d'entrée à gain unité, atténuateur stéréo à commande numérique (type
+  PGA2320, pas de 0,5 dB, changement au passage par zéro), sommateur avec
+  la sortie du Daisy.
+- **La bascule se fait à gain égal**, dans une zone morte en début de
+  course du fader, pour ne pas s'entendre. À mesurer sur le prototype
+  (question 3).
+- **Ni le crossfader ni les encodeurs ne portent d'audio.** Le Daisy lit
+  le crossfader, commande
+  l'atténuateur du direct et règle le niveau de la boucle en numérique.
+- **Loi du fondu** : à puissance constante (proposition), la boucle et le
+  direct n'étant plus le même signal après un changement de banque.
+
+Dimensionnement, sur les fiches lues en slice 0 (cf. Constats slice 0) :
+
+- **Sortie DT2** : +18 dBu en crête, soit
+  0,775 × 10^(18/20) = 0,775 × 7,94 ≈ 6,2 V efficaces, 17,4 V crête à
+  crête.
+- **Atténuateur PGA2320 alimenté en ±15 V** : il accepte ±(15 − 0,86) =
+  ±14,14 V, soit 10,0 V efficaces, 20 × log(10,0 / 0,775) ≈ +22,2 dBu.
+  Marge sur la crête de la DT2 : 22,2 − 18 = 4,2 dB. La version ±5 V
+  (PGA2311) sature à 2,5 V efficaces, +10,2 dBu : exclue.
+- **Étage d'entrée obligatoire** devant l'atténuateur : son entrée fait
+  12 kΩ et demande une source sous 600 Ω. Un étage à haute impédance
+  évite aussi de charger la DT2 quand le relais est sur le fil.
+- **Résistance de sortie de 440 Ω sur la voie active**, égale à celle de
+  la DT2. Sans elle, la bascule fil / voie active change le niveau : sur
+  une entrée de sono de 10 kΩ, le fil perd
+  20 × log(10 000 / 10 440) = 0,37 dB que la voie active ne perdrait pas.
+- **Entrée du Daisy** : 3,6 V crête à crête au plus. Atténuation fixe de
+  20 × log(3,6 / 17,4) = −13,7 dB, arrondie à −14 dB, et gain inverse en
+  sortie, sur le seul trajet de la boucle.
+- **Relais** : sorties à symétrie d'impédance (le signal n'est que sur
+  la pointe), donc 1 contact inverseur par canal, 2 pour la stéréo. La
+  bague traverse la boîte sans coupure et garde l'impédance de la DT2.
+
+Schéma de principe, un canal (l'autre est identique) :
+
+```
+IN pointe --+------------------------------------> repos   \
+            |                                               relais --> OUT pointe
+            |                                 +--> travail /
+            |                                 |
+            |                               440 Ω
+            |                                 |
+            |                             sommateur
+            |                              ^     ^
+            +--> étage d'entrée --+--> PGA2320   |
+                 (haute impédance)|   (direct)   |
+                                  |      ^ SPI   |
+                                  |      |       |
+                                  +--> −14 dB --> Daisy Seed3 --> +14 dB
+                                                  ^    ^    ^
+              crossfader (entrée analogique), ---+    |    +--- boutons, sélecteur,
+              8 encodeurs (entrées logiques)          |         écran (SPI)
+                                          clock DIN de la DT2 (optocoupleur)
+
+IN bague ------------------------------------------------------> OUT bague
+```
+
+Relais au repos : la pointe d'entrée va droit à la pointe de sortie.
+Relais au travail : la sortie est prise sur la voie active. La bague
+est reliée en permanence d'une prise à l'autre.
+
+## Contrôles
+
+| Contrôle | Rôle |
+|---|---|
+| Crossfader | A = direct de la DT2, B = boucle traitée ; fondu du volume et des paramètres mémorisés entre les deux |
+| 8 encodeurs sans fin, à poussoir | un paramètre d'effet chacun (affectation en question 5) ; poussoir = CLEAR, avec A ou B tenu |
+| Encodeur SELECT, gros, à crans, à poussoir | avec A ou B tenu : scène de cet emplacement ; seul : page de paramètres (si une seconde page est retenue, question 10) ; poussoir : ouvre le menu (§ Menu) |
+| Écran | une case par encodeur, disposées comme eux : nom court du paramètre, barre de la valeur jouée, repères des valeurs des scènes A et B ; ligne d'état : scènes en place (`A 01 / B 07`), tempo reçu, longueur, boucle en mémoire (proposition) |
+| Boutons A et B | tenu + encodeur d'effet tourné = la valeur est mémorisée dans la scène de cet emplacement |
+| Bouton CAPTURE | fige les mesures qui viennent de passer, la boucle tourne aussitôt ; facultatif, le fader qui quitte A capture de lui-même (§ Capture et boucle) |
+| Longueur | 1, 2 ou 4 mesures ; proposition : sélecteur à 3 positions (question 6) |
+| Bypass | interrupteur physique, force le relais en position fil |
+| LED | position du relais, câblée sur sa commande ; la clock reçue et la boucle en mémoire passent à l'écran (proposition, cf. budget de broches) |
+
+Les 9 poussoirs et les 3 boutons ne se lisent pas de la même façon :
+voir le budget de broches, § Matériel.
+
+Liaison : la clock est prise sur la sortie DIN de la DT2, par une entrée
+MIDI isolée par optocoupleur.
+
+## Scènes et projets
+
+Exemple : fader en A, la DT2 joue en direct. A tenu, un cran de SELECT
+met la scène 01 en A ; B tenu, SELECT amène la scène 07 en B, où le
+filtre part en passe-haut et le delay monte. CAPTURE, puis fader vers
+B : la boucle suit le chemin de 01 à 07. Fader en butée B, A tenu,
+SELECT amène la scène 03 en A : rien ne s'entend, et le retour vers le
+direct prendra un autre chemin que l'aller.
+
+Scènes :
+
+- **16 scènes numérotées par projet.** A et B sont deux emplacements,
+  chacun reçoit une des 16 scènes : A ou B tenu + SELECT tourné.
+- **Une scène ne porte que des verrous** : les paramètres qu'on y a
+  mémorisés, de 0 à 8.
+- **Poser un verrou** : A ou B tenu + encodeur d'effet tourné.
+- **CLEAR** : A ou B tenu + appui sur l'encodeur d'effet, le paramètre
+  est retiré de la scène de cet emplacement.
+- **Encodeur d'effet tourné seul** : il règle la valeur courante du
+  paramètre, hors scène.
+
+Ce que fait le crossfader d'un paramètre :
+
+| Verrous | Comportement |
+|---|---|
+| en A et en B | interpolé entre les deux valeurs |
+| d'un seul côté | interpolé entre la valeur courante et la valeur verrouillée (proposition, règle de l'Octatrack) |
+| aucun | le fader ne le touche pas, il reste à sa valeur courante |
+
+Changement de scène en jeu :
+
+- **Du côté opposé au fader** (fader en butée) : inaudible, les valeurs
+  de ce côté ont un poids nul.
+- **Du côté où se trouve le fader, ou fader en chemin** : les paramètres
+  sautent. Admis, c'est un geste d'effet.
+
+Projets :
+
+- **8 projets numérotés.** Un projet contient les 16 scènes, les deux
+  scènes en place en A et B, et les valeurs courantes des 8 paramètres
+  (proposition pour ces dernières).
+- **Les scènes se modifient en mémoire vive.** Rien n'est écrit sans un
+  geste explicite.
+- **Charger, sauver, recharger** se font au menu (§ Menu). Recharger
+  ramène l'état sauvé, ce qui sert de retour arrière.
+- **Stockage** (proposition) : la flash de 8 Mo de la Seed3, qui ne
+  prend aucune broche. À vérifier sur la plaque d'essai : une écriture
+  ne doit pas perturber l'audio, sinon la sauvegarde n'est permise que
+  boucle arrêtée et fader en butée A (question 15).
+- Scènes et projets n'ont pas de nom, seulement un numéro.
+
+## Menu
+
+Toute la configuration se fait avec SELECT et l'écran (décision du
+2026-12-08). Exemple : appui sur SELECT, le menu s'ouvre ; deux crans
+vers `PROJET`, appui, un cran vers `SAUVER`, appui, appui de
+confirmation : le projet est écrit.
+
+Navigation :
+
+- **Appui sur SELECT** : ouvre le menu, puis valide la ligne choisie.
+- **Molette** : parcourt les lignes, ou change la valeur d'un réglage.
+- **Sortie** (proposition) : une ligne `RETOUR` en tête de chaque liste,
+  et un appui long sur SELECT qui referme tout.
+- **Confirmation** par un second appui pour ce qui écrase un état :
+  charger, recharger, sauver, vider une scène.
+- **Le menu ne bloque jamais le jeu** : fader, encodeurs d'effet,
+  CAPTURE et boutons A / B restent actifs menu ouvert. A ou B tenu
+  referme le menu, puisque SELECT choisit alors une scène.
+
+Arborescence (proposition, liste à arrêter au fil des slices) :
+
+| Rubrique | Lignes |
+|---|---|
+| `PROJET` | charger (1 à 8), sauver, recharger |
+| `SCÈNE` | vider la scène en A, vider la scène en B |
+| `RÉGLAGES` | luminosité de l'écran, accélération des encodeurs, loi du fondu |
+
+Les réglages sont communs à tous les projets et sauvés en flash avec
+eux. La longueur de la boucle (1, 2 ou 4 mesures) reste pour l'instant
+sur son sélecteur : question 17.
+
+## Capture et boucle
+
+- **Longueur comptée en tics de clock**, pas en secondes : 24 tics par
+  noire, 96 par mesure, donc 96, 192 ou 384 tics.
+- **Capture rétroactive.** La boîte enregistre en permanence l'entrée
+  dans une mémoire tournante. Le geste de capture fige les 1, 2 ou 4
+  mesures qui viennent de passer : on capture ce qu'on vient d'entendre,
+  sans anticiper.
+- **Calage** (proposition, question 4) : la boucle figée s'arrête à la
+  dernière barre de mesure passée, comptée depuis le Start de la DT2, et
+  sa lecture s'enchaîne en phase avec la mesure en cours.
+- **Trois façons de figer la boucle**, toutes avec ce calage :
+
+  | Situation | Geste | Effet |
+  |---|---|---|
+  | Fader en butée A | CAPTURE | la boucle est figée et tourne, inaudible ; un nouvel appui la remplace aussitôt |
+  | Fader en butée A, aucune boucle figée | le fader quitte A | capture automatique des dernières mesures, au passage de la zone morte du début de course (celle de la bascule du relais, § Voie sèche) |
+  | Fader hors de A, une boucle joue | CAPTURE | recapture : à la barre de mesure suivante, la boucle est remplacée par les mesures qui s'achèvent à cette barre (détail du calage en proposition) |
+
+- **Une boucle figée par CAPTURE en butée A n'est pas recapturée** à la
+  sortie de A : c'est elle qui joue.
+- **Relâchement** : au retour en butée A, la boucle est relâchée et la
+  mémoire recommence à tourner. Une boucle figée par CAPTURE en butée A
+  et pas encore jouée reste en place jusqu'au prochain aller-retour du
+  fader.
+- **La recapture prend le direct de la DT2**, que la mémoire tournante
+  continue d'enregistrer pendant que la boucle joue. Après un changement
+  de banque, la boucle passe donc de l'ancienne banque à la nouvelle.
+- **L'enregistrement permanent ne touche pas le direct** : il se fait
+  sur l'entrée du Daisy, en dérivation.
+- **Mémoire** : la mémoire tournante couvre 4 mesures au tempo le plus
+  lent. 4 mesures au tempo le plus lent du set, 142 BPM, durent
+  16 temps × 60 / 142 = 6,76 s. En stéréo 48 kHz sur 32 bits :
+  48 000 × 2 × 4 = 384 ko par seconde, soit 6,76 × 384 ≈ 2,6 Mo, sur les
+  65 Mo de RAM de la Seed3.
+
+## Étirement au tempo
+
+La boucle garde en mémoire le tempo de sa capture. À la lecture, sa
+position est tenue par les tics reçus, pas par une horloge interne.
+
+Écarts à couvrir dans solaris, sur la durée d'une double croche
+(60 / BPM / 4) :
+
+| Transition | Rapport de tempo | Double croche avant | après | Écart |
+|---|---|---|---|---|
+| B → C : 160 → 142 | 142 / 160 = 0,888 | 93,75 ms | 105,63 ms | 11,88 ms à combler |
+| C → D : 142 → 154 | 154 / 142 = 1,085 | 105,63 ms | 97,40 ms | 8,23 ms à couper |
+| D → E : 154 → 160 | 160 / 154 = 1,039 | 97,40 ms | 93,75 ms | 3,65 ms à couper |
+| E → F : 160 → 170 | 170 / 160 = 1,063 | 93,75 ms | 88,24 ms | 5,51 ms à couper |
+
+Deux méthodes, à comparer à l'oreille :
+
+- **Par tranches** (proposée en premier) : la boucle est découpée en
+  doubles croches, chaque tranche part sur son tic à vitesse d'origine.
+  Tempo plus rapide : la fin de tranche est coupée par un fondu. Tempo
+  plus lent : le trou est comblé (queue en fondu ou fin de tranche
+  répétée). Peu coûteux, garde les attaques, adapté à un matériau
+  percussif.
+- **Par recouvrement de grains** (type WSOLA) : plus lisse sur les nappes
+  et les basses tenues, plus coûteux, risque de flou sur les kicks.
+
+Le paramètre de vitesse reste un effet à part : lui change la hauteur.
+
+## Effets sur la boucle
+
+Filtre bipolaire (passe-bas d'un côté, passe-haut de l'autre), delay
+synchronisé à la clock, retrig, vitesse et reverse. Aucun effet sur le
+direct.
+
+### Candidats repris de l'Octatrack (inventaire du 2026-12-08, non arbitré)
+
+L'Octatrack offre 14 effets par track (10 en FX1, les mêmes plus 4 en
+FX2 : Echo Freeze Delay et trois reverbs). Tri pour une boucle de mix
+entier en transition :
+
+| Effet Octatrack | Intérêt ici | Dans DaisySP | Avis |
+|---|---|---|---|
+| Multi Mode Filter 12/24 dB | fermer ou amincir la boucle | `svf`, `ladder` | déjà retenu |
+| Echo Freeze Delay | delay synchronisé, et gel de la queue pour finir une transition | à écrire (ligne à retard à confirmer) | déjà retenu, ajouter le gel |
+| DJ-style Kill EQ | couper le grave de la boucle pendant que le kick suivant entre | à écrire (3 bandes) | à ajouter |
+| Lo-fi Collection | réduction de fréquence d'échantillonnage et de bits, saturation | `sampleratereducer`, `decimator`, `overdrive` | à ajouter |
+| Comb Filter | résonance métallique accordée, montée | non vu, à écrire | à ajouter si la place le permet |
+| Dark Reverb | noyer la boucle avant de la couper | non confirmé (dépôt DaisySP-LGPL à lire) | à ajouter si la charge le permet |
+| Gatebox Plate, Spring Reverb | variantes de reverb | non confirmé | une seule reverb suffit |
+| Phaser, Flanger, Chorus | modulation, peu lisible sur un mix entier | `phaser`, `flanger`, `chorus` | écarté |
+| Spatializer | élargissement stéréo, risqué sur une sono sommée en mono dans le grave | à écrire | écarté |
+| 2-band Parametric EQ | correction, pas un geste de transition | à écrire | écarté |
+| Dynamix Compressor | colle, pas un geste de transition | `limiter` seul | écarté |
+
+Hors des deux emplacements d'effet, l'Octatrack fournit aussi ce que la
+spec reprend déjà : retrig et vitesse (page de lecture), étirement,
+scènes au crossfader, capture en boucle (machines Pickup).
+
+Les colonnes « Dans DaisySP » viennent de la liste des fichiers du dépôt
+(noms de fichiers, noms de classes non vérifiés).
+
+## Matériel
+
+- **Cœur** : carte Daisy Seed3 (Electrosmith), audio stéréo, sans
+  système d'exploitation (cf. Constats slice 0).
+- **Prototype** (décidé le 2026-12-08) : Seed3 nue sur plaque d'essai,
+  avec un vrai crossfader, les 8 encodeurs, l'encodeur SELECT, l'écran,
+  les 3 boutons et l'entrée MIDI de clock. Pas de Daisy Pod. L'entrée ligne est un simple pont de
+  résistances (−14 dB), la sortie de la carte va telle quelle vers
+  l'écoute : la voie sèche et les étages définitifs attendent la
+  slice 5. Liste d'achat ci-dessous.
+- **Boîte finale** : Daisy Seed nu sur une carte maison, avec étages
+  d'entrée et de sortie au niveau ligne de la DT2, voie sèche
+  (atténuateur à commande numérique, sommateur), alimentation ±15 V,
+  relais, entrée MIDI isolée par optocoupleur (clock de la DT2),
+  crossfader, 8 encodeurs à poussoir, encodeur SELECT, écran, 3 boutons,
+  sélecteur de longueur, interrupteur de bypass, LED.
+- **Encodeur SELECT** : gros, à crans francs, à poussoir, sur le modèle
+  de l'encodeur maître de la MK2. Référence à choisir avec la façade
+  (question 12) ; sur la plaque d'essai, un EC11 à crans avec un gros
+  capuchon en tient lieu.
+- **Écran** (proposition, à vérifier sur fiche) : OLED monochrome
+  128 × 64 en liaison SPI, de type SSD1306 ou SSD1309. Le SPI plutôt
+  que l'I2C pour envoyer une image complète sans attente sensible ; le
+  rafraîchissement se fait hors du callback audio. Taille à choisir :
+  8 cases avec barre et repères sont serrées sur 1,3 pouce, un modèle
+  de 2,4 pouces est à regarder. Pilote dans libDaisy à confirmer dans
+  le dépôt. Un OLED se lit bien de nuit, mal en plein soleil.
+
+### Budget de broches
+
+La Seed3 offre 31 broches d'entrée-sortie, D0 à D30, dont 12 lisibles
+en analogique (cf. Constats slice 0). Câblées une à une, les commandes
+en demandent 46 : encodeurs d'effet 8 × 2 = 16, leurs poussoirs 8,
+SELECT 3, écran 5, atténuateur 3, crossfader 1, boutons 3, sélecteur 2,
+entrée MIDI 1, relais 1, LED 3, soit
+16 + 8 + 3 + 5 + 3 + 1 + 3 + 2 + 1 + 1 + 3 = 46.
+
+Économies retenues (propositions, à vérifier sur la plaque d'essai) :
+
+| Astuce | Avant | Après |
+|---|---|---|
+| Les 8 poussoirs de CLEAR sur une échelle de résistances, lue par une seule entrée analogique : chaque poussoir donne une tension différente. Un seul appui lu à la fois, ce qui suffit au CLEAR | 8 | 1 |
+| Sélecteur de longueur sur une entrée analogique, 3 tensions | 2 | 1 |
+| Écran sans broche de remise à zéro (circuit RC au démarrage, à vérifier sur la fiche du module) | 5 | 4 |
+| Atténuateur sur le bus SPI de l'écran, avec sa seule broche de sélection (à vérifier sur les fiches des deux composants) | 3 | 1 |
+| Clock et boucle affichées à l'écran, LED du relais câblée sur la commande du relais | 3 | 0 |
+
+Le geste du CLEAR ne change pas : A ou B tenu, appui sur l'encodeur.
+Les boutons A, B, CAPTURE et le poussoir de SELECT gardent chacun leur
+broche : ils se tiennent pendant qu'on agit ailleurs, et CAPTURE doit
+répondre sans retard.
+
+| Poste | Prototype (slices 1 à 4) | Boîte finale |
+|---|---|---|
+| Encodeurs d'effet, 8 × 2 | 16 | 16 |
+| Poussoirs de CLEAR (échelle) | 1 | 1 |
+| SELECT (2 + poussoir) | 3 | 3 |
+| Écran | 4 | 4 |
+| Atténuateur | 0 | 1 |
+| Crossfader | 1 | 1 |
+| Boutons A, B, CAPTURE | 3 | 3 |
+| Sélecteur de longueur | 1 | 1 |
+| Entrée MIDI | 1 | 1 |
+| Relais | 0 | 1 |
+| **Total** | **30** | **32** |
+
+- **Prototype** : 30 broches sur 31, sans circuit d'extension. Entrées
+  analogiques occupées : 3 sur 12 (crossfader, échelle, sélecteur).
+- **Boîte finale** : 32 pour 31, donc une broche de trop, et D29 / D30
+  portent l'USB HS en fonction première. À trancher en slice 5
+  (question 16) : libérer des broches, ou lire les 16 voies des
+  encodeurs par deux registres à décalage (3 broches au lieu de 16).
+
+### Liste d'achat du prototype (slices 1 à 4)
+
+| Article | Qté | Remarque |
+|---|---|---|
+| Daisy Seed3 | 2 | une de rechange ; vérifier si les barrettes de broches sont soudées ou fournies |
+| Câble USB-C de données | 1 | alimentation et flashage de la carte |
+| Plaque d'essai 830 points | 3 | |
+| Fils de câblage pour plaque d'essai | 1 lot | mâle-mâle |
+| Potentiomètre à glissière linéaire 10 kΩ, course 45 ou 60 mm, avec bouton | 2 | tient lieu de crossfader ; le crossfader définitif se choisit en slice 5 |
+| Encodeur rotatif EC11 à poussoir, avec capuchon | 10 | 8 effets + 2 de rechange |
+| Encodeur rotatif EC11 à crans et à poussoir, avec gros capuchon | 1 | tient lieu de SELECT ; le modèle définitif se choisit avec la façade |
+| Écran OLED 128 × 64 en SPI (SSD1306 ou SSD1309) | 1 | taille et référence à vérifier sur fiche avant commande (§ Matériel) |
+| Bouton poussoir pour plaque d'essai | 4 | A, B, CAPTURE + 1 de rechange ; les boutons définitifs (type clavier mécanique) se choisissent avec la façade |
+| Inverseur à levier 3 positions (ON-OFF-ON) | 1 | longueur 1 / 2 / 4 mesures |
+| Optocoupleur H11L1 | 2 | entrée MIDI + 1 de rechange ; référence à aligner sur le montage MIDI 3,3 V de la fiche Seed3 |
+| Embase DIN 5 broches femelle | 1 | clock de la DT2 |
+| Diode 1N4148 | 5 | protection des entrées MIDI |
+| Embase jack 6,35 mm mono | 4 | entrées et sorties L / R |
+| Assortiment de résistances couche métal 1 % | 1 | dont 220 Ω (MIDI), 10 kΩ et 2,4 kΩ (pont d'entrée), et de quoi monter l'échelle des 8 poussoirs et celle du sélecteur |
+| Condensateurs céramique 100 nF | 10 | découplage |
+| LED 3 mm et résistances 1 kΩ | 5 | clock, boucle, relais |
+| Câble MIDI DIN | 1 | DT2 MIDI OUT vers le prototype |
+| Câbles jack 6,35 mm | 4 | DT2 vers prototype, prototype vers écoute |
+
+Pont d'entrée : 10 kΩ en série, 2,4 kΩ à la masse, soit
+2,4 / (10 + 2,4) = 0,194, 20 × log(0,194) = −14,3 dB. La crête de la
+DT2, 17,4 V crête à crête, arrive à 17,4 × 0,194 = 3,4 V, sous les
+3,6 V admis.
+
+Hors de cette liste, à commander après le schéma détaillé de la
+slice 5 : PGA2320 et son adaptateur de boîtier, amplificateurs
+opérationnels, relais, alimentation ±15 V, embases jack stéréo,
+boîtier, encodeur SELECT définitif, et registres à décalage si la
+question 16 les retient.
+
+## Firmware
+
+- C++ avec libDaisy et DaisySP (proposition).
+- **Le traitement (boucle, étirement, effets, scènes) est écrit sans
+  dépendance au matériel**, pour être compilé et testé sur le Mac avec
+  des fichiers audio et une clock simulée. Tests en miroir des sources.
+- Rien de bloquant dans le callback audio : pas d'allocation, pas de
+  verrou.
+
+## Phases
+
+| Slice | Contenu | Statut |
+|---|---|---|
+| 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
+| 1 | Prototype sur plaque d'essai (Seed3 nue, crossfader, encodeurs, écran, boutons, entrée MIDI) : réception de la clock, mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures au bouton, boucle au tempo de capture | à cadrer |
+| 2 | Étirement : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
+| 3 | Effets : 8 paramètres aux 8 encodeurs, valeurs à l'écran (liste en question 10) | à cadrer |
+| 4 | Scènes et projets (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, crossfader (fondu numérique sur le prototype), sauvegarde des projets en flash | à cadrer |
+| 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
+| 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
+
+Critère de fin du projet :
+
+- **Côté A** : un enregistrement de la DT2 en direct et un enregistrement
+  à travers la boîte, crossfader en butée A, s'annulent par inversion de
+  phase jusqu'au bruit de fond de la carte son. Même essai boîte éteinte.
+- **Transition** : sur B → C (160 → 142), capture de 2 mesures, fondu
+  vers B, changement de banque, retour en A, sans clic ni saut de niveau.
+- **Panne** : alimentation retirée en plein jeu, le direct continue.
+
+## Hors périmètre
+
+- Le départ d'effet par track (slice 26 de [[mk-brain/SPEC]]).
+- La commande en MIDI depuis la MK2 : reportée (slice 28 de mk-brain).
+- Les couronnes de LED autour des encodeurs (premier montage).
+- Tout effet sur le direct.
+- L'enregistrement des boucles audio, la carte SD.
+- Les noms de scènes et de projets.
+
+## Questions ouvertes
+
+1. ~~**Carte**~~ : Seed3 retenue en slice 0 (cf. Constats slice 0), à
+   confirmer par l'utilisateur avant achat.
+2. **Voie sèche** : tranché le 2026-12-08, cf. Décisions arbitrées et
+   § Voie sèche. Reste le choix exact du composant, sur fiche.
+3. **Bascule du relais en sortie de butée A** : est-elle inaudible ? À
+   mesurer sur le prototype de la slice 5. Sinon, la voie active reste
+   en service en permanence et le critère côté A se mesure sur elle :
+   à resoumettre à l'utilisateur dans ce cas.
+4. **Calage de la boucle figée** : s'arrête-t-elle à la dernière barre
+   de mesure (proposition) ou à l'instant du geste ? La DT2
+   change-t-elle de pattern en fin de mesure, de sorte que la boucle
+   reste en phase après le changement de banque ? À vérifier sur la
+   machine.
+5. **Affectation des 8 encodeurs** : proposition filtre, delay, gel du
+   delay, retrig, vitesse bipolaire (le reverse est la moitié négative
+   de la course), kill du grave, lo-fi, reverb ou comb.
+6. **Choix de la longueur** : sélecteur à 3 positions (proposition),
+   à confirmer.
+7. **Saut de tempo** : la DT2 passe de 160 à 142 d'un coup. La boucle
+   saute-t-elle avec elle, ou glisse-t-elle sur quelques temps avant de
+   se recaler ?
+8. **Cohabitation avec la slice 26** : si l'option A (pan + Daisy) est
+   retenue là-bas, un seul des deux montages est branché à la fois, ou
+   un mode de plus dans ce firmware. À reprendre à l'arbitrage de la
+   slice 26.
+9. ~~**Sorties de la DT2**~~ : lues en slice 0, +18 dBu en crête,
+   symétrie d'impédance, 440 Ω.
+10. **Effets retenus** : 8 encodeurs, 8 paramètres. Liste à confirmer
+    parmi les candidats (§ Effets), la reverb sous réserve de la charge.
+    L'écran rend possible une seconde page de 8 paramètres (temps et
+    feedback du delay, résonance du filtre) : à décider.
+11. **Commande MIDI depuis mk-brain** (reportée) : liaison Pi → boîte,
+    table des messages, retour d'état vers les écrans de la MK2. À
+    rouvrir avec la slice 28 de [[mk-brain/SPEC]].
+12. **Boutons définitifs** : type clavier mécanique avec capuchon
+    (proposition), à choisir avec la façade en slice 5.
+13. **`OUTPUT TO` de la DT2** : la clock en DIN demande `MIDI+USB`,
+    alors que mk-brain demande `USB` (« Réglages DT2 requis » de sa
+    spec). À essayer sur la machine : mk-brain fonctionne-t-il sans
+    changement en `MIDI+USB` ? Le manuel prévient que ce réglage limite
+    le débit USB.
+14. ~~**Potards ou encodeurs**~~ : tranché le 2026-12-08, encodeurs
+    sans fin et écran (cf. Décisions arbitrées). Reste à régler sur la
+    plaque d'essai l'accélération des encodeurs, pour balayer un filtre
+    en un geste ; celle de mk-brain (v0.44.0) sert de point de départ.
+15. **Scènes et projets, ce qui reste** (modèle tranché le 2026-12-08,
+    cf. § Scènes et projets) : la règle du verrou d'un seul côté
+    (proposition : celle de l'Octatrack) ; les valeurs courantes
+    font-elles partie du projet ; l'écriture en flash pendant que l'audio tourne, à essayer sur la
+    plaque ; le projet chargé à l'allumage (proposition : le dernier
+    sauvé).
+16. **Budget de broches** (§ Budget de broches) : le prototype tient en
+    30 broches sur 31 avec les astuces proposées. La boîte finale en
+    demande 32, et D29 / D30 portent l'USB HS. À trancher en slice 5 :
+    libérer des broches ou passer les encodeurs par des registres à
+    décalage, en vérifiant qu'aucun cran n'est perdu en rotation rapide.
+    À essayer dès le prototype : la lecture de l'échelle de résistances
+    (8 tensions bien séparées, pas de faux appui).
+17. **Longueur de la boucle : sélecteur ou SELECT** (ouverte le
+    2026-12-08). La configuration passe par SELECT, mais la longueur
+    est un geste de jeu, choisi juste avant la capture. La garder sur
+    un sélecteur à 3 positions : lisible au doigt, 1 broche. La passer
+    au menu ou à la molette : une broche de moins, ce qui ramène la
+    boîte finale à 31 broches, mais la molette seule sert déjà aux
+    pages de paramètres si la seconde page est retenue (question 10).
+
+## Constats slice 0 (2026-12-08, lecture de fiches, rien de mesuré)
+
+Carte :
+
+- **La Seed3 existe** (Electrosmith, 29,99 $) : Cortex-M7 à 480 MHz,
+  65 Mo de RAM, 8 Mo de flash, audio stéréo 192 kHz / 32 bits, codec TI
+  TAC5242, compatible broche à broche avec la Seed d'origine.
+- **Seed d'origine et Seed2 DFM** : même processeur, 64 Mo, audio
+  96 kHz / 24 bits.
+- **Entrées audio** des trois cartes : couplées en alternatif, 3,6 V
+  crête à crête au plus. Seed3 : entrée ligne de 20 kΩ, sortie de 100 Ω
+  sur le montage de référence de la fiche.
+- **Ports** (Seed3) : 12 entrées analogiques 16 bits (une suffit pour le
+  crossfader), 2 sorties analogiques 12 bits, SPI1 pour l'atténuateur,
+  plusieurs UART (USART1, USART3, UART4, UART5) pour les deux entrées
+  MIDI. Broches tolérantes au 5 V, alimentation VIN de 4 à 17 V.
+- **Brochage** (Seed3, table `Seed3_pinout.csv`) : 40 broches, dont 31
+  d'entrée-sortie, D0 à D30. Les 12 entrées analogiques A0 à A11 sont
+  D15 à D25 et D28, utilisables aussi en logique. SPI1 sur D7 à D10
+  (sélection, horloge, MISO, MOSI). D29 et D30 portent l'USB HS en
+  fonction première (et USART1). D1 à D6 portent le SDMMC en fonction
+  secondaire. Broches de démarrage et LED de la carte : non lues.
+- **La fiche de la Seed3 donne les montages de référence** de l'entrée
+  et de la sortie ligne, et de l'entrée MIDI à optocoupleur.
+- **Choix** : Seed3. Même prix, meilleur convertisseur, même brochage.
+- **Daisy Pod** (prototype) : 2 potards, 2 boutons, 1 encodeur, 2 LED,
+  entrée et sortie ligne en jack 3,5 mm, casque, une entrée MIDI en TRS,
+  pas de sortie MIDI. Une seule entrée MIDI : sur le prototype, la clock
+  arrive par le TRS et les commandes par l'USB. Prix et révision de la
+  carte livrée avec le Pod non lus (site en limite de requêtes).
+
+DT2 (manuel OS 1.17, caractéristiques techniques) :
+
+- **MAIN OUT** : 2 jacks 6,35 mm à symétrie d'impédance, +18 dBu en
+  crête, impédance de sortie 440 Ω.
+- **Casque** : +18 dBu en crête, 36 Ω ; MAIN VOLUME règle les deux
+  sorties.
+- **Convertisseurs** : 48 kHz, 24 bits.
+- **MIDI** : prises IN, OUT, THRU. `OUT PORT FUNCTIONALITY` doit rester
+  sur `MIDI` (en `DIN 24` ou `DIN 48` la prise n'envoie plus de MIDI).
+  `OUTPUT TO` = `MIDI+USB` pour sortir en DIN et en USB à la fois.
+  `CLOCK SEND` et `TRANSPORT SEND` = on (déjà requis par mk-brain).
+- **Changement de pattern** : par défaut en fin de pattern (`CHANGE` sur
+  OFF), donc la boucle reste en phase si le pattern compte des mesures
+  entières.
+- **Tempo** : par projet ou par pattern, au choix. Le manuel ne dit pas
+  comment le tempo passe d'un pattern à l'autre : essai sur la machine
+  (question 7).
+
+Atténuateur PGA2320 (fiche TI, rév. B) :
+
+- Alimentation analogique ±4,5 à ±15,5 V, numérique 5 V.
+- Excursion d'entrée et de sortie : à 0,86 V des alimentations.
+- Gain de −95,5 à +31,5 dB par pas de 0,5 dB, écart entre canaux
+  ±0,1 dB.
+- Distorsion 0,0003 % à 1 kHz (0,001 % au plus), bruit de sortie
+  10,5 µV efficaces à gain unité, soit
+  20 × log(10,5 µV / 6,2 V) ≈ −115 dB sous la crête de la DT2 ;
+  diaphonie −126 dB.
+- Entrée 12 kΩ, source sous 600 Ω ; sort sur 600 Ω sans étage de plus.
+- Commande série à 3 fils ; niveau haut reconnu dès 2,0 V, donc
+  compatible avec la logique 3,3 V du Daisy.
+- Changement de gain au passage par zéro, ou après 16 ms.
+- **Muet à la mise sous tension**, tant que le Daisy n'a rien écrit :
+  cohérent avec le relais sur le fil au repos.
+- Boîtier SOIC 16 broches seulement, composant en production.
+
+Non lu : le niveau de sortie maximal de la Seed3 (gain de sortie à
+caler en slice 5), les prix du Pod et du PGA2320.
+
+Sources : `docs.daisy.audio/hardware/Seed3/` et fiche
+`Daisy_Seed3_datasheet.pdf` ; `docs.daisy.audio/product/Daisy-Pod/` ;
+manuel `Digitakt-2-User-Manual_ENG_OS1.17` (elektron.se) ; fiche
+`pga2320.pdf` (ti.com).
