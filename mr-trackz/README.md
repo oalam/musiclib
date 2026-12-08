@@ -1,0 +1,64 @@
+# mr-trackz
+
+Boîte de transition pour le live DT2 : capture du mix, boucle au tempo,
+crossfader. Cadrage, décisions et phases : [SPEC.md](SPEC.md).
+
+État : slice 1 codée (prototype sur le Mac : capture et boucle, fondu à
+l'encodeur maître de la MK2), à essayer à l'oreille.
+
+## Rangement
+
+| Dossier | Contenu |
+|---|---|
+| `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 |
+| `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre |
+| `tests/engine/` | tests du moteur, en miroir de `engine/` |
+
+## Prérequis
+
+- macOS, Command Line Tools (`xcode-select --install`).
+- CMake 3.25 ou plus : `brew install cmake`.
+- Réseau au premier `configure` : JUCE 9.0.6 et Catch2 3.16.1 sont récupérés
+  par FetchContent, versions épinglées dans `CMakeLists.txt`.
+
+## Build
+
+Le dossier de build vit hors du vault, dans `~/.cache/mr-trackz/build`.
+
+```bash
+cmake --preset default              # configure (Release)
+cmake --build --preset default -j 8 # app + tests
+cmake --preset default -DMRTRACKZ_BUILD_APP=OFF   # moteur et tests seuls, sans JUCE
+```
+
+## Lancer
+
+```bash
+../mk-brain/.venv/bin/mk-brain trackz   # dans un terminal : la MK2 devient la façade
+open ~/.cache/mr-trackz/build/MrTrackz_artefacts/Release/mr-trackz.app
+```
+
+DT2 branchée en USB, Overbridge ouvert. Au premier lancement, bouton
+`Audio...` : entrée = le périphérique de la DT2, une seule paire de canaux
+cochée (le main L / R), sortie = la carte son du Mac, 48 kHz. Les trois lignes
+sous l'écran disent ce qui est branché (clock, MK2, audio).
+
+| Commande MK2 | Effet |
+|---|---|
+| Encodeur maître | fondu, vers la droite pour aller en B ; quitter la butée A capture |
+| REC | capture ; boucle audible : recapture à la barre de mesure suivante |
+| SHIFT tenu + encodeur maître | longueur de la prochaine capture : 1, 2 ou 4 mesures |
+
+Les mesures sont comptées depuis le Start de la DT2 : si l'écran affiche
+`START ?`, arrêter puis relancer la DT2.
+
+## Tests
+
+```bash
+ctest --preset default                               # tout
+ctest --preset default -R "recapture"                # un test, par nom
+~/.cache/mr-trackz/build/mr-trackz-tests "[engine]"  # un fichier, par tag
+```
+
+Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[screen]`
+(ScreenTest).

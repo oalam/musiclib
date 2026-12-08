@@ -1,0 +1,90 @@
+#pragma once
+
+#include "engine/Engine.h"
+
+#include <juce_audio_utils/juce_audio_utils.h>
+
+#include <array>
+#include <atomic>
+#include <memory>
+
+namespace mrtrackz
+{
+
+/** Hote du moteur sur le Mac : entree et sortie audio, clock de la DT2,
+    commandes de la MK2 recues de `mk-brain trackz`.
+
+    Les fils MIDI ne font que dater et empiler dans une file sans verrou par
+    port ; le callback audio depile, puis appelle le moteur. L'etat repart
+    vers la fenetre par des atomiques. */
+class AudioHost final : public juce::AudioIODeviceCallback,
+                        public juce::MidiInputCallback,
+                        private juce::Timer,
+                        private juce::ChangeListener
+{
+public:
+    AudioHost();
+    ~AudioHost() override;
+
+    juce::AudioDeviceManager& deviceManager() noexcept { return devices; }
+
+    Status status() const noexcept;
+    juce::String clockPortName() const { return clockIn != nullptr ? clockIn->getName() : juce::String(); }
+    bool mk2Connected() const noexcept { return mk2In != nullptr; }
+    juce::String audioSummary() const;
+
+    void audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
+                                           float* const* outputs, int numOutputs,
+                                           int numSamples,
+                                           const juce::AudioIODeviceCallbackContext& context) override;
+    void audioDeviceAboutToStart (juce::AudioIODevice* device) override;
+    void audioDeviceStopped() override {}
+
+    void handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message) override;
+
+private:
+    struct Event
+    {
+        enum class Kind { tick, start, stop, resume, control };
+        Kind kind = Kind::tick;
+        int controller = 0;
+        int value = 0;
+        double timeMs = 0.0;
+    };
+
+    /** File a un ecrivain (un fil MIDI) et un lecteur (le fil audio). */
+    class Queue final
+    {
+    public:
+        void push (const Event& e) noexcept;
+        bool pop (Event& e) noexcept;
+
+    private:
+        static constexpr int capacity = 1024;
+        juce::AbstractFifo fifo { capacity };
+        std::array<Event, capacity> items;
+    };
+
+    void timerCallback() override; // ports MIDI : ouverts quand ils apparaissent
+    void changeListenerCallback (juce::ChangeBroadcaster*) override; // reglages audio sauves
+    void connect (std::unique_ptr<juce::MidiInput>& port, const juce::String& nameHint, bool exact);
+    void drain (Queue& queue, double nowMs) noexcept;
+    void publish() noexcept;
+
+    static juce::File settingsFile();
+    void restoreAudio();
+
+    juce::AudioDeviceManager devices;
+    Engine engine;
+    double sampleRate = 48000.0;
+    std::vector<float> scratchL, scratchR;
+
+    std::unique_ptr<juce::MidiInput> clockIn, mk2In;
+    Queue clockQueue, mk2Queue;
+
+    std::atomic<double> bpm { 0.0 };
+    std::atomic<int> lengthBars { 2 }, loopBars { 0 }, fader { 0 };
+    std::atomic<bool> clockRunning { false }, countedFromStart { false }, loop { false }, recapturePending { false };
+};
+
+} // namespace mrtrackz

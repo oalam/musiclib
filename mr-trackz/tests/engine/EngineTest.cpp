@@ -1,0 +1,357 @@
+#include "engine/Engine.h"
+#include "engine/Messages.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <vector>
+
+using Catch::Approx;
+using mrtrackz::Engine;
+namespace cc = mrtrackz::cc;
+
+namespace
+{
+    constexpr double rate = 48000.0;
+    constexpr int tick = 750;       // 160 BPM
+    constexpr int bar = 96 * tick;  // 72 000 echantillons
+    constexpr int block = 64;
+
+    /** DT2 simulee : clock a 160 BPM des l'echantillon 0, et un signal dont
+        chaque echantillon vaut son rang (gauche) ou son oppose (droite), pour
+        lire dans la sortie d'ou vient ce qui joue. */
+    struct Rig
+    {
+        Engine engine;
+        std::int64_t n = 0;
+        std::int64_t nextTick = 0;
+        bool clockOn = true;
+        bool sine = false;
+        std::vector<float> outL, outR;
+
+        Rig()
+        {
+            engine.prepare (rate);
+            engine.clockStart();
+        }
+
+        float input (std::int64_t i) const
+        {
+            return sine ? (float) std::sin (i * 0.0123) : (float) i;
+        }
+
+        /** Traite `samples` echantillons et garde la sortie du dernier appel. */
+        void run (std::int64_t samples)
+        {
+            outL.clear();
+            outR.clear();
+            float inL[block], inR[block], oL[block], oR[block];
+            while (samples > 0)
+            {
+                while (clockOn && nextTick <= n) // tics deja passes au debut du bloc, comme dans l'hote
+                {
+                    engine.clockTick ((double) nextTick);
+                    nextTick += tick;
+                }
+                const int count = (int) std::min<std::int64_t> (block, samples);
+                for (int i = 0; i < count; ++i)
+                {
+                    inL[i] = input (n + i);
+                    inR[i] = -input (n + i);
+                }
+                engine.process (inL, inR, oL, oR, count);
+                outL.insert (outL.end(), oL, oL + count);
+                outR.insert (outR.end(), oR, oR + count);
+                n += count;
+                samples -= count;
+            }
+        }
+
+        void runTo (std::int64_t sample) { run (sample - n); }
+        void master (int steps) { engine.control (cc::master, cc::relativeCenter + steps); }
+        void toB() { master (Engine::faderSteps); run (4800); } // butee B, gain pose
+        void toA() { master (-Engine::faderSteps); run (4800); }
+        void pressCapture()
+        {
+            engine.control (cc::capture, 127);
+            engine.control (cc::capture, 0);
+        }
+        void setLength (int steps)
+        {
+            engine.control (cc::shift, 127);
+            master (steps);
+            engine.control (cc::shift, 0);
+        }
+
+        /** Rang d'origine de ce qui sort a gauche, fader en B, a l'echantillon `at` du dernier `run`. */
+        std::int64_t source (std::size_t at = 0) const { return (std::int64_t) std::llround (outL[at]); }
+    };
+
+    /** Longueur de boucle mesuree : la sortie en B repasse par la meme valeur. */
+    void requireLoop (Rig& rig, int length, std::int64_t firstBar)
+    {
+        rig.run (2 * length);
+        const int safe = length - 240 - 1; // hors du fondu du point de bouclage
+        for (std::size_t i : { std::size_t (0), std::size_t (1000), std::size_t (safe) })
+            if (rig.source (i) % length + 240 < length) // idem pour l'echantillon lu
+                REQUIRE (rig.outL[i] == rig.outL[i + (std::size_t) length]);
+        // tout ce qui joue vient des mesures figees
+        for (std::size_t i = 0; i < rig.outL.size(); i += 997)
+        {
+            REQUIRE (rig.source (i) >= firstBar - 240);
+            REQUIRE (rig.source (i) < firstBar + length);
+            REQUIRE (rig.outR[i] == -rig.outL[i]);
+        }
+    }
+}
+
+TEST_CASE ("capture de 2 mesures a 160 BPM : 144 000 echantillons depuis une barre de mesure", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 30000); // au milieu de la 4e mesure
+    rig.pressCapture();
+    REQUIRE (rig.engine.status().loop);
+    REQUIRE (rig.engine.status().loopBars == 2);
+    rig.toB();
+
+    // En phase avec la mesure en cours : ce qui joue est le direct d'il y a 2 mesures.
+    rig.run (1000);
+    REQUIRE (rig.source() == rig.n - 1000 - 2 * bar);
+
+    // Le premier echantillon de la boucle est celui de la barre de mesure 1.
+    rig.runTo (5 * bar);
+    rig.run (10);
+    REQUIRE (rig.source() == 1 * bar);
+    requireLoop (rig, 144000, 1 * bar);
+}
+
+TEST_CASE ("capture de 1 et de 4 mesures : 72 000 et 288 000 echantillons", "[engine]")
+{
+    SECTION ("1 mesure")
+    {
+        Rig rig;
+        rig.setLength (-1);
+        REQUIRE (rig.engine.status().lengthBars == 1);
+        rig.runTo (3 * bar + 100);
+        rig.pressCapture();
+        rig.toB();
+        rig.runTo (4 * bar);
+        rig.run (10);
+        REQUIRE (rig.source() == 2 * bar);
+        requireLoop (rig, 72000, 2 * bar);
+    }
+    SECTION ("4 mesures")
+    {
+        Rig rig;
+        rig.setLength (1);
+        REQUIRE (rig.engine.status().lengthBars == 4);
+        rig.runTo (5 * bar + 100);
+        rig.pressCapture();
+        REQUIRE (rig.engine.status().loopBars == 4);
+        rig.toB();
+        rig.runTo (9 * bar);
+        rig.run (10);
+        REQUIRE (rig.source() == 1 * bar);
+        requireLoop (rig, 288000, 1 * bar);
+    }
+}
+
+TEST_CASE ("4 mesures capturees juste avant la barre suivante tiennent en memoire", "[engine]")
+{
+    Rig rig;
+    rig.setLength (1);
+    rig.runTo (6 * bar - 10); // presque 5 mesures apres le debut de la boucle a figer
+    rig.pressCapture();
+    REQUIRE (rig.engine.status().loop);
+}
+
+TEST_CASE ("pas assez de mesures passees : pas de boucle", "[engine]")
+{
+    Rig rig;
+    rig.runTo (bar + 500); // une seule mesure entiere jouee
+    rig.pressCapture();
+    REQUIRE_FALSE (rig.engine.status().loop);
+}
+
+TEST_CASE ("sans clock, pas de capture", "[engine]")
+{
+    Rig rig;
+    rig.clockOn = false;
+    rig.run (5 * bar);
+    rig.pressCapture();
+    rig.master (4);
+    REQUIRE_FALSE (rig.engine.status().loop);
+}
+
+TEST_CASE ("a l'arret, pas de capture", "[engine]")
+{
+    Rig rig;
+    rig.runTo (4 * bar);
+    rig.engine.clockStop();
+    rig.pressCapture();
+    REQUIRE_FALSE (rig.engine.status().loop);
+}
+
+TEST_CASE ("le fader qui quitte A capture de lui-meme", "[engine]")
+{
+    Rig rig;
+    rig.runTo (4 * bar + 20000);
+    REQUIRE_FALSE (rig.engine.status().loop);
+    rig.master (1);
+    REQUIRE (rig.engine.status().loop);
+    rig.toB();
+    rig.runTo (6 * bar);
+    rig.run (10);
+    REQUIRE (rig.source() == 2 * bar); // mesures 2 et 3, figees a la barre 4
+}
+
+TEST_CASE ("une boucle figee par CAPTURE en A n'est pas recapturee a la sortie de A", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 100);
+    rig.pressCapture(); // mesures 1 et 2
+    rig.runTo (7 * bar + 100);
+    rig.toB();
+    rig.runTo (9 * bar);
+    rig.run (10);
+    REQUIRE (rig.source() == 1 * bar);
+}
+
+TEST_CASE ("en butee A, un nouvel appui remplace la boucle aussitot", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 100);
+    rig.pressCapture();
+    rig.runTo (6 * bar + 100);
+    rig.pressCapture(); // mesures 4 et 5
+    rig.toB();
+    rig.runTo (8 * bar);
+    rig.run (10);
+    REQUIRE (rig.source() == 4 * bar);
+}
+
+TEST_CASE ("recapture a la barre de mesure suivante quand la boucle joue", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 100);
+    rig.toB(); // capture automatique : mesures 1 et 2
+    rig.runTo (6 * bar + 30000);
+    rig.pressCapture();
+    REQUIRE (rig.engine.status().recapturePending);
+    rig.run (1000);
+    REQUIRE (rig.source() < 3 * bar); // toujours l'ancienne boucle
+
+    rig.runTo (7 * bar + 1000); // la barre 7 est passee
+    REQUIRE_FALSE (rig.engine.status().recapturePending);
+    rig.run (10);
+    REQUIRE (rig.source() == 5 * bar + 1000); // mesures 5 et 6, lues depuis leur debut a la barre 7
+    rig.runTo (9 * bar);
+    rig.run (10);
+    REQUIRE (rig.source() == 5 * bar);
+}
+
+TEST_CASE ("retour en butee A : la boucle est relachee, la sortie suivante capture a nouveau", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 100);
+    rig.toB();
+    REQUIRE (rig.engine.status().loop);
+    rig.toA();
+    REQUIRE_FALSE (rig.engine.status().loop);
+
+    rig.runTo (8 * bar + 100);
+    rig.toB();
+    rig.runTo (10 * bar);
+    rig.run (10);
+    REQUIRE (rig.source() == 6 * bar); // mesures 6 et 7
+}
+
+TEST_CASE ("en butee A la sortie est l'entree, au bit pres, meme avec une boucle figee", "[engine]")
+{
+    Rig rig;
+    rig.sine = true;
+    rig.runTo (3 * bar + 100);
+    rig.pressCapture();
+    rig.run (bar);
+    for (std::size_t i = 0; i < rig.outL.size(); i += 101)
+    {
+        const std::int64_t at = rig.n - bar + (std::int64_t) i;
+        REQUIRE (rig.outL[i] == rig.input (at));
+        REQUIRE (rig.outR[i] == -rig.input (at));
+    }
+}
+
+TEST_CASE ("fondu a puissance constante, lisse entre deux crans", "[engine]")
+{
+    Rig rig;
+    rig.clockOn = false; // pas de boucle : la sortie est le direct seul, a son gain
+    rig.sine = true;
+    rig.run (1000);
+
+    rig.master (Engine::faderSteps / 2);
+    rig.run (1); // le gain ne saute pas d'un cran a l'autre
+    REQUIRE (std::abs (rig.outL[0] - rig.input (rig.n - 1)) < 0.02f);
+
+    rig.run (4800);
+    const std::int64_t at = rig.n - 1;
+    REQUIRE (rig.outL.back() == Approx (std::sqrt (0.5) * rig.input (at)).margin (1e-4));
+
+    rig.master (Engine::faderSteps); // butee B : le direct est coupe
+    rig.run (4800);
+    REQUIRE (rig.outL.back() == 0.0f);
+    REQUIRE (rig.engine.status().fader == Engine::faderSteps);
+
+    rig.master (-3 * Engine::faderSteps); // butee A
+    rig.run (4800);
+    REQUIRE (rig.engine.status().fader == 0);
+    REQUIRE (rig.outL.back() == rig.input (rig.n - 1));
+}
+
+TEST_CASE ("SHIFT tenu : l'encodeur maitre regle la longueur et ne touche pas au fondu", "[engine]")
+{
+    Rig rig;
+    REQUIRE (rig.engine.status().lengthBars == 2);
+    rig.setLength (5);
+    REQUIRE (rig.engine.status().lengthBars == 4);
+    rig.setLength (-1);
+    REQUIRE (rig.engine.status().lengthBars == 2);
+    rig.setLength (-9);
+    REQUIRE (rig.engine.status().lengthBars == 1);
+    REQUIRE (rig.engine.status().fader == 0);
+}
+
+TEST_CASE ("un changement de longueur vaut pour la capture suivante", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar + 100);
+    rig.toB();
+    rig.setLength (-1);
+    REQUIRE (rig.engine.status().loopBars == 2);
+    REQUIRE (rig.engine.status().lengthBars == 1);
+}
+
+TEST_CASE ("pas de saut au point de bouclage", "[engine]")
+{
+    Rig rig;
+    rig.sine = true; // periode sans rapport avec la mesure : un bouclage brut sauterait
+    rig.runTo (3 * bar + 100);
+    rig.toB();
+    rig.run (3 * 2 * bar);
+    float worst = 0.0f;
+    for (std::size_t i = 1; i < rig.outL.size(); ++i)
+        worst = std::max (worst, std::abs (rig.outL[i] - rig.outL[i - 1]));
+    REQUIRE (worst < 0.02f); // la pente du sinus seul fait 0,0123 par echantillon
+}
+
+TEST_CASE ("les commandes des slices suivantes sont sans effet", "[engine]")
+{
+    Rig rig;
+    rig.runTo (3 * bar);
+    for (int c : { cc::encoderFirst, cc::encoderLast, cc::masterPush, cc::buttonA, cc::buttonB, cc::clear })
+        rig.engine.control (c, 127);
+    const auto s = rig.engine.status();
+    REQUIRE (s.fader == 0);
+    REQUIRE (s.lengthBars == 2);
+    REQUIRE_FALSE (s.loop);
+}

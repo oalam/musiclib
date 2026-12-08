@@ -1,0 +1,246 @@
+#include "app/AudioHost.h"
+
+#include "engine/Messages.h"
+
+namespace mrtrackz
+{
+
+namespace
+{
+    constexpr char dt2Hint[] = "Digitakt"; // sous-chaine du nom des ports MIDI et audio de la DT2
+    constexpr int scanMs = 1000;
+}
+
+//==============================================================================
+void AudioHost::Queue::push (const Event& e) noexcept
+{
+    const auto scope = fifo.write (1);
+    if (scope.blockSize1 > 0)
+        items[(std::size_t) scope.startIndex1] = e;
+}
+
+bool AudioHost::Queue::pop (Event& e) noexcept
+{
+    const auto scope = fifo.read (1);
+    if (scope.blockSize1 == 0)
+        return false;
+    e = items[(std::size_t) scope.startIndex1];
+    return true;
+}
+
+//==============================================================================
+AudioHost::AudioHost()
+{
+    restoreAudio();
+    devices.addAudioCallback (this);
+    devices.addChangeListener (this);
+    timerCallback();
+    startTimer (scanMs);
+}
+
+AudioHost::~AudioHost()
+{
+    stopTimer();
+    devices.removeChangeListener (this);
+    devices.removeAudioCallback (this);
+    clockIn.reset();
+    mk2In.reset();
+}
+
+juce::File AudioHost::settingsFile()
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+        .getChildFile ("mr-trackz")
+        .getChildFile ("audio.xml");
+}
+
+void AudioHost::restoreAudio()
+{
+    if (auto saved = juce::parseXML (settingsFile()))
+    {
+        devices.initialise (2, 2, saved.get(), true);
+        return;
+    }
+
+    // Premier lancement : jamais le micro du Mac en entree (larsen). La DT2
+    // si elle est la, sinon aucune entree tant que rien n'est choisi.
+    devices.initialise (2, 2, nullptr, true);
+    auto setup = devices.getAudioDeviceSetup();
+    setup.inputDeviceName.clear();
+    if (auto* type = devices.getCurrentDeviceTypeObject())
+        for (const auto& name : type->getDeviceNames (true))
+            if (name.containsIgnoreCase (dt2Hint))
+                setup.inputDeviceName = name;
+    setup.useDefaultInputChannels = true;
+    setup.sampleRate = 48000.0;
+    devices.setAudioDeviceSetup (setup, false);
+}
+
+void AudioHost::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (auto state = devices.createStateXml())
+    {
+        settingsFile().getParentDirectory().createDirectory();
+        state->writeTo (settingsFile());
+    }
+}
+
+juce::String AudioHost::audioSummary() const
+{
+    auto* device = devices.getCurrentAudioDevice();
+    if (device == nullptr)
+        return "aucun peripherique";
+    const auto setup = devices.getAudioDeviceSetup();
+    const auto in = setup.inputDeviceName.isEmpty() ? juce::String ("aucune entree") : setup.inputDeviceName;
+    return in + " -> " + setup.outputDeviceName + ", "
+        + juce::String (device->getCurrentSampleRate(), 0) + " Hz, bloc de "
+        + juce::String (device->getCurrentBufferSizeSamples());
+}
+
+//==============================================================================
+void AudioHost::timerCallback()
+{
+    connect (clockIn, dt2Hint, false);
+    connect (mk2In, mk2PortName, true);
+}
+
+void AudioHost::connect (std::unique_ptr<juce::MidiInput>& port, const juce::String& nameHint, bool exact)
+{
+    const auto available = juce::MidiInput::getAvailableDevices();
+
+    if (port != nullptr)
+    {
+        for (const auto& info : available)
+            if (info.identifier == port->getIdentifier())
+                return; // toujours la
+        port.reset();
+    }
+
+    for (const auto& info : available)
+    {
+        const bool match = exact ? info.name == nameHint : info.name.containsIgnoreCase (nameHint);
+        if (! match)
+            continue;
+        port = juce::MidiInput::openDevice (info.identifier, this);
+        if (port != nullptr)
+        {
+            port->start();
+            return;
+        }
+    }
+}
+
+void AudioHost::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)
+{
+    Event e;
+    e.timeMs = juce::Time::getMillisecondCounterHiRes();
+
+    if (source == clockIn.get())
+    {
+        if (message.isMidiClock())         e.kind = Event::Kind::tick;
+        else if (message.isMidiStart())    e.kind = Event::Kind::start;
+        else if (message.isMidiStop())     e.kind = Event::Kind::stop;
+        else if (message.isMidiContinue()) e.kind = Event::Kind::resume;
+        else return;
+        clockQueue.push (e);
+    }
+    else if (source == mk2In.get() && message.isController() && message.getChannel() == 1)
+    {
+        e.kind = Event::Kind::control;
+        e.controller = message.getControllerNumber();
+        e.value = message.getControllerValue();
+        mk2Queue.push (e);
+    }
+}
+
+//==============================================================================
+void AudioHost::audioDeviceAboutToStart (juce::AudioIODevice* device)
+{
+    sampleRate = device->getCurrentSampleRate();
+    engine.prepare (sampleRate);
+    scratchL.assign ((std::size_t) device->getCurrentBufferSizeSamples() * 4, 0.0f);
+    scratchR = scratchL;
+    publish();
+}
+
+void AudioHost::drain (Queue& queue, double nowMs) noexcept
+{
+    Event e;
+    while (queue.pop (e))
+    {
+        switch (e.kind)
+        {
+            // le tic est replace a son instant d'arrivee, avant le debut de ce bloc
+            case Event::Kind::tick:    engine.clockTick ((double) engine.now() + (e.timeMs - nowMs) * sampleRate * 0.001); break;
+            case Event::Kind::start:   engine.clockStart(); break;
+            case Event::Kind::stop:    engine.clockStop(); break;
+            case Event::Kind::resume:  engine.clockContinue(); break;
+            case Event::Kind::control: engine.control (e.controller, e.value); break;
+        }
+    }
+}
+
+void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
+                                                  float* const* outputs, int numOutputs,
+                                                  int numSamples,
+                                                  const juce::AudioIODeviceCallbackContext&)
+{
+    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    drain (clockQueue, nowMs);
+    drain (mk2Queue, nowMs);
+
+    const auto n = (std::size_t) numSamples;
+    if (numOutputs < 1 || n > scratchL.size())
+    {
+        for (int ch = 0; ch < numOutputs; ++ch)
+            juce::FloatVectorOperations::clear (outputs[ch], numSamples);
+        return;
+    }
+
+    // Entree : les deux premiers canaux actifs (le main L / R choisi dans les
+    // reglages audio) ; un seul canal est double, aucun donne du silence.
+    const float* inL = numInputs > 0 ? inputs[0] : nullptr;
+    const float* inR = numInputs > 1 ? inputs[1] : inL;
+    if (inL == nullptr)
+    {
+        juce::FloatVectorOperations::clear (scratchL.data(), numSamples);
+        inL = inR = scratchL.data();
+    }
+
+    float* outL = outputs[0];
+    float* outR = numOutputs > 1 ? outputs[1] : scratchR.data();
+    engine.process (inL, inR, outL, outR, numSamples);
+    for (int ch = 2; ch < numOutputs; ++ch)
+        juce::FloatVectorOperations::clear (outputs[ch], numSamples);
+
+    publish();
+}
+
+void AudioHost::publish() noexcept
+{
+    const auto s = engine.status();
+    bpm.store (s.bpm);
+    clockRunning.store (s.clockRunning);
+    countedFromStart.store (s.countedFromStart);
+    lengthBars.store (s.lengthBars);
+    loop.store (s.loop);
+    loopBars.store (s.loopBars);
+    recapturePending.store (s.recapturePending);
+    fader.store (s.fader);
+}
+
+Status AudioHost::status() const noexcept
+{
+    Status s;
+    s.bpm = bpm.load();
+    s.clockRunning = clockRunning.load();
+    s.countedFromStart = countedFromStart.load();
+    s.lengthBars = lengthBars.load();
+    s.loop = loop.load();
+    s.loopBars = loopBars.load();
+    s.recapturePending = recapturePending.load();
+    s.fader = fader.load();
+    return s;
+}
+
+} // namespace mrtrackz

@@ -1,8 +1,31 @@
 # Changelog — mr-trackz
 
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
-de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. Pas
-encore de firmware : la version vit ici.
+de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
+est aussi celle de `CMakeLists.txt`.
+
+## [0.2.0] - 2026-12-08
+
+### Ajouté
+
+- [1] Moteur C++ sans JUCE ni libDaisy (`engine/`) : suivi de la clock MIDI
+  (tempo par régression sur les tics, barres de mesure depuis le Start),
+  mémoire tournante, capture rétroactive de 1, 2 ou 4 mesures calée sur la
+  dernière barre (au bouton, à la sortie de la butée A, recapture à la barre
+  suivante), relâchement au retour en A, boucle au tempo de sa capture, fondu
+  à puissance constante lissé, interprétation des commandes de la MK2 (SHIFT,
+  crans, butées), rendu de l'écran 128 × 64.
+- [1] App JUCE autonome du prototype Mac (`app/`) : entrée et sortie audio
+  sur deux périphériques, clock de la DT2 et commandes de `mk-brain trackz`
+  par files sans verrou, fenêtre avec l'écran de la boîte agrandi et l'état
+  des liaisons, réglages audio gardés.
+- [1] Tests du moteur sur signaux et clock simulés (Catch2), build CMake hors
+  du vault, `README.md`.
+
+### Modifié
+
+- [1] Mémoire tournante portée de 4 à 5 mesures (`SPEC.md` § Capture et
+  boucle) : la boucle de 4 mesures s'arrête à la dernière barre passée.
 
 ## [0.1.0] - 2026-12-08
 

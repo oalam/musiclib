@@ -340,11 +340,15 @@ se choisit à SELECT tourné seul, menu fermé (§ Contrôles).
   de banque, la boucle passe donc de l'ancienne banque à la nouvelle.
 - **L'enregistrement permanent ne touche pas le direct** : il se fait
   sur l'entrée du Daisy, en dérivation.
-- **Mémoire** : la mémoire tournante couvre 4 mesures au tempo le plus
-  lent. 4 mesures au tempo le plus lent du set, 142 BPM, durent
-  16 temps × 60 / 142 = 6,76 s. En stéréo 48 kHz sur 32 bits :
-  48 000 × 2 × 4 = 384 ko par seconde, soit 6,76 × 384 ≈ 2,6 Mo, sur les
-  65 Mo de RAM de la Seed3.
+- **Mémoire** : la mémoire tournante couvre 5 mesures au tempo le plus
+  lent (corrigé le 2026-12-08 en codant la slice 1 : une boucle de
+  4 mesures s'arrête à la dernière barre passée, qui peut dater de
+  presque une mesure, il faut donc 4 + 1 mesures). 5 mesures au tempo
+  le plus lent du set, 142 BPM, durent 20 temps × 60 / 142 = 8,45 s. En
+  stéréo 48 kHz sur 32 bits : 48 000 × 2 × 4 = 384 ko par seconde, soit
+  8,45 × 384 ≈ 3,2 Mo ; la boucle figée et sa remplaçante en prennent
+  chacune 4 mesures de plus, 2 × 6,76 × 384 ≈ 5,2 Mo ; total ≈ 8,4 Mo
+  sur les 65 Mo de RAM de la Seed3.
 
 ## Étirement au tempo
 
@@ -630,7 +634,7 @@ question 16 les retient.
 | Slice | Contenu | Statut |
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
-| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | cadrée le 2026-12-08 (cf. « Slice 1 »), à coder ; préalable `mk-brain trackz` fait le 2026-12-08 (mk-brain v0.54.0) |
+| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | cadrée et codée le 2026-12-08 (v0.2.0, cf. « Slice 1 ») : 27 tests du moteur verts, app compilée et lancée, fenêtre pas encore vérifiée ; à essayer à l'oreille avec la DT2 en Overbridge et `mk-brain trackz` (v0.54.0) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
@@ -647,7 +651,7 @@ Critère de fin du projet :
   vers B, changement de banque, retour en A, sans clic ni saut de niveau.
 - **Panne** : alimentation retirée en plein jeu, le direct continue.
 
-## Slice 1 : capture et boucle sur le Mac (cadrée le 2026-12-08, à coder)
+## Slice 1 : capture et boucle sur le Mac (cadrée et codée le 2026-12-08, v0.2.0, à essayer à l'oreille)
 
 Exemple : la DT2 joue B-FLATIRON à 160 BPM, branchée au Mac en USB.
 `mk-brain trackz` tourne dans un terminal, l'app `mr-trackz` est
@@ -666,7 +670,7 @@ Ce que la slice livre :
 - **Clock** : tics, Start et Stop de la DT2 reçus par son port MIDI
   USB ; tempo affiché ; barres de mesure comptées depuis le Start
   (96 tics).
-- **Mémoire tournante** de l'entrée, 4 mesures au tempo le plus lent
+- **Mémoire tournante** de l'entrée, 5 mesures au tempo le plus lent
   (§ Capture et boucle).
 - **Capture** de 1, 2 ou 4 mesures, calée sur la dernière barre de
   mesure passée : au bouton, à la sortie de la butée A, et recapture à
@@ -734,6 +738,37 @@ Catch2 par FetchContent, tests en miroir) :
   l'ouverture de deux périphériques distincts en entrée et en sortie.
 - **Rien de bloquant dans le callback audio** : les commandes et la
   clock y entrent par une file sans verrou.
+
+### Choix faits en codant (2026-12-08, à juger à l'essai)
+
+- **Fondu** : 32 crans de l'encodeur maître pour la course, soit
+  2 tours, sans accélération ; gain lissé sur 10 ms entre deux crans ;
+  puissance constante.
+- **Point de bouclage** : sur les 5 dernières millisecondes, la fin de
+  la boucle glisse vers ce qui précédait son début dans la mémoire, pour
+  que le dernier échantillon rejoigne le premier sans saut. Même fondu
+  de 5 ms quand une boucle en remplace une autre (recapture).
+- **Tempo** : pente d'une droite de régression sur les 384 derniers
+  tics, pour lisser la gigue de l'USB ; un tic à plus d'un quart de tic
+  de la droite vaut changement de tempo et repart d'une fenêtre courte.
+  La longueur de la boucle est 96, 192 ou 384 fois cette pente.
+- **Sans Start vu** (app lancée pendant que la DT2 joue) : les mesures
+  sont comptées depuis le premier tic reçu et l'écran affiche
+  `START ?` ; un Stop puis Play sur la DT2 recale.
+- **Pas de capture** sans clock, à l'arrêt, ou tant que les mesures
+  demandées ne sont pas passées depuis le Start ; l'écran ne dit pas
+  encore pourquoi.
+- **Mémoire** dimensionnée pour 120 BPM sur le Mac, par marge ; en
+  dessous de ce tempo la capture de 4 mesures est refusée.
+- **Écran** : rendu 128 × 64 écrit dans le moteur (`engine/Screen`),
+  police 5 × 7 réduite aux signes utilisés ; la fenêtre l'agrandit 5 fois.
+- **Ports** : la clock est prise sur le premier port MIDI dont le nom
+  contient `Digitakt`, les commandes sur le port `mk-brain trackz` ; les
+  deux sont ouverts dès qu'ils apparaissent, dans n'importe quel ordre.
+- **Audio** : au premier lancement, l'entrée est le périphérique dont le
+  nom contient `Digitakt`, sinon aucune (jamais le micro du Mac, pour
+  éviter le larsen) ; le bouton `Audio...` choisit les périphériques et
+  la paire de canaux du main, réglages gardés d'un lancement à l'autre.
 
 ### Critère de fin
 

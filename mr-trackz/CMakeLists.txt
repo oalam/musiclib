@@ -1,0 +1,71 @@
+cmake_minimum_required(VERSION 3.25)
+
+# La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
+project(MrTrackz VERSION 0.2.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "macOS minimal")
+
+option(MRTRACKZ_BUILD_APP "Construire l'app JUCE du prototype Mac (sinon : moteur et tests seuls)" ON)
+
+include(FetchContent)
+FetchContent_Declare(Catch2
+    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+    GIT_TAG v3.16.1
+    GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(Catch2)
+
+# Moteur : C++ sans JUCE ni libDaisy, le meme code ira sur la Seed3.
+add_library(mr-trackz-engine STATIC
+    engine/ClockFollower.cpp
+    engine/Engine.cpp
+    engine/Screen.cpp)
+target_include_directories(mr-trackz-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(mr-trackz-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
+# Hote : app JUCE autonome (audio, MIDI, fenetre).
+if(MRTRACKZ_BUILD_APP)
+    FetchContent_Declare(JUCE
+        GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+        GIT_TAG 9.0.6
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(JUCE)
+
+    juce_add_gui_app(MrTrackz
+        PRODUCT_NAME "mr-trackz"
+        COMPANY_NAME "oalam"
+        BUNDLE_ID org.oalam.mrtrackz
+        MICROPHONE_PERMISSION_ENABLED TRUE
+        MICROPHONE_PERMISSION_TEXT "mr-trackz ecoute la sortie de la Digitakt II pour la mettre en boucle.")
+    target_sources(MrTrackz PRIVATE
+        app/Main.cpp
+        app/AudioHost.cpp
+        app/MainComponent.cpp)
+    target_include_directories(MrTrackz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(MrTrackz PRIVATE
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:MrTrackz,JUCE_PRODUCT_NAME>"
+        JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:MrTrackz,JUCE_VERSION>")
+    target_link_libraries(MrTrackz
+        PRIVATE
+            mr-trackz-engine
+            juce::juce_audio_utils
+        PUBLIC
+            juce::juce_recommended_config_flags
+            juce::juce_recommended_warning_flags)
+endif()
+
+# Tests du moteur, sur signaux et clock simules. Arborescence en miroir de engine/.
+enable_testing()
+add_executable(mr-trackz-tests
+    tests/engine/ClockFollowerTest.cpp
+    tests/engine/EngineTest.cpp
+    tests/engine/ScreenTest.cpp)
+target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-engine Catch2::Catch2WithMain)
+
+list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
+include(Catch)
+catch_discover_tests(mr-trackz-tests)
