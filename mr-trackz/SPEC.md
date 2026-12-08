@@ -95,6 +95,13 @@ DT2 MAIN OUT L / R ------------------ fil direct (bypass) ----------------+
 - **Longueur de la boucle à SELECT tourné seul**, menu fermé, sans
   sélecteur à 3 positions. Raison : une commande et une broche de
   moins, la boîte finale tient en 31 broches.
+- **Prototype sur le Mac avant la plaque d'essai** : les slices 1 à 4
+  se font en C++ sur le Mac, DT2 en entrée par Overbridge, MK2 pour
+  façade par mk-brain et un port MIDI virtuel, crossfader à l'encodeur
+  maître (SHIFT tenu, il redevient SELECT). La plaque d'essai Seed3
+  devient un portage (slice 4.P) et l'achat attend la validation à
+  l'oreille. Raison : juger la boucle, l'étirement, les effets et les
+  scènes avec du matériel déjà là. Détail dans § Prototype sur le Mac.
 - **Commande MIDI par mk-brain reportée à plus tard**, hors du premier
   montage (slice 28 de [[mk-brain/SPEC]], reportée). La seule entrée
   MIDI du premier montage est la clock de la DT2.
@@ -390,7 +397,7 @@ Rangée du haut, puis rangée du bas, comme à l'écran :
 | 8 | `REV` | reverb | de 0 à plein : niveau d'envoi dans la reverb |
 
 - **Encodeur 8 : reverb, comb en repli.** Si la charge du Daisy ne tient
-  pas avec la reverb, mesurée en slice 3, le comb prend sa place.
+  pas avec la reverb, mesurée en slice 4.P, le comb prend sa place.
 - **Le gel garde son encodeur** : c'est un paramètre continu, donc
   verrouillable dans une scène (fader en B = queue gelée).
 - **Pas de seconde page.** Les réglages secondaires se font au menu,
@@ -434,11 +441,70 @@ scènes au crossfader, capture en boucle (machines Pickup).
 Les colonnes « Dans DaisySP » viennent de la liste des fichiers du dépôt
 (noms de fichiers, noms de classes non vérifiés).
 
+## Prototype sur le Mac (décidé le 2026-12-08)
+
+Avant tout achat, le moteur se joue sur le Mac, avec la MK2 pour
+façade. Exemple : la DT2 est branchée au Mac en USB, Overbridge ouvert.
+L'app `mr-trackz` reçoit son main L / R et sa clock ; les 8 encodeurs de
+la MK2 règlent FILT à REV, l'encodeur maître tourné seul est le
+crossfader, et le même encodeur avec SHIFT tenu tient lieu de SELECT.
+On capture 2 mesures, on tourne l'encodeur maître vers B, on change de banque sur la DT2 : la boucle ralentit de 160 à
+142 BPM dans les enceintes du Mac.
+
+```
+DT2 --USB (Overbridge)--> main L / R --+
+DT2 --USB (MIDI)--------> clock -------+--> app mr-trackz --> sortie du Mac
+MK2 --USB (HID)--> mk-brain --port MIDI virtuel--+   (hôte JUCE + moteur C++)
+```
+
+- **Le moteur** (mémoire tournante, capture, boucle, étirement, effets,
+  scènes, fondu) est une bibliothèque C++ sans JUCE ni libDaisy. C'est
+  le même code qui sera compilé pour la Seed3.
+- **L'hôte** est une app JUCE autonome, comme mr-soundz : elle ouvre
+  l'entrée Overbridge et la sortie du Mac, reçoit la clock de la DT2 et
+  les commandes, et dessine dans sa fenêtre l'écran de la boîte en
+  128 × 64 (proposition : le rendu de l'écran est écrit une fois, pour
+  la fenêtre puis pour l'OLED).
+- **La MK2 passe par mk-brain** (voie retenue le 2026-12-08) : mk-brain
+  la lit en HID et la traduit en messages MIDI sur un port virtuel, que
+  l'app écoute. L'app ne lit pas le HID elle-même. Ce mode de mk-brain
+  se cadre dans [[mk-brain/SPEC]] (slice 28, à reprendre sous cette
+  forme) ; la table des messages est écrite ici et fait foi
+  (question 19).
+
+Commandes de la boîte sur ce montage (propositions, sauf la première
+ligne) :
+
+| Boîte | Prototype Mac |
+|---|---|
+| 8 encodeurs d'effet | les 8 encodeurs sans fin de la MK2 |
+| SELECT (molette et poussoir) | SHIFT tenu + encodeur maître de la MK2 (décision du 2026-12-08) : tourné, longueur de la boucle ou parcours du menu ; appui, ouvre le menu et valide. A ou B tenu + encodeur maître : scène de cet emplacement, sans SHIFT (proposition) |
+| Boutons A, B, CAPTURE | trois boutons de la MK2, à choisir en cadrant la slice 1 |
+| CLEAR (poussoir de l'encodeur) | les encodeurs de la MK2 n'ont pas de poussoir : A ou B tenu + ERASE + encodeur tourné |
+| Crossfader | la MK2 n'en a pas : encodeur maître tourné seul (décision du 2026-12-08), vers la droite pour aller en B. Butées en A et en B, position affichée dans la fenêtre ; nombre de crans de la course et accélération à régler (question 18) |
+| Écran | fenêtre de l'app ; les écrans de la MK2 en option |
+| Bypass, relais, voie sèche | absents |
+
+Ce que ce montage ne dit pas :
+
+- **Le côté A.** Le direct passe par le Mac, avec la latence
+  d'Overbridge. Le critère « côté A intact » se mesure sur la boîte,
+  en slice 5.
+- **La charge du Daisy**, donc le choix entre reverb et comb : mesurée
+  au portage, slice 4.P.
+- **Le matériel** : broches, échelle de résistances, encodeurs EC11,
+  OLED, écriture en flash, clock en DIN. Tout cela attend la slice 4.P.
+
+Rangement du code (proposition) : `mr-trackz/engine/` pour le moteur et
+ses tests, `mr-trackz/app/` pour l'hôte JUCE, `mr-trackz/firmware/` plus
+tard pour la Seed3.
+
 ## Matériel
 
 - **Cœur** : carte Daisy Seed3 (Electrosmith), audio stéréo, sans
   système d'exploitation (cf. Constats slice 0).
-- **Prototype** (décidé le 2026-12-08) : Seed3 nue sur plaque d'essai,
+- **Prototype sur plaque d'essai** (décidé le 2026-12-08 ; il vient
+  après le prototype sur le Mac, en slice 4.P) : Seed3 nue,
   avec un vrai crossfader, les 8 encodeurs, l'encodeur SELECT, l'écran,
   les 3 boutons et l'entrée MIDI de clock. Pas de Daisy Pod. L'entrée ligne est un simple pont de
   résistances (−14 dB), la sortie de la carte va telle quelle vers
@@ -487,7 +553,7 @@ Les boutons A, B, CAPTURE et le poussoir de SELECT gardent chacun leur
 broche : ils se tiennent pendant qu'on agit ailleurs, et CAPTURE doit
 répondre sans retard.
 
-| Poste | Prototype (slices 1 à 4) | Boîte finale |
+| Poste | Plaque d'essai (slice 4.P) | Boîte finale |
 |---|---|---|
 | Encodeurs d'effet, 8 × 2 | 16 | 16 |
 | Poussoirs de CLEAR (échelle) | 1 | 1 |
@@ -510,7 +576,10 @@ répondre sans retard.
   16 voies des encodeurs par deux registres à décalage (3 broches au
   lieu de 16).
 
-### Liste d'achat du prototype (slices 1 à 4)
+### Liste d'achat de la plaque d'essai (slice 4.P)
+
+Achat reporté : il attend que le fonctionnement soit validé à l'oreille
+sur le prototype Mac (slices 1 à 4).
 
 | Article | Qté | Remarque |
 |---|---|---|
@@ -546,10 +615,13 @@ question 16 les retient.
 
 ## Firmware
 
-- C++ avec libDaisy et DaisySP (proposition).
-- **Le traitement (boucle, étirement, effets, scènes) est écrit sans
-  dépendance au matériel**, pour être compilé et testé sur le Mac avec
-  des fichiers audio et une clock simulée. Tests en miroir des sources.
+- **Le moteur (boucle, étirement, effets, scènes) est écrit en C++
+  sans dépendance au matériel.** Il tourne d'abord dans l'app du Mac
+  (§ Prototype sur le Mac), puis sur la Seed3. Tests en miroir des
+  sources, sur fichiers audio et clock simulée.
+- Sur la Seed3 : libDaisy pour le matériel (proposition). Les effets
+  pris dans DaisySP doivent se compiler aussi sur le Mac, à vérifier en
+  slice 3 ; sinon ils sont écrits dans le moteur.
 - Rien de bloquant dans le callback audio : pas d'allocation, pas de
   verrou.
 
@@ -558,10 +630,11 @@ question 16 les retient.
 | Slice | Contenu | Statut |
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
-| 1 | Prototype sur plaque d'essai (Seed3 nue, crossfader, encodeurs, écran, boutons, entrée MIDI) : réception de la clock, mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures au bouton, boucle au tempo de capture | à cadrer |
-| 2 | Étirement : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
-| 3 | Effets : 8 paramètres aux 8 encodeurs, valeurs à l'écran, rubrique `EFFETS` du menu, mesure de la charge avec la reverb (liste en § Effets sur la boucle) | à cadrer |
-| 4 | Scènes et projets (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, crossfader (fondu numérique sur le prototype), sauvegarde des projets en flash | à cadrer |
+| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | à cadrer |
+| 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
+| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
+| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
+| 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
 
@@ -577,7 +650,8 @@ Critère de fin du projet :
 ## Hors périmètre
 
 - Le départ d'effet par track (slice 26 de [[mk-brain/SPEC]]).
-- La commande en MIDI depuis la MK2 : reportée (slice 28 de mk-brain).
+- La commande de la boîte en MIDI depuis la MK2 : reportée (slice 28 de
+  mk-brain). Le prototype sur le Mac, lui, se joue à la MK2.
 - Les couronnes de LED autour des encodeurs (premier montage).
 - Tout effet sur le direct.
 - L'enregistrement des boucles audio, la carte SD.
@@ -616,7 +690,7 @@ Critère de fin du projet :
 10. ~~**Effets retenus**~~ : tranché le 2026-12-08, cf. Décisions
     arbitrées et § Effets sur la boucle. Pas de seconde page, les
     réglages secondaires passent au menu `EFFETS`. Reste la charge de la
-    reverb, à mesurer en slice 3.
+    reverb, à mesurer en slice 4.P.
 11. **Commande MIDI depuis mk-brain** (reportée) : liaison Pi → boîte,
     table des messages, retour d'état vers les écrans de la MK2. À
     rouvrir avec la slice 28 de [[mk-brain/SPEC]].
@@ -626,7 +700,8 @@ Critère de fin du projet :
     alors que mk-brain demande `USB` (« Réglages DT2 requis » de sa
     spec). À essayer sur la machine : mk-brain fonctionne-t-il sans
     changement en `MIDI+USB` ? Le manuel prévient que ce réglage limite
-    le débit USB.
+    le débit USB. Sans objet sur le prototype Mac, où la clock arrive
+    par l'USB ; à essayer avant la slice 4.P.
 14. ~~**Potards ou encodeurs**~~ : tranché le 2026-12-08, encodeurs
     sans fin et écran (cf. Décisions arbitrées). Reste à régler sur la
     plaque d'essai l'accélération des encodeurs, pour balayer un filtre
@@ -651,6 +726,21 @@ Critère de fin du projet :
     suivante ; la longueur est-elle sauvée avec le projet ; un cran de
     SELECT donné par mégarde en jeu change la longueur sans bruit, à
     juger sur la plaque d'essai.
+18. **Crossfader du prototype Mac** : tranché le 2026-12-08, l'encodeur
+    maître de la MK2 tourné seul ; SHIFT tenu, il redevient SELECT.
+    Écartés : fader externe, deux pads, deux flèches, un encodeur
+    d'effet sacrifié. Reste à régler à l'essai : l'encodeur est cranté,
+    donc le fondu avance par pas ; nombre de crans pour la course
+    entière (proposition : 32, avec un lissage du gain entre deux
+    crans) et accélération. À confirmer : A ou B tenu + encodeur maître
+    choisit la scène sans SHIFT ; l'appui sans SHIFT ne fait rien. Le
+    geste de fader lui-même se juge sur la plaque d'essai (slice 4.P).
+19. **MK2 sur le Mac, par mk-brain** (ouverte le 2026-12-08) : la
+    lecture HID de la MK2 sur le Mac sans les agents NI reste à
+    confirmer (essai en attente côté mk-brain) ; table des messages
+    MIDI du port virtuel à écrire ici ; boutons de la MK2 pour A, B et
+    CAPTURE à choisir ; retour d'état vers les écrans de la MK2, ou
+    fenêtre de l'app seule.
 
 ## Constats slice 0 (2026-12-08, lecture de fiches, rien de mesuré)
 
