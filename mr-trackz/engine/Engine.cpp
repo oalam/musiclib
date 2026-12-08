@@ -221,6 +221,8 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
 
     auto& now = voices[(std::size_t) current];
     auto& old = voices[(std::size_t) (1 - current)];
+    if (clock.hasTempo())
+        fx.setSamplesPerTick (clock.samplesPerTick());
 
     for (int i = 0; i < numSamples; ++i)
     {
@@ -253,6 +255,7 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
                 now.active = false;
                 old.active = false;
                 switchLeft = 0;
+                fx.clearTails();
             }
         }
 

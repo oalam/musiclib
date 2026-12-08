@@ -636,7 +636,7 @@ question 16 les retient.
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
-| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A codée (v0.4.0, 46 tests verts), à essayer à l'oreille ; 3.B à 3.D à coder |
+| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C et 3.D à coder |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
@@ -921,7 +921,7 @@ DT2 (question 4, essai sur la machine).
 - **Charge** : pas de décrochage audio sur le Mac ; la mesure sur la
   Seed3 attend la slice 4.P.
 
-## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A codée, v0.4.0, à essayer)
+## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08 ; 3.A et 3.B faites, v0.5.0)
 
 Exemple : boucle de 2 mesures de B-FLATIRON, fader en B. Encodeur 6 de
 la MK2 tourné vers la droite : la case `KILL` se remplit à l'écran, le
@@ -977,8 +977,8 @@ les réglages du menu valent leur valeur par défaut.
 | Enc. | Nom | Course | Neutre |
 |---|---|---|---|
 | 1 | `FILT` | à gauche : passe-bas 12 dB, coupure de 20 kHz à 80 Hz ; à droite : passe-haut 12 dB, de 20 Hz à 8 kHz ; coupure sur une échelle exponentielle | centre |
-| 2 | `DLY` | envoi de 0 à 100 % dans le delay ; temps 3/16 et feedback 50 % par défaut, calés sur la clock | 0 |
-| 3 | `FRZ` | l'entrée du delay passe de 100 à 0 %, le feedback de sa valeur de menu à 100 % | 0 |
+| 2 | `DLY` | niveau du retour du delay, de 0 à 100 % ; temps 3/16 et feedback 50 % par défaut, calés sur la clock | 0 |
+| 3 | `FRZ` | l'entrée du delay passe de 100 à 0 %, le feedback de sa valeur de menu à 100 %, et la boucle sèche se fond dans le fragment gelé | 0 |
 | 4 | `RTRG` | à chaque division (1/8 par défaut) la tranche repart ; la part jouée de la division va de 100 % à 1/16 de la division | 0 = hors circuit |
 | 5 | `SPD` | à droite : de 1 à 2 fois la vitesse (+ 1 octave) ; à gauche : de 1 à 0 au quart de course, puis à l'envers jusqu'à − 1 en butée ; chaque tranche part toujours sur son tic | centre |
 | 6 | `KILL` | passe-haut 24 dB, coupure de 20 à 250 Hz | 0 |
@@ -1018,9 +1018,58 @@ les réglages du menu valent leur valeur par défaut.
   passe-bas avant et après la réduction de fréquence retire le
   repliement aigre ; filtre de fin de course remonté de 0,8 à 3,2 kHz
   au deuxième essai, pour garder du mordant ; niveau compensé d'après
-  le gain de saturation (jusqu'à − 13 dB en sortie).
+  le gain de saturation. Compensation recalée sur une mesure le
+  2026-12-08 (l'utilisateur soupçonnait trop de gain) : sur un motif
+  synthétique à 160 BPM, le niveau total montait jusqu'à + 3,3 dB vers
+  30 % de la course ; il tient maintenant entre − 0,5 et + 0,1 dB sur
+  toute la course (gain de sortie de 0 à − 12 dB).
 - **Code** : `engine/Params.h` (noms, courses, zone neutre),
   `engine/LoopFx` (effets), cases dessinées par `engine/Screen`.
+
+### Choix faits en codant la 3.B (2026-12-08, à juger à l'essai)
+
+- **`DLY`** : delay stéréo, temps de 18 tics (3/16 de mesure) lu sur le
+  tempo de la clock ; quand le tempo change, le temps glisse en une
+  fraction de seconde, avec un léger effet de bande. Feedback 50 %. Le
+  retour est coloré à chaque tour (aigu adouci à 6 kHz, grave allégé à
+  120 Hz). Le delay enregistre toujours la boucle à plein niveau et
+  l'encodeur règle le niveau du retour (revu le 2026-12-08, c'était un
+  envoi) : baisser `DLY` coupe donc les échos au lieu de les laisser
+  mourir.
+- **`FRZ`**, revu après l'essai du 2026-12-08 (« pas flagrant » : il ne
+  gelait que des échos, sous la boucle, et rien avec `DLY` à zéro).
+  Décision de l'utilisateur : en montant `FRZ`, l'enregistrement
+  s'arrête, le feedback monte de 50 à 100 %, la couleur du retour
+  s'efface, et la boucle sèche se fond dans le fragment gelé, à
+  puissance constante. À fond on n'entend plus que les 3/16 de mesure
+  qui venaient de passer, en répétition, au niveau de la boucle. `FRZ`
+  marche seul, `DLY` à zéro.
+- **`REV`** : 8 lignes à retard de 30 à 62 ms bouclées par une matrice
+  de Householder, 2 diffuseurs en entrée, aigu amorti à 5 kHz, durée
+  de 3 s ; entrée en mono (somme gauche + droite), sortie stéréo.
+  Niveau du retour baissé de 5,3 dB après l'essai du 2026-12-08
+  (jugé un peu haut, puis mesuré sur un motif synthétique à 160 BPM :
+  envoi à fond, le retour sortait 5,3 dB au-dessus de la boucle, avec
+  des crêtes à 1,54) ; il est maintenant au niveau de la boucle à
+  fond, 6 dB dessous à mi-course.
+- **Delay pris après `KILL`, reverb prise après le delay** : couper le
+  grave de la boucle le coupe aussi dans le delay et la reverb ; les
+  échos et le fragment gelé partent aussi dans la reverb.
+- **Queues** : elles passent par le gain B du fondu et sont vidées
+  quand la boucle est relâchée (retour en butée A). Envoi à zéro, la
+  queue s'éteint d'elle-même puis l'effet se met hors circuit.
+
+### Critère de fin de 3.B
+
+- **Tests** : écho à 13 500 échantillons à 160 BPM (18 × 750), qui
+  recule à 142 BPM ; gel à fond avec `DLY` à zéro, boucle sèche effacée,
+  fragment gelé au niveau de la boucle et stable à 1 dB près sur
+  18 tours, entrée fermée ; à mi-course, niveau total à 2,5 dB près ; reverb qui perd entre 45 et 80 dB en
+  3 s, différente à gauche et à droite ; envois revenus à zéro, la
+  boucle sort à nouveau intacte ; queues vidées au relâchement.
+- **À l'oreille** : échos en place avec la DT2, y compris après un
+  changement de tempo ; gel qui tient ; reverb sans résonance
+  métallique ; niveaux des retours par rapport à la boucle.
 
 ### Confirmé par l'utilisateur le 2026-12-08
 

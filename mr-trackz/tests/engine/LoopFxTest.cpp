@@ -2,7 +2,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <random>
+#include <vector>
 
 using mrtrackz::LoopFx;
 using mrtrackz::ParamValues;
@@ -124,4 +127,170 @@ TEST_CASE ("tourner un parametre ne fait pas de saut : la valeur est lissee", "[
         }
         REQUIRE (jump < 0.06f); // la sinusoide seule : 0,029
     }
+}
+
+//==============================================================================
+// Slice 3.B : DLY, FRZ, REV.
+
+namespace
+{
+    constexpr double tick = 750.0;      // 160 BPM
+    constexpr int echo = 18 * 750;      // 3/16 de mesure : 13 500 echantillons
+
+    /** Effets prets, envois poses, puis une impulsion a l'instant 0 ; rend la sortie gauche et droite. */
+    struct Tail
+    {
+        LoopFx fx;
+        std::vector<float> left, right;
+
+        explicit Tail (const ParamValues& values)
+        {
+            fx.prepare (rate);
+            fx.setSamplesPerTick (tick);
+            fx.setTargets (values);
+            run (9600, 0.0f); // lissage des envois
+            left.clear();
+            right.clear();
+        }
+
+        void run (int samples, float first)
+        {
+            for (int i = 0; i < samples; ++i)
+            {
+                float l = i == 0 ? first : 0.0f, r = l;
+                fx.process (l, r);
+                left.push_back (l);
+                right.push_back (r);
+            }
+        }
+
+        float peak (int from, int to) const
+        {
+            float p = 0.0f;
+            for (int i = from; i < to; ++i)
+                p = std::max (p, std::abs (left[(std::size_t) i]));
+            return p;
+        }
+
+        double energyDb (int from, int to) const
+        {
+            double e = 0.0;
+            for (int i = from; i < to; ++i)
+                e += (double) left[(std::size_t) i] * left[(std::size_t) i];
+            return 10.0 * std::log10 (e / (to - from) + 1.0e-30);
+        }
+    };
+}
+
+TEST_CASE ("DLY : echos cales sur la clock, a 3/16 de mesure, feedback 50 %", "[fx][delay]")
+{
+    Tail t (only (param::dly, 1.0f));
+    t.run (3 * echo + 100, 1.0f);
+    REQUIRE (t.left[0] == 1.0f); // la boucle elle-meme passe intacte
+    REQUIRE (t.peak (1, echo - 50) < 1.0e-4f);
+    REQUIRE (t.peak (echo - 50, echo + 50) > 0.5f);          // premier echo
+    REQUIRE (t.peak (echo + 200, 2 * echo - 50) < 0.05f);
+    const float second = t.peak (2 * echo - 50, 2 * echo + 200); // adouci par la couleur du retour
+    REQUIRE (second > 0.05f);
+    REQUIRE (second < 0.5f);
+}
+
+TEST_CASE ("DLY suit le tempo : a 142 BPM l'echo recule", "[fx][delay]")
+{
+    Tail t (only (param::dly, 1.0f));
+    t.fx.setSamplesPerTick (845.07);
+    t.run (48000, 0.0f); // le temps glisse vers sa nouvelle valeur
+    t.left.clear();
+    t.run (20000, 1.0f);
+    const int expected = (int) std::lround (18 * 845.07);
+    REQUIRE (t.peak (1, expected - 100) < 0.01f);
+    REQUIRE (t.peak (expected - 100, expected + 100) > 0.4f);
+}
+
+TEST_CASE ("FRZ seul, DLY a zero : la boucle seche s'efface, le fragment gele tourne sans s'eteindre", "[fx][delay]")
+{
+    Tail t (ParamValues {});
+    auto loop = [] (int i) { return (float) (0.5 * std::sin (twoPi * 220.0 * i / rate)); };
+    for (int i = 0; i < 2 * echo; ++i) // la boucle joue, rien au neutre : elle sort intacte
+    {
+        float l = loop (i), r = l;
+        t.fx.process (l, r);
+        REQUIRE (l == loop (i));
+    }
+
+    t.fx.setTargets (only (param::frz, 1.0f));
+    t.run (9600, 0.0f); // le gel se pose
+    t.left.clear();
+    t.run (20 * echo, 0.8f); // une impulsion de plus : ni seche, ni dans le delay
+    REQUIRE (std::abs (t.left[0]) < 0.6f);
+    const double early = t.energyDb (echo, 2 * echo);
+    const double late = t.energyDb (18 * echo, 19 * echo);
+    REQUIRE (early > -20.0); // le fragment gele sort au niveau de la boucle (sinusoide a 0,5 : - 9 dB)
+    REQUIRE (std::abs (late - early) < 1.0);
+}
+
+TEST_CASE ("FRZ a mi-course : boucle et fragment gele se croisent a puissance constante", "[fx][delay]")
+{
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setSamplesPerTick (tick);
+    fx.setTargets (only (param::frz, 0.5f));
+    double in = 0.0, out = 0.0;
+    std::mt19937 rng (7);
+    std::uniform_real_distribution<float> noise (-0.5f, 0.5f);
+    for (int i = 0; i < 6 * 48000; ++i)
+    {
+        const float x = noise (rng);
+        float l = x, r = x;
+        fx.process (l, r);
+        if (i >= 3 * 48000) { in += (double) x * x; out += (double) l * l; }
+    }
+    REQUIRE (std::abs (10.0 * std::log10 (out / in)) < 2.5);
+}
+
+TEST_CASE ("REV : queue d'environ 3 s, differente a gauche et a droite", "[fx][reverb]")
+{
+    Tail t (only (param::rev, 1.0f));
+    t.run (4 * 48000, 1.0f);
+    const double early = t.energyDb (4800, 14400);     // de 0,1 a 0,3 s
+    const double late = t.energyDb (148800, 158400);   // de 3,1 a 3,3 s
+    REQUIRE (early > -60.0);
+    REQUIRE (early - late > 45.0);
+    REQUIRE (early - late < 80.0);
+    double diff = 0.0;
+    for (std::size_t i = 4800; i < 14400; ++i)
+        diff += std::abs (t.left[i] - t.right[i]);
+    REQUIRE (diff > 0.01);
+}
+
+TEST_CASE ("envois revenus a zero : une fois la queue eteinte, la boucle sort a nouveau intacte", "[fx][delay][reverb]")
+{
+    ParamValues v {};
+    v[param::dly] = 1.0f;
+    v[param::rev] = 1.0f;
+    Tail t (v);
+    t.run (4800, 1.0f);
+    t.fx.setTargets (ParamValues {});
+    t.run (12 * 48000, 0.0f);
+    for (int i = 0; i < 4800; ++i)
+    {
+        const auto x = (float) std::sin (0.0123 * i);
+        float l = x, r = -x;
+        t.fx.process (l, r);
+        REQUIRE (l == x);
+        REQUIRE (r == -x);
+    }
+}
+
+TEST_CASE ("boucle relachee : les queues sont videes", "[fx][delay][reverb]")
+{
+    ParamValues v {};
+    v[param::dly] = 1.0f;
+    v[param::rev] = 1.0f;
+    Tail t (v);
+    t.run (2000, 1.0f);
+    t.fx.clearTails();
+    t.left.clear();
+    t.run (3 * echo, 0.0f);
+    REQUIRE (t.peak (0, 3 * echo) == 0.0f);
 }

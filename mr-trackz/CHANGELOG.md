@@ -4,6 +4,25 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.5.0] - 2026-12-08
+
+### Ajouté
+
+- [3.B] `DLY` : delay stéréo calé sur la clock (3/16 de mesure, feedback
+  50 %), dont le temps suit les changements de tempo.
+- [3.B] `FRZ` : gel du delay ; l'entrée se ferme et la boucle sèche se fond
+  dans le fragment gelé, qui tourne seul à fond (revu à l'essai). `DLY` règle
+  le niveau du retour, le delay enregistrant toujours la boucle.
+- [3.B] `REV` : reverb à 8 lignes à retard bouclées, durée de 3 s ; retour
+  baissé de 5,3 dB après mesure, au niveau de la boucle envoi à fond.
+- [3.B] Delay pris après `KILL`, reverb après le delay ; queues vidées quand la boucle est relâchée.
+- [3.B] Tests du delay, du gel et de la reverb (53 tests).
+
+### Modifié
+
+- [3.A] `LOFI` : compensation de niveau recalée sur une mesure (le niveau
+  montait de 3,3 dB vers 30 % de la course, il tient maintenant à 0,5 dB près).
+
 ## [0.4.0] - 2026-12-08
 
 ### Ajouté

@@ -3,6 +3,7 @@
 #include "engine/Params.h"
 
 #include <array>
+#include <vector>
 
 namespace mrtrackz
 {
@@ -30,10 +31,13 @@ private:
     float ic1 = 0.0f, ic2 = 0.0f, v1 = 0.0f, v2 = 0.0f;
 };
 
-/** Effets de la boucle (slice 3.A : LOFI, FILT, KILL ; le direct n'y passe jamais).
+/** Effets de la boucle (le direct n'y passe jamais).
 
-    Chaine : LOFI -> FILT -> KILL. Un parametre au neutre met son effet hors
-    circuit : la boucle sort alors intacte, echantillon par echantillon. Les
+    Chaine : LOFI -> FILT -> KILL -> delay (DLY regle son retour, FRZ le gele
+    et efface la boucle seche) -> envoi vers REV. Un parametre au neutre met
+    son effet hors circuit : la boucle sort alors intacte, echantillon par
+    echantillon (la reverb se coupe une fois sa queue eteinte ; le delay
+    enregistre toujours la boucle, pour que FRZ ait de quoi geler). Les
     valeurs sont lissees, puis les coefficients recalcules toutes les
     `controlInterval` echantillons, pour tourner un encodeur sans bruit. */
 class LoopFx final
@@ -42,13 +46,25 @@ public:
     static constexpr int controlInterval = 16;
     static constexpr double smoothingSeconds = 0.015;
     static constexpr double resonance = 0.2; // resonance du filtre, au menu en 3.D
+    static constexpr int delayTicks = 18;        // temps du delay : 3/16 de mesure, au menu en 3.D
+    static constexpr float delayFeedback = 0.5f; // au menu en 3.D
+    static constexpr double reverbSeconds = 3.0; // duree de la reverb (- 60 dB)
+    static constexpr int reverbLines = 8;
+    static constexpr float reverbReturn = 0.27f; // envoi a fond : retour au niveau de la boucle (mesure du 2026-12-08)
 
-    void prepare (double sampleRate) noexcept;
+    /** Hors thread audio : alloue les lignes a retard. */
+    void prepare (double sampleRate);
+    /** Tempo de la clock, pour le temps du delay. */
+    void setSamplesPerTick (double samples) noexcept { samplesPerTick = samples; }
+    /** Vide les queues du delay et de la reverb (boucle relachee). */
+    void clearTails() noexcept;
     void setTargets (const ParamValues& newTargets) noexcept { targets = newTargets; }
     void process (float& left, float& right) noexcept;
 
 private:
     void update() noexcept;
+    void clearDelay() noexcept;
+    void clearReverb() noexcept;
 
     double rate = 48000.0;
     float smoothing = 1.0f;
@@ -69,6 +85,28 @@ private:
     // KILL : passe-haut 24 dB, deux cellules par canal
     std::array<Svf, 4> kill;
     bool killOn = false;
+
+    // DLY et FRZ : delay cale sur la clock, qui enregistre toujours la boucle a plein niveau
+    void delay (float inL, float inR, float& outL, float& outR) noexcept;
+    std::vector<float> delayL, delayR;
+    int delayWrite = 0;
+    double samplesPerTick = 0.0, delayLength = 0.0;
+    float dampLowL = 0.0f, dampLowR = 0.0f, dampHighL = 0.0f, dampHighR = 0.0f;
+    float dampLowCoeff = 0.0f, dampHighCoeff = 0.0f;
+    bool delayOn = false; // faux tant que le tempo n'est pas connu
+
+    // REV : 8 lignes a retard bouclees par une matrice de Householder, 2 diffuseurs en entree
+    void reverb (float in, float& outL, float& outR) noexcept;
+    struct Line
+    {
+        std::vector<float> buffer;
+        int index = 0;
+        float gain = 0.0f, low = 0.0f;
+    };
+    std::array<Line, reverbLines> lines;
+    std::array<Line, 2> diffusers;
+    float reverbDamp = 0.0f, reverbLevel = 0.0f;
+    bool reverbOn = false;
 };
 
 } // namespace mrtrackz
