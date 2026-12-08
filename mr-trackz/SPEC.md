@@ -636,7 +636,7 @@ question 16 les retient.
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
-| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
+| 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D, 7 points à confirmer, à coder |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
@@ -921,6 +921,91 @@ DT2 (question 4, essai sur la machine).
 - **Charge** : pas de décrochage audio sur le Mac ; la mesure sur la
   Seed3 attend la slice 4.P.
 
+## Slice 3 : effets sur la boucle, sur le Mac (cadrée le 2026-12-08, à confirmer avant de coder)
+
+Exemple : boucle de 2 mesures de B-FLATIRON, fader en B. Encodeur 6 de
+la MK2 tourné vers la droite : la case `KILL` se remplit à l'écran, le
+grave de la boucle disparaît. Encodeur 1 vers la gauche : la boucle
+s'assourdit. ERASE tenu + encodeur 1 : `FILT` revient au centre.
+
+But : les 8 paramètres de § Effets sur la boucle aux 8 encodeurs de la
+MK2, leurs valeurs à l'écran, la rubrique `EFFETS` du menu. Aucun
+effet sur le direct. Pas de scènes (slice 4) : une seule valeur par
+paramètre, celle qui est jouée.
+
+### Découpage (proposition)
+
+| Slice | Contenu | Version |
+|---|---|---|
+| 3.A | Socle : paramètres aux encodeurs, écran à 8 cases, remise au neutre ; effets sans mémoire : `FILT`, `KILL`, `LOFI` | 0.4.0 |
+| 3.B | Effets à mémoire : `DLY`, `FRZ` (gel), `REV` | 0.5.0 |
+| 3.C | Effets de lecture, dans le lecteur par tranches : `RTRG`, `SPD` (vitesse) | 0.6.0 |
+| 3.D | Menu : ouverture au poussoir de SELECT, rubrique `EFFETS` (temps et feedback du delay, résonance, division du retrig) | 0.7.0 |
+
+Chaque sous-slice s'essaie à l'oreille avant la suivante. Avant 3.D,
+les réglages du menu valent leur valeur par défaut.
+
+### Socle (3.A)
+
+- **Noms à l'écran**, en anglais comme le reste de l'interface :
+  `FILT`, `DLY`, `FRZ` (gel, ex-`GEL`), `RTRG`, `SPD` (vitesse,
+  ex-`VIT`), `KILL`, `LOFI`, `REV`.
+- **Course** : 1 tour d'encodeur pour la course entière, soit
+  1 024 pas bruts de la MK2 (CC 16 à 23, relatifs) ; butées aux deux
+  bouts. Paramètres bipolaires (`FILT`, `SPD`) : un demi-tour de chaque
+  côté, et une zone neutre au centre de 4 % de la course, où l'effet
+  est hors circuit, pour retrouver le centre sans cran.
+- **Remise au neutre** : ERASE tenu + encodeur tourné (CC 30). C'est le
+  geste du CLEAR de la slice 4, sans A ni B tenu.
+- **Écran** : ligne d'état en haut (tempo, longueur, `LOOP` ou
+  `RECAP`, en petit), deux rangées de 4 cases de 32 pixels (nom court,
+  barre de la valeur ; barre partant du centre pour les bipolaires),
+  fondu en bas. `STOP` et `START ?` passent sur la ligne d'état.
+- **Ordre de la chaîne** : boucle (avec `RTRG` et `SPD`) → `LOFI` →
+  `FILT` → `KILL` → envois vers `DLY` et `REV` → somme → gain B du
+  fondu. Les queues de delay et de reverb passent par le gain B : en
+  butée A elles ne s'entendent pas, comme sur la boîte où le relais
+  met la sono sur le fil.
+- **Effets écrits dans le moteur**, sans DaisySP (proposition) : un
+  filtre à variable d'état, une ligne à retard, un réducteur, une
+  reverb à lignes à retard bouclées. Même code sur le Mac et la Seed3,
+  testable sans dépendance ; DaisySP reste un repli en slice 4.P si la
+  charge ou le son l'exigent.
+
+### Courses (question 5, proposition)
+
+| Enc. | Nom | Course | Neutre |
+|---|---|---|---|
+| 1 | `FILT` | à gauche : passe-bas 12 dB, coupure de 20 kHz à 80 Hz ; à droite : passe-haut 12 dB, de 20 Hz à 8 kHz ; coupure sur une échelle exponentielle | centre |
+| 2 | `DLY` | envoi de 0 à 100 % dans le delay ; temps 3/16 et feedback 50 % par défaut, calés sur la clock | 0 |
+| 3 | `FRZ` | l'entrée du delay passe de 100 à 0 %, le feedback de sa valeur de menu à 100 % | 0 |
+| 4 | `RTRG` | à chaque division (1/8 par défaut) la tranche repart ; la part jouée de la division va de 100 % à 1/16 de la division | 0 = hors circuit |
+| 5 | `SPD` | à droite : de 1 à 2 fois la vitesse (+ 1 octave) ; à gauche : de 1 à 0 au quart de course, puis à l'envers jusqu'à − 1 en butée ; chaque tranche part toujours sur son tic | centre |
+| 6 | `KILL` | passe-haut 24 dB, coupure de 20 à 250 Hz | 0 |
+| 7 | `LOFI` | fréquence d'échantillonnage de 48 à 4 kHz, de 16 à 6 bits, saturation croissante, niveau compensé | 0 |
+| 8 | `REV` | envoi de 0 à 100 % dans la reverb, durée fixe d'environ 3 s | 0 |
+
+### Critère de fin de 3.A
+
+- **Tests** : chaque paramètre au neutre laisse la boucle intacte,
+  échantillon par échantillon ; `FILT` à gauche atténue un 5 kHz de
+  plus de 24 dB et garde un 50 Hz, à droite l'inverse ; `KILL` à fond
+  atténue un 60 Hz de plus de 30 dB et garde un 1 kHz à 1 dB près ;
+  `LOFI` à fond ne dépasse pas le niveau d'entrée ; butées et remise
+  au neutre ; le direct reste au bit près en butée A.
+- **À l'oreille** : pas de bruit de fermeture éclair en tournant un
+  encodeur, pas de saut de niveau au passage du neutre.
+
+### À confirmer avant de coder
+
+1. Découpage en 3.A à 3.D.
+2. Effets écrits dans le moteur, sans DaisySP.
+3. Noms `FRZ` et `SPD`.
+4. Courses du tableau, dont la loi de `SPD` (1 → 0 → − 1 à gauche).
+5. Course d'un tour, zone neutre de 4 % au centre des bipolaires.
+6. Remise au neutre par ERASE tenu + encodeur.
+7. Nouvel écran à 8 cases, `LOOP` en petit sur la ligne d'état.
+
 ## Hors périmètre
 
 - Le départ d'effet par track (slice 26 de [[mk-brain/SPEC]]).
@@ -948,8 +1033,8 @@ DT2 (question 4, essai sur la machine).
    machine.
 5. **Affectation des 8 encodeurs** : liste arrêtée le 2026-12-08
    (§ Effets sur la boucle). `RTRG` balaie la taille de la tranche, la
-   division se règle au menu (tranché le 2026-12-08). Reste à préciser,
-   en cadrant la slice 3 : les courses exactes des 8 paramètres.
+   division se règle au menu (tranché le 2026-12-08). Courses exactes
+   proposées au cadrage de la slice 3 (§ Slice 3, Courses), à confirmer.
 6. ~~**Choix de la longueur**~~ : tranché le 2026-12-08, SELECT tourné
    seul, sans sélecteur (cf. question 17).
 7. **Saut de tempo** : la DT2 passe de 160 à 142 d'un coup. La boucle

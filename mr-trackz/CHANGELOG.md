@@ -21,6 +21,8 @@ est aussi celle de `CMakeLists.txt`.
   capture, avec numéro, longueur et tempo de la capture.
 - [2] Fenêtre : pattern en cours de la DT2 (Program Change) et nombre de
   mesures depuis le dernier mouvement du fondu.
+- [3] Slice 3 cadrée (`SPEC.md` § Slice 3) : effets découpés en 3.A à 3.D,
+  courses des 8 paramètres proposées, 7 points à confirmer. Rien de codé.
 - [2] Tests : `tests/engine/SlicePlayerTest.cpp` et tests d'étirement du
   moteur (38 tests).
 
