@@ -20,7 +20,7 @@ struct Status
     int loopBars = 0;          // longueur de la boucle figee
     bool recapturePending = false;
     int fader = 0;             // 0 = butee A, faderSteps = butee B
-    int faderSteps = 32;
+    int faderSteps = 16;
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -33,7 +33,7 @@ struct Status
 class Engine final
 {
 public:
-    static constexpr int faderSteps = 32;        // crans de l'encodeur maitre pour la course (question 18)
+    static constexpr int faderSteps = 16;        // crans de l'encodeur maitre pour la course (question 18)
     static constexpr int barsInMemory = 5;       // 4 mesures capturees + la mesure en cours
     static constexpr double spliceSeconds = 0.005; // fondu du point de bouclage et des remplacements
     static constexpr double gainSeconds = 0.010;   // lissage du fondu entre deux crans

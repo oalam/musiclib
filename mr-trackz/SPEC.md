@@ -741,8 +741,10 @@ Catch2 par FetchContent, tests en miroir) :
 
 ### Choix faits en codant (2026-12-08, à juger à l'essai)
 
-- **Fondu** : 32 crans de l'encodeur maître pour la course, soit
-  2 tours, sans accélération ; gain lissé sur 10 ms entre deux crans ;
+- **Fondu** : 16 crans de l'encodeur maître pour la course, soit
+  1 tour, sans accélération (32 crans jugés trop longs à l'essai du
+  2026-12-08, course divisée par 2, v0.2.1 ; 16 crans validés à
+  l'essai, accélération remise à plus tard, peut-être) ; gain lissé sur 10 ms entre deux crans ;
   puissance constante.
 - **Point de bouclage** : sur les 5 dernières millisecondes, la fin de
   la boucle glisse vers ce qui précédait son début dans la mémoire, pour
@@ -866,8 +868,8 @@ Catch2 par FetchContent, tests en miroir) :
     Écartés : fader externe, deux pads, deux flèches, un encodeur
     d'effet sacrifié. Reste à régler à l'essai : l'encodeur est cranté,
     donc le fondu avance par pas ; nombre de crans pour la course
-    entière (proposition : 32, avec un lissage du gain entre deux
-    crans) et accélération. À confirmer : A ou B tenu + encodeur maître
+    entière (32 essayés et jugés trop longs le 2026-12-08, 16 retenus,
+    avec un lissage du gain entre deux crans) et accélération. À confirmer : A ou B tenu + encodeur maître
     choisit la scène sans SHIFT ; l'appui sans SHIFT ne fait rien. Le
     geste de fader lui-même se juge sur la plaque d'essai (slice 4.P).
 19. **MK2 sur le Mac, par mk-brain** (ouverte le 2026-12-08). Lecture

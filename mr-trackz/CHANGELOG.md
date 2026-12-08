@@ -4,6 +4,13 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.2.1] - 2026-12-08
+
+### Modifié
+
+- [1] Course du fondu ramenée de 32 à 16 crans de l'encodeur maître (1 tour
+  au lieu de 2) : jugée trop longue à l'essai.
+
 ## [0.2.0] - 2026-12-08
 
 ### Ajouté
