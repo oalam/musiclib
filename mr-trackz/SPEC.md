@@ -640,7 +640,7 @@ question 16 les retient.
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
-| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
+| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B et 4.C à coder |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
@@ -706,7 +706,7 @@ soit déjà celle de la boîte.
 | GROUP A | bouton A | CC 27 |
 | GROUP B | bouton B | CC 28 |
 | REC | CAPTURE | CC 29 |
-| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) | CC 30 |
+| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; tenu + appui de l'encodeur maître : tout au neutre, valeurs courantes et scènes en place | CC 30 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
   précédent, 64 + n pour n pas vers la droite, 64 − n vers la gauche.
@@ -1235,6 +1235,121 @@ Choix faits en codant :
 6. Remise au neutre par ERASE tenu + encodeur.
 7. Nouvel écran à 8 cases, `LOOP` en petit sur la ligne d'état.
 
+## Slice 4 : scènes et projets, sur le Mac (cadrée le 2026-12-08 ; 4.A codée, v0.8.0, à essayer)
+
+Exemple : boucle de 2 mesures, fader en B. GROUP B tenu, encodeur 6
+tourné à fond : `KILL` est verrouillé à fond dans la scène 02, en place
+en B. GROUP B relâché, fader ramené vers A puis repoussé vers B : le
+grave de la boucle s'efface à mesure que le fader avance, sans toucher
+à l'encodeur 6. GROUP B tenu + encodeur maître d'un cran : la scène 03,
+vide, prend la place en B, et `KILL` retombe à sa valeur courante.
+
+But : les 16 scènes, leurs verrous, l'interpolation des 8 paramètres au
+fader (§ Scènes et projets), puis les rubriques `SCENE` et `PROJECT` du
+menu et les projets dans des fichiers.
+
+### Découpage
+
+| Slice | Contenu | Version |
+|---|---|---|
+| 4.A | Scènes en mémoire : verrous, CLEAR, choix de la scène en A et en B, interpolation au fader, écran | 0.8.0 |
+| 4.B | Menu, rubrique `SCENE` : vider la scène en A, vider la scène en B, avec confirmation | 0.9.0 |
+| 4.C | Projets : 8 fichiers sur le Mac, rubrique `PROJECT` (charger, sauver, recharger), projet repris au lancement | 0.10.0 |
+
+La rubrique `RÉGLAGES` (luminosité, accélération des encodeurs, loi du
+fondu) attend la plaque d'essai, slice 4.P.
+
+### Arbitré par l'utilisateur le 2026-12-08
+
+1. **Verrou d'un seul côté : règle de l'Octatrack.** Le fader va de la
+   valeur courante, côté sans verrou, à la valeur verrouillée de
+   l'autre côté. Une scène en B suffit pour une transition.
+2. **Glissement lissé entre deux crans du fondu** : la position vue par
+   les paramètres glisse d'un cran au suivant en 50 ms environ, pour
+   qu'un filtre balaie sans marches. `RTRG` garde ses 5 crans.
+3. **Écran, A ou B tenu** : les 8 cases montrent la scène tenue (barre
+   = valeur verrouillée, pas de barre sans verrou). Relâché : valeurs
+   jouées, avec un repère A et un repère B sur chaque case.
+4. **Découpage** en 4.A, 4.B, 4.C ; `RÉGLAGES` en 4.P.
+
+### Scènes et verrous (4.A, codée le 2026-12-08, à essayer)
+
+Gestes sur la MK2 :
+
+| Geste | Effet |
+|---|---|
+| GROUP A ou B tenu + encodeur 1 à 8 | pose ou déplace le verrou du paramètre dans la scène de cet emplacement |
+| GROUP A ou B tenu + ERASE tenu + encodeur tourné | CLEAR : le verrou est retiré de cette scène |
+| GROUP A ou B tenu + encodeur maître, sans SHIFT | scène de cet emplacement, de 01 à 16, butées aux deux bouts |
+| Encodeur 1 à 8 seul | valeur courante du paramètre, hors scène (comme avant) |
+| ERASE tenu + encodeur, sans A ni B | la valeur courante revient au neutre (comme avant) |
+| ERASE tenu + appui de l'encodeur maître, sans SHIFT, ni A ni B | tout revient au neutre d'un coup (demande du 2026-12-08) : les 8 valeurs courantes, et tous les verrous des deux scènes en place en A et en B, sans confirmation ; les 14 autres scènes ne sont pas touchées |
+
+Confirmé par l'utilisateur le 2026-12-08 (les cinq premiers points) :
+
+- **Premier verrou** : il part de la valeur jouée à cet instant, puis
+  suit l'encodeur. On verrouille donc ce qu'on entend, sans saut.
+- **Au lancement** : scène 01 en A, scène 02 en B, toutes vides. La
+  même scène peut être en A et en B : le fader ne bouge alors rien.
+- **A et B tenus ensemble** : le dernier enfoncé l'emporte.
+- **Interpolation en pas bruts**, linéaire sur la course du fader
+  (fader / 16, pas la loi à puissance constante du volume), avant la
+  zone neutre : un `FILT` verrouillé passe-bas en A et passe-haut en B
+  traverse le neutre à mi-course.
+- **Fader en butée A** : les paramètres valent leur côté A, sans
+  conséquence audible puisque la boucle est muette.
+- **Écran** : les numéros de scène de part et d'autre du fondu
+  (`A01`, `B02`, le fondu raccourci de 104 à 84 pixels) ; l'emplacement
+  tenu en vidéo inverse ; repère A au-dessus de chaque barre, repère B
+  dessous.
+- **Rien n'est sauvé** avant la 4.C : les scènes vivent le temps d'un
+  lancement.
+
+Choix faits en codant (à juger à l'essai) :
+
+- **Glissement** : la position vue par les paramètres rejoint le cran
+  du fader avec une constante de temps de 16 ms, soit 95 % du chemin
+  en 16 × 3 = 48 ms ; le lissage de 15 ms des effets s'y ajoute.
+- **A ou B tenu, les cases sans verrou** n'ont ni barre ni cadre, le
+  nom seul, pour ne pas confondre « pas de verrou » et « verrou à 0 ».
+- **A ou B tenu + SHIFT + encodeur maître** : c'est encore le choix de
+  la scène, A ou B a la priorité sur SHIFT.
+- **Remise à zéro générale**, revue à l'essai du 2026-12-08 : la
+  première version ne touchait que les valeurs courantes, et ne
+  faisait donc rien à l'oreille sur un paramètre verrouillé. Décision
+  de l'utilisateur : le geste vide aussi les deux scènes en place. Il
+  agit de même avec A ou B tenu.
+- **Code** : `engine/Scenes` (banque de 16 scènes, verrous,
+  interpolation), tests en miroir ; `Engine::refreshParams` calcule
+  les valeurs jouées.
+
+Critère de fin de 4.A :
+
+- **Tests** : verrou posé depuis la valeur jouée ; CLEAR ; verrous en A
+  et en B, interpolation aux crans 0, 8 et 16 ; verrou d'un seul côté,
+  de la valeur courante à la valeur verrouillée ; aucun verrou, le
+  fader ne touche pas le paramètre ; changement de scène du côté opposé
+  au fader sans effet sur la sortie ; glissement entre deux crans sans
+  saut ; encodeur maître avec A tenu : la scène change, le fader ne
+  bouge pas ; écran, scène tenue et repères.
+- **À l'oreille** : l'exemple de § Scènes et projets (scène 01 en A,
+  07 en B, aller par un chemin, retour par un autre) ; balayage du
+  filtre au fader sans marches.
+
+### Menu `SCENE` (4.B) et projets (4.C)
+
+À détailler au moment de les coder. Points déjà posés :
+
+- **4.B** : lignes `CLR A` et `CLR B` ; un premier appui demande
+  confirmation, le second vide la scène. L'appui du menu passe alors au
+  relâchement, pour qu'un appui long ne valide plus rien en passant.
+- **4.C** : un fichier par projet dans le dossier de l'app
+  (proposition : JSON, `~/Library/Application Support/mr-trackz/`),
+  lu et écrit par l'hôte hors du thread audio. Un projet contient les
+  16 scènes, les scènes en place en A et en B, les réglages `FX` et les
+  valeurs courantes (question 15). Projet repris au lancement : le
+  dernier sauvé (proposition).
+
 ## Hors périmètre
 
 - Le départ d'effet par track (slice 26 de [[mk-brain/SPEC]]).
@@ -1243,7 +1358,9 @@ Choix faits en codant :
 - Les couronnes de LED autour des encodeurs (premier montage).
 - Tout effet sur le direct.
 - L'enregistrement des boucles audio, la carte SD.
-- Les noms de scènes et de projets.
+- Les noms de scènes et de projets. Idée de l'utilisateur du
+  2026-12-08 : nommer les scènes un jour, plus tard ; la banque de
+  16 scènes numérotées est gardée en attendant.
 
 ## Questions ouvertes
 
@@ -1298,7 +1415,7 @@ Choix faits en codant :
     en un geste ; celle de mk-brain (v0.44.0) sert de point de départ.
 15. **Scènes et projets, ce qui reste** (modèle tranché le 2026-12-08,
     cf. § Scènes et projets) : la règle du verrou d'un seul côté
-    (proposition : celle de l'Octatrack) ; les valeurs courantes
+    (tranchée le 2026-12-08 : celle de l'Octatrack, cf. « Slice 4 ») ; les valeurs courantes
     font-elles partie du projet ; l'écriture en flash pendant que l'audio tourne, à essayer sur la
     plaque ; le projet chargé à l'allumage (proposition : le dernier
     sauvé).

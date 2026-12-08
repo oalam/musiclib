@@ -71,7 +71,7 @@ namespace
     constexpr int barH = 5;
     constexpr int barW = cellW - 4;
     constexpr int faderY = 50;
-    constexpr int faderX = 12;
+    constexpr int faderX = 22;  // de part et d'autre : A01, B02
     constexpr int faderW = Screen::width - 2 * faderX;
     constexpr int faderH = 9;
     constexpr int cursorW = 6;
@@ -199,16 +199,33 @@ void drawStatus (Screen& screen, const Status& status) noexcept
         drawMenu (screen, status.menu);
 
     // Deux rangees de 4 cases, disposees comme les encodeurs : nom court et barre de la valeur.
+    // A ou B tenu : les cases montrent la scene de cet emplacement, sans barre la ou rien n'est verrouille.
+    const int held = status.heldSide;
     for (int i = 0; status.menu.page == menu::Page::closed && i < param::count; ++i)
     {
         const int x = (i % 4) * cellW + margin;
         const int y = cellY + (i / 4) * cellH;
-        const float value = status.params[(std::size_t) i];
+        const int inner = barW - 2;
+        const bool isBipolar = param::bipolar[(std::size_t) i];
         screen.text (x, y, param::names[(std::size_t) i]);
+
+        auto lockedIn = [&status, i] (int side) { return (status.lockMask[(std::size_t) side] >> i & 1u) != 0; };
+        if (held >= 0 && ! lockedIn (held))
+            continue;
+        const float value = held >= 0 ? status.locks[(std::size_t) held][(std::size_t) i] : status.params[(std::size_t) i];
         screen.frame (x, y + barY, barW, barH);
 
-        const int inner = barW - 2;
-        if (param::bipolar[(std::size_t) i]) // barre qui part du centre
+        // Reperes des verrous, valeurs jouees a l'ecran : A au-dessus de la barre, B dessous.
+        for (int side = 0; held < 0 && side < 2; ++side)
+            if (lockedIn (side))
+            {
+                const float v = status.locks[(std::size_t) side][(std::size_t) i];
+                const int at = isBipolar ? x + 1 + inner / 2 + (int) std::lround (v * (float) (inner / 2 - 1))
+                                         : x + 1 + (int) std::lround (v * (float) (inner - 1));
+                screen.fill (at, side == 0 ? y + barY - 2 : y + barY + barH, 1, 2);
+            }
+
+        if (isBipolar) // barre qui part du centre
         {
             const int centre = x + 1 + inner / 2;
             const int reach = (int) std::lround (std::abs (value) * (float) (inner / 2));
@@ -221,8 +238,17 @@ void drawStatus (Screen& screen, const Status& status) noexcept
         }
     }
 
-    screen.text (margin, faderY + 1, "A");
-    screen.text (Screen::width - margin - Screen::glyphWidth, faderY + 1, "B");
+    // Scenes en place, de part et d'autre du fondu ; l'emplacement tenu en video inverse.
+    for (int side = 0; side < 2; ++side)
+    {
+        char name[8];
+        std::snprintf (name, sizeof name, "%c%02d", side == 0 ? 'A' : 'B', status.scene[(std::size_t) side] % 100 + 1);
+        const int w = Screen::textWidth (name);
+        const int x = side == 0 ? margin : Screen::width - margin - w;
+        if (held == side)
+            screen.fill (x - 1, faderY, w + 2, faderH);
+        screen.text (x, faderY + 1, name, 1, held != side);
+    }
     screen.frame (faderX, faderY, faderW, faderH);
     const int travel = faderW - 2 - cursorW;
     const int steps = status.faderSteps > 0 ? status.faderSteps : 1;

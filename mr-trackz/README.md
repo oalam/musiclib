@@ -7,7 +7,7 @@ crossfader. Cadrage, décisions et phases : [SPEC.md](SPEC.md).
 boucle, fondu à l'encodeur maître de la MK2). Slice 2 faite (la boucle suit le
 tempo de la DT2, par tranches). Slice 3.A faite (effets `FILT`, `KILL`, `LOFI`
 aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Slice 3.D
-faite (menu, rubrique `FX`). Interface en anglais.
+faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. Interface en anglais.
 
 ## Rangement
 
@@ -57,7 +57,14 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | ERASE tenu + encodeur | le paramètre revient au neutre |
 | SHIFT tenu + appui de l'encodeur maître | ouvre le menu, puis valide la ligne choisie ; tenu 0,6 s : referme tout |
 | SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
-| GROUP A ou GROUP B | referme le menu |
+| GROUP A ou B tenu + encodeur | verrou du paramètre dans la scène de cet emplacement ; avec ERASE tenu : le verrou est retiré |
+| GROUP A ou B tenu + encodeur maître | scène de cet emplacement, de 01 à 16 (referme aussi le menu) |
+| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes et les verrous des deux scènes en place en A et en B |
+
+Scènes : le fader mène chaque paramètre de son côté A à son côté B ; un côté
+sans verrou vaut la valeur réglée à l'encodeur seul. À l'écran, `A01` et `B02`
+autour du fondu, un repère au-dessus de la barre pour le verrou de A, dessous
+pour celui de B. Les scènes ne sont pas encore sauvées.
 
 Menu : `BACK` et `FX` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
 3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
@@ -81,4 +88,5 @@ ctest --preset default -R "recapture"                # un test, par nom
 
 Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
-(ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers).
+(ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
+(ScenesTest, et les scènes dans les autres fichiers).

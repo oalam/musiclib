@@ -94,6 +94,10 @@ private:
     std::array<std::atomic<float>, param::count> params {};
     std::atomic<int> menuPage { 0 }, menuCursor { 0 };
     std::atomic<bool> menuEditing { false };
+    std::array<std::atomic<int>, 2> scene {};
+    std::atomic<int> heldSide { -1 };
+    std::array<std::atomic<unsigned>, 2> lockMask {};
+    std::array<std::array<std::atomic<float>, param::count>, 2> locks {};
     std::array<std::atomic<int>, menu::settingCount> menuValues {};
     std::atomic<int> overviewGeneration { 0 };
     std::array<std::atomic<float>, Engine::overviewBins> peaks {};

@@ -52,13 +52,13 @@ TEST_CASE ("le curseur du fondu va de la butee A a la butee B", "[screen]")
 
     st.fader = 0;
     mrtrackz::drawStatus (s, st);
-    REQUIRE (lit (s, 13, 51, 6, 7) == 42);    // curseur plein contre le bord gauche
-    REQUIRE (lit (s, 109, 51, 6, 7) == 0);
+    REQUIRE (lit (s, 23, 51, 6, 7) == 42);    // curseur plein contre le bord gauche
+    REQUIRE (lit (s, 99, 51, 6, 7) == 0);
 
     st.fader = st.faderSteps;
     mrtrackz::drawStatus (s, st);
-    REQUIRE (lit (s, 13, 51, 6, 7) == 0);
-    REQUIRE (lit (s, 109, 51, 6, 7) == 42);   // contre le bord droit
+    REQUIRE (lit (s, 23, 51, 6, 7) == 0);
+    REQUIRE (lit (s, 99, 51, 6, 7) == 42);   // contre le bord droit
 }
 
 TEST_CASE ("LOOP ne s'affiche qu'avec une boucle figee, sur la ligne d'etat", "[screen]")
@@ -153,4 +153,42 @@ TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en vide
     mrtrackz::drawStatus (s, st);
     REQUIRE (lit (s, 0, 34, Screen::width, 9) > 128 * 9 / 2);
     REQUIRE (lit (s, 0, 11, Screen::width, 7) < 150);
+}
+
+TEST_CASE ("scenes : numeros autour du fondu, reperes A et B, scene tenue dans les cases", "[screen][scenes]")
+{
+    Screen s;
+    Status st;
+    st.params[mrtrackz::param::kill] = 0.5f;
+    mrtrackz::drawStatus (s, st);
+    const int nameA = lit (s, 1, 50, 19, 9), nameB = lit (s, 108, 50, 19, 9);
+    REQUIRE (nameA > 0); // A01
+    REQUIRE (nameB > 0); // B02
+    REQUIRE (lit (s, 34, 34, 28, 2) == 0); // aucun repere au-dessus de la barre de KILL
+    REQUIRE (lit (s, 34, 41, 28, 2) == 0); // ni dessous
+
+    st.scene = { 6, 11 };
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 1, 50, 19, 9) != nameA); // A07
+
+    // KILL verrouille a fond en B : repere sous la barre, a son bout droit ; rien au-dessus.
+    st.lockMask[1] = 1u << mrtrackz::param::kill;
+    st.locks[1][mrtrackz::param::kill] = 1.0f;
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 34, 34, 28, 2) == 0);
+    REQUIRE (lit (s, 60, 41, 1, 2) == 2);
+    REQUIRE (lit (s, 35, 37, 26, 3) == 13 * 3); // la barre reste la valeur jouee
+
+    // B tenu : son nom en video inverse, la barre de KILL montre le verrou, les cases sans verrou n'ont plus de barre.
+    st.heldSide = 1;
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 108, 50, 19, 9) > 19 * 9 / 2);
+    REQUIRE (lit (s, 35, 37, 26, 3) == 26 * 3);
+    REQUIRE (lit (s, 34, 41, 28, 2) == 0);     // plus de repere
+    REQUIRE (lit (s, 2, 20, 28, 5) == 0);      // FILT : nom seul
+    REQUIRE (lit (s, 2, 11, 28, 7) > 0);
+
+    st.heldSide = 0; // A tenu : rien de verrouille dans sa scene
+    mrtrackz::drawStatus (s, st);
+    REQUIRE (lit (s, 34, 36, 28, 5) == 0);
 }

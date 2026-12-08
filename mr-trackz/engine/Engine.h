@@ -4,6 +4,7 @@
 #include "engine/LoopFx.h"
 #include "engine/Menu.h"
 #include "engine/Params.h"
+#include "engine/Scenes.h"
 #include "engine/SlicePlayer.h"
 
 #include <array>
@@ -32,6 +33,10 @@ struct Status
     int program = -1;          // dernier Program Change de la DT2 (banque * 16 + pattern), -1 : inconnu
     ParamValues params {};     // valeurs jouees des 8 parametres d'effet (cf. Params.h)
     menu::View menu {};        // menu ouvert ou non, ligne choisie, reglages (cf. Menu.h)
+    std::array<int, 2> scene { 0, 1 };  // rang de la scene en place en A et en B (de 0 a 15)
+    int heldSide = -1;                  // emplacement tenu : 0 = A, 1 = B, -1 = aucun
+    std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B
+    std::array<ParamValues, 2> locks {}; // valeurs verrouillees, comme `params`
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -51,6 +56,7 @@ public:
     static constexpr double gainSeconds = 0.010;   // lissage du fondu entre deux crans
     static constexpr int overviewBins = 320;       // apercu de la boucle pour la fenetre du prototype
     static constexpr double longPressSeconds = 0.6; // appui long sur SELECT : referme le menu
+    static constexpr double sceneGlideSeconds = 0.016; // glissement des parametres entre deux crans du fondu (50 ms pour 95 %)
 
     /** Hors thread audio. `slowestBpm` dimensionne la memoire tournante. */
     void prepare (double sampleRate, double slowestBpm = 120.0);
@@ -92,6 +98,9 @@ private:
     void pressCapture() noexcept;
     void pressSelect (bool down) noexcept;
     void applySettings() noexcept;
+    void holdSide (int side, bool down) noexcept;
+    /** Valeurs jouees : scenes en A et en B interpolees a la position lissee du fader. */
+    void refreshParams() noexcept;
     /** Fige les `bars` mesures qui s'achevent a la barre `barPos`. */
     bool capture (std::int64_t barPos) noexcept;
     void release() noexcept;
@@ -127,7 +136,12 @@ private:
     std::int64_t selectSince = 0;
     std::int64_t longPress = 0;     // en echantillons
 
-    std::array<int, param::count> rawParams {}; // en pas bruts, de 0 a param::course
+    std::array<int, param::count> rawParams {}; // valeurs courantes, en pas bruts, de 0 a param::course
+    std::array<float, param::count> playedRaw {}; // valeurs jouees, apres les scenes
+    Scenes scenes;
+    std::array<bool, 2> sideHeld {};
+    int heldSide = -1;       // le dernier enfonce de A et B, tant qu'il est tenu
+    float scenePos = 0.0f;   // position du fader vue par les parametres, lissee, de 0 a 1
     LoopFx fx;
 
     float gainA = 1.0f, gainB = 0.0f;

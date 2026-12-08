@@ -20,16 +20,21 @@ namespace param
     constexpr int neutral (int index) noexcept { return bipolar[(std::size_t) index] ? course / 2 : 0; }
 
     /** Valeur jouee : de 0 a 1, ou de -1 a 1 pour un bipolaire, 0 dans la zone neutre. */
-    inline float value (int index, int raw) noexcept
+    inline float value (int index, float raw) noexcept
     {
         if (! bipolar[(std::size_t) index])
-            return (float) raw / (float) course;
-        const float x = (float) (raw - course / 2) / (float) (course / 2);
+            return raw / (float) course;
+        const float x = (raw - (float) (course / 2)) / (float) (course / 2);
         const float a = std::abs (x);
         if (a <= deadZone)
             return 0.0f;
         return std::copysign ((a - deadZone) / (1.0f - deadZone), x);
     }
+}
+
+namespace param
+{
+    inline float value (int index, int raw) noexcept { return value (index, (float) raw); }
 }
 
 using ParamValues = std::array<float, param::count>;

@@ -675,6 +675,7 @@ TEST_CASE ("menu : un appui long sur SELECT referme tout, le bouton A aussi", "[
     REQUIRE (rig.engine.status().menu.page == menu::Page::root);
     rig.engine.control (cc::buttonA, 127);
     REQUIRE (rig.engine.status().menu.page == menu::Page::closed);
+    rig.engine.control (cc::buttonA, 0);
     rig.setLength (1); // menu ferme : SELECT regle a nouveau la longueur
     REQUIRE (rig.engine.status().lengthBars == 4);
 }
@@ -707,4 +708,162 @@ TEST_CASE ("menu : la division du retrig passe au lecteur de la boucle", "[engin
     rig.runTo (8 * bar);
     rig.run (36000);
     REQUIRE (rig.source (18000 + 12100) % bar == 18000 + 100); // grains de 6 000 : le 3e repart du debut de la noire
+}
+
+//==============================================================================
+// Slice 4.A : scenes et verrous.
+
+namespace
+{
+    void hold (Rig& rig, int button, bool down) { rig.engine.control (button, down ? 127 : 0); }
+}
+
+TEST_CASE ("scenes : un verrou en B, le fader mene le parametre de la valeur courante au verrou", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::kill, 1024);
+    hold (rig, cc::buttonB, false);
+    auto st = rig.engine.status();
+    REQUIRE (st.lockMask[1] == 1u << param::kill);
+    REQUIRE (st.locks[1][param::kill] == 1.0f);
+    REQUIRE (st.lockMask[0] == 0u);
+    REQUIRE (st.params[param::kill] == 0.0f); // fader en A : valeur courante
+
+    rig.master (8);
+    rig.run (9600); // glissement pose
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (0.5f));
+    rig.master (8);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+
+    turn (rig, param::kill, 100); // encodeur seul : valeur courante, inaudible en butee B
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+    rig.master (-16);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (100.0f / 1024.0f));
+}
+
+TEST_CASE ("scenes : le premier verrou part de la valeur jouee ; CLEAR le retire", "[engine][scenes]")
+{
+    Rig rig;
+    turn (rig, param::rev, 400);
+    hold (rig, cc::buttonA, true);
+    turn (rig, param::rev, 112); // 400 + 112
+    REQUIRE (rig.engine.status().locks[0][param::rev] == Approx (0.5f));
+    turn (rig, param::rev, -256);
+    REQUIRE (rig.engine.status().locks[0][param::rev] == Approx (0.25f));
+    hold (rig, cc::buttonA, false);
+    REQUIRE (rig.engine.status().params[param::rev] == Approx (0.25f)); // fader en A : le verrou de A
+
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::clear, 127);
+    turn (rig, param::rev, 1);
+    rig.engine.control (cc::clear, 0);
+    hold (rig, cc::buttonA, false);
+    REQUIRE (rig.engine.status().lockMask[0] == 0u);
+    REQUIRE (rig.engine.status().params[param::rev] == Approx (400.0f / 1024.0f));
+}
+
+TEST_CASE ("scenes : A ou B tenu, l'encodeur maitre choisit la scene, le fader ne bouge pas", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    rig.master (5);
+    REQUIRE (rig.engine.status().scene[1] == 6); // scene 07 en B
+    REQUIRE (rig.engine.status().scene[0] == 0);
+    REQUIRE (rig.engine.status().fader == 0);
+    REQUIRE (rig.engine.status().heldSide == 1);
+
+    hold (rig, cc::buttonA, true); // A et B tenus : le dernier enfonce l'emporte
+    rig.master (2);
+    REQUIRE (rig.engine.status().scene[0] == 2);
+    hold (rig, cc::buttonA, false); // B est encore tenu
+    REQUIRE (rig.engine.status().heldSide == 1);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().heldSide == -1);
+    rig.master (3);
+    REQUIRE (rig.engine.status().fader == 3);
+}
+
+TEST_CASE ("scenes : changer la scene du cote oppose au fader ne s'entend pas", "[engine][scenes]")
+{
+    Rig rig;
+    rig.sine = true;
+    rig.runTo (3 * bar + 30000);
+    rig.pressCapture();
+    rig.toB();
+    rig.run (4800);
+    const auto before = rig.outL;
+
+    Rig other;
+    other.sine = true;
+    other.runTo (3 * bar + 30000);
+    other.pressCapture();
+    other.toB();
+    hold (other, cc::buttonA, true); // fader en butee B : la scene en A recoit un verrou, puis change
+    turn (other, param::filt, -400);
+    other.master (3);
+    hold (other, cc::buttonA, false);
+    other.run (4800);
+    REQUIRE (other.outL == before);
+}
+
+TEST_CASE ("scenes : entre deux crans du fondu le parametre glisse, sans marche", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::kill, 1024);
+    hold (rig, cc::buttonB, false);
+
+    rig.master (1); // un cran : 1 / 16 de la course
+    float last = 0.0f, biggest = 0.0f;
+    for (int i = 0; i < 60; ++i) // 60 blocs de 64 echantillons : 80 ms
+    {
+        rig.run (64);
+        const float now = rig.engine.status().params[param::kill];
+        REQUIRE (now >= last);
+        biggest = std::max (biggest, now - last);
+        last = now;
+    }
+    REQUIRE (last == Approx (1.0f / 16.0f).margin (0.001)); // 80 ms : 5 constantes de temps
+    REQUIRE (biggest < 0.2f / 16.0f); // jamais plus d'un cinquieme du cran d'un bloc au suivant
+
+    rig.run (2400); // 50 ms apres un cran : arrive a 95 % au moins
+    rig.master (1);
+    rig.run (2432);
+    REQUIRE (rig.engine.status().params[param::kill] > 1.0f / 16.0f + 0.95f / 16.0f);
+}
+
+TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : tout au neutre, valeurs courantes et scenes en place", "[engine][scenes]")
+{
+    Rig rig;
+    turn (rig, param::filt, -300);
+    turn (rig, param::dly, 500);
+    turn (rig, param::lofi, 200);
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::rev, 600);
+    rig.master (1); // scene 03 en B, verrouillee elle aussi
+    turn (rig, param::kill, 1024);
+    hold (rig, cc::buttonB, false);
+    rig.toB();
+    rig.run (9600); // glissement pose
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+
+    rig.engine.control (cc::clear, 127);
+    rig.engine.control (cc::masterPush, 127);
+    rig.engine.control (cc::masterPush, 0);
+    rig.engine.control (cc::clear, 0);
+
+    const auto st = rig.engine.status();
+    for (int i = 0; i < param::count; ++i)
+        REQUIRE (st.params[(std::size_t) i] == 0.0f);
+    REQUIRE (st.lockMask[0] == 0u);
+    REQUIRE (st.lockMask[1] == 0u);
+    REQUIRE (st.menu.page == menu::Page::closed); // ce n'est pas un appui de SELECT
+
+    hold (rig, cc::buttonB, true); // la scene 02, qui n'est plus en place, garde son verrou
+    rig.master (-1);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().lockMask[1] == 1u << param::rev);
 }

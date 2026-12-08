@@ -4,6 +4,29 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.8.0] - 2026-12-08
+
+### Ajouté
+
+- [4.A] Scènes : 16 scènes en mémoire, deux emplacements A et B (01 et 02 au
+  lancement). GROUP A ou B tenu + encodeur : verrou dans la scène de cet
+  emplacement, parti de la valeur jouée ; avec ERASE tenu : CLEAR ; avec
+  l'encodeur maître : choix de la scène, de 01 à 16.
+- [4.A] Interpolation des 8 paramètres au fader, entre le côté A et le côté B ;
+  un côté sans verrou vaut la valeur courante (règle de l'Octatrack). La
+  position glisse d'un cran au suivant en 50 ms environ.
+- [4.A] Écran : `A01` et `B02` autour du fondu, repère A au-dessus et repère B
+  sous chaque barre ; A ou B tenu, les cases montrent la scène tenue.
+- [4.A] ERASE tenu + appui de l'encodeur maître : tout au neutre d'un coup,
+  les 8 valeurs courantes et les verrous des deux scènes en place (revu à
+  l'essai : la première version gardait les verrous).
+- [4.A] Tests des scènes (91 tests).
+
+### Modifié
+
+- [4.A] Le fondu à l'écran passe de 104 à 84 pixels, pour loger les numéros
+  de scène.
+
 ## [0.7.0] - 2026-12-08
 
 ### Ajouté

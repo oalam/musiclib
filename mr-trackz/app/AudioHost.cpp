@@ -239,6 +239,14 @@ void AudioHost::publish() noexcept
     program.store (s.program);
     for (std::size_t i = 0; i < params.size(); ++i)
         params[i].store (s.params[i]);
+    heldSide.store (s.heldSide);
+    for (std::size_t side = 0; side < 2; ++side)
+    {
+        scene[side].store (s.scene[side]);
+        lockMask[side].store (s.lockMask[side]);
+        for (std::size_t i = 0; i < locks[side].size(); ++i)
+            locks[side][i].store (s.locks[side][i]);
+    }
     menuPage.store ((int) s.menu.page);
     menuCursor.store (s.menu.cursor);
     menuEditing.store (s.menu.editing);
@@ -277,6 +285,14 @@ Status AudioHost::status() const noexcept
     s.program = program.load();
     for (std::size_t i = 0; i < params.size(); ++i)
         s.params[i] = params[i].load();
+    s.heldSide = heldSide.load();
+    for (std::size_t side = 0; side < 2; ++side)
+    {
+        s.scene[side] = scene[side].load();
+        s.lockMask[side] = lockMask[side].load();
+        for (std::size_t i = 0; i < locks[side].size(); ++i)
+            s.locks[side][i] = locks[side][i].load();
+    }
     s.menu.page = (menu::Page) menuPage.load();
     s.menu.cursor = menuCursor.load();
     s.menu.editing = menuEditing.load();

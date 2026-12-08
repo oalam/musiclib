@@ -39,6 +39,7 @@ void Engine::prepare (double sampleRate, double slowestBpm)
     fx.prepare (sampleRate);
     longPress = (std::int64_t) std::llround (longPressSeconds * sampleRate);
     applySettings();
+    refreshParams();
     gainCoeff = 1.0f - (float) std::exp (-1.0 / (gainSeconds * sampleRate));
 }
 
@@ -77,7 +78,9 @@ void Engine::control (int controller, int value) noexcept
         case cc::master:
         {
             const int steps = value - cc::relativeCenter;
-            if (! shiftHeld)
+            if (heldSide >= 0) // A ou B tenu : scene de cet emplacement
+                scenes.select (heldSide, steps);
+            else if (! shiftHeld)
                 moveFader (steps);
             else if (menu.isOpen()) // SELECT, menu ouvert : lignes, ou valeur du reglage en edition
             {
@@ -93,8 +96,7 @@ void Engine::control (int controller, int value) noexcept
             break;
         case cc::buttonA:
         case cc::buttonB:
-            if (value >= cc::pressed) // A ou B tenu : SELECT choisira une scene (slice 4), le menu se referme
-                menu.close();
+            holdSide (controller == cc::buttonA ? Scenes::a : Scenes::b, value >= cc::pressed);
             break;
         case cc::capture:
             if (value >= cc::pressed)
@@ -108,19 +110,51 @@ void Engine::control (int controller, int value) noexcept
                 turnEncoder (controller - cc::encoderFirst, value - cc::relativeCenter);
             break;
     }
+    refreshParams();
+}
+
+void Engine::holdSide (int side, bool down) noexcept
+{
+    sideHeld[(std::size_t) side] = down;
+    if (down)
+    {
+        heldSide = side; // le dernier enfonce l'emporte
+        menu.close();    // l'encodeur maitre choisit alors une scene
+    }
+    else if (heldSide == side)
+        heldSide = sideHeld[(std::size_t) (1 - side)] ? 1 - side : -1;
 }
 
 void Engine::turnEncoder (int index, int steps) noexcept
 {
+    if (heldSide >= 0) // A ou B tenu : verrou dans la scene de cet emplacement
+    {
+        if (clearHeld) // CLEAR
+            scenes.clear (heldSide, index);
+        else // un premier verrou part de la valeur jouee : on verrouille ce qu'on entend
+        {
+            const int from = scenes.locked (heldSide, index) ? scenes.lockValue (heldSide, index)
+                                                             : (int) std::lround (playedRaw[(std::size_t) index]);
+            scenes.lock (heldSide, index, from + steps);
+        }
+        return;
+    }
+
     auto& raw = rawParams[(std::size_t) index];
     if (clearHeld) // ERASE tenu : le parametre revient au neutre
         raw = param::neutral (index);
     else
         raw = std::clamp (raw + steps, 0, param::course);
+}
 
+void Engine::refreshParams() noexcept
+{
     ParamValues values;
     for (int i = 0; i < param::count; ++i)
-        values[(std::size_t) i] = param::value (i, rawParams[(std::size_t) i]);
+    {
+        playedRaw[(std::size_t) i] = scenes.blend (i, rawParams[(std::size_t) i], scenePos);
+        values[(std::size_t) i] = param::value (i, playedRaw[(std::size_t) i]);
+    }
     fx.setTargets (values);
     for (auto& v : voices) // vitesse et retrig se jouent dans le lecteur, pas dans les effets
     {
@@ -134,6 +168,16 @@ void Engine::pressSelect (bool down) noexcept
     if (! down)
     {
         selectHeld = false;
+        return;
+    }
+    if (clearHeld && ! shiftHeld) // ERASE tenu + appui : tout au neutre, valeurs courantes et scenes en place
+    {
+        for (int i = 0; i < param::count; ++i)
+        {
+            rawParams[(std::size_t) i] = param::neutral (i);
+            scenes.clear (Scenes::a, i);
+            scenes.clear (Scenes::b, i);
+        }
         return;
     }
     if (! shiftHeld) // sans SHIFT l'encodeur maitre est le crossfader, son appui ne fait rien
@@ -284,6 +328,16 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
         selectHeld = false;
     }
 
+    // Les parametres suivent le fader en glissant d'un cran au suivant, sans marches.
+    const float goal = (float) fader / (float) faderSteps;
+    if (scenePos != goal)
+    {
+        scenePos += (1.0f - (float) std::exp (-(double) numSamples / (sceneGlideSeconds * rate))) * (goal - scenePos);
+        if (std::abs (goal - scenePos) < gainSnap)
+            scenePos = goal;
+        refreshParams();
+    }
+
     for (int i = 0; i < numSamples; ++i)
     {
         const float l = inL[i], r = inR[i];
@@ -343,7 +397,17 @@ Status Engine::status() const noexcept
     s.barsSinceFade = barsSinceFade;
     s.program = program;
     for (int i = 0; i < param::count; ++i)
-        s.params[(std::size_t) i] = param::value (i, rawParams[(std::size_t) i]);
+    {
+        s.params[(std::size_t) i] = param::value (i, playedRaw[(std::size_t) i]);
+        for (int side = 0; side < 2; ++side)
+            if (scenes.locked (side, i))
+            {
+                s.lockMask[(std::size_t) side] |= 1u << i;
+                s.locks[(std::size_t) side][(std::size_t) i] = param::value (i, scenes.lockValue (side, i));
+            }
+    }
+    s.scene = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
+    s.heldSide = heldSide;
     s.menu = menu.view();
     return s;
 }
