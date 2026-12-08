@@ -28,11 +28,11 @@ void MainComponent::timerCallback()
     drawStatus (screen, host.status());
 
     const auto clockName = host.clockPortName();
-    clockLine = clockName.isEmpty() ? juce::String ("clock : DT2 absente (port MIDI « Digitakt »)")
-                                    : "clock : " + clockName;
-    mk2Line = host.mk2Connected() ? juce::String ("MK2 : ") + mk2PortName
-                                  : juce::String ("MK2 : absente, lancer « mk-brain trackz »");
-    audioLine = "audio : " + host.audioSummary();
+    clockLine = clockName.isEmpty() ? juce::String ("clock: DT2 missing (MIDI port \"Digitakt\")")
+                                    : "clock: " + clockName;
+    mk2Line = host.mk2Connected() ? juce::String ("MK2: ") + mk2PortName
+                                  : juce::String ("MK2: missing, run \"mk-brain trackz\"");
+    audioLine = "audio: " + host.audioSummary();
     repaint();
 }
 
@@ -54,7 +54,7 @@ void MainComponent::paint (juce::Graphics& g)
     const int width = getWidth() - 2 * pad - audioButton.getWidth() - pad;
     for (const auto* line : { &clockLine, &mk2Line, &audioLine })
     {
-        g.setColour (line->contains ("absente") || line->contains ("aucun") ? missing : ok);
+        g.setColour (line->contains ("missing") || line->contains ("no device") || line->contains ("no input") ? missing : ok);
         g.drawText (*line, pad, y, width, lineHeight, juce::Justification::centredLeft);
         y += lineHeight;
     }

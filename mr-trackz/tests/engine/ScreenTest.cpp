@@ -34,7 +34,7 @@ TEST_CASE ("pixels, bords compris", "[screen]")
 
 TEST_CASE ("tous les signes de l'ecran ont un dessin", "[screen]")
 {
-    for (char c : std::string_view ("0123456789.- BPM MES BOUCLE RECAP STOP START ? A B"))
+    for (char c : std::string_view ("0123456789.- BPM BAR LOOP RECAP STOP START ? A B"))
         REQUIRE (Screen::hasGlyph (c));
     REQUIRE_FALSE (Screen::hasGlyph ('z'));
     REQUIRE (Screen::textWidth ("160.0 BPM") == 9 * 6 - 1);
@@ -60,7 +60,7 @@ TEST_CASE ("le curseur du fondu va de la butee A a la butee B", "[screen]")
     REQUIRE (lit (s, 109, 51, 6, 7) == 42);   // contre le bord droit
 }
 
-TEST_CASE ("BOUCLE ne s'affiche qu'avec une boucle figee", "[screen]")
+TEST_CASE ("LOOP ne s'affiche qu'avec une boucle figee", "[screen]")
 {
     Screen s;
     Status st;

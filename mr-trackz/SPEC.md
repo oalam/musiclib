@@ -634,7 +634,7 @@ question 16 les retient.
 | Slice | Contenu | Statut |
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |
-| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | cadrée et codée le 2026-12-08 (v0.2.0, cf. « Slice 1 ») : 27 tests du moteur verts, app compilée et lancée, fenêtre pas encore vérifiée ; à essayer à l'oreille avec la DT2 en Overbridge et `mk-brain trackz` (v0.54.0) |
+| 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | à cadrer |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | à cadrer |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | à cadrer |
@@ -651,14 +651,14 @@ Critère de fin du projet :
   vers B, changement de banque, retour en A, sans clic ni saut de niveau.
 - **Panne** : alimentation retirée en plein jeu, le direct continue.
 
-## Slice 1 : capture et boucle sur le Mac (cadrée et codée le 2026-12-08, v0.2.0, à essayer à l'oreille)
+## Slice 1 : capture et boucle sur le Mac (faite et validée à l'essai le 2026-12-08, v0.2.2)
 
 Exemple : la DT2 joue B-FLATIRON à 160 BPM, branchée au Mac en USB.
 `mk-brain trackz` tourne dans un terminal, l'app `mr-trackz` est
-ouverte et affiche `160 BPM  2 mes`. Un appui sur REC : `BOUCLE`
+ouverte et affiche `160 BPM  2 BAR`. Un appui sur REC : `LOOP`
 s'allume, rien ne change à l'oreille. Encodeur maître tourné vers la
 droite : le direct s'efface, les 2 dernières mesures tournent en
-boucle. Retour à gauche jusqu'en butée : le direct revient, `BOUCLE`
+boucle. Retour à gauche jusqu'en butée : le direct revient, `LOOP`
 s'éteint.
 
 But : entendre une boucle capturée et le fondu, avec les commandes de
@@ -762,6 +762,9 @@ Catch2 par FetchContent, tests en miroir) :
   encore pourquoi.
 - **Mémoire** dimensionnée pour 120 BPM sur le Mac, par marge ; en
   dessous de ce tempo la capture de 4 mesures est refusée.
+- **Langue de l'interface** : anglais pour l'écran de la boîte et la
+  fenêtre de l'app (décision du 2026-12-08, v0.2.2) ; code, tests et
+  docs restent en français.
 - **Écran** : rendu 128 × 64 écrit dans le moteur (`engine/Screen`),
   police 5 × 7 réduite aux signes utilisés ; la fenêtre l'agrandit 5 fois.
 - **Ports** : la clock est prise sur le premier port MIDI dont le nom

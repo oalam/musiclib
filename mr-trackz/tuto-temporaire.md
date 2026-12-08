@@ -46,7 +46,7 @@ Disposition indicative, la façade se dessine en slice 5.
 ## L'écran
 
 ```
- A 01 / B 07          160 BPM    2 mes    BOUCLE
+ A 01 / B 07          160 BPM    2 BAR    LOOP  
  FILT        DLY         GEL         RTRG
  a----#---b  -#-------b  -#--------  -#--------
  VIT         KILL        LOFI        REV
@@ -77,7 +77,7 @@ C'est aussi vrai boîte éteinte.
 La boîte enregistre en permanence ce que joue la DT2, dans une mémoire
 qui tourne. Il y a donc toujours de quoi faire une boucle.
 
-1. La DT2 joue. Tournez SELECT jusqu'à lire `2 mes` à l'écran.
+1. La DT2 joue. Tournez SELECT jusqu'à lire `2 BAR` à l'écran.
 2. Poussez le fader vers B. Dès qu'il quitte la butée A, la boîte fige
    d'elle-même les 2 dernières mesures et les fait tourner, calées sur
    la DT2. La boucle remplace peu à peu le direct.

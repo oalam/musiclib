@@ -3,8 +3,8 @@
 Boîte de transition pour le live DT2 : capture du mix, boucle au tempo,
 crossfader. Cadrage, décisions et phases : [SPEC.md](SPEC.md).
 
-État : slice 1 codée (prototype sur le Mac : capture et boucle, fondu à
-l'encodeur maître de la MK2), à essayer à l'oreille.
+État : slice 1 faite et validée à l'essai (prototype sur le Mac : capture et
+boucle, fondu à l'encodeur maître de la MK2). Interface en anglais.
 
 ## Rangement
 

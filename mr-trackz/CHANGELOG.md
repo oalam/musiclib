@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.2.2] - 2026-12-08
+
+### Modifié
+
+- [1] Interface en anglais : écran de la boîte (`BAR` au lieu de `MES`, `LOOP`
+  au lieu de `BOUCLE`) et lignes d'état de la fenêtre. Code, tests et docs
+  restent en français.
+
 ## [0.2.1] - 2026-12-08
 
 ### Modifié

@@ -35,7 +35,6 @@ namespace
         { 'R', { 0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001 } },
         { 'S', { 0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110 } },
         { 'T', { 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100 } },
-        { 'U', { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 } },
         { '.', { 0b00000, 0b00000, 0b00000, 0b00000, 0b00000, 0b01100, 0b01100 } },
         { '-', { 0b00000, 0b00000, 0b00000, 0b11111, 0b00000, 0b00000, 0b00000 } },
         { '?', { 0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b00000, 0b00100 } },
@@ -53,7 +52,7 @@ namespace
     constexpr int margin = 2;
     constexpr int stateY = 2;      // tempo a gauche, longueur a droite
     constexpr int transportY = 12; // STOP, START ?
-    constexpr int loopY = 24;      // BOUCLE, RECAP, en double taille
+    constexpr int loopY = 24;      // LOOP, RECAP, en double taille
     constexpr int faderY = 50;
     constexpr int faderX = 12;
     constexpr int faderW = Screen::width - 2 * faderX;
@@ -127,7 +126,7 @@ void drawStatus (Screen& screen, const Status& status) noexcept
     screen.text (margin, stateY, tempo);
 
     char length[8];
-    std::snprintf (length, sizeof length, "%d MES", status.lengthBars);
+    std::snprintf (length, sizeof length, "%d BAR", status.lengthBars);
     screen.text (Screen::width - margin - Screen::textWidth (length), stateY, length);
 
     if (status.bpm > 0.0 && ! status.clockRunning)
@@ -137,7 +136,7 @@ void drawStatus (Screen& screen, const Status& status) noexcept
 
     if (status.loop)
     {
-        const char* label = status.recapturePending ? "RECAP" : "BOUCLE";
+        const char* label = status.recapturePending ? "RECAP" : "LOOP";
         screen.text ((Screen::width - Screen::textWidth (label, 2)) / 2, loopY, label, 2);
         if (status.loopBars != status.lengthBars) // la boucle qui joue garde sa longueur
         {

@@ -89,11 +89,11 @@ juce::String AudioHost::audioSummary() const
 {
     auto* device = devices.getCurrentAudioDevice();
     if (device == nullptr)
-        return "aucun peripherique";
+        return "no device";
     const auto setup = devices.getAudioDeviceSetup();
-    const auto in = setup.inputDeviceName.isEmpty() ? juce::String ("aucune entree") : setup.inputDeviceName;
+    const auto in = setup.inputDeviceName.isEmpty() ? juce::String ("no input") : setup.inputDeviceName;
     return in + " -> " + setup.outputDeviceName + ", "
-        + juce::String (device->getCurrentSampleRate(), 0) + " Hz, bloc de "
+        + juce::String (device->getCurrentSampleRate(), 0) + " Hz, block "
         + juce::String (device->getCurrentBufferSizeSamples());
 }
 
