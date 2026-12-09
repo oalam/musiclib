@@ -31,6 +31,12 @@ add_library(mr-trackz-engine STATIC
 target_include_directories(mr-trackz-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(mr-trackz-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
+# Banc du moteur : temps de calcul par bloc, sans materiel audio. Se compile
+# aussi sans CMake (cf. README, « Banc du moteur »).
+add_executable(mr-trackz-bench engine/bench/Bench.cpp)
+target_link_libraries(mr-trackz-bench PRIVATE mr-trackz-engine)
+target_compile_options(mr-trackz-bench PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
 # Maschine MK2 en HID, etage pur (rapports d'entree, LED, ecrans, peripherique
 # derriere une poignee abstraite) : C++ sans JUCE ni moteur, teste sans materiel.
 add_library(mr-trackz-mk2 STATIC

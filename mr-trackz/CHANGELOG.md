@@ -12,6 +12,9 @@ est aussi celle de `CMakeLists.txt`.
   l'emplacement est libéré (`A:--` ou `B:--`), la scène garde ses verrous
   dans la banque. Le geste part au relâchement d'ERASE ; un encodeur tourné
   entre-temps ne retire que son verrou, comme avant.
+- Outil `mr-trackz-bench` (`engine/bench/`) : temps de calcul du moteur par
+  bloc, sans matériel audio, pour juger une machine cible. Premières mesures
+  sur le Pi 3B dans SPEC.md, « Constats du banc sur le Pi ».
 - Tests : 149.
 
 ## [0.16.0] - 2026-12-09
