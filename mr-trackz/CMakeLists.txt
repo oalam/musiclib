@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.13.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.14.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -29,6 +29,15 @@ add_library(mr-trackz-engine STATIC
     engine/SlicePlayer.cpp)
 target_include_directories(mr-trackz-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(mr-trackz-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
+# Maschine MK2 en HID, etage pur (rapports d'entree, LED, ecrans) : C++ sans
+# JUCE ni moteur. L'acces au peripherique (hidapi) vient avec la slice 7.B.
+add_library(mr-trackz-mk2 STATIC
+    mk2/Display.cpp
+    mk2/Input.cpp
+    mk2/Leds.cpp)
+target_include_directories(mr-trackz-mk2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(mr-trackz-mk2 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Hote : app JUCE autonome (audio, MIDI, fenetre).
 if(MRTRACKZ_BUILD_APP)
@@ -65,7 +74,8 @@ if(MRTRACKZ_BUILD_APP)
             juce::juce_recommended_warning_flags)
 endif()
 
-# Tests du moteur, sur signaux et clock simules. Arborescence en miroir de engine/.
+# Tests du moteur, sur signaux et clock simules, et de la bibliotheque mk2, sur
+# rapports d'exemple. Arborescence en miroir de engine/ et de mk2/.
 enable_testing()
 add_executable(mr-trackz-tests
     tests/engine/ClockFollowerTest.cpp
@@ -75,8 +85,11 @@ add_executable(mr-trackz-tests
     tests/engine/Mk2ScreensTest.cpp
     tests/engine/ScenesTest.cpp
     tests/engine/ScreenTest.cpp
-    tests/engine/SlicePlayerTest.cpp)
-target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-engine Catch2::Catch2WithMain)
+    tests/engine/SlicePlayerTest.cpp
+    tests/mk2/DisplayTest.cpp
+    tests/mk2/InputTest.cpp
+    tests/mk2/LedsTest.cpp)
+target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-engine mr-trackz-mk2 Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)

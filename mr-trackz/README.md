@@ -9,6 +9,7 @@ tempo de la DT2, par tranches). Slice 3.A faite (effets `FILT`, `KILL`, `LOFI`
 aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Slice 3.D
 faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. Slice 4.B codée (menu,
 rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
+Slice 7.A codée (bibliothèque `mk2`, étage pur), sans effet sur l'app tant que la 7.C n'est pas faite.
 Interface en anglais.
 
 ## Rangement
@@ -17,7 +18,9 @@ Interface en anglais.
 |---|---|
 | `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 |
 | `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre |
+| `mk2/` | bibliothèque C++ de la Maschine MK2 en HID, sans JUCE ni moteur : étage pur (entrées, LED, écrans) ; le périphérique vient à la slice 7.B |
 | `tests/engine/` | tests du moteur, en miroir de `engine/` |
+| `tests/mk2/` | tests de la bibliothèque `mk2`, en miroir de `mk2/`, sur les rapports d'exemple de mk-brain |
 
 ## Prérequis
 
@@ -100,4 +103,5 @@ ctest --preset default -R "recapture"                # un test, par nom
 Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
 (ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
-(ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest).
+(ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest et bibliothèque `mk2` ; `[input]` InputTest, `[leds]` LedsTest,
+`[display]` DisplayTest).

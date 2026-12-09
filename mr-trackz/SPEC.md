@@ -757,7 +757,7 @@ question 16 les retient.
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | suspendue le 2026-12-08 (coût, cf. décision en tête) ; étude du matériel gardée |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | suspendue le 2026-12-08 (coût) |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
-| 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 »), à coder en commençant par la 7.A |
+| 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B à coder |
 
 Critère de fin du projet :
 
@@ -1748,7 +1748,7 @@ scènes et les réglages `FX` sont revenus ; `PROJ 2` + `SAVE` puis
 `PROJ 1` + `LOAD` rendent deux projets distincts ; pas de craquement à
 l'écriture, boucle en lecture.
 
-## Slice 7 : MK2 lue par l'app, bibliothèque C++ (cadrée le 2026-12-09, à coder)
+## Slice 7 : MK2 lue par l'app, bibliothèque C++ (cadrée le 2026-12-09 ; 7.A codée, v0.14.0)
 
 Exemple : MK2 branchée, l'app `mr-trackz` lancée seule, sans terminal ni
 `mk-brain trackz`. GROUP B tenu + pad 14 : `B:14` s'affiche sur l'écran
@@ -1785,7 +1785,7 @@ Découpage :
 
 | Slice | Contenu |
 |---|---|
-| 7.A | Étage pur : décodage, LED, écrans ; tests en miroir |
+| 7.A | Étage pur : décodage, LED, écrans ; tests en miroir (codée le 2026-12-09) |
 | 7.B | Périphérique par hidapi et petit outil `mk2-probe` qui affiche les évènements et allume un pad, pour vérifier sur la machine |
 | 7.C | L'app lit la MK2 en direct : commandes, LED des scènes, écrans ; repli sur `mk-brain trackz` |
 | 7.D | Windows : compilation, cohabitation avec le pilote Native Instruments (inconnue) |
@@ -1794,6 +1794,33 @@ Confirmé par l'utilisateur le 2026-12-09 :
 
 1. **Emplacement** : `mr-trackz/mk2/`, tests dans `mr-trackz/tests/mk2/`.
 2. **hidapi** comme accès HID sur Mac, Linux et Windows.
+
+### Choix faits en codant la 7.A (2026-12-09)
+
+- **Trois fichiers** dans `mk2/` : `Input` (boutons, encodeurs, pads),
+  `Leds` (rapports 0x80, 0x81, 0x82), `Display` (tranches d'écran). Cible
+  CMake `mr-trackz-mk2`, qui ne dépend ni du moteur ni de JUCE.
+- **Espace de noms `mk2`, à la racine.** Le moteur a déjà `mrtrackz::mk2`
+  (SysEx vers `mk-brain trackz`, 4.D et 4.E) : depuis le code de l'app, la
+  bibliothèque s'écrit `::mk2::` tant que les deux cohabitent, soit jusqu'au
+  retrait du SysEx après la 7.C.
+- **Erreurs par exceptions typées**, comme en Python : `mk2::ReportError`
+  (rapport trop court, pad hors bornes) et `mk2::DisplayError` (écran,
+  tranche, taille), toutes deux des `mk2::Error`. Elles ne partent que du
+  fil de lecture de la MK2, jamais du fil audio.
+- **Évènements sans allocation** : `feed` rend un tableau fixe de 64 places
+  (un rapport en donne au plus 48 boutons + 9 encodeurs = 57).
+- **Boutons en énumération** (`mk2::Button`, ordre des bits du rapport
+  0x01), `buttonName` rend le nom de mk-brain. Les LED s'indexent par
+  bouton ; `buttonLed` dit dans quel rapport et à quel index.
+- **`padIndex`**, inverse de `padLabel`, ajouté pour allumer un pad par son
+  numéro imprimé (7.B et 7.C).
+- **Pas de dessin ici** : la bibliothèque prend une image déjà tassée de
+  2048 octets ; `engine/Screen` tasse déjà de la même façon (bit de poids
+  fort à gauche).
+- Constat à la lecture de `hid_mk2.py` : son en-tête annonce 7 octets de
+  boutons, le code en lit 6 (48 boutons). Le C++ suit le code, vérifié sur
+  la machine.
 
 À vérifier à l'essai : l'ouverture de la MK2 par l'app pendant que les
 agents NI tournent (confirmée pour la lecture depuis Python, question

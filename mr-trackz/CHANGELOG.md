@@ -4,6 +4,20 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.14.0] - 2026-12-09
+
+### Ajouté
+
+- [7.A] Bibliothèque `mk2` (`mk2/`, cible `mr-trackz-mk2`), C++ sans JUCE ni
+  moteur, étage pur de la Maschine MK2 en HID : décodage des rapports
+  d'entrée (0x01 boutons, encodeur maître, 8 encodeurs ; 0x20 pads et
+  pression), rapports de LED (0x80, 0x81, 0x82), rapports d'écran par
+  tranches de 8 lignes. Aucun accès au périphérique, l'app ne s'en sert pas
+  encore.
+- [7.A] Tests en miroir dans `tests/mk2/`, sur les rapports d'exemple des
+  tests Python de mk-brain.
+- Tests : 128.
+
 ## [0.13.0] - 2026-12-08
 
 ### Ajouté
