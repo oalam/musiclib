@@ -9,24 +9,26 @@ tempo de la DT2, par tranches). Slice 3.A faite (effets `FILT`, `KILL`, `LOFI`
 aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. Slice 3.D
 faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. Slice 4.B codée (menu,
 rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
-Slices 7.A et 7.B codées (bibliothèque `mk2` et outil `mk2-probe`), sans effet sur l'app tant que la 7.C n'est pas faite.
+Slices 7.A et 7.B codées (bibliothèque `mk2` et outil `mk2-probe`). Slice 7.C codée (l'app lit la MK2 en HID, sans `mk-brain trackz`), à essayer sur la machine.
+Slice 8 cadrée (hôte du moteur sur le Pi, sans fenêtre), à coder ; banc `mr-trackz-bench` et essai audio du 2026-12-09 dans SPEC.md.
 Interface en anglais.
 
 ## Rangement
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 |
-| `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre |
+| `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 ; `bench/` : outil `mr-trackz-bench` |
+| `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre ; `Mk2Direct` tient la MK2 en HID, `Mk2Facade` (sans JUCE) traduit ses évènements en commandes et allume ses LED |
 | `mk2/` | bibliothèque C++ de la Maschine MK2 en HID, sans JUCE ni moteur : entrées, LED, écrans, périphérique (`Device`) ; `Hidapi` ouvre la MK2 par hidapi ; `probe/` : outil `mk2-probe` |
 | `tests/engine/` | tests du moteur, en miroir de `engine/` |
+| `tests/app/` | tests de la façade MK2 de l'app (`Mk2Facade`), sur les cas des tests de `mk-brain trackz` |
 | `tests/mk2/` | tests de la bibliothèque `mk2`, en miroir de `mk2/`, sur les rapports d'exemple de mk-brain |
 
 ## Prérequis
 
 - macOS, Command Line Tools (`xcode-select --install`).
 - CMake 3.25 ou plus : `brew install cmake`.
-- Réseau au premier `configure` : JUCE 9.0.6 et Catch2 3.16.1 sont récupérés
+- Réseau au premier `configure` : JUCE 9.0.6, Catch2 3.16.1 et hidapi 0.15.0 sont récupérés
   par FetchContent, versions épinglées dans `CMakeLists.txt`.
 
 ## Build
@@ -37,14 +39,21 @@ Le dossier de build vit hors du vault, dans `~/.cache/mr-trackz/build`.
 cmake --preset default              # configure (Release)
 cmake --build --preset default -j 8 # app + tests
 cmake --preset default -DMRTRACKZ_BUILD_APP=OFF   # moteur et tests seuls, sans JUCE
+                                                  # (l'app, elle, demande MRTRACKZ_BUILD_MK2_HID=ON, valeur par défaut)
 ```
 
 ## Lancer
 
 ```bash
-../mk-brain/.venv/bin/mk-brain trackz   # dans un terminal : la MK2 devient la façade
 open ~/.cache/mr-trackz/build/MrTrackz_artefacts/Release/mr-trackz.app
 ```
+
+MK2 branchée : l'app la prend elle-même en HID (ligne `MK2: direct (HID)`),
+sans `mk-brain`. Un seul programme tient la MK2 à la fois : quitter `mk-brain
+play`, `mk-brain trackz` et `mk2-probe` avant de lancer l'app. Débranchée puis
+rebranchée, elle est reprise dans la seconde. Repli tant que la slice 7 n'est
+pas validée : sans MK2 visible en HID, l'app écoute le port de
+`../mk-brain/.venv/bin/mk-brain trackz`, comme avant.
 
 DT2 branchée en USB, Overbridge ouvert. Au premier lancement, bouton
 `Audio...` : entrée = le périphérique de la DT2, une seule paire de canaux
@@ -64,6 +73,7 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
 | GROUP A ou B tenu + encodeur | verrou du paramètre dans la scène de cet emplacement ; avec ERASE tenu : le verrou est retiré |
 | GROUP A ou B tenu + encodeur maître | scène de cet emplacement : vide (`--`), puis de 01 à 16 (referme aussi le menu) |
+| GROUP A ou B tenu + ERASE appuyé puis relâché | l'emplacement est libéré (`A:--` ou `B:--`) ; la scène garde ses verrous |
 | ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes, et les emplacements A et B sont vidés (`A:--`, `B:--`) ; les 16 scènes gardent leurs verrous |
 
 Scènes : le fader mène chaque paramètre de son côté A à son côté B ; un côté
@@ -78,7 +88,7 @@ Rubrique `SCENE` : `CLR A` et `CLR B` (affichées avec la scène, `CLR A:01`) vi
 (tous ses verrous) ; un premier appui affiche `OK ?`, le second vide, la
 molette annule.
 
-Écrans de la MK2 : l'app les dessine et `mk-brain trackz` les affiche. À
+Écrans de la MK2 : l'app les dessine et les écrit en HID (ou `mk-brain trackz` les affiche, en repli). À
 gauche, tempo, état de la boucle et longueur, puis `FILT`, `DLY`, `FRZ`, `RTRG`
 au-dessus des encodeurs 1 à 4 (le menu ouvert prend leur place). À droite, le
 fondu entre `A:01` et `B:02`, puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
@@ -104,7 +114,28 @@ Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
 (ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
 (ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest et bibliothèque `mk2` ; `[input]` InputTest, `[leds]` LedsTest,
-`[display]` DisplayTest, `[device]` DeviceTest).
+`[display]` DisplayTest, `[device]` DeviceTest), `[facade]` (Mk2FacadeTest).
+
+## Banc du moteur : `mr-trackz-bench`
+
+Temps de calcul du moteur par bloc, sans matériel audio : bruit en entrée,
+48 kHz, 160 BPM, quatre situations (direct seul, boucle en B, mi-fondu avec
+tous les effets, idem avec la DT2 passée à 170 BPM), blocs de 64 et de 128.
+
+```bash
+cmake --build --preset default --target mr-trackz-bench
+~/.cache/mr-trackz/build/mr-trackz-bench        # 20 s par situation ; un nombre en argument pour changer
+```
+
+Sur une machine sans CMake (le Pi), depuis une copie de `engine/` :
+
+```bash
+g++ -O2 -std=c++20 -I. engine/*.cpp engine/bench/Bench.cpp -o mr-trackz-bench
+```
+
+« Charge » = temps de calcul / durée du bloc, sur un seul cœur ; le bloc le
+plus lent compte plus que la moyenne. Mesures du 2026-12-09 : SPEC.md,
+« Constats du banc sur le Pi ».
 
 ## Vérifier la MK2 : `mk2-probe`
 

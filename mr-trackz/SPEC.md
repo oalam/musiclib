@@ -757,7 +757,8 @@ question 16 les retient.
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | suspendue le 2026-12-08 (coût, cf. décision en tête) ; étude du matériel gardée |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | suspendue le 2026-12-08 (coût) |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
-| 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C à coder |
+| 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
+| 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; sortie casque et MK2 tenue seule arbitrées, le reste en propositions à confirmer ; à coder |
 
 Critère de fin du projet :
 
@@ -821,7 +822,7 @@ soit déjà celle de la boîte.
 | GROUP B | bouton B | CC 28 |
 | REC | CAPTURE | CC 29 |
 | Pads 1 à 16 | A ou B tenu + pad : scène de cet emplacement (4.E) ; seul, rien | CC 32 à 47 |
-| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
+| ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; A ou B tenu, appuyé puis relâché seul : l'emplacement est libéré ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
   précédent, 64 + n pour n pas vers la droite, 64 − n vers la gauche.
@@ -1399,6 +1400,7 @@ Gestes sur la MK2 :
 |---|---|
 | GROUP A ou B tenu + encodeur 1 à 8 | pose ou déplace le verrou du paramètre dans la scène de cet emplacement |
 | GROUP A ou B tenu + ERASE tenu + encodeur tourné | CLEAR : le verrou est retiré de cette scène |
+| GROUP A ou B tenu + ERASE appuyé puis relâché, sans encodeur tourné | l'emplacement est libéré (`A:--` ou `B:--`) ; la scène garde ses verrous dans la banque. Demande du 2026-12-09, v0.17.0. Le geste part au relâchement d'ERASE, pour laisser passer le CLEAR d'un seul verrou ; A ou B doit être tenu avant ERASE |
 | GROUP A ou B tenu + encodeur maître, sans SHIFT | scène de cet emplacement : vide (`--`), puis de 01 à 16, butées aux deux bouts |
 | Encodeur 1 à 8 seul | valeur courante du paramètre, hors scène ; depuis la v0.11.0, retouche passagère des verrous de ce paramètre dans les scènes en place (cf. plus bas) |
 | ERASE tenu + encodeur, sans A ni B | la valeur courante revient au neutre ; depuis la v0.11.0, la retouche passagère de ce paramètre est oubliée |
@@ -1748,7 +1750,7 @@ scènes et les réglages `FX` sont revenus ; `PROJ 2` + `SAVE` puis
 `PROJ 1` + `LOAD` rendent deux projets distincts ; pas de craquement à
 l'écriture, boucle en lecture.
 
-## Slice 7 : MK2 lue par l'app, bibliothèque C++ (cadrée le 2026-12-09 ; 7.A et 7.B codées, v0.15.0)
+## Slice 7 : MK2 lue par l'app, bibliothèque C++ (cadrée le 2026-12-09 ; 7.A à 7.C codées, v0.16.0, 7.C à essayer)
 
 Exemple : MK2 branchée, l'app `mr-trackz` lancée seule, sans terminal ni
 `mk-brain trackz`. GROUP B tenu + pad 14 : `B:14` s'affiche sur l'écran
@@ -1787,7 +1789,7 @@ Découpage :
 |---|---|
 | 7.A | Étage pur : décodage, LED, écrans ; tests en miroir (codée le 2026-12-09) |
 | 7.B | Périphérique par hidapi et petit outil `mk2-probe` qui affiche les évènements et allume un pad, pour vérifier sur la machine (codée et vérifiée sur la machine le 2026-12-09) |
-| 7.C | L'app lit la MK2 en direct : commandes, LED des scènes, écrans ; repli sur `mk-brain trackz` |
+| 7.C | L'app lit la MK2 en direct : commandes, LED des scènes, écrans ; repli sur `mk-brain trackz` (codée le 2026-12-09, à essayer sur la machine) |
 | 7.D | Windows : compilation, cohabitation avec le pilote Native Instruments (inconnue) |
 
 Confirmé par l'utilisateur le 2026-12-09 :
@@ -1842,10 +1844,185 @@ Confirmé par l'utilisateur le 2026-12-09 :
   écrans, LED du pad frappé selon la pression, LED du bouton tenu. C'est le
   seul moyen de vérifier les trois familles de rapports avant la 7.C.
 
+### Choix faits en codant la 7.C (2026-12-09, à juger à l'essai)
+
+Exemple : MK2 branchée, app lancée seule. La troisième ligne sous l'écran
+passe à `MK2: direct (HID)`, les deux écrans s'allument, REC est faible.
+MK2 débranchée : la ligne repasse à `MK2: missing`, et l'app la reprend
+dans la seconde qui suit son retour.
+
+- **Deux étages dans `app/`.** `Mk2Facade` est pur, sans JUCE ni
+  périphérique : évènements de `mk2` vers les commandes de la table de la
+  « Slice 1 », et état du moteur vers les LED. C'est le portage de
+  `mk-brain/trackz.py` ; ses tests (`tests/app/Mk2FacadeTest.cpp`)
+  reprennent les cas de `mk-brain/tests/test_trackz.py`. Cible CMake
+  `mr-trackz-facade`. `Mk2Direct` est le fil qui tient la MK2.
+- **Un seul fil possède la MK2** : il lit (délai de 5 ms), pousse les
+  commandes, puis, 30 fois par seconde, dessine les deux écrans et les LED
+  et n'écrit que les tranches et les LED qui ont changé. Pas de verrou, pas
+  d'écriture depuis le fil de la fenêtre. Une image entière (16 tranches)
+  ne part qu'à l'ouverture.
+- **Sa propre file vers le fil audio** (`directQueue`), à côté de celle du
+  port `mk-brain trackz` : chaque file garde un seul écrivain.
+- **Priorité au direct** : la MK2 est cherchée une fois par seconde ; tant
+  que l'app la tient, les CC du port `mk-brain trackz` sont ignorés et le
+  SysEx de retour n'est plus envoyé. Sans MK2 en HID, rien ne change par
+  rapport à la 4.E.
+- **MK2 perdue** : l'app envoie au moteur le relâchement de tout ce qui
+  était tenu (SHIFT, A, B, REC, ERASE, appui maître, pads), pour qu'aucun
+  bouton ne reste enfoncé.
+- **LED** : couleurs de `trackz.py` reprises telles quelles (blanc en A,
+  magenta en B, groupes de quatre en rouge, jaune, vert, bleu, REC faible
+  au repos). GROUP A et GROUP B pleins suivent le bouton tenu sur la
+  machine ; la scène en pleine lumière suit l'emplacement tenu vu par le
+  moteur.
+- **Fermeture de l'app** : LED et écrans éteints.
+- **L'app demande hidapi** : `MRTRACKZ_BUILD_APP` sans
+  `MRTRACKZ_BUILD_MK2_HID` est refusé à la configuration.
+- **Gardés pour la coexistence** : `engine/Mk2Screens` (SysEx),
+  `app/Mk2Display` et `mk-brain trackz`, à retirer après validation.
+
 À vérifier à l'essai : l'ouverture de la MK2 par l'app pendant que les
 agents NI tournent (confirmée pour la lecture depuis Python, question
 19) ; l'app et `mk-brain play` ne peuvent pas tenir la MK2 en même
 temps.
+
+## Slice 8 : hôte du moteur sur le Pi, sans fenêtre (cadrée le 2026-12-09, à coder)
+
+Exemple : le Pi de mk-brain, DT2 branchée en USB (audio standard), MK2
+branchée, un casque sur la prise jack du Pi. `mr-trackz-pi` est lancé en
+SSH, le service mk-brain arrêté. Les écrans de la MK2 affichent
+`160 BPM  2 BAR`. REC, encodeur maître vers la droite : les 2 dernières
+mesures tournent dans le casque, `FILT` à l'encodeur 1 les assourdit.
+Toutes les 10 secondes, le terminal écrit la charge et le nombre de
+décrochages.
+
+But : entendre le moteur sur le Pi, avec du vrai son, pour juger si le Pi
+peut tenir lieu de boîte. Demande de l'utilisateur du 2026-12-09, après
+deux mesures du même jour : le calcul tient (« Constats du banc sur le
+Pi ») et l'aller-retour audio DT2 → Pi → DT2 aussi (« Constats de l'essai
+audio sur le Pi »). La boîte Daisy reste suspendue ; le Pi devient une
+troisième cible du même moteur, après le Mac et la Seed3.
+
+```
+DT2 --USB (audio standard)--> main L / R --+
+DT2 --USB (MIDI)------------> clock -------+--> mr-trackz-pi --> prise casque du Pi (essai)
+MK2 --USB (HID)----------------------------+   (JACK + moteur C++)    puis DAC I2S (8.C)
+```
+
+Arbitré par l'utilisateur le 2026-12-09 :
+
+1. **Sortie du son** : la prise casque du Pi pour le premier essai ; le
+   DAC Sabre en I2S de l'utilisateur ensuite (8.C). La prise casque du 3B
+   sert à entendre que ça marche, pas à juger le son.
+2. **MK2** : `mr-trackz-pi` la tient seul, en HID, comme l'app Mac depuis
+   la 7.C. Le service mk-brain est arrêté pendant ce temps : la MK2 ne
+   joue pas la DT2. La cohabitation avec `mk-brain play` est hors de la
+   slice.
+
+Propositions, à confirmer :
+
+- **Audio par JACK.** `jackd` est déjà sur le Pi, c'est lui qui a été
+  mesuré le 2026-12-09, et il porte la priorité temps réel. `mr-trackz-pi`
+  est un client JACK : son rappel audio dépile les commandes et la clock,
+  puis appelle le moteur, comme `AudioHost` sur le Mac. Écarté pour
+  commencer : ALSA en direct, plus de code pour le même résultat.
+- **Clock et transport de la DT2 par le séquenceur ALSA**, sur le port
+  `Elektron Digitakt II MIDI 1`. Un fil date chaque tic à son arrivée et
+  l'empile ; le moteur lisse la gigue comme sur le Mac. Le séquenceur
+  ALSA accepte plusieurs abonnés : mk-brain pourra lire le même port.
+- **MK2** : la bibliothèque `mk2`, `Mk2Facade` et le fil de `Mk2Direct`,
+  repris de la 7.C. Sur Linux, les boutons se lisent par GET_REPORT (7.B).
+  Les deux écrans de la MK2 tiennent lieu de fenêtre.
+- **Code commun aux deux hôtes, sans JUCE**, dans un dossier `host/` :
+  la file sans verrou (un écrivain, un lecteur), la case d'état entre le
+  fil audio et les autres, `Mk2Facade` et le fil de la MK2 (aujourd'hui
+  `app/Mk2Direct`, lié à JUCE). L'app Mac s'en sert aussi : un seul code
+  pour lire la MK2. L'hôte du Pi vit dans `pi/` (client JACK, clock ALSA,
+  `main`), les tests de `host/` dans `tests/host/`.
+- **Construction sur le Pi par CMake**, option `MRTRACKZ_BUILD_PI`,
+  active sur Linux seulement ; elle demande JACK et ALSA (paquets de
+  développement déjà présents sur le Pi) et hidapi (tiré par CMake, comme
+  sur le Mac). CMake n'est pas installé sur le Pi : `sudo apt install
+  cmake`, à confirmer avant de le faire.
+- **Rien de bloquant dans le rappel audio** : pas d'allocation, pas de
+  verrou, pas d'écriture au terminal. Les nombres dénormalisés sont
+  ramenés à zéro dans ce fil (drapeau du processeur), pour qu'une queue
+  de reverb ne fasse pas monter la charge.
+- **Ligne d'état au terminal**, toutes les 10 secondes : tempo, charge
+  vue par JACK, décrochages depuis le lancement.
+
+Découpage :
+
+| Slice | Contenu |
+|---|---|
+| 8.A | `mr-trackz-pi` : audio par JACK, clock de la DT2, MK2 en HID (commandes, écrans, LED), sortie sur la prise casque ; code commun dans `host/`, l'app Mac rebranchée dessus |
+| 8.B | Projets sans JUCE (mêmes fichiers `project-N.json`), lancement par un script, bascule propre avec le service mk-brain |
+| 8.C | Sortie par le DAC I2S, mesure de la latence du direct, tenue sur une heure, avec l'alimentation officielle |
+
+Points durs connus :
+
+- **Deux horloges.** L'entrée (DT2 en USB) et la sortie (prise casque ou
+  DAC I2S) sont deux cartes, chacune à sa cadence. JACK n'en pilote
+  qu'une ; l'autre passe par un pont qui rééchantillonne (`alsa_in` ou
+  `alsa_out`, fournis avec `jackd`). Ce pont ajoute de la latence et de
+  la charge, à mesurer. L'essai du 2026-12-09 n'avait qu'une carte, la
+  DT2 dans les deux sens : il ne dit rien de ce point.
+- **Latence du direct.** Sur le Pi comme sur le Mac, le direct passe par
+  la machine. La règle « direct jamais dégradé » porte sur la boîte et sa
+  voie sèche ; elle n'est ni tenue ni jugée ici. Si le Pi devient la
+  cible, elle est à rouvrir avec l'utilisateur (voie sèche à côté, ou
+  latence admise).
+- **Alimentation.** Sous-tension relevée le 2026-12-09 au branchement de
+  la MK2. Tant que l'alimentation officielle n'est pas là, un décrochage
+  ou un plantage n'est pas concluant.
+- **Charge à trois.** `jackd`, le pont entre les deux cartes et le moteur
+  sur un 3B. mk-brain, arrêté pendant l'essai, prenait à lui seul 37 à
+  41 % d'un cœur le 2026-12-09.
+
+Réglages de la DT2 requis (trouvés à l'essai du 2026-12-09) :
+
+- `USB CONFIG` en audio standard, pas en Overbridge : le Pi voit alors
+  2 entrées et 2 sorties à 48 kHz, sans Overwitch.
+- Envoi de la clock et du transport en USB : sans le Start, les mesures
+  ne sont pas comptées (`START ?`).
+
+Hors de la slice : la fenêtre, la cohabitation avec `mk-brain play`, le
+retour du son vers la DT2 en USB, la voie sèche, tout achat.
+
+### Critère de fin de 8.A
+
+- **Tests** : la file, la case d'état et le fil de la MK2 (sur une
+  fausse poignée HID) sont couverts dans `tests/host/` ; les tests de la
+  façade suivent le fichier déplacé. Le client JACK et la clock ALSA ne
+  se testent pas sans matériel : vérifiés sur la machine.
+- **Sur le Mac** : l'app, rebranchée sur `host/`, se joue comme avant.
+- **Sur le Pi** : capture de 2 mesures, fondu vers B et retour, les 8
+  effets, une scène posée au pad, dans le casque ; 15 minutes sans
+  décrochage, charge relevée.
+
+## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
+
+Aller-retour DT2 → Pi → DT2, sans le moteur : `jackd` sur la carte USB
+de la DT2 (audio standard, 2 entrées, 2 sorties, 48 kHz, 32 bits),
+priorité temps réel, 3 périodes, entrée reliée à la sortie. Pi 3B,
+noyau 6.18, alimentation non officielle.
+
+| Essai | Bloc | Durée | Décrochages | Autour |
+|---|---|---|---|---|
+| 1 | 128 (2,7 ms) | 5 min | 0 | MK2 débranchée |
+| 2 | 64 (1,3 ms) | 10 min | 0 | MK2 branchée, `mk-brain play` actif et joué (37 à 41 % d'un cœur) |
+
+- Aucune erreur du noyau pendant les mesures ; 54 à 57 °C.
+- Le son arrive bien au Pi (crête à -4,1 dBFS sur 3 s enregistrées).
+- **Non jugé à l'oreille** : le retour n'a pas été entendu, le routage de
+  l'USB vers la sortie de la DT2 n'ayant pas été trouvé.
+- Sous-tension de 4 s au branchement de la MK2, hors mesure.
+- Rien à voir avec le banc Overwitch du 2026-11-30 (plantages du noyau) :
+  en audio standard, le pilote du noyau suffit.
+- Réglages de la DT2 retrouvés faux ce jour-là, sans lien établi avec le
+  changement de mode USB : envoi du transport coupé, canaux des tracks,
+  AUTO CHANNEL (16 attendu, cf. [[mk-brain/SPEC]]).
 
 ## Hors périmètre
 
@@ -1969,8 +2146,39 @@ temps.
     dans l'app ou mk-brain embarqué ; cohabitation avec le pilote NI
     sous Windows, inconnue ; carte son et latence sur une machine
     d'emprunt ; signature de l'app (Mac et Windows) pour une
-    installation sans alerte ; le Pi reste une piste, jamais essayée
-    (audio et charge du 3B à mesurer).
+    installation sans alerte ; le Pi restait une piste jamais essayée ;
+    mesuré le 2026-12-09 (calcul et aller-retour audio), puis cadré en
+    « Slice 8 ».
+
+## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
+
+Question de l'utilisateur : le moteur (capture, boucle, effets) tiendrait-il
+sur le Pi, à la place d'une Daisy ? Mesure par `mr-trackz-bench` sur le
+Pi 3B de mk-brain (aarch64, Trixie, g++ 14 `-O2`, gouverneur `ondemand`,
+service mk-brain en boucle de relance, 60 °C, pas de sous-tension), 20 s
+par situation, 48 kHz, 160 BPM, un seul cœur :
+
+| Situation | Bloc 64 (1333 µs) : moyenne / pire | Bloc 128 (2667 µs) : moyenne / pire |
+|---|---|---|
+| Direct seul | 0,3 % / 2,8 % | 0,3 % / 1,5 % |
+| Boucle en B, sans effet | 2,6 % / 9,4 % | 2,6 % / 6,3 % |
+| Mi-fondu, tous les effets | 8,2 % / 20,8 % (278 µs) | 7,9 % / 13,4 % |
+| Idem, DT2 passée à 170 BPM | 8,2 % / 17,8 % | 8,4 % / 15,6 % (416 µs) |
+
+Sur le Mac, les mêmes situations restent sous 0,5 % en moyenne.
+
+- **Le calcul n'est pas le point dur** : au pire bloc, le moteur prend un
+  cinquième d'un cœur, et le Pi en a quatre.
+- **Non mesuré** : l'audio lui-même. L'entrée et la sortie (DT2 en USB par
+  Overwitch, ou carte son), la latence du direct, les décrochages (xruns)
+  sous un noyau sans temps réel, et la cohabitation avec mk-brain. Le banc
+  du 2026-11-30 côté mk-brain ([[mk-brain/SPEC]], slice 26) avait montré des
+  plantages du noyau et une carte SD illisible avec Overwitch : c'est là
+  que se joue la réponse, pas dans le DSP. Mesuré le même jour, en audio
+  standard et sans Overwitch : cf. « Constats de l'essai audio sur le Pi ».
+- **Direct jamais dégradé** (décision du 2026-12-08) : sur le Pi, le direct
+  passerait par la conversion et la latence de la carte, ou resterait
+  analogique à côté ; à arbitrer avant tout portage.
 
 ## Constats slice 0 (2026-12-08, lecture de fiches, rien de mesuré)
 
