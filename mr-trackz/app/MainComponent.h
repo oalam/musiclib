@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/AudioHost.h"
+#include "app/Mk2Direct.h"
 #include "app/Mk2Display.h"
 #include "engine/Screen.h"
 
@@ -30,7 +31,8 @@ private:
     void paintWave (juce::Graphics& g, juce::Rectangle<int> area) const;
 
     AudioHost host;
-    Mk2Display mk2Display; // ecrans de la MK2, par le port de retour de mk-brain
+    Mk2Direct mk2Direct { host }; // MK2 tenue en HID par l'app
+    Mk2Display mk2Display;        // a defaut : ecrans par le port de retour de mk-brain
     Screen screen;
     juce::TextButton audioButton { "Audio..." };
     Status status;

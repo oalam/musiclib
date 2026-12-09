@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.15.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.16.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -60,7 +60,16 @@ if(MRTRACKZ_BUILD_MK2_HID)
     target_compile_options(mk2-probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-# Hote : app JUCE autonome (audio, MIDI, fenetre).
+# Facade MK2 de l'app, etage pur (evenements -> commandes de la table, etat du
+# moteur -> LED) : sans JUCE ni peripherique, teste sans materiel.
+add_library(mr-trackz-facade STATIC app/Mk2Facade.cpp)
+target_link_libraries(mr-trackz-facade PUBLIC mr-trackz-engine mr-trackz-mk2)
+target_compile_options(mr-trackz-facade PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
+# Hote : app JUCE autonome (audio, MIDI, fenetre, MK2 en HID).
+if(MRTRACKZ_BUILD_APP AND NOT MRTRACKZ_BUILD_MK2_HID)
+    message(FATAL_ERROR "L'app lit la MK2 en HID : MRTRACKZ_BUILD_APP demande MRTRACKZ_BUILD_MK2_HID.")
+endif()
 if(MRTRACKZ_BUILD_APP)
     FetchContent_Declare(JUCE
         GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
@@ -78,6 +87,7 @@ if(MRTRACKZ_BUILD_APP)
         app/Main.cpp
         app/AudioHost.cpp
         app/MainComponent.cpp
+        app/Mk2Direct.cpp
         app/Mk2Display.cpp
         app/ProjectStore.cpp)
     target_include_directories(MrTrackz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -88,7 +98,8 @@ if(MRTRACKZ_BUILD_APP)
         JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:MrTrackz,JUCE_VERSION>")
     target_link_libraries(MrTrackz
         PRIVATE
-            mr-trackz-engine
+            mr-trackz-facade
+            mr-trackz-mk2-hid
             juce::juce_audio_utils
         PUBLIC
             juce::juce_recommended_config_flags
@@ -96,9 +107,11 @@ if(MRTRACKZ_BUILD_APP)
 endif()
 
 # Tests du moteur, sur signaux et clock simules, et de la bibliotheque mk2, sur
-# rapports d'exemple. Arborescence en miroir de engine/ et de mk2/.
+# rapports d'exemple, et de la facade de l'app. Arborescence en miroir de
+# engine/, de mk2/ et de app/.
 enable_testing()
 add_executable(mr-trackz-tests
+    tests/app/Mk2FacadeTest.cpp
     tests/engine/ClockFollowerTest.cpp
     tests/engine/EngineTest.cpp
     tests/engine/LoopFxTest.cpp
@@ -111,7 +124,7 @@ add_executable(mr-trackz-tests
     tests/mk2/DisplayTest.cpp
     tests/mk2/InputTest.cpp
     tests/mk2/LedsTest.cpp)
-target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-engine mr-trackz-mk2 Catch2::Catch2WithMain)
+target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-facade Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)

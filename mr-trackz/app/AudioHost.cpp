@@ -176,13 +176,24 @@ void AudioHost::handleIncomingMidiMessage (juce::MidiInput* source, const juce::
         else return;
         clockQueue.push (e);
     }
-    else if (source == mk2In.get() && message.isController() && message.getChannel() == 1)
+    else if (source == mk2In.get() && message.isController() && message.getChannel() == 1
+             && ! mk2Direct.load())
     {
         e.kind = Event::Kind::control;
         e.controller = message.getControllerNumber();
         e.value = message.getControllerValue();
         mk2Queue.push (e);
     }
+}
+
+void AudioHost::pushMk2 (int controller, int value) noexcept
+{
+    Event e;
+    e.kind = Event::Kind::control;
+    e.controller = controller;
+    e.value = value;
+    e.timeMs = juce::Time::getMillisecondCounterHiRes();
+    directQueue.push (e);
 }
 
 //==============================================================================
@@ -226,6 +237,7 @@ void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, in
     }
     drain (clockQueue, nowMs);
     drain (mk2Queue, nowMs);
+    drain (directQueue, nowMs);
     if (const auto request = engine.takeProjectRequest();
         request.kind != ProjectRequest::Kind::none && ! fromEngine.pending.load())
     {

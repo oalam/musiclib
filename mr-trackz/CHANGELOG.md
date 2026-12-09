@@ -4,6 +4,33 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.16.0] - 2026-12-09
+
+### Ajouté
+
+- [7.C] L'app lit la MK2 en direct, en HID, sans `mk-brain trackz` : un fil
+  (`app/Mk2Direct`) cherche la MK2 une fois par seconde, lit ses rapports,
+  pousse les commandes dans une file sans verrou vers le fil audio, et écrit
+  30 fois par seconde les tranches d'écran et les LED qui ont changé. LED et
+  écrans éteints à la fermeture.
+- [7.C] `app/Mk2Facade` (cible `mr-trackz-facade`, sans JUCE) : évènements de
+  la MK2 vers les commandes de la table (CC 16 à 30, pads en CC 32 à 47,
+  déplacements de plus de 63 pas en plusieurs messages) et LED des scènes,
+  portage de `mk-brain/trackz.py` avec ses couleurs.
+- [7.C] MK2 débranchée : relâchement envoyé au moteur pour tout ce qui était
+  tenu, reprise à son retour.
+- Tests : 146 (`tests/app/Mk2FacadeTest.cpp`, sur les cas de
+  `mk-brain/tests/test_trackz.py`).
+
+### Modifié
+
+- [7.C] Tant que l'app tient la MK2, les CC du port `mk-brain trackz` sont
+  ignorés et le SysEx de retour (écrans, scènes) n'est plus envoyé ; sans MK2
+  en HID, le repli sur `mk-brain trackz` reste tel quel.
+- [7.C] Ligne d'état de la fenêtre : `MK2: direct (HID)`, `MK2: mk-brain
+  trackz` ou `MK2: missing`.
+- CMake : l'app demande `MRTRACKZ_BUILD_MK2_HID`.
+
 ## [0.15.0] - 2026-12-09
 
 ### Ajouté

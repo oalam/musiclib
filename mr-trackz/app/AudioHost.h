@@ -12,10 +12,11 @@ namespace mrtrackz
 {
 
 /** Hote du moteur sur le Mac : entree et sortie audio, clock de la DT2,
-    commandes de la MK2 recues de `mk-brain trackz`.
+    commandes de la MK2, lue en direct (Mk2Direct) ou, a defaut, recues de
+    `mk-brain trackz`.
 
-    Les fils MIDI ne font que dater et empiler dans une file sans verrou par
-    port ; le callback audio depile, puis appelle le moteur. L'etat repart
+    Les fils MIDI et le fil de la MK2 ne font que dater et empiler dans une
+    file sans verrou chacun ; le callback audio depile, puis appelle le moteur. L'etat repart
     vers la fenetre par des atomiques. */
 class AudioHost final : public juce::AudioIODeviceCallback,
                         public juce::MidiInputCallback,
@@ -34,6 +35,13 @@ public:
     void serviceProjects();
     juce::String clockPortName() const { return clockIn != nullptr ? clockIn->getName() : juce::String(); }
     bool mk2Connected() const noexcept { return mk2In != nullptr; }
+
+    /** MK2 tenue en direct : une commande de la table (Messages.h). Un seul
+        fil appelant, celui de Mk2Direct. */
+    void pushMk2 (int controller, int value) noexcept;
+    /** Vrai tant que Mk2Direct tient la MK2 : les CC du port `mk-brain
+        trackz` sont alors ignores, pour qu'un geste ne compte pas deux fois. */
+    void setMk2Direct (bool direct) noexcept { mk2Direct.store (direct); }
     juce::String audioSummary() const;
 
     /** Cretes de la boucle figee, pour la forme d'onde de la fenetre. */
@@ -59,7 +67,7 @@ private:
         double timeMs = 0.0;
     };
 
-    /** File a un ecrivain (un fil MIDI) et un lecteur (le fil audio). */
+    /** File a un ecrivain (un fil MIDI ou celui de la MK2) et un lecteur (le fil audio). */
     class Queue final
     {
     public:
@@ -98,7 +106,8 @@ private:
     void requestLoad (int number);
 
     std::unique_ptr<juce::MidiInput> clockIn, mk2In;
-    Queue clockQueue, mk2Queue;
+    Queue clockQueue, mk2Queue, directQueue;
+    std::atomic<bool> mk2Direct { false };
 
     std::atomic<double> bpm { 0.0 };
     std::atomic<int> lengthBars { 2 }, loopBars { 0 }, fader { 0 };

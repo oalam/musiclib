@@ -30,7 +30,9 @@ void MainComponent::timerCallback()
 {
     host.serviceProjects();
     status = host.status();
-    mk2Display.update (status, timerHz);
+    const bool direct = mk2Direct.connected();
+    if (! direct) // sinon l'app ecrit elle-meme les ecrans et les LED
+        mk2Display.update (status, timerHz);
     host.overview (wave);
     if (status.overviewGeneration != seenGeneration) // nouvelle capture : la forme d'onde s'allume
     {
@@ -46,8 +48,9 @@ void MainComponent::timerCallback()
     const auto clockName = host.clockPortName();
     clockLine = clockName.isEmpty() ? juce::String ("clock: DT2 missing (MIDI port \"Digitakt\")")
                                     : "clock: " + clockName;
-    mk2Line = host.mk2Connected() ? juce::String ("MK2: ") + mk2PortName
-                                  : juce::String ("MK2: missing, run \"mk-brain trackz\"");
+    mk2Line = direct ? juce::String ("MK2: direct (HID)")
+            : host.mk2Connected() ? juce::String ("MK2: ") + mk2PortName
+                                  : juce::String ("MK2: missing (plug it in, or run \"mk-brain trackz\")");
     audioLine = "audio: " + host.audioSummary();
     repaint();
 }
