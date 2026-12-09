@@ -15,6 +15,13 @@ cree: 2026-12-08
 > sections « Matériel », « Budget de broches », « Crossfader » et la
 > liste d'achat restent comme étude, pour une reprise éventuelle. Ce
 > qui suit décrit encore la boîte : à relire comme la cible d'origine.
+>
+> **2026-12-09 : variante réduite à l'étude**, à la demande de
+> l'utilisateur (Pi + Daisy dans une boîte, façade réduite au crossfader,
+> au bypass, à un fader de scènes et aux boutons A et B, effets à la MK2). Voir « Boîte réduite ».
+> Façade arbitrée, plaque d'essai cadrée en « Slice 9 » ; la boîte finie
+> (voie sèche, slice 5) reste suspendue. Les achats sont à la main de
+> l'utilisateur.
 
 ## En une phrase
 
@@ -522,6 +529,218 @@ Rangement du code (proposition) : `mr-trackz/engine/` pour le moteur et
 ses tests, `mr-trackz/app/` pour l'hôte JUCE, `mr-trackz/firmware/` plus
 tard pour la Seed3.
 
+## Boîte réduite : Pi + Daisy, effets joués à la MK2 (demande du 2026-12-09, étude)
+
+Demande de l'utilisateur le 2026-12-09 : une seule boîte qui contient le
+Pi et le Daisy. La façade de la boîte se réduit au crossfader, au
+bypass, à un fader de scènes avec ses 17 diodes et aux boutons A et B ; les 8 encodeurs d'effet, l'encodeur SELECT et
+l'écran sont retirés. Les effets, les scènes et le menu se jouent aux
+pads, aux encodeurs et aux écrans de la MK2, par mk-brain. La boîte
+matérielle reste suspendue tant que cette étude n'est pas arbitrée et
+chiffrée ; rien n'est commandé.
+
+Ce qui ne change pas : la voie sèche (§ Voie sèche). Le crossfader en
+butée A reste un fil par le relais au repos, et l'interrupteur de bypass
+force ce même relais. C'est le bypass voulu par l'utilisateur
+(« crossfader à fond sur A »).
+
+| Carte | Rôle | Commandes |
+|---|---|---|
+| Daisy | moteur (`engine/`), boucle, effets, scènes en place, voie sèche, relais | crossfader, boutons, interrupteur de bypass |
+| Pi | mk-brain : façade de mr-trackz sur la MK2, en plus du jeu de la DT2 | MK2 en USB (pads, encodeurs, écrans) |
+
+- **Liaison Pi ↔ Daisy** (confirmée le 2026-12-09 au cadrage de la
+  slice 9) : MIDI par l'USB de la Seed3, qui se présente au Pi comme un
+  port MIDI. mk-brain ouvre ce port à la place du port virtuel
+  `mk-brain trackz` ; les tables de la slice 1 (commandes) et de la 4.D
+  (écrans en SysEx) servent telles quelles. Raison : un écran complet
+  de la MK2 pèse 8 tranches × 299 octets = 2 392 octets, soit
+  2 392 / 3 125 ≈ 0,8 s sur un UART au débit MIDI (31 250 bauds,
+  3 125 octets par seconde), trop lent ; l'USB n'a pas cette limite.
+  Repli : UART rapide entre les broches des deux cartes (2 broches).
+  Le geste « A ou B tenu + pad » reste à cheval sur les deux cartes :
+  le Daisy combine ses boutons et les CC de la MK2.
+- **L'état vit dans le Daisy** (arbitré par l'utilisateur le
+  2026-12-09 : « si la MK2 plante, on garde le dernier effet ») :
+  boucle, valeurs jouées, scènes en place, projet en flash. Le Pi est
+  une télécommande. Pi ou MK2 éteint, planté ou en cours de démarrage,
+  la boîte joue encore avec les dernières valeurs reçues : capture au
+  crossfader, boucle au tempo, fondu entre les scènes en place, choix
+  des scènes au fader de scènes. Seules les retouches d'effet et le
+  menu demandent la MK2.
+- **Clock** (proposition) : gardée sur l'entrée DIN isolée du Daisy,
+  pour ne pas dépendre du Pi.
+- **Fader de scènes et boutons A et B** (demande de l'utilisateur le
+  2026-12-09) : un second fader choisit parmi 17 positions, vide puis
+  les scènes 1 à 16 ; un appui sur A ou sur B donne la scène pointée à
+  cet emplacement (proposition pour le geste : à l'appui, pas en
+  continu pendant que le bouton est tenu). La position vide libère
+  l'emplacement, comme « A ou B tenu + ERASE » sur la MK2.
+- **Pas de bouton CAPTURE** (arbitré le 2026-12-09) : la capture se
+  fait au crossfader qui quitte la butée A. La recapture pendant qu'une
+  boucle joue reste possible depuis la MK2. CLEAR et BACK
+  disparaissent aussi de la boîte : ERASE et le menu de la MK2 en
+  tiennent lieu, comme sur le prototype Mac.
+- **17 diodes adressables en couleur le long du fader de scènes**
+  (arbitré par l'utilisateur le 2026-12-09) : une par position, vide
+  puis 1 à 16. Elles montrent la scène en place en A (blanc) et en B
+  (magenta), couleurs des pads de la MK2, et la scène pointée, plus
+  brillante (proposition pour le rendu, à régler à l'essai). Raison :
+  sans la MK2 et de nuit, c'est la seule lecture de la boîte.
+- **Fader de scènes de 100 mm** (arbitré par l'utilisateur le
+  2026-12-09) : 100 / 17 ≈ 5,9 mm par position, assez pour viser une
+  scène à la main et pour loger une diode par position. Une hystérésis
+  à la lecture évite le clignotement entre deux positions.
+- **Commande des diodes** : une chaîne sur 1 broche, les LED de A et B
+  en bout de chaîne (proposition). Lu le 2026-12-09 : la classe
+  NeoPixel de libDaisy passe par un module SeeSaw en I2C et ne pilote
+  pas une chaîne WS2812 depuis une broche (fil du forum Electro-Smith,
+  non vérifié dans le dépôt). Le pilote est donc à écrire (sortie MOSI
+  d'un second SPI ou minuterie avec DMA, hors du callback audio), ou à
+  éviter avec des diodes à deux fils, horloge et données (type APA102,
+  2 broches, sans contrainte de temps). La donnée en 3,3 V vers des
+  diodes en 5 V demande un adaptateur de niveau.
+- **Pas des diodes** : le ruban trouvé (WS2812C-2020, 200 diodes par
+  mètre) a un pas de 5 mm, pas de 5,9 mm. Proposition : 17 zones de
+  5 mm alignées sur les diodes, soit 17 × 5 = 85 mm, et les
+  100 − 85 = 15 mm restants partagés entre les deux bouts de course
+  (7,5 mm de plus pour « vide » et pour la scène 16).
+
+Ce que cela retire de l'étude ci-dessous : les potentiomètres sans fin
+et leur multiplexeur, l'encodeur SELECT, l'écran OLED, les boutons
+CLEAR et BACK, et le partage du bus SPI entre l'écran et l'atténuateur.
+
+Budget de broches révisé (proposition), sur les 31 de la Seed3 :
+
+| Poste | Broches |
+|---|---|
+| Crossfader (entrée analogique) | 1 |
+| Fader de scènes (entrée analogique) | 1 |
+| Boutons A, B | 2 |
+| 17 diodes adressables et LED de A, B (une chaîne) | 1 |
+| Entrée MIDI DIN (clock) | 1 |
+| Atténuateur (SPI seul : horloge, données, sélection) | 3 |
+| Relais | 1 |
+| **Total** | **10** |
+
+1 + 1 + 2 + 1 + 1 + 3 + 1 = 10 broches sur 31 (la liaison avec le Pi
+passe par l'USB de la carte), contre 21 pour la
+boîte à encodeurs. Entrées analogiques occupées : 2 sur 12. L'interrupteur de
+bypass est câblé sur la commande du relais et ne prend pas de broche
+(une de plus si le Daisy doit le savoir pour l'afficher sur la MK2).
+
+À étudier avant d'arbitrer :
+
+- **Alimentation** : 5 V pour le Pi (3 A, il alimente la MK2) et le
+  Daisy, et ±15 V pour la voie sèche (atténuateur et étages). Une seule
+  entrée d'alimentation avec un convertisseur ±15 V est à dimensionner ;
+  le bruit du convertisseur et du Pi dans l'audio est à mesurer.
+- **Boucle de masse** : la DT2 est reliée à la boîte en audio (Daisy et
+  voie sèche) et en USB (Pi). Risque de ronflette numérique ; à mesurer,
+  avec un isolateur USB ou le MIDI DIN vers la DT2 en repli.
+- **Écrans de la MK2** : la règle de la 4.D tient (« l'app dessine,
+  mk-brain affiche ») : le Daisy dessine avec `engine/Mk2Screens` et
+  envoie les tranches, mk-brain les pousse. Coût du dessin sur la
+  Seed3, hors du rappel audio : à mesurer (slice 9.E).
+- **Charge du moteur sur la Seed3** : non mesurée (les 8 % d'un coeur
+  valent pour le Pi 3B). `mr-trackz-bench` est à porter sur la carte.
+- **Slices 7 et 8** : la bibliothèque `mk2` et l'hôte `pi/` restent
+  utiles à l'app Mac et au banc ; dans cette boîte, c'est mk-brain qui
+  tient la MK2. L'essai 8.C (audio du Pi par DAC I2S) n'est plus sur le
+  chemin de la boîte.
+- **Chiffrage** : fait le 2026-12-09, ci-dessous.
+
+### Liste d'achat et chiffrage de la boîte réduite (2026-12-09)
+
+Prix lus le 2026-12-09 par recherche web (pages de revendeurs, sans
+date de relevé, la plupart en dollars hors taxes) ou donnés de mémoire
+quand c'est dit. Pour l'ordre de grandeur, 1 $ hors taxes est compté
+1 € TTC. Le Pi 3B, sa carte SD, son alimentation, la MK2 et les câbles
+audio et MIDI sont déjà là et comptés 0 €. Rien n'est commandé.
+
+Étape 1, plaque d'essai (moteur sur la Seed3, faders, diodes, liaison
+avec le Pi ; pas de voie sèche) :
+
+| Article | Qté | Prix | Source |
+|---|---|---|---|
+| Daisy Seed3 | 2 | 2 × 35 = 70 € | lu : 29,99 $ passé à 34,99 $ ; une de rechange |
+| Câble USB-C de données | 1 | 5 € | mémoire |
+| Plaques d'essai et fils | 2 + 1 lot | 15 € | mémoire |
+| Crossfader : Behringer CFM-2, module Alpha Ultraglide de 60 mm, connecteur 4 broches | 1 | 12 € | lu : 12,10 € TTC chez Thomann, en stock |
+| Fader de scènes 100 mm, 10 kΩ linéaire (type Bourns PTL01 ou PTB01), avec bouton | 1 | 12 € | lu : 9,56 à 11,61 $ |
+| Ruban de diodes adressables 2020, 200 par mètre, 1 m | 1 | 13 € | lu : 12,98 $ ; 19 diodes servent |
+| Adaptateur de niveau 3,3 V vers 5 V | 1 | 2 € | mémoire |
+| Poussoirs et capuchons pour A et B | 4 | 10 € | mémoire ; pièces Elektron non chiffrées |
+| Entrée MIDI : optocoupleur H11L1, embase DIN, diodes | 2 + 1 + 5 | 8 € | mémoire |
+| Résistances 1 %, condensateurs de découplage | 1 lot | 12 € | mémoire |
+| Embases jack 6,35 mm | 4 | 6 € | mémoire |
+| Frais de port (2 ou 3 commandes) | | 25 € | mémoire |
+| **Total étape 1** | | **190 €** | |
+
+70 + 5 + 15 + 12 + 12 + 13 + 2 + 10 + 8 + 12 + 6 + 25 = 190 €.
+
+**Crossfader : Behringer CFM-2 (arbitré par l'utilisateur le
+2026-12-09).** Il remplace les deux candidats de la question 21 pour la
+plaque d'essai. Raisons : course de 60 mm, celle demandée ; 12,10 € en
+stock chez Thomann, quand le mini Innofader Plus S coûte 100 $ plus
+60 € de port. C'est très probablement un potentiomètre à glissière sur
+une petite carte, à vérifier au multimètre à réception (brochage des
+4 broches, valeur, loi). Limite : une piste qui s'use, pas un capteur
+sans contact. Écartés après lecture :
+
+- mini Innofader Plus S (innofader.com, 100 $) : sans contact, courbe
+  linéaire d'usine, branché comme un potentiomètre à deux éléments ;
+  alimentation en 3,3 V et course non confirmées. Il reste montable
+  plus tard, le Daisy lisant une tension dans les deux cas ;
+- mini Innofader Pro PT (60 $) : préprogrammé pour une platine de
+  scratch, support vendu à part ;
+- Behringer X1 (19,90 €) : optique sans contact, friction réglable,
+  3 fils, mais sortie non documentée et dite numérique sur un forum.
+
+Étape 2, boîte finie (voie sèche, alimentation, boîtier) :
+
+| Article | Qté | Prix | Source |
+|---|---|---|---|
+| Atténuateur PGA2320 et adaptateur de boîtier SOIC | 1 | 20 + 3 = 23 € | lu : 19,52 à 21,39 $ |
+| Convertisseur 5 V vers ±15 V, 2 W (type Traco TMH 0515D), et filtrage | 1 | 8 + 5 = 13 € | lu : 5,97 £ hors taxes ; filtrage de mémoire |
+| Amplificateurs opérationnels (entrée, sommateur, gains du Daisy) | 4 | 10 € | mémoire |
+| Relais de signal à 2 inverseurs et sa commande | 1 | 6 € | mémoire |
+| Alimentation 5 V de la boîte | 1 | 15 € | mémoire ; courant à dimensionner |
+| Embases jack de façade | 4 | 8 € | mémoire |
+| Interrupteur de bypass | 1 | 3 € | mémoire |
+| Prises USB de façade (MK2, DT2) | 2 | 12 € | mémoire |
+| Boîtier en aluminium | 1 | 35 € | mémoire ; taille fixée par le fader de 100 mm et le Pi |
+| Plaque à souder ou circuit imprimé | 1 | 15 € | mémoire |
+| Visserie, entretoises, boutons | 1 lot | 10 € | mémoire |
+| Frais de port | | 15 € | mémoire |
+| **Total étape 2** | | **165 €** | |
+
+23 + 13 + 10 + 6 + 15 + 8 + 3 + 12 + 35 + 15 + 10 + 15 = 165 €.
+
+- **Total de la liste** : 190 + 165 = 355 €.
+- **Version minimale** (une seule Seed3) : 355 − 35 = 320 €.
+- **En option** : isolateur USB si la boucle de masse s'entend, environ
+  20 € (mémoire).
+- **Part des prix lus** : 70 + 12 + 12 + 13 + 20 + 8 = 135 € sur 355 ;
+  le reste, 220 €, est estimé de mémoire, à confirmer en remplissant
+  les paniers.
+- **Comparaison** : la boîte à encodeurs était estimée de mémoire à
+  550 à 750 €. Le gain est de l'ordre de 200 à 400 €
+  (550 − 355 = 195, 750 − 355 = 395), dont une centaine vient du
+  crossfader.
+
+À vérifier avant de commander : le courant demandé par la voie sèche
+sur le ±15 V (66 mA par rail sur le TMH 0515D) et son bruit de sortie,
+la disponibilité de la Seed3 en Europe, et le prix des pièces
+Elektron si elles sont gardées pour A et B.
+
+Sources : forum.pedalpcb.com (prix des Seed), musiciansfriend.com et
+walmart.com et innofader.com (mini Innofader), thomann.fr (Behringer
+CFM-2 et X1), mouser.ca (glissières Bourns de 100 mm),
+digikey.com et findchips.com (PGA2320IDW), uk.rs-online.com (Traco
+TMH 0515D), superlightingled.com (ruban WS2812C-2020),
+forum.electro-smith.com (NeoPixel dans libDaisy).
+
 ## Matériel
 
 - **Cœur** : carte Daisy Seed3 (Electrosmith), audio stéréo, sans
@@ -758,7 +977,8 @@ question 16 les retient.
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | suspendue le 2026-12-08 (coût) |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
-| 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, à juger sur le Mac ; 8.B et 8.C à venir |
+| 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
+| 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
 
 Critère de fin du projet :
 
@@ -2061,6 +2281,11 @@ pu être jugé à l'oreille sur le Pi : à juger sur le Mac. La sortie du Pi
 est à reprendre en 8.C (une seule carte en sortie, DAC I2S, alimentation
 officielle), sans chercher à régler ce pont.
 
+Essai sur le Mac par l'utilisateur, le 2026-12-09 : l'app rebranchée sur
+`host/` se joue (« ça marche »), et plus de grésillement sur `DLY` et `REV`
+avec le limiteur. Le critère « sur le Mac » de la 8.A est tenu ; le limiteur
+est validé à l'oreille. Le milieu du fondu n'a pas été commenté.
+
 Non traité, à surveiller : au milieu du fondu, direct et boucle
 s'additionnent à puissance constante (0,707 + 0,707). Si la boucle est en
 phase avec le direct, la somme peut passer le plein niveau de 3 dB, sans
@@ -2069,6 +2294,116 @@ aucun effet. Le limiteur ne couvre pas ce cas : il ne voit que la boucle.
 Reste du critère de fin, à faire par l'utilisateur : sur le Mac, jouer l'app
 rebranchée sur `host/` ; sur le Pi, capture, fondu, les 8 effets et une
 scène au casque, puis 15 minutes sans décrochage.
+
+## Slice 9 : boîte réduite sur plaque d'essai (cadrée et confirmée le 2026-12-09, à coder)
+
+Exemple : sur la plaque d'essai, la Seed3 reçoit le main de la DT2 par
+le pont de résistances et la clock par la prise DIN ; sa sortie va à
+l'écoute. B-FLATIRON tourne à 160 BPM. Fader de scènes sur la
+position 3, appui sur B : la troisième diode passe au magenta.
+Crossfader poussé vers B : les 2 dernières mesures tournent, la boucle
+prend les valeurs de la scène 3 à mesure que le fader avance. Le câble
+USB du Pi est débranché : rien ne change à l'oreille, le fondu et le
+choix des scènes répondent encore. Rebranché : les écrans de la MK2
+reviennent, l'encodeur 1 ferme le filtre.
+
+But : faire tourner le moteur sur la Seed3 avec la façade de la boîte
+réduite (§ Boîte réduite), et retrouver la MK2 par mk-brain. Demande de
+l'utilisateur du 2026-12-09. La voie sèche n'en fait pas partie : sur
+la plaque d'essai le direct n'existe pas, le crossfader en butée A
+coupe la boucle et rien d'autre.
+
+```
+DT2 MAIN OUT --pont −14 dB--> entrée Seed3 --> moteur --> sortie Seed3 --> écoute
+DT2 MIDI OUT (DIN) --optocoupleur--> clock, start, stop
+crossfader CFM-2, fader de scènes, boutons A et B --> Seed3 --> 19 diodes
+Pi (mk-brain, MK2) <--USB MIDI--> Seed3
+```
+
+Arbitré par l'utilisateur le 2026-12-09 (détail en § Boîte réduite) :
+l'état vit dans le Daisy ; façade à crossfader, fader de scènes de
+100 mm, boutons A et B, 17 diodes en couleur, bypass ; pas de bouton
+CAPTURE ; crossfader Behringer CFM-2.
+
+Confirmé par l'utilisateur le 2026-12-09 (propositions du cadrage,
+toutes retenues ; le code viendra plus tard) :
+
+1. **Liaison avec le Pi par l'USB de la Seed3, en MIDI**, avec les
+   tables de la slice 1 et de la 4.D inchangées (raison et repli en
+   § Boîte réduite). À vérifier dans libDaisy : l'envoi de SysEx par
+   l'USB MIDI.
+2. **Le Daisy dessine les écrans de la MK2**, par `engine/Mk2Screens`,
+   comme l'app aujourd'hui.
+3. **Logique de la façade dans un dossier `box/`, sans libDaisy** :
+   lecture du crossfader (zones mortes aux deux butées, lissage), fader
+   de scènes (17 zones de 5 mm, hystérésis), boutons A et B, couleurs
+   des 19 diodes. Elle se teste sur le Mac, dans `tests/box/`.
+4. **Hôte de la carte dans `daisy/`**, préréglage CMake `daisy`, à côté
+   de `app/` et `pi/` : audio, entrées analogiques, boutons, diodes,
+   clock DIN, USB MIDI, flash. Ce qui ne dépend pas de la carte reste
+   dans `engine/`, `box/` et `host/`.
+5. **Le moteur reçoit la position du crossfader en absolu.** Il ne
+   connaît aujourd'hui que les crans relatifs de l'encodeur maître ;
+   les deux entrées coexistent, l'app et le Pi gardent la leur.
+6. **Diodes à un fil** (ruban WS2812C-2020), pilote écrit dans
+   `daisy/`, hors du rappel audio.
+7. **Projet en flash sur la carte** (proposition de § Scènes et
+   projets, inchangée) : le projet courant est repris à l'allumage.
+
+Découpage :
+
+| Slice | Contenu | Matériel |
+|---|---|---|
+| 9.A | `box/` et ses tests ; message de crossfader absolu dans le moteur ; relevé de ce qui gêne la Seed3 dans `engine/` (4 allocations ou conteneurs repérés le 2026-12-09, mémoire tournante à placer dans un tampon fourni par l'hôte) | aucun |
+| 9.B | Chaîne de compilation du Daisy et cible `daisy/` : le moteur, `box/` et l'hôte se compilent et se lient pour la Seed3 ; taille du binaire et mode de démarrage relevés | aucun |
+| 9.C | Sur la carte : audio par le pont d'entrée, clock DIN, crossfader CFM-2 ; capture, boucle, étirement, fondu ; banc de charge porté sur la carte | Seed3, CFM-2, entrée MIDI, jacks |
+| 9.D | Fader de scènes, boutons A et B, diodes, projet en flash : la boîte se joue seule | fader de 100 mm, ruban, poussoirs |
+| 9.E | Liaison USB MIDI avec le Pi : mk-brain ouvre le port de la Seed3, commandes et écrans de la MK2 ; débranchement et rebranchement à chaud | Pi, MK2 |
+
+Points durs connus :
+
+- **Charge du moteur sur la Seed3** : jamais mesurée. Le Pi 3B donnait
+  8 % d'un cœur et 21 % au pire bloc ; la Seed3 n'a qu'un cœur, plus
+  lent, qui porte aussi le dessin des écrans et l'USB. Si la reverb ne
+  tient pas, le comb la remplace (décision du 2026-12-08). Mesure en
+  9.C, avant d'aller plus loin.
+- **Mémoire** : la mémoire tournante et la boucle doivent aller dans la
+  RAM externe de la carte (65 Mo), pas dans le tas. En 48 kHz stéréo
+  flottant, 48 000 × 2 × 4 = 384 000 octets par seconde ; 4 mesures à
+  142 BPM durent 4 × 4 × 60 / 142 ≈ 6,8 s, soit 2,6 Mo.
+- **Taille du binaire et démarrage** : le moteur avec les écrans et le
+  menu peut dépasser la flash interne du processeur ; le mode de
+  démarrage de la Seed3 (flash interne ou flash de 8 Mo) est à lire en
+  9.B.
+- **Pilote des diodes** : à écrire, la classe NeoPixel de libDaisy ne
+  convenant pas (cf. § Boîte réduite). Le ruban se règle d'abord sur
+  le Pi, qui sait le piloter.
+- **Un seul port USB sur la carte** : il sert au flashage et à la
+  liaison avec le Pi. Flashage depuis le Mac pendant la slice ; depuis
+  le Pi, à voir plus tard.
+- **MK2 partagée** : la bascule entre le jeu de la DT2 et mr-trackz se
+  cadre côté mk-brain (question 23) ; la 9.E peut se faire d'abord avec
+  `mk-brain trackz` seul.
+
+Hors de la slice : la voie sèche, le relais, le bypass, l'alimentation
+±15 V et le boîtier (slice 5, suspendue) ; la boucle de masse, qui ne
+se juge qu'avec la voie sèche ; le mini Innofader ; les noms de scènes.
+
+Critères de fin :
+
+- **9.A** : tests de `box/` verts sur le Mac (zones du fader de scènes
+  et hystérésis, zones mortes du crossfader, couleurs des diodes pour
+  A, B et la position pointée) ; l'app et `mr-trackz-pi` inchangés.
+- **9.B** : un binaire pour la Seed3 sort de la chaîne, sans la carte ;
+  sa taille et l'occupation de la RAM sont notées ici.
+- **9.C** : capture de 2 mesures au crossfader, fondu vers B et retour,
+  changement de tempo de 160 à 142 suivi par la boucle, sans clic ;
+  charge moyenne et pire bloc relevés avec les 8 effets.
+- **9.D** : scène posée en A et en B au fader de scènes, lue sur les
+  diodes ; carte éteinte puis rallumée, le projet revient.
+- **9.E** : les 8 encodeurs et les écrans de la MK2 répondent par
+  mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
+  fondu continuent, et la MK2 revient au rebranchement.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 
@@ -2201,10 +2536,9 @@ noyau 6.18, alimentation non officielle.
     DT2 à mesurer ; les pièces de touches à demander à Elektron ; le
     bouton BACK, proposé. Cf. « Commandes proches de celles
     d'Elektron » et « Boutons de la boîte ».
-21. **Crossfader** (ouverte le 2026-12-08) : glisse libre de DJ et
-    60 mm demandés, non trouvés ensemble. À trancher à la main entre le
-    mini Innofader (41 mm environ, sans contact) et une glissière ALPS
-    de 60 mm. Cf. « Crossfader ».
+21. ~~**Crossfader**~~ : tranché le 2026-12-09, Behringer CFM-2 de
+    60 mm pour la plaque d'essai (cf. « Boîte réduite », liste
+    d'achat). Le mini Innofader reste montable plus tard.
 
 22. **Version téléchargeable, Mac et Windows** (idée de l'utilisateur,
     2026-12-08, non cadrée) : la boîte étant suspendue, jouer sur un
@@ -2218,6 +2552,17 @@ noyau 6.18, alimentation non officielle.
     installation sans alerte ; le Pi restait une piste jamais essayée ;
     mesuré le 2026-12-09 (calcul et aller-retour audio), puis cadré en
     « Slice 8 ».
+
+23. **MK2 partagée entre le jeu de la DT2 et mr-trackz** (ouverte le
+    2026-12-09). Dans la boîte réduite, mk-brain tient la MK2 pour les
+    deux usages ; aujourd'hui `mk-brain trackz` et `mk-brain play` sont
+    deux commandes séparées. Le geste de bascule et ce que montrent les
+    écrans dans chaque mode sont à cadrer dans [[mk-brain/SPEC]], avant
+    la 9.E.
+24. **Encodeur maître de la MK2 dans la boîte réduite** (ouverte le
+    2026-12-09) : le crossfader étant sur la boîte, l'encodeur maître
+    tourné seul peut redevenir SELECT sans SHIFT (proposition), ou
+    rester un second crossfader. À trancher avant la 9.E.
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 

@@ -26,8 +26,8 @@ est aussi celle de `CMakeLists.txt`.
   s'y ajoutaient et la sortie écrêtait (426 passages au plein niveau en
   4 minutes d'enregistrement). Attaque immédiate, canaux liés, retour lent
   du gain (1 dB en 1,1 s). En circuit seulement si un effet l'est : tout au
-  neutre, la boucle sort intacte. Le direct n'y passe pas. À juger à
-  l'oreille.
+  neutre, la boucle sort intacte. Le direct n'y passe pas. Validé à
+  l'essai sur le Mac le 2026-12-09.
 - Tests : 168 (`tests/host/` : file, évènements, case d'état, fil de la MK2
   sur une fausse poignée HID ; `[limiter]` dans LoopFxTest).
 
