@@ -844,6 +844,61 @@ TEST_CASE ("scenes : entre deux crans du fondu le parametre glisse, sans marche"
     REQUIRE (rig.engine.status().params[param::kill] > 1.0f / 16.0f + 0.95f / 16.0f);
 }
 
+TEST_CASE ("A ou B tenu + ERASE appuye puis relache : l'emplacement est libere, la scene garde ses verrous", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::padFirst + 2, 127); // scene 03 en B
+    rig.engine.control (cc::padFirst + 2, 0);
+    turn (rig, param::kill, 500);
+    REQUIRE (rig.engine.status().scene[1] == 2);
+
+    rig.engine.control (cc::clear, 127);
+    REQUIRE (rig.engine.status().scene[1] == 2); // rien a l'appui
+    rig.engine.control (cc::clear, 0);
+    hold (rig, cc::buttonB, false);
+
+    const auto st = rig.engine.status();
+    REQUIRE (st.scene[1] == -1);
+    REQUIRE ((st.sceneMask >> 2 & 1u) == 1u); // la scene 03 porte toujours son verrou
+}
+
+TEST_CASE ("A ou B tenu + ERASE + encodeur : seul le verrou part, l'emplacement reste", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::padFirst, 127); // scene 01 en A
+    rig.engine.control (cc::padFirst, 0);
+    turn (rig, param::kill, 500);
+    turn (rig, param::lofi, 300);
+
+    rig.engine.control (cc::clear, 127);
+    turn (rig, param::kill, 1);
+    rig.engine.control (cc::clear, 0);
+
+    const auto st = rig.engine.status();
+    REQUIRE (st.scene[0] == 0);
+    REQUIRE (st.lockMask[0] == 1u << param::lofi);
+}
+
+TEST_CASE ("ERASE seul, ou appuye avant A : aucun emplacement n'est libere", "[engine][scenes]")
+{
+    Rig rig;
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::padFirst, 127); // scene 01 en A
+    rig.engine.control (cc::padFirst, 0);
+    hold (rig, cc::buttonA, false);
+
+    rig.engine.control (cc::clear, 127);
+    rig.engine.control (cc::clear, 0);
+    REQUIRE (rig.engine.status().scene[0] == 0);
+
+    rig.engine.control (cc::clear, 127);
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::clear, 0);
+    REQUIRE (rig.engine.status().scene[0] == 0);
+}
+
 TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : valeurs courantes au neutre, emplacements vides, banque intacte", "[engine][scenes]")
 {
     Rig rig;

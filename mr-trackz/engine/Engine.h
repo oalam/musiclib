@@ -140,6 +140,8 @@ private:
     int fader = 0;
     bool shiftHeld = false;
     bool clearHeld = false;
+    bool clearUsed = false; // ERASE tenu a deja servi (encodeur, reset) : son relachement ne libere rien
+    int clearSide = -1;     // emplacement tenu a l'appui d'ERASE, ou -1
 
     Menu menu;
     ProjectRequest projectRequest;

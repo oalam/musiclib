@@ -4,6 +4,16 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.17.0] - 2026-12-09
+
+### Ajouté
+
+- [4.A] GROUP A ou B tenu + ERASE appuyé puis relâché, sans encodeur tourné :
+  l'emplacement est libéré (`A:--` ou `B:--`), la scène garde ses verrous
+  dans la banque. Le geste part au relâchement d'ERASE ; un encodeur tourné
+  entre-temps ne retire que son verrou, comme avant.
+- Tests : 149.
+
 ## [0.16.0] - 2026-12-09
 
 ### Ajouté

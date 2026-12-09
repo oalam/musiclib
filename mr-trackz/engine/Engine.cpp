@@ -103,7 +103,20 @@ void Engine::control (int controller, int value) noexcept
                 pressCapture();
             break;
         case cc::clear:
-            clearHeld = value >= cc::pressed;
+            if (value >= cc::pressed)
+            {
+                clearHeld = true;
+                clearUsed = false;
+                clearSide = heldSide;
+            }
+            else
+            {
+                // A ou B tenu, ERASE appuye puis relache sans rien d'autre :
+                // l'emplacement est libere, la scene garde ses verrous.
+                if (clearHeld && ! clearUsed && clearSide >= 0 && heldSide == clearSide)
+                    scenes.release (clearSide);
+                clearHeld = false;
+            }
             break;
         default:
             if (controller >= cc::encoderFirst && controller <= cc::encoderLast)
@@ -134,7 +147,10 @@ void Engine::turnEncoder (int index, int steps) noexcept
     if (heldSide >= 0) // A ou B tenu : verrou dans la scene de cet emplacement
     {
         if (clearHeld) // CLEAR
+        {
             scenes.clear (heldSide, index);
+            clearUsed = true;
+        }
         else // un premier verrou part de la valeur jouee : on verrouille ce qu'on entend
         {
             const int from = scenes.locked (heldSide, index) ? scenes.lockValue (heldSide, index)
@@ -147,6 +163,7 @@ void Engine::turnEncoder (int index, int steps) noexcept
     auto& raw = rawParams[(std::size_t) index];
     if (clearHeld) // ERASE tenu : le parametre revient au neutre, et ses verrous a leur valeur de la banque
     {
+        clearUsed = true;
         raw = param::neutral (index);
         scenes.forget (Scenes::a, index);
         scenes.forget (Scenes::b, index);
@@ -197,6 +214,7 @@ void Engine::pressSelect (bool down) noexcept
     }
     if (clearHeld && ! shiftHeld) // ERASE tenu + appui : valeurs courantes au neutre, emplacements vides ; la banque n'est pas touchee
     {
+        clearUsed = true;
         for (int i = 0; i < param::count; ++i)
             rawParams[(std::size_t) i] = param::neutral (i);
         scenes.release (Scenes::a);
