@@ -4,6 +4,22 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.15.0] - 2026-12-09
+
+### Ajouté
+
+- [7.B] `mk2::Device` : lecture, écriture, envoi des LED et d'une image
+  entière, derrière une poignée HID abstraite (testée avec un faux) ;
+  interrogation de l'état des boutons par GET_REPORT sur Linux, comme
+  mk-brain.
+- [7.B] Poignée par hidapi 0.15.0, tirée par CMake (cible
+  `mr-trackz-mk2-hid`, option `MRTRACKZ_BUILD_MK2_HID`) : `mk2::openDevice`,
+  erreurs `NotFoundError` et `OpenError`.
+- [7.B] Outil `mk2-probe` : affiche les évènements de la MK2, allume le pad
+  frappé selon sa pression et le bouton tenu, pose une mire sur les deux
+  écrans, éteint tout en sortant.
+- Tests : 135.
+
 ## [0.14.0] - 2026-12-09
 
 ### Ajouté

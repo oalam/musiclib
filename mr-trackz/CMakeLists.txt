@@ -1,13 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.14.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.15.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "macOS minimal")
 
+option(MRTRACKZ_BUILD_MK2_HID "Construire l'acces HID a la MK2 (hidapi) et l'outil mk2-probe" ON)
 option(MRTRACKZ_BUILD_APP "Construire l'app JUCE du prototype Mac (sinon : moteur et tests seuls)" ON)
 
 include(FetchContent)
@@ -30,14 +31,34 @@ add_library(mr-trackz-engine STATIC
 target_include_directories(mr-trackz-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(mr-trackz-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
-# Maschine MK2 en HID, etage pur (rapports d'entree, LED, ecrans) : C++ sans
-# JUCE ni moteur. L'acces au peripherique (hidapi) vient avec la slice 7.B.
+# Maschine MK2 en HID, etage pur (rapports d'entree, LED, ecrans, peripherique
+# derriere une poignee abstraite) : C++ sans JUCE ni moteur, teste sans materiel.
 add_library(mr-trackz-mk2 STATIC
+    mk2/Device.cpp
     mk2/Display.cpp
     mk2/Input.cpp
     mk2/Leds.cpp)
 target_include_directories(mr-trackz-mk2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(mr-trackz-mk2 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
+# Peripherique : la poignee par hidapi (IOKit sur Mac, hidraw sur Linux, hid.dll
+# sur Windows), et mk2-probe pour verifier sur la machine.
+if(MRTRACKZ_BUILD_MK2_HID)
+    set(BUILD_SHARED_LIBS OFF)
+    FetchContent_Declare(hidapi
+        GIT_REPOSITORY https://github.com/libusb/hidapi.git
+        GIT_TAG hidapi-0.15.0
+        GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(hidapi)
+
+    add_library(mr-trackz-mk2-hid STATIC mk2/Hidapi.cpp)
+    target_link_libraries(mr-trackz-mk2-hid PUBLIC mr-trackz-mk2 PRIVATE hidapi::hidapi)
+    target_compile_options(mr-trackz-mk2-hid PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
+    add_executable(mk2-probe mk2/probe/Probe.cpp)
+    target_link_libraries(mk2-probe PRIVATE mr-trackz-mk2-hid)
+    target_compile_options(mk2-probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
 
 # Hote : app JUCE autonome (audio, MIDI, fenetre).
 if(MRTRACKZ_BUILD_APP)
@@ -86,6 +107,7 @@ add_executable(mr-trackz-tests
     tests/engine/ScenesTest.cpp
     tests/engine/ScreenTest.cpp
     tests/engine/SlicePlayerTest.cpp
+    tests/mk2/DeviceTest.cpp
     tests/mk2/DisplayTest.cpp
     tests/mk2/InputTest.cpp
     tests/mk2/LedsTest.cpp)
