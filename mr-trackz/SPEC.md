@@ -2576,6 +2576,55 @@ Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
 - **Non fait** : geste de la MK2 et écrans (10.B) ; lecture et écriture
   du fichier de projet non exécutées.
 
+### MK2 : changer une case (10.B, cadrée et confirmée le 2026-12-09, à coder)
+
+Exemple : scène 05 en B, B tenu. SHIFT enfoncé, encodeur 7 tourné de
+deux crans : sur l'écran droit, la case 7 quitte `LOFI`, affiche `--`
+puis `FILT`, en vidéo inverse. SHIFT relâché : la case 7 tient `FILT`,
+et la case 1, qui le tenait, reçoit `LOFI`. B relâché : les 8 cases
+montrent le gabarit de la scène 05, les barres suivent.
+
+Confirmé par l'utilisateur le 2026-12-09 (les 8 points) :
+
+1. **Geste : A ou B tenu + SHIFT tenu + encodeur 1 à 8 tourné.** Il est
+   libre aujourd'hui (SHIFT ne change rien aux encodeurs d'effet). Il
+   reste dans le geste de préparation arbitré : A ou B tenu, un
+   encodeur tourné.
+2. **Choix par crans, appliqué au relâchement.** L'encodeur fait
+   défiler la liste, un cran tous les 64 pas (16 crans par tour) :
+   `--`, puis tous les paramètres du moteur dans leur ordre. Tant que
+   SHIFT est tenu, rien ne change dans la scène : la case montre le
+   candidat en vidéo inverse. Au relâchement de SHIFT, ou de A ou B, le
+   candidat est rangé d'un seul coup. Raison : avec l'échange des deux
+   cases de la 10.A, ranger à chaque cran mélangerait les autres cases
+   au passage.
+3. **Un seul choix en cours** : tourner un autre encodeur sous SHIFT
+   abandonne le candidat de la première case et en ouvre un pour la
+   seconde.
+4. **Emplacement vide** : le geste ne fait rien, comme pour un verrou.
+5. **Écrans** (MK2 et boîte) : chaque case montre le nom du paramètre
+   de son gabarit, celui de la scène tenue, sinon celui du côté B. Case
+   vide : `--`, sans barre. `host/StatusCell` transporte le gabarit et
+   le candidat.
+6. **`CLEAR` d'une scène au menu `SCENE`** : il retire les verrous et
+   remet aussi le gabarit par défaut. La scène redevient vierge.
+7. **Scène « utilisée »** (diodes des pads, marque au menu) : elle
+   porte au moins un verrou, ou un gabarit différent du gabarit par
+   défaut.
+8. **Pas de refus pour le poids** avant la 10.C.
+
+Critère de fin de 10.B :
+
+- **Tests** : défilement par crans et butées de la liste ; rien n'est
+  écrit avant le relâchement ; échange des deux cases ; abandon par un
+  autre encodeur ; emplacement vide ; `CLEAR` remet le gabarit par
+  défaut ; écrans : noms selon le gabarit, case vide, candidat en vidéo
+  inverse.
+- **À l'essai** : préparer une scène dont `LOFI` passe avant `FILT`,
+  l'entendre au fader ; sauver le projet, relancer l'app, retrouver le
+  gabarit (première exécution de la lecture et de l'écriture des
+  gabarits).
+
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 
 Aller-retour DT2 → Pi → DT2, sans le moteur : `jackd` sur la carte USB
