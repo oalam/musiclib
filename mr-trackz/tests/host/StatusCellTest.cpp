@@ -1,0 +1,67 @@
+#include "host/StatusCell.h"
+
+#include "engine/Messages.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+using mrtrackz::Engine;
+using mrtrackz::Status;
+using mrtrackz::host::StatusCell;
+namespace cc = mrtrackz::cc;
+
+TEST_CASE ("case d'etat : rend ce que le moteur a publie", "[host][status]")
+{
+    Engine engine;
+    engine.prepare (48000.0);
+    engine.clockStart();
+    engine.programChange (21);
+    engine.control (cc::buttonB, 127);                    // B tenu
+    engine.control (cc::master, cc::relativeCenter + 3);  // scene 03 en B
+    engine.control (cc::encoderFirst, cc::relativeCenter + 20); // verrou sur le parametre 1
+
+    StatusCell cell;
+    cell.publish (engine);
+    const Status want = engine.status();
+    const Status got = cell.status();
+
+    CHECK (got.clockRunning == want.clockRunning);
+    CHECK (got.countedFromStart == want.countedFromStart);
+    CHECK (got.program == 21);
+    CHECK (got.lengthBars == want.lengthBars);
+    CHECK (got.fader == want.fader);
+    CHECK (got.heldSide == 1);
+    CHECK (got.scene == want.scene);
+    CHECK (got.scene[1] == 2);
+    CHECK (got.sceneMask == want.sceneMask);
+    CHECK (got.lockMask == want.lockMask);
+    CHECK (got.locks == want.locks);
+    CHECK (got.params == want.params);
+    CHECK (got.menu.page == want.menu.page);
+    CHECK (got.menu.values == want.menu.values);
+}
+
+TEST_CASE ("case d'etat : le menu ouvert se relit", "[host][status]")
+{
+    Engine engine;
+    engine.prepare (48000.0);
+    engine.control (cc::shift, 127);
+    engine.control (cc::masterPush, 127); // SHIFT + appui maitre : ouvre le menu
+    engine.control (cc::masterPush, 0);
+    engine.control (cc::shift, 0);
+
+    StatusCell cell;
+    cell.publish (engine);
+    CHECK (engine.status().menu.page != mrtrackz::menu::Page::closed);
+    CHECK (cell.status().menu.page == engine.status().menu.page);
+    CHECK (cell.status().menu.cursor == engine.status().menu.cursor);
+}
+
+TEST_CASE ("case d'etat : l'apercu suit la capture", "[host][status]")
+{
+    StatusCell cell;
+    StatusCell::Overview peaks;
+    peaks.fill (1.0f);
+    cell.overview (peaks);
+    for (const float p : peaks)
+        CHECK (p == 0.0f);
+}

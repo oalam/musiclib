@@ -10,7 +10,7 @@ aux encodeurs). Slices 3.B (`DLY`, `FRZ`, `REV`) et 3.C (`RTRG`, `SPD`) faites. 
 faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. Slice 4.B codée (menu,
 rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
 Slices 7.A et 7.B codées (bibliothèque `mk2` et outil `mk2-probe`). Slice 7.C codée (l'app lit la MK2 en HID, sans `mk-brain trackz`), à essayer sur la machine.
-Slice 8 cadrée (hôte du moteur sur le Pi, sans fenêtre), à coder ; banc `mr-trackz-bench` et essai audio du 2026-12-09 dans SPEC.md.
+Slice 8.A codée (`mr-trackz-pi`, hôte du moteur sur le Pi, sans fenêtre ; code commun aux deux hôtes dans `host/`) : construite et lancée sur le Pi, essayée le 2026-12-09, la sortie par le pont vers la prise casque décroche (SPEC.md, « État de 8.A ») ; limiteur de la boucle ajouté, à juger sur le Mac ; banc `mr-trackz-bench` et essai audio du 2026-12-09 dans SPEC.md.
 Interface en anglais.
 
 ## Rangement
@@ -18,10 +18,12 @@ Interface en anglais.
 | Dossier | Contenu |
 |---|---|
 | `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 ; `bench/` : outil `mr-trackz-bench` |
-| `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre ; `Mk2Direct` tient la MK2 en HID, `Mk2Facade` (sans JUCE) traduit ses évènements en commandes et allume ses LED |
+| `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre, projets |
+| `host/` | code commun aux hôtes, sans JUCE : file sans verrou (`Queue`), évènements vers le moteur (`Events`), case d'état (`StatusCell`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) |
+| `pi/` | hôte du Pi, sans fenêtre : `mr-trackz-pi` (client JACK `JackHost`, clock de la DT2 par le séquenceur ALSA `AlsaClock`) |
 | `mk2/` | bibliothèque C++ de la Maschine MK2 en HID, sans JUCE ni moteur : entrées, LED, écrans, périphérique (`Device`) ; `Hidapi` ouvre la MK2 par hidapi ; `probe/` : outil `mk2-probe` |
 | `tests/engine/` | tests du moteur, en miroir de `engine/` |
-| `tests/app/` | tests de la façade MK2 de l'app (`Mk2Facade`), sur les cas des tests de `mk-brain trackz` |
+| `tests/host/` | tests du code commun, en miroir de `host/` : file, évènements, case d'état, façade (sur les cas des tests de `mk-brain trackz`), fil de la MK2 sur une fausse poignée HID |
 | `tests/mk2/` | tests de la bibliothèque `mk2`, en miroir de `mk2/`, sur les rapports d'exemple de mk-brain |
 
 ## Prérequis
@@ -110,11 +112,59 @@ ctest --preset default -R "recapture"                # un test, par nom
 ~/.cache/mr-trackz/build/mr-trackz-tests "[engine]"  # un fichier, par tag
 ```
 
-Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[stretch]`
+Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[limiter]` (limiteur de la boucle, dans LoopFxTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
 (ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
 (ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest et bibliothèque `mk2` ; `[input]` InputTest, `[leds]` LedsTest,
-`[display]` DisplayTest, `[device]` DeviceTest), `[facade]` (Mk2FacadeTest).
+`[display]` DisplayTest, `[device]` DeviceTest), `[facade]` (Mk2FacadeTest), `[host]` (code commun ; `[queue]` QueueTest,
+`[events]` EventsTest, `[status]` StatusCellTest, `[mk2thread]` Mk2ThreadTest).
+
+## Hôte du Pi : `mr-trackz-pi`
+
+Le moteur sur le Pi, sans fenêtre (SPEC.md, « Slice 8 ») : les deux écrans de
+la MK2 tiennent lieu de fenêtre. DT2 branchée en USB, `USB CONFIG` en audio
+standard (pas Overbridge), envoi de la clock et du transport en USB ; MK2
+branchée ; casque sur la prise jack du Pi.
+
+Construire, depuis une copie du dossier sur le Pi (paquets `cmake`,
+`libjack-jackd2-dev`, `libasound2-dev`, `libudev-dev` ; réseau au premier
+`configure` pour Catch2 et hidapi) :
+
+```bash
+rsync -a --delete --exclude .git ./ pi@mk-brain.local:mr-trackz/   # depuis le Mac
+cmake --preset pi                                   # sur le Pi : sans l'app JUCE
+cmake --build --preset pi --target mr-trackz-pi -j3 # 2 min sur un 3B
+```
+
+Lancer, en SSH. Un seul programme tient la MK2 : le service mk-brain est
+arrêté pendant l'essai. `jackd` pilote la carte de la DT2 (entrée) ; la prise
+casque est une autre carte, reliée par le pont `alsa_out`, qui
+rééchantillonne.
+
+```bash
+sudo systemctl stop mk-brain
+export JACK_NO_AUDIO_RESERVATION=1
+jackd -R -P 70 -d alsa -d hw:II -r 48000 -p 128 -n 3 &
+alsa_out -j alsa_out -d hw:Headphones -r 48000 -c 2 &
+~/.cache/mr-trackz/build-pi/mr-trackz-pi
+# fin de l'essai : Ctrl-C, puis
+pkill -x alsa_out; pkill -x jackd; sudo systemctl start mk-brain
+```
+
+Blocs de 128 : en blocs de 64, 103 décrochages en quelques minutes de jeu
+le 2026-12-09 (4 en blocs de 128).
+
+`mr-trackz-pi` relie ses entrées à `system:capture_1` et `2` et ses sorties à
+`alsa_out:playback_1` et `2` ; `--in` et `--out` changent ces préfixes. Il
+écrit une ligne d'état toutes les 10 secondes :
+
+```
+ 160.0 BPM  load  35.1 %  xruns 0  in ok  out ok  clock run  MK2 ok
+```
+
+`load` : charge vue par JACK, pont compris. `clock` : `--` sans DT2, `stop`
+ou `run` selon le transport. Les projets (`LOAD`, `SAVE`) n'ont pas d'effet
+sur le Pi avant la 8.B.
 
 ## Banc du moteur : `mr-trackz-bench`
 

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.17.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.18.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -10,6 +10,8 @@ set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "macOS minimal")
 
 option(MRTRACKZ_BUILD_MK2_HID "Construire l'acces HID a la MK2 (hidapi) et l'outil mk2-probe" ON)
 option(MRTRACKZ_BUILD_APP "Construire l'app JUCE du prototype Mac (sinon : moteur et tests seuls)" ON)
+
+option(MRTRACKZ_BUILD_PI "Construire mr-trackz-pi, l'hote du Pi sans fenetre (Linux : JACK, ALSA, hidapi)" OFF)
 
 include(FetchContent)
 FetchContent_Declare(Catch2
@@ -66,11 +68,17 @@ if(MRTRACKZ_BUILD_MK2_HID)
     target_compile_options(mk2-probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-# Facade MK2 de l'app, etage pur (evenements -> commandes de la table, etat du
-# moteur -> LED) : sans JUCE ni peripherique, teste sans materiel.
-add_library(mr-trackz-facade STATIC app/Mk2Facade.cpp)
-target_link_libraries(mr-trackz-facade PUBLIC mr-trackz-engine mr-trackz-mk2)
-target_compile_options(mr-trackz-facade PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+# Code commun aux hotes (app Mac, hote du Pi), sans JUCE ni peripherique : file
+# sans verrou, case d'etat, facade MK2 (evenements -> commandes de la table,
+# etat du moteur -> LED) et fil de la MK2 derriere une poignee abstraite.
+find_package(Threads REQUIRED)
+add_library(mr-trackz-host STATIC
+    host/Events.cpp
+    host/Mk2Facade.cpp
+    host/Mk2Thread.cpp
+    host/StatusCell.cpp)
+target_link_libraries(mr-trackz-host PUBLIC mr-trackz-engine mr-trackz-mk2 Threads::Threads)
+target_compile_options(mr-trackz-host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Hote : app JUCE autonome (audio, MIDI, fenetre, MK2 en HID).
 if(MRTRACKZ_BUILD_APP AND NOT MRTRACKZ_BUILD_MK2_HID)
@@ -93,7 +101,6 @@ if(MRTRACKZ_BUILD_APP)
         app/Main.cpp
         app/AudioHost.cpp
         app/MainComponent.cpp
-        app/Mk2Direct.cpp
         app/Mk2Display.cpp
         app/ProjectStore.cpp)
     target_include_directories(MrTrackz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -104,7 +111,7 @@ if(MRTRACKZ_BUILD_APP)
         JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:MrTrackz,JUCE_VERSION>")
     target_link_libraries(MrTrackz
         PRIVATE
-            mr-trackz-facade
+            mr-trackz-host
             mr-trackz-mk2-hid
             juce::juce_audio_utils
         PUBLIC
@@ -112,12 +119,32 @@ if(MRTRACKZ_BUILD_APP)
             juce::juce_recommended_warning_flags)
 endif()
 
+# Hote du Pi, sans fenetre : client JACK, clock de la DT2 par le sequenceur
+# ALSA, MK2 en HID (SPEC.md, « Slice 8 »). Prereglage `pi`.
+if(MRTRACKZ_BUILD_PI)
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        message(FATAL_ERROR "MRTRACKZ_BUILD_PI : Linux seulement (JACK et sequenceur ALSA).")
+    endif()
+    if(NOT MRTRACKZ_BUILD_MK2_HID)
+        message(FATAL_ERROR "mr-trackz-pi lit la MK2 en HID : MRTRACKZ_BUILD_PI demande MRTRACKZ_BUILD_MK2_HID.")
+    endif()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(JACK REQUIRED IMPORTED_TARGET jack)
+    find_package(ALSA REQUIRED)
+
+    add_executable(mr-trackz-pi
+        pi/AlsaClock.cpp
+        pi/JackHost.cpp
+        pi/Main.cpp)
+    target_link_libraries(mr-trackz-pi PRIVATE mr-trackz-host mr-trackz-mk2-hid PkgConfig::JACK ALSA::ALSA)
+    target_compile_options(mr-trackz-pi PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 # Tests du moteur, sur signaux et clock simules, et de la bibliotheque mk2, sur
-# rapports d'exemple, et de la facade de l'app. Arborescence en miroir de
-# engine/, de mk2/ et de app/.
+# rapports d'exemple, et du code commun aux hotes. Arborescence en miroir de
+# engine/, de mk2/ et de host/.
 enable_testing()
 add_executable(mr-trackz-tests
-    tests/app/Mk2FacadeTest.cpp
     tests/engine/ClockFollowerTest.cpp
     tests/engine/EngineTest.cpp
     tests/engine/LoopFxTest.cpp
@@ -126,11 +153,16 @@ add_executable(mr-trackz-tests
     tests/engine/ScenesTest.cpp
     tests/engine/ScreenTest.cpp
     tests/engine/SlicePlayerTest.cpp
+    tests/host/EventsTest.cpp
+    tests/host/Mk2FacadeTest.cpp
+    tests/host/Mk2ThreadTest.cpp
+    tests/host/QueueTest.cpp
+    tests/host/StatusCellTest.cpp
     tests/mk2/DeviceTest.cpp
     tests/mk2/DisplayTest.cpp
     tests/mk2/InputTest.cpp
     tests/mk2/LedsTest.cpp)
-target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-facade Catch2::Catch2WithMain)
+target_link_libraries(mr-trackz-tests PRIVATE mr-trackz-host Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)

@@ -9,12 +9,12 @@
 namespace mrtrackz
 {
 
-/** Facade MK2 de l'app, lue en direct (SPEC.md, « Slice 7 », 7.C) : ce que
+/** Facade MK2 des hotes, lue en direct (SPEC.md, « Slice 7 », 7.C) : ce que
     faisait `mk-brain/src/mk_brain/trackz.py`, sans port MIDI entre les deux.
 
     Sans JUCE ni acces au peripherique : evenements de la bibliotheque `mk2`
     -> commandes de la table des messages (Messages.h), et etat du moteur ->
-    LED. Le fil qui tient la MK2 est dans `app/Mk2Direct`. */
+    LED. Le fil qui tient la MK2 est dans `host/Mk2Thread`. */
 namespace facade
 {
     /** Une commande de la table : numero de CC et valeur, comme sur le port

@@ -1,9 +1,9 @@
 #pragma once
 
 #include "app/AudioHost.h"
-#include "app/Mk2Direct.h"
 #include "app/Mk2Display.h"
 #include "engine/Screen.h"
+#include "host/Mk2Hidapi.h"
 
 namespace mrtrackz
 {
@@ -31,7 +31,7 @@ private:
     void paintWave (juce::Graphics& g, juce::Rectangle<int> area) const;
 
     AudioHost host;
-    Mk2Direct mk2Direct { host }; // MK2 tenue en HID par l'app
+    host::Mk2Thread mk2Direct { host, host::hidapiSource() }; // MK2 tenue en HID par l'app
     Mk2Display mk2Display;        // a defaut : ecrans par le port de retour de mk-brain
     Screen screen;
     juce::TextButton audioButton { "Audio..." };

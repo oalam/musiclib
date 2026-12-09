@@ -4,6 +4,46 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.18.0] - 2026-12-09
+
+### Ajouté
+
+- [8.A] `mr-trackz-pi` (`pi/`, option `MRTRACKZ_BUILD_PI`, préréglage CMake
+  `pi`) : hôte du moteur sur le Pi, sans fenêtre. Client JACK à 2 entrées et
+  2 sorties (`JackHost`), clock, transport et Program Change de la DT2 par
+  le séquenceur ALSA (`AlsaClock`), MK2 en HID (commandes, écrans, LED),
+  ligne d'état au terminal toutes les 10 secondes (tempo, charge vue par
+  JACK, décrochages, liaisons). Construit et lancé sur le Pi 3B ; essai au
+  casque à faire.
+- [8.A] `host/` : code commun aux deux hôtes, sans JUCE (cible
+  `mr-trackz-host`). `Queue` (file sans verrou, un écrivain, un lecteur),
+  `Events` (évènement daté, dépilement vers le moteur), `StatusCell` (case
+  d'état entre le fil audio et les autres), `Mk2Thread` (le fil qui tient la
+  MK2, derrière une source remplaçable dans les tests).
+- Limiteur en bout de la chaîne d'effets de la boucle (`engine/LoopFx`) : la
+  boucle et ses queues de delay et de reverb restent sous le plein niveau.
+  Constat du 2026-12-09 sur le Pi : la DT2 arrive à 0 dBFS, `DLY` et `REV`
+  s'y ajoutaient et la sortie écrêtait (426 passages au plein niveau en
+  4 minutes d'enregistrement). Attaque immédiate, canaux liés, retour lent
+  du gain (1 dB en 1,1 s). En circuit seulement si un effet l'est : tout au
+  neutre, la boucle sort intacte. Le direct n'y passe pas. À juger à
+  l'oreille.
+- Tests : 168 (`tests/host/` : file, évènements, case d'état, fil de la MK2
+  sur une fausse poignée HID ; `[limiter]` dans LoopFxTest).
+
+### Modifié
+
+- [8.A] L'app Mac est rebranchée sur `host/` : `AudioHost` garde l'audio, le
+  MIDI et les projets, le reste vient de `host/`. `app/Mk2Facade` devient
+  `host/Mk2Facade` (cible `mr-trackz-facade` remplacée par `mr-trackz-host`),
+  ses tests passent de `tests/app/` à `tests/host/`. Comportement inchangé.
+- [8.A] Les messages de la DT2 et de la MK2 sont datés par l'horloge
+  monotone de `host/Events` au lieu de celle de JUCE.
+
+### Supprimé
+
+- [8.A] `app/Mk2Direct`, remplacé par `host/Mk2Thread`.
+
 ## [0.17.0] - 2026-12-09
 
 ### Ajouté

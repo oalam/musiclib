@@ -1,38 +1,57 @@
-#include "app/Mk2Direct.h"
+#include "host/Mk2Thread.h"
 
-#include "mk2/Hidapi.h"
+#include "host/Events.h"
 
+#include <chrono>
 #include <cstring>
 #include <span>
+#include <utility>
 
-namespace mrtrackz
+namespace mrtrackz::host
 {
 
-Mk2Direct::Mk2Direct (AudioHost& hostToUse) : juce::Thread ("mk2"), host (hostToUse)
+Mk2Thread::Mk2Thread (Mk2Target& targetToUse, Mk2Source sourceToUse, Timing timingToUse)
+    : target (targetToUse), source (std::move (sourceToUse)), timing (timingToUse),
+      thread ([this] { run(); })
 {
-    startThread();
 }
 
-Mk2Direct::~Mk2Direct()
+Mk2Thread::Mk2Thread (Mk2Target& targetToUse, Mk2Source sourceToUse)
+    : Mk2Thread (targetToUse, std::move (sourceToUse), Timing {})
 {
-    stopThread (2000);
 }
 
-void Mk2Direct::push (const facade::Controls& controls) noexcept
+Mk2Thread::~Mk2Thread()
+{
+    {
+        const std::lock_guard lock (stopMutex);
+        stopping.store (true);
+    }
+    stopSignal.notify_all();
+    thread.join();
+}
+
+bool Mk2Thread::waitOrStop (int ms)
+{
+    std::unique_lock lock (stopMutex);
+    return stopSignal.wait_for (lock, std::chrono::milliseconds (ms), [this] { return stopping.load(); });
+}
+
+void Mk2Thread::push (const facade::Controls& controls) noexcept
 {
     for (const auto& c : controls)
-        host.pushMk2 (c.controller, c.value);
+        target.pushMk2 (c.controller, c.value);
 }
 
-void Mk2Direct::run()
+void Mk2Thread::run()
 {
-    while (! threadShouldExit())
+    while (! stopping.load())
     {
         try
         {
-            if (::mk2::countDevices() > 0)
+            if (source.present())
             {
-                ::mk2::Device device = ::mk2::openDevice();
+                ::mk2::Device device = source.open();
                 session (device);
             }
         }
@@ -44,24 +63,25 @@ void Mk2Direct::run()
         if (open.exchange (false))
         {
             push (translator.releaseAll());
-            host.setMk2Direct (false);
+            target.setMk2Direct (false);
         }
-        wait (scanMs);
+        if (waitOrStop (timing.scanMs))
+            return;
     }
 }
 
-void Mk2Direct::session (::mk2::Device& device)
+void Mk2Thread::session (::mk2::Device& device)
 {
     ::mk2::InputDecoder decoder;
     translator = {};
     refresh (device, true); // leve si la MK2 refuse l'ecriture : elle n'est pas prise
-    host.setMk2Direct (true);
+    target.setMk2Direct (true);
     open.store (true);
 
-    double drawnAt = juce::Time::getMillisecondCounterHiRes();
-    while (! threadShouldExit())
+    double drawnAt = nowMs();
+    while (! stopping.load())
     {
-        const auto report = device.read (readMs);
+        const auto report = device.read (timing.readMs);
         try
         {
             for (const auto& event : decoder.feed (report))
@@ -72,24 +92,24 @@ void Mk2Direct::session (::mk2::Device& device)
             // rapport tronque : ignore, le suivant redonne l'etat
         }
 
-        const double now = juce::Time::getMillisecondCounterHiRes();
-        if (now - drawnAt >= refreshMs)
+        const double now = nowMs();
+        if (now - drawnAt >= timing.refreshMs)
         {
             drawnAt = now;
             refresh (device, false);
         }
     }
 
-    // Fermeture de l'app : tout eteindre.
+    // Arret de l'hote : tout eteindre.
     device.send (::mk2::LedState {});
     const Frame black {};
     for (int display = 0; display < ::mk2::displayCount; ++display)
         device.sendFrame (display, black);
 }
 
-void Mk2Direct::refresh (::mk2::Device& device, bool everything)
+void Mk2Thread::refresh (::mk2::Device& device, bool everything)
 {
-    const Status status = host.status();
+    const Status status = target.status();
 
     drawMk2 (screens[0], screens[1], status);
     for (int display = 0; display < ::mk2::displayCount; ++display)
@@ -112,4 +132,4 @@ void Mk2Direct::refresh (::mk2::Device& device, bool everything)
     }
 }
 
-} // namespace mrtrackz
+} // namespace mrtrackz::host

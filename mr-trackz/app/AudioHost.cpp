@@ -14,23 +14,6 @@ namespace
 }
 
 //==============================================================================
-void AudioHost::Queue::push (const Event& e) noexcept
-{
-    const auto scope = fifo.write (1);
-    if (scope.blockSize1 > 0)
-        items[(std::size_t) scope.startIndex1] = e;
-}
-
-bool AudioHost::Queue::pop (Event& e) noexcept
-{
-    const auto scope = fifo.read (1);
-    if (scope.blockSize1 == 0)
-        return false;
-    e = items[(std::size_t) scope.startIndex1];
-    return true;
-}
-
-//==============================================================================
 AudioHost::AudioHost()
 {
     if (const int last = projectStore::last(); last >= 0) // projet repris au lancement
@@ -159,8 +142,9 @@ void AudioHost::connect (std::unique_ptr<juce::MidiInput>& port, const juce::Str
 
 void AudioHost::handleIncomingMidiMessage (juce::MidiInput* source, const juce::MidiMessage& message)
 {
+    using host::Event;
     Event e;
-    e.timeMs = juce::Time::getMillisecondCounterHiRes();
+    e.timeMs = host::nowMs();
 
     if (source == clockIn.get())
     {
@@ -188,11 +172,11 @@ void AudioHost::handleIncomingMidiMessage (juce::MidiInput* source, const juce::
 
 void AudioHost::pushMk2 (int controller, int value) noexcept
 {
-    Event e;
-    e.kind = Event::Kind::control;
+    host::Event e;
+    e.kind = host::Event::Kind::control;
     e.controller = controller;
     e.value = value;
-    e.timeMs = juce::Time::getMillisecondCounterHiRes();
+    e.timeMs = host::nowMs();
     directQueue.push (e);
 }
 
@@ -203,25 +187,7 @@ void AudioHost::audioDeviceAboutToStart (juce::AudioIODevice* device)
     engine.prepare (sampleRate);
     scratchL.assign ((std::size_t) device->getCurrentBufferSizeSamples() * 4, 0.0f);
     scratchR = scratchL;
-    publish();
-}
-
-void AudioHost::drain (Queue& queue, double nowMs) noexcept
-{
-    Event e;
-    while (queue.pop (e))
-    {
-        switch (e.kind)
-        {
-            // le tic est replace a son instant d'arrivee, avant le debut de ce bloc
-            case Event::Kind::tick:    engine.clockTick ((double) engine.now() + (e.timeMs - nowMs) * sampleRate * 0.001); break;
-            case Event::Kind::start:   engine.clockStart(); break;
-            case Event::Kind::stop:    engine.clockStop(); break;
-            case Event::Kind::resume:  engine.clockContinue(); break;
-            case Event::Kind::control: engine.control (e.controller, e.value); break;
-            case Event::Kind::program: engine.programChange (e.value); break;
-        }
-    }
+    cell.publish (engine);
 }
 
 void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
@@ -229,15 +195,15 @@ void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, in
                                                   int numSamples,
                                                   const juce::AudioIODeviceCallbackContext&)
 {
-    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    const double blockMs = host::nowMs();
     if (toEngine.pending.load()) // projet lu par l'hote
     {
         engine.loadProject (toEngine.data, toEngine.request.number);
         toEngine.pending.store (false);
     }
-    drain (clockQueue, nowMs);
-    drain (mk2Queue, nowMs);
-    drain (directQueue, nowMs);
+    host::drain (clockQueue, engine, blockMs, sampleRate);
+    host::drain (mk2Queue, engine, blockMs, sampleRate);
+    host::drain (directQueue, engine, blockMs, sampleRate);
     if (const auto request = engine.takeProjectRequest();
         request.kind != ProjectRequest::Kind::none && ! fromEngine.pending.load())
     {
@@ -271,92 +237,7 @@ void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, in
     for (int ch = 2; ch < numOutputs; ++ch)
         juce::FloatVectorOperations::clear (outputs[ch], numSamples);
 
-    publish();
-}
-
-void AudioHost::publish() noexcept
-{
-    const auto s = engine.status();
-    bpm.store (s.bpm);
-    clockRunning.store (s.clockRunning);
-    countedFromStart.store (s.countedFromStart);
-    lengthBars.store (s.lengthBars);
-    loop.store (s.loop);
-    loopBars.store (s.loopBars);
-    recapturePending.store (s.recapturePending);
-    fader.store (s.fader);
-    loopBpm.store (s.loopBpm);
-    loopPhase.store (s.loopPhase);
-    barsSinceFade.store (s.barsSinceFade);
-    program.store (s.program);
-    for (std::size_t i = 0; i < params.size(); ++i)
-        params[i].store (s.params[i]);
-    heldSide.store (s.heldSide);
-    sceneMask.store (s.sceneMask);
-    for (std::size_t side = 0; side < 2; ++side)
-    {
-        scene[side].store (s.scene[side]);
-        lockMask[side].store (s.lockMask[side]);
-        for (std::size_t i = 0; i < locks[side].size(); ++i)
-            locks[side][i].store (s.locks[side][i]);
-    }
-    menuPage.store ((int) s.menu.page);
-    menuCursor.store (s.menu.cursor);
-    menuProject.store (s.menu.project);
-    menuEditing.store (s.menu.editing);
-    menuConfirming.store (s.menu.confirming);
-    for (std::size_t i = 0; i < menuValues.size(); ++i)
-        menuValues[i].store (s.menu.values[i]);
-    if (s.overviewGeneration != overviewGeneration.load())
-    {
-        const auto& source = engine.overview();
-        for (std::size_t i = 0; i < source.size(); ++i)
-            peaks[i].store (source[i]);
-        overviewGeneration.store (s.overviewGeneration);
-    }
-}
-
-void AudioHost::overview (Overview& out) const noexcept
-{
-    for (std::size_t i = 0; i < out.size(); ++i)
-        out[i] = peaks[i].load();
-}
-
-Status AudioHost::status() const noexcept
-{
-    Status s;
-    s.bpm = bpm.load();
-    s.clockRunning = clockRunning.load();
-    s.countedFromStart = countedFromStart.load();
-    s.lengthBars = lengthBars.load();
-    s.loop = loop.load();
-    s.loopBars = loopBars.load();
-    s.recapturePending = recapturePending.load();
-    s.fader = fader.load();
-    s.loopBpm = loopBpm.load();
-    s.loopPhase = loopPhase.load();
-    s.overviewGeneration = overviewGeneration.load();
-    s.barsSinceFade = barsSinceFade.load();
-    s.program = program.load();
-    for (std::size_t i = 0; i < params.size(); ++i)
-        s.params[i] = params[i].load();
-    s.heldSide = heldSide.load();
-    s.sceneMask = sceneMask.load();
-    for (std::size_t side = 0; side < 2; ++side)
-    {
-        s.scene[side] = scene[side].load();
-        s.lockMask[side] = lockMask[side].load();
-        for (std::size_t i = 0; i < locks[side].size(); ++i)
-            s.locks[side][i] = locks[side][i].load();
-    }
-    s.menu.page = (menu::Page) menuPage.load();
-    s.menu.cursor = menuCursor.load();
-    s.menu.project = menuProject.load();
-    s.menu.editing = menuEditing.load();
-    s.menu.confirming = menuConfirming.load();
-    for (std::size_t i = 0; i < menuValues.size(); ++i)
-        s.menu.values[i] = menuValues[i].load();
-    return s;
+    cell.publish (engine);
 }
 
 } // namespace mrtrackz

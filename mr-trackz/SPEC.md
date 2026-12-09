@@ -758,7 +758,7 @@ question 16 les retient.
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | suspendue le 2026-12-08 (coût) |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
-| 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; sortie casque et MK2 tenue seule arbitrées, le reste en propositions à confirmer ; à coder |
+| 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, à juger sur le Mac ; 8.B et 8.C à venir |
 
 Critère de fin du projet :
 
@@ -1856,7 +1856,9 @@ dans la seconde qui suit son retour.
   « Slice 1 », et état du moteur vers les LED. C'est le portage de
   `mk-brain/trackz.py` ; ses tests (`tests/app/Mk2FacadeTest.cpp`)
   reprennent les cas de `mk-brain/tests/test_trackz.py`. Cible CMake
-  `mr-trackz-facade`. `Mk2Direct` est le fil qui tient la MK2.
+  `mr-trackz-facade`. `Mk2Direct` est le fil qui tient la MK2. Depuis la 8.A,
+  la façade et ce fil sont dans `host/` (`Mk2Facade`, `Mk2Thread`, cible
+  `mr-trackz-host`, tests dans `tests/host/`).
 - **Un seul fil possède la MK2** : il lit (délai de 5 ms), pousse les
   commandes, puis, 30 fois par seconde, dessine les deux écrans et les LED
   et n'écrit que les tranches et les LED qui ont changé. Pas de verrou, pas
@@ -1887,7 +1889,7 @@ agents NI tournent (confirmée pour la lecture depuis Python, question
 19) ; l'app et `mk-brain play` ne peuvent pas tenir la MK2 en même
 temps.
 
-## Slice 8 : hôte du moteur sur le Pi, sans fenêtre (cadrée le 2026-12-09, à coder)
+## Slice 8 : hôte du moteur sur le Pi, sans fenêtre (cadrée le 2026-12-09 ; 8.A codée, à essayer)
 
 Exemple : le Pi de mk-brain, DT2 branchée en USB (audio standard), MK2
 branchée, un casque sur la prise jack du Pi. `mr-trackz-pi` est lancé en
@@ -1920,7 +1922,8 @@ Arbitré par l'utilisateur le 2026-12-09 :
    joue pas la DT2. La cohabitation avec `mk-brain play` est hors de la
    slice.
 
-Propositions, à confirmer :
+Confirmé par l'utilisateur le 2026-12-09 (propositions du cadrage, toutes
+retenues) :
 
 - **Audio par JACK.** `jackd` est déjà sur le Pi, c'est lui qui a été
   mesuré le 2026-12-09, et il porte la priorité temps réel. `mr-trackz-pi`
@@ -1943,8 +1946,8 @@ Propositions, à confirmer :
 - **Construction sur le Pi par CMake**, option `MRTRACKZ_BUILD_PI`,
   active sur Linux seulement ; elle demande JACK et ALSA (paquets de
   développement déjà présents sur le Pi) et hidapi (tiré par CMake, comme
-  sur le Mac). CMake n'est pas installé sur le Pi : `sudo apt install
-  cmake`, à confirmer avant de le faire.
+  sur le Mac). Préréglage `pi` (sans l'app JUCE). CMake 3.31 était déjà
+  sur le Pi le 2026-12-09 : rien à installer.
 - **Rien de bloquant dans le rappel audio** : pas d'allocation, pas de
   verrou, pas d'écriture au terminal. Les nombres dénormalisés sont
   ramenés à zéro dans ce fil (drapeau du processeur), pour qu'une queue
@@ -2000,6 +2003,72 @@ retour du son vers la DT2 en USB, la voie sèche, tout achat.
 - **Sur le Pi** : capture de 2 mesures, fondu vers B et retour, les 8
   effets, une scène posée au pad, dans le casque ; 15 minutes sans
   décrochage, charge relevée.
+
+### État de 8.A (2026-12-09)
+
+Fait, v0.18.0 :
+
+- `host/` : `Queue` (file sans verrou), `Events` (évènement daté, horloge
+  commune, dépilement vers le moteur), `StatusCell` (case d'état),
+  `Mk2Facade` (déplacée de `app/`), `Mk2Thread` (le fil de `app/Mk2Direct`,
+  sans JUCE, derrière une source de MK2 remplaçable). L'app Mac s'en sert ;
+  `app/Mk2Direct` est supprimé.
+- `pi/` : `JackHost` (client JACK, 2 entrées, 2 sorties, compteur de
+  décrochages, dénormalisés ramenés à zéro dans le fil audio), `AlsaClock`
+  (clock, transport et Program Change de la DT2, recherche du port une fois
+  par seconde, départ de la DT2 vu par les annonces du séquenceur), `Main`
+  (ligne d'état toutes les 10 secondes).
+- Tests : 168, dont 15 dans `tests/host/` et 4 du limiteur.
+- Montage retenu pour les deux horloges : `jackd` sur la carte de la DT2
+  (celui qui a été mesuré), la prise casque par le pont `alsa_out`. Commandes
+  dans README, « Hôte du Pi ».
+
+Vérifié sur le Pi le 2026-12-09, sans personne à la MK2 ni au casque : 
+construction en 1 min 55 ; au lancement, entrées, sorties, clock (80 BPM,
+recoupé par 160 tics en 5 s) et MK2 reliées ; 0 décrochage sur la première
+minute, charge vue par JACK de 23 à 37 % en blocs de 64, pont compris
+(`alsa_out` : 14 à 23 % d'un cœur à lui seul).
+
+Premier essai au casque par l'utilisateur, le 2026-12-09 : « pas mal »,
+avec un grésillement sur `DLY` et `REV`. Deux causes mesurées :
+
+- **Décrochages en blocs de 64** : 103 en quelques minutes de jeu (le pont
+  `alsa_out` 52 fois, `mr-trackz` 50 fois, le plus souvent sans avoir pu
+  commencer leur bloc). En blocs de 128 : 4 sur la même durée. Le montage
+  passe à 128 (2,7 ms).
+- **Écrêtage** : enregistrement de 4 minutes de la sortie du moteur, avant
+  le pont. La DT2 arrive à 0 dBFS (crête de -0,2 à 0,0 dBFS partout) ; 426
+  passages au plein niveau, de 1 à 4 échantillons, dans 99 secondes sur
+  240, par plages. Confirmé à l'écoute du fichier par l'utilisateur. La
+  prise casque n'est pas en cause.
+
+Décision de l'utilisateur du 2026-12-09 : un limiteur sur la boucle et ses
+effets, dans le moteur (`LoopFx`), le direct intact. Codé : attaque
+immédiate, sans avance sur le signal (la boucle ne retarde pas sur le
+direct), retour lent du gain ; hors circuit quand tous les effets sont au
+neutre. À juger à l'oreille.
+
+Second essai le même jour, en blocs de 128, limiteur en place : « ça
+grésille à mort, même en A ». Le limiteur n'est pas sur ce chemin (en butée
+A, la sortie est le direct seul). Mesuré : 363 sous-alimentations de la
+carte casque et 349 resynchronisations dans le journal du pont `alsa_out`,
+85 décrochages JACK dont les trois quarts dus au pont, par rafales. Cause
+de l'aggravation non établie (enregistrements de contrôle sur la carte SD
+pendant l'essai, sous-tension relevée par le noyau). Conclusion : **la
+sortie par le pont vers la prise casque du 3B n'est pas fiable**, et le
+critère « 15 minutes sans décrochage » n'est pas tenu. Le limiteur n'a pas
+pu être jugé à l'oreille sur le Pi : à juger sur le Mac. La sortie du Pi
+est à reprendre en 8.C (une seule carte en sortie, DAC I2S, alimentation
+officielle), sans chercher à régler ce pont.
+
+Non traité, à surveiller : au milieu du fondu, direct et boucle
+s'additionnent à puissance constante (0,707 + 0,707). Si la boucle est en
+phase avec le direct, la somme peut passer le plein niveau de 3 dB, sans
+aucun effet. Le limiteur ne couvre pas ce cas : il ne voit que la boucle.
+
+Reste du critère de fin, à faire par l'utilisateur : sur le Mac, jouer l'app
+rebranchée sur `host/` ; sur le Pi, capture, fondu, les 8 effets et une
+scène au casque, puis 15 minutes sans décrochage.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 
