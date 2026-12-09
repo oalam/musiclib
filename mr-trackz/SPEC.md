@@ -426,10 +426,14 @@ Rangée du haut, puis rangée du bas, comme à l'écran :
 | 7 | `LOFI` | lo-fi | de 0 à plein : réduction de fréquence d'échantillonnage et de bits, saturation |
 | 8 | `REV` | reverb | de 0 à plein : niveau d'envoi dans la reverb |
 
-- **Encodeur 8 : reverb, comb en repli.** Si la charge du Daisy ne tient
+- **Encodeur 8 : reverb, comb en repli** (dépassé le 2026-12-09 : le
+  comb devient un effet du gabarit, cf. « Slice 10 »). Si la charge du Daisy ne tient
   pas avec la reverb, mesurée en slice 4.P, le comb prend sa place.
 - **Le gel garde son encodeur** : c'est un paramètre continu, donc
   verrouillable dans une scène (fader en B = queue gelée).
+- **Liste par défaut, plus liste unique** (2026-12-09) : chaque scène
+  pourra choisir ses 8 paramètres, cf. « Slice 10 ». Le tableau
+  ci-dessus devient le gabarit par défaut.
 - **Pas de seconde page.** Les réglages secondaires se font au menu,
   rubrique `EFFETS`, par projet et hors scènes :
 
@@ -979,6 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; à coder |
 
 Critère de fin du projet :
 
@@ -2405,6 +2410,137 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09, à coder)
+
+Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
+de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
+à `DUCK`. Les six autres cases gardent le gabarit par défaut. `LOFI`
+était verrouillé aux trois quarts dans cette scène : le verrou reste
+dans la banque, il ne joue plus. Scène 05 posée en B, fader vers B : la
+boucle se hache en croches et s'efface sous le kick du direct. Plus
+tard, la case 7 revient à `LOFI` : le verrou aux trois quarts rejoue.
+
+D'où ça vient : veille du 2026-12-09 sur les effets de transition des
+samplers, tables de mix et plugins (RMX-1000, SP-404MK2, Kaoss Pad
+KP3+, Traktor, Transit 2, Stutter Edit 2, Data Bender). Elle sort plus
+de candidats que la page de 8 encodeurs n'a de places ; plutôt qu'une
+seconde page (écartée, § Effets sur la boucle), chaque scène choisit
+ses 8 paramètres.
+
+### Arbitré par l'utilisateur le 2026-12-09
+
+1. **8 paramètres actifs par scène, au plus.** Chaque scène de la
+   banque porte un gabarit : pour chacun des 8 encodeurs, le paramètre
+   qu'il tient. Le gabarit par défaut est la liste actuelle (`FILT`,
+   `DLY`, `FRZ`, `RTRG`, `SPD`, `KILL`, `LOFI`, `REV`).
+2. **Le paramètre d'une case se change depuis la MK2.** Ajouter un
+   effet au moteur ne touche donc plus à la disposition.
+3. **Verrou d'un paramètre sorti du gabarit** : sa valeur est gardée
+   dans la scène, elle n'est pas prise en compte. Si le paramètre
+   revient dans le gabarit, le verrou rejoue tel quel.
+4. **2 paramètres par effet, au plus.** Les réglages secondaires
+   restent au menu `FX`.
+5. **Fondu entre deux scènes de gabarits différents** : un paramètre
+   présent d'un seul côté part de son neutre de l'autre côté. Le moteur
+   fait tourner l'union des deux gabarits, 16 paramètres au pire. Hors
+   A ou B tenu, les 8 cases montrent le gabarit de la scène en B.
+6. **Ordre de la chaîne = position de l'encodeur**, de 1 à 8. Un effet
+   à 2 paramètres se place à la position du premier des deux.
+7. **Le gabarit se règle à la préparation de la scène**, c'est-à-dire
+   A ou B tenu, comme on pose un verrou. Pas de condition sur le fader.
+   Aucun autre geste ne change un gabarit en jeu. Si la boucle s'entend
+   à ce moment, un clic est possible : à juger à l'essai.
+8. **Un poids par effet, un quota à ne pas dépasser** : chaque effet
+   est mesuré au banc (`mr-trackz-bench`, Mac, Pi, Seed3 quand elle
+   sera là) et reçoit un poids ; un gabarit qui dépasse le quota est
+   refusé.
+9. **Gestes ponctuels hors gabarit** : arrêt de bande, retour arrière
+   du disque et autres effets à déclencher ne sont pas des paramètres
+   continus. Ils iront aux pads, dans un cadrage à part sur l'usage des
+   pads en jeu.
+10. **Le gabarit par défaut reste la règle.** L'encodeur 1 ne tient
+    plus toujours `FILT` : en set, 2 ou 3 cases changées par scène, pas
+    davantage, pour garder les gestes appris.
+
+### Confirmé par l'utilisateur le 2026-12-09
+
+1. **Trois étages, seul celui du milieu se réordonne.**
+
+   | Étage | Paramètres | Ordre |
+   |---|---|---|
+   | Lecture de la boucle | `RTRG`, `SPD`, et les candidats qui déplacent le pointeur de lecture | fixe, en tête, quelle que soit la case |
+   | Inserts | `FILT`, `KILL`, `LOFI`, et les candidats `GATE`, `DUCK`, `DROP`, `COMB` | celui des cases |
+   | Fin de chaîne | `DLY` + `FRZ`, puis `REV` | fixe, après le dernier insert ; le delay entre dans la reverb, comme aujourd'hui |
+
+2. **Gabarit par défaut provisoire.** Sa liste définitive, et l'ordre
+   de ses cases, seront refaits « selon la meilleure logique » une fois
+   tous les nouveaux effets codés. D'ici là il garde les 8 cases
+   actuelles, et la règle de la position s'applique à lui aussi.
+   Conséquence : `LOFI`, en case 7, passe après `FILT` et `KILL`, alors
+   que le moteur de la v0.18.0 le fait passer avant (ordre lu dans
+   `engine/LoopFx.cpp` : `LOFI`, `FILT`, `KILL`, `DLY` + `FRZ`, `REV`,
+   limiteur).
+3. **Un effet une seule fois par gabarit** (pas deux filtres), pour
+   commencer.
+4. **Quota par gabarit = la moitié du budget de la cible**, pour que
+   l'union de deux gabarits tienne toujours et qu'une scène ne soit
+   jamais refusée au moment de la poser en jeu.
+5. **Emplacement vide** (`A:--` ou `B:--`) : il n'a pas de gabarit, il
+   prend celui de l'autre côté ; la règle de l'Octatrack de la 4.A
+   s'applique alors sans changement (valeur courante du côté vide).
+   Les deux emplacements vides : gabarit par défaut.
+
+Geste de la MK2 pour changer le paramètre d'une case, A ou B tenu : à
+proposer en cadrant la 10.B.
+
+### Effets retenus (arbitré par l'utilisateur le 2026-12-09)
+
+Tous les candidats de la veille sont gardés. Les noms courts, les
+courses et les crans sont des propositions, à préciser en cadrant
+chaque lot.
+
+| Nom | Paramètre 1 | Paramètre 2 | Étage | Coût attendu | Lot |
+|---|---|---|---|---|---|
+| `GATE` | profondeur : de 0 à la coupure complète entre les coups | division, par crans : 1/4, 1/8, 1/8 ternaire, 1/16 | insert | nul, enveloppe de gain | 1 |
+| `DUCK` | profondeur : de combien la boucle s'efface sous le kick du direct | temps de retour, de court (pompe) à long (la boucle reste en retrait) | insert | faible, suivi d'enveloppe sur l'entrée | 1 |
+| `DROP` | densité des trous aléatoires, calés sur la double croche | aucun | insert | nul | 1 |
+| `COMB` (ajouté le 2026-12-09) | note : hauteur de la résonance, par demi-tons, sur 2 ou 3 octaves | réinjection : de 0 (effet absent) à une résonance longue | insert | nul, ligne à retard de quelques millisecondes | 1 |
+| Coupe-bas à l'entrée de `DLY` et de `REV` | réglage du menu `FX`, hors gabarit | | fin de chaîne | nul | 1 |
+| `ROLL` | mode de `RTRG`, choisi au menu `FX` (arbitré) : le grain raccourcit tout seul de 1/4 à 1/32 sur la durée réglée à l'encodeur de `RTRG`, par crans de 1, 2 ou 4 mesures | baisse de hauteur à chaque répétition, second paramètre de `RTRG` | lecture | nul | 2 |
+| `SCAT` | quantité : part des tranches rejouées ailleurs qu'à leur place | part des tranches jouées à l'envers | lecture | nul | 2 |
+| `RISE` | hauteur ajoutée à chaque tour de la réinjection du delay, bipolaire | aucun | fin de chaîne | moyen | 3 |
+| `GRAIN` | gel : la lecture s'immobilise en nappe de grains autour du point courant | taille des grains | lecture | moyen | 3 |
+
+- **`COMB` a sa propre case** : il n'est plus le repli de la reverb à
+  l'encodeur 8 (§ Effets sur la boucle, 2026-12-08). Il s'accorde sur
+  la tonique de la banque qui arrive.
+- **`DUCK` écoute le direct** : il ne sert que si le kick de la banque
+  suivante joue déjà sur la DT2 pendant le fondu.
+- **`RISE`, ouvert** : avec `DLY` et `FRZ`, le delay aurait
+  3 paramètres, au-delà du maximum de 2. Soit `RISE` compte comme un
+  effet à part qui exige `DLY` dans le gabarit, soit il prend la case
+  de `FRZ` dans la scène. À trancher avant le lot 3.
+
+Écartés : tout ce qui passe par une FFT (gel spectral, dégradation de
+type codec), cher pour un gain peu lisible sur un mix entier.
+
+### Découpage (lots confirmés le 2026-12-09)
+
+| Sous-slice | Contenu |
+|---|---|
+| 10.A | Moteur : gabarit dans `engine/Scenes`, verrous ignorés hors gabarit, chaîne d'inserts ordonnée par les cases, union de deux gabarits au fondu. Aucun nouvel effet. Les projets `project-N.json` sans gabarit se relisent avec le gabarit par défaut |
+| 10.B | MK2 : geste de changement d'une case, A ou B tenu ; écrans (noms des cases selon le gabarit) |
+| 10.C | Poids et quota : mesure de chaque effet par `mr-trackz-bench`, table des poids, refus d'un gabarit trop lourd |
+| 10.D | Lot 1 : `GATE`, `DUCK`, `DROP`, `COMB`, coupe-bas à l'entrée de `DLY` et de `REV` |
+| 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT` |
+| 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
+| 10.G | Gabarit par défaut définitif, une fois tous les effets codés |
+| 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. À coder après le lot 1 (10.D), à cadrer avant |
+
+Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
+`LOFI`, `FILT`, `KILL` (l'ordre de la v0.18.0), la sortie est identique
+à celle de la v0.18.0, bit à bit, sur les situations du banc.
+
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 
 Aller-retour DT2 → Pi → DT2, sans le moteur : `jackd` sur la carte USB
@@ -2563,6 +2699,14 @@ noyau 6.18, alimentation non officielle.
     2026-12-09) : le crossfader étant sur la boîte, l'encodeur maître
     tourné seul peut redevenir SELECT sans SHIFT (proposition), ou
     rester un second crossfader. À trancher avant la 9.E.
+25. **LFO** (idée de l'utilisateur du 2026-12-09, retenue le même
+    jour, sous-slice 10.H, à cadrer) : moduler un paramètre de la boucle, calé sur la clock.
+    Piste proposée, à confirmer au cadrage : un type `LFO` du gabarit (slice 10), à
+    2 paramètres, profondeur et vitesse par divisions, qui module la
+    case placée juste avant lui ; forme d'onde au menu `FX`. La
+    profondeur se verrouille dans une scène, le fader fait donc entrer
+    la modulation. Coût nul (calcul au rythme des commandes). Prix :
+    2 cases sur 8 par LFO.
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 
