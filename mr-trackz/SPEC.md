@@ -6,6 +6,16 @@ cree: 2026-12-08
 
 # SPEC — mr-trackz : boîte de transition pour le live DT2
 
+> **Décision du 2026-12-08 (soir) : la boîte matérielle est suspendue.**
+> Le chiffrage (environ 500 € pour la plaque d'essai, 550 à 750 €
+> jusqu'à la boîte finie, estimations de mémoire) approche le prix d'un
+> Octatrack d'occasion. L'utilisateur reste sur le montage actuel :
+> l'app `mr-trackz` sur le Mac, pilotée par la MK2 via `mk-brain trackz`.
+> Les slices 4.P et 5 ne sont pas lancées et rien n'est commandé. Les
+> sections « Matériel », « Budget de broches », « Crossfader » et la
+> liste d'achat restent comme étude, pour une reprise éventuelle. Ce
+> qui suit décrit encore la boîte : à relire comme la cible d'origine.
+
 ## En une phrase
 
 Un boîtier sans ordinateur, branché entre la DT2 et la sono. Il capture
@@ -541,6 +551,97 @@ tard pour la Seed3.
   de 2,4 pouces est à regarder. Pilote dans libDaisy à confirmer dans
   le dépôt. Un OLED se lit bien de nuit, mal en plein soleil.
 
+### Commandes proches de celles d'Elektron (demande et recherche du 2026-12-08)
+
+Demande de l'utilisateur : encodeurs, boutons et écran très proches de
+ceux des machines Elektron. Elektron ne publie pas ses références ; ce
+qui suit vient de forums et d'annonces de pièces, rien n'a été lu sur
+une fiche ni mesuré.
+
+| Commande | Ce qui est établi | Ce qui ne l'est pas |
+|---|---|---|
+| Encodeurs de la Digitakt | un démontage (forum Mutable Instruments) dit que ce sont des potentiomètres sans fin, probablement sinus / cosinus ; une annonce de pièce parle d'un « Alpha endless encoder », le même pour LEVEL / DATA et pour A à H | la référence exacte, la valeur, la présence du poussoir sur la pièce |
+| Encodeurs des machines MK1 (Analog Four, Rytm, Octatrack) | un message d'Elektronauts donne la référence Mouser `PEC16-4020FS0024`, encodeur incrémental (série PEC16, Bourns par déduction), et précise qu'elle ne va pas sur une Digitakt | crans, poussoir, impulsions par tour : à lire sur la fiche |
+| Touches | un capuchon posé sur un poussoir tactile ; Elektron vend le jeu de capuchons, et un revendeur un poussoir tactile de rechange compatible | la marque et la référence du poussoir, le montage des LED |
+| Écran | OLED 128 × 64 (caractéristiques publiées) | la diagonale, le contrôleur |
+
+**Tranché par l'utilisateur le 2026-12-08 : potentiomètres sans fin.**
+Un modèle courant convient, pourvu qu'il soit précis et agréable : la
+pièce d'Elektron n'est pas exigée. Candidat à lire sur fiche : Alpha
+RV112FF (360° sans fin, double piste). Deux points relevés dans les
+extraits de sa fiche, à confirmer : durée de vie donnée pour 15 000
+tours, ce qui est peu pour un bouton de jeu, et pas de poussoir. Sans
+poussoir, le CLEAR passe par un bouton CLEAR tenu + encodeur tourné,
+le geste du prototype Mac (ERASE de la MK2) : proposition, question 20.
+
+Les deux voies comparées :
+
+- **Potentiomètre sans fin, comme la Digitakt.** Chaque bouton rend
+  deux tensions, lues en analogique, et le firmware en tire l'angle.
+  8 encodeurs = 16 entrées analogiques, plus le crossfader et l'échelle
+  des poussoirs : 18, pour 12 disponibles sur la Seed3. Il faut donc un
+  multiplexeur analogique à 16 voies (ou deux à 8 voies), 4 broches
+  d'adresse et 1 ou 2 entrées. Le toucher est celui de la Digitakt ; le
+  code de lecture est à écrire et à filtrer.
+- **Encodeur incrémental sans crans, comme les MK1.** Deux broches
+  numériques par encodeur, le budget de broches ci-dessous ne change
+  pas, et le moteur lit déjà des pas relatifs. Le toucher est celui
+  d'une Octatrack plutôt que d'une Digitakt.
+
+Touches : le plus proche est de monter les pièces d'Elektron mêmes,
+capuchons du jeu de rechange et poussoirs tactiles compatibles, avec
+une LED par touche. À confirmer : l'entraxe et la hauteur que le
+capuchon impose à la façade.
+
+Écran : mesurer la diagonale de l'écran de la DT2 de l'utilisateur,
+puis prendre le module SSD1309 128 × 64 en SPI de la taille la plus
+proche (1,54 ou 2,42 pouces sont courants).
+
+### Boutons de la boîte (2026-12-08)
+
+L'utilisateur accepte d'ajouter des boutons quand ils servent le jeu.
+
+| Bouton | Rôle | Statut |
+|---|---|---|
+| A, B | emplacements des scènes | arbitré |
+| CAPTURE | capture et recapture | arbitré |
+| CLEAR | tenu + encodeur tourné : retire le verrou (avec A ou B tenu) ou la retouche ; tenu + appui de SELECT : reset général. C'est le geste de ERASE sur la MK2 | décidé le 2026-12-08, les encodeurs n'ayant pas de poussoir |
+| BACK | referme le menu d'un appui, annule une demande `OK ?` | proposition : répond à la sortie du menu jugée longue (« Slice 3 », 3.D) |
+
+Écartés pour l'instant, faute de besoin constaté : un SHIFT (SELECT a
+son propre encodeur sur la boîte) et des boutons de scène (les pads
+n'existent que sur la MK2).
+
+### Crossfader (pièce principale, à choisir : question 21)
+
+Le fader se lit comme une tension sur une entrée analogique, quelle que
+soit la pièce. Trois familles, de mémoire et sans fiche lue :
+
+| Famille | Pour | Contre |
+|---|---|---|
+| Fader de DJ sans contact (type Innofader d'Audio Innovate) | pas de piste qui s'use, glisse très libre, sort une tension, tension de glisse réglable sur certains modèles | course courte (45 mm environ), prix, alimentation en 3,3 V et encombrement à lire sur fiche |
+| Potentiomètre à glissière à piste plastique, 60 mm (type ALPS RS60, Bourns PTA) | peu cher, course longue, glisse freinée qui aide un fondu lent | la piste s'use et finit par cracher, toucher moins net |
+| Pièce de rechange de l'Octatrack, par le support d'Elektron | le toucher exact | environ 90 £ pour la MK1 d'après un forum, câblage et sortie inconnus, pièce de la MKII dite en fin de vie |
+
+**Demandé par l'utilisateur le 2026-12-08 : glisse libre de DJ, course
+de 60 mm.** Les deux ne se trouvent pas ensemble dans ce qui a été lu :
+
+- le manuel de l'Innofader (modèle d'origine) donne une course de
+  41 mm et une alimentation de 2,25 à 12,5 V, donc compatible avec le
+  3,3 V de la Seed3 ; le mini Innofader mesure 73 × 17 × 11 mm et se
+  commande en tension de glisse ferme (mixage) ou légère (scratch).
+  Course et alimentation du mini : à confirmer sur sa fiche ;
+- les glissières de 60 mm trouvées sont des faders de console à piste
+  (ALPS RS60N11, ALPS RS6011 « Super P Fader », 10 kΩ linéaire), sans
+  effort de manoeuvre publié dans ce qui a été lu ;
+- aucun fader sans contact de 60 mm n'a été trouvé.
+
+Proposition : acheter les deux pour la plaque d'essai, le mini
+Innofader en tension légère et une ALPS de 60 mm, et trancher à la
+main entre la glisse et la course (question 21).
+Sur le prototype Mac le fondu a 16 crans ; un vrai fader est continu,
+avec un lissage et une petite zone morte aux deux butées.
+
 ### Budget de broches
 
 La Seed3 offre 31 broches d'entrée-sortie, D0 à D30, dont 12 lisibles
@@ -568,8 +669,9 @@ répondre sans retard.
 
 | Poste | Plaque d'essai (slice 4.P) | Boîte finale |
 |---|---|---|
-| Encodeurs d'effet, 8 × 2 | 16 | 16 |
-| Poussoirs de CLEAR (échelle) | 1 | 1 |
+| Encodeurs d'effet : 16 tensions par un multiplexeur 16 voies (4 broches d'adresse, 1 entrée analogique) | 5 | 5 |
+| Bouton CLEAR (à la place des 8 poussoirs et de leur échelle, décision du 2026-12-08) | 1 | 1 |
+| Bouton BACK (proposition) | 1 | 1 |
 | SELECT (2 + poussoir) | 3 | 3 |
 | Écran | 4 | 4 |
 | Atténuateur | 0 | 1 |
@@ -577,17 +679,18 @@ répondre sans retard.
 | Boutons A, B, CAPTURE | 3 | 3 |
 | Entrée MIDI | 1 | 1 |
 | Relais | 0 | 1 |
-| **Total** | **29** | **31** |
+| **Total** | **19** | **21** |
 
-- **Prototype** : 16 + 1 + 3 + 4 + 1 + 3 + 1 = 29 broches sur 31, sans
-  circuit d'extension. Entrées analogiques occupées : 2 sur 12
-  (crossfader, échelle).
-- **Boîte finale** : 29 + atténuateur 1 + relais 1 = 31 pour 31. Tout
-  tient, mais sans marge, et D29 / D30 portent l'USB HS en fonction
-  première. À vérifier en slice 5 (question 16) : ces deux broches
-  sont-elles utilisables en entrée-sortie ordinaire ; sinon, lire les
-  16 voies des encodeurs par deux registres à décalage (3 broches au
-  lieu de 16).
+- **Prototype** : 5 + 1 + 1 + 3 + 4 + 1 + 3 + 1 = 19 broches sur 31.
+  Entrées analogiques occupées : 2 sur 12 (multiplexeur, crossfader).
+- **Boîte finale** : 19 + atténuateur 1 + relais 1 = 21 pour 31. Les
+  10 broches libres laissent la place aux LED des touches et évitent
+  D29 / D30 (question 16).
+- Avant le choix des potentiomètres sans fin (2026-12-08), le compte
+  était de 29 et 31 avec 16 broches numériques pour les encodeurs.
+- À mesurer sur la plaque d'essai : le temps de balayage des 16 voies
+  et le bruit de lecture, qui fixent la finesse réelle d'un encodeur
+  (visée : les 1024 pas par tour de la MK2).
 
 ### Liste d'achat de la plaque d'essai (slice 4.P)
 
@@ -600,11 +703,15 @@ sur le prototype Mac (slices 1 à 4).
 | Câble USB-C de données | 1 | alimentation et flashage de la carte |
 | Plaque d'essai 830 points | 3 | |
 | Fils de câblage pour plaque d'essai | 1 lot | mâle-mâle |
-| Potentiomètre à glissière linéaire 10 kΩ, course 45 ou 60 mm, avec bouton | 2 | tient lieu de crossfader ; le crossfader définitif se choisit en slice 5 |
-| Encodeur rotatif EC11 à poussoir, avec capuchon | 10 | 8 effets + 2 de rechange |
+| Mini Innofader, tension légère (scratch) | 1 | crossfader candidat à glisse libre, course de 41 mm environ ; course, alimentation en 3,3 V et brochage à confirmer sur fiche |
+| Glissière ALPS 60 mm, 10 kΩ linéaire, simple piste (RS60N11 ou RS6011), avec bouton | 1 | crossfader candidat à course de 60 mm ; les deux se comparent à la main |
+| Potentiomètre sans fin 360° à double piste, avec bouton | 10 | 8 effets + 2 de rechange ; candidat Alpha RV112FF, valeur, durée de vie et axe à lire sur fiche |
+| Multiplexeur analogique 16 voies (type CD74HC4067, sur carte d'adaptation) | 2 | 1 de rechange |
 | Encodeur rotatif EC11 à crans et à poussoir, avec gros capuchon | 1 | tient lieu de SELECT ; le modèle définitif se choisit avec la façade |
-| Écran OLED 128 × 64 en SPI (SSD1306 ou SSD1309) | 1 | taille et référence à vérifier sur fiche avant commande (§ Matériel) |
-| Bouton poussoir pour plaque d'essai | 4 | A, B, CAPTURE + 1 de rechange ; les boutons définitifs (type clavier mécanique) se choisissent avec la façade |
+| Écran OLED 128 × 64 en SPI, SSD1309 | 2 | 1 de rechange ; diagonale à aligner sur celle de la DT2, à mesurer (1,54 ou 2,42 pouces) |
+| Poussoir tactile de rechange compatible Elektron | 7 | A, B, CAPTURE, CLEAR, BACK + 2 de rechange ; à souder sur une plaquette pour la plaque d'essai |
+| Jeu de capuchons de touches Elektron | 1 | à demander à Elektron ; 5 servent |
+| LED 3 mm blanche ou rouge, sous chaque touche | 7 | état de A, B, CAPTURE ; elles reprennent des broches si elles sont pilotées, à compter en 4.P |
 | Optocoupleur H11L1 | 2 | entrée MIDI + 1 de rechange ; référence à aligner sur le montage MIDI 3,3 V de la fiche Seed3 |
 | Embase DIN 5 broches femelle | 1 | clock de la DT2 |
 | Diode 1N4148 | 5 | protection des entrées MIDI |
@@ -647,9 +754,10 @@ question 16 les retient.
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
 | 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), essayée ; 4.D écrans de la MK2 codée (v0.10.0, 102 tests verts), à essayer ; 4.E scènes aux pads codée (v0.12.0, 108 tests verts), à essayer ; 4.C projets codée (v0.13.0, 112 tests verts), à essayer |
-| 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
-| 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
+| 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | suspendue le 2026-12-08 (coût, cf. décision en tête) ; étude du matériel gardée |
+| 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | suspendue le 2026-12-08 (coût) |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
+| 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 »), à coder en commençant par la 7.A |
 
 Critère de fin du projet :
 
@@ -1640,6 +1748,58 @@ scènes et les réglages `FX` sont revenus ; `PROJ 2` + `SAVE` puis
 `PROJ 1` + `LOAD` rendent deux projets distincts ; pas de craquement à
 l'écriture, boucle en lecture.
 
+## Slice 7 : MK2 lue par l'app, bibliothèque C++ (cadrée le 2026-12-09, à coder)
+
+Exemple : MK2 branchée, l'app `mr-trackz` lancée seule, sans terminal ni
+`mk-brain trackz`. GROUP B tenu + pad 14 : `B:14` s'affiche sur l'écran
+droit de la MK2 et le pad passe en magenta, comme aujourd'hui.
+
+But : l'app parle à la MK2 elle-même. Demande de l'utilisateur du
+2026-12-09 (« plus propre ») ; c'est aussi ce qui lève le point dur de
+la version téléchargeable (question 22), Windows n'ayant pas de port
+MIDI virtuel. mk-brain reste en Python et garde son propre accès à la
+MK2 pour `play`.
+
+- **Bibliothèque `mk2`**, dans `mr-trackz/mk2/`, C++ sans JUCE, en deux étages :
+  - *pur, testé sans matériel* : décodage des rapports d'entrée (0x01 :
+    boutons, encodeur maître, 8 encodeurs ; 0x20 : 16 pads et leur
+    pression), rapports de LED (0x80 pads, 0x81 groupes, 0x82 boutons),
+    rapports d'écran par tranches de 8 lignes ;
+  - *périphérique* : ouverture (17CC:1140), lecture, écriture, par
+    hidapi, tiré par CMake.
+- **Source de vérité du protocole** : `mk-brain/src/mk_brain/hid_mk2.py`
+  et `display.py`, vérifiés sur la machine. Les tests C++ reprennent les
+  mêmes rapports d'exemple que les tests Python, pour que les deux
+  lectures ne divergent pas.
+- **Dans l'app** : un fil lit la MK2 et pousse dans la file sans verrou
+  qui reçoit déjà les CC ; la table des messages de la « Slice 1 » reste
+  la numérotation interne des commandes. LED et écrans partent en HID
+  direct, le SysEx de retour n'a plus lieu d'être. Les couleurs des
+  scènes (4.E), aujourd'hui dans `mk-brain/trackz.py`, passent dans l'app.
+- **Coexistence** : tant que la slice n'est pas validée, `mk-brain
+  trackz` reste et l'app garde son entrée MIDI ; MK2 trouvée en direct,
+  l'app la prend, sinon elle attend le port `mk-brain trackz`. Retrait
+  de `mk-brain trackz` (slice 28 de mk-brain) après validation.
+
+Découpage :
+
+| Slice | Contenu |
+|---|---|
+| 7.A | Étage pur : décodage, LED, écrans ; tests en miroir |
+| 7.B | Périphérique par hidapi et petit outil `mk2-probe` qui affiche les évènements et allume un pad, pour vérifier sur la machine |
+| 7.C | L'app lit la MK2 en direct : commandes, LED des scènes, écrans ; repli sur `mk-brain trackz` |
+| 7.D | Windows : compilation, cohabitation avec le pilote Native Instruments (inconnue) |
+
+Confirmé par l'utilisateur le 2026-12-09 :
+
+1. **Emplacement** : `mr-trackz/mk2/`, tests dans `mr-trackz/tests/mk2/`.
+2. **hidapi** comme accès HID sur Mac, Linux et Windows.
+
+À vérifier à l'essai : l'ouverture de la MK2 par l'app pendant que les
+agents NI tournent (confirmée pour la lecture depuis Python, question
+19) ; l'app et `mk-brain play` ne peuvent pas tenir la MK2 en même
+temps.
+
 ## Hors périmètre
 
 - Le départ d'effet par track (slice 26 de [[mk-brain/SPEC]]).
@@ -1740,6 +1900,30 @@ l'écriture, boucle en lecture.
     GROUP A et GROUP B pour A et B, REC pour CAPTURE ; table des
     messages en « Slice 1 ». Reste : le retour d'état vers les LED et
     les écrans de la MK2, ou la fenêtre de l'app seule.
+
+20. **Encodeurs** : potentiomètres sans fin, tranché le 2026-12-08
+    (un modèle courant, précis et agréable, suffit) ; CLEAR par un
+    bouton, décidé le même jour. Restent : la référence, à lire sur
+    fiche (durée de vie, valeur, axe) ; la diagonale de l'écran de la
+    DT2 à mesurer ; les pièces de touches à demander à Elektron ; le
+    bouton BACK, proposé. Cf. « Commandes proches de celles
+    d'Elektron » et « Boutons de la boîte ».
+21. **Crossfader** (ouverte le 2026-12-08) : glisse libre de DJ et
+    60 mm demandés, non trouvés ensemble. À trancher à la main entre le
+    mini Innofader (41 mm environ, sans contact) et une glissière ALPS
+    de 60 mm. Cf. « Crossfader ».
+
+22. **Version téléchargeable, Mac et Windows** (idée de l'utilisateur,
+    2026-12-08, non cadrée) : la boîte étant suspendue, jouer sur un
+    ordinateur disponible sur place. Points à lever : compilation de
+    l'app sous Windows (JUCE le permet, jamais essayé) ; la MK2 passe
+    aujourd'hui par `mk-brain trackz` et un port MIDI virtuel, que
+    Windows n'offre pas sans outil tiers, donc lecture HID de la MK2
+    dans l'app ou mk-brain embarqué ; cohabitation avec le pilote NI
+    sous Windows, inconnue ; carte son et latence sur une machine
+    d'emprunt ; signature de l'app (Mac et Windows) pour une
+    installation sans alerte ; le Pi reste une piste, jamais essayée
+    (audio et charge du 3B à mesurer).
 
 ## Constats slice 0 (2026-12-08, lecture de fiches, rien de mesuré)
 
