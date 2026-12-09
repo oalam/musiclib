@@ -309,7 +309,7 @@ Arborescence (proposition, liste à arrêter au fil des slices) :
 
 | Rubrique | Lignes |
 |---|---|
-| `PROJET` | charger (1 à 8), sauver, recharger |
+| `PROJET` | numéro visé (1 à 8), charger, sauver ; recharger = charger le numéro visé (cf. « Projets (4.C) ») |
 | `SCÈNE` | vider la scène en A, vider la scène en B |
 | `EFFETS` | temps du delay, feedback du delay, résonance du filtre, division du retrig (décision du 2026-12-08, cf. § Effets sur la boucle) |
 | `RÉGLAGES` | luminosité de l'écran, accélération des encodeurs, loi du fondu |
@@ -646,7 +646,7 @@ question 16 les retient.
 | 1 | Prototype sur le Mac (§ Prototype sur le Mac) : moteur C++ et app JUCE, entrée Overbridge, clock USB de la DT2, MK2 par mk-brain et port MIDI virtuel, crossfader à l'encodeur maître ; mémoire tournante, capture rétroactive de 1 / 2 / 4 mesures, boucle au tempo de capture | faite le 2026-12-08 (v0.2.2, cf. « Slice 1 ») : 27 tests du moteur verts, validée à l'essai avec la DT2 en Overbridge et `mk-brain trackz` (tempo, boucle, capture, fenêtre ; course du fondu ramenée à 16 crans) |
 | 2 | Étirement, sur le Mac : la boucle suit la clock quand le tempo change, méthode par tranches | codée le 2026-12-08 (v0.3.0, cf. « Slice 2 ») : 39 tests du moteur verts, app compilée et lancée ; étirement jugé opérationnel à l'essai, comblement par la fin à l'envers retenu |
 | 3 | Effets, sur le Mac : 8 paramètres aux 8 encodeurs de la MK2, valeurs à l'écran, rubrique `EFFETS` du menu (liste en § Effets sur la boucle) | cadrée le 2026-12-08 (cf. « Slice 3 »), découpée en 3.A à 3.D ; 3.A faite et validée à l'essai (v0.4.0) ; 3.B faite (v0.5.0, 53 tests verts), `FRZ` validé à l'essai, niveaux de `REV` et de `LOFI` recalés sur mesure ; 3.C faite (v0.6.0, 66 tests verts), `RTRG` et `SPD` revus puis validés à l'essai ; 3.D faite (v0.7.0, 79 tests verts), les quatre réglages du menu validés à l'essai |
-| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), essayée ; 4.D écrans de la MK2 codée (v0.10.0, 102 tests verts), à essayer ; 4.E scènes aux pads codée (v0.12.0, 108 tests verts), à essayer ; 4.C à coder |
+| 4 | Scènes et projets, sur le Mac (§ Scènes et projets) : verrous, CLEAR, banque de 16 scènes au SELECT, fondu numérique, projets sauvés dans un fichier | cadrée le 2026-12-08 (cf. « Slice 4 »), découpée en 4.A à 4.C ; 4.A codée (v0.8.0, 91 tests verts), à essayer ; 4.B codée (v0.9.0, 98 tests verts), essayée ; 4.D écrans de la MK2 codée (v0.10.0, 102 tests verts), à essayer ; 4.E scènes aux pads codée (v0.12.0, 108 tests verts), à essayer ; 4.C projets codée (v0.13.0, 112 tests verts), à essayer |
 | 4.P | Portage sur plaque d'essai : Seed3 nue, crossfader, encodeurs, écran OLED, boutons, entrée MIDI en DIN ; même moteur, mesure de la charge avec la reverb, projets en flash, achat du matériel | à cadrer, après validation à l'oreille des slices 1 à 4 |
 | 5 | Boîte : voie sèche analogique, relais, étages d'entrée et de sortie, boîtier | à cadrer |
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
@@ -1263,7 +1263,7 @@ menu et les projets dans des fichiers.
 |---|---|---|
 | 4.A | Scènes en mémoire : verrous, CLEAR, choix de la scène en A et en B, interpolation au fader, écran | 0.8.0 |
 | 4.B | Menu, rubrique `SCENE` : vider la scène en A, vider la scène en B, avec confirmation | 0.9.0 |
-| 4.C | Projets : 8 fichiers sur le Mac, rubrique `PROJECT` (charger, sauver, recharger), projet repris au lancement | à venir |
+| 4.C | Projets : 8 fichiers sur le Mac, rubrique `PROJECT` (numéro visé, `LOAD`, `SAVE`), projet repris au lancement | 0.13.0 |
 | 4.D | Écrans de la MK2 (demande du 2026-12-08, passée avant la 4.C) : deux images de 256 × 64 dessinées par l'app, affichées par mk-brain | 0.10.0 |
 | 4.E | Scènes aux pads de la MK2 : A ou B tenu + pad, quatre groupes de quatre scènes, LED des pads et de GROUP A / B | 0.12.0 |
 
@@ -1592,16 +1592,53 @@ Côté mk-brain : `trackz.py` traduit les pads et pilote leurs LED, une
 slice de sa spec. Côté boîte : rien, les pads n'existent pas sur la
 Seed3.
 
-### Projets (4.C)
+### Projets (4.C, codée le 2026-12-08, v0.13.0, à essayer)
 
-À détailler au moment de les coder. Points déjà posés :
+Exemple : trois scènes préparées dans le groupe `FILTERS`. SHIFT +
+appui de l'encodeur maître, trois crans vers `PROJECT`, appui ; deux
+crans vers `SAVE`, appui (`OK ?`), appui : le fichier `project-1.json`
+est écrit. App quittée puis relancée : les scènes sont là, les pads
+s'allument.
 
-- **4.C** : un fichier par projet dans le dossier de l'app
-  (proposition : JSON, `~/Library/Application Support/mr-trackz/`),
-  lu et écrit par l'hôte hors du thread audio. Un projet contient les
-  16 scènes, les scènes en place en A et en B, les réglages `FX` et les
-  valeurs courantes (question 15). Projet repris au lancement : le
-  dernier sauvé (proposition).
+- **Rubrique `PROJECT`**, quatrième ligne de la racine du menu :
+
+  | Ligne | Effet |
+  |---|---|
+  | `BACK` | retour à la racine |
+  | `PROJ 1` | numéro visé, de 1 à 8 : un appui le met en édition, la molette le change, un appui en sort. Rien n'est lu ni écrit |
+  | `LOAD` | `OK ?`, puis charge le projet visé |
+  | `SAVE` | `OK ?`, puis écrit le projet visé |
+
+- **Recharger** n'a pas de ligne : c'est `LOAD` sur le numéro déjà
+  visé. **Copier** un projet : `LOAD`, changer `PROJ`, `SAVE`.
+- **Contenu** : les 16 scènes (verrous de la banque, sans les retouches
+  passagères), les scènes en place en A et en B, les 4 réglages `FX`,
+  les valeurs courantes des 8 paramètres. Le fondu, la boucle et la
+  longueur n'en font pas partie et ne bougent pas au chargement.
+- **Chargement en jeu** : les paramètres sautent aux valeurs du projet,
+  comme pour un changement de scène.
+- **Fichiers** : `project-1.json` à `project-8.json` dans
+  `~/Library/Application Support/mr-trackz/`, lisibles et modifiables à
+  la main ; une scène y est une liste de 8 valeurs en pas bruts (0 à
+  1024), `null` sans verrou. `last-project.txt` retient le numéro du
+  dernier projet chargé ou sauvé.
+- **Au lancement** : ce dernier projet est repris. Sans lui, la banque
+  part vide, projet 1 visé.
+- **Fichier absent ou illisible** : `LOAD` ne change rien, sans message
+  (choix fait en codant). Les valeurs hors course sont bornées.
+- **Fil audio** : le moteur ne lit ni n'écrit de fichier. La demande du
+  menu et l'instantané du projet passent à l'hôte par une case sans
+  verrou ; l'hôte travaille sur le fil des messages et rend le projet lu
+  par une case dans l'autre sens. Code : `engine/Project.h`,
+  `Engine::project`, `Engine::loadProject`, `app/ProjectStore`.
+
+Limite connue : un changement de périphérique audio remet le moteur à
+neuf (comme avant), donc le projet en mémoire aussi ; `LOAD` le ramène.
+
+Critère de fin, à l'essai : scènes préparées, `SAVE`, app relancée, les
+scènes et les réglages `FX` sont revenus ; `PROJ 2` + `SAVE` puis
+`PROJ 1` + `LOAD` rendent deux projets distincts ; pas de craquement à
+l'écriture, boucle en lecture.
 
 ## Hors périmètre
 

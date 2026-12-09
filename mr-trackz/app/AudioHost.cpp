@@ -1,5 +1,7 @@
 #include "app/AudioHost.h"
 
+#include "app/ProjectStore.h"
+
 #include "engine/Messages.h"
 
 namespace mrtrackz
@@ -31,6 +33,8 @@ bool AudioHost::Queue::pop (Event& e) noexcept
 //==============================================================================
 AudioHost::AudioHost()
 {
+    if (const int last = projectStore::last(); last >= 0) // projet repris au lancement
+        requestLoad (last);
     restoreAudio();
     devices.addAudioCallback (this);
     devices.addChangeListener (this);
@@ -98,6 +102,29 @@ juce::String AudioHost::audioSummary() const
 }
 
 //==============================================================================
+void AudioHost::requestLoad (int number)
+{
+    if (toEngine.pending.load()) // la case est encore au fil audio
+        return;
+    if (! projectStore::load (number, toEngine.data))
+        return;
+    toEngine.request = { ProjectRequest::Kind::load, number };
+    toEngine.pending.store (true);
+    projectStore::setLast (number);
+}
+
+void AudioHost::serviceProjects()
+{
+    if (! fromEngine.pending.load())
+        return;
+    const int number = fromEngine.request.number;
+    if (fromEngine.request.kind == ProjectRequest::Kind::load)
+        requestLoad (number);
+    else if (projectStore::save (number, fromEngine.data))
+        projectStore::setLast (number);
+    fromEngine.pending.store (false);
+}
+
 void AudioHost::timerCallback()
 {
     connect (clockIn, dt2Hint, false);
@@ -192,8 +219,21 @@ void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, in
                                                   const juce::AudioIODeviceCallbackContext&)
 {
     const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    if (toEngine.pending.load()) // projet lu par l'hote
+    {
+        engine.loadProject (toEngine.data, toEngine.request.number);
+        toEngine.pending.store (false);
+    }
     drain (clockQueue, nowMs);
     drain (mk2Queue, nowMs);
+    if (const auto request = engine.takeProjectRequest();
+        request.kind != ProjectRequest::Kind::none && ! fromEngine.pending.load())
+    {
+        fromEngine.request = request;
+        if (request.kind == ProjectRequest::Kind::save)
+            fromEngine.data = engine.project();
+        fromEngine.pending.store (true);
+    }
 
     const auto n = (std::size_t) numSamples;
     if (numOutputs < 1 || n > scratchL.size())
@@ -250,6 +290,7 @@ void AudioHost::publish() noexcept
     }
     menuPage.store ((int) s.menu.page);
     menuCursor.store (s.menu.cursor);
+    menuProject.store (s.menu.project);
     menuEditing.store (s.menu.editing);
     menuConfirming.store (s.menu.confirming);
     for (std::size_t i = 0; i < menuValues.size(); ++i)
@@ -298,6 +339,7 @@ Status AudioHost::status() const noexcept
     }
     s.menu.page = (menu::Page) menuPage.load();
     s.menu.cursor = menuCursor.load();
+    s.menu.project = menuProject.load();
     s.menu.editing = menuEditing.load();
     s.menu.confirming = menuConfirming.load();
     for (std::size_t i = 0; i < menuValues.size(); ++i)

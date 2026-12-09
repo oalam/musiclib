@@ -122,16 +122,16 @@ TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en vide
     mrtrackz::drawStatus (s, st);
     const int fader = lit (s, 0, 50, Screen::width, 14);
 
-    st.menu.page = menu::Page::root; // BACK choisie, FX et SCENE dessous
+    st.menu.page = menu::Page::root; // BACK choisie, FX, SCENE et PROJECT dessous
     mrtrackz::drawStatus (s, st);
-    REQUIRE (lit (s, 35, 37, 26, 3) == 0);                    // plus de barre de KILL
+    REQUIRE (lit (s, 35, 37, 26, 3) < 26 * 3);                // plus de barre de KILL (la ligne PROJECT passe la)
     REQUIRE (lit (s, 0, 50, Screen::width, 14) == fader);     // le fondu reste a l'ecran
     REQUIRE (lit (s, 0, 10, Screen::width, 9) > 128 * 9 / 2); // bandeau allume sur la ligne 0
     const int plain = lit (s, 0, 19, Screen::width, 8);       // FX, en clair
     REQUIRE (plain > 0);
     REQUIRE (plain < 60);
     REQUIRE (lit (s, 0, 27, Screen::width, 8) > 0);           // SCENE
-    REQUIRE (lit (s, 0, 35, Screen::width, 8) == 0);          // 3 lignes seulement
+    REQUIRE (lit (s, 0, 35, Screen::width, 8) > 0);           // PROJECT, 4e et derniere ligne
 
     st.menu.cursor = 1;
     mrtrackz::drawStatus (s, st);

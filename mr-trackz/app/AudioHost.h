@@ -29,6 +29,9 @@ public:
     juce::AudioDeviceManager& deviceManager() noexcept { return devices; }
 
     Status status() const noexcept;
+    /** Projets : execute, hors du thread audio, la demande `LOAD` ou `SAVE` du
+        menu. A appeler regulierement du fil des messages. */
+    void serviceProjects();
     juce::String clockPortName() const { return clockIn != nullptr ? clockIn->getName() : juce::String(); }
     bool mk2Connected() const noexcept { return mk2In != nullptr; }
     juce::String audioSummary() const;
@@ -83,6 +86,17 @@ private:
     double sampleRate = 48000.0;
     std::vector<float> scratchL, scratchR;
 
+    // Projets : une case dans chaque sens entre le fil audio et le fil des
+    // messages. Le drapeau dit a qui est la case : vrai, au lecteur.
+    struct ProjectBox
+    {
+        ProjectRequest request;
+        ProjectData data;
+        std::atomic<bool> pending { false };
+    };
+    ProjectBox toEngine, fromEngine;
+    void requestLoad (int number);
+
     std::unique_ptr<juce::MidiInput> clockIn, mk2In;
     Queue clockQueue, mk2Queue;
 
@@ -92,7 +106,7 @@ private:
     std::atomic<float> loopPhase { 0.0f };
     std::atomic<int> barsSinceFade { 0 }, program { -1 };
     std::array<std::atomic<float>, param::count> params {};
-    std::atomic<int> menuPage { 0 }, menuCursor { 0 };
+    std::atomic<int> menuPage { 0 }, menuCursor { 0 }, menuProject { 0 };
     std::atomic<bool> menuEditing { false }, menuConfirming { false };
     std::array<std::atomic<int>, 2> scene {};
     std::atomic<int> heldSide { -1 };

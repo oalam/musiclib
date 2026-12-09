@@ -157,12 +157,13 @@ void drawMenuLines (Screen& screen, const menu::View& view, const std::array<int
         const int setting = menu::settingOf (view.page, line);
         const auto action = menu::actionOf (view.page, line);
         const bool confirming = chosen && view.confirming && action != menu::Action::none;
-        const bool editing = (chosen && view.editing && setting >= 0) || confirming;
+        const bool number = view.page == menu::Page::project && line == menu::projectLine; // `PROJ 3`
+        const bool editing = (chosen && view.editing && (setting >= 0 || number)) || confirming;
 
         if (chosen && ! editing)
             screen.fill (0, y - 1, screen.columns(), bandH);
         char name[16];
-        if (action == menu::Action::none)
+        if (action != menu::Action::clearSceneA && action != menu::Action::clearSceneB)
             std::snprintf (name, sizeof name, "%s", menu::lineName (view.page, line));
         else // la ligne dit quelle scene de la banque elle vide
         {
@@ -173,11 +174,13 @@ void drawMenuLines (Screen& screen, const menu::View& view, const std::array<int
         }
         screen.text (side, y, name, scale, ! (chosen && ! editing));
 
-        if (setting >= 0 || confirming)
+        if (setting >= 0 || confirming || number)
         {
             char value[8];
             if (confirming)
                 std::snprintf (value, sizeof value, "%s", menu::confirmText);
+            else if (number)
+                std::snprintf (value, sizeof value, "%d", view.project + 1);
             else
                 menu::valueText (setting, view.values[(std::size_t) setting], value, sizeof value);
             const int w = Screen::textWidth (value, scale);

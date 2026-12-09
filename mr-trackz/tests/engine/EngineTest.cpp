@@ -10,6 +10,8 @@
 
 using Catch::Approx;
 using mrtrackz::Engine;
+using mrtrackz::ProjectData;
+using mrtrackz::ProjectRequest;
 namespace cc = mrtrackz::cc;
 
 namespace
@@ -1068,4 +1070,99 @@ TEST_CASE ("scenes aux pads : A ou B tenu + pad pose la scene, un pad seul ne fa
     REQUIRE (rig.engine.status().scene[0] == 2); // scene 03 en A
     REQUIRE (rig.engine.status().scene[1] == 13);
     REQUIRE (rig.engine.status().sceneMask == 1u << 13); // la scene 03 est vide
+}
+
+//==============================================================================
+// Slice 4.C : projets.
+
+namespace
+{
+    /** Menu PROJECT ouvert, curseur sur la ligne `line`. */
+    void openProjectMenu (Rig& rig, int line)
+    {
+        pressSelect (rig);
+        rig.setLength (3);
+        pressSelect (rig);
+        rig.setLength (line);
+    }
+}
+
+TEST_CASE ("projets : SAVE demande une ecriture a l'hote, une seule fois, avec le numero vise", "[engine][project]")
+{
+    Rig rig;
+    REQUIRE (rig.engine.takeProjectRequest().kind == ProjectRequest::Kind::none);
+
+    openProjectMenu (rig, 1); // PROJ : projet 3
+    pressSelect (rig);
+    rig.setLength (2);
+    pressSelect (rig);
+    rig.setLength (2); // SAVE
+    pressSelect (rig);
+    REQUIRE (rig.engine.takeProjectRequest().kind == ProjectRequest::Kind::none); // pas avant la confirmation
+    pressSelect (rig);
+
+    const auto request = rig.engine.takeProjectRequest();
+    REQUIRE (request.kind == ProjectRequest::Kind::save);
+    REQUIRE (request.number == 2);
+    REQUIRE (rig.engine.takeProjectRequest().kind == ProjectRequest::Kind::none);
+
+    rig.setLength (-1); // LOAD
+    pressSelect (rig);
+    pressSelect (rig);
+    REQUIRE (rig.engine.takeProjectRequest().kind == ProjectRequest::Kind::load);
+}
+
+TEST_CASE ("projets : l'instantane rendu a un moteur neuf retrouve scenes, reglages et valeurs courantes", "[engine][project]")
+{
+    Rig rig;
+    turn (rig, param::lofi, 200);
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::padFirst + 13, 127); // scene 14 en B
+    turn (rig, param::kill, 1024);
+    hold (rig, cc::buttonB, false);
+    turn (rig, param::kill, -100); // retouche passagere : elle ne s'ecrit pas
+    pressSelect (rig); // FX, DLY FBK : un cran de plus
+    rig.setLength (1);
+    pressSelect (rig);
+    rig.setLength (2);
+    pressSelect (rig);
+    rig.setLength (1);
+    const auto before = rig.engine.status();
+    const ProjectData data = rig.engine.project();
+    REQUIRE (data.slots[1] == 13);
+    REQUIRE (data.bank[13].locked[param::kill]);
+    REQUIRE (data.bank[13].raw[param::kill] == 1024);
+
+    Rig other;
+    other.master (Engine::faderSteps); // fondu en B : il ne bouge pas au chargement
+    other.engine.loadProject (data, 4);
+    const auto st = other.engine.status();
+    REQUIRE (st.fader == Engine::faderSteps);
+    REQUIRE (st.scene == before.scene);
+    REQUIRE (st.sceneMask == before.sceneMask);
+    REQUIRE (st.lockMask[1] == 1u << param::kill);
+    REQUIRE (st.locks[1][param::kill] == 1.0f); // le verrou de la banque, sans la retouche
+    REQUIRE (st.menu.values == before.menu.values);
+    REQUIRE (st.menu.project == 4);
+    REQUIRE (other.engine.project().current == data.current);
+}
+
+TEST_CASE ("projets : un fichier abime est borne au chargement", "[engine][project]")
+{
+    ProjectData data;
+    data.slots = { 99, -7 };
+    data.bank[15].locked[param::rev] = true;
+    data.bank[15].raw[param::rev] = 5000;
+    data.settings[menu::delayFeedback] = 400;
+    data.current[param::filt] = -3;
+
+    Rig rig;
+    rig.engine.loadProject (data, 12);
+    const auto st = rig.engine.status();
+    REQUIRE (st.scene[0] == 15);
+    REQUIRE (st.scene[1] == -1);
+    REQUIRE (st.locks[0][param::rev] == 1.0f);
+    REQUIRE (st.menu.values[menu::delayFeedback] == 100);
+    REQUIRE (st.menu.project == menu::projectCount - 1);
+    REQUIRE (rig.engine.project().current[param::filt] == 0);
 }

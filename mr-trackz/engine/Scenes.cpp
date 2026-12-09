@@ -24,6 +24,19 @@ void Scenes::place (int side, int index) noexcept
     s = index;
 }
 
+void Scenes::restore (const Bank& newBank, const std::array<int, 2>& newSlots) noexcept
+{
+    bank = newBank;
+    for (auto& s : bank)
+        for (auto& raw : s.raw)
+            raw = std::clamp (raw, 0, param::course);
+    for (int side = 0; side < 2; ++side)
+    {
+        slots[(std::size_t) side] = std::clamp (newSlots[(std::size_t) side], none, count - 1);
+        forget (side);
+    }
+}
+
 bool Scenes::used (int index) const noexcept
 {
     const auto& locked = bank[(std::size_t) index].locked;

@@ -188,6 +188,8 @@ void Engine::pressSelect (bool down) noexcept
             {
                 case menu::Action::clearSceneA: scenes.clearAll (Scenes::a); break;
                 case menu::Action::clearSceneB: scenes.clearAll (Scenes::b); break;
+                case menu::Action::loadProject: projectRequest = { ProjectRequest::Kind::load, menu.view().project }; break;
+                case menu::Action::saveProject: projectRequest = { ProjectRequest::Kind::save, menu.view().project }; break;
                 case menu::Action::none: break;
             }
         }
@@ -205,6 +207,34 @@ void Engine::pressSelect (bool down) noexcept
         return;
     selectHeld = true; // SHIFT compte a l'enfoncement, il peut etre lache avant le poussoir
     selectSince = written;
+}
+
+ProjectRequest Engine::takeProjectRequest() noexcept
+{
+    const auto request = projectRequest;
+    projectRequest = {};
+    return request;
+}
+
+ProjectData Engine::project() const noexcept
+{
+    ProjectData data;
+    data.bank = scenes.stored();
+    data.slots = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
+    data.settings = menu.values();
+    data.current = rawParams;
+    return data;
+}
+
+void Engine::loadProject (const ProjectData& data, int number) noexcept
+{
+    scenes.restore (data.bank, data.slots);
+    menu.setValues (data.settings);
+    menu.setProject (number);
+    for (std::size_t i = 0; i < rawParams.size(); ++i)
+        rawParams[i] = std::clamp (data.current[i], 0, param::course);
+    applySettings();
+    refreshParams();
 }
 
 void Engine::applySettings() noexcept

@@ -28,6 +28,7 @@ MainComponent::MainComponent()
 
 void MainComponent::timerCallback()
 {
+    host.serviceProjects();
     status = host.status();
     mk2Display.update (status, timerHz);
     host.overview (wave);

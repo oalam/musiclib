@@ -37,14 +37,14 @@ TEST_CASE ("racine BACK / FX / SCENE, puis les 4 reglages de FX", "[menu]")
     m.press();
     REQUIRE (m.view().page == menu::Page::root);
     REQUIRE (m.view().cursor == 0);
-    REQUIRE (menu::lineCount (menu::Page::root) == 3);
+    REQUIRE (menu::lineCount (menu::Page::root) == 4);
     REQUIRE (std::string_view (menu::lineName (menu::Page::root, 0)) == "BACK");
     REQUIRE (std::string_view (menu::lineName (menu::Page::root, 1)) == "FX");
     REQUIRE (std::string_view (menu::lineName (menu::Page::root, 2)) == "SCENE");
 
     m.turn (5); // bute sur la derniere ligne
-    REQUIRE (m.view().cursor == 2);
-    m.turn (-1);
+    REQUIRE (m.view().cursor == 3);
+    m.turn (-2);
     m.press();
     REQUIRE (m.view().page == menu::Page::fx);
     REQUIRE (m.view().cursor == 0);
@@ -182,4 +182,47 @@ TEST_CASE ("valeurs telles qu'elles s'affichent", "[menu]")
     REQUIRE (shown (menu::retrigDivision, 3) == "1/32");
     REQUIRE (shown (menu::delayFeedback, 50) == "50%");
     REQUIRE (shown (menu::resonance, 100) == "100%");
+}
+
+TEST_CASE ("menu PROJECT : PROJ regle le numero vise, LOAD et SAVE demandent confirmation", "[menu][project]")
+{
+    Menu m;
+    m.press();   // racine
+    m.turn (3);
+    REQUIRE (std::string_view (menu::lineName (menu::Page::root, 3)) == "PROJECT");
+    m.press();
+    REQUIRE (m.view().page == menu::Page::project);
+    REQUIRE (menu::lineCount (menu::Page::project) == 4);
+    REQUIRE (std::string_view (menu::lineName (menu::Page::project, 1)) == "PROJ");
+    REQUIRE (std::string_view (menu::lineName (menu::Page::project, 2)) == "LOAD");
+    REQUIRE (std::string_view (menu::lineName (menu::Page::project, 3)) == "SAVE");
+
+    m.turn (1);
+    REQUIRE (m.press() == menu::Action::none); // PROJ en edition
+    REQUIRE (m.view().editing);
+    m.turn (2);
+    REQUIRE (m.view().project == 2); // projet 3
+    m.turn (20);
+    REQUIRE (m.view().project == menu::projectCount - 1); // butee
+    m.turn (-3);
+    m.press();
+    REQUIRE_FALSE (m.view().editing);
+    REQUIRE (m.view().project == 4);
+
+    m.turn (2); // SAVE
+    REQUIRE (m.press() == menu::Action::none);
+    REQUIRE (m.view().confirming);
+    REQUIRE (m.press() == menu::Action::saveProject);
+
+    m.turn (-1); // LOAD ; la molette annule une demande
+    m.press();
+    m.turn (0);
+    REQUIRE_FALSE (m.view().confirming);
+    m.press();
+    REQUIRE (m.press() == menu::Action::loadProject);
+
+    m.turn (-2); // BACK : retour a la racine, sur PROJECT
+    m.press();
+    REQUIRE (m.view().page == menu::Page::root);
+    REQUIRE (m.view().cursor == 3);
 }

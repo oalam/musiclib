@@ -31,6 +31,19 @@ public:
     static constexpr int none = -1; // emplacement vide
     enum Side { a = 0, b = 1 };
 
+    struct Scene
+    {
+        std::array<int, param::count> raw {};
+        std::array<bool, param::count> locked {};
+    };
+    using Bank = std::array<Scene, count>;
+
+    /** La banque telle qu'elle est rangee, sans les retouches passageres. */
+    const Bank& stored() const noexcept { return bank; }
+    /** Remplace la banque et les scenes en place (projet charge) ; valeurs et
+        rangs sont bornes, les retouches oubliees. */
+    void restore (const Bank& newBank, const std::array<int, 2>& newSlots) noexcept;
+
     /** Rang (de 0 a 15) de la scene en place dans l'emplacement, ou `none`. */
     int slot (int side) const noexcept { return slots[(std::size_t) side]; }
     bool empty (int side) const noexcept { return slot (side) == none; }
@@ -80,16 +93,10 @@ public:
     float blend (int index, int current, float x) const noexcept;
 
 private:
-    struct Scene
-    {
-        std::array<int, param::count> raw {};
-        std::array<bool, param::count> locked {};
-    };
-
     Scene& scene (int side) noexcept { return bank[(std::size_t) slots[(std::size_t) side]]; }
     const Scene& scene (int side) const noexcept { return bank[(std::size_t) slots[(std::size_t) side]]; }
 
-    std::array<Scene, count> bank {};
+    Bank bank {};
     std::array<std::array<int, param::count>, 2> offsets {}; // retouches passageres, par emplacement
     std::array<int, 2> slots { none, none }; // au lancement : les deux emplacements vides
 };

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.12.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.13.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,7 +48,8 @@ if(MRTRACKZ_BUILD_APP)
         app/Main.cpp
         app/AudioHost.cpp
         app/MainComponent.cpp
-        app/Mk2Display.cpp)
+        app/Mk2Display.cpp
+        app/ProjectStore.cpp)
     target_include_directories(MrTrackz PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_definitions(MrTrackz PRIVATE
         JUCE_WEB_BROWSER=0

@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.13.0] - 2026-12-08
+
+### Ajouté
+
+- [4.C] Projets : rubrique `PROJECT` du menu (`PROJ` de 1 à 8, `LOAD`, `SAVE`,
+  avec confirmation). Un projet porte les 16 scènes, les scènes en place en
+  A et en B, les réglages `FX` et les valeurs courantes.
+- [4.C] Fichiers `project-1.json` à `project-8.json` dans
+  `~/Library/Application Support/mr-trackz/` ; le dernier projet chargé ou
+  sauvé est repris au lancement.
+- Tests : 112.
+
 ## [0.12.0] - 2026-12-08
 
 ### Ajouté

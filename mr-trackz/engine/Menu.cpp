@@ -12,9 +12,10 @@ namespace menu
     {
         switch (page)
         {
-            case Page::root:  return 3;
+            case Page::root:  return 4;
             case Page::fx:    return 1 + settingCount;
             case Page::scene: return 3;
+            case Page::project: return 4;
             case Page::closed: break;
         }
         return 0;
@@ -25,7 +26,9 @@ namespace menu
         if (line <= 0 || line >= lineCount (page))
             return "BACK";
         if (page == Page::root)
-            return line == 1 ? "FX" : "SCENE";
+            return line == 1 ? "FX" : line == 2 ? "SCENE" : "PROJECT";
+        if (page == Page::project)
+            return line == projectLine ? "PROJ" : line == 2 ? "LOAD" : "SAVE";
         if (page == Page::scene)
             return line == 1 ? "CLR A" : "CLR B";
         return items[(std::size_t) (line - 1)].name;
@@ -38,9 +41,11 @@ namespace menu
 
     Action actionOf (Page page, int line) noexcept
     {
-        if (page != Page::scene)
-            return Action::none;
-        return line == 1 ? Action::clearSceneA : line == 2 ? Action::clearSceneB : Action::none;
+        if (page == Page::scene)
+            return line == 1 ? Action::clearSceneA : line == 2 ? Action::clearSceneB : Action::none;
+        if (page == Page::project)
+            return line == 2 ? Action::loadProject : line == 3 ? Action::saveProject : Action::none;
+        return Action::none;
     }
 
     void valueText (int setting, int value, char* out, std::size_t size) noexcept
@@ -69,7 +74,7 @@ menu::Action Menu::press() noexcept
                 close();
             else
             {
-                state.page = state.cursor == 1 ? Page::fx : Page::scene;
+                state.page = state.cursor == 1 ? Page::fx : state.cursor == 2 ? Page::scene : Page::project;
                 state.cursor = 0;
             }
             break;
@@ -84,11 +89,15 @@ menu::Action Menu::press() noexcept
                 state.editing = ! state.editing;
             break;
         case Page::scene:
+        case Page::project:
             if (state.cursor == 0)
             {
+                state.cursor = state.page == Page::scene ? 2 : 3;
                 state.page = Page::root;
-                state.cursor = 2;
+                state.editing = false;
             }
+            else if (menu::actionOf (state.page, state.cursor) == menu::Action::none) // `PROJ` : numero vise
+                state.editing = ! state.editing;
             else if (! state.confirming) // premier appui : demande de confirmation
                 state.confirming = true;
             else
@@ -117,8 +126,25 @@ bool Menu::turn (int steps) noexcept
         return value != before;
     }
 
+    if (state.editing && state.page == menu::Page::project && state.cursor == menu::projectLine)
+    {
+        state.project = std::clamp (state.project + steps, 0, menu::projectCount - 1);
+        return false;
+    }
+
     state.cursor = std::clamp (state.cursor + steps, 0, menu::lineCount (state.page) - 1);
     return false;
+}
+
+void Menu::setValues (const menu::Values& values) noexcept
+{
+    for (std::size_t i = 0; i < values.size(); ++i)
+        state.values[i] = std::clamp (values[i], menu::items[i].min, menu::items[i].max);
+}
+
+void Menu::setProject (int number) noexcept
+{
+    state.project = std::clamp (number, 0, menu::projectCount - 1);
 }
 
 void Menu::close() noexcept

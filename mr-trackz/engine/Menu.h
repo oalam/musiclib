@@ -30,10 +30,13 @@ namespace menu
     inline constexpr std::array<const char*, 4> delayNames { "1/16", "1/8", "3/16", "1/4" };
     inline constexpr std::array<const char*, 4> retrigNames { "1/4", "1/8", "1/16", "1/32" };
 
-    enum class Page { closed, root, fx, scene };
+    enum class Page { closed, root, fx, scene, project };
+
+    inline constexpr int projectCount = 8;
+    inline constexpr int projectLine = 1; // page `PROJECT` : la ligne `PROJ`, le numero vise
 
     /** Ce qu'un appui demande au moteur, une fois confirme. */
-    enum class Action { none, clearSceneA, clearSceneB };
+    enum class Action { none, clearSceneA, clearSceneB, loadProject, saveProject };
 
     inline constexpr const char* confirmText = "OK ?";
 
@@ -55,6 +58,7 @@ namespace menu
         bool editing = false;
         bool confirming = false; // la ligne choisie attend un second appui
         Values values = initialValues();
+        int project = 0;         // projet vise par `LOAD` et `SAVE`, de 0 a 7
     };
 
     /** Nombre de lignes d'une page, `BACK` comprise. */
@@ -79,7 +83,10 @@ namespace menu
 
     Page `SCENE` : `BACK`, `CLR A`, `CLR B`. Un premier appui demande
     confirmation, le second rend l'action au moteur ; la molette, `BACK` ou
-    `close` annulent la demande. */
+    `close` annulent la demande.
+
+    Page `PROJECT` : `BACK`, `PROJ` (numero vise, de 1 a 8, regle en edition
+    comme un reglage), `LOAD`, `SAVE`, ces deux-la avec confirmation. */
 class Menu final
 {
 public:
@@ -94,6 +101,9 @@ public:
     bool isOpen() const noexcept { return state.page != menu::Page::closed; }
     const menu::View& view() const noexcept { return state; }
     const menu::Values& values() const noexcept { return state.values; }
+    /** Reglages d'un projet charge, bornes a leurs courses. */
+    void setValues (const menu::Values& values) noexcept;
+    void setProject (int number) noexcept;
 
 private:
     menu::View state;

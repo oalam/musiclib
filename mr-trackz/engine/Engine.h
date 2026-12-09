@@ -4,6 +4,7 @@
 #include "engine/LoopFx.h"
 #include "engine/Menu.h"
 #include "engine/Params.h"
+#include "engine/Project.h"
 #include "engine/Scenes.h"
 #include "engine/SlicePlayer.h"
 
@@ -80,6 +81,14 @@ public:
     /** Echantillons traites depuis `prepare` : l'instant du debut du prochain bloc. */
     std::int64_t now() const noexcept { return written; }
 
+    /** Demande du menu `PROJECT` en attente, rendue une seule fois. */
+    ProjectRequest takeProjectRequest() noexcept;
+    /** Instantane du projet en memoire, pour `SAVE`. */
+    ProjectData project() const noexcept;
+    /** Remplace scenes, reglages `FX` et valeurs courantes ; le fondu, la boucle
+        et la clock ne bougent pas. `number` devient le projet vise au menu. */
+    void loadProject (const ProjectData& data, int number) noexcept;
+
     Status status() const noexcept;
     /** Cretes de la boucle figee, `overviewBins` cases. Ecrit a la capture, sur le thread audio. */
     const std::array<float, overviewBins>& overview() const noexcept { return peaks; }
@@ -133,6 +142,7 @@ private:
     bool clearHeld = false;
 
     Menu menu;
+    ProjectRequest projectRequest;
     bool selectHeld = false;        // poussoir de SELECT tenu : valide au relachement, sauf appui long
     std::int64_t selectSince = 0;
     std::int64_t longPress = 0;     // en echantillons
