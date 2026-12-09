@@ -50,6 +50,7 @@ void LoopFx::prepare (double sampleRate)
     for (std::size_t i = 0; i < diffusers.size(); ++i)
         diffusers[i].buffer.assign ((std::size_t) std::lround (diffusion[i] * sampleRate / 48000.0), 0.0f);
     reverbDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
+    limiterStep = (float) (1.0 / (limiterRecovery * sampleRate));
 }
 
 void LoopFx::clearTails() noexcept
@@ -284,6 +285,7 @@ void LoopFx::process (float& left, float& right) noexcept
     // la boucle seche s'efface, a puissance constante ; a fond on n'entend que le fragment gele.
     constexpr float silence = 1.0e-5f;
     const float reverbSend = values[param::rev];
+    bool engaged = lofiOn || filterMode != 0 || killOn; // un effet est en circuit : le limiteur aussi
 
     if (! delayOn && samplesPerTick > 0.0)
     {
@@ -295,6 +297,7 @@ void LoopFx::process (float& left, float& right) noexcept
         float l = 0.0f, r = 0.0f;
         delay (left, right, l, r);
         const float freeze = values[param::frz], level = values[param::dly];
+        engaged = engaged || freeze > 0.0f || level > 0.0f;
         if (freeze > 0.0f)
         {
             const float dry = std::cos (freeze * halfPi);
@@ -319,7 +322,26 @@ void LoopFx::process (float& left, float& right) noexcept
             clearReverb();
         left += l;
         right += r;
+        engaged = true;
     }
+
+    limit (left, right, engaged);
+}
+
+void LoopFx::limit (float& left, float& right, bool engaged) noexcept
+{
+    if (! engaged && limiterGain >= 1.0f)
+        return; // tout au neutre : la boucle sort intacte
+
+    limiterGain = std::min (1.0f, limiterGain + limiterStep);
+    if (engaged)
+    {
+        const float peak = std::max (std::abs (left), std::abs (right));
+        if (peak * limiterGain > limiterCeiling)
+            limiterGain = limiterCeiling / peak; // attaque immediate : jamais au-dessus du plafond
+    }
+    left *= limiterGain;
+    right *= limiterGain;
 }
 
 } // namespace mrtrackz

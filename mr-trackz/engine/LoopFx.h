@@ -39,7 +39,15 @@ private:
     echantillon (la reverb se coupe une fois sa queue eteinte ; le delay
     enregistre toujours la boucle, pour que FRZ ait de quoi geler). Les
     valeurs sont lissees, puis les coefficients recalcules toutes les
-    `controlInterval` echantillons, pour tourner un encodeur sans bruit. */
+    `controlInterval` echantillons, pour tourner un encodeur sans bruit.
+
+    En bout de chaine, un limiteur tient la boucle et ses queues sous le plein
+    niveau : la DT2 arrive deja a 0 dBFS, et un delay ou une reverb qui s'y
+    ajoute ecreterait a la sortie (constat du 2026-12-09 sur le Pi). Il n'est
+    en circuit que si un effet l'est : au neutre, rien ne change. Sans
+    avance sur le signal (la boucle ne doit pas retarder sur le direct), il
+    baisse le gain a la premiere crete trop haute, qui sort aplatie, puis le
+    laisse remonter lentement : les cretes suivantes passent entieres. */
 class LoopFx final
 {
 public:
@@ -50,6 +58,8 @@ public:
     static constexpr float defaultDelayFeedback = 0.5f; // (menu FX)
     static constexpr double reverbSeconds = 3.0; // duree de la reverb (- 60 dB)
     static constexpr int reverbLines = 8;
+    static constexpr float limiterCeiling = 1.0f;   // plein niveau
+    static constexpr double limiterRecovery = 10.0; // retour du gain : secondes pour remonter de 0 a 1 (1 dB en 1,1 s)
     static constexpr float reverbReturn = 0.27f; // envoi a fond : retour au niveau de la boucle (mesure du 2026-12-08)
 
     /** Hors thread audio : alloue les lignes a retard. */
@@ -114,6 +124,10 @@ private:
     std::array<Line, 2> diffusers;
     float reverbDamp = 0.0f, reverbLevel = 0.0f;
     bool reverbOn = false;
+
+    // Limiteur : attaque immediate, les deux canaux lies, retour lisse
+    void limit (float& left, float& right, bool engaged) noexcept;
+    float limiterGain = 1.0f, limiterStep = 0.0f;
 };
 
 } // namespace mrtrackz

@@ -228,8 +228,123 @@ TEST_CASE ("menu FX : feedback a 0 %, un seul echo ; a 100 %, les echos tiennent
         fx.process (l, r);
         peak = std::max (peak, std::abs (l));
     }
-    REQUIRE (peak > 2.0f);  // le retour s'est bien accumule
-    REQUIRE (peak < 4.5f);  // boucle 1 + retour borne a 1 + 2
+    // Avant le limiteur, la somme montait entre 2 et 4,5 (boucle 1 + retour borne a 1 + 2).
+    REQUIRE (peak > 0.99f);
+    REQUIRE (peak <= LoopFx::limiterCeiling);
+}
+
+//==============================================================================
+// Limiteur en bout de chaine (constat du 2026-12-09 : DLY et REV ecretaient).
+
+namespace
+{
+    /** Sinusoide a pleine echelle, de periode 135 echantillons (chaque echo du
+        delay retombe en phase), a travers les effets. */
+    struct FullScale
+    {
+        float peak = 0.0f;
+        int flat = 0; // cretes aplaties (suites d'au moins 3 echantillons au plafond) dans la derniere seconde
+        std::vector<float> out;
+
+        explicit FullScale (const ParamValues& values, int samples = 10 * echo)
+        {
+            LoopFx fx;
+            fx.prepare (rate);
+            fx.setSamplesPerTick (tick);
+            fx.setTargets (values);
+            int run = 0;
+            for (int i = 0; i < samples; ++i)
+            {
+                float l = (float) std::sin (twoPi * i / 135.0), r = l;
+                fx.process (l, r);
+                peak = std::max (peak, std::abs (l));
+                run = std::abs (l) >= LoopFx::limiterCeiling ? run + 1 : 0;
+                if (run == 3 && i >= samples - 48000)
+                    ++flat;
+                out.push_back (l);
+            }
+        }
+    };
+}
+
+TEST_CASE ("limiteur : DLY, FRZ ou REV sur une boucle a pleine echelle ne passent pas le plein niveau", "[fx][limiter]")
+{
+    for (const int index : { param::dly, param::frz, param::rev })
+    {
+        const FullScale f (only (index, 1.0f));
+        REQUIRE (f.peak <= LoopFx::limiterCeiling);
+        REQUIRE (f.peak > 0.9f); // la boucle n'est pas baissee pour autant
+        REQUIRE (f.flat == 0);   // regime etabli : le gain est baisse, plus aucune crete n'est aplatie
+    }
+}
+
+TEST_CASE ("limiteur : DLY et REV ensemble, le signal reste une sinusoide", "[fx][limiter]")
+{
+    ParamValues both {};
+    both[(std::size_t) param::dly] = 1.0f;
+    both[(std::size_t) param::rev] = 1.0f;
+    const FullScale f (both);
+    REQUIRE (f.peak <= LoopFx::limiterCeiling);
+
+    // Regime etabli : la derniere periode garde sa forme, a un gain pres (pas d'ecretage).
+    const auto n = f.out.size();
+    float top = 0.0f;
+    for (std::size_t i = n - 135; i < n; ++i)
+        top = std::max (top, std::abs (f.out[i]));
+    double error = 0.0, energy = 0.0;
+    for (std::size_t i = n - 135; i < n; ++i)
+    {
+        // meilleure sinusoide de meme periode : projection sur sin et cos
+        energy += (double) f.out[i] * f.out[i];
+    }
+    double a = 0.0, b = 0.0;
+    for (std::size_t i = n - 135; i < n; ++i)
+    {
+        a += f.out[i] * std::sin (twoPi * (double) i / 135.0);
+        b += f.out[i] * std::cos (twoPi * (double) i / 135.0);
+    }
+    a *= 2.0 / 135.0;
+    b *= 2.0 / 135.0;
+    for (std::size_t i = n - 135; i < n; ++i)
+    {
+        const double fit = a * std::sin (twoPi * (double) i / 135.0) + b * std::cos (twoPi * (double) i / 135.0);
+        error += (f.out[i] - fit) * (f.out[i] - fit);
+    }
+    REQUIRE (top > 0.9f);
+    REQUIRE (error / energy < 0.01); // moins de 1 % de l'energie hors de la fondamentale
+}
+
+TEST_CASE ("limiteur : sous le plein niveau, un effet en circuit ne change pas le gain", "[fx][limiter]")
+{
+    // DLY a fond sur une impulsion a 0,5 : echo a plein niveau du retour, rien de limite.
+    Tail t (only (param::dly, 1.0f));
+    t.run (echo + 100, 0.5f);
+    REQUIRE (t.left[0] == 0.5f);
+    REQUIRE (t.peak (echo - 50, echo + 50) > 0.25f);
+}
+
+TEST_CASE ("limiteur : effets revenus au neutre, le gain remonte et la boucle sort intacte", "[fx][limiter]")
+{
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setSamplesPerTick (tick);
+    fx.setTargets (only (param::dly, 1.0f));
+    for (int i = 0; i < 4 * echo; ++i)
+    {
+        float l = (float) std::sin (twoPi * i / 135.0), r = l;
+        fx.process (l, r);
+    }
+    fx.setTargets ({});
+    bool intact = false;
+    const int recovery = (int) (LoopFx::limiterRecovery * rate); // au pire : le gain remonte de 0 a 1
+    for (int i = 4 * echo; i < 4 * echo + recovery + 48000; ++i)
+    {
+        const auto x = (float) std::sin (twoPi * i / 135.0);
+        float l = x, r = x;
+        fx.process (l, r);
+        intact = l == x;
+    }
+    REQUIRE (intact);
 }
 
 TEST_CASE ("menu FX : la resonance creuse une bosse a la coupure du filtre", "[fx][menu]")
