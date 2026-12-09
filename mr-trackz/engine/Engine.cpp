@@ -142,8 +142,13 @@ void Engine::holdSide (int side, bool down) noexcept
         heldSide = sideHeld[(std::size_t) (1 - side)] ? 1 - side : -1;
 }
 
-void Engine::turnEncoder (int index, int steps) noexcept
+void Engine::turnEncoder (int position, int steps) noexcept
 {
+    // L'encodeur tient le parametre de sa case : gabarit de la scene tenue, sinon gabarit montre.
+    const int index = (heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown())[(std::size_t) position];
+    if (index == param::none) // case vide
+        return;
+
     if (heldSide >= 0) // A ou B tenu : verrou dans la scene de cet emplacement
     {
         if (clearHeld) // CLEAR
@@ -185,6 +190,7 @@ void Engine::refreshParams() noexcept
         values[(std::size_t) i] = param::value (i, playedRaw[(std::size_t) i]);
     }
     fx.setTargets (values);
+    fx.setOrder (scenes.order());
     for (auto& v : voices) // vitesse et retrig se jouent dans le lecteur, pas dans les effets
     {
         v.player.setSpeed (values[param::spd]);
@@ -474,6 +480,7 @@ Status Engine::status() const noexcept
                 s.locks[(std::size_t) side][(std::size_t) i] = param::value (i, scenes.lockValue (side, i));
             }
     }
+    s.cases = heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown();
     s.scene = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
     for (int i = 0; i < Scenes::count; ++i)
         if (scenes.used (i))

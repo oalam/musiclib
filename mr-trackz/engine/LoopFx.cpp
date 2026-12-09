@@ -227,14 +227,8 @@ void LoopFx::update() noexcept
     }
 }
 
-void LoopFx::process (float& left, float& right) noexcept
+void LoopFx::lofiStage (float& left, float& right) noexcept
 {
-    if (--countdown <= 0)
-    {
-        countdown = controlInterval;
-        update();
-    }
-
     if (lofiOn)
     {
         auto saturate = [this] (float x) noexcept
@@ -263,7 +257,10 @@ void LoopFx::process (float& left, float& right) noexcept
         left = makeup * lofiPost[0].lowPass (left);
         right = makeup * lofiPost[1].lowPass (right);
     }
+}
 
+void LoopFx::filterStage (float& left, float& right) noexcept
+{
     if (filterMode < 0)
     {
         left = filter[0].lowPass (left);
@@ -274,11 +271,34 @@ void LoopFx::process (float& left, float& right) noexcept
         left = filter[0].highPass (left);
         right = filter[1].highPass (right);
     }
+}
 
+void LoopFx::killStage (float& left, float& right) noexcept
+{
     if (killOn)
     {
         left = kill[2].highPass (kill[0].highPass (left));
         right = kill[3].highPass (kill[1].highPass (right));
+    }
+}
+
+void LoopFx::process (float& left, float& right) noexcept
+{
+    if (--countdown <= 0)
+    {
+        countdown = controlInterval;
+        update();
+    }
+
+    for (const int insert : order)
+    {
+        switch (insert)
+        {
+            case param::lofi: lofiStage (left, right); break;
+            case param::filt: filterStage (left, right); break;
+            case param::kill: killStage (left, right); break;
+            default: break;
+        }
     }
 
     // Delay, apres la chaine. DLY : niveau du retour. FRZ : le retour monte a plein niveau et

@@ -1221,3 +1221,59 @@ TEST_CASE ("projets : un fichier abime est borne au chargement", "[engine][proje
     REQUIRE (st.menu.project == menu::projectCount - 1);
     REQUIRE (rig.engine.project().current[param::filt] == 0);
 }
+
+// ---- Gabarit par scene (SPEC.md, « Slice 10 », 10.A)
+
+TEST_CASE ("gabarit : l'encodeur tient le parametre de sa case, celle de la scene tenue ou celle du cote B", "[engine][gabarit]")
+{
+    Rig rig;
+    ProjectData data = rig.engine.project();
+    data.slots = { 0, 1 };                                  // scene 01 en A, 02 en B
+    std::swap (data.bank[1].cases[0], data.bank[1].cases[6]); // scene 02 : LOFI en case 1, FILT en case 7
+    rig.engine.loadProject (data, 0);
+
+    REQUIRE (rig.engine.status().cases[0] == param::lofi); // rien de tenu : gabarit du cote B
+    turn (rig, 0, 300);                                     // encodeur 1 seul : valeur courante de LOFI
+    rig.run (block);
+    REQUIRE (rig.engine.status().params[param::lofi] == Approx (300.0f / 1024.0f));
+    REQUIRE (rig.engine.status().params[param::filt] == 0.0f);
+
+    hold (rig, cc::buttonA, true); // A tenu : gabarit de la scene 01, par defaut, la case 1 est FILT
+    REQUIRE (rig.engine.status().cases[0] == param::filt);
+    turn (rig, 0, 100);
+    hold (rig, cc::buttonA, false);
+    const auto st = rig.engine.status();
+    REQUIRE (st.lockMask[0] == 1u << param::filt);
+    REQUIRE (st.lockMask[1] == 0u);
+}
+
+TEST_CASE ("gabarit : case vide, l'encodeur ne fait rien ; le verrou hors gabarit ne joue pas et revient avec le projet", "[engine][gabarit]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    turn (rig, param::kill, 800); // verrou de KILL dans la scene 02, gabarit par defaut
+    hold (rig, cc::buttonB, false);
+    for (int i = 0; i < Engine::faderSteps; ++i)
+        rig.engine.control (cc::master, cc::relativeCenter + 1); // fader en butee B
+    rig.run (rate / 2);
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (800.0f / 1024.0f));
+
+    ProjectData data = rig.engine.project();
+    data.bank[1].cases[5] = param::none; // KILL sort du gabarit de la scene 02
+    rig.engine.loadProject (data, 0);
+    rig.run (rate / 2);
+    auto st = rig.engine.status();
+    REQUIRE (st.params[param::kill] == 0.0f);
+    REQUIRE (st.lockMask[1] == 0u);
+    turn (rig, 5, 400); // case vide
+    rig.run (block);
+    REQUIRE (rig.engine.status().params[param::kill] == 0.0f);
+
+    data = rig.engine.project();
+    REQUIRE (data.bank[1].locked[param::kill]); // le verrou est reste dans la banque
+    REQUIRE (data.bank[1].raw[param::kill] == 800);
+    data.bank[1].cases[5] = param::kill;
+    rig.engine.loadProject (data, 0);
+    rig.run (rate / 2);
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (800.0f / 1024.0f));
+}

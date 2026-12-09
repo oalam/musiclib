@@ -10,7 +10,7 @@ namespace mrtrackz
 {
 
 /** Contenu d'un projet (SPEC.md, « Scenes et projets » et « Slice 4 », 4.C) :
-    les 16 scenes, les scenes en place en A et en B, les reglages `FX` et les
+    les 16 scenes (verrous et gabarit), les scenes en place en A et en B, les reglages `FX` et les
     valeurs courantes des 8 parametres. Sans pointeur ni allocation : il passe
     tel quel du thread audio a l'hote, qui le lit et l'ecrit dans un fichier. */
 struct ProjectData

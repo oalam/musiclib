@@ -28,8 +28,19 @@ void Scenes::restore (const Bank& newBank, const std::array<int, 2>& newSlots) n
 {
     bank = newBank;
     for (auto& s : bank)
+    {
         for (auto& raw : s.raw)
             raw = std::clamp (raw, 0, param::course);
+        // Gabarit relu : rangs bornes, un parametre une seule fois (le doublon devient une case vide).
+        std::array<bool, param::count> seen {};
+        for (auto& c : s.cases)
+        {
+            if (c < 0 || c >= param::count || seen[(std::size_t) c])
+                c = param::none;
+            else
+                seen[(std::size_t) c] = true;
+        }
+    }
     for (int side = 0; side < 2; ++side)
     {
         slots[(std::size_t) side] = std::clamp (newSlots[(std::size_t) side], none, count - 1);
@@ -61,10 +72,64 @@ void Scenes::nudge (int side, int index, int steps) noexcept
     offsets[(std::size_t) side][(std::size_t) index] = std::clamp (lockValue (side, index) + steps, 0, param::course) - stored;
 }
 
+const param::Cases& Scenes::cases (int side) const noexcept
+{
+    if (! empty (side))
+        return scene (side).cases;
+    return empty (1 - side) ? param::defaultCases : scene (1 - side).cases;
+}
+
+bool Scenes::active (int side, int index) const noexcept
+{
+    const auto& c = cases (side);
+    return std::find (c.begin(), c.end(), (std::int8_t) index) != c.end();
+}
+
+void Scenes::assign (int side, int position, int index) noexcept
+{
+    if (empty (side) || position < 0 || position >= param::cases || index < param::none || index >= param::count)
+        return;
+    auto& c = scene (side).cases;
+    const auto next = (std::int8_t) index;
+    if (index != param::none)
+    {
+        const auto other = std::find (c.begin(), c.end(), next);
+        if (other != c.end())
+            *other = c[(std::size_t) position]; // echange : la case d'ou il vient recoit le parametre deloge
+    }
+    c[(std::size_t) position] = next;
+}
+
+param::Order Scenes::order() const noexcept
+{
+    param::Order out {};
+    int n = 0;
+    auto add = [&out, &n] (int index) noexcept
+    {
+        if (index == param::none || param::stage[(std::size_t) index] != param::Stage::insert)
+            return;
+        if (std::find (out.begin(), out.begin() + n, (std::int8_t) index) == out.begin() + n)
+            out[(std::size_t) n++] = (std::int8_t) index;
+    };
+    for (const int c : shown())
+        add (c);
+    for (const int c : cases (a))
+        add (c);
+    for (const int c : param::legacyOrder)
+        add (c);
+    return out;
+}
+
 float Scenes::blend (int index, int current, float x) const noexcept
 {
-    const auto from = (float) (locked (a, index) ? lockValue (a, index) : current);
-    const auto to = (float) (locked (b, index) ? lockValue (b, index) : current);
+    // Un cote dont le gabarit n'a pas le parametre vaut son neutre ; sinon son verrou, ou la valeur courante.
+    auto value = [this, index, current] (int side) noexcept
+    {
+        if (! active (side, index))
+            return (float) param::neutral (index);
+        return (float) (locked (side, index) ? lockValue (side, index) : current);
+    };
+    const float from = value (a), to = value (b);
     return from + x * (to - from);
 }
 

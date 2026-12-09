@@ -2,6 +2,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+
 using mrtrackz::Scenes;
 namespace param = mrtrackz::param;
 
@@ -139,4 +141,96 @@ TEST_CASE ("retouche passagere : elle decale le verrou joue, pas celui de la ban
     s.lock (Scenes::b, param::kill, s.lockValue (Scenes::b, param::kill) + 10); // deplacer le verrou absorbe la retouche
     REQUIRE (s.storedValue (Scenes::b, param::kill) == 710);
     REQUIRE (s.lockValue (Scenes::b, param::kill) == 710);
+}
+
+// ---- Gabarit par scene (SPEC.md, « Slice 10 », 10.A)
+
+TEST_CASE ("gabarit par defaut : le parametre i sur la case i ; un emplacement vide prend celui de l'autre cote", "[scenes][gabarit]")
+{
+    Scenes s;
+    REQUIRE (s.cases (Scenes::a) == param::defaultCases);
+    REQUIRE (s.shown() == param::defaultCases);
+
+    s.select (Scenes::b, 2); // scene 02 en B, A vide
+    s.assign (Scenes::b, 6, param::none);
+    REQUIRE (s.cases (Scenes::a) == s.cases (Scenes::b));
+    REQUIRE_FALSE (s.active (Scenes::a, param::lofi));
+
+    s.assign (Scenes::a, 0, param::kill); // emplacement vide : rien a ecrire
+    REQUIRE (s.cases (Scenes::b)[0] == param::filt);
+}
+
+TEST_CASE ("un parametre n'est qu'une fois dans un gabarit : le ranger ailleurs echange les deux cases", "[scenes][gabarit]")
+{
+    Scenes s = placed();
+    s.assign (Scenes::b, 0, param::lofi); // LOFI en case 1, FILT part en case 7
+    const auto& c = s.cases (Scenes::b);
+    REQUIRE (c[0] == param::lofi);
+    REQUIRE (c[6] == param::filt);
+    REQUIRE (std::count (c.begin(), c.end(), (std::int8_t) param::lofi) == 1);
+    REQUIRE (s.cases (Scenes::a) == param::defaultCases); // l'autre scene n'a pas bouge
+}
+
+TEST_CASE ("verrou d'un parametre sorti du gabarit : garde dans la banque, ignore, repris au retour", "[scenes][gabarit]")
+{
+    Scenes s = placed();
+    s.lock (Scenes::b, param::lofi, 768);
+    REQUIRE (s.blend (param::lofi, 0, 1.0f) == 768.0f);
+
+    s.assign (Scenes::b, 6, param::none); // LOFI quitte la case 7
+    REQUIRE_FALSE (s.locked (Scenes::b, param::lofi));
+    REQUIRE (s.stored()[1].locked[param::lofi]);
+    REQUIRE (s.stored()[1].raw[param::lofi] == 768);
+    REQUIRE (s.blend (param::lofi, 400, 1.0f) == 0.0f); // cote B : neutre, ni le verrou ni la valeur courante
+
+    s.assign (Scenes::b, 2, param::lofi); // il revient, sur une autre case
+    REQUIRE (s.locked (Scenes::b, param::lofi));
+    REQUIRE (s.blend (param::lofi, 400, 1.0f) == 768.0f);
+}
+
+TEST_CASE ("parametre present d'un seul cote : il part de son neutre de l'autre cote", "[scenes][gabarit]")
+{
+    Scenes s = placed();
+    s.assign (Scenes::a, 5, param::none); // la scene en A n'a plus KILL
+    s.lock (Scenes::b, param::kill, 800);
+    REQUIRE (s.blend (param::kill, 300, 0.0f) == 0.0f);
+    REQUIRE (s.blend (param::kill, 300, 0.5f) == 400.0f); // 0 + 0,5 * (800 - 0)
+    REQUIRE (s.blend (param::kill, 300, 1.0f) == 800.0f);
+
+    s.assign (Scenes::a, 0, param::none); // FILT, bipolaire : neutre a mi-course
+    REQUIRE (s.blend (param::filt, 900, 0.0f) == (float) (param::course / 2));
+    REQUIRE (s.blend (param::filt, 900, 1.0f) == 900.0f); // en B, sans verrou : la valeur courante
+
+    s.assign (Scenes::b, 0, param::none); // dans aucun des deux gabarits : il ne joue plus
+    REQUIRE (s.blend (param::filt, 900, 0.5f) == (float) (param::course / 2));
+}
+
+TEST_CASE ("ordre des inserts : celui des cases du gabarit montre, puis ceux du seul cote A", "[scenes][gabarit]")
+{
+    using Order = param::Order;
+    Scenes s;
+    REQUIRE (s.order() == Order { param::filt, param::kill, param::lofi }); // cases 1, 6, 7 du gabarit par defaut
+
+    s = placed();
+    s.assign (Scenes::b, 0, param::lofi); // B : LOFI case 1, KILL case 6, FILT case 7
+    REQUIRE (s.order() == Order { param::lofi, param::kill, param::filt });
+
+    s.assign (Scenes::b, 5, param::none); // B sans KILL : il vient apres, par le gabarit de A
+    REQUIRE (s.order() == Order { param::lofi, param::filt, param::kill });
+
+    s.assign (Scenes::a, 5, param::none); // KILL dans aucun gabarit : hors circuit, range en fin
+    s.assign (Scenes::a, 0, param::none);
+    s.assign (Scenes::b, 6, param::none);
+    REQUIRE (s.order() == Order { param::lofi, param::filt, param::kill });
+}
+
+TEST_CASE ("gabarit relu d'un projet : rang hors bornes ou doublon, la case devient vide", "[scenes][gabarit]")
+{
+    Scenes::Bank bank {};
+    bank[0].cases = { param::kill, param::kill, 99, param::rev, param::none, param::filt, -7, param::dly };
+    Scenes s;
+    s.restore (bank, { 0, Scenes::none });
+    REQUIRE (s.cases (Scenes::a) == param::Cases { param::kill, param::none, param::none, param::rev,
+                                                    param::none, param::filt, param::none, param::dly });
+    REQUIRE (s.stored()[1].cases == param::defaultCases);
 }

@@ -4,6 +4,34 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.19.0] - 2026-12-09
+
+### Ajouté
+
+- [10.A] Gabarit d'effets par scène, côté moteur (`engine/Scenes`,
+  `engine/Params.h`) : chaque scène porte ses 8 cases, le paramètre tenu par
+  chaque encodeur. Un paramètre sorti du gabarit garde son verrou dans la
+  banque, qui ne joue plus et revient si le paramètre revient. Un paramètre
+  présent d'un seul côté du fondu part de son neutre de l'autre côté. Un
+  emplacement vide prend le gabarit de l'autre côté. Ranger un paramètre dans
+  une case qu'il n'occupait pas échange les deux cases. Aucun geste de la
+  MK2 ne change encore un gabarit (10.B), aucun nouvel effet.
+- [10.A] `LoopFx::setOrder` : les inserts `LOFI`, `FILT` et `KILL` passent
+  dans l'ordre des cases du gabarit montré (celui du côté B), puis ceux du
+  seul côté A.
+- [10.A] Projets : les gabarits s'écrivent dans `project-N.json` (clé
+  `cases`, par nom de paramètre, `--` pour une case vide). Un projet sans
+  cette clé se relit avec le gabarit par défaut. Lecture et écriture non
+  exécutées, à essayer dans l'app.
+
+### Modifié
+
+- [10.A] Avec le gabarit par défaut, l'ordre des inserts suit les cases :
+  `FILT`, `KILL`, `LOFI`. Jusqu'à la v0.18.0 le moteur faisait passer `LOFI`
+  en premier. Décision du 2026-12-09 : le gabarit par défaut est provisoire
+  jusqu'à la 10.G. Rangé `LOFI`, `FILT`, `KILL`, le moteur rend la sortie de
+  la v0.18.0 à l'échantillon près (empreinte comparée avant et après).
+
 ## [0.18.0] - 2026-12-09
 
 ### Ajouté

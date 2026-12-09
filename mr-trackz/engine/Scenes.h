@@ -19,11 +19,16 @@ namespace mrtrackz
     banque et s'oublie des que l'emplacement change de scene ou se vide : la
     scene revient alors telle qu'elle a ete preparee.
 
-    Une scene ne porte que des verrous : pour chacun des 8 parametres, une
-    valeur en pas bruts, ou rien. Le crossfader interpole chaque parametre
-    entre son cote A et son cote B ; un cote sans verrou vaut la valeur
-    courante (regle de l'Octatrack), donc sans aucun verrou le fader ne
-    touche pas le parametre. */
+    Une scene porte des verrous : pour chaque parametre, une valeur en pas
+    bruts, ou rien. Le crossfader interpole chaque parametre entre son cote A
+    et son cote B ; un cote sans verrou vaut la valeur courante (regle de
+    l'Octatrack), donc sans aucun verrou le fader ne touche pas le parametre.
+
+    Gabarit (SPEC.md, « Slice 10 ») : une scene porte aussi ses 8 cases, le
+    parametre tenu par chaque encodeur. Un parametre sorti du gabarit garde
+    son verrou dans la banque, mais ce verrou ne joue plus : de ce cote le
+    parametre vaut son neutre. Un emplacement vide prend le gabarit de l'autre
+    cote ; les deux vides, le gabarit par defaut. */
 class Scenes final
 {
 public:
@@ -35,6 +40,7 @@ public:
     {
         std::array<int, param::count> raw {};
         std::array<bool, param::count> locked {};
+        param::Cases cases = param::defaultCases;
     };
     using Bank = std::array<Scene, count>;
 
@@ -60,7 +66,23 @@ public:
         forget (side);
     }
 
-    bool locked (int side, int index) const noexcept { return ! empty (side) && scene (side).locked[(std::size_t) index]; }
+    /** Gabarit de l'emplacement : celui de sa scene ; vide, celui de l'autre cote, ou le gabarit par defaut. */
+    const param::Cases& cases (int side) const noexcept;
+    /** Gabarit montre par les 8 encodeurs hors A ou B tenu : celui du cote B. */
+    const param::Cases& shown() const noexcept { return cases (b); }
+    /** Le parametre est dans le gabarit de l'emplacement. */
+    bool active (int side, int index) const noexcept;
+    /** Range le parametre `index` (ou `param::none`) dans la case `position` de la
+        scene en place. Un parametre n'est qu'une fois dans un gabarit : s'il tenait
+        deja une autre case, les deux cases s'echangent. Sans effet sur un emplacement vide. */
+    void assign (int side, int position, int index) noexcept;
+    /** Inserts dans l'ordre de la chaine : ceux du gabarit montre dans l'ordre de ses
+        cases, puis ceux du seul cote A, puis les inserts hors gabarit (au neutre, donc
+        hors circuit) dans l'ordre d'avant la slice 10. */
+    param::Order order() const noexcept;
+
+    /** Un verrou joue : pose dans la scene en place, sur un parametre de son gabarit. */
+    bool locked (int side, int index) const noexcept { return ! empty (side) && scene (side).locked[(std::size_t) index] && active (side, index); }
     /** Verrou tel qu'il est range dans la banque. */
     int storedValue (int side, int index) const noexcept { return empty (side) ? 0 : scene (side).raw[(std::size_t) index]; }
     /** Verrou tel qu'il se joue : celui de la banque plus la retouche de l'emplacement. */

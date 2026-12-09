@@ -33,8 +33,11 @@ private:
 
 /** Effets de la boucle (le direct n'y passe jamais).
 
-    Chaine : LOFI -> FILT -> KILL -> delay (DLY regle son retour, FRZ le gele
-    et efface la boucle seche) -> envoi vers REV. Un parametre au neutre met
+    Chaine : les inserts LOFI, FILT et KILL, dans l'ordre donne par
+    `setOrder` (celui des cases du gabarit, SPEC.md « Slice 10 » ; par defaut
+    LOFI -> FILT -> KILL, l'ordre fixe d'avant), puis le delay (DLY regle son
+    retour, FRZ le gele et efface la boucle seche), puis l'envoi vers REV. Un
+    parametre au neutre met
     son effet hors circuit : la boucle sort alors intacte, echantillon par
     echantillon (la reverb se coupe une fois sa queue eteinte ; le delay
     enregistre toujours la boucle, pour que FRZ ait de quoi geler). Les
@@ -73,6 +76,8 @@ public:
     void setDelayTicks (int ticks) noexcept { delayTicks = ticks; }
     void setDelayFeedback (float amount) noexcept { delayFeedback = amount; }
     void setResonance (double amount) noexcept { resonance = amount; }
+    /** Ordre des inserts : une permutation de LOFI, FILT et KILL. */
+    void setOrder (const param::Order& newOrder) noexcept { order = newOrder; }
     void process (float& left, float& right) noexcept;
 
 private:
@@ -84,6 +89,10 @@ private:
     float smoothing = 1.0f;
     int countdown = 0;
     ParamValues targets {}, values {};
+    param::Order order = param::legacyOrder;
+    void lofiStage (float& left, float& right) noexcept;
+    void filterStage (float& left, float& right) noexcept;
+    void killStage (float& left, float& right) noexcept;
 
     // LOFI : saturation chaude sur la premiere moitie de la course, destruction sur la seconde
     float drive = 0.0f, driveNorm = 1.0f, clipMix = 0.0f, makeup = 1.0f;

@@ -39,6 +39,7 @@ struct Status
     int heldSide = -1;                  // emplacement tenu : 0 = A, 1 = B, -1 = aucun
     std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B
     std::array<ParamValues, 2> locks {}; // valeurs verrouillees, comme `params`
+    param::Cases cases = param::defaultCases; // gabarit des 8 encodeurs : celui de la scene tenue, sinon celui du cote B
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -104,7 +105,7 @@ private:
     };
 
     void moveFader (int steps) noexcept;
-    void turnEncoder (int index, int steps) noexcept;
+    void turnEncoder (int position, int steps) noexcept;
     void pressCapture() noexcept;
     void pressSelect (bool down) noexcept;
     void applySettings() noexcept;

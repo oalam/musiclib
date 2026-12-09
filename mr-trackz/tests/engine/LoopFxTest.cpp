@@ -475,3 +475,57 @@ TEST_CASE ("boucle relachee : les queues sont videes", "[fx][delay][reverb]")
     t.run (3 * echo, 0.0f);
     REQUIRE (t.peak (0, 3 * echo) == 0.0f);
 }
+
+// ---- Ordre des inserts (SPEC.md, « Slice 10 », 10.A)
+
+namespace
+{
+    /** Sortie des effets sur un bruit, LOFI, FILT et KILL en circuit, pour un ordre donne (ou celui par defaut). */
+    std::vector<float> ordered (const mrtrackz::param::Order* order)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        if (order != nullptr)
+            fx.setOrder (*order);
+        ParamValues values {};
+        values[param::lofi] = 0.8f;
+        values[param::filt] = -0.6f;
+        values[param::kill] = 0.7f;
+        fx.setTargets (values);
+        std::mt19937 random (7);
+        std::uniform_real_distribution<float> noise (-0.8f, 0.8f);
+        std::vector<float> out;
+        for (int i = 0; i < 9600; ++i)
+        {
+            float l = noise (random), r = noise (random);
+            fx.process (l, r);
+            out.push_back (l);
+            out.push_back (r);
+        }
+        return out;
+    }
+}
+
+TEST_CASE ("ordre des inserts : LOFI, FILT, KILL donne la sortie d'avant la slice 10, echantillon par echantillon", "[fx][gabarit]")
+{
+    const mrtrackz::param::Order legacy { param::lofi, param::filt, param::kill };
+    REQUIRE (mrtrackz::param::legacyOrder == legacy);
+    REQUIRE (ordered (&legacy) == ordered (nullptr));
+}
+
+TEST_CASE ("ordre des inserts : le filtre apres le lo-fi en retire le mordant, avant il le laisse", "[fx][gabarit]")
+{
+    auto energy = [] (const std::vector<float>& x)
+    {
+        double sum = 0.0;
+        for (std::size_t i = x.size() / 2; i < x.size(); ++i) // lissage passe
+            sum += (double) x[i] * x[i];
+        return sum;
+    };
+    const mrtrackz::param::Order lofiFirst { param::lofi, param::filt, param::kill };
+    const mrtrackz::param::Order filterFirst { param::filt, param::kill, param::lofi };
+    const auto a = ordered (&lofiFirst), b = ordered (&filterFirst);
+    REQUIRE (a != b);
+    // Passe-bas puis saturation et ecretage : les harmoniques reviennent apres le filtre, la sortie est plus forte.
+    REQUIRE (energy (b) > 1.5 * energy (a));
+}

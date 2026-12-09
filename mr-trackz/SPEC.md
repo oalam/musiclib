@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; à coder |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts), sans geste de la MK2, à essayer avec la 10.B |
 
 Critère de fin du projet :
 
@@ -2410,7 +2410,7 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
-## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09, à coder)
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A codée, v0.19.0)
 
 Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
 de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
@@ -2540,6 +2540,41 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
 `LOFI`, `FILT`, `KILL` (l'ordre de la v0.18.0), la sortie est identique
 à celle de la v0.18.0, bit à bit, sur les situations du banc.
+
+### Choix faits en codant la 10.A (2026-12-09, à juger à l'essai)
+
+- **Le verrou est rangé par paramètre, le gabarit par case.** Une scène
+  garde un verrou par paramètre connu du moteur, et à part ses 8 cases.
+  C'est ce qui permet au verrou de survivre à la sortie du gabarit.
+- **Ranger un paramètre déjà présent échange les deux cases**
+  (`Scenes::assign`). Avec les 8 paramètres actuels, c'est le seul
+  moyen de changer l'ordre ; la règle « une seule fois par gabarit »
+  est tenue sans refus.
+- **Case vide** (`--`) : l'encodeur ne fait rien, le paramètre retiré
+  vaut son neutre de ce côté.
+- **Paramètre absent des deux gabarits en place** : il ne joue plus, sa
+  valeur courante est gardée.
+- **Ordre des inserts pendant un fondu entre deux gabarits** : celui
+  des cases du côté B, puis les inserts du seul côté A dans l'ordre de
+  ses cases. Les inserts hors gabarit sont au neutre, donc hors
+  circuit. Changer la scène d'un emplacement pendant que la boucle
+  s'entend peut donc changer l'ordre : clic possible, à juger.
+- **Encodeur seul** : il tient la case du gabarit montré (côté B) ;
+  A ou B tenu, celle de la scène tenue. `Status::cases` porte ce
+  gabarit pour les écrans de la 10.B ; `host/StatusCell` ne le
+  transporte pas encore.
+- **Projet** : clé `cases` ajoutée à `project-N.json`, par nom de
+  paramètre, version du format inchangée. Un nom inconnu, un rang hors
+  bornes ou un doublon donnent une case vide.
+- **Vérification du critère de fin** : empreinte de la sortie de
+  `LoopFx` sur 6 s de bruit, tous les effets en mouvement, prise avant
+  et après la refonte sur le Mac : identique (`7fa68d87d22a3d37`). Le
+  test gardé compare l'ordre `LOFI`, `FILT`, `KILL` donné à la main à
+  l'ordre par défaut de `LoopFx`.
+- **Tests** : 10 ajoutés (6 dans `ScenesTest`, 2 dans `LoopFxTest`,
+  2 dans `EngineTest`), 168 + 10 = 178 verts.
+- **Non fait** : geste de la MK2 et écrans (10.B) ; lecture et écriture
+  du fichier de projet non exécutées.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 

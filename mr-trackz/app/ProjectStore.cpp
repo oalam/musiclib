@@ -6,6 +6,7 @@ namespace mrtrackz::projectStore
 namespace
 {
     constexpr int formatVersion = 1;
+    constexpr const char* emptyCase = "--";
 
     juce::File folder()
     {
@@ -52,12 +53,22 @@ bool save (int number, const ProjectData& data)
         scenes.add (locks);
     }
 
+    juce::Array<juce::var> templates; // une scene : ses 8 cases, par nom de parametre, "--" pour une case vide
+    for (const auto& scene : data.bank)
+    {
+        juce::Array<juce::var> names;
+        for (const int c : scene.cases)
+            names.add (c == param::none ? emptyCase : param::names[(std::size_t) c]);
+        templates.add (names);
+    }
+
     auto* root = new juce::DynamicObject();
     root->setProperty ("version", formatVersion);
     root->setProperty ("slots", list (data.slots)); // rang de la scene en A et en B, -1 : vide
     root->setProperty ("settings", list (data.settings));
     root->setProperty ("current", list (data.current));
     root->setProperty ("scenes", scenes);
+    root->setProperty ("cases", templates);
 
     const auto target = file (number);
     return target.getParentDirectory().createDirectory().wasOk()
@@ -91,6 +102,28 @@ bool load (int number, ProjectData& data)
             const auto& value = (*locks)[(int) i];
             read_.bank[s].locked[i] = ! value.isVoid();
             read_.bank[s].raw[i] = value.isVoid() ? 0 : (int) value;
+        }
+    }
+    // Gabarits : absents d'un projet d'avant la slice 10, qui garde alors le gabarit par defaut.
+    // Un nom inconnu devient une case vide.
+    if (const auto* templates = root.getProperty ("cases", {}).getArray())
+    {
+        if (templates->size() != (int) read_.bank.size())
+            return false;
+        for (std::size_t s = 0; s < read_.bank.size(); ++s)
+        {
+            const auto* names = (*templates)[(int) s].getArray();
+            if (names == nullptr || names->size() != param::cases)
+                return false;
+            for (int i = 0; i < param::cases; ++i)
+            {
+                const auto name = (*names)[i].toString();
+                int found = param::none;
+                for (int p = 0; p < param::count; ++p)
+                    if (name == param::names[(std::size_t) p])
+                        found = p;
+                read_.bank[s].cases[(std::size_t) i] = (std::int8_t) found;
+            }
         }
     }
     data = read_;
