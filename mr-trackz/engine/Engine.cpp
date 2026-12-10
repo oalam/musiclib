@@ -325,13 +325,13 @@ void Engine::pressSelect (bool down) noexcept
         }
         return;
     }
-    if (clearHeld && ! shiftHeld) // ERASE tenu + appui : valeurs courantes au neutre, emplacements vides ; la banque n'est pas touchee
+    if (clearHeld && ! shiftHeld) // ERASE tenu + appui : valeurs courantes au neutre, emplacements du lancement ; la banque n'est pas touchee
     {
         clearUsed = true;
         for (int i = 0; i < param::count; ++i)
             rawParams[(std::size_t) i] = param::neutral (i);
-        scenes.release (Scenes::a);
-        scenes.release (Scenes::b);
+        scenes.release (Scenes::a); // retour a l'etat du lancement : scene 01 en B, A vide
+        scenes.place (Scenes::b, 0);
         scenes.resetLoose();
         return;
     }

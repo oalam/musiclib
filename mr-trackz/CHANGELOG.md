@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.24.1] - 2026-12-10
+
+### Modifié
+
+- [10.G] Au lancement, la scène 01 est en B et A est vide : le gabarit
+  qu'on règle d'entrée est celui de la scène 01, sauvé avec le projet. Le
+  reset général (ERASE + appui de l'encodeur maître) revient à cet état.
+
 ## [0.24.0] - 2026-12-10
 
 ### Ajouté

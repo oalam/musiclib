@@ -2524,6 +2524,14 @@ défilement montrait des paramètres déjà présents dans le gabarit
    verrous jouent. Les fichiers écrits depuis portent leurs cases et ne
    changent pas.
 
+5. **Au lancement, la scène 01 est en B, A est vide** (idée de
+   l'utilisateur, confirmée le 2026-12-10, v0.24.1) : le gabarit montré
+   et réglé d'entrée est celui de la scène 01, sauvé avec le projet. Le
+   fader fait entrer les verrous de la scène 01. Le reset général
+   (ERASE + appui de l'encodeur maître) revient à cet état, sans
+   toucher à la banque. Le gabarit courant ne sert plus que si les
+   deux emplacements sont libérés à la main.
+
 Codé en v0.24.0 : `param::defaultCases`, `Engine::turnPick`,
 `app/ProjectStore` (non exécuté). 15 tests adaptés : les bancs gardent
 les 8 cases d'origine dans leurs scènes, 215 verts.

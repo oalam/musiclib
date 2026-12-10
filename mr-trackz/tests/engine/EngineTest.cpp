@@ -49,6 +49,7 @@ namespace
             // toutes les scenes de la banque portent les 8 cases d'origine (elles comptent donc toutes
             // comme utilisees : `sceneMask` ne dit plus rien dans ce banc).
             auto data = engine.project();
+            data.slots = { 0, 1 }; // au lancement la scene 01 est en B : les crans ci-dessus menent ailleurs
             for (auto& scene : data.bank)
                 scene.cases = mrtrackz::param::legacyCases;
             engine.loadProject (data, 0);
@@ -933,32 +934,34 @@ TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : valeurs courantes au neutr
         REQUIRE (st.params[(std::size_t) i] == param::value (i, param::neutral (i)));
     REQUIRE (st.lockMask[0] == 0u);
     REQUIRE (st.lockMask[1] == 0u);
-    REQUIRE (st.scene[0] == -1); // A:-- et B:--
-    REQUIRE (st.scene[1] == -1);
+    REQUIRE (st.scene[0] == -1); // comme au lancement : A:-- et B:01
+    REQUIRE (st.scene[1] == 0);
     REQUIRE (st.menu.page == menu::Page::closed); // ce n'est pas un appui de SELECT
 
     hold (rig, cc::buttonB, true); // les scenes 02 et 03 gardent leurs verrous dans la banque
-    rig.master (2);
+    rig.master (1);
     REQUIRE (rig.engine.status().lockMask[1] == 1u << param::rev);
     rig.master (1);
     REQUIRE (rig.engine.status().lockMask[1] == 1u << param::kill);
     hold (rig, cc::buttonB, false);
 }
 
-TEST_CASE ("au lancement les emplacements sont vides : A ou B tenu + encodeur ne verrouille rien", "[engine][scenes]")
+TEST_CASE ("au lancement : scene 01 en B, A vide ; A tenu + encodeur ne verrouille rien", "[engine][scenes]")
 {
     Engine engine;
     engine.prepare (rate);
     REQUIRE (engine.status().scene[0] == -1);
-    REQUIRE (engine.status().scene[1] == -1);
-    engine.control (cc::buttonB, 127);
-    engine.control (cc::encoderFirst + param::kill, cc::relativeCenter + 20);
-    REQUIRE (engine.status().lockMask[1] == 0u);
-    engine.control (cc::master, cc::relativeCenter + 1); // scene 01 en B
     REQUIRE (engine.status().scene[1] == 0);
-    REQUIRE (engine.status().lockMask[1] == 0u);
+    REQUIRE (engine.status().cases == param::defaultCases); // le gabarit de la scene 01 : FILT seul
+    engine.control (cc::buttonA, 127);
+    engine.control (cc::encoderFirst + param::filt, cc::relativeCenter + 20);
+    REQUIRE (engine.status().lockMask[0] == 0u);
+    REQUIRE (engine.status().lockMask[1] == 0u); // A, vide, n'ecrit pas non plus dans la scene d'en face
+    engine.control (cc::master, cc::relativeCenter + 1); // scene 01 en A
+    REQUIRE (engine.status().scene[0] == 0);
+    REQUIRE (engine.status().lockMask[0] == 0u);
     engine.control (cc::master, cc::relativeCenter - 1); // un cran sous 01 : vide
-    REQUIRE (engine.status().scene[1] == -1);
+    REQUIRE (engine.status().scene[0] == -1);
 }
 
 // Slice 4.B : rubrique SCENE du menu.
@@ -1608,5 +1611,10 @@ TEST_CASE ("emplacements vides : A ou B tenu + SHIFT + encodeur regle le gabarit
     rig.engine.control (cc::masterPush, 127);
     rig.engine.control (cc::masterPush, 0);
     rig.engine.control (cc::clear, 0);
+    REQUIRE (rig.engine.status().scene[1] == 0); // la scene 01 revient en B
+    hold (rig, cc::buttonB, true); // B libere : les deux emplacements vides, le gabarit courant est revenu par defaut
+    rig.engine.control (cc::clear, 127);
+    rig.engine.control (cc::clear, 0);
+    hold (rig, cc::buttonB, false);
     REQUIRE (rig.engine.status().cases == param::defaultCases);
 }

@@ -16,7 +16,7 @@ TEST_CASE ("case d'etat : rend ce que le moteur a publie", "[host][status]")
     engine.clockStart();
     engine.programChange (21);
     engine.control (cc::buttonB, 127);                    // B tenu
-    engine.control (cc::master, cc::relativeCenter + 3);  // scene 03 en B
+    engine.control (cc::master, cc::relativeCenter + 2);  // scene 03 en B (la scene 01 y est au lancement)
     engine.control (cc::encoderFirst, cc::relativeCenter + 20); // verrou sur le parametre 1
 
     StatusCell cell;

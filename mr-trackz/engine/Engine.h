@@ -98,6 +98,9 @@ public:
     const std::array<float, overviewBins>& overview() const noexcept { return peaks; }
     const ClockFollower& clockFollower() const noexcept { return clock; }
 
+    /** Au lancement : la scene 01 en B, A vide (SPEC.md, « Slice 10 », revise le 2026-12-10). */
+    Engine() noexcept { scenes.place (Scenes::b, 0); }
+
 private:
     struct Voice
     {
