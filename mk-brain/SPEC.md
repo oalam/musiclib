@@ -1994,6 +1994,62 @@ une boucle de la longueur choisie, les 8 encodeurs agissent sur elle,
 une valeur mémorisée en B s'entend quand le crossfader y arrive ; boîte
 débranchée, mk-brain fonctionne comme avant.
 
+## Slice 29 : dessin des écrans hors de la boucle de jeu (cadrée le 2026-12-09, à coder)
+
+Exemple : sur le Pi, un pad frappé pendant que l'écran droit se
+redessine. Aujourd'hui la note attend la fin du dessin, une dizaine de
+millisecondes ; après la slice elle part au tour de boucle suivant, en
+moins d'une milliseconde.
+
+Constat, banc sans matériel du 2026-12-09 sur le Pi 3B (boucle de
+`play` rejouée 30 s, clock simulée à 165 BPM, un pad par double croche,
+version `bc1f102`) :
+
+| Mesure | Valeur |
+|---|---|
+| Dessin des deux écrans | 10,5 ms médian, 13,5 ms au p99, un pic à 98 ms ; 6 053 ms sur 9 137 ms de boucle, soit 66 % |
+| Tick du moteur | 0,09 ms médian ; 1 779 ms sur 9 137, soit 19 % |
+| Traitement d'un pad | 0,15 ms médian |
+| Processeur | 9,74 s sur 30 s, 32,5 % d'un coeur |
+| Gigue d'envoi (fin de `send` − cible) | moyenne +0,6 ms, maximum 1,05 ms ; la même attente en C : 0,007 ms |
+| Mémoire | 42 Mo |
+
+Lecture : l'envoi tient à 1 ms près, le processeur n'est pas saturé,
+une réécriture en C++ n'est pas justifiée (idée écartée sur mesure le
+2026-12-09). Le seul point faible est le dessin : il se fait dans la
+boucle, qui ne lit plus la MK2 pendant ce temps. Il occupe 10,5 ms
+toutes les 50 ms, donc une frappe sur cinq attend, jusqu'à 10 ms.
+
+But : la boucle de jeu (lecture HID, moteur, envois) ne s'arrête plus
+pour dessiner.
+
+- **Le dessin part dans un processus à part** (proposition ; un fil ne
+  suffit pas, le GIL rendrait la main au dessin pendant la boucle). La
+  boucle lui passe, au plus toutes les 50 ms, un instantané de ce que
+  les écrans montrent ; il rend les rapports HID des tranches qui ont
+  changé, que la boucle écrit. Un seul fil écrit sur la MK2.
+- **Instantané** : ce que `render.left` et `render.right` lisent du
+  moteur, figé dans un modèle (pydantic). À délimiter en lisant
+  `render.py` : c'est le gros du travail.
+- **Dessin en retard** : un instantané plus récent remplace celui qui
+  attend ; aucune file ne grossit.
+- **Processus de dessin mort** : la boucle continue de jouer, écrans
+  figés, une ligne au journal ; relance au prochain instantané.
+- **Banc intégré** : `mk-brain bench [--seconds 30]`, le banc du constat
+  rangé dans le dépôt (`bench.py`, sans matériel), pour comparer avant
+  et après, sur le Mac et sur le Pi.
+- **Hors périmètre** : accélérer le dessin lui-même, les LED (déjà hors
+  du dessin), le rendu en C++.
+
+Limites du constat, à lever à l'essai : pas de vraie lecture HID ni
+d'écriture USB dans le banc, un seul scénario (ni arpège ni boucle de
+gestes), pic de 98 ms vu une fois.
+
+Critère de fin : au banc sur le Pi, le tour de boucle au p99 passe sous
+1 ms (10,7 ms aujourd'hui) sans que la gigue d'envoi monte ; MK2 et DT2
+branchées, les écrans suivent comme avant et le jeu aux pads ne montre
+pas de retard.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**
@@ -2856,6 +2912,7 @@ conditionne tout le reste.
 | 26 | **Départ d'effet par track** : effet audio externe à la DT2, tracks envoyées choisies depuis la MK2 ; option A pan comme départ + Daisy Pod, option B routage USB par Overwitch sur le Pi | cf. « Slice 26 », critère de fin par option | cadrage ouvert le 2026-11-30, deux options, non arbitré ; bancs Overwitch du même jour dans « Constats Overwitch » ; rien à coder avant l'arbitrage |
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
 | 28 | **Façade MK2 de mr-trackz** : sous-commande `mk-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mk-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `mr-trackz` ; écrans dessinés par l'app et affichés par mk-brain ajoutés le 2026-12-08 (v0.55.0), à essayer ; commande depuis le Pi reportée le 2026-12-08 |
+| 29 | **Dessin des écrans hors de la boucle de jeu** : processus de dessin à part, instantané de l'affichage, banc `mk-brain bench` | cf. « Slice 29 », critère de fin | cadrée le 2026-12-09 d'après le banc sans matériel sur le Pi, à coder |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 
