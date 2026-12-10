@@ -28,7 +28,9 @@ namespace mrtrackz
     parametre tenu par chaque encodeur. Un parametre sorti du gabarit garde
     son verrou dans la banque, mais ce verrou ne joue plus : de ce cote le
     parametre vaut son neutre. Un emplacement vide prend le gabarit de l'autre
-    cote ; les deux vides, le gabarit par defaut. */
+    cote ; les deux vides, le gabarit courant : un gabarit hors scene, celui
+    par defaut au lancement, qui se regle comme celui d'une scene tant que les
+    deux emplacements sont vides (demande du 2026-12-10). */
 class Scenes final
 {
 public:
@@ -66,7 +68,7 @@ public:
         forget (side);
     }
 
-    /** Gabarit de l'emplacement : celui de sa scene ; vide, celui de l'autre cote, ou le gabarit par defaut. */
+    /** Gabarit de l'emplacement : celui de sa scene ; vide, celui de l'autre cote, ou le gabarit courant. */
     const param::Cases& cases (int side) const noexcept;
     /** Gabarit montre par les 8 encodeurs hors A ou B tenu : celui du cote B. */
     const param::Cases& shown() const noexcept { return cases (b); }
@@ -74,8 +76,14 @@ public:
     bool active (int side, int index) const noexcept;
     /** Range le parametre `index` (ou `param::none`) dans la case `position` de la
         scene en place. Un parametre n'est qu'une fois dans un gabarit : s'il tenait
-        deja une autre case, les deux cases s'echangent. Sans effet sur un emplacement vide. */
+        deja une autre case, les deux cases s'echangent. Emplacement vide : les deux
+        vides, c'est le gabarit courant qui change ; sinon sans effet (le gabarit montre
+        est celui de la scene d'en face). */
     void assign (int side, int position, int index) noexcept;
+    /** Le gabarit de l'emplacement peut se regler : il a une scene, ou les deux sont vides. */
+    bool editable (int side) const noexcept { return ! empty (side) || empty (1 - side); }
+    /** Gabarit courant remis au gabarit par defaut (reset general, projet charge). */
+    void resetLoose() noexcept { loose = param::defaultCases; }
     /** Inserts dans l'ordre de la chaine : ceux du gabarit montre dans l'ordre de ses
         cases, puis ceux du seul cote A, puis les inserts hors gabarit (au neutre, donc
         hors circuit) dans l'ordre d'avant la slice 10. */
@@ -131,6 +139,7 @@ private:
     const Scene& scene (int side) const noexcept { return bank[(std::size_t) slots[(std::size_t) side]]; }
 
     Bank bank {};
+    param::Cases loose = param::defaultCases; // gabarit courant, hors scene
     std::array<std::array<int, param::count>, 2> offsets {}; // retouches passageres, par emplacement
     std::array<int, 2> slots { none, none }; // au lancement : les deux emplacements vides
 };

@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; le tout à essayer sur la MK2 ; 10.E (lot 2) cadrée et confirmée le 2026-12-10, à coder |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; le tout à essayer sur la MK2 |
 
 Critère de fin du projet :
 
@@ -2410,7 +2410,7 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
-## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B, 10.D et 10.H codées, v0.22.0, à essayer ; 10.E cadrée et confirmée le 2026-12-10, à coder)
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B, 10.D et 10.E et 10.H codées, v0.23.0, à essayer)
 
 Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
 de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
@@ -2493,6 +2493,41 @@ ses 8 paramètres.
 Geste de la MK2 pour changer le paramètre d'une case, A ou B tenu : à
 proposer en cadrant la 10.B.
 
+### Révisé à l'essai au clavier le 2026-12-10 (fait foi sur les points ci-dessus)
+
+Exemple : app lancée, aucune scène posée. L'écran montre `FILT` en
+case 1 et sept cases `--`. SHIFT tenu, encodeur 2 tourné d'un cran : la
+case 2 affiche `DLY` en vidéo inverse (`FILT`, déjà en case 1, est
+sauté). SHIFT relâché : l'encodeur 2 tient `DLY`.
+
+Décidé par l'utilisateur le 2026-12-10, après un premier essai où le
+défilement montrait des paramètres déjà présents dans le gabarit
+(« doublons ») :
+
+1. **Gabarit par défaut = `FILT` en case 1, les 7 autres cases vides**
+   (essai : « on essaye ça »). Il remplace la liste de 8 des points 1
+   et 10 de « Arbitré » et le « gabarit par défaut provisoire » de
+   « Confirmé » ; il tient lieu de 10.G tant qu'il n'est pas revu. La
+   règle « 2 ou 3 cases changées par scène » ne tient plus : une scène
+   se construit case par case.
+2. **La liste de choix saute les paramètres déjà tenus par une autre
+   case du gabarit.** Elle garde `--` et le paramètre de la case
+   elle-même. Plus d'échange de deux cases depuis la MK2 : pour
+   déplacer un effet, vider sa case puis le reprendre ailleurs.
+   `Scenes::assign` garde l'échange, qui ne sert plus qu'aux projets
+   relus.
+3. **SHIFT + encodeur sans A ni B**, et **gabarit courant** quand les
+   deux emplacements sont vides : cf. « MK2 : changer une case »,
+   points 1 et 4.
+4. **Projets** : un fichier écrit avant la slice 10, sans gabarit,
+   garde les 8 cases d'origine (`param::legacyCases`) pour que ses
+   verrous jouent. Les fichiers écrits depuis portent leurs cases et ne
+   changent pas.
+
+Codé en v0.24.0 : `param::defaultCases`, `Engine::turnPick`,
+`app/ProjectStore` (non exécuté). 15 tests adaptés : les bancs gardent
+les 8 cases d'origine dans leurs scènes, 215 verts.
+
 ### Effets retenus (arbitré par l'utilisateur le 2026-12-09)
 
 Tous les candidats de la veille sont gardés. Les noms courts, les
@@ -2535,9 +2570,9 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.B | MK2 : geste de changement d'une case, A ou B tenu ; écrans (noms des cases selon le gabarit) |
 | 10.C | Poids et quota : mesure de chaque effet par `mr-trackz-bench`, table des poids, refus d'un gabarit trop lourd |
 | 10.D | Lot 1 : `GATE`, `DUCK`, `DROP`, `COMB`, coupe-bas à l'entrée de `DLY` et de `REV` |
-| 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée, à coder |
+| 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
-| 10.G | Gabarit par défaut définitif, une fois tous les effets codés |
+| 10.G | Gabarit par défaut définitif, une fois tous les effets codés. Avancé le 2026-12-10 : `FILT` seul (§ « Révisé à l'essai au clavier »), à revoir si besoin |
 | 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
 
 Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
@@ -2593,6 +2628,16 @@ Confirmé par l'utilisateur le 2026-12-09 (les 8 points) :
    libre aujourd'hui (SHIFT ne change rien aux encodeurs d'effet). Il
    reste dans le geste de préparation arbitré : A ou B tenu, un
    encodeur tourné.
+   Révisé le 2026-12-10 à la demande de l'utilisateur (« pas besoin
+   de sélectionner un slot A ou B pour pouvoir switcher ») : **SHIFT
+   tenu + encodeur suffit.** Sans A ni B, le choix va au gabarit
+   montré : celui de la scène en B, celui de la scène en A si B est
+   vide, le gabarit courant si les deux sont vides. A ou B tenu, il va
+   toujours à la scène de cet emplacement. Conséquence : le point 7 de
+   « Arbitré par l'utilisateur le 2026-12-09 » (« aucun autre geste ne
+   change un gabarit en jeu ») ne tient plus, SHIFT + encodeur change
+   le gabarit d'une scène de la banque en plein jeu. Codé en v0.24.0
+   (`Engine::pickSide`), test mis à jour.
 2. **Choix par crans, appliqué au relâchement.** L'encodeur fait
    défiler la liste, un cran tous les 64 pas (16 crans par tour) :
    `--`, puis tous les paramètres du moteur dans leur ordre. Tant que
@@ -2605,6 +2650,17 @@ Confirmé par l'utilisateur le 2026-12-09 (les 8 points) :
    abandonne le candidat de la première case et en ouvre un pour la
    seconde.
 4. **Emplacement vide** : le geste ne fait rien, comme pour un verrou.
+   Révisé le 2026-12-10 à la demande de l'utilisateur (« ça doit aussi
+   marcher sans scène sélectionnée ») : quand les deux emplacements
+   sont vides, le geste règle un **gabarit courant**, hors scène, celui
+   par défaut au lancement. Il vaut pour les deux côtés et l'encodeur
+   seul tient ses cases. Une scène posée le masque (c'est son gabarit
+   qui est montré) ; les deux emplacements de nouveau vides, il
+   revient. Choix faits en codant, v0.24.0 : un emplacement vide face
+   à une scène reste sans effet ; le reset général (ERASE + appui de
+   l'encodeur maître) et le chargement d'un projet remettent le
+   gabarit courant par défaut ; il n'est pas sauvé dans le projet ;
+   2 tests ajoutés (`ScenesTest`, `EngineTest`).
 5. **Écrans** (MK2 et boîte) : chaque case montre le nom du paramètre
    de son gabarit, celui de la scène tenue, sinon celui du côté B. Case
    vide : `--`, sans barre. `host/StatusCell` transporte le gabarit et
@@ -2920,7 +2976,7 @@ Choix faits en codant la 10.H (2026-12-10, à juger à l'essai) :
   n'a pas été reprise à la main, les tests de `LoopFx`, qui n'a pas
   changé, passent.
 
-### Lot 2 : mode `ROLL` de `RTRG`, `RTRG2`, `SCAT` (10.E, cadrée et confirmée le 2026-12-10, à coder)
+### Lot 2 : mode `ROLL` de `RTRG`, `RTRG2`, `SCAT` (10.E, cadrée et confirmée le 2026-12-10, codée, v0.23.0, à essayer)
 
 Exemple : boucle de 2 mesures, menu `FX`, `RTRG MODE` sur `ROLL`. Scène
 05 en B, `RTRG` verrouillé sur `4B`, `RTRG2` (à la place de `FRZ`)
@@ -3024,6 +3080,100 @@ Critère de fin de 10.E :
 - **À l'essai** : l'exemple du haut ; un cycle de 1 mesure avant un
   drop ; `RTRG2` sur un retrig en `STEP` ; `SCAT` seul, puis avec
   `SCAT2` ; `SCAT` et `RTRG` ensemble.
+
+Choix faits en codant la 10.E (2026-12-10, à juger à l'essai) :
+
+- **`ROLL`** : c'est le retrig de la 3.C avec une division fixe, la
+  noire, et un nombre de répétitions lu sur la position de la noire
+  dans le cycle (`SlicePlayer::eventAt`). Dans le premier quart du
+  cycle le lecteur ne répète rien : la lecture reste continue,
+  échantillon pour échantillon.
+- **`RTRG2`** : la répétition de rang k sur n est lue à la vitesse
+  2 puissance (- 2 x valeur x k / (n - 1)). Le grain garde sa durée et
+  lit donc moins de matière ; lecture interpolée entre deux
+  échantillons, comme `SPD`.
+- **`SCAT`** : motif tiré par `SlicePlayer::drawScatter` (graine fixe,
+  même premier motif à chaque lancement), gardé par le moteur et donné
+  aux deux voix. Source : un écart de 1 à 15 rangs dans la mesure,
+  jamais la double croche elle-même. À 100 %, toutes les doubles
+  croches sont déplacées.
+- **`SCAT` et `RTRG` ensemble** : le grain répété est le début de la
+  double croche source. Division de la triple croche : le décalage
+  dans la double croche est gardé.
+- **`SCAT2`** : la tranche part de son dernier échantillon et se lit
+  vers le premier. À un tempo plus lent que la capture, le comblement
+  de fin de tranche repart alors à l'endroit.
+- **`SCAT` et `SPD` hors du centre** (point 9) : codé comme proposé,
+  une tranche déplacée repart sur son instant à la vitesse de `SPD` ;
+  les tranches en place restent en bande libre. Sans test.
+- **Écran** : en mode `ROLL`, `RTRG` à 0 garde sa barre, vide.
+- **Retouche de `SCAT`** : le motif est retiré à chaque message de
+  l'encodeur, comme `DROP` : les tranches bougent pendant qu'on tourne.
+- **Critère « identique à la v0.22.0 »** : les tests du lecteur
+  d'avant, inchangés, passent (lecture continue, `SPD`, `RTRG`) ; pas
+  d'empreinte reprise à la main.
+- **Tests** : 8 ajoutés (6 dans `SlicePlayerTest`, 2 dans
+  `EngineTest`), 3 mis à jour (liste à 20 paramètres, menu à
+  7 réglages, texte de `RTRG`), 203 + 8 = 211 verts.
+- **Non vérifié** : rien n'a été écouté ; `RTRG2` et `SCAT2` à un autre
+  tempo que celui de la capture ; `RTRG2` en mode `ROLL` ; un `LFO` sur
+  `SCAT` ; la relecture d'un projet à 17 verrous (`app/ProjectStore`,
+  sans test, jamais exécuté) ; l'hôte du Pi (`pi/`) n'a pas été
+  recompilé.
+
+## Clavier du Mac à la place de la MK2 (outil d'essai, demandé et codé le 2026-12-10, v0.24.0, à essayer)
+
+Exemple : DT2 seule sur le bureau, app lancée, fenêtre au premier plan.
+Espace fige une boucle, flèche droite pousse le fader vers B. `X` tenu
+et `A` tenu : un verrou monte sur la case 1 de la scène en B.
+
+D'où ça vient : l'utilisateur n'a pas la MK2 sous la main et veut
+essayer les sous-slices 10.A à 10.H. Le moteur ne reçoit que les
+messages de la table de la MK2 (« Slice 1 ») : le clavier envoie les
+mêmes, rien ne change dans le moteur. Le MIDI de la DT2 a été écarté
+(potards en valeurs absolues, pas de boutons tenus).
+
+Disposition confirmée par l'utilisateur le 2026-12-10 :
+
+| Geste de la MK2 | Clavier (AZERTY) |
+|---|---|
+| Encodeurs 1 à 8, vers la droite | `A Z E R T Y U I`, touche tenue |
+| Encodeurs 1 à 8, vers la gauche | `Q S D F G H J K`, touche tenue |
+| Bouton A tenu, bouton B tenu | `W` tenu, `X` tenu |
+| SHIFT | Maj |
+| Encodeur maître (fader, scène, menu) | flèches gauche et droite, un cran par appui |
+| Appui de l'encodeur maître | Entrée |
+| Capture | Espace |
+| ERASE tenu | Retour arrière tenu |
+
+Choix faits en codant (à juger à l'essai) :
+
+- **Actif seulement sans MK2** : ni tenue en HID par l'app, ni port
+  `mk-brain trackz`. Fenêtre de l'app au premier plan ; sans le focus,
+  tous les boutons sont relâchés.
+- **Touches lues tenues, 30 fois par seconde** (horloge de la fenêtre),
+  sans attendre la répétition du système : 8 pas par passage, soit
+  8 x 30 = 240 pas par seconde, la course de 1024 pas en 4,3 s, un cran
+  du choix d'une case (64 pas) en 0,27 s. Vitesse fixe
+  (`host/Keyboard.h`, `stepsPerPoll`).
+- **Flèches** : un cran de l'encodeur maître par appui, puis la
+  répétition du système.
+- **Pas de pads** : A ou B tenu + flèches pose une scène.
+- **File à part vers le moteur** (`AudioHost::pushKeyboard`), pour
+  garder un seul fil par file.
+- **Tests** : 2 ajoutés (`tests/host/KeyboardTest.cpp`, la table des
+  touches), 211 + 2 = 213 verts ; 215 avec les 2 du gabarit courant
+  (« MK2 : changer une case », point 4).
+- **Touches lues par leur place sur le clavier** (corrigé à l'essai du
+  2026-12-10) : l'état physique des touches est demandé à macOS
+  (`CGEventSourceKeyState`, codes de touche dans `host/Keyboard.h`).
+  Le suivi de JUCE oublie les touches tenues dès qu'une touche de
+  modification change : `X` tenu était perdu à l'appui de Maj, le
+  changement de case ne marchait pas. La disposition ne dépend donc
+  plus du réglage AZERTY du système.
+- **Essai du 2026-12-10** par l'utilisateur : capture, fader et
+  encodeurs fonctionnent ; changement de case à revérifier après la
+  correction.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 

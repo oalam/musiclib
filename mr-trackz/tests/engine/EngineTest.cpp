@@ -45,6 +45,13 @@ namespace
             engine.control (cc::buttonB, 127);
             engine.control (cc::master, cc::relativeCenter + 2);
             engine.control (cc::buttonB, 0);
+            // Les tests d'avant le gabarit « FILT seul » supposent le parametre i sur l'encodeur i :
+            // toutes les scenes de la banque portent les 8 cases d'origine (elles comptent donc toutes
+            // comme utilisees : `sceneMask` ne dit plus rien dans ce banc).
+            auto data = engine.project();
+            for (auto& scene : data.bank)
+                scene.cases = mrtrackz::param::legacyCases;
+            engine.loadProject (data, 0);
         }
 
         float input (std::int64_t i) const
@@ -1119,14 +1126,14 @@ TEST_CASE ("scenes aux pads : A ou B tenu + pad pose la scene, un pad seul ne fa
     REQUIRE (rig.engine.status().fader == 0);
 
     rig.engine.control (cc::encoderFirst + 5, 64 + 20); // un verrou dans la scene 14
-    REQUIRE (rig.engine.status().sceneMask == 1u << 13);
+    REQUIRE (rig.engine.project().bank[13].locked[param::kill]);
     hold (rig, cc::buttonB, false);
 
     hold (rig, cc::buttonA, true);
     rig.engine.control (cc::padFirst + 2, 127);
     REQUIRE (rig.engine.status().scene[0] == 2); // scene 03 en A
     REQUIRE (rig.engine.status().scene[1] == 13);
-    REQUIRE (rig.engine.status().sceneMask == 1u << 13); // la scene 03 est vide
+    REQUIRE_FALSE (rig.engine.project().bank[2].locked[param::kill]); // la scene 03 n'a pas recu de verrou
 }
 
 //==============================================================================
@@ -1208,6 +1215,7 @@ TEST_CASE ("projets : un fichier abime est borne au chargement", "[engine][proje
 {
     ProjectData data;
     data.slots = { 99, -7 };
+    data.bank[15].cases = param::legacyCases;
     data.bank[15].locked[param::rev] = true;
     data.bank[15].raw[param::rev] = 5000;
     data.settings[menu::delayFeedback] = 400;
@@ -1290,25 +1298,31 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     turn (rig, 6, 63); // case 7, LOFI : pas encore un cran
     REQUIRE (rig.engine.status().pickCase == 6);
     REQUIRE (rig.engine.status().pickParam == param::lofi);
-    turn (rig, 6, 1);  // 64 pas : un cran, REV
-    REQUIRE (rig.engine.status().pickParam == param::rev);
-    turn (rig, 6, 640); // butee : LFO2 est le dernier de la liste (17 parametres depuis la 10.H)
-    REQUIRE (rig.engine.status().pickParam == param::lfo2);
-    turn (rig, 6, -16 * 64); // 16 crans en arriere : FILT
-    REQUIRE (rig.engine.status().pickParam == param::filt);
-    REQUIRE (rig.engine.status().cases == param::defaultCases); // la scene n'a pas bouge
+    turn (rig, 6, 1);  // 64 pas : un cran ; REV, deja en case 8, est saute : GATE
+    REQUIRE (rig.engine.status().pickParam == param::gate);
+    turn (rig, 6, 14 * 64); // butee : SCAT2 est le dernier de la liste (20 parametres depuis la 10.E)
+    REQUIRE (rig.engine.status().pickParam == param::scat2);
+    turn (rig, 6, -11 * 64); // 11 crans en arriere : GATE
+    REQUIRE (rig.engine.status().pickParam == param::gate);
+    turn (rig, 6, -64); // LOFI, le parametre de la case elle-meme, reste dans la liste
+    REQUIRE (rig.engine.status().pickParam == param::lofi);
+    turn (rig, 6, -5 * 64); // les 6 parametres des autres cases sont sautes : case vide, butee basse
+    REQUIRE (rig.engine.status().pickParam == param::none);
+    turn (rig, 6, 3 * 64); // LOFI, GATE, GATE2
+    REQUIRE (rig.engine.status().pickParam == param::gate2);
+    REQUIRE (rig.engine.status().cases == param::legacyCases); // la scene n'a pas bouge
     REQUIRE (rig.engine.status().lockMask[1] == 0u);            // et le geste n'a pose aucun verrou
 
-    rig.engine.control (cc::shift, 0); // range : FILT en case 7, LOFI part en case 1
+    rig.engine.control (cc::shift, 0); // range : GATE2 en case 7, les autres cases ne bougent pas
     auto st = rig.engine.status();
     REQUIRE (st.pickCase == -1);
-    REQUIRE (st.cases[6] == param::filt);
-    REQUIRE (st.cases[0] == param::lofi);
+    REQUIRE (st.cases[6] == param::gate2);
+    REQUIRE (st.cases[0] == param::filt);
     hold (rig, cc::buttonB, false);
-    REQUIRE (rig.engine.status().cases[6] == param::filt); // rien de tenu : gabarit du cote B
+    REQUIRE (rig.engine.status().cases[6] == param::gate2); // rien de tenu : gabarit du cote B
 
     hold (rig, cc::buttonA, true); // la scene en A garde le gabarit par defaut
-    REQUIRE (rig.engine.status().cases == param::defaultCases);
+    REQUIRE (rig.engine.status().cases == param::legacyCases);
 }
 
 TEST_CASE ("choix d'une case : case vide en butee basse, range au relachement de A ou B, abandon par un autre encodeur", "[engine][gabarit]")
@@ -1318,19 +1332,19 @@ TEST_CASE ("choix d'une case : case vide en butee basse, range au relachement de
     rig.engine.control (cc::shift, 127);
     turn (rig, 1, -10 * 64); // case 2, DLY : butee basse, case vide
     REQUIRE (rig.engine.status().pickParam == param::none);
-    turn (rig, 4, 64);       // un autre encodeur : la case 2 est abandonnee, case 5 de SPD a KILL
+    turn (rig, 4, 64);       // un autre encodeur : la case 2 est abandonnee, case 5 de SPD a GATE (KILL, LOFI, REV sautes)
     REQUIRE (rig.engine.status().pickCase == 4);
-    REQUIRE (rig.engine.status().pickParam == param::kill);
+    REQUIRE (rig.engine.status().pickParam == param::gate);
     hold (rig, cc::buttonB, false); // B relache avant SHIFT : range aussi
     rig.engine.control (cc::shift, 0);
 
     const auto st = rig.engine.status();
     REQUIRE (st.cases[1] == param::dly);  // abandonne
-    REQUIRE (st.cases[4] == param::kill); // echange avec la case 6
-    REQUIRE (st.cases[5] == param::spd);
+    REQUIRE (st.cases[4] == param::gate);
+    REQUIRE (st.cases[5] == param::kill); // les autres cases ne bougent pas
 }
 
-TEST_CASE ("choix d'une case : sans effet sur un emplacement vide, et sans A ni B SHIFT ne change rien a l'encodeur", "[engine][gabarit]")
+TEST_CASE ("choix d'une case : sans effet sur un emplacement vide tenu face a une scene ; sans A ni B, SHIFT + encodeur regle le gabarit montre", "[engine][gabarit]")
 {
     Rig rig;
     hold (rig, cc::buttonA, true);
@@ -1341,11 +1355,15 @@ TEST_CASE ("choix d'une case : sans effet sur un emplacement vide, et sans A ni 
     REQUIRE (rig.engine.status().pickCase == -1);
     hold (rig, cc::buttonA, false);
 
-    turn (rig, param::kill, 300); // SHIFT tenu, ni A ni B : valeur courante, comme sans SHIFT
+    turn (rig, 5, 64); // SHIFT tenu, ni A ni B : case 6, KILL, un cran plus loin GATE ; gabarit montre, celui de la scene en B
+    REQUIRE (rig.engine.status().pickCase == 5);
+    REQUIRE (rig.engine.status().pickParam == param::gate);
     rig.engine.control (cc::shift, 0);
     rig.run (block);
-    REQUIRE (rig.engine.status().params[param::kill] == Approx (300.0f / 1024.0f));
-    REQUIRE (rig.engine.status().cases == param::defaultCases);
+    REQUIRE (rig.engine.status().params[param::kill] == 0.0f); // aucune valeur n'a bouge
+    REQUIRE (rig.engine.status().cases[5] == param::gate);
+    REQUIRE (rig.engine.status().cases[6] == param::lofi);
+    REQUIRE (rig.engine.project().bank[1].cases[5] == param::gate); // range dans la scene 02, en B
 }
 
 // ---- LFO : moduler la case d'avant (SPEC.md, « Slice 10 », 10.H)
@@ -1494,4 +1512,101 @@ TEST_CASE ("LFO : un premier verrou sur la cible part de la valeur sans la modul
     const auto st = rig.engine.status();
     hold (rig, cc::buttonB, false);
     REQUIRE (st.locks[1][param::filt] == Approx (0.162f).margin (0.002));
+}
+
+// ---- Lot 2 : mode ROLL, RTRG2, SCAT (SPEC.md, « Slice 10 », 10.E)
+
+TEST_CASE ("menu RTRG MODE sur ROLL : le cycle d'une mesure passe au lecteur de la boucle", "[engine][roll]")
+{
+    Rig rig;
+    loopInB (rig);
+    ProjectData data = rig.engine.project();
+    data.settings[menu::retrigMode] = 1;
+    data.current[param::rtrg] = 1024; // cycle de 1 mesure
+    rig.engine.loadProject (data, 0);
+    rig.runTo (6 * bar); // debut de boucle, barre de mesure : debut d'un cycle
+
+    rig.runTo (6 * bar + 9000 + 201); // premier quart : lecture telle quelle
+    REQUIRE (rig.source (rig.outL.size() - 1) == 2 * bar + 9000 + 200);
+    rig.runTo (6 * bar + 18000 + 9000 + 201); // deuxieme quart : la noire repetee 2 fois
+    REQUIRE (std::llabs (rig.source (rig.outL.size() - 1) - (2 * bar + 18000 + 200)) <= 1);
+    rig.runTo (6 * bar + 54000 + 5 * 2250 + 201); // dernier quart : 8 fois
+    REQUIRE (std::llabs (rig.source (rig.outL.size() - 1) - (2 * bar + 54000 + 200)) <= 1);
+    rig.runTo (7 * bar + 9000 + 201); // le cycle recommence a la barre
+    REQUIRE (rig.source (rig.outL.size() - 1) == 2 * bar + bar + 9000 + 200);
+}
+
+TEST_CASE ("SCAT verrouille a fond en B : chaque double croche vient d'ailleurs dans sa mesure, la retouche retire le motif", "[engine][scat]")
+{
+    Rig rig;
+    loopInB (rig);
+    ProjectData data = rig.engine.project();
+    data.slots = { 0, 1 };
+    data.bank[1].cases[0] = param::scat; // scene 02 : SCAT en case 1
+    data.bank[1].locked[param::scat] = true;
+    data.bank[1].raw[param::scat] = 1024;
+    rig.engine.loadProject (data, 0);
+    rig.runTo (6 * bar);
+
+    auto sources = [&rig] (int firstBar)
+    {
+        std::array<int, 32> found {};
+        for (int k = 0; k < 32; ++k) // un tour de la boucle de 2 mesures
+        {
+            rig.runTo ((std::int64_t) firstBar * bar + k * 4500 + 201);
+            const std::int64_t in = rig.source (rig.outL.size() - 1) - 2 * bar;
+            REQUIRE (std::llabs (in % 4500 - 200) <= 1);
+            found[(std::size_t) k] = (int) (in / 4500);
+            REQUIRE (found[(std::size_t) k] != k);           // jamais a sa place
+            REQUIRE (found[(std::size_t) k] / 16 == k / 16); // meme mesure de la boucle
+        }
+        return found;
+    };
+    const auto first = sources (6);
+    REQUIRE (sources (8) == first); // le motif se repete
+
+    hold (rig, cc::buttonB, true);
+    turn (rig, 0, 10); // retouche du verrou de SCAT, deja en butee : meme valeur, nouveau motif
+    hold (rig, cc::buttonB, false);
+    rig.runTo (12 * bar);
+    REQUIRE (sources (12) != first);
+}
+
+// ---- Gabarit courant : changer une case sans scene posee (demande du 2026-12-10)
+
+TEST_CASE ("emplacements vides : A ou B tenu + SHIFT + encodeur regle le gabarit courant, le reset general le remet par defaut", "[engine][gabarit]")
+{
+    Rig rig;
+    for (const int button : { cc::buttonA, cc::buttonB }) // les deux emplacements liberes
+    {
+        hold (rig, button, true);
+        rig.engine.control (cc::clear, 127);
+        rig.engine.control (cc::clear, 0);
+        hold (rig, button, false);
+    }
+    REQUIRE (rig.engine.status().scene[0] == -1);
+    REQUIRE (rig.engine.status().scene[1] == -1);
+
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::shift, 127);
+    REQUIRE (rig.engine.status().cases == param::defaultCases); // gabarit courant : FILT en case 1, le reste vide
+    turn (rig, 1, 64); // case 2, vide : un cran plus loin DLY (FILT, en case 1, est saute)
+    REQUIRE (rig.engine.status().pickCase == 1);
+    REQUIRE (rig.engine.status().pickParam == param::dly);
+    rig.engine.control (cc::shift, 0);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().cases[1] == param::dly);
+    REQUIRE (rig.engine.status().cases[2] == param::none);
+
+    turn (rig, 1, 400); // l'encodeur 2 seul tient maintenant DLY
+    turn (rig, 2, 400); // la case 3 est vide : rien
+    rig.run (block);
+    REQUIRE (rig.engine.status().params[param::dly] == Approx (400.0f / 1024.0f));
+    REQUIRE (rig.engine.status().params[param::frz] == 0.0f);
+
+    rig.engine.control (cc::clear, 127); // reset general : ERASE tenu + appui de l'encodeur maitre
+    rig.engine.control (cc::masterPush, 127);
+    rig.engine.control (cc::masterPush, 0);
+    rig.engine.control (cc::clear, 0);
+    REQUIRE (rig.engine.status().cases == param::defaultCases);
 }

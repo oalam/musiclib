@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/ClockFollower.h"
+#include "engine/Params.h"
 
 #include <array>
 #include <cstdint>
@@ -28,7 +29,15 @@ namespace mrtrackz
       lentement ou a l'envers, hauteur comprise, sans repartir a chaque
       tranche ; elle sort donc de la mesure, et s'y recale au retour au centre.
     - `RTRG` : a chaque division, le debut de la division est repete bout a
-      bout, 2, 3, 4, 8 ou 16 fois, jusqu'a la division suivante. */
+      bout, 2, 3, 4, 8 ou 16 fois, jusqu'a la division suivante.
+    - Mode `ROLL` de `RTRG` (SPEC.md, « Slice 10 », 10.E) : la division est la
+      noire, et le nombre de repetitions suit un cycle de 4, 2 ou 1 mesures cale
+      sur la clock : 1, 2, 4 puis 8 par noire, un quart du cycle chacun.
+    - `RTRG2` : dans une division, chaque repetition est lue plus bas que la
+      precedente, jusqu'a 2 octaves pour la derniere.
+    - `SCAT` : un motif d'une mesure dit, pour chaque double croche, si elle est
+      prise ailleurs dans la meme mesure de la boucle, et si elle est lue a
+      l'envers (`SCAT2`). */
 class SlicePlayer final
 {
 public:
@@ -43,6 +52,18 @@ public:
     static constexpr std::array<int, 5> retrigCounts { 2, 3, 4, 8, 16 };
     /** Fin de la plage de chaque cran sur la course : 2, 3 et 4 sur la premiere moitie, 8 et 16 sur la seconde. */
     static constexpr std::array<float, 5> retrigUpTo { 1.0f / 6.0f, 2.0f / 6.0f, 0.5f, 0.75f, 1.0f };
+
+    static constexpr int rollTicksPerDivision = 24;   // mode ROLL : la noire
+    static constexpr int rollStages = 4;              // 1, 2, 4, 8 repetitions par noire
+
+    /** Motif de `SCAT`, tire par le moteur, le meme pour les deux voix : par double croche de la
+        mesure, le seuil a partir duquel elle est deplacee, sa source, et le seuil de l'envers. */
+    struct Scatter
+    {
+        std::array<float, slicesPerBar> move {};          // deplacee si `move` < valeur de SCAT
+        std::array<float, slicesPerBar> flip {};          // a l'envers si `flip` < valeur de SCAT2
+        std::array<std::uint8_t, slicesPerBar> source {}; // rang de la double croche lue a la place
+    };
 
     struct Tap
     {
@@ -68,7 +89,29 @@ public:
 
     /** Valeurs jouees de `SPD` et de `RTRG` (cf. Params.h). */
     void setSpeed (float value) noexcept { speedTarget = speedOf (value); }
-    void setRetrig (float value) noexcept { retrig = retrigCountOf (value); }
+    void setRetrig (float value) noexcept
+    {
+        retrigValue = value;
+        updateRetrig();
+    }
+    /** Mode du retrig (menu FX) : `STEP`, ou `ROLL`. */
+    void setRoll (bool on) noexcept
+    {
+        roll = on;
+        updateRetrig();
+    }
+    /** Valeur jouee de `RTRG2` (de 0 a 1) : baisse de hauteur sur une division. */
+    void setRetrigDrop (float value) noexcept { retrigDrop = value; }
+    /** Valeurs jouees de `SCAT` et de `SCAT2` (de 0 a 1). */
+    void setScatter (float amount, float reversed) noexcept
+    {
+        scatter = amount;
+        scatterFlip = reversed;
+    }
+    void setScatterPattern (const Scatter& drawn) noexcept { pattern = drawn; }
+    /** Tire un motif : seuils de 0 a 1, source toujours une autre double croche de la mesure.
+        `state` : etat d'un xorshift, non nul, avance par le tirage. */
+    static Scatter drawScatter (std::uint32_t& state) noexcept;
     /** Division du retrig, en tics : 24, 12, 6 ou 3 (menu FX). */
     void setRetrigTicks (int ticks) noexcept { retrigTicks = ticks > 0 ? ticks : defaultRetrigTicks; }
 
@@ -92,7 +135,17 @@ private:
         int start = 0;
         int length = 0;
         double following = 0.0;
+        int count = 1;       // repetitions de la division en cours ; 1 : pas de retrig
+        double rate = 1.0;   // vitesse de lecture du grain (RTRG2)
+        bool moved = false;  // tranche prise ailleurs (SCAT)
+        bool reverse = false;
     };
+
+    void updateRetrig() noexcept
+    {
+        retrig = roll ? 1 : retrigCountOf (retrigValue);
+        rollTicks = roll ? param::rollBars (retrigValue) * ClockFollower::ticksPerBar : 0;
+    }
 
     double wrap (double p) const noexcept;
     std::int64_t tickAfter (std::int64_t position) const noexcept;
@@ -116,6 +169,13 @@ private:
     bool wasVarispeed = false;
     int retrig = 1;
     int retrigTicks = defaultRetrigTicks;
+    float retrigValue = 0.0f;
+    bool roll = false;
+    int rollTicks = 0;        // mode ROLL : duree du cycle en tics, 0 : hors circuit
+    float retrigDrop = 0.0f;
+    double grainRate = 1.0;   // vitesse et sens du grain en cours, a multiplier par celle de SPD
+    float scatter = 0.0f, scatterFlip = 0.0f;
+    Scatter pattern;
 };
 
 } // namespace mrtrackz

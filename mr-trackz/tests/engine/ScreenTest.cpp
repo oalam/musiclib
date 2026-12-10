@@ -46,6 +46,7 @@ TEST_CASE ("le curseur du fondu va de la butee A a la butee B", "[screen]")
 {
     Screen s;
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.bpm = 160.0;
     st.clockRunning = true;
     st.countedFromStart = true;
@@ -65,6 +66,7 @@ TEST_CASE ("LOOP ne s'affiche qu'avec une boucle figee, sur la ligne d'etat", "[
 {
     Screen s;
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.bpm = 160.0;
     st.clockRunning = true;
     st.countedFromStart = true;
@@ -88,6 +90,7 @@ TEST_CASE ("une case par parametre : la barre suit la valeur, du centre pour un 
 {
     Screen s;
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     mrtrackz::drawStatus (s, st);
     // KILL : 6e case, rangee du bas, 2e colonne ; interieur de la barre en (35, 37), 26 x 3
     REQUIRE (lit (s, 35, 37, 26, 3) == 0);
@@ -118,6 +121,7 @@ TEST_CASE ("menu ouvert : ses lignes a la place des cases, ligne choisie en vide
     namespace menu = mrtrackz::menu;
     Screen s;
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.params[mrtrackz::param::kill] = 1.0f;
     mrtrackz::drawStatus (s, st);
     const int fader = lit (s, 0, 50, Screen::width, 14);
@@ -161,6 +165,7 @@ TEST_CASE ("menu SCENE : la question de confirmation seule en video inverse, a d
     namespace menu = mrtrackz::menu;
     Screen s;
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.menu.page = menu::Page::scene;
     st.menu.cursor = 1; // CLR A choisie : bandeau allume, rien a droite
     mrtrackz::drawStatus (s, st);
@@ -187,6 +192,7 @@ TEST_CASE ("scenes : numeros autour du fondu, reperes A et B, scene tenue dans l
 {
     Screen s;
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.params[mrtrackz::param::kill] = 0.5f;
     mrtrackz::drawStatus (s, st);
     const int nameA = lit (s, 1, 50, 25, 9), nameB = lit (s, 102, 50, 25, 9);
@@ -232,6 +238,7 @@ TEST_CASE ("boite : la case montre le parametre de son gabarit, -- pour une case
         return out;
     };
     mrtrackz::Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     mrtrackz::Screen plain;
     mrtrackz::drawStatus (plain, st);
 
@@ -273,9 +280,20 @@ TEST_CASE ("boite : GATE2 et COMB2 montrent leur valeur en texte, sans barre", "
     REQUIRE (mrtrackz::param::valueText (mrtrackz::param::lfo2, 1.0f, text, sizeof text));
     REQUIRE (std::string_view (text) == "1/16");
     REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::lfo, 0.5f, text, sizeof text));
+    // RTRG en mode ROLL (10.E) : la duree du cycle ; a 0 et en mode STEP, la barre.
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::rtrg, 0.2f, text, sizeof text, true));
+    REQUIRE (std::string_view (text) == "4B");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::rtrg, 0.5f, text, sizeof text, true));
+    REQUIRE (std::string_view (text) == "2B");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::rtrg, 1.0f, text, sizeof text, true));
+    REQUIRE (std::string_view (text) == "1B");
+    REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::rtrg, 0.0f, text, sizeof text, true));
+    REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::rtrg, 0.5f, text, sizeof text));
+    REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::scat, 0.5f, text, sizeof text, true));
 
     // Case 1 : COMB2 a deux notes donne deux dessins ; DUCK2 garde sa barre (cadre de 28 pixels de large).
     mrtrackz::Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.cases[0] = mrtrackz::param::comb2;
     st.params[mrtrackz::param::comb2] = 5.5f / 37.0f;
     mrtrackz::Screen low, high, bar;

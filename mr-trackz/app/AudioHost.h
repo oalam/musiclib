@@ -48,6 +48,9 @@ public:
     /** Vrai tant que la MK2 est tenue en HID : les CC du port `mk-brain
         trackz` sont alors ignores, pour qu'un geste ne compte pas deux fois. */
     void setMk2Direct (bool direct) noexcept override { mk2Direct.store (direct); }
+    /** Clavier du Mac a la place de la MK2 (host/Keyboard.h) : une commande de la
+        table. Un seul fil appelant, celui des messages. */
+    void pushKeyboard (int controller, int value) noexcept;
     juce::String audioSummary() const;
 
     /** Cretes de la boucle figee, pour la forme d'onde de la fenetre. */
@@ -88,7 +91,7 @@ private:
     void requestLoad (int number);
 
     std::unique_ptr<juce::MidiInput> clockIn, mk2In;
-    host::EventQueue clockQueue, mk2Queue, directQueue;
+    host::EventQueue clockQueue, mk2Queue, directQueue, keyQueue;
     std::atomic<bool> mk2Direct { false };
 
     host::StatusCell cell;

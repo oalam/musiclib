@@ -1,6 +1,11 @@
 #include "app/MainComponent.h"
 
 #include "engine/Messages.h"
+#include "host/Keyboard.h"
+
+#if JUCE_MAC
+ #include <CoreGraphics/CoreGraphics.h>
+#endif
 
 namespace mrtrackz
 {
@@ -15,13 +20,26 @@ namespace
     const juce::Colour grid { 0xff2a2e34 };
     const juce::Colour head { 0xffe0a040 };
     const juce::Colour fresh { 0xff40e080 }; // forme d'onde qui vient d'etre capturee
+
+    /** Touche tenue : etat physique lu aupres de macOS par son code de touche ; ailleurs, le suivi de JUCE. */
+    bool keyDown (int macKey, int juceKey)
+    {
+       #if JUCE_MAC
+        juce::ignoreUnused (juceKey);
+        return CGEventSourceKeyState (kCGEventSourceStateCombinedSessionState, (CGKeyCode) macKey);
+       #else
+        juce::ignoreUnused (macKey);
+        return juce::KeyPress::isKeyCurrentlyDown (juceKey);
+       #endif
+    }
 }
 
 MainComponent::MainComponent()
 {
     addAndMakeVisible (audioButton);
     audioButton.onClick = [this] { showAudioSettings(); };
-    setSize (Screen::width * scale + 2 * pad, Screen::height * scale + waveHeight + 4 * pad + 3 * lineHeight);
+    setSize (Screen::width * scale + 2 * pad, Screen::height * scale + waveHeight + 4 * pad + 5 * lineHeight);
+    setWantsKeyboardFocus (true);
     timerCallback();
     startTimerHz (timerHz);
 }
@@ -29,8 +47,10 @@ MainComponent::MainComponent()
 void MainComponent::timerCallback()
 {
     host.serviceProjects();
-    status = host.status();
     const bool direct = mk2Direct.connected();
+    keysOn = ! direct && ! host.mk2Connected();
+    pollKeyboard();
+    status = host.status();
     if (! direct) // sinon l'app ecrit elle-meme les ecrans et les LED
         mk2Display.update (status, timerHz);
     host.overview (wave);
@@ -52,6 +72,10 @@ void MainComponent::timerCallback()
             : host.mk2Connected() ? juce::String ("MK2: ") + mk2PortName
                                   : juce::String ("MK2: missing (plug it in, or run \"mk-brain trackz\")");
     audioLine = "audio: " + host.audioSummary();
+    keysLine = ! keysOn ? juce::String ("keys: off (MK2 connected)")
+             : keyboardActive() ? juce::String ("keys: AZERTYUI / QSDFGHJK turn 1-8 | W X = A B | shift")
+                                : juce::String ("keys: click the window to use the keyboard");
+    keysLine2 = keyboardActive() ? juce::String ("keys: arrows, enter = master | space = capture | backspace = erase") : juce::String();
     repaint();
 }
 
@@ -74,12 +98,65 @@ void MainComponent::paint (juce::Graphics& g)
     g.setFont (juce::FontOptions (14.0f));
     int y = waveArea.getBottom() + pad;
     const int width = getWidth() - 2 * pad - audioButton.getWidth() - pad;
-    for (const auto* line : { &clockLine, &mk2Line, &audioLine })
+    for (const auto* line : { &clockLine, &mk2Line, &audioLine, &keysLine, &keysLine2 })
     {
         g.setColour (line->contains ("missing") || line->contains ("no device") || line->contains ("no input") ? missing : ok);
         g.drawText (*line, pad, y, width, lineHeight, juce::Justification::centredLeft);
         y += lineHeight;
     }
+}
+
+bool MainComponent::keyboardActive() const
+{
+    return keysOn && hasKeyboardFocus (true);
+}
+
+void MainComponent::pollKeyboard()
+{
+    using juce::KeyPress;
+    const bool active = keyboardActive();
+
+    // Boutons : la touche tenue vaut le bouton tenu. Sans le focus, tout est relache.
+    const std::array<int, keyButtons> controllers { cc::buttonA, cc::buttonB, cc::shift, cc::clear, cc::capture, cc::masterPush };
+    const std::array<bool, keyButtons> down {
+        active && keyDown (host::keyboard::mac::holdA, host::keyboard::holdA),
+        active && keyDown (host::keyboard::mac::holdB, host::keyboard::holdB),
+        active && juce::ModifierKeys::getCurrentModifiersRealtime().isShiftDown(),
+        active && keyDown (host::keyboard::mac::backspace, KeyPress::backspaceKey),
+        active && keyDown (host::keyboard::mac::space, KeyPress::spaceKey),
+        active && keyDown (host::keyboard::mac::enter, KeyPress::returnKey),
+    };
+    for (std::size_t i = 0; i < down.size(); ++i)
+        if (down[i] != keyHeld[i])
+        {
+            keyHeld[i] = down[i];
+            host.pushKeyboard (controllers[i], down[i] ? 127 : 0);
+        }
+    if (! active)
+        return;
+
+    // Encodeurs : la touche tenue tourne. Les deux sens tenus ensemble s'annulent.
+    for (int i = 0; i < host::keyboard::encoders; ++i)
+    {
+        const int steps = host::keyboard::stepsPerPoll
+                        * ((keyDown (host::keyboard::mac::turnRight[i], host::keyboard::turnRight[i]) ? 1 : 0)
+                           - (keyDown (host::keyboard::mac::turnLeft[i], host::keyboard::turnLeft[i]) ? 1 : 0));
+        if (steps != 0)
+            host.pushKeyboard (cc::encoderFirst + i, host::keyboard::relative (steps));
+    }
+}
+
+bool MainComponent::keyPressed (const juce::KeyPress& key)
+{
+    if (! keysOn)
+        return false;
+    // Encodeur maitre : un cran par appui, la repetition du clavier fait le reste.
+    if (key.getKeyCode() == juce::KeyPress::rightKey || key.getKeyCode() == juce::KeyPress::leftKey)
+    {
+        host.pushKeyboard (cc::master, host::keyboard::relative (key.getKeyCode() == juce::KeyPress::rightKey ? 1 : -1));
+        return true;
+    }
+    return true; // les autres touches sont lues tenues (pollKeyboard) : pas de bip du systeme
 }
 
 void MainComponent::paintWave (juce::Graphics& g, juce::Rectangle<int> area) const

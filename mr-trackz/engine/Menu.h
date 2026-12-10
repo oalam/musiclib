@@ -10,7 +10,7 @@ namespace mrtrackz
     (SPEC.md, « Menu », « Slice 3 » 3.D et « Slice 4 » 4.B). */
 namespace menu
 {
-    enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, lowCut, lfoWave, settingCount };
+    enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, lowCut, lfoWave, retrigMode, settingCount };
 
     struct Item
     {
@@ -25,6 +25,7 @@ namespace menu
         { "RTRG DIV", 0, 3, 1, 1 },     // 1/4, 1/8, 1/16, 1/32 de mesure
         { "FX LOCUT", 0, 3, 1, 0 },     // coupe-bas a l'entree de DLY et de REV : OFF, 100, 200, 400 Hz
         { "LFO WAVE", 0, 3, 1, 0 },     // forme du LFO : TRI, SAW, SQR, RND (rangs de param::LfoWave)
+        { "RTRG MODE", 0, 1, 1, 0 },    // STEP : le retrig de la 3.C ; ROLL : le grain raccourcit seul sur un cycle
     } };
 
     inline constexpr std::array<int, 4> delayTicks { 6, 12, 18, 24 };
@@ -34,6 +35,7 @@ namespace menu
     inline constexpr std::array<int, 4> lowCutHz { 0, 100, 200, 400 };
     inline constexpr std::array<const char*, 4> lowCutNames { "OFF", "100", "200", "400" };
     inline constexpr std::array<const char*, 4> lfoWaveNames { "TRI", "SAW", "SQR", "RND" };
+    inline constexpr std::array<const char*, 2> retrigModeNames { "STEP", "ROLL" };
 
     enum class Page { closed, root, fx, scene, project };
 
@@ -81,7 +83,7 @@ namespace menu
 /** Menu de la boite : SELECT et son poussoir, sans timing (l'appui long est
     compte par le moteur, qui appelle `close`).
 
-    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 6 reglages. Un
+    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 7 reglages. Un
     appui sur un reglage le met en edition : la molette change alors sa valeur,
     qui s'applique aussitot ; un nouvel appui en sort. La molette bute aux deux
     bouts, des listes comme des valeurs.

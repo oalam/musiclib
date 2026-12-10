@@ -41,6 +41,7 @@ void Scenes::restore (const Bank& newBank, const std::array<int, 2>& newSlots) n
                 seen[(std::size_t) c] = true;
         }
     }
+    loose = param::defaultCases;
     for (int side = 0; side < 2; ++side)
     {
         slots[(std::size_t) side] = std::clamp (newSlots[(std::size_t) side], none, count - 1);
@@ -76,7 +77,7 @@ const param::Cases& Scenes::cases (int side) const noexcept
 {
     if (! empty (side))
         return scene (side).cases;
-    return empty (1 - side) ? param::defaultCases : scene (1 - side).cases;
+    return empty (1 - side) ? loose : scene (1 - side).cases;
 }
 
 bool Scenes::active (int side, int index) const noexcept
@@ -87,9 +88,9 @@ bool Scenes::active (int side, int index) const noexcept
 
 void Scenes::assign (int side, int position, int index) noexcept
 {
-    if (empty (side) || position < 0 || position >= param::cases || index < param::none || index >= param::count)
+    if (! editable (side) || position < 0 || position >= param::cases || index < param::none || index >= param::count)
         return;
-    auto& c = scene (side).cases;
+    auto& c = empty (side) ? loose : scene (side).cases;
     const auto next = (std::int8_t) index;
     if (index != param::none)
     {

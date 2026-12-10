@@ -180,6 +180,16 @@ void AudioHost::pushMk2 (int controller, int value) noexcept
     directQueue.push (e);
 }
 
+void AudioHost::pushKeyboard (int controller, int value) noexcept
+{
+    host::Event e;
+    e.kind = host::Event::Kind::control;
+    e.controller = controller;
+    e.value = value;
+    e.timeMs = host::nowMs();
+    keyQueue.push (e);
+}
+
 //==============================================================================
 void AudioHost::audioDeviceAboutToStart (juce::AudioIODevice* device)
 {
@@ -204,6 +214,7 @@ void AudioHost::audioDeviceIOCallbackWithContext (const float* const* inputs, in
     host::drain (clockQueue, engine, blockMs, sampleRate);
     host::drain (mk2Queue, engine, blockMs, sampleRate);
     host::drain (directQueue, engine, blockMs, sampleRate);
+    host::drain (keyQueue, engine, blockMs, sampleRate);
     if (const auto request = engine.takeProjectRequest();
         request.kind != ProjectRequest::Kind::none && ! fromEngine.pending.load())
     {

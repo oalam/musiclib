@@ -41,6 +41,26 @@ int SlicePlayer::retrigCountOf (float value) noexcept
     return retrigCounts.back();
 }
 
+SlicePlayer::Scatter SlicePlayer::drawScatter (std::uint32_t& state) noexcept
+{
+    auto draw = [&state]() noexcept
+    {
+        state ^= state << 13;
+        state ^= state >> 17;
+        state ^= state << 5;
+        return state >> 8; // 24 bits
+    };
+    Scatter drawn;
+    for (int slot = 0; slot < slicesPerBar; ++slot)
+    {
+        drawn.move[(std::size_t) slot] = (float) draw() / 16777216.0f;
+        drawn.flip[(std::size_t) slot] = (float) draw() / 16777216.0f;
+        // Un ecart de 1 a 15 rangs : jamais la double croche elle-meme.
+        drawn.source[(std::size_t) slot] = (std::uint8_t) ((slot + 1 + (int) (draw() % (std::uint32_t) (slicesPerBar - 1))) % slicesPerBar);
+    }
+    return drawn;
+}
+
 void SlicePlayer::prepare (double sampleRate) noexcept
 {
     *this = SlicePlayer();
@@ -66,22 +86,49 @@ SlicePlayer::Event SlicePlayer::eventAt (double tick) const noexcept
     const double loopTicks = (double) slices * ticksPerSlice;
     const auto whole = (std::int64_t) std::floor (tick + tickEpsilon);
 
+    int count = retrig, division = retrigTicks;
+    if (rollTicks > 0) // mode ROLL : la noire, repetee 1, 2, 4 puis 8 fois selon le quart du cycle, compte depuis le Start
+    {
+        division = rollTicksPerDivision;
+        const std::int64_t start = anchor + floorDiv (whole - anchor, division) * division;
+        const std::int64_t inCycle = start - floorDiv (start, rollTicks) * rollTicks;
+        count = 1 << (int) (inCycle * rollStages / rollTicks);
+    }
+
     double from = tick;      // tic dont le contenu est lu
     double step = ticksPerSlice;
     double origin = (double) (anchor + floorDiv (whole - anchor, ticksPerSlice) * ticksPerSlice);
-    if (retrig > 1) // le debut de la division, repete `retrig` fois
+    if (count > 1) // le debut de la division, repete `count` fois
     {
-        origin = (double) (anchor + floorDiv (whole - anchor, retrigTicks) * retrigTicks);
+        origin = (double) (anchor + floorDiv (whole - anchor, division) * division);
         from = origin;
-        step = (double) retrigTicks / retrig;
+        step = (double) division / count;
     }
 
     // Prochain instant de la grille ; un reste trop court (grille changee en route) est saute.
-    int j = (int) std::floor ((tick - origin) / step + tickEpsilon) + 1;
+    const int rank = (int) std::floor ((tick - origin) / step + tickEpsilon); // repetition qui part
+    int j = rank + 1;
     if (origin + j * step - tick < 0.5 * step)
         ++j;
     Event e;
     e.following = origin + j * step;
+    e.count = count;
+    if (count > 1 && retrigDrop > 0.0f) // RTRG2 : la baisse s'etage en parts egales de la premiere repetition a la derniere
+    {
+        const double semitones = param::retrigDropSemitones * (double) retrigDrop * std::clamp (rank, 0, count - 1) / (count - 1);
+        e.rate = std::pow (2.0, -semitones / 12.0);
+    }
+    if (scatter > 0.0f) // SCAT : la double croche ou tombe ce depart est prise ailleurs dans sa mesure
+    {
+        const std::int64_t sliceRank = floorDiv ((std::int64_t) std::floor (from + tickEpsilon) - anchor, ticksPerSlice);
+        const auto slot = (std::size_t) (sliceRank - floorDiv (sliceRank, slicesPerBar) * slicesPerBar);
+        if (pattern.move[slot] < scatter)
+        {
+            from += (double) (((int) pattern.source[slot] - (int) slot) * ticksPerSlice);
+            e.moved = true;
+            e.reverse = pattern.flip[slot] < scatterFlip;
+        }
+    }
 
     const double ticksIn = std::fmod (std::fmod (from - (double) anchor, loopTicks) + loopTicks, loopTicks);
     const double perTick = (double) length / loopTicks;
@@ -166,16 +213,19 @@ int SlicePlayer::next (std::int64_t now, const ClockFollower& clock, std::array<
         if (drift > length / 2)
             drift -= length;
 
-        const bool continuous = ! inGap && ! varispeed && head.rate == 1.0 && head.gain == 1.0f
+        const double grain = e.reverse ? -e.rate : e.rate; // vitesse et sens propres a ce depart (RTRG2, SCAT2)
+        const bool continuous = ! inGap && ! varispeed && head.rate == 1.0 && head.gain == 1.0f && grain == 1.0
                                 && head.pos == std::floor (head.pos) && std::abs (drift) <= tolerance;
-        // Bande libre : hors du centre, sans retrig, la lecture ne repart pas a chaque tranche.
-        const bool freeRun = varispeed && retrig == 1 && ! inGap && (head.gain == 1.0f || head.step > 0.0f);
+        // Bande libre : hors du centre, sans retrig ni tranche deplacee, la lecture ne repart pas a chaque tranche.
+        const bool freeRun = varispeed && e.count == 1 && ! e.moved && ! inGap && (head.gain == 1.0f || head.step > 0.0f);
         if (freeRun)
         {
+            grainRate = 1.0;
         }
         else if (continuous)
         {
             remaining = e.length + xfade - (int) late - (int) drift; // en place : la lecture reste continue
+            grainRate = 1.0;
         }
         else
         {
@@ -183,8 +233,10 @@ int SlicePlayer::next (std::int64_t now, const ClockFollower& clock, std::array<
             old.step = -old.gain / (float) xfade;
             const float gain = std::min (1.0f, (float) late / (float) xfade);
             // A l'envers la tranche part de sa fin ; dans les deux sens le point de depart sort sur le tic.
-            const double origin = speed >= 0.0 ? (double) e.start : (double) (e.start + e.length - 1);
-            head = { wrap (origin - speed * (double) (xfade - late)), speed, gain, gain < 1.0f ? 1.0f / (float) xfade : 0.0f };
+            const double play = speed * grain;
+            const double origin = play >= 0.0 ? (double) e.start : (double) (e.start + e.length - 1);
+            head = { wrap (origin - play * (double) (xfade - late)), play, gain, gain < 1.0f ? 1.0f / (float) xfade : 0.0f };
+            grainRate = grain;
             remaining = e.length + xfade - (int) late;
             inGap = false;
         }
@@ -203,7 +255,7 @@ int SlicePlayer::next (std::int64_t now, const ClockFollower& clock, std::array<
         advance (old);
     }
     if ((varispeed || wasVarispeed) && ! inGap)
-        head.rate = speed;
+        head.rate = speed * grainRate;
     wasVarispeed = varispeed;
     if (head.gain > 0.0f || head.step > 0.0f)
         taps[(std::size_t) n++] = tapOf (head, level);
@@ -217,8 +269,9 @@ int SlicePlayer::next (std::int64_t now, const ClockFollower& clock, std::array<
     {
         inGap = true;
         const auto gap = (int) std::clamp<std::int64_t> ((std::int64_t) std::llround (boundary) - now, tail, std::max (tail, length / slices));
-        head.rate = -1.0; // la fin de la tranche relue a l'envers, en fondu sur la duree du trou
-        head.pos = wrap (head.pos - 1.0);
+        const double back = head.rate < 0.0 ? 1.0 : -1.0; // la fin de la tranche relue dans l'autre sens, en fondu sur la duree du trou
+        head.rate = back;
+        head.pos = wrap (head.pos + back);
         head.step = -head.gain / (float) gap;
     }
     return n;

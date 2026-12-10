@@ -37,6 +37,7 @@ void Engine::prepare (double sampleRate, double slowestBpm)
     for (int i = 0; i < param::count; ++i)
         rawParams[(std::size_t) i] = param::neutral (i);
     fx.prepare (sampleRate);
+    reseedScatter();
     longPress = (std::int64_t) std::llround (longPressSeconds * sampleRate);
     applySettings();
     refreshParams();
@@ -83,7 +84,7 @@ void Engine::control (int controller, int value) noexcept
             if (heldSide >= 0) // A ou B tenu : scene de cet emplacement
             {
                 scenes.select (heldSide, steps);
-                fx.reseedDrop(); // une scene chargee : nouveau motif de trous
+                reseedPatterns(); // une scene chargee : nouveaux motifs de trous et de melange
             }
             else if (! shiftHeld)
                 moveFader (steps);
@@ -130,7 +131,7 @@ void Engine::control (int controller, int value) noexcept
                      && value >= cc::pressed && heldSide >= 0) // A ou B tenu + pad ; un pad seul ne fait rien
             {
                 scenes.place (heldSide, controller - cc::padFirst);
-                fx.reseedDrop();
+                reseedPatterns();
             }
             break;
     }
@@ -154,37 +155,69 @@ void Engine::holdSide (int side, bool down) noexcept
 
 void Engine::turnPick (int position, int steps) noexcept
 {
-    if (scenes.empty (heldSide)) // pas de scene ou ecrire
+    // A ou B tenu : le gabarit de cet emplacement. Rien de tenu : le gabarit montre, celui du cote B,
+    // ou celui de A si B est vide (les deux vides : le gabarit courant).
+    const int side = heldSide >= 0 ? heldSide
+                   : (scenes.empty (Scenes::b) && ! scenes.empty (Scenes::a) ? (int) Scenes::a : (int) Scenes::b);
+    if (! scenes.editable (side)) // emplacement vide tenu face a une scene : rien a regler
         return;
     if (position != pickCase) // une autre case : le candidat de la premiere est abandonne
     {
         pickCase = position;
-        pickParam = scenes.cases (heldSide)[(std::size_t) position];
+        pickSide = side;
+        pickParam = scenes.cases (side)[(std::size_t) position];
         pickTravel = 0;
     }
-    // Liste : case vide, puis les parametres dans leur ordre ; butees aux deux bouts.
+    // Liste : case vide, puis les parametres dans leur ordre, sans ceux que tiennent deja les autres
+    // cases du gabarit (pas de doublon a l'ecran) ; butees aux deux bouts.
+    const auto& cases = scenes.cases (pickSide);
+    auto following = [this, &cases] (int from, int direction) noexcept
+    {
+        for (int p = from + direction; p >= param::none && p < param::count; p += direction)
+        {
+            bool taken = false;
+            for (int i = 0; i < param::cases; ++i)
+                taken = taken || (p != param::none && i != pickCase && cases[(std::size_t) i] == p);
+            if (! taken)
+                return p;
+        }
+        return from; // butee
+    };
     pickTravel += steps;
-    const int notches = pickTravel / pickSteps;
+    int notches = pickTravel / pickSteps;
     pickTravel -= notches * pickSteps;
-    const int next = std::clamp (pickParam + notches, (int) param::none, (int) param::count - 1);
-    pickParam = next;
+    for (; notches != 0; notches -= notches > 0 ? 1 : -1)
+        pickParam = following (pickParam, notches > 0 ? 1 : -1);
     // En butee, les pas pousses contre elle ne s'accumulent pas : le premier cran du retour part de la butee.
-    if ((pickParam == param::count - 1 && pickTravel > 0) || (pickParam == param::none && pickTravel < 0))
+    if (pickTravel != 0 && following (pickParam, pickTravel > 0 ? 1 : -1) == pickParam)
         pickTravel = 0;
 }
 
 void Engine::commitPick() noexcept
 {
-    if (pickCase >= 0 && heldSide >= 0)
-        scenes.assign (heldSide, pickCase, pickParam);
+    if (pickCase >= 0)
+        scenes.assign (pickSide, pickCase, pickParam);
     pickCase = -1;
     pickParam = param::none;
     pickTravel = 0;
 }
 
+void Engine::reseedScatter() noexcept
+{
+    const auto drawn = SlicePlayer::drawScatter (scatterState);
+    for (auto& v : voices)
+        v.player.setScatterPattern (drawn);
+}
+
+void Engine::reseedPatterns() noexcept
+{
+    fx.reseedDrop();
+    reseedScatter();
+}
+
 void Engine::turnEncoder (int position, int steps) noexcept
 {
-    if (heldSide >= 0 && shiftHeld) // A ou B tenu + SHIFT : choix du parametre de la case
+    if (shiftHeld) // SHIFT + encoder, avec ou sans A ou B tenu : choix du parametre de la case
     {
         turnPick (position, steps);
         return;
@@ -196,6 +229,8 @@ void Engine::turnEncoder (int position, int steps) noexcept
         return;
     if (index == param::drop) // DROP retouche, verrou ou valeur courante : nouveau motif de trous
         fx.reseedDrop();
+    if (index == param::scat) // SCAT retouche : nouveau motif de melange (SCAT2 ne le retire pas)
+        reseedScatter();
 
     if (heldSide >= 0) // A ou B tenu : verrou dans la scene de cet emplacement
     {
@@ -265,6 +300,8 @@ void Engine::refreshParams() noexcept
     {
         v.player.setSpeed (values[param::spd]);
         v.player.setRetrig (values[param::rtrg]);
+        v.player.setRetrigDrop (values[param::rtrg2]);
+        v.player.setScatter (values[param::scat], values[param::scat2]);
     }
 }
 
@@ -295,6 +332,7 @@ void Engine::pressSelect (bool down) noexcept
             rawParams[(std::size_t) i] = param::neutral (i);
         scenes.release (Scenes::a);
         scenes.release (Scenes::b);
+        scenes.resetLoose();
         return;
     }
     if (! shiftHeld) // sans SHIFT l'encodeur maitre est le crossfader, son appui ne fait rien
@@ -329,7 +367,7 @@ void Engine::loadProject (const ProjectData& data, int number) noexcept
         rawParams[i] = std::clamp (data.current[i], 0, param::course);
     applySettings();
     refreshParams();
-    fx.reseedDrop();
+    reseedPatterns();
 }
 
 void Engine::applySettings() noexcept
@@ -340,7 +378,10 @@ void Engine::applySettings() noexcept
     fx.setResonance ((double) v[menu::resonance] / 100.0);
     fx.setTailLowCut ((double) menu::lowCutHz[(std::size_t) v[menu::lowCut]]);
     for (auto& voice : voices)
+    {
         voice.player.setRetrigTicks (menu::retrigTicks[(std::size_t) v[menu::retrigDivision]]);
+        voice.player.setRoll (v[menu::retrigMode] == 1);
+    }
 }
 
 void Engine::moveFader (int steps) noexcept

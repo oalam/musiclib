@@ -93,6 +93,7 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
 {
     Screen left (mk2::width), right (mk2::width);
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     mrtrackz::drawMk2 (left, right, st);
     REQUIRE (lit (left, 0, 0, 80, 16) > 0);    // --- : pas de tempo
     REQUIRE (lit (left, 176, 0, 80, 16) > 0);  // 2 BAR
@@ -128,6 +129,7 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
 {
     Screen left (mk2::width), right (mk2::width);
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.lockMask[1] = 1u << param::kill;
     st.locks[1][param::kill] = 1.0f;
     mrtrackz::drawMk2 (left, right, st);
@@ -162,6 +164,7 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
 TEST_CASE ("etat des scenes : SysEx de 10 octets, emplacements, cote tenu et scenes verrouillees", "[mk2][pads]")
 {
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.scene = { -1, 13 };          // A:-- et B:14
     st.heldSide = 1;                // B tenu
     st.sceneMask = 1u << 0 | 1u << 7 | 1u << 15;
@@ -190,6 +193,7 @@ namespace
 TEST_CASE ("MK2 : la case montre le parametre de son gabarit, une case vide montre -- sans barre", "[screen][mk2][gabarit]")
 {
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     st.params[param::kill] = 0.5f;
     Screen left (mk2::width), right (mk2::width);
     mrtrackz::drawMk2 (left, right, st);
@@ -209,6 +213,7 @@ TEST_CASE ("MK2 : la case montre le parametre de son gabarit, une case vide mont
 TEST_CASE ("MK2 : pendant le choix d'une case, le candidat en video inverse, sans barre", "[screen][mk2][gabarit]")
 {
     Status st;
+    st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
     Screen left (mk2::width), right (mk2::width);
     mrtrackz::drawMk2 (left, right, st);
     const int plain = lit (left, 0, 18, 64, 18);

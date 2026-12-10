@@ -13,8 +13,10 @@ namespace
     Scenes placed()
     {
         Scenes s;
-        s.select (Scenes::a, 1);
-        s.select (Scenes::b, 2);
+        Scenes::Bank bank {};
+        bank[0].cases = param::legacyCases; // les 8 cases d'origine : le parametre i en case i
+        bank[1].cases = param::legacyCases;
+        s.restore (bank, { 0, 1 });
         return s;
     }
 }
@@ -85,21 +87,21 @@ TEST_CASE ("les verrous appartiennent a la scene, pas a l'emplacement ; butees d
 TEST_CASE ("emplacement vide : rien ne s'y verrouille, le vider ne touche pas la scene", "[scenes]")
 {
     Scenes s;
-    s.lock (Scenes::b, param::kill, 800); // B vide : sans effet
+    s.lock (Scenes::b, param::filt, 800); // B vide : sans effet
     s.select (Scenes::b, 1);
-    REQUIRE_FALSE (s.locked (Scenes::b, param::kill));
+    REQUIRE_FALSE (s.locked (Scenes::b, param::filt));
 
-    s.lock (Scenes::b, param::kill, 800); // scene 01 en B
+    s.lock (Scenes::b, param::filt, 800); // scene 01 en B
     s.release (Scenes::b);
     REQUIRE (s.empty (Scenes::b));
-    REQUIRE_FALSE (s.locked (Scenes::b, param::kill));
-    REQUIRE (s.blend (param::kill, 200, 1.0f) == 200.0f); // le cote vide vaut la valeur courante
+    REQUIRE_FALSE (s.locked (Scenes::b, param::filt));
+    REQUIRE (s.blend (param::filt, 200, 1.0f) == 200.0f); // le cote vide vaut la valeur courante
     s.clearAll (Scenes::b);                               // rien a vider
-    s.clear (Scenes::b, param::kill);
+    s.clear (Scenes::b, param::filt);
 
     s.select (Scenes::a, 1); // la scene 01 revient, en A, avec son verrou
-    REQUIRE (s.locked (Scenes::a, param::kill));
-    REQUIRE (s.lockValue (Scenes::a, param::kill) == 800);
+    REQUIRE (s.locked (Scenes::a, param::filt));
+    REQUIRE (s.lockValue (Scenes::a, param::filt) == 800);
 }
 
 TEST_CASE ("clearAll vide la scene de l'emplacement, et elle seule", "[scenes]")
@@ -168,7 +170,7 @@ TEST_CASE ("un parametre n'est qu'une fois dans un gabarit : le ranger ailleurs 
     REQUIRE (c[0] == param::lofi);
     REQUIRE (c[6] == param::filt);
     REQUIRE (std::count (c.begin(), c.end(), (std::int8_t) param::lofi) == 1);
-    REQUIRE (s.cases (Scenes::a) == param::defaultCases); // l'autre scene n'a pas bouge
+    REQUIRE (s.cases (Scenes::a) == param::legacyCases); // l'autre scene n'a pas bouge
 }
 
 TEST_CASE ("verrou d'un parametre sorti du gabarit : garde dans la banque, ignore, repris au retour", "[scenes][gabarit]")
@@ -209,7 +211,10 @@ TEST_CASE ("ordre des inserts : celui des cases du gabarit montre, puis ceux du 
 {
     using Order = param::Order;
     Scenes s;
-    // Cases 1, 6, 7 du gabarit par defaut, puis les inserts hors gabarit (ceux du lot 1, au neutre).
+    // Gabarit par defaut : FILT seul ; puis les inserts hors gabarit, dans l'ordre d'avant la slice 10.
+    REQUIRE (s.order() == Order { param::filt, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb });
+    s = placed();
+    // Les 8 cases d'origine : cases 1, 6, 7, puis les inserts hors gabarit (ceux du lot 1, au neutre).
     REQUIRE (s.order() == Order { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb });
 
     s = placed();
@@ -253,14 +258,18 @@ TEST_CASE ("gabarit relu d'un projet : rang hors bornes ou doublon, la case devi
 
 TEST_CASE ("vider une scene remet son gabarit par defaut ; un gabarit change suffit a la dire utilisee", "[scenes][gabarit]")
 {
-    Scenes s = placed();
+    Scenes s;
+    s.select (Scenes::a, 1);
+    s.select (Scenes::b, 2);
     REQUIRE_FALSE (s.used (1));
-    s.assign (Scenes::b, 0, param::lofi);
+    s.assign (Scenes::b, 1, param::kill); // KILL en case 2
     REQUIRE (s.used (1)); // scene 02 : aucun verrou, mais un gabarit a elle
     s.lock (Scenes::b, param::kill, 500);
+    REQUIRE (s.locked (Scenes::b, param::kill));
 
     s.clearAll (Scenes::b);
     REQUIRE (s.cases (Scenes::b) == param::defaultCases);
+    REQUIRE (s.cases (Scenes::b)[1] == param::none); // FILT en case 1, le reste vide
     REQUIRE_FALSE (s.locked (Scenes::b, param::kill));
     REQUIRE_FALSE (s.used (1));
 }
@@ -339,4 +348,27 @@ TEST_CASE ("LFO : les quatre formes sur une periode, et RND tenue puis retiree",
             ++changes;
     }
     REQUIRE (changes >= 60); // retiree a chaque periode
+}
+
+TEST_CASE ("gabarit courant : les deux emplacements vides, il se regle ; une scene posee le masque, il revient ensuite", "[scenes][gabarit]")
+{
+    Scenes s;
+    REQUIRE (s.editable (Scenes::a));
+    s.assign (Scenes::b, 1, param::lfo); // case 2 : LFO a la place de DLY
+    REQUIRE (s.shown()[1] == param::lfo);
+    REQUIRE (s.cases (Scenes::a)[1] == param::lfo); // un seul gabarit courant pour les deux cotes
+    REQUIRE (s.lfoTarget (Scenes::b) == param::filt);
+    s.assign (Scenes::a, 0, param::lfo); // echange, comme dans une scene
+    REQUIRE (s.shown()[0] == param::lfo);
+    REQUIRE (s.shown()[1] == param::filt);
+
+    s.select (Scenes::b, 1); // scene 01 en B : son gabarit, par defaut, est montre des deux cotes
+    REQUIRE (s.shown() == param::defaultCases);
+    REQUIRE_FALSE (s.editable (Scenes::a));
+    REQUIRE_FALSE (s.used (0)); // le gabarit courant n'a rien ecrit dans la banque
+    s.release (Scenes::b);
+    REQUIRE (s.shown()[0] == param::lfo); // le gabarit courant est reste
+
+    s.resetLoose();
+    REQUIRE (s.shown() == param::defaultCases);
 }

@@ -11,7 +11,7 @@ faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. 
 rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
 Slices 7.A et 7.B codées (bibliothèque `mk2` et outil `mk2-probe`). Slice 7.C codée (l'app lit la MK2 en HID, sans `mk-brain trackz`), à essayer sur la machine.
 Slice 8.A codée (`mr-trackz-pi`, hôte du moteur sur le Pi, sans fenêtre ; code commun aux deux hôtes dans `host/`) : construite et lancée sur le Pi, essayée le 2026-12-09, la sortie par le pont vers la prise casque décroche (SPEC.md, « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac ; banc `mr-trackz-bench` et essai audio du 2026-12-09 dans SPEC.md.
-Slices 10.A, 10.B, 10.D et 10.H codées (gabarit d'effets par scène : chaque scène choisit ses 8 paramètres et l'ordre de ses inserts ; A ou B tenu + SHIFT + encodeur change le paramètre d'une case ; lot 1 d'effets : `GATE`, `DUCK`, `DROP`, `COMB` et leurs seconds paramètres `GATE2`, `DUCK2`, `COMB2` ; `LFO` et `LFO2` : un LFO calé sur la clock qui module le paramètre de la case placée juste avant la sienne), à essayer sur la MK2.
+Slices 10.A, 10.B, 10.D, 10.E et 10.H codées (gabarit d'effets par scène : chaque scène choisit ses 8 paramètres et l'ordre de ses inserts ; A ou B tenu + SHIFT + encodeur change le paramètre d'une case ; lot 1 d'effets : `GATE`, `DUCK`, `DROP`, `COMB` et leurs seconds paramètres `GATE2`, `DUCK2`, `COMB2` ; `LFO` et `LFO2` : un LFO calé sur la clock qui module le paramètre de la case placée juste avant la sienne ; lot 2 : mode `ROLL` de `RTRG`, `RTRG2` qui baisse la hauteur des répétitions, `SCAT` et `SCAT2` qui déplacent et retournent des doubles croches), à essayer sur la MK2.
 Interface en anglais.
 
 ## Rangement
@@ -87,7 +87,7 @@ pour celui de B. Les scènes ne sont pas encore sauvées.
 
 Menu : `BACK`, `FX` et `SCENE` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
 3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
-1/32), `FX LOCUT` (coupe-bas à l'entrée du delay et de la reverb : `OFF`, 100, 200, 400 Hz), `LFO WAVE` (forme du LFO : `TRI`, `SAW`, `SQR`, `RND`). Les réglages reviennent à leur valeur par défaut à chaque lancement.
+1/32), `FX LOCUT` (coupe-bas à l'entrée du delay et de la reverb : `OFF`, 100, 200, 400 Hz), `LFO WAVE` (forme du LFO : `TRI`, `SAW`, `SQR`, `RND`), `RTRG MODE` (`STEP` : le retrig par divisions ; `ROLL` : chaque noire répétée 1, 2, 4 puis 8 fois sur un cycle de 4, 2 ou 1 mesures réglé à l'encodeur de `RTRG`). Les réglages reviennent à leur valeur par défaut à chaque lancement.
 Rubrique `SCENE` : `CLR A` et `CLR B` (affichées avec la scène, `CLR A:01`) vident la scène en place en A ou en B
 (tous ses verrous) ; un premier appui affiche `OK ?`, le second vide, la
 molette annule.
@@ -105,6 +105,30 @@ mesures passées depuis le dernier mouvement du fondu.
 
 Les mesures sont comptées depuis le Start de la DT2 : si l'écran affiche
 `START ?`, arrêter puis relancer la DT2.
+
+## Sans la MK2 : le clavier du Mac
+
+Quand l'app ne trouve ni la MK2 ni le port `mk-brain trackz`, le clavier la
+remplace, fenêtre de l'app au premier plan (les deux dernières lignes de la
+fenêtre le disent). Les touches envoient au moteur les messages de la MK2.
+
+| Geste de la MK2 | Clavier (AZERTY) |
+|---|---|
+| Encodeurs 1 à 8, vers la droite | `A Z E R T Y U I`, touche tenue |
+| Encodeurs 1 à 8, vers la gauche | `Q S D F G H J K`, touche tenue |
+| Bouton A tenu, bouton B tenu | `W` tenu, `X` tenu |
+| SHIFT | Maj |
+| Encodeur maître (fader, scène, menu) | flèches gauche et droite, un cran par appui |
+| Appui de l'encodeur maître | Entrée |
+| Capture | Espace |
+| ERASE tenu | Retour arrière tenu |
+
+Au lancement, seul l'encodeur 1 tient un paramètre (`FILT`), les autres
+cases sont vides. Exemple : Maj tenu + `Z` tenu fait défiler le paramètre de
+la case 2 (`DLY`, `FRZ`, `RTRG`...), sans ceux déjà pris par une autre case ;
+relâcher Maj le range. Avec `W` ou `X` tenu en plus, le
+choix va à la scène de cet emplacement. Pas de pads : A ou B tenu +
+flèches pose une scène.
 
 ## Tests
 

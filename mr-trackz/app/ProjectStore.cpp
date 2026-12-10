@@ -129,6 +129,11 @@ bool load (int number, ProjectData& data)
             }
         }
     }
+    else
+    {
+        for (auto& scene : read_.bank) // projet d'avant la slice 10 : les 8 cases de l'epoque, pour que ses verrous jouent
+            scene.cases = param::legacyCases;
+    }
     data = read_;
     return true;
 }

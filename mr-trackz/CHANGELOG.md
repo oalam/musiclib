@@ -4,6 +4,58 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.24.0] - 2026-12-10
+
+### Ajouté
+
+- [clavier] Clavier du Mac à la place de la MK2, pour essayer l'app sans
+  elle : `AZERTYUI` et `QSDFGHJK` tournent les encodeurs 1 à 8, `W` et `X`
+  tenus valent A et B, Maj vaut SHIFT, les flèches et Entrée l'encodeur
+  maître, Espace la capture, Retour arrière ERASE. Actif seulement quand ni
+  la MK2 ni le port `mk-brain trackz` ne sont là. Deux lignes de la fenêtre
+  rappellent les touches.
+- [10.B] Gabarit courant : quand les deux emplacements sont vides, A ou B
+  tenu + SHIFT + encodeur change quand même le paramètre d'une case, dans un
+  gabarit hors scène. Une scène posée le masque ; le reset général et le
+  chargement d'un projet le remettent par défaut.
+
+### Modifié
+
+- [10.G] Gabarit par défaut : `FILT` en case 1, les 7 autres cases vides, au
+  lieu des 8 paramètres d'origine. Un projet écrit avant la slice 10 garde
+  ses 8 cases à la relecture.
+- [10.B] La liste de choix d'une case saute les paramètres déjà tenus par
+  une autre case : plus de doublon à l'écran, plus d'échange de deux cases.
+  Pour déplacer un effet, vider sa case puis le reprendre ailleurs.
+- [10.B] SHIFT tenu + encodeur change le paramètre d'une case sans tenir A
+  ni B : le choix va au gabarit montré (scène en B, sinon scène en A, sinon
+  gabarit courant). A ou B tenu, il va à la scène de cet emplacement.
+
+## [0.23.0] - 2026-12-10
+
+### Ajouté
+
+- [10.E] Lot 2 d'effets, 3 paramètres de plus dans la liste de choix d'une
+  case (20 en tout), tous à l'étage de lecture de la boucle :
+  - `RTRG2` : dans une division du retrig, chaque répétition est lue plus bas
+    que la précédente, jusqu'à 2 octaves pour la dernière ;
+  - `SCAT` : part des doubles croches prises ailleurs dans leur mesure de la
+    boucle, jusqu'à 100 %. Le motif dure une mesure et se répète ; il est
+    retiré à chaque scène chargée dans un emplacement et à chaque retouche de
+    `SCAT` ;
+  - `SCAT2` : part des doubles croches déplacées lues à l'envers.
+- [10.E] Menu `FX`, réglage `RTRG MODE` : `STEP` (par défaut, le retrig
+  d'avant) ou `ROLL`. En `ROLL`, l'encodeur de `RTRG` règle la durée d'un
+  cycle calé sur la clock (4, 2 ou 1 mesures) où chaque noire est répétée 1,
+  2, 4 puis 8 fois.
+- [10.E] Écrans : en mode `ROLL`, la case `RTRG` montre la durée du cycle
+  (`4B`, `2B`, `1B`).
+
+### Modifié
+
+- [10.E] Projets : 20 verrous par scène et 7 réglages `FX` ; un fichier
+  d'avant se relit, version du format inchangée.
+
 ## [0.22.0] - 2026-12-10
 
 ### Ajouté

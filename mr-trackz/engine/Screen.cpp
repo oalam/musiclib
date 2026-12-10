@@ -272,7 +272,7 @@ void drawStatus (Screen& screen, const Status& status) noexcept
             continue;
         const float value = held >= 0 ? status.locks[(std::size_t) held][(std::size_t) i] : status.params[(std::size_t) i];
         char shown[8];
-        if (param::valueText (i, value, shown, sizeof shown)) // GATE2, COMB2 : la valeur en texte, sans barre
+        if (param::valueText (i, value, shown, sizeof shown, status.menu.values[menu::retrigMode] == 1)) // GATE2, COMB2... : la valeur en texte, sans barre
         {
             screen.text (x, y + barY - 1, shown);
             continue;

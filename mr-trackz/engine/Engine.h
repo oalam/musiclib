@@ -116,6 +116,10 @@ private:
     /** Choix du parametre d'une case (SPEC.md, « Slice 10 », 10.B) : defilement, puis rangement au relachement. */
     void turnPick (int position, int steps) noexcept;
     void commitPick() noexcept;
+    /** Nouveau motif de `SCAT` (SPEC.md, « Slice 10 », 10.E), donne aux deux voix. */
+    void reseedScatter() noexcept;
+    /** Motifs retires ensemble : scene chargee dans un emplacement, projet charge. */
+    void reseedPatterns() noexcept;
     /** Valeurs jouees : scenes en A et en B interpolees a la position lissee du fader,
         chaque cote deplace d'abord par son LFO (SPEC.md, « Slice 10 », 10.H). */
     void refreshParams() noexcept;
@@ -166,10 +170,12 @@ private:
     std::array<bool, 2> sideHeld {};
     int heldSide = -1;       // le dernier enfonce de A et B, tant qu'il est tenu
     int pickCase = -1;       // case en cours de choix, ou -1
+    int pickSide = Scenes::b; // emplacement dont le gabarit recoit le choix
     int pickParam = param::none;
     int pickTravel = 0;      // pas bruts depuis le dernier cran
     float scenePos = 0.0f;   // position du fader vue par les parametres, lissee, de 0 a 1
     LoopFx fx;
+    std::uint32_t scatterState = 0x5ca77e41u; // xorshift du motif de SCAT : meme suite a chaque lancement
 
     float gainA = 1.0f, gainB = 0.0f;
     float targetA = 1.0f, targetB = 0.0f;

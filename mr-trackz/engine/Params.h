@@ -14,16 +14,19 @@ namespace mrtrackz
     porte son gabarit et peut ranger les parametres autrement sur ses 8 cases. */
 namespace param
 {
-    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, count };
+    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, count };
 
     inline constexpr std::array<const char*, count> names { "FILT", "DLY", "FRZ", "RTRG", "SPD", "KILL", "LOFI", "REV",
-                                                            "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2", "LFO", "LFO2" };
+                                                            "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2", "LFO", "LFO2",
+                                                            "RTRG2", "SCAT", "SCAT2" };
     inline constexpr std::array<bool, count> bipolar { true, false, false, false, true, false, false, false,
-                                                       false, false, false, false, false, false, false, true, false };
+                                                       false, false, false, false, false, false, false, true, false,
+                                                       false, false, false };
     /** Second parametre d'un effet (SPEC.md, « Slice 10 », 10.D) : il regle l'effet, il ne le
         met pas en circuit et ne lui donne pas sa place dans la chaine. */
     inline constexpr std::array<bool, count> second { false, false, false, false, false, false, false, false,
-                                                      false, true, false, true, false, false, true, false, true };
+                                                      false, true, false, true, false, false, true, false, true,
+                                                      true, false, true };
 
     inline constexpr int course = 1024; // pas bruts de la MK2 pour la course entiere : 1 tour
 
@@ -32,7 +35,10 @@ namespace param
 
     /** Gabarit : le parametre tenu par chacune des 8 cases, ou `none`. */
     using Cases = std::array<std::int8_t, cases>;
-    inline constexpr Cases defaultCases { filt, dly, frz, rtrg, spd, kill, lofi, rev };
+    /** Gabarit par defaut (revu le 2026-12-10) : FILT en case 1, les 7 autres cases vides. */
+    inline constexpr Cases defaultCases { filt, none, none, none, none, none, none, none };
+    /** Gabarit par defaut jusqu'a la v0.23.0 : celui des projets ecrits avant la slice 10, sans gabarit. */
+    inline constexpr Cases legacyCases { filt, dly, frz, rtrg, spd, kill, lofi, rev };
 
     /** Etage de la chaine (SPEC.md, « Slice 10 »). La lecture de la boucle passe en
         tete et le delay puis la reverb en fin, quelle que soit la case ; seuls les
@@ -43,7 +49,8 @@ namespace param
                                                       Stage::read, Stage::insert, Stage::insert, Stage::tail,
                                                       Stage::insert, Stage::insert, Stage::insert, Stage::insert,
                                                       Stage::insert, Stage::insert, Stage::insert,
-                                                      Stage::control, Stage::control };
+                                                      Stage::control, Stage::control,
+                                                      Stage::read, Stage::read, Stage::read };
     inline constexpr int inserts = 7;
     /** Inserts dans l'ordre de la chaine, designes par leur parametre principal. */
     using Order = std::array<std::int8_t, inserts>;
@@ -91,13 +98,22 @@ namespace param
         }
     }
 
+    // Lot 2 (SPEC.md, « Slice 10 », 10.E).
+    inline constexpr double retrigDropSemitones = 24.0; // RTRG2 a fond : la derniere repetition 2 octaves sous la premiere
+    /** Mode ROLL de RTRG : duree du cycle en mesures pour la valeur de RTRG (de 0 a 1) ; 0 : hors circuit.
+        Trois crans egaux : 4, 2, 1 mesures. */
+    constexpr int rollBars (float value) noexcept
+    {
+        return value <= 0.0f ? 0 : (value <= 1.0f / 3.0f ? 4 : (value <= 2.0f / 3.0f ? 2 : 1));
+    }
+
     /** Neutre, en pas bruts : la valeur d'un parametre hors gabarit, et celle du lancement.
         Bipolaires : le centre. GATE2 : la croche (milieu du cran 1, 1024 * 1,5 / 4 = 384).
         DUCK2 : 150 ms (1024 * ln (150 / 60) / ln (10) = 407). COMB2 : fa 2, 5 demi-tons
         au-dessus du do 2 (milieu du cran 5, 1024 * 5,5 / 37 = 152). LFO : le centre, hors
         circuit. LFO2 : 1 mesure (milieu du cran 3, 1024 * 3,5 / 8 = 448). */
     inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 384, 0, 407, 0, 0, 152,
-                                                       course / 2, 448 };
+                                                       course / 2, 448, 0, 0, 0 };
     constexpr int neutral (int index) noexcept { return neutrals[(std::size_t) index]; }
 
     /** Cran d'une valeur de 0 a 1 dans une liste de `n` crans egaux. */
@@ -124,10 +140,15 @@ namespace param
 {
     inline float value (int index, int raw) noexcept { return value (index, (float) raw); }
 
-    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4`).
-        Rend faux pour un parametre qui garde sa barre. */
-    inline bool valueText (int index, float value, char* out, std::size_t size) noexcept
+    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4` ;
+        RTRG en mode ROLL, `roll` : la duree du cycle, `4B`). Rend faux pour un parametre qui garde sa barre. */
+    inline bool valueText (int index, float value, char* out, std::size_t size, bool roll = false) noexcept
     {
+        if (index == rtrg && roll && rollBars (value) > 0)
+        {
+            std::snprintf (out, size, "%dB", rollBars (value));
+            return true;
+        }
         if (index == gate2)
         {
             std::snprintf (out, size, "%s", gateNames[(std::size_t) notch (value, gateDivisions)]);

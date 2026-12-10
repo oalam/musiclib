@@ -87,5 +87,5 @@ TEST_CASE ("case d'etat : gabarit par defaut avant toute publication, puis gabar
     cell.publish (engine);
     CHECK (cell.status().pickCase == -1);
     CHECK (cell.status().cases[0] == mrtrackz::param::none);
-    CHECK (cell.status().cases[1] == mrtrackz::param::dly);
+    CHECK (cell.status().cases[1] == mrtrackz::param::none); // gabarit par defaut : FILT seul
 }

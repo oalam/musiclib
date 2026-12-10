@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.22.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.24.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -154,6 +154,7 @@ add_executable(mr-trackz-tests
     tests/engine/ScreenTest.cpp
     tests/engine/SlicePlayerTest.cpp
     tests/host/EventsTest.cpp
+    tests/host/KeyboardTest.cpp
     tests/host/Mk2FacadeTest.cpp
     tests/host/Mk2ThreadTest.cpp
     tests/host/QueueTest.cpp
