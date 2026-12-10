@@ -264,3 +264,79 @@ TEST_CASE ("vider une scene remet son gabarit par defaut ; un gabarit change suf
     REQUIRE_FALSE (s.locked (Scenes::b, param::kill));
     REQUIRE_FALSE (s.used (1));
 }
+
+// ---- LFO (SPEC.md, « Slice 10 », 10.H)
+
+TEST_CASE ("LFO : sa cible est la case d'avant ; hors circuit en case 1, derriere une case vide ou LFO2", "[scenes][lfo]")
+{
+    Scenes s = placed();
+    REQUIRE (s.lfoTarget (Scenes::b) == param::none); // gabarit par defaut : pas de LFO
+
+    s.assign (Scenes::b, 2, param::lfo); // case 3 : la cible est DLY, case 2
+    REQUIRE (s.lfoTarget (Scenes::b) == param::dly);
+    REQUIRE (s.lfoTarget (Scenes::a) == param::none); // la scene en A n'a pas bouge
+
+    s.assign (Scenes::b, 1, param::comb2); // un second se module aussi
+    REQUIRE (s.lfoTarget (Scenes::b) == param::comb2);
+    s.assign (Scenes::b, 1, param::lfo2);
+    REQUIRE (s.lfoTarget (Scenes::b) == param::none);
+    s.assign (Scenes::b, 1, param::none);
+    REQUIRE (s.lfoTarget (Scenes::b) == param::none);
+
+    s.assign (Scenes::b, 4, param::lfo); // echange : LFO en case 5, SPD en case 3 ; la cible devient RTRG
+    REQUIRE (s.cases (Scenes::b)[2] == param::spd);
+    REQUIRE (s.lfoTarget (Scenes::b) == param::rtrg);
+    s.assign (Scenes::b, 0, param::lfo); // case 1 : pas de retour a la case 8
+    REQUIRE (s.lfoTarget (Scenes::b) == param::none);
+
+    s.release (Scenes::a); // emplacement vide : il prend le gabarit de l'autre cote
+    s.assign (Scenes::b, 4, param::lfo);
+    REQUIRE (s.lfoTarget (Scenes::a) == s.lfoTarget (Scenes::b));
+    REQUIRE (s.lfoTarget (Scenes::a) != param::none);
+}
+
+TEST_CASE ("LFO : le decalage d'un cote s'ajoute avant le fader, borne a la course", "[scenes][lfo]")
+{
+    Scenes s = placed();
+    REQUIRE (s.blend (param::filt, 512, 0.0f, { 0.0f, 300.0f }) == 512.0f);
+    REQUIRE (s.blend (param::filt, 512, 1.0f, { 0.0f, 300.0f }) == 812.0f);
+    REQUIRE (s.blend (param::filt, 512, 0.5f, { 0.0f, 300.0f }) == 662.0f);
+    REQUIRE (s.blend (param::filt, 900, 1.0f, { 0.0f, 300.0f }) == 1024.0f);
+    REQUIRE (s.blend (param::filt, 100, 1.0f, { 0.0f, -300.0f }) == 0.0f);
+    REQUIRE (param::value (param::lfo, param::neutral (param::lfo)) == 0.0f); // au neutre : hors circuit
+    REQUIRE (param::notch (param::value (param::lfo2, param::neutral (param::lfo2)), param::lfoRates) == 3); // 1 mesure
+    REQUIRE (param::lfoTicks[3] == 96);
+}
+
+TEST_CASE ("LFO : les quatre formes sur une periode, et RND tenue puis retiree", "[scenes][lfo]")
+{
+    using param::lfoShape;
+    REQUIRE (lfoShape (param::lfoTri, 0.0, 96) == 0.0f);
+    REQUIRE (lfoShape (param::lfoTri, 24.0, 96) == 1.0f);
+    REQUIRE (lfoShape (param::lfoTri, 48.0, 96) == 0.0f);
+    REQUIRE (lfoShape (param::lfoTri, 72.0, 96) == -1.0f);
+    REQUIRE (lfoShape (param::lfoTri, 96.0 + 24.0, 96) == 1.0f); // periode suivante
+    REQUIRE (lfoShape (param::lfoTri, 6.0, 24) == 1.0f);         // quatre fois plus vite
+
+    REQUIRE (lfoShape (param::lfoSaw, 0.0, 96) == 1.0f);
+    REQUIRE (lfoShape (param::lfoSaw, 24.0, 96) == 0.5f);
+    REQUIRE (lfoShape (param::lfoSaw, 48.0, 96) == 0.0f);
+    REQUIRE (lfoShape (param::lfoSaw, 72.0, 96) == -0.5f);
+
+    REQUIRE (lfoShape (param::lfoSqr, 0.0, 96) == 1.0f);
+    REQUIRE (lfoShape (param::lfoSqr, 47.0, 96) == 1.0f);
+    REQUIRE (lfoShape (param::lfoSqr, 48.0, 96) == -1.0f);
+    REQUIRE (lfoShape (param::lfoSqr, 95.0, 96) == -1.0f);
+
+    int changes = 0;
+    for (int period = 0; period < 64; ++period)
+    {
+        const float held = lfoShape (param::lfoRnd, period * 96.0, 96);
+        REQUIRE (held >= -1.0f);
+        REQUIRE (held <= 1.0f);
+        REQUIRE (lfoShape (param::lfoRnd, period * 96.0 + 95.0, 96) == held); // tenue sur la periode
+        if (lfoShape (param::lfoRnd, (period + 1) * 96.0, 96) != held)
+            ++changes;
+    }
+    REQUIRE (changes >= 60); // retiree a chaque periode
+}

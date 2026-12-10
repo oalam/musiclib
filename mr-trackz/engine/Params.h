@@ -14,16 +14,16 @@ namespace mrtrackz
     porte son gabarit et peut ranger les parametres autrement sur ses 8 cases. */
 namespace param
 {
-    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, count };
+    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, count };
 
     inline constexpr std::array<const char*, count> names { "FILT", "DLY", "FRZ", "RTRG", "SPD", "KILL", "LOFI", "REV",
-                                                            "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2" };
+                                                            "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2", "LFO", "LFO2" };
     inline constexpr std::array<bool, count> bipolar { true, false, false, false, true, false, false, false,
-                                                       false, false, false, false, false, false, false };
+                                                       false, false, false, false, false, false, false, true, false };
     /** Second parametre d'un effet (SPEC.md, « Slice 10 », 10.D) : il regle l'effet, il ne le
         met pas en circuit et ne lui donne pas sa place dans la chaine. */
     inline constexpr std::array<bool, count> second { false, false, false, false, false, false, false, false,
-                                                      false, true, false, true, false, false, true };
+                                                      false, true, false, true, false, false, true, false, true };
 
     inline constexpr int course = 1024; // pas bruts de la MK2 pour la course entiere : 1 tour
 
@@ -36,12 +36,14 @@ namespace param
 
     /** Etage de la chaine (SPEC.md, « Slice 10 »). La lecture de la boucle passe en
         tete et le delay puis la reverb en fin, quelle que soit la case ; seuls les
-        inserts se rangent dans l'ordre des cases. */
-    enum class Stage { read, insert, tail };
+        inserts se rangent dans l'ordre des cases. Le LFO n'est pas dans la chaine (`control`) :
+        il deplace la valeur d'un autre parametre. */
+    enum class Stage { read, insert, tail, control };
     inline constexpr std::array<Stage, count> stage { Stage::insert, Stage::tail, Stage::tail, Stage::read,
                                                       Stage::read, Stage::insert, Stage::insert, Stage::tail,
                                                       Stage::insert, Stage::insert, Stage::insert, Stage::insert,
-                                                      Stage::insert, Stage::insert, Stage::insert };
+                                                      Stage::insert, Stage::insert, Stage::insert,
+                                                      Stage::control, Stage::control };
     inline constexpr int inserts = 7;
     /** Inserts dans l'ordre de la chaine, designes par leur parametre principal. */
     using Order = std::array<std::int8_t, inserts>;
@@ -58,11 +60,44 @@ namespace param
     inline constexpr double combLowHz = 65.406; // do 2
     inline constexpr double duckFastMs = 60.0, duckSlowMs = 600.0; // DUCK2 : temps de retour
 
+    // LFO (SPEC.md, « Slice 10 », 10.H) : il module le parametre de la case placee juste avant la sienne.
+    inline constexpr int lfoRates = 8; // LFO2 : periode de 8, 4, 2, 1 mesures, puis 1/2, 1/4, 1/8, 1/16 de mesure
+    inline constexpr std::array<int, lfoRates> lfoTicks { 768, 384, 192, 96, 48, 24, 12, 6 };
+    inline constexpr std::array<const char*, lfoRates> lfoNames { "8B", "4B", "2B", "1B", "1/2", "1/4", "1/8", "1/16" };
+    inline constexpr int lfoReach = course / 2; // profondeur a fond : la cible bouge de la moitie de sa course de chaque cote
+    enum LfoWave { lfoTri = 0, lfoSaw, lfoSqr, lfoRnd, lfoWaves };
+
+    /** Forme du LFO, de -1 a 1, a la position `tick` de la clock pour une periode de `period` tics.
+        `TRI` part de 0 et monte ; `SAW` descend de 1 a -1 ; `SQR` : 1 puis -1 ; `RND` : une
+        valeur par periode, tenue, la meme pour une meme periode du pattern. */
+    inline float lfoShape (int wave, double tick, int period) noexcept
+    {
+        const double turns = tick / (double) period;
+        const double whole = std::floor (turns);
+        const double p = turns - whole;
+        switch (wave)
+        {
+            case lfoSaw: return (float) (1.0 - 2.0 * p);
+            case lfoSqr: return p < 0.5 ? 1.0f : -1.0f;
+            case lfoRnd:
+            {
+                auto h = (std::uint32_t) (std::int64_t) whole * 2654435761u + (std::uint32_t) period * 40503u;
+                h ^= h >> 15;
+                h *= 2246822519u;
+                h ^= h >> 13;
+                return (float) (h >> 8) / 8388607.5f - 1.0f; // 24 bits, de -1 a 1
+            }
+            default: return (float) (p < 0.25 ? 4.0 * p : (p < 0.75 ? 2.0 - 4.0 * p : 4.0 * p - 4.0));
+        }
+    }
+
     /** Neutre, en pas bruts : la valeur d'un parametre hors gabarit, et celle du lancement.
         Bipolaires : le centre. GATE2 : la croche (milieu du cran 1, 1024 * 1,5 / 4 = 384).
         DUCK2 : 150 ms (1024 * ln (150 / 60) / ln (10) = 407). COMB2 : fa 2, 5 demi-tons
-        au-dessus du do 2 (milieu du cran 5, 1024 * 5,5 / 37 = 152). */
-    inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 384, 0, 407, 0, 0, 152 };
+        au-dessus du do 2 (milieu du cran 5, 1024 * 5,5 / 37 = 152). LFO : le centre, hors
+        circuit. LFO2 : 1 mesure (milieu du cran 3, 1024 * 3,5 / 8 = 448). */
+    inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 384, 0, 407, 0, 0, 152,
+                                                       course / 2, 448 };
     constexpr int neutral (int index) noexcept { return neutrals[(std::size_t) index]; }
 
     /** Cran d'une valeur de 0 a 1 dans une liste de `n` crans egaux. */
@@ -89,13 +124,18 @@ namespace param
 {
     inline float value (int index, int raw) noexcept { return value (index, (float) raw); }
 
-    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2`).
+    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4`).
         Rend faux pour un parametre qui garde sa barre. */
     inline bool valueText (int index, float value, char* out, std::size_t size) noexcept
     {
         if (index == gate2)
         {
             std::snprintf (out, size, "%s", gateNames[(std::size_t) notch (value, gateDivisions)]);
+            return true;
+        }
+        if (index == lfo2)
+        {
+            std::snprintf (out, size, "%s", lfoNames[(std::size_t) notch (value, lfoRates)]);
             return true;
         }
         if (index == comb2)

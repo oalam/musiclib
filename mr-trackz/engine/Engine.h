@@ -116,7 +116,8 @@ private:
     /** Choix du parametre d'une case (SPEC.md, « Slice 10 », 10.B) : defilement, puis rangement au relachement. */
     void turnPick (int position, int steps) noexcept;
     void commitPick() noexcept;
-    /** Valeurs jouees : scenes en A et en B interpolees a la position lissee du fader. */
+    /** Valeurs jouees : scenes en A et en B interpolees a la position lissee du fader,
+        chaque cote deplace d'abord par son LFO (SPEC.md, « Slice 10 », 10.H). */
     void refreshParams() noexcept;
     /** Fige les `bars` mesures qui s'achevent a la barre `barPos`. */
     bool capture (std::int64_t barPos) noexcept;
@@ -158,6 +159,9 @@ private:
 
     std::array<int, param::count> rawParams {}; // valeurs courantes, en pas bruts, de 0 a param::course
     std::array<float, param::count> playedRaw {}; // valeurs jouees, apres les scenes
+    std::array<float, param::count> steadyRaw {}; // les memes sans la modulation du LFO : le depart d'un premier verrou
+    bool lfoOn = false;      // un LFO a une cible et une profondeur : les valeurs jouees se recalculent a chaque bloc
+    double blockTick = 0.0;  // position de la clock au debut du bloc, en tics
     Scenes scenes;
     std::array<bool, 2> sideHeld {};
     int heldSide = -1;       // le dernier enfonce de A et B, tant qu'il est tenu

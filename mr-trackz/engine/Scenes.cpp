@@ -120,14 +120,29 @@ param::Order Scenes::order() const noexcept
     return out;
 }
 
-float Scenes::blend (int index, int current, float x) const noexcept
+float Scenes::sideValue (int side, int index, int current) const noexcept
 {
-    // Un cote dont le gabarit n'a pas le parametre vaut son neutre ; sinon son verrou, ou la valeur courante.
-    auto value = [this, index, current] (int side) noexcept
+    if (! active (side, index))
+        return (float) param::neutral (index);
+    return (float) (locked (side, index) ? lockValue (side, index) : current);
+}
+
+int Scenes::lfoTarget (int side) const noexcept
+{
+    const auto& c = cases (side);
+    for (std::size_t i = 1; i < c.size(); ++i)
+        if (c[i] == param::lfo)
+            return c[i - 1] == param::lfo2 ? param::none : c[i - 1];
+    return param::none;
+}
+
+float Scenes::blend (int index, int current, float x, const std::array<float, 2>& shift) const noexcept
+{
+    auto value = [this, index, current, &shift] (int side) noexcept
     {
-        if (! active (side, index))
-            return (float) param::neutral (index);
-        return (float) (locked (side, index) ? lockValue (side, index) : current);
+        const float v = sideValue (side, index, current);
+        const float s = shift[(std::size_t) side];
+        return s == 0.0f ? v : std::clamp (v + s, 0.0f, (float) param::course);
     };
     const float from = value (a), to = value (b);
     return from + x * (to - from);

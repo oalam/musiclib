@@ -4,6 +4,34 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.22.0] - 2026-12-10
+
+### Ajouté
+
+- [10.H] `LFO` et `LFO2`, 2 paramètres de plus dans la liste de choix d'une
+  case (17 en tout). `LFO` module le paramètre de la case placée juste avant
+  la sienne ; il est hors circuit en case 1, derrière une case vide ou
+  derrière `LFO2`, et sans tempo connu.
+  - `LFO` : profondeur bipolaire, hors circuit au centre, forme inversée à
+    gauche ; à fond, la cible bouge de la moitié de sa course de chaque côté,
+    bornée à la course.
+  - `LFO2` : période calée sur la clock de la DT2, 8 crans (8, 4, 2, 1 mesures,
+    1/2, 1/4, 1/8, 1/16 de mesure), 1 mesure hors gabarit.
+- [10.H] Chaque côté du fader a son LFO (cible, profondeur et vitesse lues
+  dans sa scène), appliqué avant l'interpolation : un `LFO` dans la seule
+  scène en B entre avec le fader.
+- [10.H] Menu `FX`, réglage `LFO WAVE` : `TRI` (par défaut), `SAW`, `SQR`,
+  `RND` (une valeur par période).
+- [10.H] Écrans : la case `LFO2` montre sa période en texte (`2B`, `1/4`).
+  Glyphes `N`, `Q` et `W` ajoutés.
+
+### Modifié
+
+- [10.H] Un premier verrou posé sur un paramètre modulé part de sa valeur
+  sans la modulation.
+- [10.H] Projets : 17 verrous par scène et 6 réglages `FX` ; un fichier
+  d'avant se relit, version du format inchangée.
+
 ## [0.21.0] - 2026-12-10
 
 ### Ajouté

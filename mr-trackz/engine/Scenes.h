@@ -113,9 +113,18 @@ public:
     void forget (int side, int index) noexcept { offsets[(std::size_t) side][(std::size_t) index] = 0; }
     void forget (int side) noexcept { offsets[(std::size_t) side].fill (0); }
 
+    /** Valeur d'un cote, en pas bruts, avant le fader : le neutre si le gabarit de
+        l'emplacement n'a pas le parametre, sinon son verrou, ou la valeur courante. */
+    float sideValue (int side, int index, int current) const noexcept;
+    /** Cible du LFO de l'emplacement (SPEC.md, « Slice 10 », 10.H) : le parametre de la
+        case placee juste avant celle de `LFO`. `param::none` si le gabarit n'a pas de
+        `LFO`, s'il est en case 1, ou si la case d'avant est vide ou tient `LFO2`. */
+    int lfoTarget (int side) const noexcept;
+
     /** Valeur jouee, en pas bruts, pour la valeur courante `current` et la
-        position `x` du fader (0 = butee A, 1 = butee B). */
-    float blend (int index, int current, float x) const noexcept;
+        position `x` du fader (0 = butee A, 1 = butee B). `shift` : ce que le LFO de
+        chaque cote ajoute a la valeur de ce cote, bornee a la course, avant le fader. */
+    float blend (int index, int current, float x, const std::array<float, 2>& shift = {}) const noexcept;
 
 private:
     Scene& scene (int side) noexcept { return bank[(std::size_t) slots[(std::size_t) side]]; }

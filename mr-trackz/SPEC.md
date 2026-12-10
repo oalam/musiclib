@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; le tout à essayer sur la MK2 |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; le tout à essayer sur la MK2 |
 
 Critère de fin du projet :
 
@@ -2410,7 +2410,7 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
-## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B et 10.D codées, v0.21.0, à essayer)
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B, 10.D et 10.H codées, v0.22.0, à essayer)
 
 Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
 de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
@@ -2538,7 +2538,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT` |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés |
-| 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. À coder après le lot 1 (10.D), à cadrer avant |
+| 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
 
 Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
 `LOFI`, `FILT`, `KILL` (l'ordre de la v0.18.0), la sortie est identique
@@ -2779,6 +2779,147 @@ Choix faits en codant la 10.D (2026-12-10, à juger à l'essai) :
   8 verrous est codée dans `app/ProjectStore`, qui n'a pas de test et
   n'a jamais été exécuté ; l'hôte du Pi (`pi/`) n'a pas été recompilé.
 
+### `LFO` : moduler la case d'avant (10.H, cadrée et confirmée le 2026-12-10, codée, v0.22.0, à essayer)
+
+Exemple : scène 05 en B, B tenu. Case 1 : `FILT`, sans verrou. Case 2 :
+`LFO` à la place de `DLY`, verrouillé aux trois quarts. Case 3 : `LFO2`
+à la place de `FRZ`, verrouillé sur `2B`. Scène 04 en A, gabarit par
+défaut. Fader en butée A : le filtre ne bouge pas. Fader vers B : le
+filtre se met à balayer autour de sa valeur, un aller-retour toutes les
+2 mesures, de plus en plus large ; en butée B il balaie la moitié de sa
+course de chaque côté. La case 2 tournée sous le centre : le balayage
+part dans l'autre sens.
+
+Ce qui est déjà arrêté (découpage du 2026-12-09, question 25) : un type
+de case à 2 paramètres, profondeur et vitesse par divisions de la
+clock, qui module la case placée juste avant lui ; forme d'onde au menu
+`FX`. Les 14 points ci-dessous, proposés le 2026-12-10, ont été
+confirmés en bloc par l'utilisateur le même jour.
+
+1. **Deux entrées de plus dans la liste de choix**, qui passe de 15 à
+   17 (15 + 2), à la suite de `COMB2` :
+
+   | Nom | Rôle | Course | Neutre (valeur hors gabarit) |
+   |---|---|---|---|
+   | `LFO` | principal | profondeur, bipolaire comme `FILT` et `SPD` : centre = hors circuit, à droite la forme telle quelle, à gauche la forme inversée ; à fond, ± la moitié de la course de la cible | centre |
+   | `LFO2` | second | vitesse, 8 crans : une période toutes les 8, 4, 2, 1 mesures, puis 1/2, 1/4, 1/8, 1/16 de mesure | 1 mesure |
+
+   Le nom du second suit la règle du lot 1 (nom de l'effet suivi de 2).
+2. **Cible = le paramètre de la case placée juste avant celle de
+   `LFO`**, où que soit `LFO2`. Tous les paramètres se modulent, y
+   compris un second (`COMB2` : la note du comb monte et descend par
+   demi-tons ; `GATE2` : la division change) et ceux de la lecture ou
+   de la fin de chaîne (`SPD`, `RTRG`, `DLY`, `REV`). Hors circuit,
+   sans refus : `LFO` en case 1 (pas de retour à la case 8), case
+   d'avant vide, case d'avant tenue par `LFO2`.
+3. **Un seul `LFO` par gabarit**, par la règle « un effet une seule
+   fois ». Déplacer `LFO` ou sa cible par l'échange de deux cases
+   (10.A) change la cible : rien de particulier à coder.
+4. **Chaque côté a son `LFO`, appliqué avant le fader.** La modulation
+   d'un côté s'ajoute à la valeur de la cible de ce côté (son verrou,
+   ou la valeur courante), bornée à la course ; le fader interpole
+   ensuite les deux côtés comme aujourd'hui (`Scenes::blend`). La
+   profondeur et la vitesse se lisent par côté (verrou, sinon valeur
+   courante), elles ne s'interpolent pas. Conséquences :
+   - `LFO` dans le seul gabarit de B : rien en butée A, la modulation
+     entre avec le fader (l'exemple) ;
+   - `LFO` des deux côtés avec deux cibles ou deux vitesses : chaque
+     modulation suit son côté du fader, la vitesse ne passe pas par les
+     crans intermédiaires pendant le fondu (au contraire de `COMB2`,
+     point 9 du lot 1) ;
+   - emplacement vide : il prend le gabarit de l'autre côté et les
+     valeurs courantes, règle de la 4.A inchangée.
+5. **Modulation centrée sur la valeur de la cible, bornée à la
+   course.** Une cible posée à 0 (`GATE`, `DLY`...) n'entend donc que
+   la moitié haute de la forme : pour la moduler en entier, verrouiller
+   la cible vers le milieu. Sur un bipolaire au centre (`FILT`, `SPD`),
+   la modulation traverse la zone neutre : passe-bas d'un côté,
+   passe-haut de l'autre.
+6. **Calé sur la clock de la DT2**, comme `GATE` et `DROP` (point 4 du
+   lot 1) : la phase se lit sur la position de la clock, comptée depuis
+   le Start, donc une période de 8 mesures recommence toutes les
+   8 mesures du pattern (8 x 96 = 768 tics) et les deux côtés restent
+   en phase. Sans tempo connu : hors circuit. Clock arrêtée, tempo
+   connu : il continue sur sa lancée.
+7. **Forme d'onde au menu `FX`**, réglage `LFO WAVE`, une seule pour
+   toute la boîte : `TRI` (par défaut), `SAW` (rampe qui descend ; elle
+   monte en profondeur négative), `SQR`, `RND` (une valeur tirée par
+   période, tenue). Le menu `FX` passe de 5 à 6 réglages.
+8. **Calcul une fois par bloc audio**, dans le moteur
+   (`Engine::refreshParams`, appelé à chaque bloc dès qu'un `LFO` est
+   en circuit), pas dans `LoopFx`. Le lissage des cibles de `LoopFx`
+   (15 ms) adoucit les marches et les fronts de `SQR`, `SAW` et `RND`.
+   Aux vitesses rapides sur de gros blocs (1/16 de mesure à 170 BPM =
+   60 / 170 x 4 / 16 = 88 ms, soit 8 blocs de 512 à 48 kHz), la forme
+   est grossière : à juger à l'essai, le bloc se découpera si besoin.
+9. **`LFO` et `LFO2` sont des paramètres comme les autres** pour les
+   gestes : verrou A ou B tenu, retouche passagère à l'encodeur seul,
+   ERASE tenu pour le neutre. Ils n'ont pas de place dans la chaîne
+   (étage à part, ni lecture, ni insert, ni fin de chaîne).
+10. **Écrans** : la case `LFO2` montre sa valeur en texte (`8B`, `4B`,
+    `2B`, `1B`, `1/2`, `1/4`, `1/8`, `1/16`). La case `LFO` garde une
+    barre bipolaire. La barre de la cible suit la valeur jouée, donc
+    elle bouge avec la modulation : c'est elle qui montre quelle case
+    est modulée.
+11. **Premier verrou sur la cible** : il part de la valeur jouée sans
+    la modulation (aujourd'hui il part de ce qu'on entend), sinon le
+    verrou dépendrait de l'instant du geste.
+12. **Poids** : nul, le `LFO` ne compte pas dans le quota de la 10.C.
+13. **Projets** : une scène porte 17 verrous au lieu de 15, le menu
+    6 réglages au lieu de 5. Un fichier d'avant se relit par la règle
+    de la 10.D (ce qui manque prend son neutre ou sa valeur par
+    défaut). Version du format inchangée.
+14. **Prix** : 2 cases sur 8 pour un `LFO` réglé en entier, 1 seule si
+    la vitesse d'une mesure suffit (`LFO` sans `LFO2`).
+
+Critère de fin de 10.H :
+
+- **Tests** : `LFO` au centre, sortie identique à celle de la v0.21.0
+  (empreinte du banc) ; valeur de chaque forme à 4 points de la
+  période, et inversée en profondeur négative ; 8 vitesses, période
+  mesurée en tics ; cible = case d'avant, y compris après un échange de
+  cases ; hors circuit en case 1, derrière une case vide, derrière
+  `LFO2`, sans tempo ; `LFO` du seul côté B : rien en butée A, moitié à
+  mi-course, plein en butée B ; deux côtés à deux cibles ; bornes de la
+  course ; premier verrou sur la cible sans la modulation ; texte de la
+  case `LFO2` ; menu à 6 réglages ; relecture d'un projet à
+  15 verrous.
+- **À l'essai** : l'exemple du haut au fader ; `LFO` sur `COMB2` et sur
+  `GATE` ; les quatre formes ; lisibilité de la barre de la cible ;
+  marches aux vitesses rapides.
+
+Choix faits en codant la 10.H (2026-12-10, à juger à l'essai) :
+
+- **Formes** (`param::lfoShape`) : `TRI` part de 0 sur la barre et
+  monte ; `SAW` part de + 1 et descend ; `SQR` vaut + 1 sur la première
+  moitié de la période, - 1 sur la seconde ; `RND` tire sa valeur du
+  rang de la période dans le pattern, donc la même suite revient après
+  chaque Start.
+- **Position lue au début du bloc**, celle que reçoivent déjà `GATE` et
+  `DROP` (`Engine::blockTick`). Les deux côtés lisent la même.
+- **Le moteur ne recalcule les valeurs à chaque bloc que si un `LFO` a
+  une cible et une profondeur non nulle** d'un côté au moins
+  (`Engine::lfoOn`) ; sinon rien ne change par rapport à la v0.21.0.
+- **Bornage** : la valeur d'un côté plus sa modulation est bornée à la
+  course avant le fader (`Scenes::blend`). La forme s'écrête donc contre
+  la butée, elle ne se replie pas.
+- **Barre de `LFO`** : elle montre la profondeur interpolée par le
+  fader, comme un paramètre ordinaire, alors que le moteur lit la
+  profondeur par côté.
+- **Premier verrou** : le moteur garde à part les valeurs jouées sans
+  la modulation (`Engine::steadyRaw`).
+- **`LFO2` sans `LFO`** dans le gabarit : sans effet, non refusé (règle
+  du lot 1).
+- **Tests** : 8 ajoutés (5 dans `EngineTest`, 3 dans `ScenesTest`),
+  3 mis à jour (liste à 17 paramètres, menu à 6 réglages, texte de
+  `LFO2`), 195 + 8 = 203 verts.
+- **Non vérifié** : rien n'a été écouté ; pas de test « cible = `COMB2`
+  ou `GATE2` » au niveau du son ; la relecture d'un projet à 15 verrous
+  repose sur `app/ProjectStore`, sans test et jamais exécuté ; l'hôte
+  du Pi (`pi/`) n'a pas été recompilé ; l'empreinte du banc de la 10.A
+  n'a pas été reprise à la main, les tests de `LoopFx`, qui n'a pas
+  changé, passent.
+
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 
 Aller-retour DT2 → Pi → DT2, sans le moteur : `jackd` sur la carte USB
@@ -2944,7 +3085,9 @@ noyau 6.18, alimentation non officielle.
     case placée juste avant lui ; forme d'onde au menu `FX`. La
     profondeur se verrouille dans une scène, le fader fait donc entrer
     la modulation. Coût nul (calcul au rythme des commandes). Prix :
-    2 cases sur 8 par LFO.
+    2 cases sur 8 par LFO. Cadré le 2026-12-10 en « Slice 10 »,
+    § « `LFO` : moduler la case d'avant » : 14 points confirmés par
+    l'utilisateur, codé en v0.22.0, à essayer.
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 

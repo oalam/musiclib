@@ -1292,9 +1292,9 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran, REV
     REQUIRE (rig.engine.status().pickParam == param::rev);
-    turn (rig, 6, 640); // butee : COMB2 est le dernier de la liste (15 parametres depuis la 10.D)
-    REQUIRE (rig.engine.status().pickParam == param::comb2);
-    turn (rig, 6, -14 * 64); // 14 crans en arriere : FILT
+    turn (rig, 6, 640); // butee : LFO2 est le dernier de la liste (17 parametres depuis la 10.H)
+    REQUIRE (rig.engine.status().pickParam == param::lfo2);
+    turn (rig, 6, -16 * 64); // 16 crans en arriere : FILT
     REQUIRE (rig.engine.status().pickParam == param::filt);
     REQUIRE (rig.engine.status().cases == param::defaultCases); // la scene n'a pas bouge
     REQUIRE (rig.engine.status().lockMask[1] == 0u);            // et le geste n'a pose aucun verrou
@@ -1346,4 +1346,152 @@ TEST_CASE ("choix d'une case : sans effet sur un emplacement vide, et sans A ni 
     rig.run (block);
     REQUIRE (rig.engine.status().params[param::kill] == Approx (300.0f / 1024.0f));
     REQUIRE (rig.engine.status().cases == param::defaultCases);
+}
+
+// ---- LFO : moduler la case d'avant (SPEC.md, « Slice 10 », 10.H)
+
+namespace
+{
+    namespace menu = mrtrackz::menu;
+
+    /** Pas bruts au milieu du cran `rank` de LFO2. */
+    constexpr int lfoRate (int rank) { return (int) (1024.0 * (rank + 0.5) / param::lfoRates); }
+
+    /** Scene 01 en A (gabarit par defaut), scene 02 en B : FILT case 1, LFO case 2 verrouille a
+        `depth`, LFO2 case 3 verrouille au cran `rank`. */
+    void lfoInB (Rig& rig, int wave, int depth, int rank)
+    {
+        ProjectData data = rig.engine.project();
+        data.slots = { 0, 1 };
+        auto& scene = data.bank[1];
+        scene.cases[1] = param::lfo;
+        scene.cases[2] = param::lfo2;
+        scene.locked[param::lfo] = true;
+        scene.raw[param::lfo] = depth;
+        scene.locked[param::lfo2] = true;
+        scene.raw[param::lfo2] = lfoRate (rank);
+        data.settings[menu::lfoWave] = wave;
+        rig.engine.loadProject (data, 0);
+    }
+
+    void fade (Rig& rig, int steps) { rig.engine.control (cc::master, cc::relativeCenter + steps); }
+
+    /** Plus petite et plus grande valeur jouee du parametre sur `samples` echantillons. */
+    std::pair<float, float> swing (Rig& rig, int index, std::int64_t samples)
+    {
+        float low = 2.0f, high = -2.0f;
+        for (std::int64_t done = 0; done < samples; done += block)
+        {
+            rig.run (block);
+            const float v = rig.engine.status().params[(std::size_t) index];
+            low = std::min (low, v);
+            high = std::max (high, v);
+        }
+        return { low, high };
+    }
+}
+
+TEST_CASE ("LFO du seul cote B : rien en butee A, la moitie a mi-course, plein en butee B", "[engine][lfo]")
+{
+    Rig rig;
+    lfoInB (rig, param::lfoTri, 1024, 5); // TRI, profondeur a fond, une periode par noire (24 tics)
+    rig.run (bar);
+    const auto atA = swing (rig, param::filt, bar);
+    REQUIRE (atA.first == 0.0f);
+    REQUIRE (atA.second == 0.0f);
+
+    fade (rig, 8); // mi-course : +-256 pas autour du centre, (0,5 - 0,04) / 0,96 = 0,479
+    rig.run ((std::int64_t) rate / 2);
+    const auto middle = swing (rig, param::filt, bar);
+    REQUIRE (middle.second == Approx (0.479f).margin (0.02));
+    REQUIRE (middle.first == Approx (-0.479f).margin (0.02));
+
+    fade (rig, 8); // butee B : toute la course
+    rig.run ((std::int64_t) rate / 2);
+    const auto atB = swing (rig, param::filt, bar);
+    REQUIRE (atB.second > 0.97f);
+    REQUIRE (atB.first < -0.97f);
+    REQUIRE (rig.engine.status().params[param::dly] == 0.0f); // DLY, sorti du gabarit de B : au neutre
+}
+
+TEST_CASE ("LFO : cale sur la clock, forme du menu, inversee en profondeur negative", "[engine][lfo]")
+{
+    for (const int depth : { 1024, 0 })
+    {
+        Rig rig;
+        lfoInB (rig, param::lfoSaw, depth, 3); // SAW, une periode par mesure
+        fade (rig, 16);
+        rig.run (4 * bar + block); // le dernier bloc commence sur une barre : debut de la rampe
+        const float sign = depth == 0 ? -1.0f : 1.0f;
+        REQUIRE (rig.engine.status().params[param::filt] == Approx (sign).margin (0.03));
+        rig.run (bar / 4); // un quart de periode plus loin : a mi-hauteur, (0,5 - 0,04) / 0,96 = 0,479
+        REQUIRE (rig.engine.status().params[param::filt] == Approx (sign * 0.479f).margin (0.03));
+        rig.run (bar / 2); // trois quarts : de l'autre cote
+        REQUIRE (rig.engine.status().params[param::filt] == Approx (-sign * 0.479f).margin (0.03));
+    }
+}
+
+TEST_CASE ("LFO : la vitesse suit les crans de LFO2, et sans tempo connu il est hors circuit", "[engine][lfo]")
+{
+    Rig slow;
+    lfoInB (slow, param::lfoSqr, 1024, 1); // SQR, une periode de 4 mesures : 2 mesures en haut, 2 en bas
+    fade (slow, 16);
+    slow.run (4 * bar + block);
+    REQUIRE (slow.engine.status().params[param::filt] == 1.0f);
+    slow.run (bar);
+    REQUIRE (slow.engine.status().params[param::filt] == 1.0f);
+    slow.run (bar);
+    REQUIRE (slow.engine.status().params[param::filt] == -1.0f);
+
+    Rig mute;
+    mute.clockOn = false; // aucun tic : pas de tempo
+    lfoInB (mute, param::lfoSqr, 1024, 5);
+    fade (mute, 16);
+    mute.run ((std::int64_t) rate / 2);
+    const auto still = swing (mute, param::filt, bar);
+    REQUIRE (still.first == 0.0f);
+    REQUIRE (still.second == 0.0f);
+}
+
+TEST_CASE ("LFO des deux cotes a deux cibles : chacun suit son cote du fader, borne a la course", "[engine][lfo]")
+{
+    Rig rig;
+    ProjectData data = rig.engine.project();
+    data.slots = { 0, 1 };
+    data.bank[0].cases[1] = param::lfo; // scene 01 : LFO case 2, cible FILT
+    data.bank[0].locked[param::lfo] = true;
+    data.bank[0].raw[param::lfo] = 1024;
+    data.bank[1].cases[7] = param::lfo; // scene 02 : LFO case 8, cible LOFI (case 7)
+    data.bank[1].locked[param::lfo] = true;
+    data.bank[1].raw[param::lfo] = 1024;
+    rig.engine.loadProject (data, 0);
+    rig.run (bar);
+
+    const auto filtA = swing (rig, param::filt, bar); // butee A : FILT balaie, une periode par mesure
+    REQUIRE (filtA.second > 0.97f);
+    REQUIRE (filtA.first < -0.97f);
+    REQUIRE (swing (rig, param::lofi, bar).second == 0.0f);
+
+    fade (rig, 16);
+    rig.run ((std::int64_t) rate / 2);
+    const auto filtB = swing (rig, param::filt, bar); // butee B : FILT au repos, LOFI module
+    REQUIRE (filtB.first == 0.0f);
+    REQUIRE (filtB.second == 0.0f);
+    const auto lofiB = swing (rig, param::lofi, bar); // LOFI part de 0 : la moitie basse de la forme est ecretee
+    REQUIRE (lofiB.first == 0.0f);
+    REQUIRE (lofiB.second == Approx (0.5f).margin (0.02));
+}
+
+TEST_CASE ("LFO : un premier verrou sur la cible part de la valeur sans la modulation", "[engine][lfo]")
+{
+    Rig rig;
+    lfoInB (rig, param::lfoSqr, 1024, 5); // SQR : la valeur jouee de FILT est toujours en butee
+    fade (rig, 16);
+    rig.run ((std::int64_t) rate / 2);
+    REQUIRE (std::abs (rig.engine.status().params[param::filt]) == 1.0f);
+    hold (rig, cc::buttonB, true);
+    turn (rig, 0, 100); // FILT : 512 + 100 = 612, (100 / 512 - 0,04) / 0,96 = 0,162
+    const auto st = rig.engine.status();
+    hold (rig, cc::buttonB, false);
+    REQUIRE (st.locks[1][param::filt] == Approx (0.162f).margin (0.002));
 }

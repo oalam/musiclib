@@ -204,10 +204,10 @@ void Engine::turnEncoder (int position, int steps) noexcept
             scenes.clear (heldSide, index);
             clearUsed = true;
         }
-        else // un premier verrou part de la valeur jouee : on verrouille ce qu'on entend
+        else // un premier verrou part de la valeur jouee, sans la modulation du LFO : on verrouille ce qu'on entend
         {
             const int from = scenes.locked (heldSide, index) ? scenes.lockValue (heldSide, index)
-                                                             : (int) std::lround (playedRaw[(std::size_t) index]);
+                                                             : (int) std::lround (steadyRaw[(std::size_t) index]);
             scenes.lock (heldSide, index, from + steps);
         }
         return;
@@ -231,10 +231,32 @@ void Engine::turnEncoder (int position, int steps) noexcept
 
 void Engine::refreshParams() noexcept
 {
+    // LFO : chaque cote a le sien (cible, profondeur et vitesse lues de ce cote), ajoute a la
+    // valeur de sa cible avant le fader. Sans tempo connu il est hors circuit.
+    std::array<int, 2> target { param::none, param::none };
+    std::array<float, 2> swing {};
+    lfoOn = false;
+    for (int side = 0; side < 2; ++side)
+    {
+        const float depth = param::value (param::lfo, scenes.sideValue (side, param::lfo, rawParams[param::lfo]));
+        target[(std::size_t) side] = scenes.lfoTarget (side);
+        if (target[(std::size_t) side] == param::none || depth == 0.0f)
+            continue;
+        lfoOn = true;
+        if (! clock.hasTempo())
+            continue;
+        const float rate01 = param::value (param::lfo2, scenes.sideValue (side, param::lfo2, rawParams[param::lfo2]));
+        const int period = param::lfoTicks[(std::size_t) param::notch (rate01, param::lfoRates)];
+        swing[(std::size_t) side] = depth * (float) param::lfoReach
+                                  * param::lfoShape (menu.values()[menu::lfoWave], blockTick, period);
+    }
+
     ParamValues values;
     for (int i = 0; i < param::count; ++i)
     {
-        playedRaw[(std::size_t) i] = scenes.blend (i, rawParams[(std::size_t) i], scenePos);
+        const std::array<float, 2> shift { target[0] == i ? swing[0] : 0.0f, target[1] == i ? swing[1] : 0.0f };
+        steadyRaw[(std::size_t) i] = scenes.blend (i, rawParams[(std::size_t) i], scenePos);
+        playedRaw[(std::size_t) i] = scenes.blend (i, rawParams[(std::size_t) i], scenePos, shift);
         values[(std::size_t) i] = param::value (i, playedRaw[(std::size_t) i]);
     }
     fx.setTargets (values);
@@ -448,7 +470,8 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
     {
         fx.setSamplesPerTick (clock.samplesPerTick());
         // GATE et DROP se calent sur la clock : position du debut du bloc, lue sur la droite du tempo.
-        fx.setTick ((double) clock.position() + ((double) written - clock.timeOf (clock.position())) / clock.samplesPerTick());
+        blockTick = (double) clock.position() + ((double) written - clock.timeOf (clock.position())) / clock.samplesPerTick();
+        fx.setTick (blockTick);
     }
     if (selectHeld && written - selectSince >= longPress) // appui long sur SELECT
     {
@@ -465,6 +488,8 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
             scenePos = goal;
         refreshParams();
     }
+    else if (lfoOn) // le LFO avance avec la clock : une valeur par bloc
+        refreshParams();
 
     for (int i = 0; i < numSamples; ++i)
     {

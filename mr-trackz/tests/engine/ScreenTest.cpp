@@ -265,6 +265,14 @@ TEST_CASE ("boite : GATE2 et COMB2 montrent leur valeur en texte, sans barre", "
     REQUIRE (mrtrackz::param::valueText (mrtrackz::param::comb2, 1.0f, text, sizeof text));
     REQUIRE (std::string_view (text) == "C5");
     REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::duck2, 0.5f, text, sizeof text));
+    // LFO2 (10.H) : la periode en texte ; LFO garde sa barre.
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::lfo2, 0.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "8B");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::lfo2, mrtrackz::param::value (mrtrackz::param::lfo2, mrtrackz::param::neutral (mrtrackz::param::lfo2)), text, sizeof text));
+    REQUIRE (std::string_view (text) == "1B");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::lfo2, 1.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "1/16");
+    REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::lfo, 0.5f, text, sizeof text));
 
     // Case 1 : COMB2 a deux notes donne deux dessins ; DUCK2 garde sa barre (cadre de 28 pixels de large).
     mrtrackz::Status st;

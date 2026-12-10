@@ -57,6 +57,8 @@ namespace menu
             std::snprintf (out, size, "%s", retrigNames[rank]);
         else if (setting == lowCut)
             std::snprintf (out, size, "%s", lowCutNames[rank]);
+        else if (setting == lfoWave)
+            std::snprintf (out, size, "%s", lfoWaveNames[rank]);
         else
             std::snprintf (out, size, "%d%%", value);
     }
