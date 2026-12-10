@@ -606,7 +606,7 @@ TEST_CASE ("lot 1 au neutre : la boucle sort intacte, echantillon par echantillo
     }
 }
 
-TEST_CASE ("GATE : ouvert sur la premiere moitie de la division, ferme sur la seconde a la profondeur reglee", "[fx][lot1]")
+TEST_CASE ("GATE : ouvert sur le premier quart de la division, ferme ensuite a la profondeur reglee", "[fx][lot1]")
 {
     for (int division = 0; division < param::gateDivisions; ++division)
     {
@@ -617,18 +617,43 @@ TEST_CASE ("GATE : ouvert sur la premiere moitie de la division, ferme sur la se
         prepareTimed (fx, values);
         const double ticks = param::gateTicks[(std::size_t) division];
         int sample = 0;
-        REQUIRE (levelAt (fx, sample, 96.0 + 0.4 * ticks) > 0.49f);  // seconde mesure : lissage passe
-        REQUIRE (levelAt (fx, sample, 96.0 + 0.9 * ticks) < 0.01f);
-        REQUIRE (levelAt (fx, sample, 96.0 + 1.4 * ticks) > 0.49f);
+        const double start = 8.0 * ticks; // un multiple de la division, lissage passe
+        REQUIRE (levelAt (fx, sample, start + 0.2 * ticks) > 0.49f);
+        REQUIRE (levelAt (fx, sample, start + 0.45 * ticks) < 0.01f); // ferme des le deuxieme quart
+        REQUIRE (levelAt (fx, sample, start + 0.9 * ticks) < 0.01f);
+        REQUIRE (levelAt (fx, sample, start + 1.2 * ticks) > 0.49f);
     }
 
-    auto values = neutralValues(); // GATE2 hors gabarit : la croche, 12 tics
+    auto values = neutralValues(); // GATE2 hors gabarit : 3/16 de mesure, 18 tics
     values[param::gate] = 0.5f;
     LoopFx fx;
     prepareTimed (fx, values);
     int sample = 0;
-    REQUIRE (std::abs (levelAt (fx, sample, 96.0 + 11.0) - 0.25f) < 0.005f); // a mi-course : la moitie fermee a mi-niveau
-    REQUIRE (levelAt (fx, sample, 96.0 + 17.0) > 0.49f);
+    REQUIRE (std::abs (levelAt (fx, sample, 90.0 + 11.0) - 0.25f) < 0.005f); // a mi-course : la partie fermee a mi-niveau
+    REQUIRE (levelAt (fx, sample, 90.0 + 21.0) > 0.49f);                     // 3 tics dans la division suivante : ouvert
+}
+
+TEST_CASE ("GAIN : de - 12 a + 12 dB avant le limiteur, 0 dB au centre", "[fx]")
+{
+    auto level = [] (float gain, float in)
+    {
+        auto values = neutralValues();
+        values[param::gain] = gain;
+        LoopFx fx;
+        prepareTimed (fx, values);
+        float l = in, r = in;
+        for (int i = 0; i < (int) rate; ++i) // 1 s : lissage passe
+        {
+            l = r = in;
+            fx.process (l, r);
+        }
+        return l;
+    };
+    REQUIRE (level (0.0f, 0.1f) == 0.1f);                                 // au centre : la boucle sort intacte
+    REQUIRE (std::abs (level (1.0f, 0.1f) - 0.1f * 3.981f) < 0.001f);     // + 12 dB : 10 puissance (12 / 20) = 3,981
+    REQUIRE (std::abs (level (-1.0f, 0.1f) - 0.1f / 3.981f) < 0.0005f);   // - 12 dB
+    REQUIRE (level (1.0f, 0.5f) <= 1.0f);                                 // 0,5 x 3,981 = 1,99 : le limiteur tient le plein niveau
+    REQUIRE (level (1.0f, 0.5f) > 0.99f);
 }
 
 TEST_CASE ("GATE et DROP : hors circuit sans tempo", "[fx][lot1]")

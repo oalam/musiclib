@@ -55,6 +55,14 @@ Controls Translator::translate (const ::mk2::Event& event) noexcept
 
         case ::mk2::Event::Kind::button:
         {
+            // GROUP E a H : pages 1 a 4 des pads, a l'appui.
+            const int group = event.index - (int) ::mk2::Button::groupE;
+            if (group >= 0 && group <= cc::pageLast - cc::pageFirst)
+            {
+                if (event.pressed)
+                    out.push ({ cc::pageFirst + group, pressedValue });
+                break;
+            }
             const int controller = buttonController ((::mk2::Button) event.index);
             if (controller < 0)
                 break;
@@ -114,15 +122,20 @@ Held Translator::held() const noexcept
             state.groups[side] = sideRest[side];
     }
 
+    // Page des pads : GROUP E a H, la page courante en pleine lumiere.
+    for (int p = 0; p <= cc::pageLast - cc::pageFirst; ++p)
+        state.groups[(std::size_t) (4 + p)] = p == status.page ? sideFull[0] : ::mk2::Rgb {};
+
+    const int first = status.page * ::mk2::padCount; // les pads montrent les 16 scenes de la page
     for (int rank = 0; rank < ::mk2::padCount; ++rank)
-        if ((status.sceneMask >> rank & 1u) != 0)
+        if ((status.sceneMask >> (first + rank) & 1u) != 0)
             state.pads[padOfScene (rank)] = sceneGroupDim[(std::size_t) (rank / 4)];
 
     for (int side = 1; side >= 0; --side) // A en dernier : il l'emporte sur B
     {
         if (status.heldSide >= 0 && status.heldSide != side)
             continue;
-        const int rank = status.scene[(std::size_t) side];
+        const int rank = status.scene[(std::size_t) side] - first; // hors de la page : rien, l'ecran donne le numero
         if (rank >= 0 && rank < ::mk2::padCount)
             state.pads[padOfScene (rank)] = sideFull[(std::size_t) side];
     }

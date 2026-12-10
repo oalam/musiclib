@@ -130,9 +130,11 @@ void Engine::control (int controller, int value) noexcept
             else if (controller >= cc::padFirst && controller <= cc::padLast
                      && value >= cc::pressed && heldSide >= 0) // A ou B tenu + pad ; un pad seul ne fait rien
             {
-                scenes.place (heldSide, controller - cc::padFirst);
+                scenes.place (heldSide, page * Scenes::pageSize + controller - cc::padFirst);
                 reseedPatterns();
             }
+            else if (controller >= cc::pageFirst && controller <= cc::pageLast && value >= cc::pressed)
+                page = controller - cc::pageFirst; // page des pads : elle reste
             break;
     }
     refreshParams();
@@ -167,6 +169,9 @@ void Engine::turnPick (int position, int steps) noexcept
         pickSide = side;
         pickParam = scenes.cases (side)[(std::size_t) position];
         pickTravel = 0;
+        pickAnchor = param::none;
+        for (int i = position - 1; i >= 0 && pickParam == param::none && pickAnchor == param::none; --i)
+            pickAnchor = scenes.cases (side)[(std::size_t) i];
     }
     // Liste : case vide, puis les parametres dans leur ordre, sans ceux que tiennent deja les autres
     // cases du gabarit (pas de doublon a l'ecran) ; butees aux deux bouts.
@@ -176,9 +181,14 @@ void Engine::turnPick (int position, int steps) noexcept
         for (int p = from + direction; p >= param::none && p < param::count; p += direction)
         {
             bool taken = false;
+            const int owner = p == param::none ? (int) param::none : param::principal (p);
+            bool owned = owner == param::none; // un second ne se propose que si son principal tient une autre case
             for (int i = 0; i < param::cases; ++i)
+            {
                 taken = taken || (p != param::none && i != pickCase && cases[(std::size_t) i] == p);
-            if (! taken)
+                owned = owned || (i != pickCase && cases[(std::size_t) i] == owner);
+            }
+            if (! taken && owned)
                 return p;
         }
         return from; // butee
@@ -187,7 +197,12 @@ void Engine::turnPick (int position, int steps) noexcept
     int notches = pickTravel / pickSteps;
     pickTravel -= notches * pickSteps;
     for (; notches != 0; notches -= notches > 0 ? 1 : -1)
-        pickParam = following (pickParam, notches > 0 ? 1 : -1);
+    {
+        // Case vide : le premier cran donne le parametre qui suit celui de la case d'avant, pas le debut de la liste.
+        const bool fromAnchor = pickParam == param::none && notches > 0 && pickAnchor != param::none
+                             && following (pickAnchor, 1) != pickAnchor;
+        pickParam = following (fromAnchor ? pickAnchor : pickParam, notches > 0 ? 1 : -1);
+    }
     // En butee, les pas pousses contre elle ne s'accumulent pas : le premier cran du retour part de la butee.
     if (pickTravel != 0 && following (pickParam, pickTravel > 0 ? 1 : -1) == pickParam)
         pickTravel = 0;
@@ -196,7 +211,10 @@ void Engine::turnPick (int position, int steps) noexcept
 void Engine::commitPick() noexcept
 {
     if (pickCase >= 0)
+    {
         scenes.assign (pickSide, pickCase, pickParam);
+        scenes.prune (pickSide); // un principal sorti du gabarit emporte son second
+    }
     pickCase = -1;
     pickParam = param::none;
     pickTravel = 0;
@@ -532,6 +550,7 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
     else if (lfoOn) // le LFO avance avec la clock : une valeur par bloc
         refreshParams();
 
+    float loopPeak = 0.0f, outPeak = 0.0f;
     for (int i = 0; i < numSamples; ++i)
     {
         const float l = inL[i], r = inR[i];
@@ -569,7 +588,16 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
 
         outL[i] = gainA * l + gainB * loopL;
         outR[i] = gainA * r + gainB * loopR;
+        loopPeak = std::max ({ loopPeak, std::abs (loopL), std::abs (loopR) });
+        outPeak = std::max ({ outPeak, std::abs (outL[i]), std::abs (outR[i]) });
     }
+
+    // Vu-metre : crete du bloc, qui retombe en 0,3 s ; un bloc qui depasse le plein niveau compte un ecretage.
+    const auto fall = (float) std::exp (-(double) numSamples / (meterFallSeconds * rate));
+    meterLoop = std::max (loopPeak, meterLoop * fall);
+    meterOut = std::max (outPeak, meterOut * fall);
+    if (outPeak > 1.0f)
+        ++clips;
 }
 
 Status Engine::status() const noexcept
@@ -603,11 +631,15 @@ Status Engine::status() const noexcept
     s.cases = heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown();
     s.pickCase = pickCase;
     s.pickParam = pickParam;
+    s.loopPeak = meterLoop;
+    s.outPeak = meterOut;
+    s.clips = clips;
     s.scene = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
     for (int i = 0; i < Scenes::count; ++i)
         if (scenes.used (i))
-            s.sceneMask |= 1u << i;
+            s.sceneMask |= std::uint64_t { 1 } << i;
     s.heldSide = heldSide;
+    s.page = page;
     s.menu = menu.view();
     return s;
 }

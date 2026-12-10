@@ -34,7 +34,9 @@ namespace mrtrackz
 class Scenes final
 {
 public:
-    static constexpr int count = 16;
+    static constexpr int pageSize = 16; // une page : les 16 pads
+    static constexpr int pages = 4;
+    static constexpr int count = pageSize * pages; // 64 scenes par projet (4.F)
     static constexpr int none = -1; // emplacement vide
     enum Side { a = 0, b = 1 };
 
@@ -85,6 +87,10 @@ public:
         vides, c'est le gabarit courant qui change ; sinon sans effet (le gabarit montre
         est celui de la scene d'en face). */
     void assign (int side, int position, int index) noexcept;
+    /** Vide les cases qui tiennent un second dont le principal n'est pas dans le gabarit, puis
+        tasse les cases remplies vers la gauche, dans leur ordre (pas de trou). Les verrous restent
+        dans la banque. */
+    void prune (int side) noexcept;
     /** Le gabarit de l'emplacement peut se regler : il a une scene, ou les deux sont vides. */
     bool editable (int side) const noexcept { return ! empty (side) || empty (1 - side); }
     /** Gabarit courant remis au gabarit par defaut (reset general, projet charge). */

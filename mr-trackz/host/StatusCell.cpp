@@ -23,9 +23,13 @@ void StatusCell::publish (const Engine& engine) noexcept
     heldSide.store (s.heldSide);
     pickCase.store (s.pickCase);
     pickParam.store (s.pickParam);
+    loopPeak.store (s.loopPeak);
+    outPeak.store (s.outPeak);
+    clips.store (s.clips);
     for (std::size_t i = 0; i < cases.size(); ++i)
         cases[i].store (s.cases[i]);
     sceneMask.store (s.sceneMask);
+    page.store (s.page);
     for (std::size_t side = 0; side < 2; ++side)
     {
         scene[side].store (s.scene[side]);
@@ -76,9 +80,13 @@ Status StatusCell::status() const noexcept
     s.heldSide = heldSide.load();
     s.pickCase = pickCase.load();
     s.pickParam = pickParam.load();
+    s.loopPeak = loopPeak.load();
+    s.outPeak = outPeak.load();
+    s.clips = clips.load();
     for (std::size_t i = 0; i < cases.size(); ++i)
         s.cases[i] = (std::int8_t) cases[i].load();
     s.sceneMask = sceneMask.load();
+    s.page = page.load();
     for (std::size_t side = 0; side < 2; ++side)
     {
         s.scene[side] = scene[side].load();

@@ -76,8 +76,8 @@ TEST_CASE ("les verrous appartiennent a la scene, pas a l'emplacement ; butees d
     s.select (Scenes::a, 1); // scene 02 en A : elle porte le verrou pose plus haut
     REQUIRE (s.locked (Scenes::a, param::rev));
 
-    s.select (Scenes::b, 40);
-    REQUIRE (s.slot (Scenes::b) == 15);
+    s.select (Scenes::b, 100);
+    REQUIRE (s.slot (Scenes::b) == Scenes::count - 1); // butee haute : scene 64
     s.select (Scenes::a, -40);
     REQUIRE (s.slot (Scenes::a) == Scenes::none); // un cran sous 01 : emplacement vide
     s.select (Scenes::a, 1);

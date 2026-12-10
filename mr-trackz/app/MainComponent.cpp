@@ -20,6 +20,7 @@ namespace
     const juce::Colour grid { 0xff2a2e34 };
     const juce::Colour head { 0xffe0a040 };
     const juce::Colour fresh { 0xff40e080 }; // forme d'onde qui vient d'etre capturee
+    const juce::Colour clip { 0xffe04040 };  // temoin d'ecretage
 
     /** Touche tenue : etat physique lu aupres de macOS par son code de touche ; ailleurs, le suivi de JUCE. */
     bool keyDown (int macKey, int juceKey)
@@ -63,6 +64,15 @@ void MainComponent::timerCallback()
     {
         flash = juce::jmax (0.0f, flash - 1.0f / 30.0f);
     }
+    if (status.clips != seenClips) // la sortie a depasse le plein niveau : temoin allume 2 s
+    {
+        seenClips = status.clips;
+        clipHold = 2 * timerHz;
+    }
+    else if (clipHold > 0)
+    {
+        --clipHold;
+    }
     drawStatus (screen, status);
 
     const auto clockName = host.clockPortName();
@@ -104,6 +114,29 @@ void MainComponent::paint (juce::Graphics& g)
         g.drawText (*line, pad, y, width, lineHeight, juce::Justification::centredLeft);
         y += lineHeight;
     }
+
+    // Vu-metres sous le bouton Audio : la boucle apres ses effets, puis la sortie.
+    const auto button = audioButton.getBounds();
+    paintMeter (g, { button.getX(), button.getBottom() + 8, button.getWidth(), 12 }, "LOOP", status.loopPeak, false);
+    paintMeter (g, { button.getX(), button.getBottom() + 26, button.getWidth(), 12 }, "OUT", status.outPeak, clipHold > 0);
+}
+
+void MainComponent::paintMeter (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& name, float peak, bool clipped) const
+{
+    constexpr float floorDb = -48.0f;
+    constexpr int label = 34, lamp = 10;
+    g.setFont (juce::FontOptions (10.0f));
+    g.setColour (ok);
+    g.drawText (name, area.removeFromLeft (label), juce::Justification::centredLeft);
+    g.setColour (clipped ? clip : grid);
+    g.fillRect (area.removeFromRight (lamp));
+    area.removeFromRight (2);
+    g.setColour (panel);
+    g.fillRect (area);
+    const float db = juce::Decibels::gainToDecibels (peak, floorDb);
+    const float part = juce::jlimit (0.0f, 1.0f, 1.0f - db / floorDb);
+    g.setColour (db > -3.0f ? missing : fresh);
+    g.fillRect (area.withWidth ((int) (part * (float) area.getWidth())));
 }
 
 bool MainComponent::keyboardActive() const

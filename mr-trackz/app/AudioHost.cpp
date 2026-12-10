@@ -36,9 +36,13 @@ AudioHost::~AudioHost()
 
 juce::File AudioHost::settingsFile()
 {
-    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
-        .getChildFile ("mr-trackz")
-        .getChildFile ("audio.xml");
+    const auto target = projectStore::folder().getChildFile ("audio.xml");
+    // Jusqu'a la v0.25.2 le reglage etait dans `~/Library/mr-trackz` : il suit, une fois.
+    const auto old = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                         .getChildFile ("mr-trackz").getChildFile ("audio.xml");
+    if (old != target && old.existsAsFile() && ! target.existsAsFile() && target.getParentDirectory().createDirectory().wasOk())
+        old.moveFileTo (target);
+    return target;
 }
 
 void AudioHost::restoreAudio()

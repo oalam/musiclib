@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; le tout à essayer sur la MK2 |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C, 10.F et 10.G définitive à coder |
 
 Critère de fin du projet :
 
@@ -1046,7 +1046,8 @@ soit déjà celle de la boîte.
 | GROUP A | bouton A | CC 27 |
 | GROUP B | bouton B | CC 28 |
 | REC | CAPTURE | CC 29 |
-| Pads 1 à 16 | A ou B tenu + pad : scène de cet emplacement (4.E) ; seul, rien | CC 32 à 47 |
+| Pads 1 à 16 | A ou B tenu + pad : scène de cet emplacement dans la page courante (4.E, 4.F) ; seul, rien | CC 32 à 47 |
+| GROUP E à H | page 1 à 4 des pads, à l'appui ; la page reste (4.F) | CC 48 à 51 |
 | ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; A ou B tenu, appuyé puis relâché seul : l'emplacement est libéré ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
@@ -1975,6 +1976,52 @@ scènes et les réglages `FX` sont revenus ; `PROJ 2` + `SAVE` puis
 `PROJ 1` + `LOAD` rendent deux projets distincts ; pas de craquement à
 l'écriture, boucle en lecture.
 
+### Banque de 64 scènes en 4 pages (4.F, demandée et codée le 2026-12-10, v0.26.0, à essayer)
+
+Exemple : GROUP F appuyé, il s'allume : les pads montrent les scènes 17
+à 32. B tenu, pad 3 : scène 19 en B, l'écran affiche `B:19`. La page 2
+reste jusqu'à l'appui d'un autre bouton de page.
+
+D'où ça vient : à l'essai des scènes de préréglage (`PROJ 8`),
+l'utilisateur veut plus de 16 scènes dans un même projet, sans recharger
+un projet entre deux familles de transitions. Cela rouvre « banque de
+16 scènes » (arbitré le 2026-12-08), à sa demande.
+
+Arbitré par l'utilisateur le 2026-12-10 : des pages de 16 pads dans un
+même projet ; **la page reste** (page passagère sous SHIFT écartée) ;
+**jusqu'à 4 pages**, soit 4 x 16 = 64 scènes.
+
+Choix faits en codant, à confirmer à l'essai :
+
+1. **Boutons de page : GROUP E, F, G, H** pour les pages 1 à 4, à
+   l'appui. Le bouton de la page courante est allumé en blanc, les trois
+   autres éteints. GROUP A et B restent les emplacements ; C et D sont
+   libres. Messages : CC 48 à 51 (table de la « Slice 1 » : à la suite
+   des pads, CC 32 à 47).
+2. **Pads** : A ou B tenu + pad pose la scène page x 16 + pad. Les LED
+   montrent les 16 scènes de la page courante ; une scène en place sur
+   une autre page ne s'y voit pas, l'écran donne son numéro.
+3. **Encodeur maître** : A ou B tenu + encodeur parcourt `--`, 01 à 64
+   d'une traite ; il ne change pas la page des pads.
+4. **La page** vit dans le moteur (`Engine::page`, `Status::page`),
+   page 1 au lancement, non sauvée dans le projet.
+5. **Clavier du Mac** : pas de touche de page (pas de pads), les flèches
+   vont jusqu'à 64.
+6. **Projets** : 64 scènes par fichier ; un fichier à 16 scènes se
+   relit, les 48 autres vierges (`FILT` seul). Version du format
+   inchangée.
+7. **Repli par `mk-brain trackz`** : il reçoit l'état de la page
+   courante mais n'envoie pas les boutons de page ; non adapté.
+8. **Scènes de préréglage** : `PROJ 8` porte maintenant 32 scènes, les
+   essais par effet en page 1 et les 16 transitions de `PROJ 7` en
+   page 2.
+
+Tests : 2 ajoutés (page dans `EngineTest`, boutons et LED dans
+`Mk2FacadeTest`), 3 adaptés (butée à 64), 219 + 2 = 221 verts. Non
+vérifié : rien n'a été essayé sur la MK2 ; lecture et écriture d'un
+fichier à 64 scènes jamais exécutées ; l'hôte du Pi n'a pas été
+recompilé.
+
 ## Slice 7 : MK2 lue par l'app, bibliothèque C++ (cadrée le 2026-12-09 ; 7.A à 7.C codées, v0.16.0, 7.C à essayer)
 
 Exemple : MK2 branchée, l'app `mr-trackz` lancée seule, sans terminal ni
@@ -2543,6 +2590,95 @@ Codé en v0.24.0 : `param::defaultCases`, `Engine::turnPick`,
 `app/ProjectStore` (non exécuté). 15 tests adaptés : les bancs gardent
 les 8 cases d'origine dans leurs scènes, 215 verts.
 
+### Essai du 2026-12-10 sur la MK2 (retours de l'utilisateur, v0.24.2)
+
+Séquence d'essai en 9 blocs ; les blocs 8 (reset général) et 9 (projets)
+n'ont pas été faits.
+
+| Effet | Retour | Suite |
+|---|---|---|
+| `GATE`, `GATE2` | effet à peine senti | cause lue dans le code, conforme au cadrage : la porte est ouverte sur la première moitié de chaque division, là où tombent les coups d'une boucle calée sur la double croche ; elle ne coupe que des queues. Arbitré le même jour et codé en v0.25.0 : porte ouverte sur le premier quart, et cran `3/16` ajouté à `GATE2` (5 crans : `1/4`, `3/16`, `1/8`, `1/8T`, `1/16` ; neutre `3/16`). Ces valeurs remplacent celles du § « Lot 1 ». À réessayer |
+| `DROP` | validé | |
+| `COMB`, `COMB2` | validé, résonance un peu traînante | idée de l'utilisateur : ne pas proposer le second d'un effet dans la liste de choix quand son principal n'est pas dans le gabarit. Arbitré le même jour pour tous les seconds (`GATE2`, `DUCK2`, `COMB2`, `LFO2`, `RTRG2`, `SCAT2`) et codé en v0.25.0 : un second n'est proposé que si son principal tient une autre case ; le principal sorti du gabarit vide la case de son second (`Scenes::prune`), les verrous restent dans la banque. Remplace « un second sans son principal n'est pas refusé » du § « Lot 1 », point 2 ; un projet relu avec un second orphelin le garde, sans effet |
+| `DUCK`, `DUCK2` | pas flagrant | à réessayer sur un autre pattern que celui de la boucle (le kick de la boucle effacé sous le même kick du direct ne s'entend pas) avant de toucher au seuil |
+| `LFO`, `LFO2` | validé | |
+
+Idées de l'utilisateur le même jour : un paramètre `GAIN` en fin de
+chaîne de la boucle et un vu-mètre avec témoin d'écrêtage dans la fenêtre
+de l'app (arbitrés et codés, cf. « `GAIN` et vu-mètres » ci-dessous) ; des
+visuels animés par effet dans la fenêtre (question 26).
+
+### Liste de choix d'une case vide (demande du 2026-12-10, codée, v0.25.1, à essayer)
+
+Exemple : case 6 `DROP`, cases 7 et 8 vides. SHIFT + encodeur 7, un cran
+à droite : `COMB`, le paramètre qui suit `DROP` dans la liste, et non
+`DLY`, le premier libre.
+
+Demandé par l'utilisateur : « lorsqu'on ajoute un nouvel effet, démarrer
+la liste à partir de celui juste après le précédent ». Choix fait en
+codant, à confirmer : « le précédent » est le paramètre de la case
+remplie la plus proche à gauche (et non le dernier paramètre choisi, où
+qu'il soit). La case montre toujours `--` au départ ; un cran à gauche
+reste en butée sur `--` ; une case déjà remplie part de son paramètre,
+comme avant. 1 test ajouté, 218 + 1 = 219 verts.
+
+### Pas de trou dans un gabarit (demande du 2026-12-10, codée, v0.25.2, à essayer)
+
+Exemple : cases `FILT`, `DLY`, `FRZ`, `GATE`. La case 2 vidée : l'écran
+montre `FILT`, `FRZ`, `GATE`, `--`.
+
+Demandé par l'utilisateur : « quand il y a un vide et des effets ensuite,
+on décale vers la gauche ». Au rangement d'un choix (`Scenes::prune`,
+appelé par `Engine::commitPick`), les cases remplies se tassent vers la
+gauche dans leur ordre. Conséquences : l'ordre des inserts ne change
+pas ; la cible d'un `LFO` devient la case remplie qui le précède ; un
+paramètre choisi sur une case vide éloignée rejoint la première case
+libre ; « vider sa case puis le reprendre ailleurs » ne sert plus qu'à
+changer l'ordre. Les verrous suivent leur paramètre, pas la case. Un
+gabarit relu d'un projet n'est pas retouché tant qu'on n'y range rien.
+
+### Scènes de préréglage pour l'essai (2026-12-10)
+
+À la demande de l'utilisateur, un projet d'essai écrit à la main dans
+`~/Library/Application Support/mr-trackz/project-8.json` (`PROJECT`,
+`PROJ 8`, `LOAD`) : 16 scènes, une par point à essayer, verrous posés
+pour que le fader fasse entrer l'effet ; et un second, `project-7.json` (`PROJ 7`), de 16 transitions de jeu rangées par groupe de quatre pads (amincir, hacher, noyer, rouler). Chargement de `PROJ 8` vu à l'essai par l'utilisateur. Rien d'usine dans le code : c'est
+un fichier de projet ordinaire, hors du dépôt. `RTRG MODE` y est sur
+`ROLL`. Sa relecture est la première exécution de `app/ProjectStore` : elle a montré que l'app cherchait ses projets dans `~/Library/mr-trackz/` (JUCE rend `~/Library` sur le Mac), corrigé en v0.25.3.
+
+### `GAIN` et vu-mètres (10.I, arbitrée et codée le 2026-12-10, v0.25.0, à essayer)
+
+Exemple : scène 05 en B, case 8 : `GAIN`, verrouillé un peu à droite du
+centre. Fader vers B : la boucle, que `KILL` et `GATE` ont amaigrie,
+remonte de 4 dB à mesure qu'elle remplace le direct. Dans la fenêtre, la
+barre `OUT` passe à l'orange ; le témoin rouge ne s'allume pas.
+
+Arbitré par l'utilisateur : `GAIN` est un paramètre de case (et non un
+réglage du menu `FX`), au prix d'une case sur 8.
+
+- **`GAIN`** : 21e entrée de la liste de choix, bipolaire, de - 12 à
+  + 12 dB, 0 dB au centre (zone neutre des bipolaires), neutre hors
+  gabarit : le centre. Étage de fin de chaîne, place fixe : après la
+  reverb, avant le limiteur, qui tient donc toujours le plein niveau
+  (monter `GAIN` sur une boucle déjà pleine écrase, il ne fait pas
+  écrêter). Verrou, retouche, `LFO` (trémolo) : comme tout paramètre.
+- **Vu-mètres**, fenêtre de l'app seulement, sous le bouton `Audio...` :
+  `LOOP`, crête de la boucle après ses effets et avant le fader ; `OUT`,
+  crête de la sortie. Échelle de - 48 à 0 dB, orange au-dessus de - 3 dB,
+  retombée en 0,3 s. Témoin rouge au bout de `OUT`, allumé 2 s quand un
+  bloc de sortie dépasse le plein niveau : c'est le cas du milieu du
+  fondu, que le limiteur de la boucle ne couvre pas.
+- **Choix faits en codant** : crêtes mesurées dans le moteur
+  (`Engine::process`, `Status::loopPeak`, `outPeak`, `clips`), portées par
+  `host/StatusCell` ; rien sur les écrans de la MK2 ni dans l'hôte du Pi.
+  Projets : 21 verrous par scène, relecture d'un fichier d'avant par la
+  règle de la 10.D.
+- **Tests** : 3 ajoutés (`GAIN` dans `LoopFxTest`, seconds et vu-mètre
+  dans `EngineTest`), 4 adaptés (`GATE`, liste à 21 paramètres, neutre et
+  texte de `GATE2`), 215 + 3 = 218 verts.
+- **Non vérifié** : rien n'a été écouté ni vu à l'écran ; l'hôte du Pi
+  n'a pas été recompilé.
+
 ### Effets retenus (arbitré par l'utilisateur le 2026-12-09)
 
 Tous les candidats de la veille sont gardés. Les noms courts, les
@@ -2588,6 +2724,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés. Avancé le 2026-12-10 : `FILT` seul (§ « Révisé à l'essai au clavier »), à revoir si besoin |
+| 10.I | `GAIN` en fin de chaîne et vu-mètres de la fenêtre (idée de l'utilisateur à l'essai du 2026-12-10). Arbitrée et codée le même jour (§ « `GAIN` et vu-mètres »), à essayer |
 | 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
 
 Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
@@ -3357,7 +3494,15 @@ noyau 6.18, alimentation non officielle.
     la modulation. Coût nul (calcul au rythme des commandes). Prix :
     2 cases sur 8 par LFO. Cadré le 2026-12-10 en « Slice 10 »,
     § « `LFO` : moduler la case d'avant » : 14 points confirmés par
-    l'utilisateur, codé en v0.22.0, à essayer.
+    l'utilisateur, codé en v0.22.0, validé à l'essai le 2026-12-10.
+26. **Visuels animés par effet dans la fenêtre** (idée de l'utilisateur
+    du 2026-12-10, non cadrée), à la manière des pages d'effets de la
+    DT2 : courbe du filtre, porte de `GATE` et trous de `DROP` sur la
+    mesure, forme du `LFO` et son point qui avance, répétitions du
+    delay. Faisable sans toucher au son : la fenêtre se redessine
+    30 fois par seconde sur son fil et reçoit déjà les valeurs jouées, le
+    gabarit et l'état de la clock ; il manque la position de la clock
+    dans `Status`. Version réduite possible sur les écrans de la MK2.
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 

@@ -113,10 +113,13 @@ namespace mk2
 
 int mk2::sceneMessage (const Status& status, std::uint8_t* out) noexcept
 {
-    const unsigned mask = status.sceneMask;
+    // Repli par mk-brain : il ne connait que 16 pads, on lui donne la page courante.
+    const int first = status.page * 16;
+    const auto mask = (unsigned) (status.sceneMask >> first & 0xFFFFu);
+    auto inPage = [first] (int rank) noexcept { return rank >= first && rank < first + 16 ? rank - first + 1 : 0; };
     const std::uint8_t message[sceneMessageBytes] = {
         sysexStart, manufacturer, sceneCommand,
-        (std::uint8_t) (status.scene[0] + 1), (std::uint8_t) (status.scene[1] + 1),
+        (std::uint8_t) inPage (status.scene[0]), (std::uint8_t) inPage (status.scene[1]),
         (std::uint8_t) (status.heldSide + 1),
         (std::uint8_t) (mask & 0x7F), (std::uint8_t) (mask >> 7 & 0x7F), (std::uint8_t) (mask >> 14 & 0x03),
         sysexEnd,

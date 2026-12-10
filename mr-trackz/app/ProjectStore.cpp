@@ -8,11 +8,6 @@ namespace
     constexpr int formatVersion = 1;
     constexpr const char* emptyCase = "--";
 
-    juce::File folder()
-    {
-        return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory).getChildFile ("mr-trackz");
-    }
-
     juce::File lastFile() { return folder().getChildFile ("last-project.txt"); }
 
     template <typename Values>
@@ -36,6 +31,16 @@ namespace
             values[(std::size_t) i] = (int) (*items)[i];
         return true;
     }
+}
+
+juce::File folder()
+{
+    // Sur le Mac, JUCE rend `~/Library` : le dossier des donnees d'application est un cran dessous.
+    auto base = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory);
+   #if JUCE_MAC
+    base = base.getChildFile ("Application Support");
+   #endif
+    return base.getChildFile ("mr-trackz");
 }
 
 juce::File file (int number)
@@ -89,13 +94,13 @@ bool load (int number, ProjectData& data)
     for (int i = 0; i < param::count; ++i) // valeurs courantes absentes d'un projet d'avant : au neutre
         read_.current[(std::size_t) i] = param::neutral (i);
     const auto* scenes = root.getProperty ("scenes", {}).getArray();
-    if (scenes == nullptr || scenes->size() != (int) read_.bank.size()
+    if (scenes == nullptr || scenes->size() > (int) read_.bank.size() // 16 scenes avant la 4.F : les autres restent vierges
         || ! read (root.getProperty ("slots", {}), read_.slots)
         || ! read (root.getProperty ("settings", {}), read_.settings)
         || ! read (root.getProperty ("current", {}), read_.current))
         return false;
 
-    for (std::size_t s = 0; s < read_.bank.size(); ++s)
+    for (std::size_t s = 0; s < (std::size_t) scenes->size(); ++s)
     {
         const auto* locks = (*scenes)[(int) s].getArray();
         if (locks == nullptr || locks->size() > (int) read_.bank[s].raw.size())
@@ -111,9 +116,9 @@ bool load (int number, ProjectData& data)
     // Un nom inconnu devient une case vide.
     if (const auto* templates = root.getProperty ("cases", {}).getArray())
     {
-        if (templates->size() != (int) read_.bank.size())
+        if (templates->size() != scenes->size())
             return false;
-        for (std::size_t s = 0; s < read_.bank.size(); ++s)
+        for (std::size_t s = 0; s < (std::size_t) templates->size(); ++s)
         {
             const auto* names = (*templates)[(int) s].getArray();
             if (names == nullptr || names->size() != param::cases)
@@ -131,8 +136,8 @@ bool load (int number, ProjectData& data)
     }
     else
     {
-        for (auto& scene : read_.bank) // projet d'avant la slice 10 : les 8 cases de l'epoque, pour que ses verrous jouent
-            scene.cases = param::legacyCases;
+        for (std::size_t s = 0; s < (std::size_t) scenes->size(); ++s) // projet d'avant la slice 10 : les 8 cases de l'epoque, pour que ses verrous jouent
+            read_.bank[s].cases = param::legacyCases;
     }
     data = read_;
     return true;

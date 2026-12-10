@@ -14,19 +14,35 @@ namespace mrtrackz
     porte son gabarit et peut ranger les parametres autrement sur ses 8 cases. */
 namespace param
 {
-    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, count };
+    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, gain, count };
 
     inline constexpr std::array<const char*, count> names { "FILT", "DLY", "FRZ", "RTRG", "SPD", "KILL", "LOFI", "REV",
                                                             "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2", "LFO", "LFO2",
-                                                            "RTRG2", "SCAT", "SCAT2" };
+                                                            "RTRG2", "SCAT", "SCAT2", "GAIN" };
     inline constexpr std::array<bool, count> bipolar { true, false, false, false, true, false, false, false,
                                                        false, false, false, false, false, false, false, true, false,
-                                                       false, false, false };
+                                                       false, false, false, true };
     /** Second parametre d'un effet (SPEC.md, « Slice 10 », 10.D) : il regle l'effet, il ne le
         met pas en circuit et ne lui donne pas sa place dans la chaine. */
     inline constexpr std::array<bool, count> second { false, false, false, false, false, false, false, false,
                                                       false, true, false, true, false, false, true, false, true,
-                                                      true, false, true };
+                                                      true, false, true, false };
+
+    /** Principal d'un second parametre (GATE pour GATE2), ou `none`. Un second ne se propose dans
+        la liste de choix d'une case que si son principal est dans le gabarit (essai du 2026-12-10). */
+    constexpr int principal (int index) noexcept
+    {
+        switch (index)
+        {
+            case 9: return 8;    // GATE2 : GATE
+            case 11: return 10;  // DUCK2 : DUCK
+            case 14: return 13;  // COMB2 : COMB
+            case 16: return 15;  // LFO2 : LFO
+            case 17: return 3;   // RTRG2 : RTRG
+            case 19: return 18;  // SCAT2 : SCAT
+            default: return -1;
+        }
+    }
 
     inline constexpr int course = 1024; // pas bruts de la MK2 pour la course entiere : 1 tour
 
@@ -50,7 +66,7 @@ namespace param
                                                       Stage::insert, Stage::insert, Stage::insert, Stage::insert,
                                                       Stage::insert, Stage::insert, Stage::insert,
                                                       Stage::control, Stage::control,
-                                                      Stage::read, Stage::read, Stage::read };
+                                                      Stage::read, Stage::read, Stage::read, Stage::tail };
     inline constexpr int inserts = 7;
     /** Inserts dans l'ordre de la chaine, designes par leur parametre principal. */
     using Order = std::array<std::int8_t, inserts>;
@@ -60,9 +76,11 @@ namespace param
     inline constexpr float deadZone = 0.04f; // zone neutre au centre des bipolaires, en part de la course
 
     // Crans des seconds parametres du lot 1.
-    inline constexpr int gateDivisions = 4;                                     // GATE2
-    inline constexpr std::array<int, gateDivisions> gateTicks { 24, 12, 8, 6 }; // 1/4, 1/8, 1/8 ternaire, 1/16 de mesure
-    inline constexpr std::array<const char*, gateDivisions> gateNames { "1/4", "1/8", "1/8T", "1/16" };
+    inline constexpr int gateDivisions = 5;                                         // GATE2
+    inline constexpr std::array<int, gateDivisions> gateTicks { 24, 18, 12, 8, 6 }; // 1/4, 3/16, 1/8, 1/8 ternaire, 1/16 de mesure
+    inline constexpr std::array<const char*, gateDivisions> gateNames { "1/4", "3/16", "1/8", "1/8T", "1/16" };
+    inline constexpr double gateOpen = 0.25; // part de la division ou la porte est ouverte (essai du 2026-12-10 : la moitie ne coupait que des queues)
+    inline constexpr double gainDb = 12.0;   // GAIN : de - 12 a + 12 dB, avant le limiteur
     inline constexpr int combNotes = 37;        // COMB2 : de do 2 a do 5 par demi-tons
     inline constexpr double combLowHz = 65.406; // do 2
     inline constexpr double duckFastMs = 60.0, duckSlowMs = 600.0; // DUCK2 : temps de retour
@@ -108,12 +126,12 @@ namespace param
     }
 
     /** Neutre, en pas bruts : la valeur d'un parametre hors gabarit, et celle du lancement.
-        Bipolaires : le centre. GATE2 : la croche (milieu du cran 1, 1024 * 1,5 / 4 = 384).
+        Bipolaires : le centre (GAIN : 0 dB). GATE2 : 3/16 de mesure (milieu du cran 1, 1024 * 1,5 / 5 = 307).
         DUCK2 : 150 ms (1024 * ln (150 / 60) / ln (10) = 407). COMB2 : fa 2, 5 demi-tons
         au-dessus du do 2 (milieu du cran 5, 1024 * 5,5 / 37 = 152). LFO : le centre, hors
         circuit. LFO2 : 1 mesure (milieu du cran 3, 1024 * 3,5 / 8 = 448). */
-    inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 384, 0, 407, 0, 0, 152,
-                                                       course / 2, 448, 0, 0, 0 };
+    inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 307, 0, 407, 0, 0, 152,
+                                                       course / 2, 448, 0, 0, 0, course / 2 };
     constexpr int neutral (int index) noexcept { return neutrals[(std::size_t) index]; }
 
     /** Cran d'une valeur de 0 a 1 dans une liste de `n` crans egaux. */

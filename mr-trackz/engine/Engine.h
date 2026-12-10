@@ -35,13 +35,17 @@ struct Status
     ParamValues params {};     // valeurs jouees des 8 parametres d'effet (cf. Params.h)
     menu::View menu {};        // menu ouvert ou non, ligne choisie, reglages (cf. Menu.h)
     std::array<int, 2> scene { -1, -1 }; // rang de la scene en place en A et en B (de 0 a 15), ou -1 : emplacement vide
-    unsigned sceneMask = 0;             // bit i : la scene de rang i porte au moins un verrou
+    std::uint64_t sceneMask = 0;        // bit i : la scene de rang i (de 0 a 63) est utilisee
+    int page = 0;                       // page des pads, de 0 a 3 : le pad p pose la scene page * 16 + p
     int heldSide = -1;                  // emplacement tenu : 0 = A, 1 = B, -1 = aucun
     std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B
     std::array<ParamValues, 2> locks {}; // valeurs verrouillees, comme `params`
     param::Cases cases = param::defaultCases; // gabarit des 8 encodeurs : celui de la scene tenue, sinon celui du cote B
     int pickCase = -1;                        // case dont on choisit le parametre (A ou B tenu + SHIFT + encodeur), ou -1
     int pickParam = param::none;              // candidat montre dans cette case, range au relachement
+    float loopPeak = 0.0f;                    // vu-metre : crete de la boucle apres ses effets, avant le fader (1 = plein niveau)
+    float outPeak = 0.0f;                     // vu-metre : crete de la sortie
+    int clips = 0;                            // blocs dont la sortie a depasse le plein niveau, depuis `prepare`
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -57,6 +61,7 @@ class Engine final
 public:
     static constexpr int faderSteps = 16;        // crans de l'encodeur maitre pour la course (question 18)
     static constexpr int barsInMemory = 5;       // 4 mesures capturees + la mesure en cours
+    static constexpr double meterFallSeconds = 0.3; // retombee du vu-metre
     static constexpr double spliceSeconds = 0.005; // fondu du point de bouclage et des remplacements
     static constexpr double gainSeconds = 0.010;   // lissage du fondu entre deux crans
     static constexpr int overviewBins = 320;       // apercu de la boucle pour la fenetre du prototype
@@ -168,6 +173,8 @@ private:
     std::array<float, param::count> playedRaw {}; // valeurs jouees, apres les scenes
     std::array<float, param::count> steadyRaw {}; // les memes sans la modulation du LFO : le depart d'un premier verrou
     bool lfoOn = false;      // un LFO a une cible et une profondeur : les valeurs jouees se recalculent a chaque bloc
+    float meterLoop = 0.0f, meterOut = 0.0f;
+    int clips = 0;
     double blockTick = 0.0;  // position de la clock au debut du bloc, en tics
     Scenes scenes;
     std::array<bool, 2> sideHeld {};
@@ -175,6 +182,8 @@ private:
     int pickCase = -1;       // case en cours de choix, ou -1
     int pickSide = Scenes::b; // emplacement dont le gabarit recoit le choix
     int pickParam = param::none;
+    int page = 0;            // page des pads (4.F), qui reste jusqu'au prochain appui d'un bouton de page
+    int pickAnchor = param::none; // case vide : parametre de la case remplie la plus proche avant elle, d'ou part la liste
     int pickTravel = 0;      // pas bruts depuis le dernier cran
     float scenePos = 0.0f;   // position du fader vue par les parametres, lissee, de 0 a 1
     LoopFx fx;

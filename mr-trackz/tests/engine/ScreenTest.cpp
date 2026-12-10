@@ -261,7 +261,9 @@ TEST_CASE ("boite : la case montre le parametre de son gabarit, -- pour une case
 TEST_CASE ("boite : GATE2 et COMB2 montrent leur valeur en texte, sans barre", "[screen][gabarit]")
 {
     char text[8];
-    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::gate2, 0.375f, text, sizeof text));
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::gate2, 0.3f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "3/16");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::gate2, 0.5f, text, sizeof text));
     REQUIRE (std::string_view (text) == "1/8");
     REQUIRE (mrtrackz::param::valueText (mrtrackz::param::gate2, 0.6f, text, sizeof text));
     REQUIRE (std::string_view (text) == "1/8T");

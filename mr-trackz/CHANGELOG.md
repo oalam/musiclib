@@ -4,6 +4,74 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.26.0] - 2026-12-10
+
+### Ajouté
+
+- [4.F] Banque de 64 scènes par projet, en 4 pages de 16 pads. GROUP E, F,
+  G et H de la MK2 choisissent la page 1 à 4 ; la page reste jusqu'au
+  prochain appui, le bouton de la page courante est allumé. A ou B tenu +
+  pad pose la scène de la page ; A ou B tenu + encodeur maître parcourt les
+  64 scènes d'une traite. Les pads montrent les scènes de la page courante.
+  Nouveaux messages : CC 48 à 51 (pages).
+
+### Modifié
+
+- [4.C] Un fichier de projet à 16 scènes se relit, les 48 autres scènes
+  restent vierges ; les fichiers écrits portent 64 scènes.
+
+## [0.25.3] - 2026-12-10
+
+### Corrigé
+
+- [4.C] Les projets se lisaient et s'écrivaient dans `~/Library/mr-trackz/`
+  et non dans `~/Library/Application Support/mr-trackz/`, le dossier annoncé
+  par la spec : sur le Mac, JUCE rend `~/Library`. Trouvé au premier
+  chargement d'un projet (`PROJ 8`, scènes d'essai). Le réglage audio
+  (`audio.xml`) suit dans le même dossier, déplacé une fois au lancement.
+
+## [0.25.2] - 2026-12-10
+
+### Modifié
+
+- [10.B] Pas de trou dans un gabarit : au rangement d'un choix, les cases
+  remplies se tassent vers la gauche, dans leur ordre. Vider une case décale
+  donc celles qui la suivent ; un paramètre choisi sur une case vide éloignée
+  rejoint la première case libre. Les gabarits des projets relus ne sont pas
+  retouchés.
+
+## [0.25.1] - 2026-12-10
+
+### Modifié
+
+- [10.B] Choix d'une case vide : le premier cran vers la droite donne le
+  paramètre qui suit, dans la liste, celui de la case remplie la plus proche
+  avant elle, au lieu du début de la liste. Rien avant elle : début de la
+  liste, comme avant.
+
+## [0.25.0] - 2026-12-10
+
+### Ajouté
+
+- [10.I] `GAIN` : paramètre de case, de - 12 à + 12 dB, 0 dB au centre, placé
+  en fin de chaîne de la boucle, avant le limiteur. Il se verrouille dans une
+  scène comme les autres. La liste de choix passe à 21 paramètres.
+- [10.I] Vu-mètres dans la fenêtre de l'app, sous le bouton `Audio...` :
+  `LOOP` (la boucle après ses effets, avant le fader) et `OUT` (la sortie),
+  de - 48 à 0 dB ; un témoin rouge reste allumé 2 s quand la sortie dépasse
+  le plein niveau.
+
+### Modifié
+
+- [10.D] `GATE`, après l'essai du 2026-12-10 (« à peine senti ») : la porte
+  n'est plus ouverte que sur le premier quart de la division (la moitié
+  avant) ; `GATE2` gagne le cran `3/16`, qui croise la mesure, et passe à
+  5 crans : `1/4`, `3/16`, `1/8`, `1/8T`, `1/16`. Neutre de `GATE2` : `3/16`.
+- [10.B] Liste de choix d'une case : un second paramètre (`GATE2`, `DUCK2`,
+  `COMB2`, `LFO2`, `RTRG2`, `SCAT2`) n'est proposé que si son principal
+  tient une autre case du gabarit ; sortir le principal du gabarit vide
+  aussi la case de son second. Les verrous restent dans la banque.
+
 ## [0.24.2] - 2026-12-10
 
 ### Modifié

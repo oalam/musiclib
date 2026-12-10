@@ -13,6 +13,8 @@ namespace mrtrackz
     (SPEC.md, « Slice 4 », 4.C). Appele hors du thread audio. */
 namespace projectStore
 {
+    /** Dossier des fichiers de l'app : projets, dernier projet, reglage audio. */
+    juce::File folder();
     juce::File file (int number);
     bool save (int number, const ProjectData& data);
     /** Faux si le fichier manque ou ne se lit pas ; `data` n'est alors pas touche. */

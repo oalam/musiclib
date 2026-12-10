@@ -139,6 +139,25 @@ TEST_CASE ("facade : REC faible au repos, plein tant qu'il est tenu", "[facade][
     CHECK (facade::leds (Status {}, held).buttons[(std::size_t) mk2::Button::rec] == mk2::ledMax);
 }
 
+TEST_CASE ("facade : GROUP E a H choisissent la page, les pads montrent ses 16 scenes", "[facade][leds][scenes]")
+{
+    facade::Translator t;
+    CHECK (list (t.translate (mk2::Event::button (mk2::Button::groupF, true))) == std::vector<Control> { { cc::pageFirst + 1, facade::pressedValue } });
+    CHECK (list (t.translate (mk2::Event::button (mk2::Button::groupF, false))).empty()); // rien au relachement
+    CHECK (list (t.releaseAll()).empty());
+
+    Status status;
+    status.page = 1;
+    status.scene = { 0, 16 + 13 };                                      // A:01 (page 1), B:30 (page 2)
+    status.sceneMask = std::uint64_t { 1 } | std::uint64_t { 1 } << (16 + 5) | std::uint64_t { 1 } << (16 + 13);
+    const auto state = facade::leds (status, Held {});
+    CHECK (state.groups[5] == facade::sideFull[0]);          // GROUP F : page courante
+    CHECK (state.groups[4] == mk2::Rgb {});
+    CHECK (state.pads[pad (14)] == facade::sideFull[1]);     // scene 30 en B, dans la page
+    CHECK (state.pads[pad (6)] == facade::sceneGroupDim[1]); // scene 22, utilisee
+    CHECK (state.pads[pad (1)] == mk2::Rgb {});              // la scene 01 est sur une autre page
+}
+
 TEST_CASE ("facade : LED des scenes, groupes faibles et emplacements en deux teintes", "[facade][leds][scenes]")
 {
     // A:01, B:14 ; scenes 1, 6 et 14 verrouillees, 15 aussi mais nulle part en place

@@ -30,6 +30,8 @@ private:
     void timerCallback() override;
     void showAudioSettings();
     void paintWave (juce::Graphics& g, juce::Rectangle<int> area) const;
+    /** Vu-metre : une barre de - 48 a 0 dB, et un temoin rouge au bout quand `clipped`. */
+    void paintMeter (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& name, float peak, bool clipped) const;
     /** Clavier a la place de la MK2 (host/Keyboard.h) : touches tenues lues a chaque passage de l'horloge. */
     void pollKeyboard();
     bool keyboardActive() const;
@@ -44,6 +46,8 @@ private:
     bool keysOn = false;     // la MK2 est absente : le clavier la remplace
     int seenGeneration = 0;  // derniere capture vue
     float flash = 0.0f;      // 1 a une nouvelle capture, retombe en 1 s environ
+    int seenClips = 0;       // ecretages deja vus
+    int clipHold = 0;        // passages de l'horloge pendant lesquels le temoin d'ecretage reste allume (2 s)
     juce::String clockLine, mk2Line, audioLine, keysLine, keysLine2;
     static constexpr int keyButtons = 6;
     std::array<bool, keyButtons> keyHeld {}; // A, B, SHIFT, ERASE, capture, appui de l'encodeur maitre

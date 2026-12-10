@@ -186,6 +186,8 @@ private:
     // Limiteur : attaque immediate, les deux canaux lies, retour lisse
     void limit (float& left, float& right, bool engaged) noexcept;
     float limiterGain = 1.0f, limiterStep = 0.0f;
+    bool gainOn = false;
+    float gainLevel = 1.0f;
 };
 
 } // namespace mrtrackz

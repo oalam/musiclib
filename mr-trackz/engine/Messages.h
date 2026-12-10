@@ -20,6 +20,8 @@ namespace cc
     inline constexpr int clear = 30;
     inline constexpr int padFirst = 32;     // pads 1 a 16 : CC 32 a 47, comme des boutons
     inline constexpr int padLast = 47;
+    inline constexpr int pageFirst = 48;    // pages 1 a 4 des pads : CC 48 a 51, a l'appui ; la page reste
+    inline constexpr int pageLast = 51;
 
     inline constexpr int relativeCenter = 64; // 64 + n vers la droite, 64 - n vers la gauche
     inline constexpr int pressed = 64;        // bouton : 127 a l'appui, 0 au relachement

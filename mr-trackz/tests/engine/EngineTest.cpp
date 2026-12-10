@@ -505,7 +505,7 @@ TEST_CASE ("encodeurs : un tour pour la course, butees, zone neutre au centre de
     for (int i = 0; i < param::count; ++i) // au lancement : chaque parametre a son neutre
         REQUIRE (rig.engine.status().params[(std::size_t) i] == param::value (i, param::neutral (i)));
     REQUIRE (rig.engine.status().params[param::rev] == 0.0f);
-    REQUIRE (rig.engine.status().params[param::gate2] == 0.375f); // GATE2 : la croche
+    REQUIRE (rig.engine.status().params[param::gate2] == 307.0f / 1024.0f); // GATE2 : 3/16 de mesure
 
     turn (rig, param::kill, 512);
     REQUIRE (rig.engine.status().params[param::kill] == Approx (0.5f));
@@ -891,6 +891,26 @@ TEST_CASE ("A ou B tenu + ERASE + encodeur : seul le verrou part, l'emplacement 
     REQUIRE (st.lockMask[0] == 1u << param::lofi);
 }
 
+TEST_CASE ("page des pads : elle reste, le pad pose la scene de la page", "[engine][scenes]")
+{
+    Rig rig;
+    REQUIRE (rig.engine.status().page == 0);
+    rig.engine.control (cc::pageFirst + 2, 127); // page 3
+    rig.engine.control (cc::pageFirst + 2, 0);   // le relachement ne change rien
+    REQUIRE (rig.engine.status().page == 2);
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::padFirst + 4, 127); // pad 5 de la page 3 : scene 37
+    rig.engine.control (cc::padFirst + 4, 0);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().scene[1] == 2 * 16 + 4);
+    REQUIRE (rig.engine.status().page == 2);
+
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::master, cc::relativeCenter + 63);
+    rig.engine.control (cc::master, cc::relativeCenter + 63); // l'encodeur maitre va jusqu'a la scene 64, sans page
+    REQUIRE (rig.engine.status().scene[0] == mrtrackz::Scenes::count - 1);
+}
+
 TEST_CASE ("ERASE seul, ou appuye avant A : aucun emplacement n'est libere", "[engine][scenes]")
 {
     Rig rig;
@@ -1219,16 +1239,16 @@ TEST_CASE ("projets : un fichier abime est borne au chargement", "[engine][proje
 {
     ProjectData data;
     data.slots = { 99, -7 };
-    data.bank[15].cases = param::legacyCases;
-    data.bank[15].locked[param::rev] = true;
-    data.bank[15].raw[param::rev] = 5000;
+    data.bank[mrtrackz::Scenes::count - 1].cases = param::legacyCases;
+    data.bank[mrtrackz::Scenes::count - 1].locked[param::rev] = true;
+    data.bank[mrtrackz::Scenes::count - 1].raw[param::rev] = 5000;
     data.settings[menu::delayFeedback] = 400;
     data.current[param::filt] = -3;
 
     Rig rig;
     rig.engine.loadProject (data, 12);
     const auto st = rig.engine.status();
-    REQUIRE (st.scene[0] == 15);
+    REQUIRE (st.scene[0] == mrtrackz::Scenes::count - 1);
     REQUIRE (st.scene[1] == -1);
     REQUIRE (st.locks[0][param::rev] == 1.0f);
     REQUIRE (st.menu.values[menu::delayFeedback] == 100);
@@ -1304,29 +1324,101 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran ; REV, deja en case 8, est saute : GATE
     REQUIRE (rig.engine.status().pickParam == param::gate);
-    turn (rig, 6, 14 * 64); // butee : SCAT2 est le dernier de la liste (20 parametres depuis la 10.E)
-    REQUIRE (rig.engine.status().pickParam == param::scat2);
-    turn (rig, 6, -11 * 64); // 11 crans en arriere : GATE
+    turn (rig, 6, 14 * 64); // butee : GAIN est le dernier de la liste (21 parametres)
+    REQUIRE (rig.engine.status().pickParam == param::gain);
+    turn (rig, 6, -7 * 64); // 7 crans en arriere (SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
     REQUIRE (rig.engine.status().pickParam == param::gate);
     turn (rig, 6, -64); // LOFI, le parametre de la case elle-meme, reste dans la liste
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, -5 * 64); // les 6 parametres des autres cases sont sautes : case vide, butee basse
     REQUIRE (rig.engine.status().pickParam == param::none);
-    turn (rig, 6, 3 * 64); // LOFI, GATE, GATE2
-    REQUIRE (rig.engine.status().pickParam == param::gate2);
+    turn (rig, 6, 3 * 64); // LOFI, GATE, DUCK (GATE2 saute : GATE n'est pas dans une autre case)
+    REQUIRE (rig.engine.status().pickParam == param::duck);
     REQUIRE (rig.engine.status().cases == param::legacyCases); // la scene n'a pas bouge
     REQUIRE (rig.engine.status().lockMask[1] == 0u);            // et le geste n'a pose aucun verrou
 
-    rig.engine.control (cc::shift, 0); // range : GATE2 en case 7, les autres cases ne bougent pas
+    rig.engine.control (cc::shift, 0); // range : DUCK en case 7, les autres cases ne bougent pas
     auto st = rig.engine.status();
     REQUIRE (st.pickCase == -1);
-    REQUIRE (st.cases[6] == param::gate2);
+    REQUIRE (st.cases[6] == param::duck);
     REQUIRE (st.cases[0] == param::filt);
     hold (rig, cc::buttonB, false);
-    REQUIRE (rig.engine.status().cases[6] == param::gate2); // rien de tenu : gabarit du cote B
+    REQUIRE (rig.engine.status().cases[6] == param::duck); // rien de tenu : gabarit du cote B
 
     hold (rig, cc::buttonA, true); // la scene en A garde le gabarit par defaut
     REQUIRE (rig.engine.status().cases == param::legacyCases);
+}
+
+TEST_CASE ("un second ne se propose que si son principal est dans le gabarit ; le principal sorti emporte son second", "[engine][gabarit]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::shift, 127);
+    turn (rig, 6, 64); // case 7 : de LOFI a GATE
+    rig.engine.control (cc::shift, 0);
+    REQUIRE (rig.engine.status().cases[6] == param::gate);
+
+    rig.engine.control (cc::shift, 127);
+    turn (rig, 7, 64); // case 8, REV : GATE est pris, GATE2 se propose maintenant
+    REQUIRE (rig.engine.status().pickParam == param::gate2);
+    rig.engine.control (cc::shift, 0);
+    REQUIRE (rig.engine.status().cases[7] == param::gate2);
+
+    rig.engine.control (cc::shift, 127);
+    turn (rig, 6, -10 * 64); // case 7 videe : GATE sort du gabarit
+    rig.engine.control (cc::shift, 0);
+    REQUIRE (rig.engine.status().cases[6] == param::none);
+    REQUIRE (rig.engine.status().cases[7] == param::none); // GATE2 part avec lui
+    REQUIRE (rig.engine.status().cases[0] == param::filt);
+}
+
+TEST_CASE ("case vide : la liste part du parametre qui suit celui de la case d'avant ; pas de trou dans un gabarit", "[engine][gabarit]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    auto pick = [&rig] (int position, int steps)
+    {
+        rig.engine.control (cc::shift, 127);
+        turn (rig, position, steps);
+        const int candidate = rig.engine.status().pickParam;
+        rig.engine.control (cc::shift, 0);
+        return candidate;
+    };
+    pick (6, -10 * 64);                          // case 7 videe : REV glisse de la case 8 a la case 7
+    REQUIRE (rig.engine.status().cases[6] == param::rev);
+    pick (6, -10 * 64);                          // case 7 videe de nouveau : 6 cases remplies, 2 vides
+    REQUIRE (pick (5, 5 * 64) == param::drop);   // case 6 : de KILL a DROP (LOFI, REV, GATE, DUCK, DROP ; GATE2 et DUCK2 sautes)
+    REQUIRE (pick (6, 64) == param::comb);       // case 7, vide : le premier cran suit DROP, pas le debut de la liste
+    REQUIRE (pick (7, 64) == param::comb2);      // case 8, vide : suit COMB
+    REQUIRE (rig.engine.status().cases[7] == param::comb2);
+
+    pick (1, -10 * 64);                          // case 2 videe (DLY) : tout ce qui suit se tasse vers la gauche
+    const auto st = rig.engine.status();
+    REQUIRE (st.cases[0] == param::filt);
+    REQUIRE (st.cases[1] == param::frz);
+    REQUIRE (st.cases[5] == param::comb);
+    REQUIRE (st.cases[6] == param::comb2);
+    REQUIRE (st.cases[7] == param::none);
+}
+
+TEST_CASE ("vu-metre : crete de la sortie, ecretage compte au-dessus du plein niveau", "[engine]")
+{
+    Engine engine;
+    engine.prepare (rate);
+    std::vector<float> in (512, 0.5f), outL (512), outR (512);
+    engine.process (in.data(), in.data(), outL.data(), outR.data(), 512);
+    REQUIRE (engine.status().outPeak == 0.5f); // fader en A : le direct
+    REQUIRE (engine.status().loopPeak == 0.0f);
+    REQUIRE (engine.status().clips == 0);
+
+    std::fill (in.begin(), in.end(), 0.0f);
+    engine.process (in.data(), in.data(), outL.data(), outR.data(), 512);
+    REQUIRE (engine.status().outPeak < 0.5f); // la crete retombe
+    REQUIRE (engine.status().outPeak > 0.4f);
+
+    std::fill (in.begin(), in.end(), 1.5f);
+    engine.process (in.data(), in.data(), outL.data(), outR.data(), 512);
+    REQUIRE (engine.status().clips == 1);
 }
 
 TEST_CASE ("choix d'une case : case vide en butee basse, range au relachement de A ou B, abandon par un autre encodeur", "[engine][gabarit]")

@@ -101,6 +101,26 @@ void Scenes::assign (int side, int position, int index) noexcept
     c[(std::size_t) position] = next;
 }
 
+void Scenes::prune (int side) noexcept
+{
+    if (! editable (side))
+        return;
+    auto& c = empty (side) ? loose : scene (side).cases;
+    for (auto& held : c)
+    {
+        const int owner = held == param::none ? (int) param::none : param::principal (held);
+        if (owner != param::none && std::find (c.begin(), c.end(), (std::int8_t) owner) == c.end())
+            held = param::none;
+    }
+    // Pas de trou : les cases remplies se tassent vers la gauche, dans leur ordre.
+    std::size_t filled = 0;
+    for (std::size_t i = 0; i < c.size(); ++i)
+        if (c[i] != param::none)
+            c[filled++] = c[i];
+    for (; filled < c.size(); ++filled)
+        c[filled] = (std::int8_t) param::none;
+}
+
 param::Order Scenes::order() const noexcept
 {
     param::Order out {};

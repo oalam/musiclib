@@ -283,6 +283,11 @@ void LoopFx::update() noexcept
     const double back = 0.001 * sweep (param::duckFastMs, param::duckSlowMs, values[param::duck2]);
     duckRelease = 1.0f - (float) std::exp (-3.0 / (back * rate));
 
+    // GAIN : de - 12 a + 12 dB, avant le limiteur.
+    const float gain = values[param::gain];
+    gainOn = gain != 0.0f;
+    gainLevel = (float) std::pow (10.0, param::gainDb * gain / 20.0);
+
     // COMB : la reinjection monte vite en debut de course ; niveau compense (bruit blanc).
     const float comb = values[param::comb];
     combTarget = rate / (param::combLowHz * std::pow (2.0, param::notch (targets[param::comb2], param::combNotes) / 12.0));
@@ -306,7 +311,7 @@ void LoopFx::gateStage (float& left, float& right) noexcept
     if (phase < 0.0)
         phase += gateDivision;
     // Ouvert sur la premiere moitie de la division, ferme sur la seconde.
-    gateGain += edge * ((phase < 0.5 * gateDivision ? 1.0f : gateFloor) - gateGain);
+    gateGain += edge * ((phase < param::gateOpen * gateDivision ? 1.0f : gateFloor) - gateGain);
     left *= gateGain;
     right *= gateGain;
 }
@@ -492,6 +497,12 @@ void LoopFx::process (float& left, float& right, float direct) noexcept
         engaged = true;
     }
 
+    if (gainOn)
+    {
+        left *= gainLevel;
+        right *= gainLevel;
+        engaged = true;
+    }
     limit (left, right, engaged);
 }
 

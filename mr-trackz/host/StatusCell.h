@@ -44,11 +44,13 @@ private:
     std::array<std::atomic<int>, 2> scene {};
     std::atomic<int> heldSide { -1 }, pickCase { -1 }, pickParam { param::none };
     std::array<std::atomic<int>, param::cases> cases {};
-    std::atomic<unsigned> sceneMask { 0 };
+    std::atomic<std::uint64_t> sceneMask { 0 };
+    std::atomic<int> page { 0 };
     std::array<std::atomic<unsigned>, 2> lockMask {};
     std::array<std::array<std::atomic<float>, param::count>, 2> locks {};
     std::array<std::atomic<int>, menu::settingCount> menuValues {};
-    std::atomic<int> overviewGeneration { 0 };
+    std::atomic<int> overviewGeneration { 0 }, clips { 0 };
+    std::atomic<float> loopPeak { 0.0f }, outPeak { 0.0f };
     std::array<std::atomic<float>, Engine::overviewBins> peaks {};
     std::atomic<bool> clockRunning { false }, countedFromStart { false }, loop { false }, recapturePending { false };
 };
