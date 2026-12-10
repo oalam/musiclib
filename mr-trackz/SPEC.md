@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts), à essayer sur la MK2 |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; le tout à essayer sur la MK2 |
 
 Critère de fin du projet :
 
@@ -2410,7 +2410,7 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
-## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A et 10.B codées, v0.20.0, à essayer)
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B et 10.D codées, v0.21.0, à essayer)
 
 Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
 de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
@@ -2511,6 +2511,9 @@ chaque lot.
 | `RISE` | hauteur ajoutée à chaque tour de la réinjection du delay, bipolaire | aucun | fin de chaîne | moyen | 3 |
 | `GRAIN` | gel : la lecture s'immobilise en nappe de grains autour du point courant | taille des grains | lecture | moyen | 3 |
 
+- **Lot 1** : noms, rôles et courses arrêtés au § « Lot 1 » plus bas,
+  qui fait foi (`GATE2`, `DUCK2`, `COMB2` pour les seconds paramètres ;
+  pour `COMB`, la réinjection est le principal, la note le second).
 - **`COMB` a sa propre case** : il n'est plus le repli de la reverb à
   l'encodeur 8 (§ Effets sur la boucle, 2026-12-08). Il s'accorde sur
   la tonique de la banque qui arrive.
@@ -2646,6 +2649,135 @@ Choix faits en codant la 10.B (2026-12-09, à juger à l'essai) :
 - **Tests** : 8 ajoutés (3 dans `EngineTest`, 1 dans `ScenesTest`,
   2 dans `Mk2ScreensTest`, 1 dans `ScreenTest`, 1 dans
   `StatusCellTest`), 178 + 8 = 186 verts.
+
+### Lot 1 : `GATE`, `DUCK`, `DROP`, `COMB`, coupe-bas (10.D, cadrée le 2026-12-10, codée, v0.21.0, à essayer)
+
+Exemple : scène 05 en B, B tenu. Case 7 : `GATE` à la place de `LOFI`.
+Case 3 : `COMB` à la place de `FRZ`, verrouillé aux deux tiers. Fader
+vers B : la boucle se hache en croches et sonne sur un fa, la tonique
+de la banque qui arrive. `GATE2` et `COMB2` ne sont pas dans le
+gabarit : ils valent leur neutre, la croche et le fa.
+
+Arbitré par l'utilisateur le 2026-12-10 : le second paramètre d'un
+effet porte le nom de l'effet suivi de 2 (`GATE2`, `DUCK2`, `COMB2`) ;
+fa 2 par défaut pour la note du comb ; motif de `DROP` qui se répète,
+retiré à chaque chargement de scène et à chaque retouche. Les autres
+points, proposés le même jour, n'ont pas reçu d'objection.
+
+1. **Un paramètre = une entrée de la liste, y compris le second d'un
+   effet.** La liste de choix de la 10.B passe de 8 à 15 entrées
+   (8 + 7), dans cet ordre après les 8 actuelles :
+
+   | Nom | Effet | Rôle | Course | Neutre (valeur hors gabarit) |
+   |---|---|---|---|---|
+   | `GATE` | hachoir | principal | profondeur, de 0 (hors circuit) à la coupure complète | 0 |
+   | `GATE2` | hachoir | second | division, 4 crans : 1/4, 1/8, 1/8 ternaire, 1/16 | 1/8 |
+   | `DUCK` | effacement sous le direct | principal | profondeur, de 0 (hors circuit) à - 24 dB | 0 |
+   | `DUCK2` | effacement sous le direct | second | temps de retour, de 60 ms à 600 ms | 150 ms |
+   | `DROP` | trous | principal, seul | part des doubles croches coupées, de 0 (hors circuit) à 90 % | 0 |
+   | `COMB` | comb | principal | réinjection, de 0 (hors circuit) à 0,97 | 0 |
+   | `COMB2` | comb | second | hauteur par demi-tons, 37 crans, de do 2 (65,4 Hz) à do 5 (523 Hz) | fa 2 (87,3 Hz) |
+
+2. **Le principal met l'effet en circuit, le second le règle.** Un
+   second sans son principal dans le gabarit ne s'entend pas ; il n'est
+   pas refusé. Un principal sans son second joue avec le neutre du
+   second (colonne de droite). Le neutre n'est donc plus toujours 0 ou
+   le centre : une table des neutres par paramètre.
+3. **Place dans la chaîne = case du principal**, où que soit le second.
+   C'est une précision du point 6 arbitré (« à la position du premier
+   des deux ») : plus simple à lire sur l'écran, la case qui porte le
+   nom de l'effet donne sa place.
+4. **`GATE` et `DROP` sont calés sur la clock de la DT2**, pas sur la
+   lecture de la boucle : `SPD` ou `RTRG` ne les décalent pas, ils
+   tombent sur les temps de la banque qui arrive. Sans tempo connu, ils
+   sont hors circuit.
+   - `GATE` : ouvert sur la première moitié de la division, fermé sur
+     la seconde, avec un fondu de 5 ms à chaque bord contre les clics.
+     La profondeur règle le niveau de la moitié fermée, de plein à
+     zéro.
+   - `DROP` : un motif d'une mesure, 16 tirages, un par double croche,
+     qui se répète de mesure en mesure. Monter le paramètre ajoute des
+     trous sans déplacer ceux déjà là. Le motif est retiré à chaque
+     scène chargée dans un emplacement, à chaque retouche de `DROP`
+     (verrou ou valeur courante) et au chargement d'un projet. Même
+     fondu de 5 ms.
+5. **`DUCK` écoute le direct avant le fader**, filtré en passe-bas à
+   120 Hz pour ne réagir qu'au kick. Attaque de 2 ms. Effacement complet
+   (la profondeur réglée) quand le grave du direct atteint - 12 dBFS en
+   crête ; ce seuil est fixe, à régler à l'oreille.
+6. **`COMB`** : la boucle sèche reste, la résonance s'y ajoute, niveau
+   compensé pour que le volume bouge peu ; le limiteur de fin de chaîne
+   tient le reste. Un passe-bas fixe dans la réinjection adoucit la
+   résonance. Tourner `COMB2` fait glisser la hauteur d'un demi-ton au
+   suivant, sans clic.
+7. **Écrans** : les cases `GATE2` et `COMB2` montrent leur valeur en
+   texte à la place de la barre (`1/8`, `1/8T`, `F2`, `A#2`). `DUCK2`
+   garde une barre.
+8. **Coupe-bas à l'entrée de `DLY` et de `REV`** : un seul réglage au
+   menu `FX`, `FX LOCUT` : `OFF`, 100 Hz, 200 Hz, 400 Hz, pente de
+   12 dB par octave. `OFF` par défaut, donc rien ne change sans y
+   toucher. Il agit aussi sur ce que `FRZ` gèle.
+9. **Fondu entre deux gabarits** : inchangé (10.A). Un paramètre à
+   crans présent des deux côtés avec deux valeurs passe par les crans
+   intermédiaires pendant le fondu, comme `RTRG` aujourd'hui : `COMB2`
+   monte ou descend par demi-tons sous le fader.
+10. **Projets** : une scène porte 15 verrous au lieu de 8. Un fichier
+    `project-N.json` d'avant, à 8 verrous par scène, doit se relire
+    (aujourd'hui une liste d'une autre longueur fait refuser le
+    fichier) : les 7 nouveaux paramètres sont alors sans verrou.
+    Version du format inchangée.
+11. **Poids** : les quatre effets sont attendus à coût nul ou faible ;
+    ils seront mesurés en 10.C, pas de refus avant.
+
+Critère de fin de 10.D :
+
+- **Tests** : les 7 nouveaux paramètres au neutre, la sortie est
+  identique à celle de la v0.20.0, échantillon par échantillon ;
+  `GATE` : niveau de la moitié fermée selon la profondeur, 4 divisions,
+  hors circuit sans tempo ; `DROP` : part de trous mesurée sur
+  1024 doubles croches, motif répété et retiré, trous gardés quand le
+  paramètre monte ; `DUCK` :
+  la boucle baisse sous un kick du direct et remonte dans le temps
+  réglé, rien ne bouge sous un direct sans grave ; `COMB` : crête du
+  spectre à la note réglée, pour 3 notes ; coupe-bas : `OFF` identique à
+  avant ; relecture d'un projet à 8 verrous.
+- **À l'essai** : les quatre effets au fader, seuil de `DUCK`, niveau
+  de `COMB`, lisibilité des cases `GATE2` et `COMB2`.
+
+Choix faits en codant la 10.D (2026-12-10, à juger à l'essai) :
+
+- **`GATE` et `DROP`** : la position de la clock est donnée au début de
+  chaque bloc audio (`LoopFx::setTick`), elle avance seule entre deux.
+  Clock arrêtée mais tempo connu, ils continuent sur leur lancée. Bords
+  lissés par une constante de temps de 1,5 ms (fermé en 5 ms environ).
+- **`DROP`** : tirage par un générateur à graine fixe, donc le premier
+  motif est le même à chaque lancement de l'app. Tourner l'encodeur de
+  `DROP` retire le motif à chaque message reçu : les trous bougent
+  pendant qu'on tourne.
+- **`DUCK`** : le temps de retour est compté à 95 % (constante de
+  temps = temps / 3). Le direct écouté est la somme mono des deux
+  canaux.
+- **`COMB`** : réinjection = 0,97 x racine de la course, pour que
+  l'effet s'entende dès le début. Niveau de sortie multiplié par
+  racine de (1 - réinjection au carré) : à fond, la boucle sèche est à
+  - 12 dB sous la résonance, elle ne « reste » donc qu'en partie. Le
+  retard du passe-bas de la réinjection (5 kHz) est retiré de la
+  longueur de la ligne, sinon les notes hautes sonnent basses.
+- **Coupe-bas** : la reverb reçoit le retour du delay, déjà filtré,
+  qui est donc filtré deux fois.
+- **Écran de la MK2** : la boucle de dessin parcourait les paramètres
+  et non les cases ; avec 15 paramètres elle sortait des 8 cases.
+  Corrigé.
+- **Critère « identique à la v0.20.0 »** : empreinte de la sortie de
+  `LoopFx` reprise sur le banc de la 10.A, inchangée
+  (`7fa68d87d22a3d37`) ; test gardé : les 7 paramètres au neutre, tempo
+  connu, la boucle sort intacte.
+- **Tests** : 9 ajoutés (7 dans `LoopFxTest`, 1 dans `ScenesTest`,
+  1 dans `ScreenTest`), 6 mis à jour (liste à 15 paramètres, neutres,
+  menu à 5 réglages), 186 + 9 = 195 verts.
+- **Non vérifié** : rien n'a été écouté ; la relecture d'un projet à
+  8 verrous est codée dans `app/ProjectStore`, qui n'a pas de test et
+  n'a jamais été exécuté ; l'hôte du Pi (`pi/`) n'a pas été recompilé.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 

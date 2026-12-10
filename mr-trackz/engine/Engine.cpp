@@ -81,7 +81,10 @@ void Engine::control (int controller, int value) noexcept
         {
             const int steps = value - cc::relativeCenter;
             if (heldSide >= 0) // A ou B tenu : scene de cet emplacement
+            {
                 scenes.select (heldSide, steps);
+                fx.reseedDrop(); // une scene chargee : nouveau motif de trous
+            }
             else if (! shiftHeld)
                 moveFader (steps);
             else if (menu.isOpen()) // SELECT, menu ouvert : lignes, ou valeur du reglage en edition
@@ -125,7 +128,10 @@ void Engine::control (int controller, int value) noexcept
                 turnEncoder (controller - cc::encoderFirst, value - cc::relativeCenter);
             else if (controller >= cc::padFirst && controller <= cc::padLast
                      && value >= cc::pressed && heldSide >= 0) // A ou B tenu + pad ; un pad seul ne fait rien
+            {
                 scenes.place (heldSide, controller - cc::padFirst);
+                fx.reseedDrop();
+            }
             break;
     }
     refreshParams();
@@ -188,6 +194,8 @@ void Engine::turnEncoder (int position, int steps) noexcept
     const int index = (heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown())[(std::size_t) position];
     if (index == param::none) // case vide
         return;
+    if (index == param::drop) // DROP retouche, verrou ou valeur courante : nouveau motif de trous
+        fx.reseedDrop();
 
     if (heldSide >= 0) // A ou B tenu : verrou dans la scene de cet emplacement
     {
@@ -299,6 +307,7 @@ void Engine::loadProject (const ProjectData& data, int number) noexcept
         rawParams[i] = std::clamp (data.current[i], 0, param::course);
     applySettings();
     refreshParams();
+    fx.reseedDrop();
 }
 
 void Engine::applySettings() noexcept
@@ -307,6 +316,7 @@ void Engine::applySettings() noexcept
     fx.setDelayTicks (menu::delayTicks[(std::size_t) v[menu::delayTime]]);
     fx.setDelayFeedback ((float) v[menu::delayFeedback] / 100.0f);
     fx.setResonance ((double) v[menu::resonance] / 100.0);
+    fx.setTailLowCut ((double) menu::lowCutHz[(std::size_t) v[menu::lowCut]]);
     for (auto& voice : voices)
         voice.player.setRetrigTicks (menu::retrigTicks[(std::size_t) v[menu::retrigDivision]]);
 }
@@ -435,7 +445,11 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
     auto& now = voices[(std::size_t) current];
     auto& old = voices[(std::size_t) (1 - current)];
     if (clock.hasTempo())
+    {
         fx.setSamplesPerTick (clock.samplesPerTick());
+        // GATE et DROP se calent sur la clock : position du debut du bloc, lue sur la droite du tempo.
+        fx.setTick ((double) clock.position() + ((double) written - clock.timeOf (clock.position())) / clock.samplesPerTick());
+    }
     if (selectHeld && written - selectSince >= longPress) // appui long sur SELECT
     {
         menu.close();
@@ -476,7 +490,7 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
                 if (--switchLeft == 0) old.active = false;
             }
             render (now, in, loopL, loopR);
-            fx.process (loopL, loopR);
+            fx.process (loopL, loopR, 0.5f * (l + r));
 
             if (! hasLoop && gainB == 0.0f && targetB == 0.0f) // relachee et inaudible
             {

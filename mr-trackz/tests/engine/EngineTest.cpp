@@ -494,8 +494,10 @@ namespace
 TEST_CASE ("encodeurs : un tour pour la course, butees, zone neutre au centre des bipolaires", "[engine][fx]")
 {
     Rig rig;
-    for (float v : rig.engine.status().params)
-        REQUIRE (v == 0.0f);
+    for (int i = 0; i < param::count; ++i) // au lancement : chaque parametre a son neutre
+        REQUIRE (rig.engine.status().params[(std::size_t) i] == param::value (i, param::neutral (i)));
+    REQUIRE (rig.engine.status().params[param::rev] == 0.0f);
+    REQUIRE (rig.engine.status().params[param::gate2] == 0.375f); // GATE2 : la croche
 
     turn (rig, param::kill, 512);
     REQUIRE (rig.engine.status().params[param::kill] == Approx (0.5f));
@@ -921,7 +923,7 @@ TEST_CASE ("ERASE tenu + appui de l'encodeur maitre : valeurs courantes au neutr
 
     const auto st = rig.engine.status();
     for (int i = 0; i < param::count; ++i)
-        REQUIRE (st.params[(std::size_t) i] == 0.0f);
+        REQUIRE (st.params[(std::size_t) i] == param::value (i, param::neutral (i)));
     REQUIRE (st.lockMask[0] == 0u);
     REQUIRE (st.lockMask[1] == 0u);
     REQUIRE (st.scene[0] == -1); // A:-- et B:--
@@ -1290,9 +1292,9 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran, REV
     REQUIRE (rig.engine.status().pickParam == param::rev);
-    turn (rig, 6, 640); // butee : REV est le dernier de la liste
-    REQUIRE (rig.engine.status().pickParam == param::rev);
-    turn (rig, 6, -7 * 64); // 7 crans en arriere : FILT
+    turn (rig, 6, 640); // butee : COMB2 est le dernier de la liste (15 parametres depuis la 10.D)
+    REQUIRE (rig.engine.status().pickParam == param::comb2);
+    turn (rig, 6, -14 * 64); // 14 crans en arriere : FILT
     REQUIRE (rig.engine.status().pickParam == param::filt);
     REQUIRE (rig.engine.status().cases == param::defaultCases); // la scene n'a pas bouge
     REQUIRE (rig.engine.status().lockMask[1] == 0u);            // et le geste n'a pose aucun verrou

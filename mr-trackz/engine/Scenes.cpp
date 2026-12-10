@@ -106,7 +106,7 @@ param::Order Scenes::order() const noexcept
     int n = 0;
     auto add = [&out, &n] (int index) noexcept
     {
-        if (index == param::none || param::stage[(std::size_t) index] != param::Stage::insert)
+        if (index == param::none || param::stage[(std::size_t) index] != param::Stage::insert || param::second[(std::size_t) index])
             return;
         if (std::find (out.begin(), out.begin() + n, (std::int8_t) index) == out.begin() + n)
             out[(std::size_t) n++] = (std::int8_t) index;

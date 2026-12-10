@@ -51,6 +51,39 @@ void LoopFx::prepare (double sampleRate)
         diffusers[i].buffer.assign ((std::size_t) std::lround (diffusion[i] * sampleRate / 48000.0), 0.0f);
     reverbDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
     limiterStep = (float) (1.0 / (limiterRecovery * sampleRate));
+
+    edge = 1.0f - (float) std::exp (-1.0 / (edgeSeconds * sampleRate));
+    reseedDrop();
+    duckBand.set (duckBandHz, 0.707, sampleRate);
+    duckAttack = 1.0f - (float) std::exp (-1.0 / (duckAttackSeconds * sampleRate));
+    const auto longest = (std::size_t) std::ceil (sampleRate / param::combLowHz) + 4; // la note la plus grave
+    combL.assign (longest, 0.0f);
+    combR.assign (longest, 0.0f);
+    combDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
+}
+
+void LoopFx::reseedDrop() noexcept
+{
+    for (auto& draw : dropDraws) // xorshift : pas d'allocation, meme suite a chaque lancement
+    {
+        dropState ^= dropState << 13;
+        dropState ^= dropState >> 17;
+        dropState ^= dropState << 5;
+        draw = (float) (dropState >> 8) / 16777216.0f;
+    }
+}
+
+void LoopFx::setTailLowCut (double hz) noexcept
+{
+    if (hz == lowCutHz)
+        return;
+    lowCutHz = hz;
+    for (auto& f : lowCut)
+    {
+        f.reset();
+        if (hz > 0.0)
+            f.set (hz, 0.707, rate);
+    }
 }
 
 void LoopFx::clearTails() noexcept
@@ -225,6 +258,108 @@ void LoopFx::update() noexcept
         kill[2].set (cutoff, 1.3066, rate);
         kill[3].set (cutoff, 1.3066, rate);
     }
+
+    // Lot 1. GATE et DROP suivent la clock : sans tempo, hors circuit.
+    const bool timed = samplesPerTick > 0.0;
+    gateOn = timed && values[param::gate] > 0.0f;
+    gateFloor = 1.0f - values[param::gate];
+    gateDivision = param::gateTicks[(std::size_t) param::notch (targets[param::gate2], param::gateDivisions)];
+    if (! gateOn)
+        gateGain = 1.0f;
+    dropOn = timed && values[param::drop] > 0.0f;
+    dropDensity = dropMax * values[param::drop];
+    if (! dropOn)
+        dropGain = 1.0f;
+
+    // DUCK : retour de 60 a 600 ms, compte a 95 % (3 constantes de temps).
+    const float duck = values[param::duck];
+    if (duck > 0.0f && ! duckOn)
+    {
+        duckBand.reset();
+        duckEnv = 0.0f;
+    }
+    duckOn = duck > 0.0f;
+    duckAmount = duckDepth * duck;
+    const double back = 0.001 * sweep (param::duckFastMs, param::duckSlowMs, values[param::duck2]);
+    duckRelease = 1.0f - (float) std::exp (-3.0 / (back * rate));
+
+    // COMB : la reinjection monte vite en debut de course ; niveau compense (bruit blanc).
+    const float comb = values[param::comb];
+    combTarget = rate / (param::combLowHz * std::pow (2.0, param::notch (targets[param::comb2], param::combNotes) / 12.0));
+    if (comb > 0.0f && ! combOn)
+    {
+        std::fill (combL.begin(), combL.end(), 0.0f);
+        std::fill (combR.begin(), combR.end(), 0.0f);
+        combLowL = combLowR = 0.0f;
+        combLength = combTarget;
+    }
+    combOn = comb > 0.0f;
+    combFeedback = combMaxFeedback * std::sqrt (comb);
+    combLevel = std::sqrt (1.0f - combFeedback * combFeedback);
+}
+
+void LoopFx::gateStage (float& left, float& right) noexcept
+{
+    if (! gateOn)
+        return;
+    double phase = std::fmod (clockTick, (double) gateDivision);
+    if (phase < 0.0)
+        phase += gateDivision;
+    // Ouvert sur la premiere moitie de la division, ferme sur la seconde.
+    gateGain += edge * ((phase < 0.5 * gateDivision ? 1.0f : gateFloor) - gateGain);
+    left *= gateGain;
+    right *= gateGain;
+}
+
+void LoopFx::dropStage (float& left, float& right) noexcept
+{
+    if (! dropOn)
+        return;
+    constexpr double bar = 96.0, slotTicks = bar / dropSlots;
+    double phase = std::fmod (clockTick, bar);
+    if (phase < 0.0)
+        phase += bar;
+    const auto slot = (std::size_t) std::min (dropSlots - 1, (int) (phase / slotTicks));
+    // Un tirage par double croche : monter la densite ajoute des trous sans deplacer les autres.
+    dropGain += edge * ((dropDraws[slot] < dropDensity ? 0.0f : 1.0f) - dropGain);
+    left *= dropGain;
+    right *= dropGain;
+}
+
+void LoopFx::duckStage (float& left, float& right) noexcept
+{
+    if (! duckOn)
+        return;
+    const float level = std::min (1.0f, std::abs (duckBand.lowPass (duckIn)) / duckReference);
+    duckEnv += (level > duckEnv ? duckAttack : duckRelease) * (level - duckEnv);
+    const float gain = std::exp (-duckAmount * duckEnv);
+    left *= gain;
+    right *= gain;
+}
+
+void LoopFx::combStage (float& left, float& right) noexcept
+{
+    if (! combOn)
+        return;
+    const auto size = (int) combL.size();
+    combLength += 0.002 * (combTarget - combLength); // la note glisse, sans clic
+    double at = (double) combWrite - combLength;
+    if (at < 0.0)
+        at += size;
+    const int i0 = (int) at;
+    const int i1 = i0 + 1 < size ? i0 + 1 : 0;
+    const auto frac = (float) (at - i0);
+    const float backL = combL[(std::size_t) i0] + frac * (combL[(std::size_t) i1] - combL[(std::size_t) i0]);
+    const float backR = combR[(std::size_t) i0] + frac * (combR[(std::size_t) i1] - combR[(std::size_t) i0]);
+    combLowL += combDamp * (backL - combLowL);
+    combLowR += combDamp * (backR - combLowR);
+    const float l = left + combFeedback * combLowL, r = right + combFeedback * combLowR;
+    combL[(std::size_t) combWrite] = l;
+    combR[(std::size_t) combWrite] = r;
+    if (++combWrite >= size)
+        combWrite = 0;
+    left = combLevel * l;
+    right = combLevel * r;
 }
 
 void LoopFx::lofiStage (float& left, float& right) noexcept
@@ -282,8 +417,9 @@ void LoopFx::killStage (float& left, float& right) noexcept
     }
 }
 
-void LoopFx::process (float& left, float& right) noexcept
+void LoopFx::process (float& left, float& right, float direct) noexcept
 {
+    duckIn = direct;
     if (--countdown <= 0)
     {
         countdown = controlInterval;
@@ -297,6 +433,10 @@ void LoopFx::process (float& left, float& right) noexcept
             case param::lofi: lofiStage (left, right); break;
             case param::filt: filterStage (left, right); break;
             case param::kill: killStage (left, right); break;
+            case param::gate: gateStage (left, right); break;
+            case param::duck: duckStage (left, right); break;
+            case param::drop: dropStage (left, right); break;
+            case param::comb: combStage (left, right); break;
             default: break;
         }
     }
@@ -305,7 +445,10 @@ void LoopFx::process (float& left, float& right) noexcept
     // la boucle seche s'efface, a puissance constante ; a fond on n'entend que le fragment gele.
     constexpr float silence = 1.0e-5f;
     const float reverbSend = values[param::rev];
-    bool engaged = lofiOn || filterMode != 0 || killOn; // un effet est en circuit : le limiteur aussi
+    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn; // un effet est en circuit : le limiteur aussi
+    if (samplesPerTick > 0.0)
+        clockTick += 1.0 / samplesPerTick;
+    const bool cut = lowCutHz > 0.0; // coupe-bas a l'entree du delay et de la reverb
 
     if (! delayOn && samplesPerTick > 0.0)
     {
@@ -315,7 +458,10 @@ void LoopFx::process (float& left, float& right) noexcept
     if (delayOn)
     {
         float l = 0.0f, r = 0.0f;
-        delay (left, right, l, r);
+        if (cut)
+            delay (lowCut[0].highPass (left), lowCut[1].highPass (right), l, r);
+        else
+            delay (left, right, l, r);
         const float freeze = values[param::frz], level = values[param::dly];
         engaged = engaged || freeze > 0.0f || level > 0.0f;
         if (freeze > 0.0f)
@@ -337,7 +483,8 @@ void LoopFx::process (float& left, float& right) noexcept
     if (reverbOn)
     {
         float l = 0.0f, r = 0.0f;
-        reverb (reverbSend * 0.5f * (left + right), l, r);
+        const float send = reverbSend * 0.5f * (left + right);
+        reverb (cut ? lowCut[2].highPass (send) : send, l, r);
         if (reverbSend == 0.0f && targets[param::rev] == 0.0f && reverbLevel < silence)
             clearReverb();
         left += l;

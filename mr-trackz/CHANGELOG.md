@@ -4,6 +4,37 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.21.0] - 2026-12-10
+
+### Ajouté
+
+- [10.D] Lot 1 d'effets, 7 paramètres de plus dans la liste de choix d'une
+  case (15 en tout), tous des inserts de la chaîne :
+  - `GATE` et `GATE2` : hachoir calé sur la clock de la DT2, profondeur et
+    division (1/4, 1/8, 1/8 ternaire, 1/16) ;
+  - `DUCK` et `DUCK2` : la boucle s'efface sous le grave du direct (jusqu'à
+    - 24 dB), temps de retour de 60 à 600 ms ;
+  - `DROP` : trous sur les doubles croches, jusqu'à 90 %. Le motif dure une
+    mesure et se répète ; il est retiré à chaque scène chargée dans un
+    emplacement et à chaque retouche de `DROP` ;
+  - `COMB` et `COMB2` : comb accordé, réinjection et note par demi-tons de
+    do 2 à do 5.
+- [10.D] Second paramètre d'un effet (`GATE2`, `DUCK2`, `COMB2`) : il règle
+  l'effet sans le mettre en circuit ni lui donner sa place dans la chaîne.
+  Hors gabarit il vaut son neutre : la croche, 150 ms, fa 2.
+- [10.D] Menu `FX`, réglage `FX LOCUT` : coupe-bas à l'entrée du delay et
+  de la reverb (`OFF`, 100, 200, 400 Hz), `OFF` par défaut.
+- [10.D] Écrans : les cases `GATE2` et `COMB2` montrent leur valeur en texte
+  (`1/8T`, `A#2`) à la place de la barre. Glyphes `U` et `#` ajoutés.
+
+### Modifié
+
+- [10.D] Projets : un fichier `project-N.json` d'avant (8 verrous par scène,
+  8 valeurs courantes, 4 réglages `FX`) se relit, ce qui manque prend son
+  neutre ou sa valeur par défaut. Version du format inchangée.
+- [10.D] `LoopFx::process` reçoit le direct (pour `DUCK`), `LoopFx::setTick`
+  la position de la clock (pour `GATE` et `DROP`).
+
 ## [0.20.0] - 2026-12-09
 
 ### Ajouté

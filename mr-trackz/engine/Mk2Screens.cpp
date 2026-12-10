@@ -53,6 +53,12 @@ namespace
         if (held >= 0 && ! lockedIn (held)) // scene tenue, pas de verrou : le nom seul
             return;
         const float value = held >= 0 ? status.locks[(std::size_t) held][(std::size_t) i] : status.params[(std::size_t) i];
+        char shown[8];
+        if (param::valueText (i, value, shown, sizeof shown)) // GATE2, COMB2 : la valeur en texte, sans barre
+        {
+            screen.text (x, barY, shown, scale);
+            return;
+        }
         screen.frame (x, barY, barW, barH);
 
         for (int side = 0; held < 0 && side < 2; ++side)
@@ -158,7 +164,7 @@ void drawMk2 (Screen& left, Screen& right, const Status& status) noexcept
     const bool menuOpen = status.menu.page != menu::Page::closed;
     if (menuOpen)
         drawMenuLines (left, status.menu, status.scene, menuY, menuLines, menuPitch, scale);
-    for (int i = 0; i < param::count; ++i)
+    for (int i = 0; i < param::cases; ++i)
     {
         if (i < 4 && ! menuOpen)
             drawCell (left, i, i, status);

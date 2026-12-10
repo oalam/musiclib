@@ -508,7 +508,7 @@ namespace
 
 TEST_CASE ("ordre des inserts : LOFI, FILT, KILL donne la sortie d'avant la slice 10, echantillon par echantillon", "[fx][gabarit]")
 {
-    const mrtrackz::param::Order legacy { param::lofi, param::filt, param::kill };
+    const mrtrackz::param::Order legacy { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb };
     REQUIRE (mrtrackz::param::legacyOrder == legacy);
     REQUIRE (ordered (&legacy) == ordered (nullptr));
 }
@@ -522,10 +522,255 @@ TEST_CASE ("ordre des inserts : le filtre apres le lo-fi en retire le mordant, a
             sum += (double) x[i] * x[i];
         return sum;
     };
-    const mrtrackz::param::Order lofiFirst { param::lofi, param::filt, param::kill };
-    const mrtrackz::param::Order filterFirst { param::filt, param::kill, param::lofi };
+    const mrtrackz::param::Order lofiFirst { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb };
+    const mrtrackz::param::Order filterFirst { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb };
     const auto a = ordered (&lofiFirst), b = ordered (&filterFirst);
     REQUIRE (a != b);
     // Passe-bas puis saturation et ecretage : les harmoniques reviennent apres le filtre, la sortie est plus forte.
     REQUIRE (energy (b) > 1.5 * energy (a));
+}
+
+// ---- Lot 1 : GATE, DUCK, DROP, COMB, coupe-bas (SPEC.md, « Slice 10 », 10.D)
+
+namespace
+{
+    constexpr double tickSamples = 500.0; // 120 BPM a 48 kHz : une croche = 6000 echantillons
+
+    /** Valeurs au neutre : tout a zero, les seconds parametres a leur valeur hors gabarit. */
+    ParamValues neutralValues()
+    {
+        ParamValues values {};
+        for (int i = 0; i < param::count; ++i)
+            values[(std::size_t) i] = param::value (i, param::neutral (i));
+        return values;
+    }
+
+    /** Effets cales sur une clock a 120 BPM qui part de la position 0. */
+    void prepareTimed (LoopFx& fx, const ParamValues& values)
+    {
+        fx.prepare (rate);
+        fx.setSamplesPerTick (tickSamples);
+        fx.setTick (0.0);
+        fx.setTargets (values);
+    }
+
+    /** Sortie pour une entree constante de 0,5, lue a la position `tick` de la clock. */
+    float levelAt (LoopFx& fx, int& sample, double tick)
+    {
+        float l = 0.5f, r = 0.5f;
+        for (const int until = (int) std::lround (tick * tickSamples); sample <= until; ++sample)
+        {
+            l = r = 0.5f;
+            fx.process (l, r);
+        }
+        return l;
+    }
+
+    /** Trous de DROP sur une mesure : vrai la ou le milieu de la double croche est coupe. */
+    std::vector<bool> holes (LoopFx& fx, int& sample, int bar)
+    {
+        std::vector<bool> out;
+        for (int slot = 0; slot < LoopFx::dropSlots; ++slot)
+            out.push_back (levelAt (fx, sample, 96.0 * bar + 6.0 * slot + 3.0) < 0.25f);
+        return out;
+    }
+
+    /** Puissance d'un signal a la frequence `hz` (Goertzel). */
+    double powerAt (const std::vector<float>& x, double hz)
+    {
+        const double w = twoPi * hz / rate, c = 2.0 * std::cos (w);
+        double s1 = 0.0, s2 = 0.0;
+        for (const float v : x)
+        {
+            const double s = v + c * s1 - s2;
+            s2 = s1;
+            s1 = s;
+        }
+        return s1 * s1 + s2 * s2 - c * s1 * s2;
+    }
+}
+
+TEST_CASE ("lot 1 au neutre : la boucle sort intacte, echantillon par echantillon", "[fx][lot1]")
+{
+    LoopFx fx;
+    prepareTimed (fx, neutralValues());
+    std::mt19937 random (3);
+    std::uniform_real_distribution<float> noise (-0.9f, 0.9f);
+    for (int i = 0; i < 48000; ++i)
+    {
+        const float x = noise (random), y = noise (random);
+        float l = x, r = y;
+        fx.process (l, r, 0.9f); // un direct fort ne change rien tant que DUCK est a zero
+        REQUIRE (l == x);
+        REQUIRE (r == y);
+    }
+}
+
+TEST_CASE ("GATE : ouvert sur la premiere moitie de la division, ferme sur la seconde a la profondeur reglee", "[fx][lot1]")
+{
+    for (int division = 0; division < param::gateDivisions; ++division)
+    {
+        auto values = neutralValues();
+        values[param::gate] = 1.0f;
+        values[param::gate2] = ((float) division + 0.5f) / (float) param::gateDivisions;
+        LoopFx fx;
+        prepareTimed (fx, values);
+        const double ticks = param::gateTicks[(std::size_t) division];
+        int sample = 0;
+        REQUIRE (levelAt (fx, sample, 96.0 + 0.4 * ticks) > 0.49f);  // seconde mesure : lissage passe
+        REQUIRE (levelAt (fx, sample, 96.0 + 0.9 * ticks) < 0.01f);
+        REQUIRE (levelAt (fx, sample, 96.0 + 1.4 * ticks) > 0.49f);
+    }
+
+    auto values = neutralValues(); // GATE2 hors gabarit : la croche, 12 tics
+    values[param::gate] = 0.5f;
+    LoopFx fx;
+    prepareTimed (fx, values);
+    int sample = 0;
+    REQUIRE (std::abs (levelAt (fx, sample, 96.0 + 11.0) - 0.25f) < 0.005f); // a mi-course : la moitie fermee a mi-niveau
+    REQUIRE (levelAt (fx, sample, 96.0 + 17.0) > 0.49f);
+}
+
+TEST_CASE ("GATE et DROP : hors circuit sans tempo", "[fx][lot1]")
+{
+    auto values = neutralValues();
+    values[param::gate] = 1.0f;
+    values[param::drop] = 1.0f;
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setTargets (values);
+    for (int i = 0; i < 24000; ++i)
+    {
+        float l = 0.5f, r = 0.5f;
+        fx.process (l, r);
+        REQUIRE (l == 0.5f);
+    }
+}
+
+TEST_CASE ("DROP : le motif se repete de mesure en mesure, change a un nouveau tirage, et monter garde les trous", "[fx][lot1]")
+{
+    auto values = neutralValues();
+    values[param::drop] = 0.5f;
+    LoopFx fx;
+    prepareTimed (fx, values);
+    int sample = 0;
+    const auto first = holes (fx, sample, 1);
+    REQUIRE (holes (fx, sample, 2) == first);
+
+    // Part de trous : 0,5 * 90 % = 45 %, mesuree sur 64 tirages de 16 doubles croches (1024).
+    int cut = 0, changed = 0;
+    auto before = first;
+    for (int bar = 3; bar < 67; ++bar)
+    {
+        fx.reseedDrop();
+        const auto now = holes (fx, sample, bar);
+        cut += (int) std::count (now.begin(), now.end(), true);
+        changed += now != before;
+        before = now;
+    }
+    REQUIRE (changed >= 60);
+    REQUIRE (std::abs (cut / 1024.0 - 0.45) < 0.06);
+
+    // Meme tirage (celui du lancement), deux densites : les trous de la plus faible restent.
+    values[param::drop] = 0.3f;
+    LoopFx low, high;
+    prepareTimed (low, values);
+    values[param::drop] = 0.8f;
+    prepareTimed (high, values);
+    int a = 0, b = 0;
+    const auto few = holes (low, a, 1), many = holes (high, b, 1);
+    for (std::size_t i = 0; i < few.size(); ++i)
+        REQUIRE ((! few[i] || many[i]));
+    REQUIRE (std::count (many.begin(), many.end(), true) > std::count (few.begin(), few.end(), true));
+}
+
+TEST_CASE ("DUCK : la boucle s'efface sous le grave du direct et remonte dans le temps regle", "[fx][lot1]")
+{
+    auto values = neutralValues(); // DUCK2 hors gabarit : 150 ms
+    values[param::duck] = 1.0f;
+    auto run = [&values] (double hz, int at) // direct : une sinusoide de 0,5 pendant 0,5 s, puis le silence
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setTargets (values);
+        float l = 0.5f, r = 0.5f;
+        for (int i = 0; i <= at; ++i)
+        {
+            l = r = 0.5f;
+            fx.process (l, r, i < 24000 ? (float) (0.5 * std::sin (twoPi * hz * i / rate)) : 0.0f);
+        }
+        return l;
+    };
+    REQUIRE (run (60.0, 23000) < 0.06f);           // sous le kick : - 24 dB, soit 0,5 * 0,063 = 0,032
+    REQUIRE (run (60.0, 24000 + 960) < 0.2f);      // 20 ms apres : encore efface
+    REQUIRE (run (60.0, 24000 + 7200 + 480) > 0.4f); // 150 ms apres (+ 10 ms de filtre) : revenu
+    REQUIRE (run (2000.0, 23000) > 0.47f);         // un direct sans grave ne touche pas la boucle
+}
+
+TEST_CASE ("COMB : la resonance tombe sur la note reglee", "[fx][lot1]")
+{
+    for (const int note : { 0, 5, 22, 36 }) // do 2, fa 2, la# 3, do 5
+    {
+        auto values = neutralValues();
+        values[param::comb] = 1.0f;
+        values[param::comb2] = ((float) note + 0.5f) / (float) param::combNotes;
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setTargets (values);
+        std::mt19937 random (11);
+        std::uniform_real_distribution<float> noise (-0.3f, 0.3f);
+        const double hz = param::combLowHz * std::pow (2.0, note / 12.0);
+        double on = 0.0, below = 0.0, above = 0.0;
+        for (int segment = 0; segment < 24; ++segment) // moyenne sur 24 fenetres de 0,5 s
+        {
+            std::vector<float> out;
+            for (int i = 0; i < 24000; ++i)
+            {
+                float l = noise (random), r = l;
+                fx.process (l, r);
+                out.push_back (l);
+            }
+            if (segment == 0) // lissage et montee de la resonance
+                continue;
+            on += powerAt (out, hz);
+            below += powerAt (out, hz * std::pow (2.0, -1.0 / 12.0));
+            above += powerAt (out, hz * std::pow (2.0, 1.0 / 12.0));
+        }
+        INFO ("note " << note);
+        REQUIRE (on > 10.0 * below); // un demi-ton a cote : au moins 10 dB dessous
+        REQUIRE (on > 10.0 * above);
+    }
+}
+
+TEST_CASE ("coupe-bas a l'entree du delay et de la reverb : OFF ne change rien, 400 Hz retire le grave des queues", "[fx][lot1]")
+{
+    auto tails = [] (double cut, bool set)
+    {
+        auto values = neutralValues();
+        values[param::dly] = 1.0f;
+        values[param::rev] = 1.0f;
+        LoopFx fx;
+        prepareTimed (fx, values);
+        if (set)
+            fx.setTailLowCut (cut);
+        std::vector<float> out;
+        for (int i = 0; i < 48000; ++i) // 60 Hz pendant 0,25 s, puis les queues seules
+        {
+            float l = i < 12000 ? (float) (0.4 * std::sin (twoPi * 60.0 * i / rate)) : 0.0f, r = l;
+            fx.process (l, r);
+            out.push_back (l);
+        }
+        return out;
+    };
+    const auto plain = tails (0.0, false);
+    REQUIRE (tails (0.0, true) == plain);
+    auto energy = [] (const std::vector<float>& x)
+    {
+        double sum = 0.0;
+        for (std::size_t i = 24000; i < x.size(); ++i)
+            sum += (double) x[i] * x[i];
+        return sum;
+    };
+    REQUIRE (energy (plain) > 0.0);
+    REQUIRE (energy (tails (400.0, true)) < 0.01 * energy (plain)); // (60 / 400)^4 = 0,0005 en puissance
 }

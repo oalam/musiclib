@@ -10,7 +10,7 @@ namespace mrtrackz
     (SPEC.md, « Menu », « Slice 3 » 3.D et « Slice 4 » 4.B). */
 namespace menu
 {
-    enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, settingCount };
+    enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, lowCut, settingCount };
 
     struct Item
     {
@@ -23,12 +23,15 @@ namespace menu
         { "DLY FBK", 0, 100, 5, 50 },   // en %
         { "FILT RES", 0, 100, 5, 20 },  // en %
         { "RTRG DIV", 0, 3, 1, 1 },     // 1/4, 1/8, 1/16, 1/32 de mesure
+        { "FX LOCUT", 0, 3, 1, 0 },     // coupe-bas a l'entree de DLY et de REV : OFF, 100, 200, 400 Hz
     } };
 
     inline constexpr std::array<int, 4> delayTicks { 6, 12, 18, 24 };
     inline constexpr std::array<int, 4> retrigTicks { 24, 12, 6, 3 };
     inline constexpr std::array<const char*, 4> delayNames { "1/16", "1/8", "3/16", "1/4" };
     inline constexpr std::array<const char*, 4> retrigNames { "1/4", "1/8", "1/16", "1/32" };
+    inline constexpr std::array<int, 4> lowCutHz { 0, 100, 200, 400 };
+    inline constexpr std::array<const char*, 4> lowCutNames { "OFF", "100", "200", "400" };
 
     enum class Page { closed, root, fx, scene, project };
 
@@ -76,7 +79,7 @@ namespace menu
 /** Menu de la boite : SELECT et son poussoir, sans timing (l'appui long est
     compte par le moteur, qui appelle `close`).
 
-    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 4 reglages. Un
+    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 5 reglages. Un
     appui sur un reglage le met en edition : la molette change alors sa valeur,
     qui s'applique aussitot ; un nouvel appui en sort. La molette bute aux deux
     bouts, des listes comme des valeurs.

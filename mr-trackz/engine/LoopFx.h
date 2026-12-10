@@ -3,6 +3,7 @@
 #include "engine/Params.h"
 
 #include <array>
+#include <cstdint>
 #include <vector>
 
 namespace mrtrackz
@@ -33,9 +34,10 @@ private:
 
 /** Effets de la boucle (le direct n'y passe jamais).
 
-    Chaine : les inserts LOFI, FILT et KILL, dans l'ordre donne par
-    `setOrder` (celui des cases du gabarit, SPEC.md « Slice 10 » ; par defaut
-    LOFI -> FILT -> KILL, l'ordre fixe d'avant), puis le delay (DLY regle son
+    Chaine : les inserts LOFI, FILT, KILL, GATE, DUCK, DROP et COMB, dans
+    l'ordre donne par `setOrder` (celui des cases du gabarit, SPEC.md
+    « Slice 10 » ; par defaut LOFI -> FILT -> KILL, l'ordre fixe d'avant, puis
+    ceux du lot 1), puis le delay (DLY regle son
     retour, FRZ le gele et efface la boucle seche), puis l'envoi vers REV. Un
     parametre au neutre met
     son effet hors circuit : la boucle sort alors intacte, echantillon par
@@ -64,6 +66,15 @@ public:
     static constexpr float limiterCeiling = 1.0f;   // plein niveau
     static constexpr double limiterRecovery = 10.0; // retour du gain : secondes pour remonter de 0 a 1 (1 dB en 1,1 s)
     static constexpr float reverbReturn = 0.27f; // envoi a fond : retour au niveau de la boucle (mesure du 2026-12-08)
+    // Lot 1 (SPEC.md, « Slice 10 », 10.D)
+    static constexpr double edgeSeconds = 0.0015;    // lissage des bords de GATE et de DROP : ferme en 5 ms environ
+    static constexpr int dropSlots = 16;             // DROP : un tirage par double croche, motif d'une mesure
+    static constexpr float dropMax = 0.9f;           // DROP a fond : 90 % de trous
+    static constexpr float duckDepth = 2.763f;       // DUCK a fond : - 24 dB (24 / 20 * ln 10)
+    static constexpr float duckReference = 0.25f;    // grave du direct a - 12 dBFS : effacement complet
+    static constexpr double duckBandHz = 120.0;      // DUCK n'ecoute que le grave du direct
+    static constexpr double duckAttackSeconds = 0.002;
+    static constexpr float combMaxFeedback = 0.97f;
 
     /** Hors thread audio : alloue les lignes a retard. */
     void prepare (double sampleRate);
@@ -76,9 +87,17 @@ public:
     void setDelayTicks (int ticks) noexcept { delayTicks = ticks; }
     void setDelayFeedback (float amount) noexcept { delayFeedback = amount; }
     void setResonance (double amount) noexcept { resonance = amount; }
-    /** Ordre des inserts : une permutation de LOFI, FILT et KILL. */
+    /** Coupe-bas a l'entree du delay et de la reverb (menu FX), en Hz ; 0 : hors circuit. */
+    void setTailLowCut (double hz) noexcept;
+    /** Ordre des inserts : une permutation des 7 parametres principaux. */
     void setOrder (const param::Order& newOrder) noexcept { order = newOrder; }
-    void process (float& left, float& right) noexcept;
+    /** Position de la clock, en tics, a l'echantillon qui vient : GATE et DROP s'y calent.
+        Elle avance ensuite seule au tempo de `setSamplesPerTick`. */
+    void setTick (double tick) noexcept { clockTick = tick; }
+    /** Tire un nouveau motif de trous pour DROP. */
+    void reseedDrop() noexcept;
+    /** `direct` : le direct avant le fader, en mono, que DUCK ecoute. */
+    void process (float& left, float& right, float direct = 0.0f) noexcept;
 
 private:
     void update() noexcept;
@@ -93,6 +112,10 @@ private:
     void lofiStage (float& left, float& right) noexcept;
     void filterStage (float& left, float& right) noexcept;
     void killStage (float& left, float& right) noexcept;
+    void gateStage (float& left, float& right) noexcept;
+    void duckStage (float& left, float& right) noexcept;
+    void dropStage (float& left, float& right) noexcept;
+    void combStage (float& left, float& right) noexcept;
 
     // LOFI : saturation chaude sur la premiere moitie de la course, destruction sur la seconde
     float drive = 0.0f, driveNorm = 1.0f, clipMix = 0.0f, makeup = 1.0f;
@@ -109,6 +132,32 @@ private:
     // KILL : passe-haut 24 dB, deux cellules par canal
     std::array<Svf, 4> kill;
     bool killOn = false;
+
+    // GATE et DROP : cales sur la clock, bords lisses
+    double clockTick = 0.0;
+    float edge = 1.0f;
+    bool gateOn = false, dropOn = false;
+    float gateFloor = 1.0f, gateGain = 1.0f;
+    int gateDivision = 12;
+    float dropDensity = 0.0f, dropGain = 1.0f;
+    std::array<float, dropSlots> dropDraws {};
+    std::uint32_t dropState = 0x9e3779b9u;
+
+    // DUCK : suiveur du grave du direct
+    Svf duckBand;
+    bool duckOn = false;
+    float duckIn = 0.0f, duckEnv = 0.0f, duckAmount = 0.0f, duckAttack = 1.0f, duckRelease = 1.0f;
+
+    // COMB : ligne a retard accordee, reinjectee a travers un passe-bas
+    std::vector<float> combL, combR;
+    int combWrite = 0;
+    bool combOn = false;
+    double combLength = 0.0, combTarget = 0.0;
+    float combFeedback = 0.0f, combLevel = 1.0f, combDamp = 1.0f, combLowL = 0.0f, combLowR = 0.0f;
+
+    // Coupe-bas a l'entree du delay (2 canaux) et de la reverb (mono)
+    std::array<Svf, 3> lowCut;
+    double lowCutHz = 0.0;
 
     // DLY et FRZ : delay cale sur la clock, qui enregistre toujours la boucle a plein niveau
     void delay (float inL, float inR, float& outL, float& outR) noexcept;

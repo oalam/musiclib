@@ -24,15 +24,16 @@ namespace
         return out;
     }
 
-    /** Remplit `values` depuis une liste JSON de la meme longueur. */
+    /** Remplit `values` depuis une liste JSON. Une liste plus courte vient d'une version
+        d'avant (moins de parametres, moins de reglages) : ce qui manque garde sa valeur. */
     template <typename Values>
     bool read (const juce::var& source, Values& values)
     {
         const auto* items = source.getArray();
-        if (items == nullptr || items->size() != (int) values.size())
+        if (items == nullptr || items->size() > (int) values.size())
             return false;
-        for (std::size_t i = 0; i < values.size(); ++i)
-            values[i] = (int) (*items)[(int) i];
+        for (int i = 0; i < items->size(); ++i)
+            values[(std::size_t) i] = (int) (*items)[i];
         return true;
     }
 }
@@ -45,7 +46,7 @@ juce::File file (int number)
 bool save (int number, const ProjectData& data)
 {
     juce::Array<juce::var> scenes;
-    for (const auto& scene : data.bank) // une scene : 8 valeurs en pas bruts, null sans verrou
+    for (const auto& scene : data.bank) // une scene : une valeur en pas bruts par parametre, null sans verrou
     {
         juce::Array<juce::var> locks;
         for (std::size_t i = 0; i < scene.raw.size(); ++i)
@@ -85,6 +86,8 @@ bool load (int number, ProjectData& data)
         return false;
 
     ProjectData read_;
+    for (int i = 0; i < param::count; ++i) // valeurs courantes absentes d'un projet d'avant : au neutre
+        read_.current[(std::size_t) i] = param::neutral (i);
     const auto* scenes = root.getProperty ("scenes", {}).getArray();
     if (scenes == nullptr || scenes->size() != (int) read_.bank.size()
         || ! read (root.getProperty ("slots", {}), read_.slots)
@@ -95,9 +98,9 @@ bool load (int number, ProjectData& data)
     for (std::size_t s = 0; s < read_.bank.size(); ++s)
     {
         const auto* locks = (*scenes)[(int) s].getArray();
-        if (locks == nullptr || locks->size() != (int) read_.bank[s].raw.size())
+        if (locks == nullptr || locks->size() > (int) read_.bank[s].raw.size())
             return false;
-        for (std::size_t i = 0; i < read_.bank[s].raw.size(); ++i)
+        for (std::size_t i = 0; i < (std::size_t) locks->size(); ++i) // 8 verrous avant la 10.D : les autres parametres restent sans verrou
         {
             const auto& value = (*locks)[(int) i];
             read_.bank[s].locked[i] = ! value.isVoid();

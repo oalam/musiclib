@@ -31,7 +31,7 @@ TEST_CASE ("ferme au depart, reglages a leur valeur par defaut", "[menu]")
     REQUIRE_FALSE (m.isOpen());
 }
 
-TEST_CASE ("racine BACK / FX / SCENE, puis les 4 reglages de FX", "[menu]")
+TEST_CASE ("racine BACK / FX / SCENE, puis les 5 reglages de FX", "[menu]")
 {
     Menu m;
     m.press();
@@ -48,7 +48,13 @@ TEST_CASE ("racine BACK / FX / SCENE, puis les 4 reglages de FX", "[menu]")
     m.press();
     REQUIRE (m.view().page == menu::Page::fx);
     REQUIRE (m.view().cursor == 0);
-    REQUIRE (menu::lineCount (menu::Page::fx) == 5);
+    REQUIRE (menu::lineCount (menu::Page::fx) == 6);
+    REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 5)) == "FX LOCUT");
+    char text[8];
+    menu::valueText (menu::lowCut, 0, text, sizeof text);
+    REQUIRE (std::string_view (text) == "OFF");
+    menu::valueText (menu::lowCut, 3, text, sizeof text);
+    REQUIRE (std::string_view (text) == "400");
     REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 1)) == "DLY TIME");
     REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 4)) == "RTRG DIV");
     REQUIRE (menu::settingOf (menu::Page::fx, 0) == -1);

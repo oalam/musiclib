@@ -55,6 +55,8 @@ namespace menu
             std::snprintf (out, size, "%s", delayNames[rank]);
         else if (setting == retrigDivision)
             std::snprintf (out, size, "%s", retrigNames[rank]);
+        else if (setting == lowCut)
+            std::snprintf (out, size, "%s", lowCutNames[rank]);
         else
             std::snprintf (out, size, "%d%%", value);
     }

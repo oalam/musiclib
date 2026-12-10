@@ -250,3 +250,33 @@ TEST_CASE ("boite : la case montre le parametre de son gabarit, -- pour une case
     REQUIRE (picking.get (33, 10)); // fond allume de la case 2
     REQUIRE (region (picking, 0) == region (moved, 0));
 }
+
+TEST_CASE ("boite : GATE2 et COMB2 montrent leur valeur en texte, sans barre", "[screen][gabarit]")
+{
+    char text[8];
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::gate2, 0.375f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "1/8");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::gate2, 0.6f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "1/8T");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::comb2, mrtrackz::param::value (mrtrackz::param::comb2, mrtrackz::param::neutral (mrtrackz::param::comb2)), text, sizeof text));
+    REQUIRE (std::string_view (text) == "F2");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::comb2, 22.5f / 37.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "A#3");
+    REQUIRE (mrtrackz::param::valueText (mrtrackz::param::comb2, 1.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "C5");
+    REQUIRE_FALSE (mrtrackz::param::valueText (mrtrackz::param::duck2, 0.5f, text, sizeof text));
+
+    // Case 1 : COMB2 a deux notes donne deux dessins ; DUCK2 garde sa barre (cadre de 28 pixels de large).
+    mrtrackz::Status st;
+    st.cases[0] = mrtrackz::param::comb2;
+    st.params[mrtrackz::param::comb2] = 5.5f / 37.0f;
+    mrtrackz::Screen low, high, bar;
+    mrtrackz::drawStatus (low, st);
+    st.params[mrtrackz::param::comb2] = 22.5f / 37.0f;
+    mrtrackz::drawStatus (high, st);
+    REQUIRE (lit (low, 0, 19, 32, 7) != lit (high, 0, 19, 32, 7));
+    REQUIRE (lit (low, 2, 20, 28, 1) < 28); // pas de cadre de barre
+    st.cases[0] = mrtrackz::param::duck2;
+    mrtrackz::drawStatus (bar, st);
+    REQUIRE (lit (bar, 2, 20, 28, 1) == 28);
+}

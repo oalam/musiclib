@@ -42,7 +42,9 @@ namespace
         { 'R', { 0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001 } },
         { 'S', { 0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110 } },
         { 'T', { 0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100 } },
+        { 'U', { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110 } },
         { 'X', { 0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001 } },
+        { '#', { 0b01010, 0b01010, 0b11111, 0b01010, 0b11111, 0b01010, 0b01010 } },
         { 'V', { 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100 } },
         { 'Y', { 0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100 } },
         { 'Z', { 0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111 } },
@@ -266,6 +268,12 @@ void drawStatus (Screen& screen, const Status& status) noexcept
         if (held >= 0 && ! lockedIn (held))
             continue;
         const float value = held >= 0 ? status.locks[(std::size_t) held][(std::size_t) i] : status.params[(std::size_t) i];
+        char shown[8];
+        if (param::valueText (i, value, shown, sizeof shown)) // GATE2, COMB2 : la valeur en texte, sans barre
+        {
+            screen.text (x, y + barY - 1, shown);
+            continue;
+        }
         screen.frame (x, y + barY, barW, barH);
 
         // Reperes des verrous, valeurs jouees a l'ecran : A au-dessus de la barre, B dessous.
