@@ -93,8 +93,8 @@ Total des sections : 6 + 9 + 3 + 4 + 6 + 8 + 6 + 2,5 + 7,5 + 2 + 9 + 7,5 =
 
 - **Règle** : on ne mélange pas les deux, ils se contredisent.
 - **Chez nous** : [[../../fiches/4-set-live/03-mutes]]. Le choix est déjà
-  fait de notre côté : mk-brain joue le mute de pattern de la DT2 et garde
-  les mutes par pattern (`mk-brain/SPEC.md`).
+  fait de notre côté : mr-brain joue le mute de pattern de la DT2 et garde
+  les mutes par pattern (`mr-brain/SPEC.md`).
 
 ### 2. Lequel choisir
 
@@ -244,7 +244,7 @@ Total des sections : 6 + 9 + 3 + 4 + 6 + 8 + 6 + 2,5 + 7,5 + 2 + 9 + 7,5 =
      rythme.
 - **Chez nous** : un usage de plus du kick fantôme, à côté du pompage
   rythmé de [[03-ezbot-techno-dt2-seul]] (section 9). Notre track 16 n'est
-  pas mutable depuis la MK2 (`mk-brain/SPEC.md`) : le geste se ferait sur
+  pas mutable depuis la MK2 (`mr-brain/SPEC.md`) : le geste se ferait sur
   la DT2.
 
 ### 9. Improvisation totale : séquenceur externe
@@ -264,7 +264,7 @@ Total des sections : 6 + 9 + 3 + 4 + 6 + 8 + 6 + 2,5 + 7,5 + 2 + 9 + 7,5 =
   probabilités.
 - **Chez nous** : [[../../fiches/5-midi/02-tracks-midi]],
   [[../../fiches/2-patterns/05-euclidien]]. Hors de notre plan de live,
-  mais c'est le rôle que tient mk-brain pour l'arpégiateur et les
+  mais c'est le rôle que tient mr-brain pour l'arpégiateur et les
   accords.
 
 ### 10. Improviser une mélodie en step recording
@@ -333,7 +333,7 @@ Total des sections : 6 + 9 + 3 + 4 + 6 + 8 + 6 + 2,5 + 7,5 + 2 + 9 + 7,5 =
   deux voies avec filtres, un Analog Heat +FX piloté par un contrôleur à
   macros, un boîtier d'effets tactile.
 - **Chez nous** : [[../../theorie/1-socle-rythmique/05-kt-hats]] pour le
-  point 1. Le point 3 rejoint la slice 26 de `mk-brain/SPEC.md` (départ
+  point 1. Le point 3 rejoint la slice 26 de `mr-brain/SPEC.md` (départ
   d'effet par track), encore non arbitrée.
 
 ## Antisèche

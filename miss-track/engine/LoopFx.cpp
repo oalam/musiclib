@@ -1,0 +1,540 @@
+#include "engine/LoopFx.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace misstrack
+{
+
+namespace
+{
+    constexpr double pi = 3.14159265358979323846;
+    constexpr float snap = 1.0e-4f;
+    constexpr float halfPi = 1.57079632679f;
+
+    double sweep (double from, double to, double x) noexcept { return from * std::pow (to / from, x); }
+}
+
+void Svf::set (double cutoffHz, double q, double sampleRate) noexcept
+{
+    const double g = std::tan (pi * std::min (cutoffHz, 0.45 * sampleRate) / sampleRate);
+    const double kk = 1.0 / q;
+    const double d = 1.0 / (1.0 + g * (g + kk));
+    k = (float) kk;
+    a1 = (float) d;
+    a2 = (float) (g * d);
+    a3 = (float) (g * g * d);
+}
+
+void LoopFx::prepare (double sampleRate)
+{
+    *this = LoopFx();
+    rate = sampleRate;
+    smoothing = 1.0f - (float) std::exp (-(double) controlInterval / (smoothingSeconds * sampleRate));
+
+    const auto second = (std::size_t) std::ceil (sampleRate) + 4; // une noire a 60 BPM, bien au-dela du 1/4 a 120
+    delayL.assign (second, 0.0f);
+    delayR.assign (second, 0.0f);
+    dampLowCoeff = 1.0f - (float) std::exp (-2.0 * pi * 6000.0 / sampleRate);
+    dampHighCoeff = 1.0f - (float) std::exp (-2.0 * pi * 120.0 / sampleRate);
+
+    // Longueurs premieres entre elles, de 30 a 62 ms, pour une queue dense sans battement.
+    constexpr std::array<int, reverbLines> lengths { 1423, 1637, 1871, 2083, 2311, 2539, 2749, 2971 };
+    for (std::size_t i = 0; i < lines.size(); ++i)
+    {
+        const auto n = (std::size_t) std::lround (lengths[i] * sampleRate / 48000.0);
+        lines[i].buffer.assign (n, 0.0f);
+        lines[i].gain = (float) std::pow (10.0, -3.0 * (double) n / (reverbSeconds * sampleRate));
+    }
+    constexpr std::array<int, 2> diffusion { 225, 341 };
+    for (std::size_t i = 0; i < diffusers.size(); ++i)
+        diffusers[i].buffer.assign ((std::size_t) std::lround (diffusion[i] * sampleRate / 48000.0), 0.0f);
+    reverbDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
+    limiterStep = (float) (1.0 / (limiterRecovery * sampleRate));
+
+    edge = 1.0f - (float) std::exp (-1.0 / (edgeSeconds * sampleRate));
+    reseedDrop();
+    duckBand.set (duckBandHz, 0.707, sampleRate);
+    duckAttack = 1.0f - (float) std::exp (-1.0 / (duckAttackSeconds * sampleRate));
+    const auto longest = (std::size_t) std::ceil (sampleRate / param::combLowHz) + 4; // la note la plus grave
+    combL.assign (longest, 0.0f);
+    combR.assign (longest, 0.0f);
+    combDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
+}
+
+void LoopFx::reseedDrop() noexcept
+{
+    for (auto& draw : dropDraws) // xorshift : pas d'allocation, meme suite a chaque lancement
+    {
+        dropState ^= dropState << 13;
+        dropState ^= dropState >> 17;
+        dropState ^= dropState << 5;
+        draw = (float) (dropState >> 8) / 16777216.0f;
+    }
+}
+
+void LoopFx::setTailLowCut (double hz) noexcept
+{
+    if (hz == lowCutHz)
+        return;
+    lowCutHz = hz;
+    for (auto& f : lowCut)
+    {
+        f.reset();
+        if (hz > 0.0)
+            f.set (hz, 0.707, rate);
+    }
+}
+
+void LoopFx::clearTails() noexcept
+{
+    clearDelay();
+    if (reverbOn)
+        clearReverb();
+}
+
+void LoopFx::clearDelay() noexcept
+{
+    std::fill (delayL.begin(), delayL.end(), 0.0f);
+    std::fill (delayR.begin(), delayR.end(), 0.0f);
+    dampLowL = dampLowR = dampHighL = dampHighR = 0.0f;
+}
+
+void LoopFx::clearReverb() noexcept
+{
+    for (auto& line : lines)
+    {
+        std::fill (line.buffer.begin(), line.buffer.end(), 0.0f);
+        line.low = 0.0f;
+    }
+    for (auto& d : diffusers)
+        std::fill (d.buffer.begin(), d.buffer.end(), 0.0f);
+    reverbLevel = 0.0f;
+    reverbOn = false;
+}
+
+void LoopFx::delay (float inL, float inR, float& outL, float& outR) noexcept
+{
+    const auto size = (int) delayL.size();
+    const double target = std::clamp (delayTicks * samplesPerTick, 1.0, (double) size - 2.0);
+    delayLength += 0.0005 * (target - delayLength); // le temps glisse quand le tempo change, sans clic
+
+    double at = (double) delayWrite - delayLength;
+    if (at < 0.0)
+        at += size;
+    const int i0 = (int) at;
+    const int i1 = i0 + 1 < size ? i0 + 1 : 0;
+    const auto frac = (float) (at - i0);
+    outL = delayL[(std::size_t) i0] + frac * (delayL[(std::size_t) i1] - delayL[(std::size_t) i0]);
+    outR = delayR[(std::size_t) i0] + frac * (delayR[(std::size_t) i1] - delayR[(std::size_t) i0]);
+
+    // La boucle entre a plein niveau. FRZ : l'entree se ferme, le feedback monte a 100 %,
+    // la couleur du retour s'efface : le fragment qui vient de passer tourne sans s'user.
+    const float freeze = values[param::frz];
+    const float open = 1.0f - freeze;
+    const float feedback = delayFeedback + (1.0f - delayFeedback) * freeze;
+
+    auto colour = [this, open] (float x, float& low, float& high) noexcept
+    {
+        low += dampLowCoeff * (x - low);     // aigu adouci
+        high += dampHighCoeff * (low - high); // grave allege
+        return x + open * (low - high - x);
+    };
+    // Garde-fou du retour : transparent jusqu'a la pleine echelle, borne a 2 au-dela, pour
+    // qu'un feedback proche de 100 % ne s'emballe pas sous une boucle qui entre a plein niveau.
+    auto bound = [] (float x) noexcept
+    {
+        const float a = std::abs (x);
+        return a <= 1.0f ? x : std::copysign (1.0f + std::tanh (a - 1.0f), x);
+    };
+    delayL[(std::size_t) delayWrite] = open * inL + bound (feedback * colour (outL, dampLowL, dampHighL));
+    delayR[(std::size_t) delayWrite] = open * inR + bound (feedback * colour (outR, dampLowR, dampHighR));
+    if (++delayWrite >= size)
+        delayWrite = 0;
+}
+
+void LoopFx::reverb (float in, float& outL, float& outR) noexcept
+{
+    for (auto& d : diffusers) // passe-tout en serie : densifie l'attaque
+    {
+        const float delayed = d.buffer[(std::size_t) d.index];
+        const float v = in + 0.6f * delayed;
+        d.buffer[(std::size_t) d.index] = v;
+        if (++d.index >= (int) d.buffer.size())
+            d.index = 0;
+        in = delayed - 0.6f * v;
+    }
+
+    std::array<float, reverbLines> out;
+    float sum = 0.0f;
+    for (std::size_t i = 0; i < lines.size(); ++i)
+    {
+        auto& line = lines[i];
+        line.low += reverbDamp * (line.buffer[(std::size_t) line.index] - line.low);
+        out[i] = line.gain * line.low;
+        sum += out[i];
+    }
+    sum *= 2.0f / (float) reverbLines;
+    for (std::size_t i = 0; i < lines.size(); ++i)
+    {
+        auto& line = lines[i];
+        line.buffer[(std::size_t) line.index] = out[i] - sum + in;
+        if (++line.index >= (int) line.buffer.size())
+            line.index = 0;
+    }
+
+    outL = reverbReturn * (out[0] - out[2] + out[4] - out[6]);
+    outR = reverbReturn * (out[1] - out[3] + out[5] - out[7]);
+    reverbLevel = std::max ({ std::abs (outL), std::abs (outR), std::abs (in), reverbLevel * 0.99995f });
+}
+
+void LoopFx::update() noexcept
+{
+    for (std::size_t i = 0; i < values.size(); ++i)
+    {
+        values[i] += smoothing * (targets[i] - values[i]);
+        if (std::abs (targets[i] - values[i]) < snap)
+            values[i] = targets[i];
+    }
+
+    // LOFI. Premiere moitie de la course : saturation chaude, de plus en plus poussee, aigu
+    // adouci. Seconde moitie : la saturation vire a l'ecretage, les bits tombent de 12 a 4 et
+    // la frequence d'echantillonnage de celle du moteur a 4 kHz, filtree avant et apres pour
+    // que le repliement ne sonne pas aigre. Niveau de sortie compense.
+    const float lofi = values[param::lofi];
+    if (lofi > 0.0f && ! lofiOn)
+    {
+        holdPhase = 1.0f;
+        for (auto& f : lofiPre)  f.reset();
+        for (auto& f : lofiPost) f.reset();
+    }
+    lofiOn = lofi > 0.0f;
+    if (lofiOn)
+    {
+        const double crush = std::max (0.0, (lofi - 0.5) / 0.5);
+        drive = (float) (0.01 + 24.0 * std::pow (lofi, 1.3)); // mord des le debut de la course
+        driveNorm = 1.0f / std::tanh (drive);
+        clipMix = (float) crush;
+        // Compensation ajustee sur une mesure (motif techno synthetique, 2026-12-08) : niveau
+        // total tenu a 1 dB pres sur toute la course.
+        makeup = 0.24f + 0.76f / (1.0f + std::pow (drive / 1.9f, 1.5f));
+        crushOn = crush > 0.0;
+        levels = (float) std::pow (2.0, 11.0 - 8.0 * crush);
+        const double reduced = sweep (rate, 4000.0, crush);
+        holdStep = (float) (reduced / rate);
+        const double tone = std::min (sweep (18000.0, 7000.0, std::min (1.0, lofi / 0.5)), 0.8 * reduced); // 3,2 kHz en butee : un peu de repliement, pour le mordant
+        for (auto& f : lofiPre)  f.set (tone, 0.707, rate);
+        for (auto& f : lofiPost) f.set (tone, 0.707, rate);
+    }
+
+    // FILT : 12 dB, passe-bas de 20 kHz a 80 Hz a gauche, passe-haut de 20 Hz a 8 kHz a droite.
+    const float filt = values[param::filt];
+    const int mode = filt < 0.0f ? -1 : (filt > 0.0f ? 1 : 0);
+    if (mode != filterMode)
+    {
+        for (auto& f : filter)
+            f.reset();
+        filterMode = mode;
+    }
+    if (mode != 0)
+    {
+        const double cutoff = mode < 0 ? sweep (20000.0, 80.0, -filt) : sweep (20.0, 8000.0, filt);
+        const double q = 0.707 * std::pow (4.0, resonance);
+        for (auto& f : filter)
+            f.set (cutoff, q, rate);
+    }
+
+    // KILL : passe-haut 24 dB (Butterworth), de 20 a 250 Hz.
+    const float amount = values[param::kill];
+    if (amount > 0.0f && ! killOn)
+        for (auto& f : kill)
+            f.reset();
+    killOn = amount > 0.0f;
+    if (killOn)
+    {
+        const double cutoff = sweep (20.0, 250.0, amount);
+        kill[0].set (cutoff, 0.5412, rate);
+        kill[1].set (cutoff, 0.5412, rate);
+        kill[2].set (cutoff, 1.3066, rate);
+        kill[3].set (cutoff, 1.3066, rate);
+    }
+
+    // Lot 1. GATE et DROP suivent la clock : sans tempo, hors circuit.
+    const bool timed = samplesPerTick > 0.0;
+    gateOn = timed && values[param::gate] > 0.0f;
+    gateFloor = 1.0f - values[param::gate];
+    gateDivision = param::gateTicks[(std::size_t) param::notch (targets[param::gate2], param::gateDivisions)];
+    if (! gateOn)
+        gateGain = 1.0f;
+    dropOn = timed && values[param::drop] > 0.0f;
+    dropDensity = dropMax * values[param::drop];
+    if (! dropOn)
+        dropGain = 1.0f;
+
+    // DUCK : retour de 60 a 600 ms, compte a 95 % (3 constantes de temps).
+    const float duck = values[param::duck];
+    if (duck > 0.0f && ! duckOn)
+    {
+        duckBand.reset();
+        duckEnv = 0.0f;
+    }
+    duckOn = duck > 0.0f;
+    duckAmount = duckDepth * duck;
+    const double back = 0.001 * sweep (param::duckFastMs, param::duckSlowMs, values[param::duck2]);
+    duckRelease = 1.0f - (float) std::exp (-3.0 / (back * rate));
+
+    // GAIN : de - 12 a + 12 dB, avant le limiteur.
+    const float gain = values[param::gain];
+    gainOn = gain != 0.0f;
+    gainLevel = (float) std::pow (10.0, param::gainDb * gain / 20.0);
+
+    // COMB : la reinjection monte vite en debut de course ; niveau compense (bruit blanc).
+    const float comb = values[param::comb];
+    combTarget = rate / (param::combLowHz * std::pow (2.0, param::notch (targets[param::comb2], param::combNotes) / 12.0));
+    if (comb > 0.0f && ! combOn)
+    {
+        std::fill (combL.begin(), combL.end(), 0.0f);
+        std::fill (combR.begin(), combR.end(), 0.0f);
+        combLowL = combLowR = 0.0f;
+        combLength = combTarget;
+    }
+    combOn = comb > 0.0f;
+    combFeedback = combMaxFeedback * std::sqrt (comb);
+    combLevel = std::sqrt (1.0f - combFeedback * combFeedback);
+}
+
+void LoopFx::gateStage (float& left, float& right) noexcept
+{
+    if (! gateOn)
+        return;
+    double phase = std::fmod (clockTick, (double) gateDivision);
+    if (phase < 0.0)
+        phase += gateDivision;
+    // Ouvert sur la premiere moitie de la division, ferme sur la seconde.
+    gateGain += edge * ((phase < param::gateOpen * gateDivision ? 1.0f : gateFloor) - gateGain);
+    left *= gateGain;
+    right *= gateGain;
+}
+
+void LoopFx::dropStage (float& left, float& right) noexcept
+{
+    if (! dropOn)
+        return;
+    constexpr double bar = 96.0, slotTicks = bar / dropSlots;
+    double phase = std::fmod (clockTick, bar);
+    if (phase < 0.0)
+        phase += bar;
+    const auto slot = (std::size_t) std::min (dropSlots - 1, (int) (phase / slotTicks));
+    // Un tirage par double croche : monter la densite ajoute des trous sans deplacer les autres.
+    dropGain += edge * ((dropDraws[slot] < dropDensity ? 0.0f : 1.0f) - dropGain);
+    left *= dropGain;
+    right *= dropGain;
+}
+
+std::uint16_t LoopFx::dropHoles() const noexcept
+{
+    unsigned holes = 0;
+    if (dropOn)
+        for (std::size_t i = 0; i < dropDraws.size(); ++i)
+            if (dropDraws[i] < dropDensity)
+                holes |= 1u << i;
+    return (std::uint16_t) holes;
+}
+
+float LoopFx::duckGain() const noexcept
+{
+    return duckOn ? std::exp (-duckAmount * duckEnv) : 1.0f;
+}
+
+void LoopFx::duckStage (float& left, float& right) noexcept
+{
+    if (! duckOn)
+        return;
+    const float level = std::min (1.0f, std::abs (duckBand.lowPass (duckIn)) / duckReference);
+    duckEnv += (level > duckEnv ? duckAttack : duckRelease) * (level - duckEnv);
+    const float gain = std::exp (-duckAmount * duckEnv);
+    left *= gain;
+    right *= gain;
+}
+
+void LoopFx::combStage (float& left, float& right) noexcept
+{
+    if (! combOn)
+        return;
+    const auto size = (int) combL.size();
+    combLength += 0.002 * (combTarget - combLength); // la note glisse, sans clic
+    double at = (double) combWrite - combLength;
+    if (at < 0.0)
+        at += size;
+    const int i0 = (int) at;
+    const int i1 = i0 + 1 < size ? i0 + 1 : 0;
+    const auto frac = (float) (at - i0);
+    const float backL = combL[(std::size_t) i0] + frac * (combL[(std::size_t) i1] - combL[(std::size_t) i0]);
+    const float backR = combR[(std::size_t) i0] + frac * (combR[(std::size_t) i1] - combR[(std::size_t) i0]);
+    combLowL += combDamp * (backL - combLowL);
+    combLowR += combDamp * (backR - combLowR);
+    const float l = left + combFeedback * combLowL, r = right + combFeedback * combLowR;
+    combL[(std::size_t) combWrite] = l;
+    combR[(std::size_t) combWrite] = r;
+    if (++combWrite >= size)
+        combWrite = 0;
+    left = combLevel * l;
+    right = combLevel * r;
+}
+
+void LoopFx::lofiStage (float& left, float& right) noexcept
+{
+    if (lofiOn)
+    {
+        auto saturate = [this] (float x) noexcept
+        {
+            const float d = drive * x;
+            const float soft = std::tanh (d) * driveNorm;
+            return soft + clipMix * (std::clamp (d, -1.0f, 1.0f) - soft);
+        };
+        left = saturate (left);
+        right = saturate (right);
+
+        if (crushOn)
+        {
+            left = lofiPre[0].lowPass (left);
+            right = lofiPre[1].lowPass (right);
+            holdPhase += holdStep;
+            if (holdPhase >= 1.0f)
+            {
+                holdPhase -= 1.0f;
+                heldL = std::round (left * levels) / levels;
+                heldR = std::round (right * levels) / levels;
+            }
+            left = heldL;
+            right = heldR;
+        }
+        left = makeup * lofiPost[0].lowPass (left);
+        right = makeup * lofiPost[1].lowPass (right);
+    }
+}
+
+void LoopFx::filterStage (float& left, float& right) noexcept
+{
+    if (filterMode < 0)
+    {
+        left = filter[0].lowPass (left);
+        right = filter[1].lowPass (right);
+    }
+    else if (filterMode > 0)
+    {
+        left = filter[0].highPass (left);
+        right = filter[1].highPass (right);
+    }
+}
+
+void LoopFx::killStage (float& left, float& right) noexcept
+{
+    if (killOn)
+    {
+        left = kill[2].highPass (kill[0].highPass (left));
+        right = kill[3].highPass (kill[1].highPass (right));
+    }
+}
+
+void LoopFx::process (float& left, float& right, float direct) noexcept
+{
+    duckIn = direct;
+    if (--countdown <= 0)
+    {
+        countdown = controlInterval;
+        update();
+    }
+
+    for (const int insert : order)
+    {
+        switch (insert)
+        {
+            case param::lofi: lofiStage (left, right); break;
+            case param::filt: filterStage (left, right); break;
+            case param::kill: killStage (left, right); break;
+            case param::gate: gateStage (left, right); break;
+            case param::duck: duckStage (left, right); break;
+            case param::drop: dropStage (left, right); break;
+            case param::comb: combStage (left, right); break;
+            default: break;
+        }
+    }
+
+    // Delay, apres la chaine. DLY : niveau du retour. FRZ : le retour monte a plein niveau et
+    // la boucle seche s'efface, a puissance constante ; a fond on n'entend que le fragment gele.
+    constexpr float silence = 1.0e-5f;
+    const float reverbSend = values[param::rev];
+    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn; // un effet est en circuit : le limiteur aussi
+    if (samplesPerTick > 0.0)
+        clockTick += 1.0 / samplesPerTick;
+    const bool cut = lowCutHz > 0.0; // coupe-bas a l'entree du delay et de la reverb
+
+    if (! delayOn && samplesPerTick > 0.0)
+    {
+        delayOn = true;
+        delayLength = delayTicks * samplesPerTick;
+    }
+    if (delayOn)
+    {
+        float l = 0.0f, r = 0.0f;
+        if (cut)
+            delay (lowCut[0].highPass (left), lowCut[1].highPass (right), l, r);
+        else
+            delay (left, right, l, r);
+        const float freeze = values[param::frz], level = values[param::dly];
+        engaged = engaged || freeze > 0.0f || level > 0.0f;
+        if (freeze > 0.0f)
+        {
+            const float dry = std::cos (freeze * halfPi);
+            const float wet = level + (1.0f - level) * std::sin (freeze * halfPi);
+            left = dry * left + wet * l;
+            right = dry * right + wet * r;
+        }
+        else if (level > 0.0f)
+        {
+            left += level * l;
+            right += level * r;
+        }
+    }
+
+    if (! reverbOn && reverbSend > 0.0f)
+        reverbOn = true;
+    if (reverbOn)
+    {
+        float l = 0.0f, r = 0.0f;
+        const float send = reverbSend * 0.5f * (left + right);
+        reverb (cut ? lowCut[2].highPass (send) : send, l, r);
+        if (reverbSend == 0.0f && targets[param::rev] == 0.0f && reverbLevel < silence)
+            clearReverb();
+        left += l;
+        right += r;
+        engaged = true;
+    }
+
+    if (gainOn)
+    {
+        left *= gainLevel;
+        right *= gainLevel;
+        engaged = true;
+    }
+    limit (left, right, engaged);
+}
+
+void LoopFx::limit (float& left, float& right, bool engaged) noexcept
+{
+    if (! engaged && limiterGain >= 1.0f)
+        return; // tout au neutre : la boucle sort intacte
+
+    limiterGain = std::min (1.0f, limiterGain + limiterStep);
+    if (engaged)
+    {
+        const float peak = std::max (std::abs (left), std::abs (right));
+        if (peak * limiterGain > limiterCeiling)
+            limiterGain = limiterCeiling / peak; // attaque immediate : jamais au-dessus du plafond
+    }
+    left *= limiterGain;
+    right *= limiterGain;
+}
+
+} // namespace misstrack

@@ -28,22 +28,22 @@
   const DOCTRINE = 'digitakt/doctrine.md'
   const known = $derived(new Set([DOCTRINE, ...toc.flatMap(l => [l.hub, ...l.notes.map(n => n.path)])].filter(Boolean)))
 
-  // groupes du sommaire (7.M2), un onglet chacun (7.M3) : fiches machine, doctrine, théorie, tutos, guide mk-brain
-  type Group = 'fiches' | 'doctrine' | 'theorie' | 'tutos' | 'mk-brain'
+  // groupes du sommaire (7.M2), un onglet chacun (7.M3) : fiches machine, doctrine, théorie, tutos, guide mr-brain
+  type Group = 'fiches' | 'doctrine' | 'theorie' | 'tutos' | 'mr-brain'
   const TABS: { key: Group; label: string }[] = [
     { key: 'fiches', label: 'Fiches machine' },
     { key: 'doctrine', label: 'Doctrine' },
     { key: 'theorie', label: 'Théorie' },
     { key: 'tutos', label: 'Tutos' },
-    { key: 'mk-brain', label: 'mk-brain' },
+    { key: 'mr-brain', label: 'mr-brain' },
   ]
-  const GROUP_LABELS: Record<string, string> = { fiches: 'Fiches machine', doctrine: 'Doctrine', theorie: 'Théorie (notes de KT)', tutos: 'Tutos (sessions vidéo)', 'mk-brain': 'mk-brain' }
+  const GROUP_LABELS: Record<string, string> = { fiches: 'Fiches machine', doctrine: 'Doctrine', theorie: 'Théorie (notes de KT)', tutos: 'Tutos (sessions vidéo)', 'mr-brain': 'mr-brain' }
   const GROUP_HINTS: Record<string, string> = {
     fiches: "Le geste sur la machine, dans l'ordre de préparation d'un set.",
     doctrine: 'Les règles arbitrées : grille des 16 tracks, banks, mutes, grave, tonalité ; puis une doctrine par live.',
     theorie: 'Le pourquoi et le vocabulaire, style par style ; les fiches donnent le geste.',
     tutos: 'Des sessions vidéo complètes décortiquées : chaque trick avec sa track, ses pas et le chapitre.',
-    'mk-brain': 'Guide utilisateur de la Maschine MK2 qui joue la DT2 : branchements, pads, encodeurs, écrans.',
+    'mr-brain': 'Guide utilisateur de la Maschine MK2 qui joue la DT2 : branchements, pads, encodeurs, écrans.',
   }
   let tab = $state<Group>('fiches')
   /** Onglet d'une note du corpus, d'après son chemin. */
@@ -51,7 +51,7 @@
     if (path.startsWith('digitakt/doctrine')) return 'doctrine'
     if (path.startsWith('digitakt/kb/theorie/')) return 'theorie'
     if (path.startsWith('digitakt/kb/tutos/')) return 'tutos'
-    if (path.startsWith('mk-brain/')) return 'mk-brain'
+    if (path.startsWith('mr-brain/')) return 'mr-brain'
     return 'fiches'
   }
   const groups = $derived.by(() => {
@@ -100,7 +100,7 @@
     return dir.join('/')
   }
   /** Liens markdown relatifs : images servies par /api/kb/asset (captures du guide
-   *  mk-brain), notes du corpus en lien interne, autres `.md` en texte (sinon le
+   *  mr-brain), notes du corpus en lien interne, autres `.md` en texte (sinon le
    *  clic remplacerait l'app). */
   function relativeLinks(md: string): string {
     const relative = (href: string) => !/^([a-z]+:|\/|#)/i.test(href)
@@ -310,7 +310,7 @@
             <button class="small" class:on={tab === t.key} onclick={() => (tab = t.key)}>{t.label}</button>
           {/each}
         </nav>
-        <p class="muted small">Touche <kbd>/</kbd> pour chercher dans les fiches, la doctrine, la théorie et le guide mk-brain.</p>
+        <p class="muted small">Touche <kbd>/</kbd> pour chercher dans les fiches, la doctrine, la théorie et le guide mr-brain.</p>
         {#each groups.filter(g => g.key === tab) as g (g.key)}
           {#if g.hub}
             <h2 class="grp">

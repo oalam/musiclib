@@ -1,10 +1,10 @@
 ---
-# Fiche des banques pour mk-brain (mk-brain/SPEC.md § Projets) : source de
-# `mk-brain convert`, qui écrit mk-brain/projects/solaris.yaml. Tonalités et
+# Fiche des banques pour mr-brain (mr-brain/SPEC.md § Projets) : source de
+# `mr-brain convert`, qui écrit mr-brain/projects/solaris.yaml. Tonalités et
 # tempos recoupés avec library/lives/solaris.json (keys, tempos) : une
 # divergence est une erreur. Modes : eolien, phrygien, dorien,
 # mineur-harmonique, phrygien-dominant, penta-mineure, chromatique.
-mkbrain:
+mrbrain:
   live: library/lives/solaris.json
   defaults: {phrase: 32}
   banks:
@@ -60,7 +60,7 @@ Cinq banques nommées, jouées dans l'ordre B → F, tempos fixes : le saut de t
 - **Tonalités** : fa (B) → la# (C, D) → fa (E, F). Une quarte au-dessus au milieu du set, puis retour à la tonique d'ouverture ; fa est la quinte de la#. Le mineur harmonique diffère de l'éolien par sa septième : mi naturel au lieu de mi bémol.
 - **Pivot B → C** : si bémol et ré bémol sont dans fa mineur harmonique, le stab et le kick en la# peuvent entrer sous le half-time. Le mi naturel est à éviter pendant le passage : c'est le triton de la#.
 - **Fin E → F** : même tonique, le kick et le sub en fa de la tribe tiennent pendant que la DnB entre ; deux notes bougent (sol → sol bémol, mi → mi bémol).
-- **Identifiants** (dossiers du +Drive, `library/lives/solaris.json`, projet mk-brain) : `B-FLATIRON`, `C-DAVYL`, `D-AVIRUS`, `E-NEPTUNE`, `F-OMINOUS`. Migration du 2026-11-26 : les 76 samples de `A-HALF` vont en `B-FLATIRON`, les 78 de `B-DNB` en `F-OMINOUS`, les 74 de `D-TRIBE` suivent la tribe en `E-NEPTUNE` (aucun sample accordable parmi eux, donc aucun réaccordage), `C-DAVYL` et `D-AVIRUS` sont vides, les 37 samples de `F-MENTAL` et les 23 de `G-JOKER` sont retirés du live (37 + 23 = 60 ; 304 − 60 = 244 restants, kit compris).
+- **Identifiants** (dossiers du +Drive, `library/lives/solaris.json`, projet mr-brain) : `B-FLATIRON`, `C-DAVYL`, `D-AVIRUS`, `E-NEPTUNE`, `F-OMINOUS`. Migration du 2026-11-26 : les 76 samples de `A-HALF` vont en `B-FLATIRON`, les 78 de `B-DNB` en `F-OMINOUS`, les 74 de `D-TRIBE` suivent la tribe en `E-NEPTUNE` (aucun sample accordable parmi eux, donc aucun réaccordage), `C-DAVYL` et `D-AVIRUS` sont vides, les 37 samples de `F-MENTAL` et les 23 de `G-JOKER` sont retirés du live (37 + 23 = 60 ; 304 − 60 = 244 restants, kit compris).
 - **Sur la DT2** : deux banques de patterns à déplacer, dans cet ordre : OMINOUS de B vers F, puis FLATIRON de A vers B.
 
 **Durées au tempo de chaque banque** (temps = 60 000 / BPM, croche = temps / 2, double-croche = temps / 4, mesure = 4 temps)
@@ -166,7 +166,7 @@ Cinq banques de patterns dans un seul projet, une par section, dans l'ordre de j
 
 **Disposition des pistes (identique dans tous les patterns)** : la grille 16 tracks de [[doctrine]] §1 fait foi (1 kick, 2 rumble / sub, 3 clap / snare, 4 perc, 5 hats, 6 cymbales, 7-8 Id1 appel / réponse, 9 basse, 10 séquence / acid, 11 atmo / drone, 12 vocal, 13-14 Id2 / Id3, 15 FX, 16 kick fantôme).
 
-**Track 16, kick fantôme du sidechain** (décidé le 2026-11-26) : la réserve de la grille porte ici une copie du kick, retirée du main dans l'AUDIO ROUTING et mise en source du compresseur ([[doctrine]] §10). Le vrai kick (1) peut alors être muté ou passé en NOT FILL pendant un break sans arrêter le pompage. Ses trigs se posent sur la DT2 : avec l'AUTO CHANNEL sur le canal 16, la MK2 ne peut ni la sélectionner ni la muter (`mk-brain/SPEC.md`). La track 16 n'est donc plus disponible pour le Preset Pool dans ce set : le pool de FX vit sur la 15. *(À vérifier sur la machine : une track hors main déclenche-t-elle bien le sidechain ?)*
+**Track 16, kick fantôme du sidechain** (décidé le 2026-11-26) : la réserve de la grille porte ici une copie du kick, retirée du main dans l'AUDIO ROUTING et mise en source du compresseur ([[doctrine]] §10). Le vrai kick (1) peut alors être muté ou passé en NOT FILL pendant un break sans arrêter le pompage. Ses trigs se posent sur la DT2 : avec l'AUTO CHANNEL sur le canal 16, la MK2 ne peut ni la sélectionner ni la muter (`mr-brain/SPEC.md`). La track 16 n'est donc plus disponible pour le Preset Pool dans ce set : le pool de FX vit sur la 15. *(À vérifier sur la machine : une track hors main déclenche-t-elle bien le sidechain ?)*
 
 **Track 15, pool de FX** (décidé le 2026-11-26) : la track FX porte un petit jeu de presets du Preset Pool, pour varier les transitions sans prendre d'autre track ([[kb/fiches/3-sons-transitions/12-preset-pool]], cas 3 et 5).
 

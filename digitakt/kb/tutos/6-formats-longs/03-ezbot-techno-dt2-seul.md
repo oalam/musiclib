@@ -337,7 +337,7 @@ Total des sections : 5 + 3,5 + 6,5 + 4,5 + 8,5 + 8 + 13 + 9 + 5 + 7 + 13,5
 - **Chez nous** : [[../../fiches/4-set-live/03-mutes]]. À rapprocher de
   la partition de mutes de
   [[../3-recettes-maison/02-maison-progression-par-phrases]] ; à vérifier
-  avec les mutes joués depuis la MK2 (`mk-brain/SPEC.md`).
+  avec les mutes joués depuis la MK2 (`mr-brain/SPEC.md`).
 
 ### 12. Accorder à l'oreille, sans notes
 

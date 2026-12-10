@@ -55,7 +55,7 @@ Deux buts, dans cet ordre :
 - **Moteur écrit comme `AudioProcessor` dès la première slice**, cibles
   Standalone, VST3 et AU.
 - **Projet séparé dans `music/mr-soundz/`**, avec son `SPEC.md`, son
-  `README.md` et son `CHANGELOG.md`, sur le modèle de `mk-brain/`.
+  `README.md` et son `CHANGELOG.md`, sur le modèle de `mr-brain/`.
 - **Mac d'abord.** Windows est une slice ultérieure ; d'ici là, aucun appel
   propre à macOS hors de JUCE.
 

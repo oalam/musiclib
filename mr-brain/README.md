@@ -1,0 +1,125 @@
+# mr-brain
+
+Maschine MK2 en HID brut devant la Digitakt II. La spec fait foi :
+[SPEC.md](SPEC.md). Avancement : [CHANGELOG.md](CHANGELOG.md).
+
+## Installation (Mac, prototype)
+
+```bash
+cd mr-brain
+python3.12 -m venv .venv
+.venv/bin/pip install -e '.[dev]'
+```
+
+## Installation (Raspberry Pi, slice 7)
+
+Pi 3 Model B sous Raspberry Pi OS Trixie Lite 64 bits (hôte `mk-brain.local`,
+utilisateur `pi`). Clone partiel du seul dossier `mr-brain/`, avec une clé de
+déploiement en lecture seule (`~/.ssh/mkbrain_deploy`) :
+
+```bash
+sudo apt install git python3-venv python3-dev build-essential libasound2-dev \
+  libusb-1.0-0-dev libudev-dev
+git clone --filter=blob:none --no-checkout git@github.com:oalam/musiclib.git
+cd musiclib && git sparse-checkout set mr-brain && git checkout master
+cd mr-brain && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+sudo cp deploy/99-mk-brain.rules /etc/udev/rules.d/
+sudo udevadm control --reload && sudo udevadm trigger
+sudo cp deploy/mk-brain.service deploy/mk-brain-pull.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable mk-brain-pull
+sudo systemctl enable --now mk-brain
+journalctl -u mk-brain -f        # journal du service
+```
+
+### Migration du Pi après le renommage (2026-12-10, à faire une fois)
+
+Le clone du Pi ne suit que l'ancien dossier `mk-brain/`. À son prochain
+`git pull`, ce dossier se vide de ses fichiers suivis et le service ne
+démarre plus. À faire sur le Pi, avant ou juste après le premier pull qui
+apporte le renommage :
+
+```bash
+sudo systemctl stop mk-brain mk-brain-pull
+cd ~/musiclib && git sparse-checkout set mr-brain && git pull
+mv mk-brain/state mr-brain/state        # sessions et presets du Pi
+rm -rf mk-brain                         # l'ancien environnement Python
+cd mr-brain && python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
+sudo cp deploy/mk-brain.service deploy/mk-brain-pull.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl start mk-brain
+```
+
+L'hôte (`mk-brain.local`), les unités systemd, la règle udev et
+`/run/mk-brain` gardent leur nom. Procédure écrite sans le Pi, non essayée.
+
+Au démarrage : `mr-brain play` sans attendre le réseau ; le `git pull` se
+fait à part quand le réseau arrive et relance le service si `mr-brain/` a
+changé. Extinction propre : SHIFT + ERASE tenus 2 s. Un nouveau
+commit qui échoue deux fois revient à `state/last_good` ; MK2 ou DT2
+absente (code de sortie 3) ne compte pas comme un échec, le service attend
+le branchement (SPEC « Service et retour arrière »).
+
+Synchro Mac / Pi : `play` lancé sur le Mac échange avec le Pi, par SSH, au
+lancement et à l'arrêt, `state/session-<projet>.json` et
+`state/arp-presets.json` (section `pi` de la config, `host: ""` pour la
+couper ; SPEC « Synchro Mac / Pi des réglages appris »).
+
+## Configuration
+
+`config/default.yaml` : canal, courbe de vélocité, seuils d'aftertouch, quantize, arpégiateur, ses motifs et ses presets (`arp`, `arp.motifs`, `arp.progressions`, `arp.presets` ; presets sauvés depuis la MK2 dans `state/arp-presets.json`), longueur de phrase, boucle de gestes (`play.loop_bars`), écran d'accueil
+(`play.splash_ms`), synchro avec le Pi (`pi`),
+couleurs, dispositions du clavier (B-H), table `mpc` des 16 pads (track, tranche,
+label, couleur).
+
+Guide utilisateur : [docs/GUIDE.md](docs/GUIDE.md) ; captures régénérées par
+`.venv/bin/python docs/screens.py` (écrans et LED rendus par le vrai code).
+
+`projects/<set>.yaml` : fiche de chaque banque (titre, tempo, tonique, mode,
+phrase), **généré** par `mr-brain convert` depuis le front matter `mrbrain:` de
+la doctrine du set (`digitakt/doctrine-dt2-<set>.md`), recoupé avec le
+`library/lives/<set>.json` qu'il référence (banques, tonalités, tempos : une
+divergence est une erreur qui donne la ligne fautive). Ne pas l'éditer à la
+main : modifier la doctrine, reconvertir, commiter les deux.
+En live, la banque du dernier Program Change reçu de la DT2 donne la phrase,
+la tonique et le mode affichés ; en design, celle choisie par GROUP.
+`tests/test_convert.py` échoue si le projet commité est périmé.
+
+## Commandes
+
+```bash
+.venv/bin/mr-brain list               # interfaces HID de la MK2
+.venv/bin/mr-brain spike              # mire, balayage LED, écho des contrôles, bilan à Ctrl-C
+.venv/bin/mr-brain spike --raw --no-chase   # + rapports bruts en hexa
+.venv/bin/mr-brain play               # sélection de projet (maître : choisir, appui : charger ;
+                                      # dernier joué présélectionné, SHIFT + BROWSE = y revenir),
+                                      # pads en MPC (table mpc), PAD MODE = MPC / clavier,
+                                      # GROUP A-H = banque, boutons d'écran 1-4 = menu
+                                      # (maître : régler l'entrée au focus,
+                                      # appui : focus suivant),
+                                      # flèches BROWSE = page d'encodeurs ◀ ▶ en boucle,
+                                      # flèches de transport = octave du clavier (±4),
+                                      # compteur de phrases (SHIFT + PLAY / GROUP n = recalage)
+.venv/bin/mr-brain play --dry-run     # sans DT2, notes affichées
+.venv/bin/mr-brain play --project projects/solaris.yaml   # projet chargé sans sélection
+.venv/bin/mr-brain play --raw-per-step 8   # essai d'une course d'encodeur fixe, sans accélération
+                                      # ni toucher à encoders.raw_per_step (8 : 0-127 en un tour)
+.venv/bin/mr-brain play --show-speed  # console : vitesse de l'encodeur tourné (brut/s), pour
+                                      # régler encoders.accel.slow et fast
+                                      # derniers réglages repris de state/session-<projet>.json
+.venv/bin/mr-brain convert ../digitakt/doctrine-dt2-solaris.md   # → projects/solaris.yaml
+.venv/bin/mr-brain clock              # BPM, transport, gigue d'arrivée des ticks
+.venv/bin/mr-brain clock --bench-note 3   # + note 3 (track 4) envoyée à chaque noire, gigue d'envoi
+.venv/bin/mr-brain trackz             # façade MK2 de miss-track : encodeurs, maître, SHIFT, GROUP A / B,
+                                      # REC, ERASE → CC 16 à 30, pads → CC 32 à 47, sur le port virtuel « mr-brain trackz »
+                                      # (table dans miss-track/SPEC.md) ; sans DT2 ni moteur ;
+                                      # affiche les écrans que l'app miss-track renvoie en SysEx
+.venv/bin/mr-brain trackz --show      # + chaque message envoyé dans la console
+```
+
+## Tests
+
+```bash
+.venv/bin/pytest                                  # tout (hors matériel)
+.venv/bin/pytest tests/test_hid_mk2.py            # un fichier
+.venv/bin/pytest tests/test_hid_mk2.py::test_encoder_wraps_both_ways   # un test
+.venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy src tests
+```

@@ -765,7 +765,7 @@ def create_app(library_file: Path = LIBRARY_FILE, runner: Runner = run_grab,
 
     @app.get("/api/kb/asset")
     def kb_asset(path: str) -> FileResponse:
-        """Image d'une note (captures du guide mk-brain), dossiers autorises seulement."""
+        """Image d'une note (captures du guide mr-brain), dossiers autorises seulement."""
         found = kb.asset_path(path)
         if found is None:
             raise HTTPException(404, f"image hors base de connaissance : {path}")

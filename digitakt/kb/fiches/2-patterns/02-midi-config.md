@@ -90,7 +90,7 @@ calée sur l'horloge, un passage. CLI équivalente : `python dt2_midi.py`.
   24 = 0,172 s). Le récepteur a le temps de se préparer avant la barre.
 - Transport arrêté : PC envoyé tout de suite au changement de pattern. Un
   Stop s'accompagne aussi d'un PC du pattern actif.
-- Usage : suivi de contexte par [[mk-brain/SPEC|mk-brain]].
+- Usage : suivi de contexte par [[mr-brain/SPEC|mr-brain]].
 - Réception : `PROGRAM CHG IN CH` se règle à part de `PROGRAM CHG OUT CH`
   (manuel §14.4.2). Resté sur `AUTO`, la DT2 ignorait les PC envoyés sur
   le canal 10 ; réglé à 10, PATTERN + pad de la MK2 change de pattern et

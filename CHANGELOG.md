@@ -88,10 +88,10 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   ([[digitakt/kb/tutos/4-sounddesign/11-maison-veille-clippers-limiters]]), natifs Live
   Intro, gratuits, payants, à coder ; le clipper comme outil de timbre, le
   limiter hors du rendu des samples. Draft, rien d'écouté.
-- [7.M3] Le guide utilisateur de mk-brain (`mk-brain/docs/GUIDE.md`) entre
-  dans le panneau KB du front : onglet « mk-brain », recherche plein texte,
+- [7.M3] Le guide utilisateur de mr-brain (`mr-brain/docs/GUIDE.md`) entre
+  dans le panneau KB du front : onglet « mr-brain », recherche plein texte,
   captures d'écran affichées (route `/api/kb/asset`, limitée aux images de
-  `mk-brain/docs/img/`). Les liens markdown relatifs des notes sont résolus :
+  `mr-brain/docs/img/`). Les liens markdown relatifs des notes sont résolus :
   images servies par l'API, notes du corpus en lien interne, autres `.md` en
   texte.
 - [7.J9b] Niveau sur la ligne inclinée, automatisé : `analyzer/line.py`
@@ -348,8 +348,8 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   tempos restent attachés à la position, la tonalité suit le genre, les
   variations de rumble vont surtout dans le mental. `solaris.json` (74
   samples de E-TRIBE passés en D-TRIBE), [[digitakt/doctrine-dt2-solaris]],
-  `scripts/solaris_pense_bete.py` et ses deux SVG, `mk-brain/projects/solaris.yaml`
-  régénéré, tests et exemples de mk-brain alignés.
+  `scripts/solaris_pense_bete.py` et ses deux SVG, `mr-brain/projects/solaris.yaml`
+  régénéré, tests et exemples de mr-brain alignés.
 - [7.L] Doctrine, grille révisée le 2026-11-07 : rangée haute en quatre
   paires, 1-2 kick / sub-rumble, 3-4 clap-snare / percs-toms, 5-6 hats /
   cymbales, 7-8 textures rythmiques en call and response (Id1 passe de la 5

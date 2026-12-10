@@ -81,7 +81,7 @@ Sur `FX CONTROL CH` : overdrive master CC 17 (NRPN 2:37), délai (CC
 - *À préciser* : comportement sur un pas sans trig (p-lock sans trig ou
   rien), et quel balayage l'emporte quand le pattern est plus court que
   l'envoi.
-- Usage : mode design de [[mk-brain/SPEC|mk-brain]] (encodeurs de la MK2 →
+- Usage : mode design de [[mr-brain/SPEC|mr-brain]] (encodeurs de la MK2 →
   p-locks en LIVE REC).
 
 ## En live techno

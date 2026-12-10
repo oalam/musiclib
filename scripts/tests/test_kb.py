@@ -75,8 +75,8 @@ def vault(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         "---\nlot: 2\nordre: 1\ntheme: Cellules rythmiques\nstatut: à rédiger\n---\n\n"
         "# Cellules rythmiques\n\n## Tresillo\n\nLe tresillo `x..x..x.` ; voir [[../euclidien]].\n",
         encoding="utf-8")
-    # guide mk-brain absent par defaut (fixture `guide` pour l'ecrire)
-    monkeypatch.setattr(kb, "MK_BRAIN_GUIDE", tmp_path / "mk-brain" / "docs" / "GUIDE.md")
+    # guide mr-brain absent par defaut (fixture `guide` pour l'ecrire)
+    monkeypatch.setattr(kb, "MR_BRAIN_GUIDE", tmp_path / "mr-brain" / "docs" / "GUIDE.md")
     monkeypatch.setattr(kb, "MANUAL_PDF", tmp_path / "refs" / "manuel.pdf")
     monkeypatch.setattr(kb, "manual_outline", lambda: OUTLINE)
     return tmp_path
@@ -231,10 +231,10 @@ def test_api_toc_and_manual(vault: Path):
 
 @pytest.fixture
 def guide(vault: Path) -> Path:
-    docs = vault / "mk-brain" / "docs"
+    docs = vault / "mr-brain" / "docs"
     (docs / "img").mkdir(parents=True)
     (docs / "GUIDE.md").write_text(
-        "---\nversion: 0.49.0\n---\n\n# Guide utilisateur — mk-brain\n\n"
+        "---\nversion: 0.49.0\n---\n\n# Guide utilisateur — mr-brain\n\n"
         "## Pads MPC\n\nUn pad joue une track.\n\n![Jeu](img/04-mpc-jeu.png)\n",
         encoding="utf-8")
     (docs / "img" / "04-mpc-jeu.png").write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -242,20 +242,20 @@ def guide(vault: Path) -> Path:
     return docs
 
 
-def test_mk_brain_guide_in_toc_and_search(guide: Path):
+def test_mr_brain_guide_in_toc_and_search(guide: Path):
     toc = kb.table_of_contents()
-    assert (toc[-1].group, toc[-1].name, toc[-1].hub) == ("mk-brain", "Guide utilisateur", "")
+    assert (toc[-1].group, toc[-1].name, toc[-1].hub) == ("mr-brain", "Guide utilisateur", "")
     assert [(e.path, e.title, e.statut) for e in toc[-1].notes] == [
-        ("mk-brain/docs/GUIDE.md", "Guide utilisateur — mk-brain", "v0.49.0")]
+        ("mr-brain/docs/GUIDE.md", "Guide utilisateur — mr-brain", "v0.49.0")]
     hits = kb.search("pad track", kb.load_corpus())
-    assert hits[0].path == "mk-brain/docs/GUIDE.md" and hits[0].anchor == "pads-mpc"
-    assert kb.read_note("mk-brain/docs/GUIDE.md") is not None
+    assert hits[0].path == "mr-brain/docs/GUIDE.md" and hits[0].anchor == "pads-mpc"
+    assert kb.read_note("mr-brain/docs/GUIDE.md") is not None
 
 
 def test_api_asset_serves_guide_images_only(guide: Path):
     client = TestClient(api.create_app())
-    res = client.get("/api/kb/asset", params={"path": "mk-brain/docs/img/04-mpc-jeu.png"})
+    res = client.get("/api/kb/asset", params={"path": "mr-brain/docs/img/04-mpc-jeu.png"})
     assert res.status_code == 200 and res.headers["content-type"] == "image/png"
-    for path in ("mk-brain/docs/screens.py", "mk-brain/docs/GUIDE.md", "secret.md",
-                 "mk-brain/docs/img/../../../secret.md", "mk-brain/docs/img/absent.png"):
+    for path in ("mr-brain/docs/screens.py", "mr-brain/docs/GUIDE.md", "secret.md",
+                 "mr-brain/docs/img/../../../secret.md", "mr-brain/docs/img/absent.png"):
         assert client.get("/api/kb/asset", params={"path": path}).status_code == 404

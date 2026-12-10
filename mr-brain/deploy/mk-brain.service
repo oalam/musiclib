@@ -1,0 +1,29 @@
+# Service mr-brain (slice 7, SPEC « Service et retour arrière »).
+# Installation : sudo cp deploy/mk-brain.service /etc/systemd/system/
+#                sudo systemctl daemon-reload && sudo systemctl enable --now mk-brain
+[Unit]
+Description=mr-brain : Maschine MK2 devant la Digitakt II
+# Pas d'attente du réseau : la mise à jour est faite à part (mk-brain-pull.service).
+After=sound.target
+# Relances sans fin : MK2 ou DT2 débranchée au démarrage, on attend.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/musiclib/mr-brain
+RuntimeDirectory=mk-brain
+RuntimeDirectoryPreserve=yes
+ExecStartPre=/home/pi/musiclib/mr-brain/deploy/sync.sh
+ExecStart=/home/pi/musiclib/mr-brain/deploy/run.sh
+ExecStopPost=/home/pi/musiclib/mr-brain/deploy/stopped.sh
+# Sortie de play visible tout de suite dans journalctl.
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=3
+TimeoutStopSec=5
+TimeoutStartSec=60
+Nice=-10
+
+[Install]
+WantedBy=multi-user.target
