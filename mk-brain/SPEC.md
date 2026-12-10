@@ -2050,6 +2050,207 @@ Critère de fin : au banc sur le Pi, le tour de boucle au p99 passe sous
 branchées, les écrans suivent comme avant et le jeu aux pads ne montre
 pas de retard.
 
+## Slice 30 : séquence par l'arpège, mode ASEQ (cadrée le 2026-12-10, à coder)
+
+Exemple : DT2 lancée à 160 BPM, banque B (fa mineur harmonique), track 10
+(basse). En `ARPG`, maintien allumé, le pad fa est posé : l'arpège joue fa
+à chaque double croche. NAVIGATE allume `ASEQ` : les 16 pads montrent les
+16 pas de la séquence, tous allumés, et la basse continue. Un appui bref
+sur les pads des pas 3 et 7 : deux silences. Pad du pas 5 tenu, encodeur 1
+`OFS` monté de deux crans : ce pas joue lab, deux degrés au-dessus de fa.
+Pad du pas 13 tenu, encodeur 2 `TYP` jusqu'à `X` : ce pas est accentué.
+Encodeur 3 `LEN` descendu à 10 : la séquence boucle sur 10 pas et tourne
+contre le kick. NAVIGATE tenu, pads fa et do : les deux notes alternent
+sous la même séquence. La DT2 reçoit des notes ordinaires, elle les garde
+en LIVE REC.
+
+### D'où vient l'idée
+
+Vidéo EZBOT, « This Arpeggiator Technique Is YOUR Sequencer »
+(<https://www.youtube.com/watch?v=26xQvmHsAbg>, 2022), sur le Digitone.
+Un seul trig, long de 16 pas, tient une ou plusieurs notes ; l'arpégiateur
+fait toute la ligne. Lu sur les images de la page `ARPEGGIATOR` (2:12,
+3:12, 3:20, 3:52, 4:16, 4:56) :
+
+```
+          T1 ARPEGGIATOR
+  TRUE     1/16      1      ( LEN )
+  MODE     SPEED   RANGE
+ +-----+-----------------------+-------+
+ | arp |    .    #        #    |LEN (F)|
+ | T1  | ##.###-###.##-## ###  |  16   |
+ |     |                       |OFS (E)|
+ |     | ================.==== |   0   |
+ +-----+-----------------------+-------+
+```
+
+- **Une rangée de 16 pas.** Un pas actif est un bloc, un pas retiré un
+  tiret. Chaque pas est dessiné plus ou moins haut selon son décalage de
+  note (`OFS`, en demi-tons sur le Digitone).
+- **Curseur** aux flèches ◀ ▶ (le pas choisi est plus gros) ; ▼ retire le
+  pas, ▲ le remet ; l'encodeur E règle l'`OFS` du pas choisi.
+- **Longueur** de la séquence à l'encodeur F, de 1 à 16 : à 10 ou à 3 la
+  ligne tourne contre la mesure, réglage fait en jouant dans la vidéo. Les
+  pas au-delà de la longueur ne sont plus dessinés.
+- **Rangée du bas** : la tête de lecture.
+- `MODE` (`TRUE`, `UP`, `DOWN`, `CYCLE`...), `SPEED`, `RANGE` (octaves) et
+  `LEN` (durée des notes) restent ceux de l'arpège ordinaire. Ajouter une
+  note au trig (4:56) enrichit la ligne sans toucher à la séquence.
+
+Ce que mk-brain a déjà : ordre, octaves, gate, division, motifs de 1 à 16
+pas (slices 11 à 21). Ce qui manque : le décalage de note par pas, et
+l'édition des pas et de la longueur depuis la machine (les motifs
+s'écrivent en YAML, slice 12).
+
+### Arbitré le 2026-12-10 (réponses de l'utilisateur)
+
+- **Un mode à part, `ASEQ`, sur le bouton NAVIGATE** (libre jusqu'ici). Il
+  s'ajoute à `MPC`, `KEYS`, `SOLO` et `ARPG` ; LED NAVIGATE allumée quand
+  il est actif. PATTERN garde son comportement.
+- **Les notes sont celles que tient l'`ARPG`.** On les pose en `ARPG`
+  avec le maintien, puis NAVIGATE : les pads deviennent les pas et
+  l'arpège continue. Pour changer de notes sans sortir : **NAVIGATE tenu
+  + pads = clavier**.
+- **`OFS` en degrés de la gamme de la banque**, pas en demi-tons : la
+  ligne reste dans le mode, comme `NOTE` de la grille de pas (slice 27) et
+  les accords (slice 15).
+- **Un pas porte tout le vocabulaire des motifs** : silence, note, accent,
+  liée, ratchet double ou triple, pas probabiliste.
+
+### Proposé, à confirmer (détail non arbitré, à valider avant ou pendant le code)
+
+- **Un pas = un caractère de motif + un décalage.** La séquence est un
+  motif des slices 12 à 20 (`.`, `x`, `X`, `-`, `r`, `R`, `t`, `T`, `?`,
+  et `~` quand la slice 23 sera codée), doublé d'une liste d'`OFS`, un par
+  pas. Le moteur de l'arpège la joue à la place du motif `MOT` ; aucune
+  règle des motifs ne change (un silence ou une liée ne consomme pas de
+  note, boucle depuis le départ du transport modulo la longueur, accent
+  par atténuation du reste).
+- **Étiquette `ASEQ`** (4 caractères) à côté de `ARPG` / `KEYS` / `MPC`.
+- **Décalage** : à chaque pas qui joue, le moteur prend la note suivante
+  de l'arpège (ordre, octaves, accord, renversement, progression
+  appliqués), puis la déplace de `OFS` degrés dans la gamme de la banque.
+  De −14 à +14 degrés (`arp.seq.ofs_range`), note bornée à 0-127. Un
+  ratchet répète la note décalée ; une liée prolonge la note déjà décalée.
+  Avec un seul pad tenu, la ligne ne vient que des décalages : c'est la
+  basse de la vidéo.
+- **Pads = pas**, même disposition que la grille de pas (slice 27) : pas 1
+  en haut à gauche, une rangée par temps (pads 13 à 16, puis 9 à 12, 5 à
+  8, 1 à 4).
+- **Appui bref** (moins de 300 ms, sans encodeur tourné) : un pas qui joue
+  devient un silence au relâché ; un silence redevient le pas qu'il était
+  avant (son caractère et son `OFS` sont gardés sous le silence), `x` s'il
+  n'a jamais joué. Tenu ou suivi d'un réglage, le pas ne change pas
+  d'état.
+- **Page `SEQ`**, en tête des pages d'encodeurs tant que `ASEQ` est actif
+  (BROWSE ◀ ▶ passe ensuite à p1 et p2, qui gardent leur rôle) :
+
+  | Encodeur | 1 | 2 | 3 | 4-8 |
+  |---|---|---|---|---|
+  | Étiquette | OFS | TYP | LEN | — |
+  | Pad tenu | décalage du pas, en degrés | type du pas : `.`, `x`, `X`, `-`, `r`, `R`, `t`, `T`, `?` | longueur de la séquence | sans effet |
+  | Sans pad tenu | sans effet | sans effet | longueur de la séquence, 1 à 16 | sans effet |
+
+  Plusieurs pads tenus : la même valeur sur chacun. Course de
+  `arp.raw_per_choice` (24 unités brutes par valeur), bornée.
+- **Longueur** : raccourcir cache les pas en trop sans les effacer,
+  rallonger les fait revenir tels quels.
+- **Notes** : en `ASEQ` les notes sont toujours maintenues (LED NOTE
+  REPEAT allumée, le bouton est sans effet). NAVIGATE tenu : les pads
+  redeviennent le clavier de `KEYS` et leurs LED le montrent ; le premier
+  pad frappé remplace les notes, les suivants, frappés pendant qu'un pad
+  est tenu, s'ajoutent (règle du maintien, slice 11). Entré sans note
+  tenue, le mode ne joue rien et l'écran droit affiche `NOTES ?`.
+- **Entrée et sortie** : NAVIGATE entre depuis `ARPG`, `KEYS` ou `MPC`. En
+  `ASEQ`, un appui bref (moins de 300 ms, sans pad frappé pendant l'appui)
+  sort vers `ARPG`, au relâché : les notes restent maintenues, l'arpège
+  reprend le motif `MOT`, la séquence est gardée. PAD MODE sort vers `MPC`
+  et coupe l'arpège, note off envoyé.
+- **Réglages de l'arpège** : PATTERN tenu ouvre la même config qu'en
+  `ARPG` (`ORD`, `OCT`, `GATE`, `INV`, `CHD`, `PRG`, `BAR`), les 8 boutons
+  d'écran choisissent la division. `MOT` change de rôle : le tourner
+  **copie** le motif choisi dans la séquence (types et longueur ; les
+  `OFS` restent), pour partir d'un rythme de la bibliothèque. Un preset
+  rappelé (PATTERN + pad, slice 14) applique tout sauf son motif.
+- **ERASE** : tenu + pad, le pas revient à `x`, `OFS` 0. Bref : toute la
+  séquence revient à 16 pas `x`, `OFS` 0 (l'état de départ, celui du
+  Digitone). La boucle de gestes n'est vidée par ERASE que hors `ASEQ`,
+  comme pour la grille de pas.
+- **LED des pads** : pas hors longueur éteint ; silence en couleur de la
+  track, faible ; pas qui joue en couleur de la track, pleine ; pas
+  accentué (`X`, `R`, `T`) en blanc ; liée comme le pas qu'elle prolonge ;
+  pas en cours de lecture en surbrillance.
+- **Écran droit**, sur le modèle de la page du Digitone : 16 colonnes
+  dessinées comme les pas des motifs (pleine si accentuée, fendue pour un
+  ratchet, contour pour `?`), chacune montée ou descendue selon son `OFS`
+  autour d'une ligne de base, repères de temps tous les 4 pas, limite de
+  longueur en pointillé. Pad tenu : `PAS 5  OFS +2  TYP X`. Écran gauche
+  comme en `ARPG` (pattern, mutes, phrases, accord en cours).
+
+  ```
+   ASEQ  T10  1/16           LEN 10
+        #           #
+   # .  # x # . X # | . . . . . .
+        '   '   '   '   '   '
+   PAS 5  OFS +2  TYP x
+  ```
+
+  La tête de lecture ne passe à l'écran qu'après la slice 29 (un dessin
+  par pas bloquerait la boucle de jeu) ; d'ici là elle se lit aux pads.
+- **Track** : celle qui est sélectionnée, comme en `ARPG`. SELECT + pad et
+  MUTE + pad gardent leur rôle. Une seule séquence, un seul arpège à la
+  fois.
+- **Transport arrêté** : pas d'arpège (slice 11), la séquence s'édite
+  quand même.
+- **Gardée dans la session du projet** (types, `OFS`, longueur), avec les
+  autres réglages de l'arpège ; valeurs de départ dans `arp.seq` de
+  `config/default.yaml`.
+- **Boucle de gestes (slice 22)** : les gestes faits en `ASEQ` ne sont pas
+  enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
+- **LIVE REC** : notes ordinaires, enregistrées comme celles de l'`ARPG` ;
+  un pas `?` y laisse le tirage du moment.
+
+### Découpage
+
+| Tranche | Contenu |
+|---|---|
+| 30.A | cœur pur : séquence (types + `OFS` + longueur), décalage par degré dans le moteur de l'arpège, tests ; mode `ASEQ` sur NAVIGATE, pads = pas (note / silence), `OFS` et `LEN` aux encodeurs, LED |
+| 30.B | `TYP` (vocabulaire complet), ERASE, écran droit |
+| 30.C | NAVIGATE tenu = clavier, `MOT` qui copie un motif, presets, session |
+
+La technique de la vidéo (basse à une note, décalages, polyrythmie par la
+longueur) s'essaie dès la 30.A.
+
+### Points à trancher à l'essai
+
+1. **Accent à la frappe** : poser un pas en frappant fort donnerait `X`
+   au lieu de `x`. Plus rapide que `TYP` pour une basse, mais un accent
+   posé par erreur s'entend ; non retenu au départ.
+2. **Pas retiré et ordre des notes** : chez mk-brain un silence ne consomme
+   pas de note (slice 12). Le comportement du Digitone sur ce point n'est
+   pas lisible dans la vidéo ; avec plusieurs notes tenues, la mélodie
+   peut donc différer de la sienne.
+3. **`OFS` sans pad tenu** : sans effet au départ ; une transposition de
+   toute la séquence serait un geste de jeu, à demander si le besoin
+   vient.
+
+**Hors périmètre** : plusieurs séquences ou une banque de séquences,
+séquences nommées dans la config, une séquence par track jouées ensemble,
+plus de 16 pas, transposition de toute la séquence, `OFS` en demi-tons,
+valeurs d'encodeurs verrouillées par pas (c'est la grille de pas, slice
+27), copier / coller, annuler / rétablir, micro-timing, probabilité autre
+que 50 %, glissé avant la slice 23.
+
+**Critère de fin** : DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis
+NAVIGATE : la note tourne en 1/16 sur 16 pas ; deux pas retirés se
+taisent au tour suivant et reviennent à l'identique ; un pas décalé de +2
+joue deux degrés plus haut, dans la gamme de la banque ; `LEN` à 10 fait
+tourner la ligne contre le kick, sans dérive sur 16 mesures ; un pas `X`,
+un `r` et une liée s'entendent ; NAVIGATE tenu + deux pads change les
+notes sans casser la séquence ; sortie par NAVIGATE puis retour : la
+séquence est intacte ; aucune note bloquée ; un tour capté en LIVE REC
+relit la même ligne.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**
@@ -2913,6 +3114,7 @@ conditionne tout le reste.
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
 | 28 | **Façade MK2 de mr-trackz** : sous-commande `mk-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mk-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `mr-trackz` ; écrans dessinés par l'app et affichés par mk-brain ajoutés le 2026-12-08 (v0.55.0), à essayer ; commande depuis le Pi reportée le 2026-12-08 |
 | 29 | **Dessin des écrans hors de la boucle de jeu** : processus de dessin à part, instantané de l'affichage, banc `mk-brain bench` | cf. « Slice 29 », critère de fin | cadrée le 2026-12-09 d'après le banc sans matériel sur le Pi, à coder |
+| 30 | **Séquence par l'arpège, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads (type du pas pris dans le vocabulaire des motifs, décalage `OFS` par degré de la gamme, longueur à l'encodeur), NAVIGATE tenu + pads = clavier | cf. « Slice 30 », critère de fin | cadrée le 2026-12-10 d'après la vidéo EZBOT sur l'arpégiateur du Digitone (détail proposé à confirmer), à coder en 30.A à 30.C |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 
@@ -3267,6 +3469,9 @@ backend `dummy`, sans DAC et sans moteur d'effets.
 - `maschine.rs` (Rust) : implémentation HID de la MK2 sous Linux.
 - Le format des rapports HID se vérifie sur ces deux sources en phase 0,
   sans se fier au chat de cadrage.
+- EZBOT, « This Arpeggiator Technique Is YOUR Sequencer » (Digitone,
+  2022), <https://www.youtube.com/watch?v=26xQvmHsAbg> : source de la
+  slice 30.
 - Manuel Digitakt II OS 1.17 : §10.2.3, §10.2.4, §14.4, §14.8.1, annexe MIDI
   (CC).
 - Vault music : `digitakt/kb/fiches/5-midi/06-controleur-maschine.md`,
