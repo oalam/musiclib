@@ -1660,12 +1660,49 @@ TEST_CASE ("SCAT verrouille a fond en B : chaque double croche vient d'ailleurs 
     };
     const auto first = sources (6);
     REQUIRE (sources (8) == first); // le motif se repete
+    for (std::size_t k = 0; k < 16; ++k) // la fenetre recoit le meme motif (slice 11)
+        REQUIRE ((int) rig.engine.status().scatSource[k] == first[k]);
+    REQUIRE (rig.engine.status().scatFlip == 0); // SCAT2 au neutre : rien a l'envers
 
     hold (rig, cc::buttonB, true);
     turn (rig, 0, 10); // retouche du verrou de SCAT, deja en butee : meme valeur, nouveau motif
     hold (rig, cc::buttonB, false);
     rig.runTo (12 * bar);
     REQUIRE (sources (12) != first);
+}
+
+// ---- Vignettes d'effet de la fenetre (slice 11) : ce que `Status` porte en plus des valeurs jouees
+
+TEST_CASE ("vignettes : la position de la clock avance d'une mesure par mesure, les trous de DROP suivent sa valeur", "[engine][vignettes]")
+{
+    Rig rig;
+    loopInB (rig);
+    rig.runTo (6 * bar);
+    const double before = rig.engine.status().tick;
+    rig.runTo (7 * bar);
+    REQUIRE (rig.engine.status().tick - before == Approx (96.0).margin (0.5));
+
+    REQUIRE (rig.engine.status().dropHoles == 0); // DROP hors gabarit : aucun trou
+    REQUIRE (rig.engine.status().duckGain == 1.0f);
+    for (std::size_t i = 0; i < 16; ++i)
+        REQUIRE (rig.engine.status().scatSource[i] == i); // SCAT au neutre : chaque double croche a sa place
+
+    ProjectData data = rig.engine.project();
+    data.slots = { 0, 1 };
+    data.bank[1].cases[0] = param::drop; // scene 02 : DROP en case 1, verrouille a mi-course
+    data.bank[1].locked[param::drop] = true;
+    data.bank[1].raw[param::drop] = 512;
+    rig.engine.loadProject (data, 0);
+    rig.runTo (8 * bar);
+    const auto half = rig.engine.status().dropHoles;
+    REQUIRE (half != 0);
+    data.bank[1].raw[param::drop] = 1024;
+    rig.engine.loadProject (data, 0);
+    rig.runTo (9 * bar);
+    const auto full = rig.engine.status().dropHoles;
+    REQUIRE ((full & half) == half); // monter la densite ajoute des trous sans deplacer les autres
+    REQUIRE (full != half);
+    REQUIRE (full != 0xffff);        // 90 % au plus
 }
 
 // ---- Gabarit courant : changer une case sans scene posee (demande du 2026-12-10)

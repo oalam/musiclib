@@ -984,6 +984,7 @@ question 16 les retient.
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
 | 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C, 10.F et 10.G définitive à coder |
+| 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 
 Critère de fin du projet :
 
@@ -3273,6 +3274,149 @@ Choix faits en codant la 10.E (2026-12-10, à juger à l'essai) :
   sans test, jamais exécuté) ; l'hôte du Pi (`pi/`) n'a pas été
   recompilé.
 
+## Slice 11 : vignettes d'effet sur les écrans de la MK2 (cadrée, confirmée et codée le 2026-12-10, v0.27.0, validée dans la fenêtre du Mac, à essayer sur la MK2)
+
+Exemple : scène 03 en B, gabarit `FILT`, `GATE`, `GATE2`, `DROP`, `LFO`,
+`LFO2`, `DLY`, `REV`. Sur les écrans de la MK2, au-dessus de chaque
+encodeur, un dessin et son nom dessous. Encodeur 2 tourné : dans la case
+`GATE`, la trame entre les blocs descend. Encodeur 3 : les blocs se
+resserrent et `1/8T` s'écrit à droite du nom ; la case `GATE2`, à côté,
+a son propre dessin, un trait par ouverture de la porte, qui se resserre
+aussi. Dans `DROP`, les cases vides sont les doubles
+croches réellement coupées, et la case creusée avance avec la clock de la
+DT2. La fenêtre du Mac montre les deux mêmes écrans, agrandis.
+
+Origine : question 26 (idée de l'utilisateur du 2026-12-10).
+
+### Arbitré par l'utilisateur le 2026-12-10
+
+Trois maquettes montrées dans le navigateur le même jour, dans cet ordre.
+
+1. Vignettes lissées dans la fenêtre du Mac, une rangée de 8, tous les
+   principaux d'un coup : acceptées, codées (`app/FxIcons`), essayées.
+   Retours de l'essai : le nom sous le dessin, comme sur la DT2 ; l'écran
+   de la boîte agrandi fait doublon ; les vouloir sur la MK2, en pixels.
+2. **Retenu** : les dessins sont écrits une fois, en pixels, dans le
+   moteur, pour les écrans de la MK2 ; la fenêtre du Mac affiche ces deux
+   écrans agrandis, à la place de l'écran de la boîte. Un seul affichage,
+   le même sur le Mac et sur la machine. Les vignettes lissées de la
+   fenêtre sont retirées.
+3. Maquette en pixels à la taille de la MK2 : acceptée telle quelle.
+
+### Règles
+
+- **Case** de 64 px par encodeur, sous le bandeau du haut : la vignette de
+  58 x 28 (lignes 18 à 45), les repères des verrous (A lignes 47 et 48, B
+  lignes 50 et 51, 2 px de large, à la place de leur valeur sur la largeur
+  de la vignette), le nom en petite police (5 x 7, ligne 54), et à sa
+  droite une valeur en clair quand elle parle plus que le dessin.
+- La case montre le paramètre du gabarit affiché (`Status::cases`). Case
+  vide : `--`. Pendant le choix d'une case (A ou B tenu + SHIFT +
+  encodeur) : le candidat en gros et en vidéo inverse, sans vignette,
+  comme avant.
+- Un **second** (`GATE2`, `DUCK2`, `COMB2`, `LFO2`, `RTRG2`, `SCAT2`) a
+  son propre dessin, celui de ce qu'il règle, et sa valeur change aussi
+  le dessin de son principal (demande de l'utilisateur à l'essai du
+  2026-12-10 ; la première version répétait le dessin du principal). La
+  valeur en clair s'écrit dans les deux cases.
+- Les valeurs dessinées sont les valeurs jouées (`Status::params`, après
+  les scènes, le fader et le `LFO`) : une cible de `LFO` bouge à l'écran.
+- **A ou B tenu** : une case sans verrou dans cette scène ne garde que son
+  nom ; une case verrouillée montre sa vignette avec les valeurs
+  verrouillées de la scène (les autres paramètres du dessin restent aux
+  valeurs jouées), sans repères.
+- **Un bit par pixel** : tracé en pointillé ou cadre vide au neutre ;
+  colonne inversée pour le curseur de la clock ; cadre vide pour un trou,
+  une répétition ou une tranche à l'envers. Sans tempo, pas de curseur.
+- Il n'y a plus de barre de valeur : la valeur se lit dans le dessin.
+- Les vignettes ne renvoient rien au moteur : elles lisent `Status`.
+
+### Les 21 dessins
+
+| Paramètre | Dessin | Second, réglages du menu |
+|---|---|---|
+| `FILT` | courbe de réponse : passe-bas qui descend à gauche du centre, passe-haut qui monte à droite, trait pointillé au neutre | bosse à la coupure selon `FILT RES` |
+| `KILL` | un filtre, à la demande de l'utilisateur (essai du 2026-12-10) : coupe-bas raide, sans bosse, plein sous la courbe, qui monte avec la valeur ; trait pointillé au neutre | |
+| `LOFI` | sinusoïde écrêtée sur la première moitié de la course, en marches (de 16 à 4) sur la seconde | |
+| `GATE` | une mesure : blocs pleins sur le premier quart de chaque division, trame de ce qui passe porte fermée, curseur | `GATE2` : la division, écrite en clair |
+| `DROP` | 16 doubles croches en 2 rangées de 8, les trous réels en cadres vides, case courante creusée | |
+| `DUCK` | le réglage : un creux par temps, profond selon la valeur, curseur ; à droite, une barre : le gain réellement appliqué à l'instant | `DUCK2` : la remontée, à l'échelle du tempo |
+| `COMB` | dents du peigne, hautes selon la valeur | `COMB2` : dents plus serrées vers l'aigu, note en clair |
+| `DLY` | le coup sec puis ses répétitions, hautes selon la valeur | écart selon `DLY TIME`, décroissance selon `DLY FBK` |
+| `FRZ` | répétitions de même hauteur qui montent, le coup sec s'efface ; cadre à fond | écart selon `DLY TIME` |
+| `REV` | queue qui décroît, haute selon l'envoi | |
+| `RTRG` | `STEP` : une division coupée en 2, 3, 4, 8 ou 16 blocs, le premier plein, `X4` en clair ; `ROLL` : le cycle en 4 quarts de 1, 2, 4 et 8 blocs, sa durée en clair ; curseur | `RTRG2` : blocs en escalier descendant ; `RTRG DIV`, `RTRG MODE` |
+| `SPD` | position de lecture en fonction du temps : diagonale pointillée au neutre, dents plus raides à droite (jusqu'à 2 fois), plus couchées puis descendantes à gauche (à l'envers) | |
+| `SCAT` | 16 doubles croches posées à la hauteur de leur source : en diagonale quand rien ne bouge, plus grosses quand elles sont prises ailleurs, colonne inversée sur la courante | `SCAT2` : cadre vide pour une tranche lue à l'envers |
+| `LFO` | la forme, haute selon la profondeur, inversée à gauche du centre, losange inversé qui avance | `LFO2` : de 1 période affichée (8 mesures) à 8 (1/16), période en clair ; `LFO WAVE` |
+| `GAIN` | coin de niveau en contour, trait pointillé à 0 dB, rempli vers la droite (+ 12 dB) ou la gauche (- 12 dB) | |
+
+Les seconds :
+
+| Second | Dessin |
+|---|---|
+| `GATE2` | la division : un trait haut par ouverture de la porte, sur la grille des doubles croches, curseur |
+| `DUCK2` | le temps de retour : la remontée du niveau sur 600 ms, un pointillé vertical là où elle est finie |
+| `COMB2` | la note : une règle de do 2 à do 5, un grand trait par octave, un repère sur la note |
+| `LFO2` | la période : des blocs d'une période, pleins puis vides, sur une mesure (un trait par temps) ou, au-delà d'une mesure, sur 8 mesures (un trait par mesure) ; curseur |
+| `RTRG2` | la chute de hauteur : un escalier, une marche par répétition, d'autant plus pentu que la valeur monte ; pointillé plat au neutre |
+| `SCAT2` | l'envers : les 16 doubles croches, une pente montante pour une lecture à l'endroit, un bloc plein barré d'une pente descendante pour une lecture à l'envers |
+
+### Choix faits en codant (2026-12-10, à juger à l'essai)
+
+- **`Status`** porte ce que les valeurs jouées ne disent pas : `tick`
+  (position de la clock au dernier bloc, 96 tics par mesure), `dropHoles`
+  (16 bits, `LoopFx::dropHoles`), `duckGain` (`LoopFx::duckGain`),
+  `scatSource` et `scatFlip` (le motif tiré par le moteur, qui en garde
+  une copie, `Engine::scatterPattern`).
+- **Corrigé à l'essai du 2026-12-10** : ces champs n'étaient pas recopiés
+  par `host/StatusCell`, qui porte l'état champ par champ du fil audio
+  vers la fenêtre et la MK2. Les curseurs, les trous de `DROP` et le
+  motif de `SCAT` restaient donc figés à l'écran (constat de
+  l'utilisateur). Ajoutés, avec un test.
+- **`DROP` sans boucle** : les trous ne se montrent que quand une boucle
+  joue (les effets ne tournent pas sans elle).
+- **`DUCK`** : le dessin des écrans est sans mémoire, il ne peut pas tracer
+  le gain passé. La courbe montre donc le réglage (un creux par temps),
+  et la barre de droite le gain du moment. Sur un pattern dont le grave
+  ne tombe pas sur les temps, la courbe ne dit pas où sont les creux.
+- **Courbes d'allure, non mesurées** : `FILT`, `KILL`, `LOFI`, `COMB`,
+  `REV` montrent le sens et la quantité, pas la réponse calculée.
+- **Trous de `DROP` et motif de `SCAT` sous une scène tenue** : ceux qui
+  jouent, pas ceux que donneraient les verrous de la scène tenue.
+- **Partout où `drawMk2` sert** : la MK2 tenue en HID par l'app, le repli
+  par `mk-brain trackz`, l'hôte du Pi. L'écran de la boîte (`drawStatus`,
+  128 x 64) ne change pas ; la fenêtre ne l'affiche plus.
+- **Fenêtre** : deux écrans de 256 x 64 agrandis 2 fois, côte à côte ;
+  largeur 2 x 512 + 3 x 16 = 1072 px. La forme d'onde prend toute la
+  largeur.
+- **Code** : `engine/Mk2Icons` (les dessins), `engine/Mk2Screens` (la
+  case), `app/MainComponent` (les deux écrans).
+- **Tests** : dans `EngineTest`, 1 ajouté (`tick`, `dropHoles`, neutres)
+  et 1 étendu (le motif de `SCAT` lu dans `Status` est celui qu'on
+  entend) ; dans `Mk2ScreensTest`, 3 ajoutés (second et valeur en clair ;
+  curseur, trous de `DROP`, sans tempo ; chacun des 21 paramètres a un
+  dessin qui change avec sa valeur) et 3 adaptés à la nouvelle case ;
+  dans `StatusCellTest`, 1 ajouté (clock et motif de `SCAT` recopiés).
+  221 + 5 = 226 verts.
+- **Vérifié** : les deux écrans rendus dans une image, pour trois
+  gabarits ; les 21 dessins, les noms, les repères et le curseur y sont.
+- **Validé par l'utilisateur le 2026-12-10** dans la fenêtre du Mac, sans
+  la MK2 : dessins, seconds, curseurs.
+- **Non vérifié** : rien sur la MK2 elle-même. Le curseur de la clock
+  fait redessiner jusqu'à 4 tranches de 8 lignes par écran, 30 fois par
+  seconde, soit 8 x 30 = 240 écritures HID par seconde au pire : fluidité
+  et effet sur la lecture des encodeurs à mesurer. L'hôte du Pi n'a pas
+  été recompilé.
+
+### Critère de fin
+
+Sur une boucle en B, chaque paramètre posé dans une case montre sa
+vignette sur la MK2, qui bouge avec l'encodeur sans retard sensible ; les
+curseurs de `GATE`, `DROP`, `RTRG`, `SCAT` et le losange du `LFO` tombent
+sur les temps entendus ; les trous de `DROP` et les tranches de `SCAT` à
+l'écran sont ceux qu'on entend.
+
 ## Clavier du Mac à la place de la MK2 (outil d'essai, demandé et codé le 2026-12-10, v0.24.0, à essayer)
 
 Exemple : DT2 seule sur le bureau, app lancée, fenêtre au premier plan.
@@ -3495,8 +3639,9 @@ noyau 6.18, alimentation non officielle.
     2 cases sur 8 par LFO. Cadré le 2026-12-10 en « Slice 10 »,
     § « `LFO` : moduler la case d'avant » : 14 points confirmés par
     l'utilisateur, codé en v0.22.0, validé à l'essai le 2026-12-10.
-26. **Visuels animés par effet dans la fenêtre** (idée de l'utilisateur
-    du 2026-12-10, non cadrée), à la manière des pages d'effets de la
+26. **Visuels animés par effet** (idée de l'utilisateur du 2026-12-10 ;
+    **tranchée et codée le même jour, sur les écrans de la MK2 et dans
+    la fenêtre, cf. « Slice 11 »**), à la manière des pages d'effets de la
     DT2 : courbe du filtre, porte de `GATE` et trous de `DROP` sur la
     mesure, forme du `LFO` et son point qui avance, répétitions du
     delay. Faisable sans toucher au son : la fenêtre se redessine

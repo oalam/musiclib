@@ -26,6 +26,14 @@ void StatusCell::publish (const Engine& engine) noexcept
     loopPeak.store (s.loopPeak);
     outPeak.store (s.outPeak);
     clips.store (s.clips);
+    tick.store (s.tick);
+    dropHoles.store (s.dropHoles);
+    duckGain.store (s.duckGain);
+    scatFlip.store (s.scatFlip);
+    std::uint64_t sources = 0; // un seul atomique : le motif se relit entier
+    for (std::size_t i = 0; i < s.scatSource.size(); ++i)
+        sources |= (std::uint64_t) (s.scatSource[i] & 15u) << (4 * i);
+    scatSource.store (sources);
     for (std::size_t i = 0; i < cases.size(); ++i)
         cases[i].store (s.cases[i]);
     sceneMask.store (s.sceneMask);
@@ -83,6 +91,13 @@ Status StatusCell::status() const noexcept
     s.loopPeak = loopPeak.load();
     s.outPeak = outPeak.load();
     s.clips = clips.load();
+    s.tick = tick.load();
+    s.dropHoles = (std::uint16_t) dropHoles.load();
+    s.duckGain = duckGain.load();
+    s.scatFlip = (std::uint16_t) scatFlip.load();
+    const std::uint64_t sources = scatSource.load();
+    for (std::size_t i = 0; i < s.scatSource.size(); ++i)
+        s.scatSource[i] = (std::uint8_t) (sources >> (4 * i) & 15u);
     for (std::size_t i = 0; i < cases.size(); ++i)
         s.cases[i] = (std::int8_t) cases[i].load();
     s.sceneMask = sceneMask.load();

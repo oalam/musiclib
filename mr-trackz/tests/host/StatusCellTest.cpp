@@ -40,6 +40,39 @@ TEST_CASE ("case d'etat : rend ce que le moteur a publie", "[host][status]")
     CHECK (got.menu.values == want.menu.values);
 }
 
+TEST_CASE ("case d'etat : la position de la clock et le motif de SCAT arrivent aux ecrans", "[host][status][vignettes]")
+{
+    Engine engine;
+    engine.prepare (48000.0);
+    mrtrackz::ProjectData data = engine.project();
+    data.slots = { 1, 0 }; // scene 02 en A, la ou est le fader : SCAT verrouille a fond
+    data.bank[1].cases[0] = mrtrackz::param::scat;
+    data.bank[1].locked[mrtrackz::param::scat] = true;
+    data.bank[1].raw[mrtrackz::param::scat] = 1024;
+    engine.loadProject (data, 0);
+
+    engine.clockStart();
+    std::array<float, 64> in {}, outL {}, outR {};
+    for (int n = 0; n < 48000; n += 64) // 1 s a 160 BPM : un tic tous les 750 echantillons
+    {
+        if (n % 750 < 64)
+            engine.clockTick ((double) (n - n % 750));
+        engine.process (in.data(), in.data(), outL.data(), outR.data(), 64);
+    }
+
+    StatusCell cell;
+    cell.publish (engine);
+    const Status want = engine.status();
+    const Status got = cell.status();
+    CHECK (want.tick > 48.0); // une demi-mesure au moins
+    CHECK (got.tick == want.tick);
+    CHECK (got.dropHoles == want.dropHoles);
+    CHECK (got.duckGain == want.duckGain);
+    CHECK (want.scatSource[0] != 0); // SCAT a fond : aucune double croche a sa place
+    CHECK (got.scatSource == want.scatSource);
+    CHECK (got.scatFlip == want.scatFlip);
+}
+
 TEST_CASE ("case d'etat : le menu ouvert se relit", "[host][status]")
 {
     Engine engine;

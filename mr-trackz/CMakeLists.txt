@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MrTrackz VERSION 0.26.0 LANGUAGES C CXX)
+project(MrTrackz VERSION 0.27.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -26,6 +26,7 @@ add_library(mr-trackz-engine STATIC
     engine/Engine.cpp
     engine/LoopFx.cpp
     engine/Menu.cpp
+    engine/Mk2Icons.cpp
     engine/Mk2Screens.cpp
     engine/Scenes.cpp
     engine/Screen.cpp

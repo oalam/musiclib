@@ -39,7 +39,7 @@ MainComponent::MainComponent()
 {
     addAndMakeVisible (audioButton);
     audioButton.onClick = [this] { showAudioSettings(); };
-    setSize (Screen::width * scale + 2 * pad, Screen::height * scale + waveHeight + 4 * pad + 5 * lineHeight);
+    setSize (2 * mk2::width * scale + 3 * pad, Screen::height * scale + waveHeight + 4 * pad + 5 * lineHeight);
     setWantsKeyboardFocus (true);
     timerCallback();
     startTimerHz (timerHz);
@@ -73,7 +73,7 @@ void MainComponent::timerCallback()
     {
         --clipHold;
     }
-    drawStatus (screen, status);
+    drawMk2 (screens[0], screens[1], status);
 
     const auto clockName = host.clockPortName();
     clockLine = clockName.isEmpty() ? juce::String ("clock: DT2 missing (MIDI port \"Digitakt\")")
@@ -93,16 +93,20 @@ void MainComponent::paint (juce::Graphics& g)
 {
     g.fillAll (background);
 
-    const juce::Rectangle<int> area (pad, pad, Screen::width * scale, Screen::height * scale);
-    g.setColour (panel);
-    g.fillRect (area);
-    g.setColour (pixel);
-    for (int y = 0; y < Screen::height; ++y)
-        for (int x = 0; x < Screen::width; ++x)
-            if (screen.get (x, y))
-                g.fillRect (area.getX() + x * scale, area.getY() + y * scale, scale - 1, scale - 1);
+    // Les deux ecrans de la MK2, cote a cote comme sur la machine : ce qu'elle affiche, agrandi.
+    for (int s = 0; s < mk2::screens; ++s)
+    {
+        const juce::Rectangle<int> area (pad + s * (mk2::width * scale + pad), pad, mk2::width * scale, Screen::height * scale);
+        g.setColour (panel);
+        g.fillRect (area);
+        g.setColour (pixel);
+        for (int y = 0; y < Screen::height; ++y)
+            for (int x = 0; x < mk2::width; ++x)
+                if (screens[(std::size_t) s].get (x, y))
+                    g.fillRect (area.getX() + x * scale, area.getY() + y * scale, scale, scale);
+    }
 
-    const juce::Rectangle<int> waveArea (pad, area.getBottom() + pad, area.getWidth(), waveHeight);
+    const juce::Rectangle<int> waveArea (pad, pad + Screen::height * scale + pad, getWidth() - 2 * pad, waveHeight);
     paintWave (g, waveArea);
 
     g.setFont (juce::FontOptions (14.0f));

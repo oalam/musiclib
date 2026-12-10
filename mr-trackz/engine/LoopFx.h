@@ -96,6 +96,10 @@ public:
     void setTick (double tick) noexcept { clockTick = tick; }
     /** Tire un nouveau motif de trous pour DROP. */
     void reseedDrop() noexcept;
+    /** Pour la fenetre (SPEC.md, « Slice 11 ») : les trous de DROP (bit i : la double croche i de la
+        mesure est coupee) et le gain que DUCK applique a l'instant (1 hors circuit). */
+    std::uint16_t dropHoles() const noexcept;
+    float duckGain() const noexcept;
     /** `direct` : le direct avant le fader, en mono, que DUCK ecoute. */
     void process (float& left, float& right, float direct = 0.0f) noexcept;
 

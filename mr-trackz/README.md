@@ -82,8 +82,8 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 
 Scènes : le fader mène chaque paramètre de son côté A à son côté B ; un côté
 sans verrou vaut la valeur réglée à l'encodeur seul. À l'écran, `A:01` et `B:02`
-autour du fondu, un repère au-dessus de la barre pour le verrou de A, dessous
-pour celui de B. Les scènes ne sont pas encore sauvées.
+autour du fondu, deux repères sous la vignette de l'effet : celui du verrou de A,
+puis celui de B. Les scènes ne sont pas encore sauvées.
 
 Menu : `BACK`, `FX` et `SCENE` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
 3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
@@ -96,9 +96,14 @@ molette annule.
 gauche, tempo, état de la boucle et longueur, puis `FILT`, `DLY`, `FRZ`, `RTRG`
 au-dessus des encodeurs 1 à 4 (le menu ouvert prend leur place). À droite, le
 fondu entre `A:01` et `B:02`, puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
-encodeurs 5 à 8. A ou B tenu : les cases montrent la scène tenue.
+encodeurs 5 à 8. A ou B tenu : les cases montrent la scène tenue. Chaque case
+porte la vignette de son effet, animée par la valeur jouée et la clock (courbe
+de `FILT`, porte de `GATE`, trous de `DROP`, point du `LFO`... ; SPEC.md,
+« Slice 11 »), et son nom dessous ; un second paramètre (`GATE2`, `LFO2`...)
+a son propre dessin et change aussi celui de son principal. La fenêtre du Mac affiche ces deux écrans,
+agrandis deux fois.
 
-Sous l'écran, la fenêtre montre la forme d'onde de la boucle figée et sa tête
+Sous les écrans, la fenêtre montre la forme d'onde de la boucle figée et sa tête
 de lecture ; elle s'allume en vert à chaque nouvelle capture. En haut à
 droite : le pattern de la DT2 (si elle envoie ses Program Change) et les
 mesures passées depuis le dernier mouvement du fondu.

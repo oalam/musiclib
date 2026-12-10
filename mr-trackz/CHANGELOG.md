@@ -4,6 +4,31 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.27.0] - 2026-12-10
+
+### Ajouté
+
+- [11] Vignettes d'effet en pixels sur les écrans de la MK2 : dans chaque
+  case, un dessin de 58 x 28 animé par les valeurs jouées et la clock, les
+  repères des verrous dessous, puis le nom en petite police, comme sur la
+  DT2. 21 dessins dans `engine/Mk2Icons`, un par paramètre : les 15
+  principaux (`FILT`, `DLY`, `FRZ`, `RTRG`, `SPD`, `KILL`, `LOFI`, `REV`,
+  `GATE`, `DUCK`, `DROP`, `COMB`, `LFO`, `SCAT`, `GAIN`) et les 6 seconds,
+  dont la valeur change aussi le dessin de leur principal. `Status` porte en plus la position de la clock, les trous de
+  `DROP`, le gain de `DUCK` et le motif de `SCAT`. Rien ne change au son.
+  Validé dans la fenêtre du Mac ; à essayer sur la MK2 : fluidité des
+  écrans non mesurée.
+
+### Modifié
+
+- [11] La fenêtre de l'app montre les deux écrans de la MK2 agrandis deux
+  fois, côte à côte, à la place de l'écran de la boîte (128 x 64) : un seul
+  affichage, le même sur le Mac et sur la machine. La fenêtre passe à
+  1072 px de large.
+- [4.D] Cases des écrans de la MK2 : la barre de valeur et le nom en gros
+  laissent la place à la vignette ; les repères A et B passent sous la
+  vignette.
+
 ## [0.26.0] - 2026-12-10
 
 ### Ajouté

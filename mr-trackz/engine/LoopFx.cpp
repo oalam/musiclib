@@ -331,6 +331,21 @@ void LoopFx::dropStage (float& left, float& right) noexcept
     right *= dropGain;
 }
 
+std::uint16_t LoopFx::dropHoles() const noexcept
+{
+    unsigned holes = 0;
+    if (dropOn)
+        for (std::size_t i = 0; i < dropDraws.size(); ++i)
+            if (dropDraws[i] < dropDensity)
+                holes |= 1u << i;
+    return (std::uint16_t) holes;
+}
+
+float LoopFx::duckGain() const noexcept
+{
+    return duckOn ? std::exp (-duckAmount * duckEnv) : 1.0f;
+}
+
 void LoopFx::duckStage (float& left, float& right) noexcept
 {
     if (! duckOn)

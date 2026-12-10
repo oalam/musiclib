@@ -46,6 +46,12 @@ struct Status
     float loopPeak = 0.0f;                    // vu-metre : crete de la boucle apres ses effets, avant le fader (1 = plein niveau)
     float outPeak = 0.0f;                     // vu-metre : crete de la sortie
     int clips = 0;                            // blocs dont la sortie a depasse le plein niveau, depuis `prepare`
+    // Vignettes d'effet de la fenetre (SPEC.md, « Slice 11 ») : ce que les valeurs jouees ne disent pas.
+    double tick = 0.0;                        // position de la clock au dernier bloc, en tics (96 par mesure) ; sans tempo : 0
+    std::uint16_t dropHoles = 0;              // DROP : bit i, la double croche i de la mesure est un trou
+    float duckGain = 1.0f;                    // DUCK : gain applique a la boucle au dernier bloc (1 : rien n'est efface)
+    std::array<std::uint8_t, 16> scatSource { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 }; // SCAT : double croche lue a la place de la i
+    std::uint16_t scatFlip = 0;               // SCAT2 : bit i, la double croche i est lue a l'envers
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -187,6 +193,7 @@ private:
     int pickTravel = 0;      // pas bruts depuis le dernier cran
     float scenePos = 0.0f;   // position du fader vue par les parametres, lissee, de 0 a 1
     LoopFx fx;
+    SlicePlayer::Scatter scatterPattern;      // motif de SCAT en place, garde pour `status`
     std::uint32_t scatterState = 0x5ca77e41u; // xorshift du motif de SCAT : meme suite a chaque lancement
 
     float gainA = 1.0f, gainB = 0.0f;

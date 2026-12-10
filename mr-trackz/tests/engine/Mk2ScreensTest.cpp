@@ -2,6 +2,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -100,11 +101,13 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
     REQUIRE (lit (left, 90, 0, 76, 16) == 0);  // pas d'etat
     for (int column = 0; column < 4; ++column)
     {
-        REQUIRE (lit (left, column * 64, 20, 64, 14) > 0);  // nom
-        REQUIRE (lit (right, column * 64, 20, 64, 14) > 0);
-        REQUIRE (lit (left, column * 64, 42, 64, 13) > 0);  // cadre de la barre
+        REQUIRE (lit (left, column * 64, 54, 64, 7) > 0);   // nom, sous la vignette
+        REQUIRE (lit (right, column * 64, 54, 64, 7) > 0);
+        REQUIRE (lit (left, column * 64, 18, 64, 28) > 0);  // vignette
+        REQUIRE (lit (right, column * 64, 18, 64, 28) > 0);
     }
-    const int emptyKill = lit (right, 64, 44, 64, 9);
+    const int openKill = lit (right, 64, 18, 64, 28);       // KILL au neutre : un trait pointille
+    REQUIRE (lit (left, 3 + 29, 18, 29, 14) > 0);           // FILT au neutre : trait pointille, dans la moitie haute
     REQUIRE (lit (right, 0, 0, 52, 16) > 0);    // A:01
     REQUIRE (lit (right, 204, 0, 52, 16) > 0);  // B:02
     const int cursorAtA = lit (right, 58, 2, 12, 12);
@@ -120,9 +123,9 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
     REQUIRE (lit (left, 90, 0, 76, 16) > 0);              // LOOP
     REQUIRE (lit (right, 58, 2, 12, 12) == 0);
     REQUIRE (lit (right, 186, 2, 12, 12) == 12 * 12);     // curseur en butee B
-    REQUIRE (lit (right, 64, 44, 64, 9) > emptyKill + 400); // barre de KILL pleine : 56 x 9
-    REQUIRE (lit (left, 4, 44, 28, 9) == 28 * 9);         // FILT a fond a gauche du centre
-    REQUIRE (lit (left, 33, 44, 26, 9) == 0);
+    REQUIRE (lit (right, 64, 18, 64, 28) > openKill + 100); // KILL a fond : le coupe-bas, plein sous la courbe
+    REQUIRE (lit (left, 3 + 29, 18, 29, 14) == 0);        // FILT a fond a gauche : passe-bas ferme, rien en haut a droite
+    REQUIRE (lit (left, 3, 18, 6, 14) > 0);
 }
 
 TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de gauche", "[screen][mk2]")
@@ -133,16 +136,17 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
     st.lockMask[1] = 1u << param::kill;
     st.locks[1][param::kill] = 1.0f;
     mrtrackz::drawMk2 (left, right, st);
-    REQUIRE (lit (right, 64, 38, 64, 3) == 0);        // rien au-dessus : pas de verrou en A
-    REQUIRE (lit (right, 64 + 32, 56, 32, 3) == 6);   // repere B sous la barre, a son bout droit
-    REQUIRE (lit (right, 64, 56, 32, 3) == 0);
+    REQUIRE (lit (right, 64, 47, 64, 2) == 0);        // pas de repere A
+    REQUIRE (lit (right, 64 + 32, 50, 32, 2) == 4);   // repere B sous la vignette, a son bout droit
+    REQUIRE (lit (right, 64, 50, 32, 2) == 0);
+    const int playedKill = lit (right, 64, 18, 64, 28); // la vignette montre la valeur jouee : KILL au neutre
 
     st.heldSide = 1; // B tenu : KILL montre son verrou, les autres cases le nom seul
     mrtrackz::drawMk2 (left, right, st);
-    REQUIRE (lit (right, 64, 44, 64, 9) > 400);
-    REQUIRE (lit (right, 0, 40, 64, 20) == 0);
-    REQUIRE (lit (left, 0, 40, 256, 20) == 0);
-    REQUIRE (lit (left, 0, 20, 64, 14) > 0);
+    REQUIRE (lit (right, 64, 18, 64, 28) > playedKill + 100); // la vignette montre le verrou : KILL a fond
+    REQUIRE (lit (right, 0, 16, 64, 36) == 0);        // sans verrou : ni vignette ni repere
+    REQUIRE (lit (left, 0, 16, 256, 36) == 0);
+    REQUIRE (lit (left, 0, 54, 64, 7) > 0);           // le nom reste
     REQUIRE (lit (right, 204, 0, 52, 16) > 26 * 16);  // B:02 en video inverse
 
     st.heldSide = -1;
@@ -153,7 +157,7 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
     REQUIRE (lit (left, 0, 18, 256, 14) > 0);                  // BACK, en clair
     REQUIRE (lit (left, 0, 18, 256, 14) < 500);
     REQUIRE (lit (left, 0, 32, 256, 16) > 256 * 16 / 2);       // CLR A choisie : bandeau allume
-    REQUIRE (lit (right, 64, 42, 64, 13) > 0);                 // l'ecran droit garde ses cases
+    REQUIRE (lit (right, 64, 18, 64, 28) > 0);                 // l'ecran droit garde ses cases
 
     st.menu.confirming = true; // OK ? seul en video inverse, a droite
     mrtrackz::drawMk2 (left, right, st);
@@ -190,7 +194,7 @@ namespace
     }
 }
 
-TEST_CASE ("MK2 : la case montre le parametre de son gabarit, une case vide montre -- sans barre", "[screen][mk2][gabarit]")
+TEST_CASE ("MK2 : la case montre le parametre de son gabarit, une case vide montre -- sans vignette", "[screen][mk2][gabarit]")
 {
     Status st;
     st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
@@ -206,11 +210,11 @@ TEST_CASE ("MK2 : la case montre le parametre de son gabarit, une case vide mont
     mrtrackz::drawMk2 (left2, right2, st);
     REQUIRE (cell (left2, 0) == kill);
     REQUIRE (cell (left2, 0) != filt);
-    REQUIRE (lit (right2, 64, 20, 64, 14) > 0);  // -- a la place du nom
-    REQUIRE (lit (right2, 64, 38, 64, 24) == 0); // ni barre ni repere
+    REQUIRE (lit (right2, 64, 54, 64, 7) > 0);   // -- a la place du nom
+    REQUIRE (lit (right2, 64, 16, 64, 36) == 0); // ni vignette ni repere
 }
 
-TEST_CASE ("MK2 : pendant le choix d'une case, le candidat en video inverse, sans barre", "[screen][mk2][gabarit]")
+TEST_CASE ("MK2 : pendant le choix d'une case, le candidat en video inverse, sans vignette", "[screen][mk2][gabarit]")
 {
     Status st;
     st.cases = mrtrackz::param::legacyCases; // les 8 cases d'origine
@@ -226,4 +230,96 @@ TEST_CASE ("MK2 : pendant le choix d'une case, le candidat en video inverse, san
     REQUIRE (lit (left2, 0, 18, 64, 18) > 2 * plain);  // plus de pixels allumes qu'un nom seul
     REQUIRE (lit (left2, 0, 38, 64, 24) == 0);         // pas de barre
     REQUIRE (cell (left2, 1) == cell (left, 1));       // les autres cases ne bougent pas
+}
+
+// ---- Vignettes d'effet (slice 11)
+
+TEST_CASE ("vignettes : un second a son dessin, change celui de son principal, et la valeur s'ecrit dans les deux cases", "[screen][mk2][vignettes]")
+{
+    Status st;
+    st.cases = { param::gate, param::gate2, param::none, param::none, param::none, param::none, param::none, param::none };
+    st.params[param::gate] = 0.5f;
+    st.params[param::gate2] = 0.5f; // 1/8 de mesure
+    Screen left (mk2::width), right (mk2::width);
+    mrtrackz::drawMk2 (left, right, st);
+    bool same = true;
+    for (int y = 18; y < 46; ++y)
+        for (int x = 0; x < 64; ++x)
+            same = same && left.get (x, y) == left.get (64 + x, y);
+    REQUIRE (! same);                                 // GATE2 n'est pas le dessin de GATE
+    REQUIRE (lit (left, 64 + 3, 18, 58, 28) > 0);
+    REQUIRE (lit (left, 3 + 36, 54, 22, 7) > 0);      // 1/8, a droite du nom de GATE
+    REQUIRE (lit (left, 64 + 3 + 36, 54, 22, 7) > 0); // et de GATE2
+    REQUIRE (left.get (3 + 7, 18));        // GATE : la porte s'ouvre a la 2e croche (12 tics sur 96 : 7 pixels sur 58)
+    REQUIRE (left.get (64 + 3 + 7, 18));   // GATE2 : un trait au meme endroit
+
+    st.params[param::gate2] = 0.0f;        // 1/4 de mesure : les deux dessins changent
+    Screen left2 (mk2::width), right2 (mk2::width);
+    mrtrackz::drawMk2 (left2, right2, st);
+    REQUIRE (! left2.get (3 + 7, 18));
+    REQUIRE (left2.get (3 + 14, 18));      // ouverte a la 2e noire
+    REQUIRE (! left2.get (64 + 3 + 7, 18));
+    REQUIRE (left2.get (64 + 3 + 14, 18));
+}
+
+TEST_CASE ("vignettes : chaque parametre a un dessin, qui change avec sa valeur", "[screen][mk2][vignettes]")
+{
+    auto drawn = [] (int index, float value)
+    {
+        Status st;
+        st.bpm = 160.0;
+        st.cases = { (std::int8_t) index, param::none, param::none, param::none, param::none, param::none, param::none, param::none };
+        st.params[param::rtrg] = 0.4f; // un principal en circuit, pour les seconds qui en dependent
+        st.params[(std::size_t) index] = value;
+        if (index == param::drop)
+            st.dropHoles = value > 0.5f ? 0x0f0f : 0x0001; // DROP, SCAT et SCAT2 lisent le motif du moteur
+        if (index == param::scat && value > 0.5f)
+            st.scatSource[3] = 9;
+        if (index == param::scat2 && value > 0.5f)
+            st.scatFlip = 0x0008;
+        Screen left (mk2::width), right (mk2::width);
+        mrtrackz::drawMk2 (left, right, st);
+        std::vector<bool> out;
+        for (int y = 18; y < 46; ++y)
+            for (int x = 3; x < 61; ++x)
+                out.push_back (left.get (x, y));
+        return out;
+    };
+    for (int index = 0; index < param::count; ++index)
+    {
+        INFO (param::names[(std::size_t) index]);
+        const bool bipolar = param::bipolar[(std::size_t) index];
+        const auto low = drawn (index, bipolar ? -0.6f : 0.2f), high = drawn (index, 0.9f);
+        REQUIRE (std::count (high.begin(), high.end(), true) > 0);
+        REQUIRE (low != high);
+    }
+}
+
+TEST_CASE ("vignettes : le curseur suit la clock, DROP montre les trous du moteur, rien ne bouge sans tempo", "[screen][mk2][vignettes]")
+{
+    Status st;
+    st.cases = { param::drop, param::gate, param::none, param::none, param::none, param::none, param::none, param::none };
+    st.params[param::drop] = 0.5f;
+    st.params[param::gate] = 1.0f;
+    st.dropHoles = 0x0002; // la double croche 2 de la mesure est un trou
+    Screen a (mk2::width), b (mk2::width), right (mk2::width);
+    st.tick = 0.0;
+    mrtrackz::drawMk2 (a, right, st);
+    st.tick = 48.0;
+    mrtrackz::drawMk2 (b, right, st);
+    REQUIRE (lit (a, 0, 16, 128, 32) == lit (b, 0, 16, 128, 32)); // sans tempo : pas de curseur
+    REQUIRE (lit (a, 3 + 1, 18 + 1, 6, 12) == 6 * 12);            // double croche 1 : pleine
+    REQUIRE (lit (a, 3 + 8, 18 + 1, 6, 12) == 2 * 6 + 2 * 10);    // double croche 2 : un cadre
+
+    st.bpm = 160.0;
+    st.tick = 0.0;
+    mrtrackz::drawMk2 (a, right, st);
+    st.tick = 48.0; // mi-mesure
+    mrtrackz::drawMk2 (b, right, st);
+    REQUIRE (lit (a, 3 + 1, 18 + 1, 6, 12) < 6 * 12);   // la case courante de DROP, creusee
+    REQUIRE (lit (b, 3 + 1, 18 + 1, 6, 12) == 6 * 12);
+    REQUIRE (a.get (64 + 3, 17));                       // curseur de GATE : colonne inversee, qui deborde d'une ligne
+    REQUIRE (! b.get (64 + 3, 17));
+    REQUIRE (b.get (64 + 3 + 29, 17));                  // a mi-mesure, au milieu de la vignette
+    REQUIRE (b.get (64 + 3 + 29, 46));
 }

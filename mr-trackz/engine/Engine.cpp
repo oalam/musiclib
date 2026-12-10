@@ -222,9 +222,9 @@ void Engine::commitPick() noexcept
 
 void Engine::reseedScatter() noexcept
 {
-    const auto drawn = SlicePlayer::drawScatter (scatterState);
+    scatterPattern = SlicePlayer::drawScatter (scatterState);
     for (auto& v : voices)
-        v.player.setScatterPattern (drawn);
+        v.player.setScatterPattern (scatterPattern);
 }
 
 void Engine::reseedPatterns() noexcept
@@ -634,6 +634,16 @@ Status Engine::status() const noexcept
     s.loopPeak = meterLoop;
     s.outPeak = meterOut;
     s.clips = clips;
+    s.tick = clock.hasTempo() ? blockTick : 0.0;
+    s.dropHoles = fx.dropHoles();
+    s.duckGain = fx.duckGain();
+    for (std::size_t i = 0; i < s.scatSource.size(); ++i) // comme SlicePlayer::eventAt
+        if (scatterPattern.move[i] < s.params[param::scat])
+        {
+            s.scatSource[i] = scatterPattern.source[i];
+            if (scatterPattern.flip[i] < s.params[param::scat2])
+                s.scatFlip = (std::uint16_t) (s.scatFlip | (1u << i));
+        }
     s.scene = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
     for (int i = 0; i < Scenes::count; ++i)
         if (scenes.used (i))

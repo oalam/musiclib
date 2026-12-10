@@ -8,7 +8,7 @@
 namespace mrtrackz
 {
 
-/** Fenetre du prototype : l'ecran de la boite agrandi, la forme d'onde de la
+/** Fenetre du prototype : les deux ecrans de la MK2 agrandis, la forme d'onde de la
     boucle (Mac seulement), l'etat des liaisons, les reglages audio. */
 class MainComponent final : public juce::Component,
                             private juce::Timer
@@ -21,7 +21,7 @@ public:
     bool keyPressed (const juce::KeyPress& key) override;
 
 private:
-    static constexpr int scale = 5;
+    static constexpr int scale = 2;  // agrandissement des ecrans de la MK2 : 512 x 128 chacun
     static constexpr int pad = 16;
     static constexpr int lineHeight = 20;
     static constexpr int waveHeight = 90;
@@ -39,7 +39,7 @@ private:
     AudioHost host;
     host::Mk2Thread mk2Direct { host, host::hidapiSource() }; // MK2 tenue en HID par l'app
     Mk2Display mk2Display;        // a defaut : ecrans par le port de retour de mk-brain
-    Screen screen;
+    std::array<Screen, mk2::screens> screens { Screen (mk2::width), Screen (mk2::width) }; // les ecrans de la MK2, dessines pour la fenetre
     juce::TextButton audioButton { "Audio..." };
     Status status;
     AudioHost::Overview wave {};

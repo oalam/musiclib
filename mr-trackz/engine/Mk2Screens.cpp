@@ -1,5 +1,7 @@
 #include "engine/Mk2Screens.h"
 
+#include "engine/Mk2Icons.h"
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -14,12 +16,13 @@ namespace
     constexpr int bandY = 1;       // bandeau du haut : etat a gauche, fondu a droite
     constexpr int bandH = Screen::glyphHeight * scale; // 14
     constexpr int cellW = mk2::width / 4; // une case par encodeur
-    constexpr int nameY = 20;
-    constexpr int barY = 42;
-    constexpr int barH = 13;
-    constexpr int barW = cellW - 2 * margin;
-    constexpr int markW = 2;       // reperes des verrous : A au-dessus de la barre, B dessous
-    constexpr int markH = 3;
+    constexpr int pickY = 20;      // nom du candidat, en gros, pendant le choix d'une case
+    constexpr int iconY = 18;      // vignette de l'effet (engine/Mk2Icons), 58 x 28
+    constexpr int markW = 2;       // reperes des verrous, sous la vignette : A puis B, a la place de leur valeur
+    constexpr int markH = 2;
+    constexpr int markY = 47;
+    constexpr int markPitch = 3;
+    constexpr int nameY = 54;      // nom en petite police sous la vignette, comme sur la DT2 ; valeur en clair a droite
     constexpr int faderX = 57;     // de part et d'autre : A:01, B:02 ; course du curseur de 128 pixels
     constexpr int faderW = mk2::width - 2 * faderX;
     constexpr int cursorW = 12;
@@ -27,60 +30,50 @@ namespace
     constexpr int menuLines = 3;   // a la place des cases de l'ecran gauche
     constexpr int menuPitch = 15;
 
-    /** Case de rang `i` (de 0 a 7), au-dessus de son encodeur : nom, barre, reperes. */
+    /** Case de rang `i` (de 0 a 7), au-dessus de son encodeur : vignette, reperes des verrous, nom. */
     void drawCell (Screen& screen, int column, int i, const Status& status) noexcept
     {
         const int x = column * cellW + margin;
-        const int inner = barW - 2;
         const int held = status.heldSide;
-        // La case montre le parametre de son gabarit ; pendant un choix, le candidat en video inverse, sans barre.
+        // La case montre le parametre de son gabarit ; pendant un choix, le candidat en gros et en video inverse, sans vignette.
         const int position = i;
         const bool picking = status.pickCase == position;
         i = picking ? status.pickParam : status.cases[(std::size_t) position];
         const char* name = i == param::none ? "--" : param::names[(std::size_t) i];
         if (picking)
         {
-            screen.fill (x - 1, nameY - 2, Screen::textWidth (name, scale) + 2, Screen::glyphHeight * scale + 4);
-            screen.text (x, nameY, name, scale, false);
+            screen.fill (x - 1, pickY - 2, Screen::textWidth (name, scale) + 2, Screen::glyphHeight * scale + 4);
+            screen.text (x, pickY, name, scale, false);
             return;
         }
-        screen.text (x, nameY, name, scale);
+        screen.text (x, nameY, name);
         if (i == param::none)
             return;
-        const bool isBipolar = param::bipolar[(std::size_t) i];
 
-        auto lockedIn = [&status, i] (int side) { return (status.lockMask[(std::size_t) side] >> i & 1u) != 0; };
-        if (held >= 0 && ! lockedIn (held)) // scene tenue, pas de verrou : le nom seul
+        auto lockedIn = [&status] (int side, int index) { return (status.lockMask[(std::size_t) side] >> index & 1u) != 0; };
+        if (held >= 0 && ! lockedIn (held, i)) // scene tenue, pas de verrou : le nom seul
             return;
-        const float value = held >= 0 ? status.locks[(std::size_t) held][(std::size_t) i] : status.params[(std::size_t) i];
+        // Scene tenue : la vignette montre ses verrous, et les valeurs jouees pour le reste.
+        ParamValues values = status.params;
+        if (held >= 0)
+            for (int k = 0; k < param::count; ++k)
+                if (lockedIn (held, k))
+                    values[(std::size_t) k] = status.locks[(std::size_t) held][(std::size_t) k];
+
+        icon::draw (screen, x, iconY, i, values, status);
         char shown[8];
-        if (param::valueText (i, value, shown, sizeof shown, status.menu.values[menu::retrigMode] == 1)) // GATE2, COMB2... : la valeur en texte, sans barre
-        {
-            screen.text (x, barY, shown, scale);
-            return;
-        }
-        screen.frame (x, barY, barW, barH);
+        if (icon::label (i, values, status, shown, sizeof shown))
+            screen.text (x + icon::width - Screen::textWidth (shown), nameY, shown);
 
+        const int travel = icon::width - markW;
         for (int side = 0; held < 0 && side < 2; ++side)
-            if (lockedIn (side))
+            if (lockedIn (side, i))
             {
                 const float v = status.locks[(std::size_t) side][(std::size_t) i];
-                const int at = isBipolar ? x + 1 + inner / 2 + (int) std::lround (v * (float) (inner / 2 - markW))
-                                         : x + 1 + (int) std::lround (v * (float) (inner - markW));
-                screen.fill (at, side == 0 ? barY - markH - 1 : barY + barH + 1, markW, markH);
+                const int at = param::bipolar[(std::size_t) i] ? x + travel / 2 + (int) std::lround (v * (float) (travel / 2))
+                                                               : x + (int) std::lround (v * (float) travel);
+                screen.fill (at, markY + side * markPitch, markW, markH);
             }
-
-        if (isBipolar) // barre qui part du centre
-        {
-            const int centre = x + 1 + inner / 2;
-            const int reach = (int) std::lround (std::abs (value) * (float) (inner / 2));
-            screen.fill (value < 0.0f ? centre - reach : centre, barY + 2, reach, barH - 4);
-            screen.fill (centre, barY - 2, 1, barH + 4); // repere du neutre
-        }
-        else
-        {
-            screen.fill (x + 1, barY + 2, (int) std::lround (value * (float) inner), barH - 4);
-        }
     }
 }
 
