@@ -242,13 +242,25 @@ void drawStatus (Screen& screen, const Status& status) noexcept
     // Deux rangees de 4 cases, disposees comme les encodeurs : nom court et barre de la valeur.
     // A ou B tenu : les cases montrent la scene de cet emplacement, sans barre la ou rien n'est verrouille.
     const int held = status.heldSide;
-    for (int i = 0; status.menu.page == menu::Page::closed && i < param::count; ++i)
+    for (int position = 0; status.menu.page == menu::Page::closed && position < param::cases; ++position)
     {
-        const int x = (i % 4) * cellW + margin;
-        const int y = cellY + (i / 4) * cellH;
+        const int x = (position % 4) * cellW + margin;
+        const int y = cellY + (position / 4) * cellH;
         const int inner = barW - 2;
+        // La case montre le parametre de son gabarit ; pendant un choix, le candidat en video inverse, sans barre.
+        const bool picking = status.pickCase == position;
+        const int i = picking ? status.pickParam : status.cases[(std::size_t) position];
+        const char* name = i == param::none ? "--" : param::names[(std::size_t) i];
+        if (picking)
+        {
+            screen.fill (x - 1, y - 1, Screen::textWidth (name) + 2, Screen::glyphHeight + 2);
+            screen.text (x, y, name, 1, false);
+            continue;
+        }
+        screen.text (x, y, name);
+        if (i == param::none)
+            continue;
         const bool isBipolar = param::bipolar[(std::size_t) i];
-        screen.text (x, y, param::names[(std::size_t) i]);
 
         auto lockedIn = [&status, i] (int side) { return (status.lockMask[(std::size_t) side] >> i & 1u) != 0; };
         if (held >= 0 && ! lockedIn (held))

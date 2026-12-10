@@ -11,7 +11,7 @@ faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. 
 rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
 Slices 7.A et 7.B codées (bibliothèque `mk2` et outil `mk2-probe`). Slice 7.C codée (l'app lit la MK2 en HID, sans `mk-brain trackz`), à essayer sur la machine.
 Slice 8.A codée (`mr-trackz-pi`, hôte du moteur sur le Pi, sans fenêtre ; code commun aux deux hôtes dans `host/`) : construite et lancée sur le Pi, essayée le 2026-12-09, la sortie par le pont vers la prise casque décroche (SPEC.md, « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac ; banc `mr-trackz-bench` et essai audio du 2026-12-09 dans SPEC.md.
-Slice 10.A codée (gabarit d'effets par scène, côté moteur : chaque scène choisit ses 8 paramètres et l'ordre de ses inserts) ; sans geste de la MK2 avant la 10.B.
+Slices 10.A et 10.B codées (gabarit d'effets par scène : chaque scène choisit ses 8 paramètres et l'ordre de ses inserts ; A ou B tenu + SHIFT + encodeur change le paramètre d'une case), à essayer sur la MK2.
 Interface en anglais.
 
 ## Rangement
@@ -75,6 +75,7 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | SHIFT tenu + appui de l'encodeur maître | ouvre le menu, puis valide la ligne choisie, au relâchement ; tenu 0,6 s : referme tout, sans rien valider |
 | SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
 | GROUP A ou B tenu + encodeur | verrou du paramètre dans la scène de cet emplacement ; avec ERASE tenu : le verrou est retiré |
+| GROUP A ou B tenu + SHIFT tenu + encodeur | change le paramètre que cet encodeur tient dans la scène : la liste défile (`--`, puis les paramètres), le choix est rangé au relâchement de SHIFT ; un paramètre déjà présent échange sa case |
 | GROUP A ou B tenu + encodeur maître | scène de cet emplacement : vide (`--`), puis de 01 à 16 (referme aussi le menu) |
 | GROUP A ou B tenu + ERASE appuyé puis relâché | l'emplacement est libéré (`A:--` ou `B:--`) ; la scène garde ses verrous |
 | ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes, et les emplacements A et B sont vidés (`A:--`, `B:--`) ; les 16 scènes gardent leurs verrous |

@@ -74,6 +74,8 @@ void Engine::control (int controller, int value) noexcept
     {
         case cc::shift:
             shiftHeld = value >= cc::pressed;
+            if (! shiftHeld)
+                commitPick();
             break;
         case cc::master:
         {
@@ -131,6 +133,8 @@ void Engine::control (int controller, int value) noexcept
 
 void Engine::holdSide (int side, bool down) noexcept
 {
+    if (down ? heldSide != side : heldSide == side) // l'emplacement tenu change : le choix en cours est range
+        commitPick();
     sideHeld[(std::size_t) side] = down;
     if (down)
     {
@@ -142,8 +146,44 @@ void Engine::holdSide (int side, bool down) noexcept
         heldSide = sideHeld[(std::size_t) (1 - side)] ? 1 - side : -1;
 }
 
+void Engine::turnPick (int position, int steps) noexcept
+{
+    if (scenes.empty (heldSide)) // pas de scene ou ecrire
+        return;
+    if (position != pickCase) // une autre case : le candidat de la premiere est abandonne
+    {
+        pickCase = position;
+        pickParam = scenes.cases (heldSide)[(std::size_t) position];
+        pickTravel = 0;
+    }
+    // Liste : case vide, puis les parametres dans leur ordre ; butees aux deux bouts.
+    pickTravel += steps;
+    const int notches = pickTravel / pickSteps;
+    pickTravel -= notches * pickSteps;
+    const int next = std::clamp (pickParam + notches, (int) param::none, (int) param::count - 1);
+    pickParam = next;
+    // En butee, les pas pousses contre elle ne s'accumulent pas : le premier cran du retour part de la butee.
+    if ((pickParam == param::count - 1 && pickTravel > 0) || (pickParam == param::none && pickTravel < 0))
+        pickTravel = 0;
+}
+
+void Engine::commitPick() noexcept
+{
+    if (pickCase >= 0 && heldSide >= 0)
+        scenes.assign (heldSide, pickCase, pickParam);
+    pickCase = -1;
+    pickParam = param::none;
+    pickTravel = 0;
+}
+
 void Engine::turnEncoder (int position, int steps) noexcept
 {
+    if (heldSide >= 0 && shiftHeld) // A ou B tenu + SHIFT : choix du parametre de la case
+    {
+        turnPick (position, steps);
+        return;
+    }
+
     // L'encodeur tient le parametre de sa case : gabarit de la scene tenue, sinon gabarit montre.
     const int index = (heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown())[(std::size_t) position];
     if (index == param::none) // case vide
@@ -481,6 +521,8 @@ Status Engine::status() const noexcept
             }
     }
     s.cases = heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown();
+    s.pickCase = pickCase;
+    s.pickParam = pickParam;
     s.scene = { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
     for (int i = 0; i < Scenes::count; ++i)
         if (scenes.used (i))

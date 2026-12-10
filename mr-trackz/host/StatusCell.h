@@ -19,6 +19,12 @@ class StatusCell final
 public:
     using Overview = std::array<float, Engine::overviewBins>;
 
+    StatusCell() noexcept
+    {
+        for (std::size_t i = 0; i < cases.size(); ++i)
+            cases[i].store (param::defaultCases[i]);
+    }
+
     /** Du fil audio (ou avant son depart). */
     void publish (const Engine& engine) noexcept;
 
@@ -36,7 +42,8 @@ private:
     std::atomic<int> menuPage { 0 }, menuCursor { 0 }, menuProject { 0 };
     std::atomic<bool> menuEditing { false }, menuConfirming { false };
     std::array<std::atomic<int>, 2> scene {};
-    std::atomic<int> heldSide { -1 };
+    std::atomic<int> heldSide { -1 }, pickCase { -1 }, pickParam { param::none };
+    std::array<std::atomic<int>, param::cases> cases {};
     std::atomic<unsigned> sceneMask { 0 };
     std::array<std::atomic<unsigned>, 2> lockMask {};
     std::array<std::array<std::atomic<float>, param::count>, 2> locks {};

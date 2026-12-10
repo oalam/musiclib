@@ -4,6 +4,28 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.20.0] - 2026-12-09
+
+### Ajouté
+
+- [10.B] Changer le paramètre d'une case depuis la MK2 : A ou B tenu + SHIFT
+  tenu + encodeur 1 à 8. La liste défile par crans (`--`, puis les paramètres
+  dans leur ordre, 16 crans par tour, butées aux deux bouts) ; le candidat
+  est rangé dans la scène au relâchement de SHIFT, ou de A ou B. Tourner un
+  autre encodeur abandonne le premier candidat. Sans effet sur un
+  emplacement vide.
+- [10.B] Écrans de la MK2 et de la boîte : chaque case montre le paramètre
+  de son gabarit (scène tenue, sinon côté B), `--` sans barre pour une case
+  vide, le candidat en vidéo inverse pendant un choix. `host/StatusCell`
+  transporte le gabarit et le candidat.
+
+### Modifié
+
+- [10.B] `CLEAR` d'une scène au menu `SCENE` : remet aussi son gabarit par
+  défaut.
+- [10.B] Une scène compte comme utilisée (diodes des pads, menu) si elle
+  porte un verrou ou un gabarit autre que le gabarit par défaut.
+
 ## [0.19.0] - 2026-12-09
 
 ### Ajouté

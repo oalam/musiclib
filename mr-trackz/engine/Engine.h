@@ -40,6 +40,8 @@ struct Status
     std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B
     std::array<ParamValues, 2> locks {}; // valeurs verrouillees, comme `params`
     param::Cases cases = param::defaultCases; // gabarit des 8 encodeurs : celui de la scene tenue, sinon celui du cote B
+    int pickCase = -1;                        // case dont on choisit le parametre (A ou B tenu + SHIFT + encodeur), ou -1
+    int pickParam = param::none;              // candidat montre dans cette case, range au relachement
 };
 
 /** Moteur de la boite : memoire tournante, capture, boucle, fondu.
@@ -59,6 +61,7 @@ public:
     static constexpr double gainSeconds = 0.010;   // lissage du fondu entre deux crans
     static constexpr int overviewBins = 320;       // apercu de la boucle pour la fenetre du prototype
     static constexpr double longPressSeconds = 0.6; // appui long sur SELECT : referme le menu
+    static constexpr int pickSteps = 64;             // pas bruts par cran du choix d'un parametre : 16 crans par tour
     static constexpr double sceneGlideSeconds = 0.016; // glissement des parametres entre deux crans du fondu (50 ms pour 95 %)
 
     /** Hors thread audio. `slowestBpm` dimensionne la memoire tournante. */
@@ -110,6 +113,9 @@ private:
     void pressSelect (bool down) noexcept;
     void applySettings() noexcept;
     void holdSide (int side, bool down) noexcept;
+    /** Choix du parametre d'une case (SPEC.md, « Slice 10 », 10.B) : defilement, puis rangement au relachement. */
+    void turnPick (int position, int steps) noexcept;
+    void commitPick() noexcept;
     /** Valeurs jouees : scenes en A et en B interpolees a la position lissee du fader. */
     void refreshParams() noexcept;
     /** Fige les `bars` mesures qui s'achevent a la barre `barPos`. */
@@ -155,6 +161,9 @@ private:
     Scenes scenes;
     std::array<bool, 2> sideHeld {};
     int heldSide = -1;       // le dernier enfonce de A et B, tant qu'il est tenu
+    int pickCase = -1;       // case en cours de choix, ou -1
+    int pickParam = param::none;
+    int pickTravel = 0;      // pas bruts depuis le dernier cran
     float scenePos = 0.0f;   // position du fader vue par les parametres, lissee, de 0 a 1
     LoopFx fx;
 

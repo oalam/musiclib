@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts), sans geste de la MK2, à essayer avec la 10.B |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts), à essayer sur la MK2 |
 
 Critère de fin du projet :
 
@@ -2410,7 +2410,7 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
-## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A codée, v0.19.0)
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A et 10.B codées, v0.20.0, à essayer)
 
 Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
 de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
@@ -2576,7 +2576,7 @@ Critère de fin de 10.A : avec un gabarit dont les cases sont rangées
 - **Non fait** : geste de la MK2 et écrans (10.B) ; lecture et écriture
   du fichier de projet non exécutées.
 
-### MK2 : changer une case (10.B, cadrée et confirmée le 2026-12-09, à coder)
+### MK2 : changer une case (10.B, cadrée et confirmée le 2026-12-09, codée, v0.20.0, à essayer)
 
 Exemple : scène 05 en B, B tenu. SHIFT enfoncé, encodeur 7 tourné de
 deux crans : sur l'écran droit, la case 7 quitte `LOFI`, affiche `--`
@@ -2624,6 +2624,28 @@ Critère de fin de 10.B :
   l'entendre au fader ; sauver le projet, relancer l'app, retrouver le
   gabarit (première exécution de la lecture et de l'écriture des
   gabarits).
+
+Choix faits en codant la 10.B (2026-12-09, à juger à l'essai) :
+
+- **Départ du défilement** : le candidat part du paramètre que la case
+  tient. Un cran à droite donne le suivant de la liste, un cran à
+  gauche le précédent ; `--` est la butée basse.
+- **Pas poussés contre une butée** : ils ne s'accumulent pas, le
+  premier cran du retour part de la butée (défaut trouvé par un test).
+- **A ou B changé pendant un choix** (l'autre bouton enfoncé) : le
+  candidat est rangé dans la scène qui était tenue.
+- **Écran pendant un choix** : la case montre le nom du candidat en
+  vidéo inverse, sans barre ; les 7 autres cases ne bougent pas.
+- **SHIFT tenu sans A ni B** : les encodeurs d'effet se comportent
+  comme sans SHIFT, rien ne change.
+- **Par `mk-brain trackz`** (repli sans HID direct) : le geste suppose
+  que mk-brain laisse passer SHIFT et les encodeurs ensemble, non
+  vérifié ; le chemin HID direct de la 7.C les envoie tels quels.
+- **Code** : `Engine::turnPick` et `commitPick`, `Status::pickCase` et
+  `pickParam`, dessin dans `engine/Screen` et `engine/Mk2Screens`.
+- **Tests** : 8 ajoutés (3 dans `EngineTest`, 1 dans `ScenesTest`,
+  2 dans `Mk2ScreensTest`, 1 dans `ScreenTest`, 1 dans
+  `StatusCellTest`), 178 + 8 = 186 verts.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 

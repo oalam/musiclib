@@ -1277,3 +1277,71 @@ TEST_CASE ("gabarit : case vide, l'encodeur ne fait rien ; le verrou hors gabari
     rig.run (rate / 2);
     REQUIRE (rig.engine.status().params[param::kill] == Approx (800.0f / 1024.0f));
 }
+
+// ---- Changer une case depuis la MK2 (SPEC.md, « Slice 10 », 10.B)
+
+TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien n'est range avant le relachement", "[engine][gabarit]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::shift, 127);
+    turn (rig, 6, 63); // case 7, LOFI : pas encore un cran
+    REQUIRE (rig.engine.status().pickCase == 6);
+    REQUIRE (rig.engine.status().pickParam == param::lofi);
+    turn (rig, 6, 1);  // 64 pas : un cran, REV
+    REQUIRE (rig.engine.status().pickParam == param::rev);
+    turn (rig, 6, 640); // butee : REV est le dernier de la liste
+    REQUIRE (rig.engine.status().pickParam == param::rev);
+    turn (rig, 6, -7 * 64); // 7 crans en arriere : FILT
+    REQUIRE (rig.engine.status().pickParam == param::filt);
+    REQUIRE (rig.engine.status().cases == param::defaultCases); // la scene n'a pas bouge
+    REQUIRE (rig.engine.status().lockMask[1] == 0u);            // et le geste n'a pose aucun verrou
+
+    rig.engine.control (cc::shift, 0); // range : FILT en case 7, LOFI part en case 1
+    auto st = rig.engine.status();
+    REQUIRE (st.pickCase == -1);
+    REQUIRE (st.cases[6] == param::filt);
+    REQUIRE (st.cases[0] == param::lofi);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().cases[6] == param::filt); // rien de tenu : gabarit du cote B
+
+    hold (rig, cc::buttonA, true); // la scene en A garde le gabarit par defaut
+    REQUIRE (rig.engine.status().cases == param::defaultCases);
+}
+
+TEST_CASE ("choix d'une case : case vide en butee basse, range au relachement de A ou B, abandon par un autre encodeur", "[engine][gabarit]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::shift, 127);
+    turn (rig, 1, -10 * 64); // case 2, DLY : butee basse, case vide
+    REQUIRE (rig.engine.status().pickParam == param::none);
+    turn (rig, 4, 64);       // un autre encodeur : la case 2 est abandonnee, case 5 de SPD a KILL
+    REQUIRE (rig.engine.status().pickCase == 4);
+    REQUIRE (rig.engine.status().pickParam == param::kill);
+    hold (rig, cc::buttonB, false); // B relache avant SHIFT : range aussi
+    rig.engine.control (cc::shift, 0);
+
+    const auto st = rig.engine.status();
+    REQUIRE (st.cases[1] == param::dly);  // abandonne
+    REQUIRE (st.cases[4] == param::kill); // echange avec la case 6
+    REQUIRE (st.cases[5] == param::spd);
+}
+
+TEST_CASE ("choix d'une case : sans effet sur un emplacement vide, et sans A ni B SHIFT ne change rien a l'encodeur", "[engine][gabarit]")
+{
+    Rig rig;
+    hold (rig, cc::buttonA, true);
+    rig.engine.control (cc::clear, 127); // A tenu + ERASE relache : emplacement A libere
+    rig.engine.control (cc::clear, 0);
+    rig.engine.control (cc::shift, 127);
+    turn (rig, 0, 128);
+    REQUIRE (rig.engine.status().pickCase == -1);
+    hold (rig, cc::buttonA, false);
+
+    turn (rig, param::kill, 300); // SHIFT tenu, ni A ni B : valeur courante, comme sans SHIFT
+    rig.engine.control (cc::shift, 0);
+    rig.run (block);
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (300.0f / 1024.0f));
+    REQUIRE (rig.engine.status().cases == param::defaultCases);
+}

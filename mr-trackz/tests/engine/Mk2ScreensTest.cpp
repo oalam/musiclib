@@ -171,3 +171,54 @@ TEST_CASE ("etat des scenes : SysEx de 10 octets, emplacements, cote tenu et sce
     const std::array<std::uint8_t, mk2::sceneMessageBytes> expected { 0xF0, 0x7D, 0x02, 0, 14, 2, 0x01, 0x01, 0x02, 0xF7 };
     REQUIRE (message == expected);
 }
+
+// ---- Gabarit par scene (SPEC.md, « Slice 10 », 10.B)
+
+namespace
+{
+    /** Pixels d'une case de 64 x 44 (nom et barre) de l'ecran gauche, colonne 0 a 3. */
+    std::vector<bool> cell (const Screen& s, int column)
+    {
+        std::vector<bool> out;
+        for (int y = 18; y < 62; ++y)
+            for (int x = 0; x < 64; ++x)
+                out.push_back (s.get (column * 64 + x, y));
+        return out;
+    }
+}
+
+TEST_CASE ("MK2 : la case montre le parametre de son gabarit, une case vide montre -- sans barre", "[screen][mk2][gabarit]")
+{
+    Status st;
+    st.params[param::kill] = 0.5f;
+    Screen left (mk2::width), right (mk2::width);
+    mrtrackz::drawMk2 (left, right, st);
+    const auto filt = cell (left, 0);
+    const auto kill = cell (right, 1); // KILL, case 6 : colonne 1 de l'ecran droit
+
+    st.cases[0] = param::kill; // KILL en case 1, case 6 vide
+    st.cases[5] = param::none;
+    Screen left2 (mk2::width), right2 (mk2::width);
+    mrtrackz::drawMk2 (left2, right2, st);
+    REQUIRE (cell (left2, 0) == kill);
+    REQUIRE (cell (left2, 0) != filt);
+    REQUIRE (lit (right2, 64, 20, 64, 14) > 0);  // -- a la place du nom
+    REQUIRE (lit (right2, 64, 38, 64, 24) == 0); // ni barre ni repere
+}
+
+TEST_CASE ("MK2 : pendant le choix d'une case, le candidat en video inverse, sans barre", "[screen][mk2][gabarit]")
+{
+    Status st;
+    Screen left (mk2::width), right (mk2::width);
+    mrtrackz::drawMk2 (left, right, st);
+    const int plain = lit (left, 0, 18, 64, 18);
+
+    st.pickCase = 0;
+    st.pickParam = param::lofi;
+    Screen left2 (mk2::width), right2 (mk2::width);
+    mrtrackz::drawMk2 (left2, right2, st);
+    REQUIRE (left2.get (2, 18));                       // fond allume autour du nom
+    REQUIRE (lit (left2, 0, 18, 64, 18) > 2 * plain);  // plus de pixels allumes qu'un nom seul
+    REQUIRE (lit (left2, 0, 38, 64, 24) == 0);         // pas de barre
+    REQUIRE (cell (left2, 1) == cell (left, 1));       // les autres cases ne bougent pas
+}

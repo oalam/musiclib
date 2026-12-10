@@ -220,3 +220,33 @@ TEST_CASE ("scenes : numeros autour du fondu, reperes A et B, scene tenue dans l
     mrtrackz::drawStatus (s, st);
     REQUIRE (lit (s, 34, 36, 28, 5) == 0);
 }
+
+TEST_CASE ("boite : la case montre le parametre de son gabarit, -- pour une case vide, candidat en video inverse", "[screen][gabarit]")
+{
+    auto region = [] (const mrtrackz::Screen& s, int position)
+    {
+        std::vector<bool> out;
+        for (int y = 10; y < 26; ++y)
+            for (int x = 0; x < 32; ++x)
+                out.push_back (s.get ((position % 4) * 32 + x, y + (position / 4) * 16));
+        return out;
+    };
+    mrtrackz::Status st;
+    mrtrackz::Screen plain;
+    mrtrackz::drawStatus (plain, st);
+
+    st.cases[0] = mrtrackz::param::kill;
+    st.cases[5] = mrtrackz::param::none;
+    mrtrackz::Screen moved;
+    mrtrackz::drawStatus (moved, st);
+    REQUIRE (region (moved, 0) == region (plain, 5)); // KILL, tel qu'il etait en case 6
+    REQUIRE (region (moved, 5) != region (plain, 5));
+
+    st.pickCase = 1;
+    st.pickParam = mrtrackz::param::rev;
+    mrtrackz::Screen picking;
+    mrtrackz::drawStatus (picking, st);
+    REQUIRE (picking.get (1, 10) == false);
+    REQUIRE (picking.get (33, 10)); // fond allume de la case 2
+    REQUIRE (region (picking, 0) == region (moved, 0));
+}

@@ -50,8 +50,8 @@ void Scenes::restore (const Bank& newBank, const std::array<int, 2>& newSlots) n
 
 bool Scenes::used (int index) const noexcept
 {
-    const auto& locked = bank[(std::size_t) index].locked;
-    return std::find (locked.begin(), locked.end(), true) != locked.end();
+    const auto& s = bank[(std::size_t) index];
+    return s.cases != param::defaultCases || std::find (s.locked.begin(), s.locked.end(), true) != s.locked.end();
 }
 
 void Scenes::lock (int side, int index, int raw) noexcept

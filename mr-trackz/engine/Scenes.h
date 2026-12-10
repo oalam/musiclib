@@ -57,7 +57,7 @@ public:
     void select (int side, int steps) noexcept;
     /** Pose la scene de rang `index` (de 0 a 15) dans l'emplacement. */
     void place (int side, int index) noexcept;
-    /** La scene de rang `index` porte au moins un verrou. */
+    /** La scene de rang `index` porte au moins un verrou, ou un gabarit autre que le gabarit par defaut. */
     bool used (int index) const noexcept;
     /** Vide l'emplacement ; la scene qui y etait garde ses verrous. */
     void release (int side) noexcept
@@ -95,12 +95,15 @@ public:
         if (! empty (side))
             scene (side).locked[(std::size_t) index] = false;
     }
-    /** Vide la scene de l'emplacement : tous ses verrous sont retires. */
+    /** Vide la scene de l'emplacement : tous ses verrous sont retires, son gabarit revient au gabarit par defaut. */
     void clearAll (int side) noexcept
     {
         forget (side);
         if (! empty (side))
+        {
             scene (side).locked.fill (false);
+            scene (side).cases = param::defaultCases;
+        }
     }
 
     /** Retouche passagere : decale de `steps` le verrou joue, borne a la course.

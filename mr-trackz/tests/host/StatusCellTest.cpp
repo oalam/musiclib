@@ -65,3 +65,27 @@ TEST_CASE ("case d'etat : l'apercu suit la capture", "[host][status]")
     for (const float p : peaks)
         CHECK (p == 0.0f);
 }
+
+TEST_CASE ("case d'etat : gabarit par defaut avant toute publication, puis gabarit et choix en cours du moteur", "[host][status][gabarit]")
+{
+    StatusCell cell;
+    CHECK (cell.status().cases == mrtrackz::param::defaultCases);
+    CHECK (cell.status().pickCase == -1);
+
+    Engine engine;
+    engine.prepare (48000.0);
+    engine.control (cc::buttonB, 127);
+    engine.control (cc::master, cc::relativeCenter + 1);         // scene 01 en B
+    engine.control (cc::shift, 127);
+    engine.control (cc::encoderFirst, cc::relativeCenter - 63);
+    engine.control (cc::encoderFirst, cc::relativeCenter - 1);   // case 1 : un cran en arriere, FILT -> case vide
+    cell.publish (engine);
+    CHECK (cell.status().pickCase == 0);
+    CHECK (cell.status().pickParam == mrtrackz::param::none);
+
+    engine.control (cc::shift, 0); // range
+    cell.publish (engine);
+    CHECK (cell.status().pickCase == -1);
+    CHECK (cell.status().cases[0] == mrtrackz::param::none);
+    CHECK (cell.status().cases[1] == mrtrackz::param::dly);
+}

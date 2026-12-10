@@ -234,3 +234,17 @@ TEST_CASE ("gabarit relu d'un projet : rang hors bornes ou doublon, la case devi
                                                     param::none, param::filt, param::none, param::dly });
     REQUIRE (s.stored()[1].cases == param::defaultCases);
 }
+
+TEST_CASE ("vider une scene remet son gabarit par defaut ; un gabarit change suffit a la dire utilisee", "[scenes][gabarit]")
+{
+    Scenes s = placed();
+    REQUIRE_FALSE (s.used (1));
+    s.assign (Scenes::b, 0, param::lofi);
+    REQUIRE (s.used (1)); // scene 02 : aucun verrou, mais un gabarit a elle
+    s.lock (Scenes::b, param::kill, 500);
+
+    s.clearAll (Scenes::b);
+    REQUIRE (s.cases (Scenes::b) == param::defaultCases);
+    REQUIRE_FALSE (s.locked (Scenes::b, param::kill));
+    REQUIRE_FALSE (s.used (1));
+}

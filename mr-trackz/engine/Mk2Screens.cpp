@@ -27,14 +27,27 @@ namespace
     constexpr int menuLines = 3;   // a la place des cases de l'ecran gauche
     constexpr int menuPitch = 15;
 
-    /** Case du parametre `i`, au-dessus de son encodeur : nom, barre, reperes. */
+    /** Case de rang `i` (de 0 a 7), au-dessus de son encodeur : nom, barre, reperes. */
     void drawCell (Screen& screen, int column, int i, const Status& status) noexcept
     {
         const int x = column * cellW + margin;
         const int inner = barW - 2;
         const int held = status.heldSide;
+        // La case montre le parametre de son gabarit ; pendant un choix, le candidat en video inverse, sans barre.
+        const int position = i;
+        const bool picking = status.pickCase == position;
+        i = picking ? status.pickParam : status.cases[(std::size_t) position];
+        const char* name = i == param::none ? "--" : param::names[(std::size_t) i];
+        if (picking)
+        {
+            screen.fill (x - 1, nameY - 2, Screen::textWidth (name, scale) + 2, Screen::glyphHeight * scale + 4);
+            screen.text (x, nameY, name, scale, false);
+            return;
+        }
+        screen.text (x, nameY, name, scale);
+        if (i == param::none)
+            return;
         const bool isBipolar = param::bipolar[(std::size_t) i];
-        screen.text (x, nameY, param::names[(std::size_t) i], scale);
 
         auto lockedIn = [&status, i] (int side) { return (status.lockMask[(std::size_t) side] >> i & 1u) != 0; };
         if (held >= 0 && ! lockedIn (held)) // scene tenue, pas de verrou : le nom seul
