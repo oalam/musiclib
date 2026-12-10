@@ -983,7 +983,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mk-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mk-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; le tout à essayer sur la MK2 |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; le tout à essayer sur la MK2 ; 10.E (lot 2) cadrée et confirmée le 2026-12-10, à coder |
 
 Critère de fin du projet :
 
@@ -2410,7 +2410,7 @@ Critères de fin :
   mk-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
   fondu continuent, et la MK2 revient au rebranchement.
 
-## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B, 10.D et 10.H codées, v0.22.0, à essayer)
+## Slice 10 : gabarit d'effets par scène (cadrée et confirmée le 2026-12-09 ; 10.A, 10.B, 10.D et 10.H codées, v0.22.0, à essayer ; 10.E cadrée et confirmée le 2026-12-10, à coder)
 
 Exemple : préparation de la scène 05, posée en B, B tenu. Sur la MK2, la case
 de l'encodeur 7 passe de `LOFI` à `GATE`, celle de l'encodeur 3 de `FRZ`
@@ -2535,7 +2535,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.B | MK2 : geste de changement d'une case, A ou B tenu ; écrans (noms des cases selon le gabarit) |
 | 10.C | Poids et quota : mesure de chaque effet par `mr-trackz-bench`, table des poids, refus d'un gabarit trop lourd |
 | 10.D | Lot 1 : `GATE`, `DUCK`, `DROP`, `COMB`, coupe-bas à l'entrée de `DLY` et de `REV` |
-| 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT` |
+| 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée, à coder |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés |
 | 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
@@ -2919,6 +2919,111 @@ Choix faits en codant la 10.H (2026-12-10, à juger à l'essai) :
   du Pi (`pi/`) n'a pas été recompilé ; l'empreinte du banc de la 10.A
   n'a pas été reprise à la main, les tests de `LoopFx`, qui n'a pas
   changé, passent.
+
+### Lot 2 : mode `ROLL` de `RTRG`, `RTRG2`, `SCAT` (10.E, cadrée et confirmée le 2026-12-10, à coder)
+
+Exemple : boucle de 2 mesures, menu `FX`, `RTRG MODE` sur `ROLL`. Scène
+05 en B, `RTRG` verrouillé sur `4B`, `RTRG2` (à la place de `FRZ`)
+verrouillé à mi-course. Fader vers B au début d'un cycle de 4 mesures :
+une mesure telle quelle, puis chaque noire jouée 2 fois, puis 4 fois,
+puis 8 fois, chaque répétition un peu plus grave que la précédente. À
+la barre suivante, le cycle repart.
+
+Ce qui est déjà arrêté (tableau « Effets retenus » du 2026-12-09) :
+`ROLL` est un mode de `RTRG` choisi au menu `FX`, le grain raccourcit
+tout seul de 1/4 à 1/32 sur 1, 2 ou 4 mesures ; la baisse de hauteur à
+chaque répétition est le second paramètre de `RTRG` ; `SCAT` déplace
+des tranches, son second paramètre en joue une part à l'envers ; les
+trois sont à l'étage de lecture, à coût nul. Les 13 points ci-dessous,
+proposés le 2026-12-10, ont été confirmés en bloc par l'utilisateur le
+même jour.
+
+1. **Trois entrées de plus dans la liste de choix**, qui passe de 17 à
+   20 (17 + 3), à la suite de `LFO2` :
+
+   | Nom | Effet | Rôle | Course | Neutre (valeur hors gabarit) |
+   |---|---|---|---|---|
+   | `RTRG2` | retrig | second | baisse de hauteur sur une division : de 0 à 2 octaves entre la première répétition et la dernière | 0 |
+   | `SCAT` | mélange | principal | part des doubles croches rejouées ailleurs qu'à leur place, de 0 (hors circuit) à 100 % | 0 |
+   | `SCAT2` | mélange | second | part des doubles croches déplacées qui sont lues à l'envers, de 0 à 100 % | 0 |
+
+2. **Menu `FX`, réglage `RTRG MODE`** : `STEP` (par défaut, le retrig
+   de la 3.C, rien ne change) ou `ROLL`. Le menu passe de 6 à
+   7 réglages. Un seul mode pour toute la boîte.
+3. **`RTRG` en mode `ROLL`** : à 0, hors circuit ; puis 3 crans égaux
+   sur la course, la durée du cycle : 4 mesures, 2 mesures, 1 mesure
+   (le plus serré à droite). Le cycle a 4 quarts de même durée ; à
+   chaque noire, le début de la noire est répété 1 fois (lecture telle
+   quelle) dans le premier quart, 2 fois dans le deuxième, 4 fois dans
+   le troisième, 8 fois dans le dernier : grains de 1/4, 1/8, 1/16 puis
+   1/32 de mesure. Cycle de 1 mesure : 1 noire par étage, soit
+   1 + 2 + 4 + 8 = 15 grains.
+4. **Cycle calé sur la clock**, comme le `LFO` (point 6 de la 10.H) :
+   sa position se lit sur la clock comptée depuis le Start, il finit
+   donc toujours sur une barre de mesure du pattern, et il recommence
+   aussitôt. Mis en circuit au milieu d'un cycle, il le rejoint à
+   l'étage en cours. Changer de cran en cours de cycle : même règle.
+5. **`RTRG DIV` ne sert pas en mode `ROLL`** (la division est la
+   noire) ; il garde sa valeur pour le retour à `STEP`.
+6. **`RTRG2`, dans les deux modes** : dans chaque division, la
+   première répétition est lue à la hauteur d'origine, la dernière à la
+   baisse réglée, les répétitions intermédiaires s'étagent en parts
+   égales en demi-tons. Avec 2 répétitions et `RTRG2` à fond : la
+   seconde 2 octaves dessous ; avec 8 : 24 / 7 = 3,4 demi-tons de moins
+   à chaque répétition. La baisse est une lecture ralentie du grain, qui
+   garde sa durée sur la clock ; elle se multiplie avec `SPD`. Hauteur
+   remise à l'origine à chaque division. Baisse seule, comme arbitré ;
+   une montée (course bipolaire) lirait le grain plus vite que sa
+   durée, à combler et à filtrer : écartée ici.
+7. **`SCAT` : un motif d'une mesure, 16 tirages**, un par double
+   croche, qui se répète de mesure en mesure, comme `DROP` (point 4 du
+   lot 1). Pour chaque double croche, le tirage dit si elle est
+   déplacée, d'où elle est prise et si elle est à l'envers.
+   - Source : une autre double croche de la même mesure de la boucle
+     (une boucle de 4 mesures garde donc ses 4 mesures distinctes).
+   - Monter `SCAT` ajoute des doubles croches déplacées sans toucher à
+     celles qui le sont déjà ; monter `SCAT2` en retourne de plus, sans
+     changer les sources.
+   - Le motif est retiré aux mêmes moments que celui de `DROP` : scène
+     chargée dans un emplacement, retouche de `SCAT` (verrou ou valeur
+     courante), projet chargé. Retoucher `SCAT2` ne le retire pas.
+8. **`SCAT2` ne retourne que des tranches déplacées** : avec `SCAT`
+   à 0 rien ne s'entend, par la règle du lot 1 (le principal met
+   l'effet en circuit).
+9. **Ordre dans l'étage de lecture**, fixe : `SCAT` choisit la tranche
+   qui part, `RTRG` répète le début de ce qu'il reçoit, `SPD` règle la
+   vitesse de lecture. Avec `SPD` hors du centre (bande libre), une
+   tranche déplacée repart sur son instant et se lit à la vitesse de
+   `SPD`, comme un grain de `RTRG` aujourd'hui ; à vérifier en codant
+   dans `engine/SlicePlayer`.
+10. **Écrans** : en mode `ROLL`, la case `RTRG` montre la durée du
+    cycle en texte (`4B`, `2B`, `1B`), et sa barre vide à 0. `RTRG2`,
+    `SCAT` et `SCAT2` gardent une barre.
+11. **Fondu et `LFO`** : inchangés. En mode `ROLL`, un `RTRG` qui va de
+    0 à `1B` sous le fader passe par `4B` et `2B`, comme tout paramètre
+    à crans. Un `LFO` sur `SCAT` fait respirer le mélange sans retirer
+    le motif.
+12. **Projets** : 20 verrous par scène, 7 réglages `FX` ; un fichier
+    d'avant se relit par la règle de la 10.D. Version du format
+    inchangée.
+13. **Poids** : nul pour les trois, à mesurer en 10.C.
+
+Critère de fin de 10.E :
+
+- **Tests** : `RTRG MODE` sur `STEP`, `RTRG2` et `SCAT` au neutre,
+  sortie du lecteur identique à celle de la v0.22.0 ; `ROLL` : suite
+  des grains sur un cycle de 1 mesure (1, 2, 4, 8 répétitions par
+  noire), 3 durées de cycle, cycle rejoint en cours, hors circuit à 0 ;
+  `RTRG2` : vitesse de lecture de chaque répétition pour 2, 4 et
+  8 répétitions, retour à l'origine à la division suivante ; `SCAT` :
+  part de tranches déplacées mesurée sur 1024 doubles croches, source
+  dans la même mesure, motif répété et retiré, déplacements gardés
+  quand le paramètre monte ; `SCAT2` : part à l'envers, lecture du
+  dernier échantillon de la tranche vers le premier, rien avec `SCAT`
+  à 0 ; texte de la case `RTRG` en mode `ROLL` ; menu à 7 réglages.
+- **À l'essai** : l'exemple du haut ; un cycle de 1 mesure avant un
+  drop ; `RTRG2` sur un retrig en `STEP` ; `SCAT` seul, puis avec
+  `SCAT2` ; `SCAT` et `RTRG` ensemble.
 
 ## Constats de l'essai audio sur le Pi (2026-12-09, mesuré)
 
