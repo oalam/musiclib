@@ -952,7 +952,8 @@ TEST_CASE ("au lancement : scene 01 en B, A vide ; A tenu + encodeur ne verrouil
     engine.prepare (rate);
     REQUIRE (engine.status().scene[0] == -1);
     REQUIRE (engine.status().scene[1] == 0);
-    REQUIRE (engine.status().cases == param::defaultCases); // le gabarit de la scene 01 : FILT seul
+    REQUIRE (engine.status().cases == param::legacyCases); // le gabarit de la scene 01 : les 8 parametres d'origine
+    REQUIRE (engine.status().sceneMask == 0u);             // elle n'en compte pas pour autant comme utilisee
     engine.control (cc::buttonA, 127);
     engine.control (cc::encoderFirst + param::filt, cc::relativeCenter + 20);
     REQUIRE (engine.status().lockMask[0] == 0u);

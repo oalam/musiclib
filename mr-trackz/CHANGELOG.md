@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.24.2] - 2026-12-10
+
+### Modifié
+
+- [10.G] La scène 01 porte au lancement les 8 paramètres d'origine (`FILT`,
+  `DLY`, `FRZ`, `RTRG`, `SPD`, `KILL`, `LOFI`, `REV`) ; les 15 autres scènes
+  gardent `FILT` seul. Vider la scène 01 lui rend ces 8 cases.
+
 ## [0.24.1] - 2026-12-10
 
 ### Modifié

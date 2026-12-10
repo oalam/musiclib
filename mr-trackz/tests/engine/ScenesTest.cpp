@@ -362,8 +362,9 @@ TEST_CASE ("gabarit courant : les deux emplacements vides, il se regle ; une sce
     REQUIRE (s.shown()[0] == param::lfo);
     REQUIRE (s.shown()[1] == param::filt);
 
-    s.select (Scenes::b, 1); // scene 01 en B : son gabarit, par defaut, est montre des deux cotes
-    REQUIRE (s.shown() == param::defaultCases);
+    s.select (Scenes::b, 1); // scene 01 en B : son gabarit, les 8 parametres d'origine, est montre des deux cotes
+    REQUIRE (s.shown() == param::legacyCases);
+    REQUIRE (s.stored()[1].cases == param::defaultCases); // les autres scenes : FILT seul
     REQUIRE_FALSE (s.editable (Scenes::a));
     REQUIRE_FALSE (s.used (0)); // le gabarit courant n'a rien ecrit dans la banque
     s.release (Scenes::b);

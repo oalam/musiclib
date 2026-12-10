@@ -2531,6 +2531,13 @@ défilement montrait des paramètres déjà présents dans le gabarit
    (ERASE + appui de l'encodeur maître) revient à cet état, sans
    toucher à la banque. Le gabarit courant ne sert plus que si les
    deux emplacements sont libérés à la main.
+6. **La scène 01 porte le gabarit d'origine** (précisé par
+   l'utilisateur le 2026-12-10, v0.24.2) : `FILT`, `DLY`, `FRZ`,
+   `RTRG`, `SPD`, `KILL`, `LOFI`, `REV`. Au lancement les 8 encodeurs
+   tiennent donc les effets d'avant. Les scènes 02 à 16 partent de
+   `FILT` seul. `CLEAR` de la scène 01 lui rend ces 8 cases, et elle ne
+   compte comme utilisée que si elle s'en écarte ou porte un verrou
+   (`Scenes::factoryCases`). Le gabarit courant, lui, reste `FILT` seul.
 
 Codé en v0.24.0 : `param::defaultCases`, `Engine::turnPick`,
 `app/ProjectStore` (non exécuté). 15 tests adaptés : les bancs gardent

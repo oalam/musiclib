@@ -123,8 +123,9 @@ fenêtre le disent). Les touches envoient au moteur les messages de la MK2.
 | Capture | Espace |
 | ERASE tenu | Retour arrière tenu |
 
-Au lancement, la scène 01 est en B (`A:--`, `B:01`) : seul l'encodeur 1
-tient un paramètre (`FILT`), les autres cases sont vides. Exemple : Maj tenu + `Z` tenu fait défiler le paramètre de
+Au lancement, la scène 01 est en B (`A:--`, `B:01`) avec les 8 paramètres
+d'origine sur les 8 encodeurs. Les scènes 02 à 16 partent de `FILT` seul, les
+autres cases vides. Exemple : Maj tenu + `Z` tenu fait défiler le paramètre de
 la case 2 (`DLY`, `FRZ`, `RTRG`...), sans ceux déjà pris par une autre case ;
 relâcher Maj le range. Avec `W` ou `X` tenu en plus, le
 choix va à la scène de cet emplacement. Pas de pads : A ou B tenu +

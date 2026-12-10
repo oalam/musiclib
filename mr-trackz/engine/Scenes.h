@@ -46,6 +46,11 @@ public:
     };
     using Bank = std::array<Scene, count>;
 
+    /** Banque du lancement : la scene 01 porte les 8 parametres d'origine, les 15 autres le gabarit par defaut. */
+    Scenes() noexcept { bank[0].cases = factoryCases (0); }
+    /** Gabarit d'une scene vierge : celui qu'elle a au lancement et qu'elle retrouve quand on la vide. */
+    static constexpr const param::Cases& factoryCases (int index) noexcept { return index == 0 ? param::legacyCases : param::defaultCases; }
+
     /** La banque telle qu'elle est rangee, sans les retouches passageres. */
     const Bank& stored() const noexcept { return bank; }
     /** Remplace la banque et les scenes en place (projet charge) ; valeurs et
@@ -110,7 +115,7 @@ public:
         if (! empty (side))
         {
             scene (side).locked.fill (false);
-            scene (side).cases = param::defaultCases;
+            scene (side).cases = factoryCases (slot (side));
         }
     }
 
