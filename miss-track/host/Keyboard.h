@@ -2,6 +2,8 @@
 
 #include "engine/Messages.h"
 
+#include <cstdint>
+
 namespace misstrack::host::keyboard
 {
 
@@ -52,6 +54,39 @@ constexpr bool encoderOf (int key, int& encoder, int& direction) noexcept
     }
     return false;
 }
+
+/** Double appui sur une fleche : le fader part en butee de ce cote, comme un
+    crossfader pousse d'un coup. Deux appuis du meme sens, touche relachee entre
+    les deux, a moins de `doubleTapMs` l'un de l'autre. La repetition du systeme
+    (touche tenue) ne compte pas, et l'appui qui la suit non plus. */
+inline constexpr int doubleTapMs = 300;
+
+class DoubleTap
+{
+public:
+    /** Appui d'une fleche (`direction` : +1 ou -1) a l'instant `nowMs`. Vrai au second appui d'un double. */
+    constexpr bool press (int direction, std::int64_t nowMs) noexcept
+    {
+        if (down) // repetition du systeme : la touche n'a pas ete relachee
+        {
+            clean = false;
+            return false;
+        }
+        down = true;
+        const bool twice = clean && direction == last && nowMs - since <= doubleTapMs;
+        last = direction;
+        since = nowMs;
+        clean = ! twice; // un troisieme appui rapide recommence un double
+        return twice;
+    }
+    constexpr void release() noexcept { down = false; }
+
+private:
+    bool down = false;  // une fleche est tenue
+    bool clean = false; // le dernier appui etait bref et seul : il peut ouvrir un double
+    int last = 0;
+    std::int64_t since = 0;
+};
 
 /** Valeur d'un message relatif pour `steps` pas (de -63 a 63). */
 constexpr int relative (int steps) noexcept { return cc::relativeCenter + steps; }

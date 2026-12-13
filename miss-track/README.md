@@ -124,6 +124,7 @@ fenêtre le disent). Les touches envoient au moteur les messages de la MK2.
 | Bouton A tenu, bouton B tenu | `W` tenu, `X` tenu |
 | SHIFT | Maj |
 | Encodeur maître (fader, scène, menu) | flèches gauche et droite, un cran par appui |
+| Fader poussé d'un coup en butée | double appui sur une flèche (ni A, ni B, ni Maj tenu) |
 | Appui de l'encodeur maître | Entrée |
 | Capture | Espace |
 | ERASE tenu | Retour arrière tenu |

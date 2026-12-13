@@ -3454,6 +3454,14 @@ Choix faits en codant (à juger à l'essai) :
   (`host/Keyboard.h`, `stepsPerPoll`).
 - **Flèches** : un cran de l'encodeur maître par appui, puis la
   répétition du système.
+- **Double appui sur une flèche** (demandé à l'essai du 2026-12-13,
+  v0.27.2) : le fader part en butée de ce côté, comme un crossfader
+  poussé d'un coup, pour lancer les montées de la page d'EZBOT au début
+  d'un tour. Deux appuis du même sens à moins de 300 ms, touche
+  relâchée entre les deux ; la répétition du système ne compte pas.
+  Seulement fader seul : A, B ou Maj tenu, les flèches gardent un cran
+  par appui. Le premier appui du double déplace le fader d'un cran,
+  comme avant. Pas d'équivalent sur la MK2 à ce jour.
 - **Pas de pads** : A ou B tenu + flèches pose une scène.
 - **File à part vers le moteur** (`AudioHost::pushKeyboard`), pour
   garder un seul fil par file.

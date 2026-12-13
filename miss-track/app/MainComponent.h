@@ -4,6 +4,7 @@
 #include "app/Mk2Display.h"
 #include "engine/Screen.h"
 #include "host/Mk2Hidapi.h"
+#include "host/Keyboard.h"
 
 namespace misstrack
 {
@@ -19,6 +20,7 @@ public:
     void paint (juce::Graphics& g) override;
     void resized() override;
     bool keyPressed (const juce::KeyPress& key) override;
+    bool keyStateChanged (bool isKeyDown) override;
 
 private:
     static constexpr int scale = 2;  // agrandissement des ecrans de la MK2 : 512 x 128 chacun
@@ -51,6 +53,7 @@ private:
     juce::String clockLine, mk2Line, audioLine, keysLine, keysLine2;
     static constexpr int keyButtons = 6;
     std::array<bool, keyButtons> keyHeld {}; // A, B, SHIFT, ERASE, capture, appui de l'encodeur maitre
+    host::keyboard::DoubleTap arrowTap;      // double appui sur une fleche : fader en butee
 };
 
 } // namespace misstrack

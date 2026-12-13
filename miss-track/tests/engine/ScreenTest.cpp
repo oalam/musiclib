@@ -35,7 +35,8 @@ TEST_CASE ("pixels, bords compris", "[screen]")
 TEST_CASE ("tous les signes de l'ecran ont un dessin", "[screen]")
 {
     for (char c : std::string_view ("0123456789.- BAR LOOP RECAP STOP START ? A B FILT DLY FRZ RTRG SPD KILL LOFI REV"
-                                    " BACK FX DLY TIME DLY FBK FILT RES RTRG DIV 3/16 100%"))
+                                    " BACK FX DLY TIME DLY FBK FILT RES RTRG DIV 3/16 100%"
+                                    " PROJECT PROJ SCENE LOAD SAVE ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
         REQUIRE (Screen::hasGlyph (c));
     REQUIRE_FALSE (Screen::hasGlyph ('z'));
     REQUIRE (Screen::textWidth ("160.0 BAR") == 9 * 6 - 1);

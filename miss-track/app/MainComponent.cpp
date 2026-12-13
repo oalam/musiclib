@@ -190,10 +190,22 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     // Encodeur maitre : un cran par appui, la repetition du clavier fait le reste.
     if (key.getKeyCode() == juce::KeyPress::rightKey || key.getKeyCode() == juce::KeyPress::leftKey)
     {
-        host.pushKeyboard (cc::master, host::keyboard::relative (key.getKeyCode() == juce::KeyPress::rightKey ? 1 : -1));
+        const int direction = key.getKeyCode() == juce::KeyPress::rightKey ? 1 : -1;
+        const bool twice = arrowTap.press (direction, (std::int64_t) juce::Time::getMillisecondCounter());
+        // Double appui, fader seul (ni A, ni B, ni SHIFT tenu) : toute la course d'un coup, le moteur borne en butee.
+        const bool faderAlone = ! keyHeld[0] && ! keyHeld[1] && ! keyHeld[2];
+        const int steps = twice && faderAlone ? std::min (status.faderSteps, 63) : 1;
+        host.pushKeyboard (cc::master, host::keyboard::relative (direction * steps));
         return true;
     }
     return true; // les autres touches sont lues tenues (pollKeyboard) : pas de bip du systeme
+}
+
+bool MainComponent::keyStateChanged (bool)
+{
+    if (! juce::KeyPress::isKeyCurrentlyDown (juce::KeyPress::rightKey) && ! juce::KeyPress::isKeyCurrentlyDown (juce::KeyPress::leftKey))
+        arrowTap.release();
+    return false;
 }
 
 void MainComponent::paintWave (juce::Graphics& g, juce::Rectangle<int> area) const

@@ -4,6 +4,21 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.27.2] - 2026-12-13
+
+### Ajouté
+
+- Clavier du Mac : **double appui sur une flèche**, le fader part en butée de
+  ce côté (deux appuis du même sens à moins de 300 ms, touche relâchée entre
+  les deux ; ni A, ni B, ni Maj tenu). `host/Keyboard.h` (`DoubleTap`), 1 test
+  ajouté, 227 verts.
+
+### Corrigé
+
+- Écrans : les lettres `H` et `J` n'avaient pas de dessin et s'affichaient en
+  pavé plein (`PROJ`, `PROJECT`). Le test des signes couvre maintenant tout
+  l'alphabet.
+
 ## [0.27.1] - 2026-12-10
 
 ### Modifié
