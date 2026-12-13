@@ -313,6 +313,9 @@ Navigation :
 - **Molette** : parcourt les lignes, ou change la valeur d'un réglage.
 - **Sortie** : une ligne `RETOUR` (`BACK` à l'écran) en tête de chaque
   liste, et un appui long sur SELECT qui referme tout (codé en 3.D).
+  A ou B appuyé referme aussi le menu d'un coup : c'est la sortie
+  rapide, jugée suffisante par l'utilisateur à l'essai du 2026-12-13
+  (pas de geste dédié).
 - **Édition d'un réglage** : un appui le met en édition, la molette
   change sa valeur, appliquée aussitôt, un nouvel appui en sort
   (décision du 2026-12-08, 3.D).
@@ -2646,6 +2649,150 @@ gabarit relu d'un projet n'est pas retouché tant qu'on n'y range rien.
 pour que le fader fasse entrer l'effet ; et un second, `project-7.json` (`PROJ 7`), de 16 transitions de jeu rangées par groupe de quatre pads (amincir, hacher, noyer, rouler). Chargement de `PROJ 8` vu à l'essai par l'utilisateur. Rien d'usine dans le code : c'est
 un fichier de projet ordinaire, hors du dépôt. `RTRG MODE` y est sur
 `ROLL`. Sa relecture est la première exécution de `app/ProjectStore` : elle a montré que l'app cherchait ses projets dans `~/Library/mr-trackz/` (JUCE rend `~/Library` sur le Mac), corrigé en v0.25.3.
+
+### Page de 16 scènes d'après le Performance Mixer d'EZBOT (2026-12-13, proposition, jamais écoutée)
+
+Exemple : scène 01 en B, A vide. Fader poussé en butée B au début d'un
+tour de 8 mesures du pattern : la boucle remplace le direct et son
+passe-haut monte tout seul, du neutre au plein, pendant 8 mesures. À la
+barre suivante la rampe retombe : c'est le moment de ramener le fader
+en A, sur le direct de la banque qui arrive.
+
+D'où ça vient : la bande collée sous les 16 touches de l'Octatrack
+(image fournie par l'utilisateur le 2026-12-13) et la vidéo d'EZBOT
+« Octatrack Performance Mixer 3.0.6 » (youtube.com/watch?v=LvWWcA12bLg,
+lue par ses sous-titres automatiques), puis la notice du gabarit,
+publique sur sa page de vente (ko-fi.com/s/c71520e99c, lue le
+2026-12-13), qui donne les noms exacts des 64 scènes (tableau en fin
+de section). Ce qui en est repris :
+
+- **4 banques de 16 scènes**, une par caractère, nommées chez lui
+  `SPACE`, `BUILD`, `CRUSH` et `PARTY` ; ici une seule page, la page 1
+  d'un projet (scènes 01 à 16, 4.F), qui pioche dans les quatre.
+- **Colonnes fixes d'une page à l'autre** : passe-haut en 9, passe-bas
+  en 10, boucle nue en 16 (son `MASTER LOOPER`).
+- **Des montées automatiques sur 4 ou 8 mesures**, lancées par le fader
+  poussé d'un coup en B au début d'un tour. Chez lui : rampes de LFO
+  redéclenchées par le séquenceur. Ici : `LFO` en `SAW`, `LFO2` sur
+  `4B` ou `8B`, calé sur le Start du pattern (10.H, point 6).
+- **Ses recettes** : delay gelé puis filtre qui s'ouvre (scène 03),
+  hachage dont la division accélère (scène 05), pompe (scène 11).
+
+Ce qui n'est pas repris, faute d'effet : les montées de bruit (chez lui
+un sample sur une track à part, 17 scènes sur 64 d'après leurs noms :
+5 + 4 + 4 + 4), chorus et flanger (9 scènes : 7 + 2 ; écartés le
+2026-12-08), plusieurs rampes dans une même scène (un seul `LFO` par
+gabarit). Les réglages de ses 64 scènes ne sont pas connus : la notice
+ne donne que les noms, les valeurs sont dans le projet Octatrack
+vendu. Les noms et les valeurs ci-dessous sont donc une
+interprétation, des points de départ à régler à l'oreille.
+
+Réglages du menu `FX` pour ce projet (un seul par projet, donc communs
+aux 16 scènes) :
+
+| Réglage | Valeur | Pourquoi |
+|---|---|---|
+| `LFO WAVE` | `SAW` | toutes les rampes |
+| `RTRG MODE` | `ROLL` | scènes 03, 04 et 15 ; pas de retrig `STEP` sur cette page |
+| `DLY TIME` | `3/16` | valeur par défaut |
+| `DLY FBK` | 60 % | queue plus longue pour les scènes 02 et 06 |
+| `FILT RES` | 40 % | balayages plus marqués |
+
+Lecture du tableau : une scène se pose en B, A vide. Les cases sont
+dans l'ordre des encodeurs, donc de la chaîne. Valeurs en part de la
+course ; pour les bipolaires (`FILT`, `LFO`, `GAIN`), de - 100 % (fond
+à gauche) à + 100 % (fond à droite), 0 au centre. `LFO` à ± 100 %
+déplace sa cible de ± la moitié de sa course ; en négatif la rampe
+monte.
+
+| Scène | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|
+| 01 | `HP RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 30 % | passe-haut qui monte du neutre au plein sur 8 mesures (50 ± 50), un peu de reverb |
+| 02 | `DELAY RISER` | `KILL` 60 %, `DLY` 50 %, `LFO` - 100 %, `LFO2` `4B`, `REV` 20 % | l'envoi dans le delay monte de 0 au plein sur 4 mesures (50 ± 50), grave retiré |
+| 03 | `ROLL BUILD` | `RTRG` `4B`, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B` | roulement qui se resserre sur 4 mesures ; le passe-haut part du plein et s'ouvre jusqu'au neutre |
+| 04 | `ROLL DOWN` | `RTRG` `2B`, `RTRG2` 50 %, `LOFI` 30 %, `REV` 25 % | roulement sur 2 mesures, chaque répétition plus grave (1 octave sur la division), sali |
+| 05 | `GATE ACCEL` | `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B` | hachage dont la division passe de `1/4` à `1/16` sur 8 mesures |
+| 06 | `FREEZE` | `FILT` - 30 %, `DLY` 60 %, `FRZ` 100 %, `REV` 40 % | la queue du delay tourne seule, assombrie, dans la reverb |
+| 07 | `CRUSH FILTER` | `LOFI` 70 %, `FILT` - 50 %, `LFO` - 50 %, `LFO2` `4B` | boucle écrasée ; le passe-bas part fermé et s'ouvre jusqu'au neutre sur 4 mesures (- 50 ± 50) |
+| 08 | `COMB RISE` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B` | résonance qui monte par demi-tons de fa 2 à fa 3 sur 8 mesures (si 2 ± 6 demi-tons : 18 x 33 % = 6) |
+| 09 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein ; c'est le fader qui balaie |
+| 10 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé ; c'est le fader qui balaie |
+| 11 | `PUMP` | `DUCK` 80 %, `DUCK2` 30 % | la boucle s'efface sous le kick du direct et revient vite |
+| 12 | `SCATTER` | `SCAT` 50 %, `SCAT2` 30 %, `FILT` + 30 % | une double croche sur deux déplacée, une partie à l'envers, amincie |
+| 13 | `DROP OUT` | `DROP` 50 %, `LFO` - 100 %, `LFO2` `8B`, `REV` 40 % | de plus en plus de trous sur 8 mesures (de 0 à 90 % des doubles croches), la boucle se défait dans la reverb |
+| 14 | `WASH OUT` | `KILL` 100 %, `DLY` 40 %, `REV` 90 %, `GAIN` - 25 % | boucle sans grave, noyée, 3 dB en retrait (12 x 25 % = 3) |
+| 15 | `FULL BUILD` | `RTRG` `4B`, `RTRG2` 25 %, `KILL` 50 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `4B`, `REV` 35 %, `GAIN` + 17 % | roulement, passe-haut qui monte et reverb ensemble sur 4 mesures, 2 dB de plus (12 x 17 % = 2) ; les 8 cases sont prises |
+| 16 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle |
+
+À vérifier à l'essai ou dans le code avant de s'y fier :
+
+- **Fin de rampe** : la rampe `SAW` retombe à la fin de sa période, elle
+  ne tient pas sa valeur d'arrivée. Chez EZBOT le geste est le même
+  (retour du fader à la barre).
+- **Scène 13** : `DROP` retire son motif à chaque retouche du paramètre
+  (lot 1, point 4). Si la modulation par le `LFO` compte comme une
+  retouche, les trous bougent à chaque bloc au lieu de s'ajouter.
+- **Scène 11** : `DUCK` reste « pas flagrant » à l'essai du 2026-12-10.
+- **Scène 16** : sans verrou, la scène compte comme vide, son pad reste
+  éteint.
+- **Couleurs des pads** : elles suivent les groupes de quatre de la
+  4.E (`BEAT REPEATS`, `STUTTER EFFECTS`...), qui ne sont pas le
+  rangement de cette page.
+- **`SPD`** n'est dans aucune scène : pas d'arrêt de bande ici (geste
+  ponctuel, renvoyé aux pads par le point 9 de « Arbitré »).
+
+Comme les préréglages d'essai, cette page serait un fichier de projet
+écrit à la main, hors du dépôt, rien d'usine dans le code. Écrit le
+2026-12-13 dans `~/Library/Application Support/mr-trackz/project-6.json`
+(`PROJECT`, `PROJ 6`, `LOAD`) : 16 scènes, scène 01 en B, A vide,
+`LOW CUT` laissé sur `OFF`. Jamais chargé ni écouté à ce jour.
+
+Passage des parts du tableau aux pas bruts du fichier (course de
+1024) : un paramètre simple vaut part x 1024 (`REV` 30 % = 307) ; un
+bipolaire vaut 512 + part x 512 (`FILT` + 50 % = 768), sauf `LFO` et
+`GAIN`, écrits pour que la valeur jouée soit celle du tableau malgré la
+zone neutre de 4 % : écart au centre = (0,04 + part x 0,96) x 512
+(`LFO` - 50 % : 512 - 0,52 x 512 = 246 ; `GAIN` + 17 % : 512 + 0,2 x 512
+= 614). Un paramètre à crans prend le milieu de son cran (`LFO2` `4B`,
+cran 1 sur 8 : 1024 x 1,5 / 8 = 192 ; `COMB2` `B2`, cran 11 sur 37 :
+1024 x 11,5 / 37 = 318).
+
+Les 64 scènes du gabarit d'EZBOT, noms de la notice (référence pour
+ranger nos 4 pages ; `*` = la scène gèle un delay, « ALL » = même
+effet sur les deux bus) :
+
+| N° | Part 1 `SPACE` | Part 2 `BUILD` | Part 3 `CRUSH` | Part 4 `PARTY` |
+|---|---|---|---|---|
+| 1 | Hallway Riser | Chorus Riser * | Crush Filter | Echo Freeze (16th notes) (ALL) * |
+| 2 | Space Return | Big Stereo Riser * | Burning Filter Mod | Echo Breeze (ALL) * |
+| 3 | 1/2 Note Filtered Looper (ALL) * | Stereo Drum Riser * | Death Punk Filter * | Daft Punk Effect Alternate Version (ALL) * |
+| 4 | Surco Riser V2 (ALL) * | Stereo Drum High Filter | Ghost * | Rhythm Ripper |
+| 5 | Space Drummer | Modulated Chorus Filter | Poltergeist * | LFO Twist (ALL) * |
+| 6 | Acid Delay | Off World Filter | Boiler Room | Synth Twister (Mutes Drums) * |
+| 7 | Delay Riser w/ Noise | Chorus and Smile Pass 1/2 Note Looper * | Walk Lightly | Lo-Fi Build |
+| 8 | EZ Drummer * | Chorus and Smile Pass | Flanger Buildup | Tape Stop (ALL) |
+| 9 | High Pass Filter | High Pass Filter | High Pass Filter | High Pass Filter |
+| 10 | Low Pass Filter | Low Pass Filter | Low Pass Filter | Low Pass Filter |
+| 11 | Resonate High Pass (ALL) | Rhythmic Stutter | Dreamy Highpass | Space Breaker |
+| 12 | EZ Drummer + Noise Riser * | Chorus Pump + Noise Riser * | EZ Drummer 2 + Noise Riser * | Polybeat Comb Noise Riser * |
+| 13 | Acid Delay + Noise Ripper Riser | High Sweep Stereo Riser + Noise * | Flanger Build Up + Noise Pump Riser * | Rhythm Ripper Noise Riser |
+| 14 | High Pass Noise Riser | Hi-Chorus Noise Pump Riser | Poltergeist Noise Riser * | Dirty Comb Noise Riser |
+| 15 | Noise Pump Riser | Chorus Ripper Noise Riser * | Ghost Saw Noise Riser * | Tape Stop Comb Noise Riser * |
+| 16 | Master Looper (ALL) | Master Looper (ALL) | Master Looper (ALL) | Master Looper (ALL) |
+
+Ce que la notice ajoute à la vidéo :
+
+- **Le delay gelé sert dans 25 scènes sur 64** (4 + 7 + 7 + 7) : c'est
+  la brique la plus employée, devant le bruit (17). Chez nous : `FRZ`
+  et `RTRG`.
+- **Les cases 12 à 15 reprennent un effet des cases 1 à 8 avec une
+  montée de bruit** : la moitié droite d'une page est la version
+  chargée de la moitié gauche.
+- **Le gel passe avant les effets** : on tient un tampon gelé, puis on
+  lui applique la scène. C'est notre ordre (lecture, inserts, fin de
+  chaîne) pour `RTRG`, pas pour `FRZ`, qui est en fin de chaîne.
+- **La pompe et le gel sont hors scènes** chez lui (LFO d'une track,
+  touches 9 et 13), disponibles par-dessus n'importe quelle scène.
 
 ### `GAIN` et vu-mètres (10.I, arbitrée et codée le 2026-12-10, v0.25.0, à essayer)
 
