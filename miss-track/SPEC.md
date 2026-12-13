@@ -2797,6 +2797,130 @@ Ce que la notice ajoute à la vidéo :
 - **La pompe et le gel sont hors scènes** chez lui (LFO d'une track,
   touches 9 et 13), disponibles par-dessus n'importe quelle scène.
 
+### Quatre pages `SPACE`, `BUILD`, `CRUSH`, `PARTY` (2026-12-13, proposition, jamais écoutée)
+
+Exemple : `PROJ 5` chargé, GROUP G appuyé : les pads montrent la page
+`CRUSH`. B tenu, pad 1 : scène 33 (`CRUSH FILTER`) en B. Fader poussé
+en B : la boucle écrasée s'ouvre sur 4 mesures. Pad 9 et pad 10 donnent
+le passe-haut et le passe-bas, comme sur les trois autres pages.
+
+Demandé par l'utilisateur après l'essai de la page de 16 scènes
+(`PROJ 6`, qui reste en place). Les 64 scènes du gabarit d'EZBOT
+(tableau ci-dessus) refaites avec les effets codés, à la même place
+quand un équivalent existe. Règles de rangement, reprises de lui :
+
+- **Une page par caractère** : `SPACE` (delay, reverb), `BUILD`
+  (montées), `CRUSH` (écrasement, gels), `PARTY` (découpes).
+- **Pads 1 à 8** : les effets de la page. **Pad 9** : passe-haut.
+  **Pad 10** : passe-bas. **Pad 11** : une variante. **Pads 12 à 15** :
+  versions chargées d'effets de la moitié gauche (chez lui, avec une
+  montée de bruit). **Pad 16** : la boucle nue.
+- **Mêmes réglages du menu `FX` que `PROJ 6`** (`LFO WAVE` `SAW`,
+  `RTRG MODE` `ROLL`, `DLY TIME` `3/16`, `DLY FBK` 60 %, `FILT RES`
+  40 %), communs aux 64 scènes : pas de retrig `STEP`, pas de `LFO` en
+  `TRI`, un seul temps de delay.
+
+Colonne « Attend » : ce qui manque au moteur pour approcher l'effet
+d'origine ; la scène joue sans. Décompte : 36 scènes sans attente,
+16 attendent `NOISE` (4 par page), 12 attendent autre chose (chorus,
+flanger, stéréo, temps de delay ou résonance par scène, arrêt de bande,
+bus séparés) : 36 + 16 + 12 = 64. Lecture des valeurs et passage aux
+pas bruts : comme pour la page de 16 scènes.
+
+**Page 1, `SPACE`** (scènes 01 à 16)
+
+| Pad | Scène | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B | Attend |
+|---|---|---|---|---|---|
+| 1 | 01 | `HALLWAY RISER` | `KILL` 30 %, `REV` 50 %, `LFO` - 100 %, `LFO2` `8B` | la reverb monte de 0 au plein sur 8 mesures | - |
+| 2 | 02 | `SPACE RETURN` | `FILT` + 30 %, `DLY` 60 %, `REV` 50 % | boucle amincie, delay et reverb | - |
+| 3 | 03 | `HALF LOOPER` | `FILT` - 40 %, `DLY` 70 %, `FRZ` 100 % | queue du delay gelée, assombrie | delay à la blanche |
+| 4 | 04 | `SUPER RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 50 %, `REV` 40 % | passe-haut qui monte sur 8 mesures, dans le delay et la reverb | - |
+| 5 | 05 | `SPACE DRUMMER` | `RTRG` `2B`, `KILL` 40 %, `REV` 50 % | roulement sur 2 mesures dans la reverb | - |
+| 6 | 06 | `ACID DELAY` | `FILT` 0, `LFO` - 60 %, `LFO2` `4B`, `DLY` 60 % | filtre résonant qui traverse du passe-bas au passe-haut sur 4 mesures, delay | résonance par scène |
+| 7 | 07 | `DELAY RISER` | `KILL` 60 %, `DLY` 50 %, `LFO` - 100 %, `LFO2` `4B`, `REV` 20 % | l'envoi dans le delay monte sur 4 mesures | - |
+| 8 | 08 | `EZ DRUMMER` | `RTRG` `4B`, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B` | roulement qui se resserre, passe-haut qui s'ouvre | - |
+| 9 | 09 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
+| 10 | 10 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
+| 11 | 11 | `RESONANT HP` | `FILT` + 80 %, `COMB` 40 %, `COMB2` `F3` | passe-haut avec une résonance accordée | - |
+| 12 | 12 | `EZ DRUMMER +` | `RTRG` `4B`, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B`, `REV` 40 %, `GAIN` + 17 % | la scène 8, reverb et 2 dB de plus | NOISE |
+| 13 | 13 | `ACID DELAY +` | `FILT` 0, `LFO` - 60 %, `LFO2` `4B`, `DLY` 60 %, `FRZ` 60 %, `REV` 40 % | la scène 6, delay qui s'emballe, reverb | NOISE |
+| 14 | 14 | `HIGH PASS +` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 30 %, `REV` 60 % | passe-haut qui monte, noyé | NOISE |
+| 15 | 15 | `PUMP RISER` | `DUCK` 80 %, `DUCK2` 30 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B` | pompe sous le kick, passe-haut qui monte | NOISE |
+| 16 | 16 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
+
+**Page 2, `BUILD`** (scènes 17 à 32)
+
+| Pad | Scène | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B | Attend |
+|---|---|---|---|---|---|
+| 1 | 17 | `GATE RISER` | `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B` | hachage de `1/4` à `1/16` sur 8 mesures | chorus |
+| 2 | 18 | `BIG RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 60 %, `GAIN` + 17 % | passe-haut qui monte, grande reverb, 2 dB de plus | stéréo |
+| 3 | 19 | `DRUM RISER` | `RTRG` `4B`, `KILL` 50 %, `REV` 40 % | roulement sur 4 mesures, grave retiré | stéréo |
+| 4 | 20 | `DRUM HIGH FILTER` | `RTRG` `2B`, `FILT` + 60 % | roulement sur 2 mesures, aminci | - |
+| 5 | 21 | `COMB RISE` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B` | résonance qui monte de fa 2 à fa 3 sur 8 mesures | chorus |
+| 6 | 22 | `OFF WORLD FILTER` | `FILT` 0, `LFO` - 100 %, `LFO2` `8B`, `COMB` 40 % | filtre qui traverse toute sa course sur 8 mesures, résonance | - |
+| 7 | 23 | `SMILE LOOPER` | `FILT` + 40 %, `KILL` 60 %, `DLY` 60 %, `FRZ` 100 % | boucle creusée, queue gelée | chorus, delay à la blanche |
+| 8 | 24 | `SMILE PASS` | `FILT` + 40 %, `KILL` 80 %, `REV` 30 % | boucle creusée, un peu de reverb | chorus |
+| 9 | 25 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
+| 10 | 26 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
+| 11 | 27 | `RHYTHMIC STUTTER` | `GATE` 100 %, `GATE2` `3/16`, `DROP` 30 % | hachage en 3/16 avec des trous | - |
+| 12 | 28 | `GATE RISER +` | `KILL` 50 %, `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B`, `REV` 40 % | la scène 1, sans grave, dans la reverb | NOISE, chorus |
+| 13 | 29 | `BIG RISER +` | `RTRG` `4B`, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 60 % | la scène 2 avec un roulement | NOISE, stéréo |
+| 14 | 30 | `COMB RISE +` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B`, `REV` 50 %, `GAIN` + 17 % | la scène 5, reverb et 2 dB de plus | NOISE, chorus |
+| 15 | 31 | `DRUM RISER +` | `RTRG` `4B`, `RTRG2` 25 %, `KILL` 50 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `4B`, `REV` 35 %, `GAIN` + 17 % | roulement, passe-haut et reverb ensemble sur 4 mesures | NOISE, chorus |
+| 16 | 32 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
+
+**Page 3, `CRUSH`** (scènes 33 à 48)
+
+| Pad | Scène | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B | Attend |
+|---|---|---|---|---|---|
+| 1 | 33 | `CRUSH FILTER` | `LOFI` 70 %, `FILT` - 50 %, `LFO` - 50 %, `LFO2` `4B` | boucle écrasée, passe-bas qui s'ouvre sur 4 mesures | - |
+| 2 | 34 | `BURNING FILTER` | `LOFI` 90 %, `FILT` + 40 %, `LFO` - 40 %, `LFO2` `2B` | très écrasée, passe-haut qui monte toutes les 2 mesures | - |
+| 3 | 35 | `DEATH PUNK FILTER` | `LOFI` 80 %, `FILT` - 60 %, `DLY` 50 %, `FRZ` 100 % | écrasée, sombre, queue gelée | - |
+| 4 | 36 | `GHOST` | `KILL` 100 %, `DLY` 70 %, `FRZ` 100 %, `REV` 70 %, `GAIN` - 25 % | il ne reste que la queue gelée dans la reverb, 3 dB en retrait | - |
+| 5 | 37 | `POLTERGEIST` | `SCAT` 60 %, `SCAT2` 80 %, `LOFI` 40 %, `DLY` 50 %, `FRZ` 100 % | tranches déplacées et retournées, salies, queue gelée | - |
+| 6 | 38 | `BOILER ROOM` | `LOFI` 30 %, `FILT` - 70 %, `REV` 30 % | le son derrière une porte | - |
+| 7 | 39 | `WALK LIGHTLY` | `KILL` 100 %, `FILT` + 30 %, `GAIN` - 25 % | boucle sans grave, amincie, en retrait | - |
+| 8 | 40 | `CRUSH BUILD` | `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `COMB` 30 % | l'écrasement monte de 0 au plein sur 8 mesures | flanger |
+| 9 | 41 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
+| 10 | 42 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
+| 11 | 43 | `DREAMY HIGHPASS` | `FILT` + 60 %, `DLY` 30 %, `REV` 70 % | passe-haut noyé | - |
+| 12 | 44 | `CRUSH ROLL +` | `RTRG` `4B`, `LOFI` 60 %, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B`, `REV` 30 % | roulement écrasé, passe-haut qui s'ouvre | NOISE |
+| 13 | 45 | `CRUSH BUILD +` | `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `DUCK` 70 %, `REV` 40 % | la scène 8 avec la pompe | NOISE, flanger |
+| 14 | 46 | `POLTERGEIST +` | `SCAT` 60 %, `SCAT2` 80 %, `LOFI` 40 %, `DLY` 50 %, `FRZ` 100 %, `REV` 50 %, `GAIN` + 17 % | la scène 5, reverb et 2 dB de plus | NOISE |
+| 15 | 47 | `GHOST +` | `KILL` 100 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 70 %, `FRZ` 100 %, `REV` 90 % | la scène 4 avec un passe-haut qui monte | NOISE |
+| 16 | 48 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
+
+**Page 4, `PARTY`** (scènes 49 à 64)
+
+| Pad | Scène | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B | Attend |
+|---|---|---|---|---|---|
+| 1 | 49 | `ECHO FREEZE` | `DLY` 80 %, `FRZ` 100 % | queue du delay gelée | delay à la double croche |
+| 2 | 50 | `ECHO BREEZE` | `FILT` + 30 %, `DLY` 60 %, `FRZ` 60 %, `REV` 50 % | delay qui s'emballe à moitié, aminci, reverb | - |
+| 3 | 51 | `DAFT PUNK` | `FILT` - 50 %, `LFO` - 50 %, `LFO2` `1B` | passe-bas qui s'ouvre à chaque mesure | - |
+| 4 | 52 | `RHYTHM RIPPER` | `GATE` 100 %, `GATE2` `1/16`, `LOFI` 30 % | hachage à la double croche, sali | - |
+| 5 | 53 | `LFO TWIST` | `GAIN` 0, `LFO` - 60 %, `LFO2` `1/4` | volume qui remonte à chaque temps, ± 7 dB (12 x 0,6 = 7,2) | - |
+| 6 | 54 | `SYNTH TWISTER` | `KILL` 100 %, `FILT` + 50 %, `SCAT` 50 %, `SCAT2` 50 % | sans grave, tranches mélangées | bus séparés |
+| 7 | 55 | `LO-FI BUILD` | `KILL` 30 %, `LOFI` 50 %, `LFO` - 100 %, `LFO2` `4B` | l'écrasement monte sur 4 mesures | - |
+| 8 | 56 | `ROLL DROP` | `RTRG` `1B`, `RTRG2` 100 % | roulement d'une mesure qui tombe de 2 octaves | arrêt de bande |
+| 9 | 57 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
+| 10 | 58 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
+| 11 | 59 | `SPACE BREAKER` | `DROP` 50 %, `DLY` 30 %, `REV` 60 % | des trous dans la boucle, comblés par la reverb | - |
+| 12 | 60 | `SCATTER COMB +` | `SCAT` 50 %, `SCAT2` 30 %, `COMB` 60 %, `COMB2` `F2`, `REV` 30 % | tranches mélangées, résonance en fa | NOISE |
+| 13 | 61 | `RHYTHM RIPPER +` | `GATE` 100 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `4B`, `LOFI` 30 %, `REV` 30 % | hachage qui accélère sur 4 mesures, sali | NOISE |
+| 14 | 62 | `DIRTY COMB` | `LOFI` 50 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B` | résonance sale qui monte de fa 2 à fa 3 | NOISE |
+| 15 | 63 | `ROLL DROP COMB` | `RTRG` `1B`, `RTRG2` 100 %, `COMB` 60 %, `REV` 40 % | la scène 8 avec une résonance, reverb | NOISE, arrêt de bande |
+| 16 | 64 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
+
+Écrit le 2026-12-13 dans
+`~/Library/Application Support/mr-trackz/project-5.json` (`PROJ 5`),
+scène 01 en B, A vide ; jamais chargé ni écouté à ce jour. Les valeurs
+sont des points de départ, posées sans écoute. `DROP` n'est modulé par
+un `LFO` dans aucune scène (question ouverte de la scène 13 de
+`PROJ 6`). Ce que ces pages demandent au moteur, par ordre de poids :
+un effet `NOISE` (16 scènes), une seconde modulation par gabarit (les
+scènes `+` n'ont qu'une rampe), puis chorus ou flanger (9 scènes chez
+lui, écartés le 2026-12-08, à rouvrir ou non).
+
 ### Rampes relancées au départ de la butée A (demandé et arbitré le 2026-12-13, codé, v0.28.0, à essayer)
 
 Exemple : `PROJ 6`, scène 01 (`HP RISER`, `LFO2` sur `8B`) en B. Fader
@@ -2837,6 +2961,164 @@ corrigé à l'essai du 2026-12-13 : le point qui avance restait calé sur
 le Start). À juger à l'essai : le
 geste fait juste avant une barre prend la barre d'avant, donc la rampe
 a presque une mesure d'avance.
+
+### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13, à coder)
+
+Exemple : scène 12 de `PROJ 5` (`EZ DRUMMER +`), une case de plus en
+tête : `NOISE` verrouillé aux deux tiers, sans `NOISE2` (type `UP`).
+Fader poussé en B au milieu d'une mesure : sous le roulement, un
+souffle part du grave et monte pendant 4 mesures à partir de la barre
+de cette mesure, de plus en plus fort et de plus en plus clair. `FILT`,
+placé après lui dans le gabarit, le filtre avec la boucle. Fader ramené
+en A à la barre : le souffle s'arrête avec la boucle.
+
+D'où ça vient : demande de l'utilisateur du 2026-12-13, après le
+rangement en quatre pages. Dans le gabarit d'EZBOT, 17 scènes sur 64
+portent une montée de bruit, 7 un chorus, 2 un flanger, aucune un
+phaser (noms de la notice, § « Page de 16 scènes »). Ce qui est repris
+des machines :
+
+- **Bruit, chez EZBOT** (notice et vidéo) : un sample de montée de
+  bruit blanc filtré, de 4 ou 8 mesures, sur une track à part (T8),
+  relancé par le séquenceur ; les scènes ne règlent que son volume.
+  Variante moins résonante et ton de Shepard en rechange. Niveau de la
+  track à mi-course pour garder de la marge.
+- **Flanger de l'Octatrack** (manuel) : `DEL` retard, `DEP` profondeur,
+  `SPD` vitesse, `FB` réinjection, `WID` largeur stéréo, `MIX` ; pas de
+  page de réglages.
+- **Chorus de l'Octatrack** (manuel) : les mêmes six, plus en réglages
+  `TAPS` (nombre de voix) et `FBLP` (passe-bas dans la réinjection).
+  D'après un essai d'utilisateur sur Elektronauts, non officiel, `WID`
+  décale la modulation du canal droit jusqu'à 90 degrés.
+- **Phaser de l'Octatrack** : `CNTR` centre et `DEP` profondeur lus au
+  manuel, le reste de la page non lu.
+
+Arbitré par l'utilisateur le 2026-12-13 :
+
+- **Phaser laissé de côté, chorus cadré à sa place** (7 scènes contre
+  0). Le phaser se cadrera sur demande (DaisySP a une classe `phaser`,
+  non vérifiée).
+- **L'écart du 2026-12-08 est rouvert** pour `FLNG` et `CHOR`
+  (« peu lisible sur un mix entier » : à juger à l'essai).
+- **`NOISE` est un insert ordinaire**, à la place de sa case, et
+  **`NOISE2` choisit le type de bruit** (la proposition d'une place
+  fixe hors des inserts, avec `NOISE2` pour la durée, est écartée).
+- **Balayage du flanger en triangle** (la rampe proposée est écartée).
+- **Noms** : `NOISE`, `NOISE2`, `FLNG`, `FLNG2`, `CHOR`, `CHOR2`.
+
+Règles communes aux trois, reprises des lots 1 et 2 :
+
+1. **Un principal et un second par effet**, le second nommé d'après le
+   principal suivi de 2. La liste de choix passe de 21 à 27 entrées
+   (21 + 6), à la suite de `GAIN` : `NOISE`, `NOISE2`, `FLNG`, `FLNG2`,
+   `CHOR`, `CHOR2`. Principal à 0 : hors circuit, coût nul. Un second
+   n'est proposé que si son principal tient une case (règle du
+   2026-12-10).
+2. **Leur mouvement est le leur** : ni la montée du bruit (types `UP`
+   et `DOWN`) ni le balayage du flanger ne prennent le `LFO` du
+   gabarit. C'est ce qui lève la limite
+   « une seule rampe par scène » pour les scènes chargées (pads 12 à
+   15).
+3. **Origine = celle des rampes** (« Rampes relancées ») : la barre qui
+   précède le départ de la butée A, `Engine::motionOrigin`. Sans tempo
+   connu, les types `UP` et `DOWN` de `NOISE` et `FLNG` sont hors
+   circuit ; `CHOR`, à vitesse libre, joue.
+4. **Projets** : une scène porte 27 verrous au lieu de 21 ; un fichier
+   d'avant se relit par la règle de la 10.D. Version du format
+   inchangée.
+5. **Vignettes** (slice 11) : 6 dessins de plus, 27 au total. `NOISE` :
+   un nuage de points dont la hauteur suit le niveau, curseur de la
+   montée pour `UP` et `DOWN` ; `NOISE2` : le type en clair. `FLNG` et `CHOR` : dents de
+   peigne qui se resserrent selon le retard joué ; seconds : la
+   vitesse en clair.
+
+`NOISE` (10.J) :
+
+6. **Paramètres** :
+
+   | Nom | Rôle | Course | Neutre |
+   |---|---|---|---|
+   | `NOISE` | principal | niveau du souffle, de 0 (hors circuit) à - 6 dBFS en crête | 0 |
+   | `NOISE2` | second | type de bruit, 4 crans : `WHT`, `PNK`, `UP`, `DOWN` | `UP` (milieu du cran 2 : 1024 x 2,5 / 4 = 640) |
+
+7. **Les 4 types** (confirmés) :
+
+   | Type | Ce qu'on entend |
+   |---|---|
+   | `WHT` | bruit blanc, fixe |
+   | `PNK` | bruit rose (- 3 dB par octave), fixe, plus sombre |
+   | `UP` | la montée d'EZBOT : bruit blanc dans un passe-bas résonant à 2 pôles ; sur la durée de `NOISE TIME`, la coupure glisse de 200 Hz à 12 kHz en parts égales d'octave (12 000 / 200 = 60, soit 5,9 octaves) et le niveau monte de - 18 dB à 0 dB par rapport au niveau réglé ; à la fin, retour au début, comme la rampe `SAW` |
+   | `DOWN` | la même à l'envers : de 12 kHz à 200 Hz, de 0 dB à - 18 dB |
+
+   Deux bruits sans lien, gauche et droite. Avec `WHT` et `PNK`, le
+   mouvement vient du fader (le niveau part de 0 côté A) et des inserts
+   placés après (`FILT` avec le `LFO`, `GATE`).
+8. **Insert, à la place de sa case** (arbitré) : le souffle s'ajoute à
+   la boucle à cet endroit de la chaîne. Les inserts placés après lui
+   le traitent avec elle (`FILT` le filtre, `GATE` le hache, `DUCK`
+   l'efface sous le kick, `LOFI` l'écrase) ; ceux placés avant ne le
+   touchent pas. Il entre ensuite dans le delay et la reverb, passe par
+   `GAIN` et le limiteur, et suit le fader avec la boucle (rien en
+   butée A).
+9. **Menu `FX`, deux réglages** (confirmé ; conséquence de l'arbitrage
+   sur `NOISE2` : la durée n'a plus de case) : `NOISE TIME`, durée de
+   la montée de `UP` et `DOWN`, `8B`, `4B` (par défaut), `2B`, `1B` ;
+   `NOISE RES`, `HI` (résonance marquée, par défaut) ou `LO` (les deux
+   samples d'EZBOT). Le menu passe de 7 à 9 réglages. Une seule durée
+   par projet. Le ton de Shepard n'est pas repris.
+10. **Tirage reproductible** : générateur à graine fixe, remis à zéro à
+    chaque départ de la butée A, pour que les tests comparent des
+    sorties exactes. Sans tempo connu, `UP` et `DOWN` sont hors
+    circuit ; `WHT` et `PNK` jouent.
+11. **Poids** : 1 (deux générateurs, deux filtres).
+
+`FLNG` (10.K) :
+
+12. **Paramètres** :
+
+    | Nom | Rôle | Course | Neutre |
+    |---|---|---|---|
+    | `FLNG` | principal | quantité, de 0 (hors circuit) au plein : part du signal retardé de 0 à 50 %, et réinjection de 0 à `FLNG FBK` | 0 |
+    | `FLNG2` | second | durée d'un balayage, 6 crans : `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4` | `4B` (milieu du cran 1 : 1024 x 1,5 / 6 = 256) |
+
+13. **Balayage en triangle** (arbitré) : le retard part de 6 ms à
+    l'origine, glisse jusqu'à 0,3 ms à la moitié de la durée réglée (le
+    son monte), puis revient à 6 ms (il redescend), sans saut. Même
+    retard à gauche et à droite : pas de largeur stéréo, la sono reste
+    sommable en mono. Insert, place de sa case. Menu `FX`, réglage
+    `FLNG FBK`, de 0 à 90 % par 5, 60 % par défaut (10 réglages avec
+    ceux de `NOISE`). Ligne à retard de 512 échantillons par canal
+    (6 ms à 48 kHz = 288). Poids : 1.
+
+`CHOR` (10.L) :
+
+14. **Paramètres** :
+
+    | Nom | Rôle | Course | Neutre |
+    |---|---|---|---|
+    | `CHOR` | principal | quantité, de 0 (hors circuit) au plein : part des voix retardées de 0 à 50 %, profondeur de 0 à ± 4 ms | 0 |
+    | `CHOR2` | second | vitesse de la modulation, de 0,1 à 5 Hz, libre (pas de crans, pas de clock) | 0,6 Hz (1024 x ln (0,6 / 0,1) / ln (50) = 469) |
+
+15. **Deux voix autour de 12 ms**, modulées en quadrature ; le canal
+    droit décalé de 90 degrés (la largeur de l'Octatrack). Pour la
+    sono sommée en mono dans le grave, le chorus ne traite que
+    au-dessus de 150 Hz, le grave reste sec. Pas de réinjection, pas
+    de réglage au menu. Insert, place de sa case. Poids : 1.
+
+Confirmé par l'utilisateur le 2026-12-13 : la liste des 4 types de
+`NOISE2` (point 7) et la durée de la montée au menu (point 9).
+
+Découpage et critères de fin :
+
+| Sous-slice | Contenu | Critère de fin |
+|---|---|---|
+| 10.J | `NOISE`, `NOISE2`, `NOISE TIME`, `NOISE RES`, 2 vignettes | à 0, sortie identique à celle de la v0.28.0 (empreinte du banc) ; 4 types ; pour `UP` et `DOWN`, niveau et coupure mesurés au début, au milieu et à la fin de la montée, 4 durées, relance au départ de la butée A ; un insert placé après traite le souffle, un insert placé avant non ; rien en butée A ; les 16 scènes `+` de `PROJ 5` reçoivent leur case `NOISE` |
+| 10.K | `FLNG`, `FLNG2`, `FLNG FBK`, 2 vignettes | à 0, sortie identique ; retard mesuré au début, à la moitié et à la fin du triangle ; 6 durées ; sommation mono sans annulation hors des creux du peigne |
+| 10.L | `CHOR`, `CHOR2`, 2 vignettes | à 0, sortie identique ; grave inchangé sous 150 Hz ; vitesse aux deux bouts de la course |
+
+À l'essai : niveau du souffle face à la boucle, lisibilité du flanger
+et du chorus sur un mix entier (la raison de l'écart d'origine), charge
+mesurée par `miss-track-bench`.
 
 ### `GAIN` et vu-mètres (10.I, arbitrée et codée le 2026-12-10, v0.25.0, à essayer)
 
@@ -2916,6 +3198,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés. Avancé le 2026-12-10 : `FILT` seul (§ « Révisé à l'essai au clavier »), à revoir si besoin |
+| 10.J à 10.L | `NOISE`, `FLNG`, `CHOR` (demande du 2026-12-13) : bruit généré en insert (4 types dont la montée), flanger en triangle, chorus. Cadrées et arbitrées le 2026-12-13 (§ « `NOISE`, `FLNG`, `CHOR` », qui fait foi), à coder |
 | 10.I | `GAIN` en fin de chaîne et vu-mètres de la fenêtre (idée de l'utilisateur à l'essai du 2026-12-10). Arbitrée et codée le même jour (§ « `GAIN` et vu-mètres »), à essayer |
 | 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
 
