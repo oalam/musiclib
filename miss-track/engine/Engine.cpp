@@ -398,6 +398,7 @@ void Engine::applySettings() noexcept
     fx.setNoiseLevel ((float) v[menu::noiseLevel] / 100.0f);
     fx.setNoiseTicks (menu::noiseTicks[(std::size_t) v[menu::noiseTime]]);
     fx.setNoiseQ (menu::noiseQ[(std::size_t) v[menu::noiseRes]]);
+    fx.setFlangerFeedback ((float) v[menu::flangerFeedback] / 100.0f);
     for (auto& voice : voices)
     {
         voice.player.setRetrigTicks (menu::retrigTicks[(std::size_t) v[menu::retrigDivision]]);
@@ -432,6 +433,7 @@ void Engine::moveFader (int steps) noexcept
 void Engine::setMotionOrigin (std::int64_t tick) noexcept
 {
     motionOrigin = tick;
+    fx.setMotionOrigin ((double) tick);
     for (auto& v : voices)
         v.player.setRollOrigin (tick);
 }
@@ -657,6 +659,7 @@ Status Engine::status() const noexcept
     s.dropHoles = fx.dropHoles();
     s.duckGain = fx.duckGain();
     s.noisePos = fx.noisePosition();
+    s.chorPhase = fx.chorusPhase();
     for (std::size_t i = 0; i < s.scatSource.size(); ++i) // comme SlicePlayer::eventAt
         if (scatterPattern.move[i] < s.params[param::scat])
         {

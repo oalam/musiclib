@@ -432,7 +432,60 @@ namespace
         noiseCloud (p, type, 0, reach, std::max (2, (int) std::lround (position * (float) H)));
     }
 
+    /** FLNG : les dents du peigne, hautes comme la quantite ; elles s'ecartent quand le retard
+        raccourcit (le son monte) et se resserrent quand il rallonge, au pas du balayage joue. Sans
+        tempo, le flanger est hors circuit : dents serrees, immobiles. */
+    void flng (const Pen& p) noexcept
+    {
+        const float v = p.v (param::flng);
+        const int period = param::flngTicks[(std::size_t) param::notch (p.v (param::flng2), param::flngRates)];
+        const double x = p.clocked() ? param::flngSweep (p.s.motionTick, period) : 0.0;
+        const float spacing = 4.0f + 10.0f * (float) x;
+        for (float at = 0.5f * spacing; at < (float) W; at += spacing)
+            p.bar ((int) std::lround (at), 1, 2.0f + v * (float) (H - 2));
+        p.fill (0, H - 1, W, 1);
+    }
+
+    /** CHOR : les deux voix, deux ondes en quadrature dont l'ampleur suit la quantite ; elles defilent
+        au pas de la modulation jouee (Status::chorPhase). A 0 : deux traits plats, pointilles. */
+    void chor (const Pen& p) noexcept
+    {
+        const float v = p.v (param::chor);
+        const float turn = p.v (param::chor) == p.s.params[param::chor] ? p.s.chorPhase : 0.0f;
+        for (int voice = 0; voice < 2; ++voice)
+        {
+            const float center = voice == 0 ? 0.7f : 0.3f, shift = voice == 0 ? 0.0f : 0.25f;
+            p.curve ([&] (float x) { return center + 0.25f * v * std::sin (2.0f * pi * (1.5f * x + turn + shift)); }, v == 0.0f);
+        }
+    }
+
     // ---- Seconds parametres : chacun son dessin, celui de ce qu'il regle.
+
+    /** CHOR2, la vitesse : une onde d'autant plus serree que la modulation est rapide, de 1 periode
+        (0,1 Hz) a 8 (5 Hz) sur la largeur. */
+    void chor2 (const Pen& p) noexcept
+    {
+        const float cycles = 1.0f + 7.0f * std::clamp (p.v (param::chor2), 0.0f, 1.0f);
+        p.dots (H / 2);
+        p.curve ([cycles] (float x) { return 0.5f + 0.42f * std::sin (2.0f * pi * cycles * x); });
+    }
+
+    /** FLNG2, la duree d'un balayage : une reglette de 6 crans, celui qui joue plein, et sous elle le
+        triangle d'un aller-retour (le son monte puis redescend), avec le curseur de la clock. */
+    void flng2 (const Pen& p) noexcept
+    {
+        const int rate = param::notch (p.v (param::flng2), param::flngRates);
+        const int cell = W / param::flngRates;
+        for (int t = 0; t < param::flngRates; ++t)
+        {
+            if (t == rate)
+                p.fill (t * cell + 1, 0, cell - 2, 4);
+            else
+                p.frame (t * cell + 1, 0, cell - 2, 4);
+        }
+        p.curve ([] (float x) { return 0.75f * (float) param::flngSweep ((double) x, 1); });
+        p.cursor (p.motionPhase ((double) param::flngTicks[(std::size_t) rate]));
+    }
 
     /** NOISE2, la forme : son nuage en entier, et sous lui une reglette de 8 crans, celui qui joue plein. */
     void noise2 (const Pen& p) noexcept
@@ -570,6 +623,10 @@ void draw (Screen& screen, int x, int y, int index, const ParamValues& values, c
         case param::gain: gain (pen); break;
         case param::noise: noise (pen); break;
         case param::noise2: noise2 (pen); break;
+        case param::flng: flng (pen); break;
+        case param::flng2: flng2 (pen); break;
+        case param::chor: chor (pen); break;
+        case param::chor2: chor2 (pen); break;
         case param::gate2: gate2 (pen); break;
         case param::duck2: duck2 (pen); break;
         case param::comb2: comb2 (pen); break;
@@ -590,6 +647,8 @@ bool label (int index, const ParamValues& values, const Status& status, char* ou
         case param::comb: return param::valueText (param::comb2, v (param::comb2), out, size);
         case param::lfo: return param::valueText (param::lfo2, v (param::lfo2), out, size);
         case param::noise: return param::valueText (param::noise2, v (param::noise2), out, size);
+        case param::flng: return param::valueText (param::flng2, v (param::flng2), out, size);
+        case param::chor: return param::valueText (param::chor2, v (param::chor2), out, size);
         case param::rtrg:
             if (status.menu.values[menu::retrigMode] == 1)
                 return param::valueText (param::rtrg, v (param::rtrg), out, size, true);

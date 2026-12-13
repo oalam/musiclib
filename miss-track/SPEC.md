@@ -2852,21 +2852,21 @@ pas bruts : comme pour la page de 16 scènes.
 
 | Pad | Scène | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B | Attend |
 |---|---|---|---|---|---|
-| 1 | 17 | `GATE RISER` | `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B` | hachage de `1/4` à `1/16` sur 8 mesures | chorus |
+| 1 | 17 | `GATE RISER` | `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B`, `CHOR` 80 %, `CHOR2` `0.6HZ` | hachage de `1/4` à `1/16` sur 8 mesures, brassé par le chorus | - (`CHOR` posé le 2026-12-13) |
 | 2 | 18 | `BIG RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 60 %, `GAIN` + 17 % | passe-haut qui monte, grande reverb, 2 dB de plus | stéréo |
 | 3 | 19 | `DRUM RISER` | `RTRG` `4B`, `KILL` 50 %, `REV` 40 % | roulement sur 4 mesures, grave retiré | stéréo |
 | 4 | 20 | `DRUM HIGH FILTER` | `RTRG` `2B`, `FILT` + 60 % | roulement sur 2 mesures, aminci | - |
-| 5 | 21 | `COMB RISE` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B` | résonance qui monte de fa 2 à fa 3 sur 8 mesures | chorus |
+| 5 | 21 | `COMB RISE` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B`, `CHOR` 80 %, `CHOR2` `0.6HZ` | résonance qui monte de fa 2 à fa 3 sur 8 mesures, brassée par le chorus | - (`CHOR` posé le 2026-12-13) |
 | 6 | 22 | `OFF WORLD FILTER` | `FILT` 0, `LFO` - 100 %, `LFO2` `8B`, `COMB` 40 % | filtre qui traverse toute sa course sur 8 mesures, résonance | - |
-| 7 | 23 | `SMILE LOOPER` | `FILT` + 40 %, `KILL` 60 %, `DLY` 60 %, `FRZ` 100 % | boucle creusée, queue gelée | chorus, delay à la blanche |
-| 8 | 24 | `SMILE PASS` | `FILT` + 40 %, `KILL` 80 %, `REV` 30 % | boucle creusée, un peu de reverb | chorus |
+| 7 | 23 | `SMILE LOOPER` | `FILT` + 40 %, `KILL` 60 %, `DLY` 60 %, `FRZ` 100 %, `CHOR` 80 %, `CHOR2` `0.6HZ` | boucle creusée, queue gelée, chorus | delay à la blanche (`CHOR` posé le 2026-12-13) |
+| 8 | 24 | `SMILE PASS` | `FILT` + 40 %, `KILL` 80 %, `REV` 30 %, `CHOR` 80 %, `CHOR2` `0.6HZ` | boucle creusée, un peu de reverb, chorus | - (`CHOR` posé le 2026-12-13) |
 | 9 | 25 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
 | 10 | 26 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
 | 11 | 27 | `RHYTHMIC STUTTER` | `GATE` 100 %, `GATE2` `3/16`, `DROP` 30 % | hachage en 3/16 avec des trous | - |
-| 12 | 28 | `GATE RISER +` | `KILL` 50 %, `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B`, `REV` 40 % | la scène 1, sans grave, dans la reverb | NOISE, chorus |
+| 12 | 28 | `GATE RISER +` | `KILL` 50 %, `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B`, `REV` 40 %, `CHOR` 80 % | la scène 1, sans grave, dans la reverb, chorus à 0,6 Hz (`CHOR2` hors gabarit, au neutre) | - (`NOISE` et `CHOR` posés le 2026-12-13 ; `NOISE` 67 % en tête de gabarit) |
 | 13 | 29 | `BIG RISER +` | `RTRG` `4B`, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 60 % | la scène 2 avec un roulement | NOISE, stéréo |
-| 14 | 30 | `COMB RISE +` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B`, `REV` 50 %, `GAIN` + 17 % | la scène 5, reverb et 2 dB de plus | NOISE, chorus |
-| 15 | 31 | `DRUM RISER +` | `RTRG` `4B`, `RTRG2` 25 %, `KILL` 50 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `4B`, `REV` 35 %, `GAIN` + 17 % | roulement, passe-haut et reverb ensemble sur 4 mesures | NOISE, chorus |
+| 14 | 30 | `COMB RISE +` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B`, `REV` 50 %, `GAIN` + 17 %, `CHOR` 80 % | la scène 5, reverb et 2 dB de plus, chorus à 0,6 Hz ; sans souffle | - (`CHOR` posé le 2026-12-13 à la place de `NOISE`, choix de l'utilisateur) |
+| 15 | 31 | `DRUM RISER +` | `RTRG` `4B`, `RTRG2` 25 %, `KILL` 50 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `4B`, `REV` 35 %, `CHOR` 80 % | roulement, passe-haut et reverb ensemble sur 4 mesures, chorus à 0,6 Hz ; sans les 2 dB de plus | NOISE (`CHOR` posé le 2026-12-13 à la place de `GAIN`, choix de l'utilisateur) |
 | 16 | 32 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
 
 **Page 3, `CRUSH`** (scènes 33 à 48)
@@ -2880,12 +2880,12 @@ pas bruts : comme pour la page de 16 scènes.
 | 5 | 37 | `POLTERGEIST` | `SCAT` 60 %, `SCAT2` 80 %, `LOFI` 40 %, `DLY` 50 %, `FRZ` 100 % | tranches déplacées et retournées, salies, queue gelée | - |
 | 6 | 38 | `BOILER ROOM` | `LOFI` 30 %, `FILT` - 70 %, `REV` 30 % | le son derrière une porte | - |
 | 7 | 39 | `WALK LIGHTLY` | `KILL` 100 %, `FILT` + 30 %, `GAIN` - 25 % | boucle sans grave, amincie, en retrait | - |
-| 8 | 40 | `CRUSH BUILD` | `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `COMB` 30 % | l'écrasement monte de 0 au plein sur 8 mesures | flanger |
+| 8 | 40 | `CRUSH BUILD` | `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `COMB` 30 %, `FLNG` 70 %, `FLNG2` `8B` | l'écrasement monte de 0 au plein sur 8 mesures ; le flanger monte 4 mesures puis redescend 4 | - (`FLNG` posé le 2026-12-13) |
 | 9 | 41 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
 | 10 | 42 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
 | 11 | 43 | `DREAMY HIGHPASS` | `FILT` + 60 %, `DLY` 30 %, `REV` 70 % | passe-haut noyé | - |
 | 12 | 44 | `CRUSH ROLL +` | `RTRG` `4B`, `LOFI` 60 %, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B`, `REV` 30 % | roulement écrasé, passe-haut qui s'ouvre | NOISE |
-| 13 | 45 | `CRUSH BUILD +` | `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `DUCK` 70 %, `REV` 40 % | la scène 8 avec la pompe | NOISE, flanger |
+| 13 | 45 | `CRUSH BUILD +` | `NOISE` 67 %, `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `DUCK` 70 %, `REV` 40 %, `FLNG` 70 %, `FLNG2` `8B` | la scène 8 avec la pompe et le souffle, flangés ensemble (8 cases, pleine) | - (`NOISE` et `FLNG` posés le 2026-12-13) |
 | 14 | 46 | `POLTERGEIST +` | `SCAT` 60 %, `SCAT2` 80 %, `LOFI` 40 %, `DLY` 50 %, `FRZ` 100 %, `REV` 50 %, `GAIN` + 17 % | la scène 5, reverb et 2 dB de plus | NOISE |
 | 15 | 47 | `GHOST +` | `KILL` 100 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 70 %, `FRZ` 100 %, `REV` 90 % | la scène 4 avec un passe-haut qui monte | NOISE |
 | 16 | 48 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
@@ -2962,7 +2962,7 @@ le Start). À juger à l'essai : le
 geste fait juste avant une barre prend la barre d'avant, donc la rampe
 a presque une mesure d'avance.
 
-### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13 ; 10.J codée, v0.29.0, à essayer ; 10.K et 10.L à coder)
+### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13 ; 10.J codée, v0.29.0, à essayer ; 10.K codée, v0.30.0, à essayer ; 10.L codée, v0.31.0, à essayer)
 
 **Révision du 2026-12-13 au soir, après le premier essai (arbitrée par
 l'utilisateur, codée, 243 tests verts, à réécouter).** Constat à
@@ -3023,8 +3023,8 @@ leurs courses, le rattrapage de `BP`, le défaut de `NOISE LVL`.
 
 Autres précisions de la 10.J :
 
-- La liste de choix compte 23 paramètres (21 + `NOISE`, `NOISE2`) ; elle
-  passera à 27 avec la 10.K et la 10.L.
+- La liste de choix compte 23 paramètres (21 + `NOISE`, `NOISE2`), 25
+  depuis la 10.K, 27 depuis la 10.L.
 - En `HI`, les crêtes des formes filtrées passent le niveau réglé ; le
   limiteur est en circuit dès que `NOISE` l'est.
 - `PNK` : crête ramenée à celle du blanc par un facteur fixe (0,16),
@@ -3173,6 +3173,50 @@ Règles communes aux trois, reprises des lots 1 et 2 :
     ceux de `NOISE`). Ligne à retard de 512 échantillons par canal
     (6 ms à 48 kHz = 288). Poids : 1.
 
+    État de la 10.K (codée le 2026-12-13, v0.30.0, 249 tests verts,
+    jamais écoutée). Exemple : scène en B, `FLNG` verrouillé à fond,
+    `FLNG2` sur `4B`, fader poussé au milieu de la mesure 12 : le
+    balayage est compté depuis la barre de la mesure 12, le son monte
+    jusqu'à la barre de la mesure 14, redescend jusqu'à celle de la
+    mesure 16, et recommence. Posé sans écoute, à juger à l'essai :
+
+    - **Glissement en parts égales d'octave** entre 6 ms et 0,3 ms (le
+      cadrage dit « glisse », sans préciser) : au quart du balayage, le
+      retard vaut 6 x (0,3 / 6)^0,5 = 1,34 ms, pas 3,15 ms. Un
+      glissement en ms passerait presque tout son temps dans le grave.
+    - **Réinjection filtrée** : elle ne reprend que ce qui passe 150 Hz
+      (passe-haut à 6 dB par octave). Sans cela, le grave sous la
+      première dent du peigne monterait de 0,5 + 0,5 / (1 - 0,9) = 5,5
+      fois (+ 15 dB) à `FLNG FBK` 90 %, et de 0,5 + 0,5 / (1 - 0,6) =
+      1,75 fois (+ 4,9 dB) à 60 %. Mesuré à 50 Hz et 90 % : moins de
+      1 dB au-dessus de l'entrée sur tout un balayage.
+    - **Pas de compensation de niveau** : sur un bruit blanc, - 3,8 dB
+      à fond sans réinjection, moins avec ; le limiteur est en circuit
+      dès que `FLNG` l'est.
+    - **Limite connue** : à 6 ms, le premier creux du peigne tombe à
+      1 / (2 x 0,006) = 83 Hz. À fond, le grave se creuse donc au début
+      et à la fin de chaque balayage (- 4,6 dB à 50 Hz). C'est le
+      retard long du cadrage ; à raccourcir si le kick s'en ressent.
+    - **Vignettes** : `FLNG`, dents du peigne hautes comme la quantité,
+      écartées quand le retard est court ; `FLNG2`, réglette de 6 crans,
+      triangle et curseur ; la durée en clair à côté du nom.
+    - Critère « retard mesuré » : par l'écho d'un coup sec, au début, au
+      quart, à la moitié et à la fin, pour les 6 durées. Critère
+      « sommation mono » : la somme des deux sorties égale le flanger de
+      la somme des entrées.
+    - `miss-track-bench` : `FLNG` n'est pas dans la situation « tous
+      les effets » ; charge non mesurée.
+    - `PROJ 5` : les 2 scènes qui attendaient un flanger (40
+      `CRUSH BUILD` et 45 `CRUSH BUILD +`, page `CRUSH`, pads 8 et 13)
+      ont reçu `FLNG` à 70 % (1024 x 0,7 = 717) et `FLNG2` sur `8B`
+      (1024 x 0,5 / 6 = 85), en fin de gabarit : le flanger passe après
+      `LOFI`, `COMB`, `DUCK` et `NOISE`. À 70 %, part retardée de
+      0,5 x 0,7 = 35 % et réinjection de 0,6 x 0,7 = 42 %. `COMB` 30 %
+      gardé dans la scène 40 (à retirer s'il brouille le flanger). Le
+      triangle de `8B` monte 4 mesures et redescend 4, là où le `LFO`
+      de la scène monte 8 mesures : pas de cran `16B`. Fichier d'avant
+      gardé à côté (`project-5.avant-10K.json`). Posé sans écoute.
+
 `CHOR` (10.L) :
 
 14. **Paramètres** :
@@ -3187,6 +3231,52 @@ Règles communes aux trois, reprises des lots 1 et 2 :
     sono sommée en mono dans le grave, le chorus ne traite que
     au-dessus de 150 Hz, le grave reste sec. Pas de réinjection, pas
     de réglage au menu. Insert, place de sa case. Poids : 1.
+
+    État de la 10.L (codée le 2026-12-13, v0.31.0, 254 tests verts,
+    jamais écoutée). Exemple : scène en B, `CHOR` verrouillé à fond,
+    `CHOR2` au neutre : au-dessus de 150 Hz, la boucle est moitié
+    sèche, moitié faite de deux voix dont le retard oscille entre 8 et
+    16 ms en 1 / 0,6 = 1,7 s ; le kick et le sub ne bougent pas. Fader
+    à mi-course : part des voix et profondeur moitié moindres.
+
+    - **Grave sec** : passe-haut de Butterworth à 24 dB par octave sur
+      l'entrée des voix (le cadrage ne dit pas la pente). Mesuré à 40,
+      60 et 75 Hz, `CHOR` à fond : niveau tenu à 1 dB près. Entre 100
+      et 150 Hz, les voix entrent peu à peu.
+    - **Voix** : à gauche sur le sinus et le cosinus de la modulation,
+      à droite sur le cosinus et moins le sinus (un quart de tour plus
+      loin). Mesuré par l'écho d'un coup sec : 600 et 766 échantillons
+      à gauche, 766 et 552 à droite, à 0,02 tour.
+    - **Vitesse lue en continu** (la valeur lissée de `CHOR2`) ; à
+      l'écran, `0.1HZ` à `5.0HZ`. La modulation ne se relance pas au
+      départ de la butée A : elle tourne librement.
+    - **Vignettes** : écart au point 5 du cadrage (« dents de peigne »),
+      posé sans confirmation : `CHOR` montre deux ondes en quadrature
+      qui défilent, pour ne pas le confondre avec `FLNG` ; `CHOR2`, une
+      onde de 1 à 8 périodes selon la vitesse.
+    - Largeur stéréo : la somme mono des aigus n'est pas vérifiée (les
+      voix droites et gauches diffèrent, c'est voulu) ; seul le grave
+      est garanti sommable.
+    - `miss-track-bench` : charge non mesurée.
+    - `PROJ 5` : les 7 scènes qui attendaient un chorus (page `BUILD`,
+      17, 21, 23, 24, 28, 30, 31) ont reçu `CHOR` à 80 %
+      (1024 x 0,8 = 819 : part des voix 0,5 x 0,8 = 40 %, profondeur
+      4 x 0,8 = ± 3,2 ms), en fin de gabarit. `CHOR2` verrouillé à
+      0,6 Hz (469) dans les scènes 17, 21, 23 et 24 ; hors gabarit,
+      donc au neutre, dans les 28, 30 et 31, faute de case. Scènes
+      pleines, arbitrées par l'utilisateur le 2026-12-13 : la 30 cède
+      la case de `NOISE` (plus de souffle), la 31 celle de `GAIN` (plus
+      les 2 dB de plus ; elle attend toujours `NOISE`). Fichier d'avant
+      gardé à côté (`project-5.avant-10L.json`). Posé sans écoute.
+    - **Première écoute par l'utilisateur (2026-12-13)**, trois scènes :
+      la 17 `GATE RISER`, chorus inaudible (cause supposée par
+      l'utilisateur : la porte et son `LFO` ; à 160 BPM, une ouverture
+      de `1/16` dure 94 / 2 = 47 ms, quand un tour du chorus à 0,6 Hz
+      dure 1,7 s : dans une tranche aussi courte, il ne reste qu'un
+      doublage fixe à 12 ms), à reprendre ; la 28 `GATE RISER +`,
+      très chargée, peut-être voulu, laissée telle quelle ; la 31
+      `DRUM RISER +`, « très fun », gardée. Les scènes 21, 23, 24 et 30
+      restent à écouter.
 
 Confirmé par l'utilisateur le 2026-12-13 : la liste des 4 types de
 `NOISE2` (point 7) et la durée de la montée au menu (point 9).
@@ -3281,7 +3371,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés. Avancé le 2026-12-10 : `FILT` seul (§ « Révisé à l'essai au clavier »), à revoir si besoin |
-| 10.J à 10.L | `NOISE`, `FLNG`, `CHOR` (demande du 2026-12-13) : bruit généré en insert (4 types dont la montée), flanger en triangle, chorus. Cadrées et arbitrées le 2026-12-13 (§ « `NOISE`, `FLNG`, `CHOR` », qui fait foi). 10.J codée le 2026-12-13 (v0.29.0), révisée le soir même après deux essais (`NOISE` = position de la variation, 8 formes, niveau au menu, montée à durée minimum `NOISE TIME`), à réécouter ; 10.K et 10.L à coder |
+| 10.J à 10.L | `NOISE`, `FLNG`, `CHOR` (demande du 2026-12-13) : bruit généré en insert (4 types dont la montée), flanger en triangle, chorus. Cadrées et arbitrées le 2026-12-13 (§ « `NOISE`, `FLNG`, `CHOR` », qui fait foi). 10.J codée le 2026-12-13 (v0.29.0), révisée le soir même après deux essais (`NOISE` = position de la variation, 8 formes, niveau au menu, montée à durée minimum `NOISE TIME`), à réécouter ; 10.K codée le 2026-12-13 (v0.30.0, jamais écoutée) ; 10.L codée le 2026-12-13 (v0.31.0, 254 tests verts, jamais écoutée) |
 | 10.I | `GAIN` en fin de chaîne et vu-mètres de la fenêtre (idée de l'utilisateur à l'essai du 2026-12-10). Arbitrée et codée le même jour (§ « `GAIN` et vu-mètres »), à essayer |
 | 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
 

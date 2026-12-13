@@ -4,6 +4,52 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.31.0] - 2026-12-13
+
+### Ajouté
+
+- **[10.L] `CHOR` et `CHOR2` : un chorus sur la boucle** (SPEC.md,
+  § « `NOISE`, `FLNG`, `CHOR` », points 14 et 15). Insert ordinaire, à la
+  place de sa case. `CHOR` dose la part des voix (de 0 à 50 %) et la
+  profondeur (de 0 à ± 4 ms) ; à 0, hors circuit. Deux voix par canal autour
+  de 12 ms, modulées en quadrature ; le canal droit est décalé d'un quart de
+  tour. Seul ce qui passe 150 Hz (passe-haut 24 dB par octave) entre dans les
+  voix : le grave reste sec. `CHOR2` règle la vitesse, de 0,1 à 5 Hz, 0,6 Hz
+  par défaut, libre : le chorus joue aussi sans tempo. Pas de réinjection, pas
+  de réglage au menu. La liste de choix passe de 25 à 27 paramètres, les
+  inserts de 9 à 10 (`param::legacyOrder` finit par `CHOR`).
+- **Deux vignettes** : `CHOR`, les deux voix, deux ondes en quadrature dont
+  l'ampleur suit la quantité et qui défilent au pas de la modulation
+  (`Status::chorPhase`) ; `CHOR2`, une onde d'autant plus serrée que la
+  modulation est rapide ; la vitesse en clair à côté du nom (`0.6HZ`).
+- 5 tests ajoutés, 254 verts. Jamais écouté.
+
+## [0.30.0] - 2026-12-13
+
+### Ajouté
+
+- **[10.K] `FLNG` et `FLNG2` : un flanger sur la boucle** (SPEC.md,
+  § « `NOISE`, `FLNG`, `CHOR` », points 12 et 13). Insert ordinaire, à la
+  place de sa case. `FLNG` dose la part du signal retardé (de 0 à 50 %) et la
+  réinjection (de 0 à `FLNG FBK`) ; à 0, hors circuit. Le retard balaie en
+  triangle : 6 ms à l'origine des rampes (la barre qui précède le départ de
+  la butée A), 0,3 ms à la moitié de la durée réglée, 6 ms à la fin, en parts
+  égales d'octave. `FLNG2` règle cette durée, 6 crans : `8B`, `4B` (par
+  défaut), `2B`, `1B`, `1/2`, `1/4`. Même retard à gauche et à droite : la
+  somme mono est le flanger de la somme. Sans tempo connu, hors circuit. La
+  liste de choix passe de 23 à 25 paramètres, les inserts de 8 à 9
+  (`param::legacyOrder` finit par `FLNG`).
+- **Menu `FX` : `FLNG FBK`**, réinjection quand `FLNG` est à fond, de 0 à
+  90 % par 5, 60 % par défaut. Le menu compte 11 réglages. La réinjection
+  ne reprend que ce qui passe 150 Hz : le grave sous la première dent du
+  peigne ne monte pas (sans cela, + 15 dB à 90 %).
+- **Deux vignettes** : `FLNG`, les dents du peigne, hautes comme la quantité,
+  qui s'écartent quand le retard raccourcit ; `FLNG2`, une réglette de 6
+  crans et le triangle d'un aller-retour avec le curseur de la clock ; la
+  durée en clair à côté du nom.
+- 6 tests ajoutés, 249 verts. Jamais écouté : parts égales d'octave, passe-haut
+  de la réinjection et niveau (pas de compensation) posés sans écoute.
+
 ## [0.29.0] - 2026-12-13
 
 ### Ajouté

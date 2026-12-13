@@ -60,6 +60,18 @@ void LoopFx::prepare (double sampleRate)
     combL.assign (longest, 0.0f);
     combR.assign (longest, 0.0f);
     combDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
+    const auto flanger = (std::size_t) std::lround (512.0 * sampleRate / 48000.0); // 6 ms a 48 kHz = 288 echantillons
+    flngL.assign (flanger, 0.0f);
+    flngR.assign (flanger, 0.0f);
+    flngLowCoeff = 1.0f - (float) std::exp (-2.0 * pi * flngFeedbackHz / sampleRate);
+    const auto chorus = (std::size_t) std::lround (1024.0 * sampleRate / 48000.0); // 12 + 4 ms a 48 kHz = 768 echantillons
+    chorL.assign (chorus, 0.0f);
+    chorR.assign (chorus, 0.0f);
+    chorCenter = (float) (0.001 * param::chorCenterMs * sampleRate);
+    chorHigh[0].set (param::chorLowHz, 0.5412, sampleRate); // Butterworth 24 dB, comme KILL
+    chorHigh[1].set (param::chorLowHz, 0.5412, sampleRate);
+    chorHigh[2].set (param::chorLowHz, 1.3066, sampleRate);
+    chorHigh[3].set (param::chorLowHz, 1.3066, sampleRate);
 }
 
 void LoopFx::reseedDrop() noexcept
@@ -338,6 +350,44 @@ void LoopFx::update() noexcept
                 v.sweep.set (cutoff, noiseQ, rate);
     }
 
+    // FLNG : suit la clock, hors circuit sans tempo. Sa valeur dose la part du signal retarde (de 0 a
+    // 50 %) et la reinjection (de 0 a FLNG FBK). La reinjection passe par un passe-haut a 150 Hz :
+    // sans lui, le grave sous la premiere dent monterait de 1 / (1 - reinjection), + 15 dB a 90 %.
+    const float flng = values[param::flng];
+    flngPeriod = param::flngTicks[(std::size_t) param::notch (targets[param::flng2], param::flngRates)];
+    const bool flanging = timed && flng > 0.0f;
+    if (flanging && ! flngOn)
+    {
+        std::fill (flngL.begin(), flngL.end(), 0.0f);
+        std::fill (flngR.begin(), flngR.end(), 0.0f);
+        flngLowL = flngLowR = 0.0f;
+        flngLength = 0.0; // pose sur sa cible au premier echantillon
+    }
+    flngOn = flanging;
+    flngWet = param::flngMix * flng;
+    flngFeedback = flngFeedbackMax * flng;
+
+    // CHOR : sa valeur dose la part des voix (de 0 a 50 %) et la profondeur (de 0 a 4 ms de part et
+    // d'autre de 12 ms) ; CHOR2 la vitesse, de 0,1 a 5 Hz. Libre : il joue aussi sans tempo.
+    const float chor = values[param::chor];
+    if (chor > 0.0f && ! chorOn)
+    {
+        std::fill (chorL.begin(), chorL.end(), 0.0f);
+        std::fill (chorR.begin(), chorR.end(), 0.0f);
+        for (auto& f : chorHigh)
+            f.reset();
+        chorWet = chorDepth = 0.0f;
+    }
+    chorOn = chor > 0.0f;
+    chorWetTarget = param::chorMix * chor;
+    chorDepthTarget = (float) (0.001 * param::chorDepthMs * rate) * chor;
+    const double turn = 2.0 * pi * param::chorHz (values[param::chor2]) / rate; // angle par echantillon
+    chorTurnCos = (float) std::cos (turn);
+    chorTurnSin = (float) std::sin (turn);
+    const float radius = std::sqrt (chorSin * chorSin + chorCos * chorCos); // le point reste sur le cercle
+    chorSin /= radius;
+    chorCos /= radius;
+
     // COMB : la reinjection monte vite en debut de course ; niveau compense (bruit blanc).
     const float comb = values[param::comb];
     combTarget = rate / (param::combLowHz * std::pow (2.0, param::notch (targets[param::comb2], param::combNotes) / 12.0));
@@ -430,6 +480,72 @@ void LoopFx::combStage (float& left, float& right) noexcept
         combWrite = 0;
     left = combLevel * l;
     right = combLevel * r;
+}
+
+void LoopFx::flngStage (float& left, float& right) noexcept
+{
+    if (! flngOn)
+        return;
+    const auto size = (int) flngL.size();
+    const double target = 0.001 * rate * param::flngDelayMs (param::flngSweep (clockTick - motionOrigin, flngPeriod));
+    flngLength = flngLength > 0.0 ? flngLength + flngGlide * (target - flngLength) : target;
+    double at = (double) flngWrite - flngLength;
+    if (at < 0.0)
+        at += size;
+    const int i0 = (int) at;
+    const int i1 = i0 + 1 < size ? i0 + 1 : 0;
+    const auto frac = (float) (at - i0);
+    const float backL = flngL[(std::size_t) i0] + frac * (flngL[(std::size_t) i1] - flngL[(std::size_t) i0]);
+    const float backR = flngR[(std::size_t) i0] + frac * (flngR[(std::size_t) i1] - flngR[(std::size_t) i0]);
+    flngLowL += flngLowCoeff * (backL - flngLowL);
+    flngLowR += flngLowCoeff * (backR - flngLowR);
+    flngL[(std::size_t) flngWrite] = left + flngFeedback * (backL - flngLowL);
+    flngR[(std::size_t) flngWrite] = right + flngFeedback * (backR - flngLowR);
+    if (++flngWrite >= size)
+        flngWrite = 0;
+    left = (1.0f - flngWet) * left + flngWet * backL;
+    right = (1.0f - flngWet) * right + flngWet * backR;
+}
+
+float LoopFx::chorusPhase() const noexcept
+{
+    const float turns = std::atan2 (chorSin, chorCos) / (float) (2.0 * pi);
+    return turns < 0.0f ? turns + 1.0f : turns;
+}
+
+void LoopFx::chorStage (float& left, float& right) noexcept
+{
+    if (! chorOn)
+        return;
+    const auto size = (int) chorL.size();
+    const float highL = chorHigh[2].highPass (chorHigh[0].highPass (left));
+    const float highR = chorHigh[3].highPass (chorHigh[1].highPass (right));
+    chorL[(std::size_t) chorWrite] = highL;
+    chorR[(std::size_t) chorWrite] = highR;
+
+    const float s = chorSin * chorTurnCos + chorCos * chorTurnSin;
+    chorCos = chorCos * chorTurnCos - chorSin * chorTurnSin;
+    chorSin = s;
+    chorWet += chorGlide * (chorWetTarget - chorWet);
+    chorDepth += chorGlide * (chorDepthTarget - chorDepth);
+
+    auto read = [this, size] (const std::vector<float>& line, float delay) noexcept
+    {
+        float at = (float) chorWrite - delay;
+        if (at < 0.0f)
+            at += (float) size;
+        const int i0 = (int) at;
+        const int i1 = i0 + 1 < size ? i0 + 1 : 0;
+        const float frac = at - (float) i0;
+        return line[(std::size_t) i0] + frac * (line[(std::size_t) i1] - line[(std::size_t) i0]);
+    };
+    const float voicesL = 0.5f * (read (chorL, chorCenter + chorDepth * chorSin) + read (chorL, chorCenter + chorDepth * chorCos));
+    const float voicesR = 0.5f * (read (chorR, chorCenter + chorDepth * chorCos) + read (chorR, chorCenter - chorDepth * chorSin));
+    if (++chorWrite >= size)
+        chorWrite = 0;
+    // Le grave (sous 150 Hz) n'est pas touche : seule la part haute est echangee contre les voix.
+    left += chorWet * (voicesL - highL);
+    right += chorWet * (voicesR - highR);
 }
 
 void LoopFx::noiseStage (float& left, float& right) noexcept
@@ -553,6 +669,8 @@ void LoopFx::process (float& left, float& right, float direct) noexcept
             case param::drop: dropStage (left, right); break;
             case param::comb: combStage (left, right); break;
             case param::noise: noiseStage (left, right); break;
+            case param::flng: flngStage (left, right); break;
+            case param::chor: chorStage (left, right); break;
             default: break;
         }
     }
@@ -561,7 +679,7 @@ void LoopFx::process (float& left, float& right, float direct) noexcept
     // la boucle seche s'efface, a puissance constante ; a fond on n'entend que le fragment gele.
     constexpr float silence = 1.0e-5f;
     const float reverbSend = values[param::rev];
-    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn || noiseOn; // un effet est en circuit : le limiteur aussi
+    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn || noiseOn || flngOn || chorOn; // un effet est en circuit : le limiteur aussi
     if (samplesPerTick > 0.0)
         clockTick += 1.0 / samplesPerTick;
     const bool cut = lowCutHz > 0.0; // coupe-bas a l'entree du delay et de la reverb

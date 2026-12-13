@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 #include <random>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 using misstrack::LoopFx;
@@ -510,7 +512,7 @@ namespace
 
 TEST_CASE ("ordre des inserts : LOFI, FILT, KILL donne la sortie d'avant la slice 10, echantillon par echantillon", "[fx][gabarit]")
 {
-    const misstrack::param::Order legacy { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise };
+    const misstrack::param::Order legacy { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor };
     REQUIRE (misstrack::param::legacyOrder == legacy);
     REQUIRE (ordered (&legacy) == ordered (nullptr));
 }
@@ -524,8 +526,8 @@ TEST_CASE ("ordre des inserts : le filtre apres le lo-fi en retire le mordant, a
             sum += (double) x[i] * x[i];
         return sum;
     };
-    const misstrack::param::Order lofiFirst { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise };
-    const misstrack::param::Order filterFirst { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb, param::noise };
+    const misstrack::param::Order lofiFirst { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor };
+    const misstrack::param::Order filterFirst { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor };
     const auto a = ordered (&lofiFirst), b = ordered (&filterFirst);
     REQUIRE (a != b);
     // Passe-bas puis saturation et ecretage : les harmoniques reviennent apres le filtre, la sortie est plus forte.
@@ -1043,8 +1045,8 @@ TEST_CASE ("NOISE est un insert : FILT place apres filtre le souffle, place avan
         values[param::filt] = filt;
         return noiseTake (fx, values);
     };
-    const misstrack::param::Order noiseFirst { param::noise, param::filt, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb };
-    const misstrack::param::Order filterFirst { param::filt, param::noise, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb };
+    const misstrack::param::Order noiseFirst { param::noise, param::filt, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb, param::flng, param::chor };
+    const misstrack::param::Order filterFirst { param::filt, param::noise, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb, param::flng, param::chor };
     const auto alone = take (nullptr, 0.0f);
     const auto before = take (&filterFirst, -1.0f); // passe-bas a 80 Hz avant le souffle : il n'y touche pas
     const auto after = take (&noiseFirst, -1.0f);   // apres : il n'en reste que le grave
@@ -1093,4 +1095,367 @@ TEST_CASE ("NOISE TIME : pousse d'un coup, le souffle monte sur la duree reglee 
     off.prepare (rate);
     off.setSamplesPerTick (noiseSamplesPerTick);
     REQUIRE (noiseTake (off, noiseValues (1.0f, param::noiseWhite), 2400).peak() > 0.45f);
+}
+
+// ---- FLNG (SPEC.md, « NOISE, FLNG, CHOR », 10.K)
+
+namespace
+{
+    constexpr double flngSamplesPerTick = 750.0; // 160 BPM
+    constexpr double flngOrigin = 960.0;         // origine des rampes : la barre 10
+
+    ParamValues flngValues (float amount, int rate)
+    {
+        ParamValues v {};
+        v[param::flng] = amount;
+        v[param::flng2] = ((float) rate + 0.5f) / (float) param::flngRates;
+        return v;
+    }
+
+    /** Retard joue, en echantillons, `ticks` tics apres l'origine : rang de l'echo d'un coup sec
+        (reinjection a 0, le coup sec sort a 0,5 au rang 0 et son echo a 0,5 au rang du retard). */
+    int flngEcho (int rate, double ticks)
+    {
+        LoopFx fx;
+        fx.prepare (::rate);
+        fx.setSamplesPerTick (flngSamplesPerTick);
+        fx.setFlangerFeedback (0.0f);
+        fx.setMotionOrigin (flngOrigin);
+        fx.setTargets (flngValues (1.0f, rate));
+        for (int i = 0; i < 4800; ++i) // lissage passe
+        {
+            float l = 0.0f, r = 0.0f;
+            fx.process (l, r);
+        }
+        fx.setTick (flngOrigin + ticks - 200.0 / flngSamplesPerTick);
+        for (int i = 0; i < 200; ++i) // le retard rejoint sa cible
+        {
+            float l = 0.0f, r = 0.0f;
+            fx.process (l, r);
+        }
+        int best = 0;
+        float peak = 0.0f;
+        for (int i = 0; i < 400; ++i)
+        {
+            float l = i == 0 ? 1.0f : 0.0f, r = l;
+            fx.process (l, r);
+            if (i == 0)
+                REQUIRE (l == Catch::Approx (0.5f).margin (0.001));
+            else if (std::abs (l) > peak)
+            {
+                peak = std::abs (l);
+                best = i;
+            }
+        }
+        REQUIRE (peak > 0.25f); // l'echo, reparti sur deux echantillons au plus
+        return best;
+    }
+
+    /** Rang attendu de cet echo : le retard glisse pendant que le coup sec attend dans la ligne. */
+    int flngExpected (int rate, double ticks)
+    {
+        const int period = param::flngTicks[(std::size_t) rate];
+        for (int n = 1; n < 400; ++n)
+            if (0.001 * ::rate * param::flngDelayMs (param::flngSweep (ticks + n / flngSamplesPerTick, period)) <= n)
+                return n;
+        return 400;
+    }
+}
+
+TEST_CASE ("FLNG a 0, ou sans tempo : la boucle sort intacte, quelle que soit la duree du balayage", "[fx][flng]")
+{
+    for (int rate = 0; rate < param::flngRates; ++rate)
+        for (const bool timed : { true, false })
+        {
+            LoopFx fx;
+            fx.prepare (::rate);
+            if (timed)
+                fx.setSamplesPerTick (flngSamplesPerTick);
+            fx.setTargets (flngValues (timed ? 0.0f : 1.0f, rate)); // sans tempo, meme a fond : hors circuit
+            for (int i = 0; i < 9600; ++i)
+            {
+                const auto x = (float) (0.5 * std::sin (twoPi * 440.0 * i / ::rate));
+                float l = x, r = -x;
+                fx.process (l, r);
+                REQUIRE (l == x);
+                REQUIRE (r == -x);
+            }
+        }
+}
+
+TEST_CASE ("FLNG : le retard part de 6 ms a l'origine, passe a 0,3 ms a la moitie du balayage et revient a 6 ms", "[fx][flng]")
+{
+    REQUIRE (param::flngDelayMs (0.0) == Catch::Approx (6.0));
+    REQUIRE (param::flngDelayMs (1.0) == Catch::Approx (0.3));
+    REQUIRE (param::flngSweep (0.0, 384) == 0.0);
+    REQUIRE (param::flngSweep (192.0, 384) == 1.0);
+    REQUIRE (param::flngSweep (96.0, 384) == Catch::Approx (0.5));
+    REQUIRE (param::flngSweep (288.0, 384) == Catch::Approx (0.5)); // triangle : meme retard a l'aller et au retour
+
+    // 8 mesures : le retard ne bouge presque pas pendant la mesure. 6 ms = 288 echantillons, 0,3 ms = 14,4.
+    REQUIRE (std::abs (flngEcho (0, 0.0) - 288) <= 2);
+    REQUIRE (std::abs (flngEcho (0, 384.0) - 14) <= 1);
+    REQUIRE (std::abs (flngEcho (0, 767.9) - 288) <= 2);
+
+    for (int rate = 0; rate < param::flngRates; ++rate) // les 6 durees : debut, quart, moitie, fin
+    {
+        const double period = param::flngTicks[(std::size_t) rate];
+        for (const double part : { 0.0, 0.25, 0.5, 0.999 })
+        {
+            INFO (param::flngNames[(std::size_t) rate] << ", a " << part << " du balayage");
+            REQUIRE (std::abs (flngEcho (rate, part * period) - flngExpected (rate, part * period)) <= 3);
+        }
+        REQUIRE (flngEcho (rate, 0.5 * period) <= 16);
+        REQUIRE (flngEcho (rate, 0.0) > 240);
+    }
+}
+
+TEST_CASE ("FLNG : meme retard a gauche et a droite, la somme mono est le flanger de la somme", "[fx][flng]")
+{
+    LoopFx stereo, mono;
+    for (LoopFx* fx : { &stereo, &mono })
+    {
+        fx->prepare (rate);
+        fx->setSamplesPerTick (flngSamplesPerTick);
+        fx->setTargets (flngValues (1.0f, 3)); // 1 mesure
+    }
+    std::minstd_rand random (11);
+    std::uniform_real_distribution<float> noise (-0.2f, 0.2f); // sous le plein niveau : le limiteur ne travaille pas
+    double sumIn = 0.0, sumOut = 0.0;
+    for (int i = 0; i < 144000; ++i) // deux balayages
+    {
+        float l = noise (random), r = noise (random);
+        float m = 0.5f * (l + r), m2 = m;
+        sumIn += (double) m * m;
+        stereo.process (l, r);
+        mono.process (m, m2);
+        REQUIRE (m == m2);
+        REQUIRE (0.5f * (l + r) == Catch::Approx (m).margin (1.0e-5));
+        if (i >= 4800)
+            sumOut += (double) m * m;
+    }
+    // Pas d'annulation hors des creux du peigne : sur un bruit blanc la somme mono perd ce que perd
+    // chaque canal seul (- 3,8 dB a fond, cf. le test de FLNG FBK), rien de plus.
+    REQUIRE (10.0 * std::log10 (sumOut / sumIn) > -4.5);
+}
+
+TEST_CASE ("FLNG FBK : la reinjection creuse le peigne, le grave ne monte pas", "[fx][flng]")
+{
+    auto take = [] (float feedback)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setSamplesPerTick (flngSamplesPerTick);
+        fx.setFlangerFeedback (feedback);
+        fx.setTargets (flngValues (1.0f, 3));
+        std::minstd_rand random (5);
+        std::uniform_real_distribution<float> noise (-0.1f, 0.1f);
+        double in = 0.0, out = 0.0;
+        float peak = 0.0f;
+        for (int i = 0; i < 144000; ++i)
+        {
+            float l = noise (random), r = l;
+            const float x = l;
+            fx.process (l, r);
+            if (i >= 4800)
+            {
+                in += (double) x * x;
+                out += (double) l * l;
+                peak = std::max (peak, std::abs (l));
+            }
+        }
+        return std::pair { 10.0 * std::log10 (out / in), peak };
+    };
+    const auto none = take (0.0f), usual = take (0.6f), most = take (0.9f);
+    // Sans reinjection : 0,5 sec + 0,5 retarde, sans lien sur un bruit blanc. La lecture entre deux
+    // echantillons adoucit l'aigu du signal retarde (2 / 3 de sa puissance en moyenne) :
+    // 10 log (0,25 + 0,25 x 2 / 3) = - 3,8 dB.
+    REQUIRE (none.first == Catch::Approx (-3.8).margin (0.5));
+    REQUIRE (usual.first > none.first);
+    REQUIRE (usual.first < 0.0);
+    REQUIRE (most.first > usual.first);
+    REQUIRE (most.first < 3.0);
+    REQUIRE (most.second > usual.second);                       // des cretes plus hautes sur les dents du peigne
+    REQUIRE (usual.second > none.second);
+
+    // Le grave : la reinjection ne reprend que ce qui passe 150 Hz. A 50 Hz et FLNG FBK a 90 %, le
+    // niveau ne passe jamais celui de l'entree de plus de 1 dB sur tout un balayage.
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setSamplesPerTick (flngSamplesPerTick);
+    fx.setFlangerFeedback (0.9f);
+    fx.setTargets (flngValues (1.0f, 3));
+    float peak = 0.0f;
+    for (int i = 0; i < 144000; ++i)
+    {
+        float l = (float) (0.1 * std::sin (twoPi * 50.0 * i / rate)), r = l;
+        fx.process (l, r);
+        if (i >= 4800)
+            peak = std::max (peak, std::abs (l));
+    }
+    REQUIRE (peak < 0.1f * 1.122f);
+}
+
+// ---- CHOR (SPEC.md, « NOISE, FLNG, CHOR », 10.L)
+
+namespace
+{
+    ParamValues chorValues (float amount, float speed)
+    {
+        ParamValues v {};
+        v[param::chor] = amount;
+        v[param::chor2] = speed;
+        return v;
+    }
+
+    /** Rang et hauteur de la plus forte valeur de `x` entre `from` et `to`. */
+    std::pair<int, float> strongest (const std::vector<float>& x, int from, int to)
+    {
+        int best = from;
+        for (int i = from; i < to; ++i)
+            if (std::abs (x[(std::size_t) i]) > std::abs (x[(std::size_t) best]))
+                best = i;
+        return { best, std::abs (x[(std::size_t) best]) };
+    }
+}
+
+TEST_CASE ("CHOR a 0 : la boucle sort intacte, quelle que soit la vitesse", "[fx][chor]")
+{
+    for (const float speed : { 0.0f, 0.458f, 1.0f })
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setTargets (chorValues (0.0f, speed));
+        for (int i = 0; i < 9600; ++i)
+        {
+            const auto x = (float) (0.5 * std::sin (twoPi * 440.0 * i / rate));
+            float l = x, r = -x;
+            fx.process (l, r);
+            REQUIRE (l == x);
+            REQUIRE (r == -x);
+        }
+    }
+}
+
+TEST_CASE ("CHOR : le grave reste sec sous 150 Hz, l'aigu est brasse", "[fx][chor]")
+{
+    // Niveau le plus bas et le plus haut de la sortie, en dB par rapport a l'entree, par tranches d'une
+    // periode du signal, sur 4 s a 0,6 Hz (plus de deux tours de la modulation), CHOR a fond.
+    auto swing = [] (double hz)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setTargets (chorValues (1.0f, 0.458f));
+        const int window = (int) std::lround (rate / hz);
+        double low = 100.0, high = -100.0;
+        float peak = 0.0f;
+        for (int i = 0; i < 4 * 48000 + 9600; ++i)
+        {
+            float l = (float) (0.2 * std::sin (twoPi * hz * i / rate)), r = l;
+            fx.process (l, r);
+            if (i < 9600)
+                continue;
+            peak = std::max (peak, std::abs (l));
+            if ((i - 9600) % window == window - 1)
+            {
+                const double level = 20.0 * std::log10 (peak / 0.2);
+                low = std::min (low, level);
+                high = std::max (high, level);
+                peak = 0.0f;
+            }
+        }
+        return std::pair { low, high };
+    };
+    for (const double hz : { 40.0, 60.0, 75.0 })
+    {
+        INFO (hz << " Hz");
+        const auto [low, high] = swing (hz);
+        REQUIRE (low > -1.0);
+        REQUIRE (high < 1.0);
+    }
+    const auto [low, high] = swing (1000.0);
+    REQUIRE (high - low > 3.0); // a 1 kHz les voix battent contre le son sec
+}
+
+TEST_CASE ("CHOR2 : la modulation tourne de 0,1 a 5 Hz, 0,6 Hz au neutre, sans clock", "[fx][chor]")
+{
+    REQUIRE (param::chorHz (0.0) == Catch::Approx (0.1));
+    REQUIRE (param::chorHz (1.0) == Catch::Approx (5.0));
+    REQUIRE (param::chorHz (param::neutral (param::chor2) / 1024.0) == Catch::Approx (0.6).margin (0.005));
+    char shown[8];
+    REQUIRE (param::valueText (param::chor2, param::neutral (param::chor2) / 1024.0f, shown, sizeof shown));
+    REQUIRE (std::string_view (shown) == "0.6HZ");
+
+    auto turns = [] (float speed, int samples)
+    {
+        LoopFx fx;
+        fx.prepare (rate); // pas de tempo : le chorus joue quand meme
+        fx.setTargets (chorValues (1.0f, speed));
+        for (int i = 0; i < 4800; ++i) // lissage passe : la vitesse est posee
+        {
+            float l = 0.0f, r = 0.0f;
+            fx.process (l, r);
+        }
+        const float before = fx.chorusPhase();
+        for (int i = 0; i < samples; ++i)
+        {
+            float l = 0.0f, r = 0.0f;
+            fx.process (l, r);
+        }
+        float moved = fx.chorusPhase() - before;
+        return moved < 0.0f ? moved + 1.0f : moved;
+    };
+    REQUIRE (turns (0.0f, 48000) == Catch::Approx (0.1).margin (0.003));  // 0,1 Hz : un dixieme de tour par seconde
+    REQUIRE (turns (1.0f, 4800) == Catch::Approx (0.5).margin (0.005));   // 5 Hz : un demi-tour en 100 ms
+    REQUIRE (turns (0.458f, 48000) == Catch::Approx (0.6).margin (0.01)); // 50^0,458 = 6 : 0,6 Hz
+}
+
+TEST_CASE ("CHOR : deux voix autour de 12 ms, en quadrature, le canal droit un quart de tour plus loin", "[fx][chor]")
+{
+    // A 0,1 Hz, apres 0,2 s de lissage, la modulation a fait 0,02 tour : sin = 0,125, cos = 0,992.
+    // Profondeur a fond : 4 ms = 192 echantillons, autour de 12 ms = 576.
+    // Gauche : 576 + 192 x 0,125 = 600 et 576 + 192 x 0,992 = 766.
+    // Droite : 766 et 576 - 24 = 552.
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setTargets (chorValues (1.0f, 0.0f));
+    for (int i = 0; i < 9600; ++i)
+    {
+        float l = 0.0f, r = 0.0f;
+        fx.process (l, r);
+    }
+    std::vector<float> left, right;
+    for (int i = 0; i < 1000; ++i)
+    {
+        float l = i == 0 ? 1.0f : 0.0f, r = l;
+        fx.process (l, r);
+        left.push_back (l);
+        right.push_back (r);
+    }
+    const auto l1 = strongest (left, 500, 680), l2 = strongest (left, 680, 900);
+    const auto r1 = strongest (right, 680, 900), r2 = strongest (right, 450, 680);
+    REQUIRE (std::abs (l1.first - 600) <= 4);
+    REQUIRE (std::abs (l2.first - 766) <= 4);
+    REQUIRE (std::abs (r1.first - 766) <= 4);
+    REQUIRE (std::abs (r2.first - 552) <= 4);
+    for (const auto& voice : { l1, l2, r1, r2 }) // chaque voix : la moitie de la part des voix, 0,5 x 0,5 = 0,25, repartie sur deux echantillons au plus
+        REQUIRE (voice.second > 0.12f);
+
+    // A mi-course, la profondeur est moitie moindre : 576 + 96 x 0,992 = 671.
+    LoopFx half;
+    half.prepare (rate);
+    half.setTargets (chorValues (0.5f, 0.0f));
+    for (int i = 0; i < 9600; ++i)
+    {
+        float l = 0.0f, r = 0.0f;
+        half.process (l, r);
+    }
+    left.clear();
+    for (int i = 0; i < 1000; ++i)
+    {
+        float l = i == 0 ? 1.0f : 0.0f, r = l;
+        half.process (l, r);
+        left.push_back (l);
+    }
+    REQUIRE (std::abs (strongest (left, 630, 900).first - 671) <= 4);
 }

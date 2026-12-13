@@ -212,22 +212,22 @@ TEST_CASE ("ordre des inserts : celui des cases du gabarit montre, puis ceux du 
     using Order = param::Order;
     Scenes s;
     // Gabarit par defaut : FILT seul ; puis les inserts hors gabarit, dans l'ordre d'avant la slice 10.
-    REQUIRE (s.order() == Order { param::filt, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise });
+    REQUIRE (s.order() == Order { param::filt, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor });
     s = placed();
     // Les 8 cases d'origine : cases 1, 6, 7, puis les inserts hors gabarit (ceux du lot 1, au neutre).
-    REQUIRE (s.order() == Order { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb, param::noise });
+    REQUIRE (s.order() == Order { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor });
 
     s = placed();
     s.assign (Scenes::b, 0, param::lofi); // B : LOFI case 1, KILL case 6, FILT case 7
-    REQUIRE (s.order() == Order { param::lofi, param::kill, param::filt, param::gate, param::duck, param::drop, param::comb, param::noise });
+    REQUIRE (s.order() == Order { param::lofi, param::kill, param::filt, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor });
 
     s.assign (Scenes::b, 5, param::none); // B sans KILL : il vient apres, par le gabarit de A
-    REQUIRE (s.order() == Order { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise });
+    REQUIRE (s.order() == Order { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor });
 
     s.assign (Scenes::a, 5, param::none); // KILL dans aucun gabarit : hors circuit, range en fin
     s.assign (Scenes::a, 0, param::none);
     s.assign (Scenes::b, 6, param::none);
-    REQUIRE (s.order() == Order { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise });
+    REQUIRE (s.order() == Order { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise, param::flng, param::chor });
 }
 
 TEST_CASE ("effet a deux parametres : sa place est la case du principal, ou que soit le second", "[scenes][gabarit]")
@@ -237,7 +237,7 @@ TEST_CASE ("effet a deux parametres : sa place est la case du principal, ou que 
     s.assign (Scenes::b, 0, param::comb2); // B : COMB2 case 1, KILL case 6, COMB case 7, GATE case 8
     s.assign (Scenes::b, 6, param::comb);
     s.assign (Scenes::b, 7, param::gate);
-    REQUIRE (s.order() == Order { param::kill, param::comb, param::gate, param::filt, param::lofi, param::duck, param::drop, param::noise });
+    REQUIRE (s.order() == Order { param::kill, param::comb, param::gate, param::filt, param::lofi, param::duck, param::drop, param::noise, param::flng, param::chor });
 
     // Hors gabarit, un second vaut son neutre : GATE seul hache a la croche.
     REQUIRE (s.blend (param::gate2, 900, 1.0f) == (float) param::neutral (param::gate2));

@@ -1324,9 +1324,9 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran ; REV, deja en case 8, est saute : GATE
     REQUIRE (rig.engine.status().pickParam == param::gate);
-    turn (rig, 6, 14 * 64); // butee : NOISE est le dernier de la liste (23 parametres, NOISE2 saute sans son principal)
-    REQUIRE (rig.engine.status().pickParam == param::noise);
-    turn (rig, 6, -8 * 64); // 8 crans en arriere (GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
+    turn (rig, 6, 14 * 64); // butee : CHOR est le dernier de la liste (27 parametres, CHOR2 saute sans son principal)
+    REQUIRE (rig.engine.status().pickParam == param::chor);
+    turn (rig, 6, -10 * 64); // 10 crans en arriere (FLNG, NOISE, GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
     REQUIRE (rig.engine.status().pickParam == param::gate);
     turn (rig, 6, -64); // LOFI, le parametre de la case elle-meme, reste dans la liste
     REQUIRE (rig.engine.status().pickParam == param::lofi);
@@ -1853,4 +1853,137 @@ TEST_CASE ("NOISE TIME : fader pousse d'un coup, la position du souffle monte en
     fade (rig, 16);
     rig.run (bar / 8);
     REQUIRE (rig.engine.status().noisePos < 0.05f);
+}
+
+// ---- FLNG (SPEC.md, « NOISE, FLNG, CHOR », 10.K)
+
+namespace
+{
+    /** Scene 02 en B : FLNG en case 2, verrouille a `amount` pas bruts, FLNG2 en case 4 sur `sweep` pas
+        bruts ; GAIN a - 12 dB pour que le limiteur ne travaille pas. */
+    void flngInB (Rig& rig, int amount, int sweep)
+    {
+        ProjectData data = rig.engine.project();
+        data.slots = { 0, 1 };
+        auto& scene = data.bank[1];
+        scene.cases[1] = param::flng;
+        scene.cases[2] = param::gain;
+        scene.cases[3] = param::flng2;
+        scene.locked[param::flng] = amount > 0;
+        scene.raw[param::flng] = amount;
+        scene.locked[param::flng2] = true;
+        scene.raw[param::flng2] = sweep;
+        scene.locked[param::gain] = true;
+        scene.raw[param::gain] = 0;
+        rig.engine.loadProject (data, 0);
+    }
+
+    float peakOf (const std::vector<float>& x)
+    {
+        float p = 0.0f;
+        for (const float v : x)
+            p = std::max (p, std::abs (v));
+        return p;
+    }
+}
+
+TEST_CASE ("FLNG : rien en butee A, la boucle flangee en B", "[engine][flng]")
+{
+    Rig with, without;
+    for (Rig* rig : { &with, &without })
+    {
+        rig->sine = true;
+        flngInB (*rig, rig == &with ? 1024 : 0, 427); // 2 mesures (milieu du cran 2 : 1024 x 2,5 / 6 = 427)
+        rig->run (4 * bar + bar / 2);
+    }
+    for (std::size_t i = 0; i < with.outL.size(); i += 7) // butee A : le direct, au bit pres
+        REQUIRE (with.outL[i] == with.input ((std::int64_t) i));
+
+    fade (with, 16);
+    fade (without, 16);
+    with.run (2 * bar);
+    without.run (2 * bar);
+    REQUIRE (with.engine.status().loop);
+    REQUIRE (with.engine.status().params[param::flng] == 1.0f);
+    double difference = 0.0;
+    for (std::size_t i = 0; i < with.outL.size(); ++i)
+        difference += std::abs ((double) with.outL[i] - without.outL[i]);
+    REQUIRE (difference / (double) with.outL.size() > 0.001);
+
+    fade (with, -16); // retour en butee A : le direct seul
+    with.run (bar);
+    with.run (4800);
+    for (std::size_t i = 0; i < with.outL.size(); ++i)
+        REQUIRE (with.outL[i] == with.input (with.n - 4800 + (std::int64_t) i));
+}
+
+TEST_CASE ("FLNG : le balayage part de la barre qui precede le depart de la butee A", "[engine][flng]")
+{
+    // Boucle : une sinusoide de 94 Hz (0,0123 radian par echantillon). Retard long (6 ms, 288
+    // echantillons) : le signal retarde arrive presque a l'envers (0,0123 x 288 = 3,5 radians), le
+    // niveau s'effondre. Retard court (14 echantillons, 0,18 radian) : il s'ajoute, le niveau monte.
+    // Balayage de 8 mesures, depart de la butee A juste apres la barre 4 : origine a la barre 4. Compte
+    // depuis le Start, le balayage serait a sa moitie (retard court) a la barre 4, et l'ordre inverse.
+    Rig rig;
+    rig.sine = true;
+    flngInB (rig, 1024, 85); // 8 mesures (milieu du cran 0 : 1024 x 0,5 / 6 = 85)
+    rig.run (4 * bar + bar / 16);
+    fade (rig, 16);
+    rig.run (bar / 16);
+    rig.run (bar / 8); // de 4,125 a 4,25 : debut du balayage, retard long
+    const float start = peakOf (rig.outL);
+    rig.run (3 * bar + bar / 2);
+    rig.run (bar / 2); // de 7,75 a 8,25 : autour de la moitie, retard court
+    const float middle = peakOf (rig.outL);
+    rig.run (3 * bar + bar / 2);
+    rig.run (bar / 4); // de 11,75 a 12 : fin du balayage, retard long
+    const float end = peakOf (rig.outL);
+    REQUIRE (middle > 2.0f * start);
+    REQUIRE (middle > 2.0f * end);
+}
+
+// ---- CHOR (SPEC.md, « NOISE, FLNG, CHOR », 10.L)
+
+TEST_CASE ("CHOR : rien en butee A, la boucle brassee en B, meme sans clock", "[engine][chor]")
+{
+    Rig with, without;
+    for (Rig* rig : { &with, &without })
+    {
+        rig->sine = true;
+        ProjectData data = rig->engine.project();
+        data.slots = { 0, 1 };
+        auto& scene = data.bank[1];
+        scene.cases[1] = param::chor;
+        scene.cases[2] = param::gain;
+        scene.cases[3] = param::chor2;
+        scene.locked[param::chor] = rig == &with;
+        scene.raw[param::chor] = rig == &with ? 1024 : 0;
+        scene.locked[param::chor2] = true;
+        scene.raw[param::chor2] = 1024; // 5 Hz
+        scene.locked[param::gain] = true;
+        scene.raw[param::gain] = 0;
+        rig->engine.loadProject (data, 0);
+        rig->run (4 * bar + bar / 2);
+    }
+    for (std::size_t i = 0; i < with.outL.size(); i += 7) // butee A : le direct, au bit pres
+        REQUIRE (with.outL[i] == with.input ((std::int64_t) i));
+
+    fade (with, 16);
+    fade (without, 16);
+    with.run (bar / 2);
+    without.run (bar / 2);
+    const float before = with.engine.status().chorPhase;
+    with.run (4800); // 5 Hz : un demi-tour en 100 ms
+    without.run (4800);
+    float moved = with.engine.status().chorPhase - before;
+    moved = moved < 0.0f ? moved + 1.0f : moved;
+    REQUIRE (moved == Approx (0.5f).margin (0.02));
+    REQUIRE (with.engine.status().params[param::chor] == 1.0f);
+    REQUIRE (with.outL != without.outL);
+
+    fade (with, -16); // retour en butee A : le direct seul
+    with.run (bar);
+    with.run (4800);
+    for (std::size_t i = 0; i < with.outL.size(); ++i)
+        REQUIRE (with.outL[i] == with.input (with.n - 4800 + (std::int64_t) i));
 }

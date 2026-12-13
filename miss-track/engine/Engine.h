@@ -51,6 +51,7 @@ struct Status
     double motionTick = 0.0;                  // la meme, comptee depuis l'origine du LFO et du cycle ROLL (la barre qui precede le depart de la butee A)
     std::uint16_t dropHoles = 0;              // DROP : bit i, la double croche i de la mesure est un trou
     float duckGain = 1.0f;                    // DUCK : gain applique a la boucle au dernier bloc (1 : rien n'est efface)
+    float chorPhase = 0.0f;                   // CHOR : tour de sa modulation, de 0 a 1 (cf. LoopFx::chorusPhase)
     float noisePos = 0.0f;                    // NOISE : position du souffle a l'instant, retenue par NOISE TIME (cf. LoopFx::noisePosition)
     std::array<std::uint8_t, 16> scatSource { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 }; // SCAT : double croche lue a la place de la i
     std::uint16_t scatFlip = 0;               // SCAT2 : bit i, la double croche i est lue a l'envers

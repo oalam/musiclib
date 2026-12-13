@@ -48,7 +48,10 @@ TEST_CASE ("racine BACK / FX / SCENE, puis les 10 reglages de FX", "[menu]")
     m.press();
     REQUIRE (m.view().page == menu::Page::fx);
     REQUIRE (m.view().cursor == 0);
-    REQUIRE (menu::lineCount (menu::Page::fx) == 11);
+    REQUIRE (menu::lineCount (menu::Page::fx) == 12);
+    REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 11)) == "FLNG FBK");
+    REQUIRE (menu::items[menu::flangerFeedback].initial == 60);
+    REQUIRE (menu::items[menu::flangerFeedback].max == 90);
     REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 10)) == "NOISE TIME");
     REQUIRE (menu::noiseTicks[(std::size_t) menu::items[menu::noiseTime].initial] == 4 * 96); // 4B par defaut
     REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 8)) == "NOISE LVL");

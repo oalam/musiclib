@@ -35,7 +35,7 @@ private:
 
 /** Effets de la boucle (le direct n'y passe jamais).
 
-    Chaine : les inserts LOFI, FILT, KILL, GATE, DUCK, DROP, COMB et NOISE, dans
+    Chaine : les inserts LOFI, FILT, KILL, GATE, DUCK, DROP, COMB, NOISE, FLNG et CHOR, dans
     l'ordre donne par `setOrder` (celui des cases du gabarit, SPEC.md
     « Slice 10 » ; par defaut LOFI -> FILT -> KILL, l'ordre fixe d'avant, puis
     ceux du lot 1), puis le delay (DLY regle son
@@ -90,7 +90,7 @@ public:
     void setResonance (double amount) noexcept { resonance = amount; }
     /** Coupe-bas a l'entree du delay et de la reverb (menu FX), en Hz ; 0 : hors circuit. */
     void setTailLowCut (double hz) noexcept;
-    /** Ordre des inserts : une permutation des 8 parametres principaux. */
+    /** Ordre des inserts : une permutation des 10 parametres principaux. */
     void setOrder (const param::Order& newOrder) noexcept { order = newOrder; }
     /** Position de la clock, en tics, a l'echantillon qui vient : GATE et DROP s'y calent.
         Elle avance ensuite seule au tempo de `setSamplesPerTick`. */
@@ -106,6 +106,13 @@ public:
     float noisePosition() const noexcept { return noisePos; }
     /** Depart de la butee A : le tirage du bruit repart de sa graine, pour un souffle reproductible. */
     void restartNoise() noexcept;
+    /** FLNG (SPEC.md, 10.K) : reinjection quand FLNG est a fond, de 0 a 0,9 (menu FX). */
+    void setFlangerFeedback (float amount) noexcept { flngFeedbackMax = amount; }
+    /** Origine des rampes, en tics de la clock (la barre qui precede le depart de la butee A) : le
+        balayage de FLNG en part, retard long. */
+    void setMotionOrigin (double tick) noexcept { motionOrigin = tick; }
+    /** CHOR (SPEC.md, 10.L) : tour de sa modulation, de 0 a 1, pour la vignette. */
+    float chorusPhase() const noexcept;
     /** Tire un nouveau motif de trous pour DROP. */
     void reseedDrop() noexcept;
     /** Pour la fenetre (SPEC.md, « Slice 11 ») : les trous de DROP (bit i : la double croche i de la
@@ -133,6 +140,8 @@ private:
     void dropStage (float& left, float& right) noexcept;
     void combStage (float& left, float& right) noexcept;
     void noiseStage (float& left, float& right) noexcept;
+    void flngStage (float& left, float& right) noexcept;
+    void chorStage (float& left, float& right) noexcept;
 
     // LOFI : saturation chaude sur la premiere moitie de la course, destruction sur la seconde
     float drive = 0.0f, driveNorm = 1.0f, clipMix = 0.0f, makeup = 1.0f;
@@ -193,6 +202,29 @@ private:
     float noisePos = 0.0f;
     float noiseStep = 1.0f;    // CRSH : part d'un palier par echantillon
     float noiseDensity = 1.0f; // DUST : part des echantillons qui claquent
+
+    // FLNG : une ligne a retard courte par canal, meme retard des deux cotes (sommable en mono) ; le
+    // retard balaie en triangle depuis `motionOrigin`, de 6 a 0,3 ms et retour
+    static constexpr float flngDefaultFeedback = 0.6f;
+    static constexpr double flngFeedbackHz = 150.0; // la reinjection ne reprend que ce qui est au-dessus : le grave ne monte pas
+    static constexpr float flngGlide = 0.05f; // le retard rejoint sa cible en 20 echantillons environ : pas de clic si la clock se recale
+    std::vector<float> flngL, flngR;
+    int flngWrite = 0, flngPeriod = 384;
+    bool flngOn = false;
+    double motionOrigin = 0.0, flngLength = 0.0;
+    float flngFeedbackMax = flngDefaultFeedback, flngFeedback = 0.0f, flngWet = 0.0f;
+    float flngLowCoeff = 0.0f, flngLowL = 0.0f, flngLowR = 0.0f;
+
+    // CHOR : seul ce qui passe 150 Hz (passe-haut 24 dB, deux cellules par canal) entre dans la ligne ;
+    // deux voix par canal la relisent autour de 12 ms. La modulation est un point qui tourne
+    // (`chorSin`, `chorCos`) : voix gauches sur sin et cos, voix droites un quart de tour plus loin.
+    static constexpr float chorGlide = 0.002f; // quantite et profondeur rejoignent leur cible en 10 ms environ
+    std::vector<float> chorL, chorR;
+    std::array<Svf, 4> chorHigh;
+    int chorWrite = 0;
+    bool chorOn = false;
+    float chorSin = 0.0f, chorCos = 1.0f, chorTurnCos = 1.0f, chorTurnSin = 0.0f;
+    float chorWet = 0.0f, chorWetTarget = 0.0f, chorDepth = 0.0f, chorDepthTarget = 0.0f, chorCenter = 576.0f;
 
     // Coupe-bas a l'entree du delay (2 canaux) et de la reverb (mono)
     std::array<Svf, 3> lowCut;
