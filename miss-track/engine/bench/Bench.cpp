@@ -2,6 +2,9 @@
 // Fait tourner le moteur sur du bruit, a 48 kHz et 160 BPM, dans quatre
 // situations, et mesure le temps de calcul de chaque bloc. Sert a juger si
 // une machine (le Pi) tiendrait le moteur a la place d'une Daisy.
+// Puis mesure chaque effet seul (SPEC.md, « Slice 10 », 10.C) : boucle en B,
+// une scene qui ne porte que lui, verrouille a fond ; son cout est l'ecart
+// avec la meme boucle sans effet.
 //
 //   miss-track-bench [secondes par situation, 20 par defaut]
 //
@@ -10,12 +13,14 @@
 
 #include "engine/Engine.h"
 #include "engine/Messages.h"
+#include "engine/Project.h"
 
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <utility>
 #include <vector>
 
 namespace
@@ -118,14 +123,74 @@ namespace
         }
         if (stage >= 2)
         {
-            for (int i = 0; i < param::count; ++i)
-                rig.turn (cc::encoderFirst + i, i == param::spd ? 0 : 600); // SPD au centre : la boucle reste calee
+            // Le pire cas du fondu : l'union de deux gabarits pleins, 16 parametres, tous les inserts
+            // et la fin de chaine. SPD reste hors gabarit : la boucle reste calee.
+            auto data = rig.engine.project();
+            data.slots = { 0, 1 };
+            data.bank[0].cases = { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb, param::noise };
+            data.bank[1].cases = { param::flng, param::chor, param::rtrg, param::scat, param::dly, param::frz, param::rev, param::gain };
+            for (std::size_t side = 0; side < 2; ++side)
+                for (const int c : data.bank[side].cases)
+                {
+                    data.bank[side].locked[(std::size_t) c] = true;
+                    data.bank[side].raw[(std::size_t) c] = 800;
+                }
+            rig.engine.loadProject (data, 0);
         }
         if (stage >= 3)
             rig.period = tick160 * 160.0 / 170.0;
         rig.run (1.0, block, false); // regime etabli
         rig.run (seconds, block, true);
         report (name, block, rig.engine.status().loop, rig.micros);
+    }
+
+    /** Temps moyen et pire temps d'un bloc de 64, en microsecondes, boucle en B, la scene en B ne
+        portant que `index` verrouille a fond (ou rien : `param::none`). */
+    std::pair<double, double> alone (int index, double seconds)
+    {
+        constexpr int block = 64;
+        Rig rig;
+        auto data = rig.engine.project();
+        data.slots = { 0, 1 };
+        for (auto& c : data.bank[1].cases)
+            c = param::none;
+        if (index != param::none)
+        {
+            data.bank[1].cases[0] = (std::int8_t) index;
+            data.bank[1].locked[(std::size_t) index] = true;
+            data.bank[1].raw[(std::size_t) index] = param::course;
+        }
+        rig.engine.loadProject (data, 0);
+        rig.run (6.5, block, false);
+        rig.capture();
+        rig.turn (cc::master, Engine::faderSteps);
+        rig.run (1.0, block, false);
+        rig.run (seconds, block, true);
+        double sum = 0.0, worst = 0.0;
+        for (const double m : rig.micros)
+        {
+            sum += m;
+            worst = std::max (worst, m);
+        }
+        return { sum / (double) rig.micros.size(), worst };
+    }
+
+    void effects (double seconds)
+    {
+        constexpr double blockMicros = 64 / rate * 1e6;
+        const auto base = alone (param::none, seconds);
+        std::printf ("\nchaque effet seul, a fond, boucle en B, bloc 64 (%.0f us) ; sans effet : moyenne %.2f %%, pire %.1f %%\n",
+                     blockMicros, 100.0 * base.first / blockMicros, 100.0 * base.second / blockMicros);
+        for (int i = 0; i < param::count; ++i)
+        {
+            if (param::second[(std::size_t) i])
+                continue; // un second regle son principal, il ne coute rien de plus
+            const auto with = alone (i, seconds);
+            std::printf ("  %-6s moyenne %5.2f %%  en plus %+6.2f %% (%+5.1f ns par echantillon)  pire bloc %5.1f %%\n",
+                         param::names[(std::size_t) i], 100.0 * with.first / blockMicros,
+                         100.0 * (with.first - base.first) / blockMicros, 1000.0 * (with.first - base.first) / 64.0,
+                         100.0 * with.second / blockMicros);
+        }
     }
 }
 
@@ -145,5 +210,6 @@ int main (int argc, char** argv)
         scenario ("mi-fondu, tous les effets", 2, block, seconds);
         scenario ("mi-fondu, effets, DT2 a 170 BPM", 3, block, seconds);
     }
+    effects (seconds);
     return 0;
 }

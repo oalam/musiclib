@@ -1094,7 +1094,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mr-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, encodeur de scènes, boutons A et B, 22 diodes, clock DIN, liaison USB MIDI avec le Pi et mr-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; façade révisée le 2026-12-10 (encodeur de scènes) ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C, 10.F et 10.G définitive à coder |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F et 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 
 Critère de fin du projet :
@@ -3072,6 +3072,54 @@ le Start). À juger à l'essai : le
 geste fait juste avant une barre prend la barre d'avant, donc la rampe
 a presque une mesure d'avance.
 
+### Poids mesurés (10.C, mesure du 2026-12-13 sur le Mac ; close le même jour, sans table ni refus)
+
+Exemple : `miss-track-bench 5` sur le Mac. Boucle en B sans effet : un
+bloc de 64 échantillons (1 333 µs) se calcule en 0,11 % de sa durée.
+Avec `LOFI` seul à fond : 0,18 %. `LOFI` coûte donc 0,07 % du bloc,
+soit 13,7 ns par échantillon, sur les 1 000 000 000 / 48 000 = 20 833 ns
+dont le moteur dispose.
+
+Mesure : pour chaque paramètre principal, une scène en B qui ne porte
+que lui, verrouillé à fond, 5 s à 48 kHz et 160 BPM ; le coût est
+l'écart avec la même boucle sans effet. Une seule passe, sur le Mac :
+les écarts sous 3 ns sont dans le bruit de la mesure.
+
+| Effet | En plus, ns par échantillon | Part du bloc |
+|---|---|---|
+| `LOFI` | 13,7 | 0,07 % |
+| `FLNG` | 8,0 | 0,04 % |
+| `REV` | 7,1 | 0,03 % |
+| `CHOR` | 5,1 | 0,02 % |
+| `GATE`, `DROP`, `NOISE`, `FRZ`, `KILL`, `DUCK`, `DLY`, `COMB` | de 1,2 à 2,9 | 0,01 % |
+| `FILT`, `RTRG`, `SPD`, `SCAT`, `GAIN`, `LFO` | moins de 1 | 0 |
+
+Somme des 18 : environ 52 ns par échantillon, 0,25 % du budget. La
+situation « mi-fondu, tous les effets » du banc (deux gabarits pleins,
+16 paramètres, corrigée ce jour : elle ne chargeait plus que `FILT`
+depuis la slice 10) donne 0,7 % en moyenne et 2,0 % au pire bloc.
+
+Ce que cela dit du quota :
+
+- **Sur le Mac, un quota ne refuserait jamais rien** : le pire cas
+  tient dans 2 % d'un bloc.
+- **Sur le Pi 3B**, pas de mesure par effet à ce jour. Le banc du
+  2026-12-09 (8 effets d'alors, mi-fondu) donnait 8,2 % en moyenne et
+  20,8 % au pire bloc, soit environ 16 fois le Mac d'aujourd'hui
+  (8,2 / 0,5). À cette échelle, les 18 effets ensemble resteraient
+  autour de 52 x 16 = 830 ns par échantillon, 4 % du budget : pas de
+  refus non plus. À mesurer sur le Pi pour le confirmer.
+- **La Seed3**, pour qui la règle du quota avait été écrite (point 8
+  de « Arbitré », point 4 de « Confirmé »), est suspendue depuis le
+  2026-12-08.
+
+Arbitré par l'utilisateur le 2026-12-13 : la 10.C est close sur la
+mesure, sans table de poids ni refus dans le moteur. Le sujet se
+rouvre si une cible à petit processeur revient. La mesure par effet
+sur le Pi 3B n'a pas été faite. La 10.F (`RISE`, `GRAIN`) n'attend
+plus rien. Les mentions « Poids : 1 » des points 11, 13 et 15
+ci-dessous restent sans effet tant que le quota n'existe pas.
+
 ### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13 ; 10.J codée, v0.29.0, à essayer ; 10.K codée, v0.30.0, à essayer ; 10.L codée, v0.31.0, à essayer)
 
 **Révision du 2026-12-13 au soir, après le premier essai (arbitrée par
@@ -3476,7 +3524,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 |---|---|
 | 10.A | Moteur : gabarit dans `engine/Scenes`, verrous ignorés hors gabarit, chaîne d'inserts ordonnée par les cases, union de deux gabarits au fondu. Aucun nouvel effet. Les projets `project-N.json` sans gabarit se relisent avec le gabarit par défaut |
 | 10.B | MK2 : geste de changement d'une case, A ou B tenu ; écrans (noms des cases selon le gabarit) |
-| 10.C | Poids et quota : mesure de chaque effet par `miss-track-bench`, table des poids, refus d'un gabarit trop lourd |
+| 10.C | Poids et quota : mesure de chaque effet par `miss-track-bench`, table des poids, refus d'un gabarit trop lourd. Mesure codée et faite sur le Mac le 2026-12-13 (v0.32.0, § « Poids mesurés ») ; close le même jour sur cette mesure : ni table ni refus, à rouvrir si une cible à petit processeur revient |
 | 10.D | Lot 1 : `GATE`, `DUCK`, `DROP`, `COMB`, coupe-bas à l'entrée de `DLY` et de `REV` |
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |

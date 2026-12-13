@@ -204,6 +204,9 @@ sur le Pi avant la 8.B.
 Temps de calcul du moteur par bloc, sans matériel audio : bruit en entrée,
 48 kHz, 160 BPM, quatre situations (direct seul, boucle en B, mi-fondu avec
 tous les effets, idem avec la DT2 passée à 170 BPM), blocs de 64 et de 128.
+« Tous les effets » : deux scènes à gabarit plein, 16 paramètres verrouillés.
+Puis une ligne par effet (slice 10.C) : la boucle en B avec lui seul, à fond,
+et ce qu'il coûte en plus de la boucle sans effet.
 
 ```bash
 cmake --build --preset default --target miss-track-bench
@@ -218,7 +221,8 @@ g++ -O2 -std=c++20 -I. engine/*.cpp engine/bench/Bench.cpp -o miss-track-bench
 
 « Charge » = temps de calcul / durée du bloc, sur un seul cœur ; le bloc le
 plus lent compte plus que la moyenne. Mesures du 2026-12-09 : SPEC.md,
-« Constats du banc sur le Pi ».
+« Constats du banc sur le Pi ». Mesure par effet du 2026-12-13, sur le Mac :
+SPEC.md, « Poids mesurés ».
 
 ## Vérifier la MK2 : `mk2-probe`
 

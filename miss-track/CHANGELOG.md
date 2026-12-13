@@ -4,6 +4,26 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.32.0] - 2026-12-13
+
+### Ajouté
+
+- **[10.C] `miss-track-bench` mesure chaque effet seul** (SPEC.md, § « Poids
+  mesurés »). Après les quatre situations, une ligne par paramètre principal :
+  boucle en B, une scène qui ne porte que lui, verrouillé à fond, bloc de 64 ;
+  son coût est l'écart avec la même boucle sans effet, en part du bloc et en
+  ns par échantillon. Mesuré sur le Mac seulement. Table des poids et refus
+  d'un gabarit trop lourd : non codés, la 10.C est close sur la mesure
+  (aucune cible ne les justifie à ce jour).
+
+### Corrigé
+
+- **`miss-track-bench`, situation « mi-fondu, tous les effets »** : depuis la
+  slice 10 (gabarit `FILT` seul par défaut), elle ne mettait plus en circuit
+  que `FILT` et tournait des contrôleurs hors des 8 encodeurs. Elle charge
+  maintenant deux scènes à gabarit plein, 16 paramètres verrouillés : l'union
+  de deux gabarits, le pire cas du fondu.
+
 ## [0.31.0] - 2026-12-13
 
 ### Ajouté
