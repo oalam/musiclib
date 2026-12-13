@@ -2944,10 +2944,10 @@ pas bruts : comme pour la page de 16 scènes.
 | 1 | 01 | `HALLWAY RISER` | `KILL` 30 %, `REV` 50 %, `LFO` - 100 %, `LFO2` `8B` | la reverb monte de 0 au plein sur 8 mesures | - |
 | 2 | 02 | `SPACE RETURN` | `FILT` + 30 %, `DLY` 60 %, `REV` 50 % | boucle amincie, delay et reverb | - |
 | 3 | 03 | `HALF LOOPER` | `FILT` - 40 %, `DLY` 70 %, `FRZ` 100 % | queue du delay gelée, assombrie | delay à la blanche |
-| 4 | 04 | `SUPER RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 50 %, `REV` 40 % | passe-haut qui monte sur 8 mesures, dans le delay et la reverb | - |
+| 4 | 04 | `SUPER RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 50 %, `REV` 40 %, `RISE` `+7` | passe-haut qui monte sur 8 mesures, dans le delay et la reverb ; chaque écho une quinte au-dessus du précédent | - (`RISE` posé le 2026-12-13) |
 | 5 | 05 | `SPACE DRUMMER` | `RTRG` `2B`, `KILL` 40 %, `REV` 50 % | roulement sur 2 mesures dans la reverb | - |
 | 6 | 06 | `ACID DELAY` | `FILT` 0, `LFO` - 60 %, `LFO2` `4B`, `DLY` 60 % | filtre résonant qui traverse du passe-bas au passe-haut sur 4 mesures, delay | résonance par scène |
-| 7 | 07 | `DELAY RISER` | `KILL` 60 %, `DLY` 50 %, `LFO` - 100 %, `LFO2` `4B`, `REV` 20 % | l'envoi dans le delay monte sur 4 mesures | - |
+| 7 | 07 | `DELAY RISER` | `KILL` 60 %, `DLY` 50 %, `LFO` - 100 %, `LFO2` `4B`, `REV` 20 %, `RISE` `+12` | l'envoi dans le delay monte sur 4 mesures ; chaque écho une octave au-dessus du précédent | - (`RISE` posé le 2026-12-13) |
 | 8 | 08 | `EZ DRUMMER` | `RTRG` `4B`, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B` | roulement qui se resserre, passe-haut qui s'ouvre | - |
 | 9 | 09 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie | - |
 | 10 | 10 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie | - |
