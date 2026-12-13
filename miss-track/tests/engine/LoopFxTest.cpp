@@ -1459,3 +1459,134 @@ TEST_CASE ("CHOR : deux voix autour de 12 ms, en quadrature, le canal droit un q
     }
     REQUIRE (std::abs (strongest (left, 630, 900).first - 671) <= 4);
 }
+
+// ---- RISE (SPEC.md, « Lot 3 », 10.F)
+// Le decaleur relit le son par deux tetes distantes d'une demi-fenetre (20 ms). Les tests jouent des
+// sinusoides dont la fenetre de 40 ms tient un nombre entier de periodes (multiples de 25 Hz) : les
+// deux tetes y sont en phase, et la hauteur decalee se mesure sur une seule frequence.
+
+namespace
+{
+    /** Une salve de sinusoide a `hz`, de `length` echantillons, dans le delay ; rend la sortie. */
+    std::vector<float> burstThroughDelay (const ParamValues& values, double hz, int length, int samples)
+    {
+        Tail t (values);
+        for (int i = 0; i < samples; ++i)
+        {
+            float l = i < length ? (float) (0.5 * std::sin (twoPi * hz * i / rate)) : 0.0f, r = l;
+            t.fx.process (l, r);
+            t.left.push_back (l);
+        }
+        return t.left;
+    }
+
+    /** Niveau, en dB, de la composante a `hz` entre deux instants. */
+    double toneDb (const std::vector<float>& x, int from, int to, double hz)
+    {
+        double c = 0.0, s = 0.0;
+        for (int i = from; i < to; ++i)
+        {
+            c += x[(std::size_t) i] * std::cos (twoPi * hz * i / rate);
+            s += x[(std::size_t) i] * std::sin (twoPi * hz * i / rate);
+        }
+        const double n = 0.5 * (to - from);
+        return 10.0 * std::log10 ((c * c + s * s) / (n * n) + 1.0e-30);
+    }
+
+    ParamValues delayWithRise (float rise)
+    {
+        ParamValues v {};
+        v[param::dly] = 1.0f;
+        v[param::rise] = rise;
+        return v;
+    }
+}
+
+TEST_CASE ("RISE : second de DLY, bipolaire, 12 demi-tons de chaque cote, valeur ecrite en demi-tons", "[fx][rise]")
+{
+    REQUIRE (param::principal (param::rise) == param::dly);
+    REQUIRE (param::second[param::rise]);
+    REQUIRE (param::bipolar[param::rise]);
+    REQUIRE (param::stage[param::rise] == param::Stage::tail);
+    REQUIRE (param::value (param::rise, param::neutral (param::rise)) == 0.0f);
+    REQUIRE (param::riseSteps (1.0f) == 12);
+    REQUIRE (param::riseSteps (-1.0f) == -12);
+    REQUIRE (param::riseSteps (0.03f) == 0);
+    char text[8];
+    REQUIRE (param::valueText (param::rise, 7.0f / 12.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "+7");
+    REQUIRE (param::valueText (param::rise, -1.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "-12");
+    REQUIRE (param::valueText (param::rise, 0.0f, text, sizeof text));
+    REQUIRE (std::string_view (text) == "0");
+}
+
+TEST_CASE ("RISE sans DLY ni FRZ : la boucle sort intacte", "[fx][rise]")
+{
+    Tail t (only (param::rise, 1.0f));
+    for (int i = 0; i < 2 * echo; ++i)
+    {
+        const auto x = (float) (0.5 * std::sin (twoPi * 220.0 * i / rate));
+        float l = x, r = x;
+        t.fx.process (l, r);
+        REQUIRE (l == x);
+    }
+}
+
+TEST_CASE ("RISE a + 12 : le premier echo a la hauteur de la boucle, le deuxieme une octave au-dessus, sur son temps", "[fx][rise]")
+{
+    constexpr int length = 6000;
+    const auto out = burstThroughDelay (delayWithRise (1.0f), 450.0, length, 3 * echo);
+    // Premier echo : il sort de la ligne avant la reinjection, a 450 Hz.
+    REQUIRE (toneDb (out, echo, echo + length, 450.0) > -8.0); // 0,5 : - 6 dB
+    REQUIRE (toneDb (out, echo, echo + length, 900.0) < -40.0);
+    // Deuxieme echo : un tour de reinjection, 900 Hz ; presque rien ne reste a 450 Hz.
+    const double high = toneDb (out, 2 * echo, 2 * echo + length, 900.0);
+    REQUIRE (high > -16.0); // feedback 50 % : - 12 dB, un peu adouci
+    REQUIRE (toneDb (out, 2 * echo, 2 * echo + length, 450.0) < high - 20.0);
+    // Il tombe sur son temps : la demi-fenetre du decaleur est rattrapee.
+    REQUIRE (toneDb (out, 2 * echo - 4000, 2 * echo - 1500, 900.0) < high - 30.0);
+    REQUIRE (toneDb (out, 2 * echo + length + 1500, 2 * echo + length + 4000, 900.0) < high - 30.0);
+}
+
+TEST_CASE ("RISE a - 12 : le deuxieme echo une octave en dessous ; au centre, il reste a la hauteur de la boucle", "[fx][rise]")
+{
+    constexpr int length = 6000;
+    const auto low = burstThroughDelay (delayWithRise (-1.0f), 450.0, length, 3 * echo);
+    const double down = toneDb (low, 2 * echo, 2 * echo + length, 225.0);
+    REQUIRE (down > -16.0);
+    REQUIRE (toneDb (low, 2 * echo, 2 * echo + length, 450.0) < down - 20.0);
+
+    const auto flat = burstThroughDelay (delayWithRise (0.0f), 450.0, length, 3 * echo);
+    const auto plain = burstThroughDelay (only (param::dly, 1.0f), 450.0, length, 3 * echo);
+    REQUIRE (flat == plain); // au centre, hors circuit : le delay d'avant, echantillon par echantillon
+}
+
+TEST_CASE ("RISE a + 7 : une quinte par tour", "[fx][rise]")
+{
+    constexpr int length = 6000;
+    const auto out = burstThroughDelay (delayWithRise (7.0f / 12.0f), 450.0, length, 3 * echo);
+    const double fifth = 450.0 * std::pow (2.0, 7.0 / 12.0); // 674,2 Hz
+    const double level = toneDb (out, 2 * echo, 2 * echo + length, fifth);
+    REQUIRE (level > -16.0);
+    REQUIRE (toneDb (out, 2 * echo, 2 * echo + length, 450.0) < level - 20.0);
+}
+
+TEST_CASE ("RISE sous FRZ : le fragment gele monte tour apres tour, sans s'emballer", "[fx][rise]")
+{
+    ParamValues v {};
+    Tail t (v);
+    for (int i = 0; i < 2 * echo; ++i) // la boucle joue : 250 Hz
+    {
+        float l = (float) (0.5 * std::sin (twoPi * 250.0 * i / rate)), r = l;
+        t.fx.process (l, r);
+    }
+    v[param::frz] = 1.0f;
+    v[param::rise] = 1.0f;
+    t.fx.setTargets (v);
+    t.left.clear();
+    t.run (6 * echo, 0.0f);
+    // Trois tours apres le gel : 250 Hz est monte de 3 octaves, a 2 000 Hz.
+    REQUIRE (toneDb (t.left, 4 * echo, 5 * echo, 2000.0) > toneDb (t.left, 4 * echo, 5 * echo, 250.0) + 20.0);
+    REQUIRE (t.peak (0, 6 * echo) <= 1.0f);
+}

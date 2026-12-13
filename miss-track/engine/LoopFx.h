@@ -39,7 +39,8 @@ private:
     l'ordre donne par `setOrder` (celui des cases du gabarit, SPEC.md
     « Slice 10 » ; par defaut LOFI -> FILT -> KILL, l'ordre fixe d'avant, puis
     ceux du lot 1), puis le delay (DLY regle son
-    retour, FRZ le gele et efface la boucle seche), puis l'envoi vers REV. Un
+    retour, FRZ le gele et efface la boucle seche, RISE decale la hauteur de
+    sa reinjection), puis l'envoi vers REV. Un
     parametre au neutre met
     son effet hors circuit : la boucle sort alors intacte, echantillon par
     echantillon (la reverb se coupe une fois sa queue eteinte ; le delay
@@ -240,6 +241,23 @@ private:
     float dampLowL = 0.0f, dampLowR = 0.0f, dampHighL = 0.0f, dampHighR = 0.0f;
     float dampLowCoeff = 0.0f, dampHighCoeff = 0.0f;
     bool delayOn = false; // faux tant que le tempo n'est pas connu
+
+    // RISE : decaleur de hauteur dans la reinjection du delay. Une prise de la ligne, en avance de
+    // la moitie de la fenetre, entre dans une ligne courte relue par deux tetes dont le retard glisse
+    // (dents de scie decalees d'une demi-fenetre, fondues en sin^2) ; le retard moyen des tetes, une
+    // demi-fenetre, rattrape l'avance de la prise : les echos restent sur leur temps. Avant le
+    // decalage, un passe-bas vers le haut (ce qui passerait la moitie de la frequence
+    // d'echantillonnage se replierait) ou un passe-haut vers le bas (le grave ne s'entasse pas).
+    static constexpr double riseWindowSeconds = 0.04;
+    static constexpr double riseLowHz = 40.0;   // vers le bas : rien sous 40 Hz ne retourne dans la ligne
+    static constexpr float riseGlide = 0.002f;  // la reinjection passe au signal decale en 10 ms environ
+    void riseShift (float& fbL, float& fbR) noexcept;
+    std::vector<float> riseL, riseR;
+    std::array<Svf, 2> riseFilter;
+    int riseWrite = 0, riseWindow = 1920, riseSteps = 0;
+    bool riseOn = false, riseUp = true;
+    float riseMix = 0.0f;
+    double risePhase = 0.0, riseStep = 0.0;
 
     // REV : 8 lignes a retard bouclees par une matrice de Householder, 2 diffuseurs en entree
     void reverb (float in, float& outL, float& outR) noexcept;

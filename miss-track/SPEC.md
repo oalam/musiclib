@@ -1094,7 +1094,7 @@ question 16 les retient.
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mr-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, encodeur de scènes, boutons A et B, 22 diodes, clock DIN, liaison USB MIDI avec le Pi et mr-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; façade révisée le 2026-12-10 (encodeur de scènes) ; à coder, 9.A et 9.B se font sans matériel |
-| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F et 10.G définitive à coder |
+| 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F cadrée le 2026-12-13, `RISE` codé (v0.33.0, 260 tests verts, jamais écouté), `GRAIN` à coder ; 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 
 Critère de fin du projet :
@@ -3120,6 +3120,80 @@ sur le Pi 3B n'a pas été faite. La 10.F (`RISE`, `GRAIN`) n'attend
 plus rien. Les mentions « Poids : 1 » des points 11, 13 et 15
 ci-dessous restent sans effet tant que le quota n'existe pas.
 
+### Lot 3 : `RISE` et `GRAIN` (10.F, cadrée et arbitrée le 2026-12-13 ; `RISE` codé, v0.33.0, jamais écouté ; `GRAIN` à coder)
+
+Exemple, `RISE` : scène avec `DLY` à 60 % et `RISE` sur `+7`, delay à
+3/16 de mesure. Un coup de caisse claire revient une première fois tel
+quel, puis une quinte plus haut, puis une neuvième, et ainsi de suite
+en s'éteignant : une montée à chaque écho. Sur `-12`, chaque écho
+tombe d'une octave.
+
+Exemple, `GRAIN` : scène avec `GRAIN` à 100 % et `GRAIN2` sur `80MS`.
+Fader poussé de A vers B : le point de la boucle joué à cet instant se
+fige, et la boucle se dissout peu à peu en une nappe tenue, faite de
+grains de 80 ms pris autour de ce point. À la butée B il ne reste que
+la nappe.
+
+**Arbitré par l'utilisateur le 2026-12-13** (les valeurs chiffrées sont
+posées sans écoute, à régler à l'essai) :
+
+1. **`RISE` est le second de `DLY`** : il ne se propose dans la liste
+   de choix d'une case que si `DLY` est dans le gabarit, comme `GATE2`
+   pour `GATE`. Le point « `RISE`, ouvert » des effets retenus est
+   clos : le delay a 3 paramètres (`DLY`, `FRZ`, `RISE`), `FRZ` garde
+   sa case.
+2. **Course de `RISE`** : bipolaire, un cran par demi-ton, de `-12` à
+   `+12` ; au centre, hors circuit, le delay est celui d'avant,
+   échantillon par échantillon. La valeur s'écrit en clair (`+7`), dans
+   la case de `RISE` et dans celle de `DLY` quand il est en circuit.
+3. **Où il agit** : dans la réinjection seulement. Le premier écho sort
+   à la hauteur de la boucle, le deuxième un cran plus loin, le
+   troisième deux crans. Sous `FRZ` (réinjection à 100 %), le fragment
+   gelé monte ou descend à chaque tour, sans fin : il s'use, à la
+   différence du gel seul.
+4. **Les échos restent sur leur temps** : le décaleur de hauteur (deux
+   têtes de lecture sur une fenêtre de 40 ms) retarde de 20 ms en
+   moyenne ; la réinjection est prise 20 ms plus tôt dans la ligne.
+5. **Garde-fous** : vers le haut, un passe-bas avant le décalage (ce qui
+   dépasserait la moitié de la fréquence d'échantillonnage se
+   replierait) ; vers le bas, un passe-haut à 40 Hz (le grave ne
+   s'entasse pas). Le limiteur de fin de chaîne reste en place.
+6. **Limite connue** : un décaleur à deux têtes module un son tenu (une
+   note longue ondule à 25 Hz environ sur `+12`). Sur des percussions et
+   un mix, c'est le grain attendu de l'effet ; à juger à l'écoute.
+7. **`GRAIN`, la dissolution** : étage de lecture. À 0, hors circuit. Le
+   point de la boucle se fige à l'instant où `GRAIN` quitte 0 ; sa
+   valeur dose le fondu, à puissance constante, entre la boucle qui
+   joue et la nappe figée (à fond : la nappe seule). Revenu à 0, le
+   point est relâché ; le prochain départ en prend un nouveau.
+8. **La nappe** : 4 grains qui se recouvrent, fenêtre en cloche, un
+   départ tous les quarts de grain, chacun tiré au hasard à moins d'un
+   grain du point figé. Hauteur d'origine : `SPD`, `RTRG` et `SCAT`
+   n'agissent que sur la boucle qui joue, pas sur la nappe. Le tirage
+   repart de sa graine à chaque gel.
+9. **`GRAIN2`, la taille des grains** : second de `GRAIN`, de 20 à
+   250 ms en parts égales d'octave, sans clock, 80 ms par défaut ;
+   écrite en clair (`80MS`). Elle vaut pour les grains qui partent, pas
+   pour ceux en cours.
+10. **Suite de la chaîne** : la nappe passe par les inserts, le delay et
+    la reverb, comme la boucle.
+11. **Projets** : une scène porte 28 verrous avec `RISE`, 30 avec
+    `GRAIN` et `GRAIN2` ; un fichier d'avant se relit par la règle de la
+    10.D. Version du format inchangée. Aucun réglage au menu.
+12. **Vignettes** : `RISE`, 5 traits, un par écho, en escalier montant
+    ou descendant ; `GRAIN`, le point figé et son nuage ; `GRAIN2`, la
+    cloche d'un grain, large comme sa durée.
+
+Fait le 2026-12-13, `RISE` (v0.33.0, 6 tests ajoutés, 260 verts) :
+
+- `engine/Params.h` : `rise`, 28e paramètre, bipolaire, second de `DLY`,
+  étage de fin de chaîne ; `param::riseSteps`.
+- `engine/LoopFx` : `riseShift` dans la réinjection du delay.
+- `engine/Mk2Icons` : la vignette et le texte ; `engine/Screen` : le
+  signe `+` manquait à la police.
+- **Non vérifié** : rien n'a été écouté ni vu à l'écran ; l'hôte du Pi
+  n'a pas été recompilé.
+
 ### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13 ; 10.J codée, v0.29.0, à essayer ; 10.K codée, v0.30.0, à essayer ; 10.L codée, v0.31.0, à essayer)
 
 **Révision du 2026-12-13 au soir, après le premier essai (arbitrée par
@@ -3513,7 +3587,8 @@ chaque lot.
 - **`RISE`, ouvert** : avec `DLY` et `FRZ`, le delay aurait
   3 paramètres, au-delà du maximum de 2. Soit `RISE` compte comme un
   effet à part qui exige `DLY` dans le gabarit, soit il prend la case
-  de `FRZ` dans la scène. À trancher avant le lot 3.
+  de `FRZ` dans la scène. Tranché le 2026-12-13 : second de `DLY`
+  (§ « Lot 3 », qui fait foi).
 
 Écartés : tout ce qui passe par une FFT (gel spectral, dégradation de
 type codec), cher pour un gain peu lisible sur un mix entier.
@@ -3527,7 +3602,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.C | Poids et quota : mesure de chaque effet par `miss-track-bench`, table des poids, refus d'un gabarit trop lourd. Mesure codée et faite sur le Mac le 2026-12-13 (v0.32.0, § « Poids mesurés ») ; close le même jour sur cette mesure : ni table ni refus, à rouvrir si une cible à petit processeur revient |
 | 10.D | Lot 1 : `GATE`, `DUCK`, `DROP`, `COMB`, coupe-bas à l'entrée de `DLY` et de `REV` |
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
-| 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
+| 10.F | Lot 3 : `RISE`, `GRAIN`. Cadrée et arbitrée le 2026-12-13 (§ « Lot 3 », qui fait foi) ; `RISE` codé (v0.33.0, jamais écouté) ; `GRAIN` à coder |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés. Avancé le 2026-12-10 : `FILT` seul (§ « Révisé à l'essai au clavier »), à revoir si besoin |
 | 10.J à 10.L | `NOISE`, `FLNG`, `CHOR` (demande du 2026-12-13) : bruit généré en insert (4 types dont la montée), flanger en triangle, chorus. Cadrées et arbitrées le 2026-12-13 (§ « `NOISE`, `FLNG`, `CHOR` », qui fait foi). 10.J codée le 2026-12-13 (v0.29.0), révisée le soir même après deux essais (`NOISE` = position de la variation, 8 formes, niveau au menu, montée à durée minimum `NOISE TIME`), à réécouter ; 10.K codée le 2026-12-13 (v0.30.0, jamais écoutée) ; 10.L codée le 2026-12-13 (v0.31.0, 254 tests verts, jamais écoutée) |
 | 10.I | `GAIN` en fin de chaîne et vu-mètres de la fenêtre (idée de l'utilisateur à l'essai du 2026-12-10). Arbitrée et codée le même jour (§ « `GAIN` et vu-mètres »), à essayer |

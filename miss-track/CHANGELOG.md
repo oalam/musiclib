@@ -4,6 +4,24 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.33.0] - 2026-12-13
+
+### Ajouté
+
+- **[10.F] `RISE` : la hauteur monte ou descend à chaque écho du delay**
+  (SPEC.md, § « Lot 3 »). Second de `DLY`, bipolaire, un cran par demi-ton
+  de `-12` à `+12` ; au centre, hors circuit. Il agit dans la réinjection :
+  le premier écho sort à la hauteur de la boucle, chaque tour suivant un cran
+  plus loin ; sous `FRZ`, le fragment gelé monte ou descend sans fin.
+  Décaleur à deux têtes sur une fenêtre de 40 ms, dont le retard moyen est
+  rattrapé par une prise plus tôt dans la ligne : les échos restent sur leur
+  temps. Passe-bas avant le décalage vers le haut, passe-haut à 40 Hz vers
+  le bas. La liste de choix passe de 27 à 28 paramètres.
+- **Vignette** : 5 traits en escalier, un par écho ; les demi-tons en clair
+  (`+7`) dans la case de `RISE` et dans celle de `DLY`. Le signe `+` entre
+  dans la police des écrans.
+- 6 tests ajoutés, 260 verts. Jamais écouté.
+
 ## [0.32.0] - 2026-12-13
 
 ### Ajouté

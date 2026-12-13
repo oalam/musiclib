@@ -461,6 +461,25 @@ namespace
 
     // ---- Seconds parametres : chacun son dessin, celui de ce qu'il regle.
 
+    /** RISE : les echos, un trait par tour de la reinjection, chacun plus haut ou plus bas que le
+        precedent, de la valeur reglee. Au centre : a plat, pointilles. */
+    void rise (const Pen& p) noexcept
+    {
+        constexpr int echoes = 5;
+        const int steps = param::riseSteps (p.v (param::rise));
+        const int w = W / echoes;
+        for (int k = 0; k < echoes; ++k)
+        {
+            const float h = 0.5f + 0.5f * (float) (k * steps) / (float) ((echoes - 1) * param::riseSemitones);
+            const int y = (int) std::lround ((1.0f - h) * (float) (H - 2));
+            if (steps != 0)
+                p.fill (k * w, y, w - 2, 2);
+            else
+                for (int i = 0; i < w - 2; i += 2)
+                    p.set (k * w + i, y);
+        }
+    }
+
     /** CHOR2, la vitesse : une onde d'autant plus serree que la modulation est rapide, de 1 periode
         (0,1 Hz) a 8 (5 Hz) sur la largeur. */
     void chor2 (const Pen& p) noexcept
@@ -627,6 +646,7 @@ void draw (Screen& screen, int x, int y, int index, const ParamValues& values, c
         case param::flng2: flng2 (pen); break;
         case param::chor: chor (pen); break;
         case param::chor2: chor2 (pen); break;
+        case param::rise: rise (pen); break;
         case param::gate2: gate2 (pen); break;
         case param::duck2: duck2 (pen); break;
         case param::comb2: comb2 (pen); break;
@@ -649,6 +669,8 @@ bool label (int index, const ParamValues& values, const Status& status, char* ou
         case param::noise: return param::valueText (param::noise2, v (param::noise2), out, size);
         case param::flng: return param::valueText (param::flng2, v (param::flng2), out, size);
         case param::chor: return param::valueText (param::chor2, v (param::chor2), out, size);
+        case param::dly: // les demi-tons de RISE, s'il est en circuit
+            return param::riseSteps (v (param::rise)) != 0 && param::valueText (param::rise, v (param::rise), out, size);
         case param::rtrg:
             if (status.menu.values[menu::retrigMode] == 1)
                 return param::valueText (param::rtrg, v (param::rtrg), out, size, true);

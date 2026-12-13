@@ -1324,9 +1324,9 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran ; REV, deja en case 8, est saute : GATE
     REQUIRE (rig.engine.status().pickParam == param::gate);
-    turn (rig, 6, 14 * 64); // butee : CHOR est le dernier de la liste (27 parametres, CHOR2 saute sans son principal)
-    REQUIRE (rig.engine.status().pickParam == param::chor);
-    turn (rig, 6, -10 * 64); // 10 crans en arriere (FLNG, NOISE, GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
+    turn (rig, 6, 15 * 64); // butee : RISE est le dernier de la liste (28 parametres ; son principal, DLY, est dans le gabarit)
+    REQUIRE (rig.engine.status().pickParam == param::rise);
+    turn (rig, 6, -11 * 64); // 11 crans en arriere (CHOR, FLNG, NOISE, GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
     REQUIRE (rig.engine.status().pickParam == param::gate);
     turn (rig, 6, -64); // LOFI, le parametre de la case elle-meme, reste dans la liste
     REQUIRE (rig.engine.status().pickParam == param::lofi);
