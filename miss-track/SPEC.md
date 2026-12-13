@@ -2729,6 +2729,9 @@ monte.
 - **Fin de rampe** : la rampe `SAW` retombe à la fin de sa période, elle
   ne tient pas sa valeur d'arrivée. Chez EZBOT le geste est le même
   (retour du fader à la barre).
+- **Début de rampe** : depuis la v0.28.0 elle part de la barre qui
+  précède le départ de la butée A (« Rampes relancées »), plus besoin
+  d'attendre le début d'un tour de 8 mesures du pattern.
 - **Scène 13** : `DROP` retire son motif à chaque retouche du paramètre
   (lot 1, point 4). Si la modulation par le `LFO` compte comme une
   retouche, les trous bougent à chaque bloc au lieu de s'ajouter.
@@ -2793,6 +2796,47 @@ Ce que la notice ajoute à la vidéo :
   chaîne) pour `RTRG`, pas pour `FRZ`, qui est en fin de chaîne.
 - **La pompe et le gel sont hors scènes** chez lui (LFO d'une track,
   touches 9 et 13), disponibles par-dessus n'importe quelle scène.
+
+### Rampes relancées au départ de la butée A (demandé et arbitré le 2026-12-13, codé, v0.28.0, à essayer)
+
+Exemple : `PROJ 6`, scène 01 (`HP RISER`, `LFO2` sur `8B`) en B. Fader
+en butée A pendant 5 mesures et demie, puis poussé en B au milieu de la
+mesure 6 : le passe-haut part du neutre, comme si le geste avait été
+fait sur la barre de la mesure 6, et arrive au plein 8 mesures après
+cette barre. Avant ce changement, il arrivait au milieu de la rampe
+comptée depuis le Start, et retombait 2 mesures et demie plus tard.
+
+Demandé par l'utilisateur à l'essai de la page d'EZBOT. Révise le
+point 6 de la 10.H et le point 4 du lot 2 (« compté depuis le Start »),
+qui restent vrais tant que le fader n'a pas quitté la butée A.
+
+1. **L'origine du `LFO` et du cycle `ROLL` est la barre de mesure qui
+   précède le départ du fader de la butée A** (arbitré : la barre,
+   plutôt que le temps ou l'instant exact, pour que la rampe finisse
+   sur une barre et que les formes rapides tombent sur les temps).
+2. **C'est le départ qui compte**, pas le retour : en butée A la boucle
+   est relâchée, rien ne s'entend.
+3. **Une seule origine pour les deux côtés** : les `LFO` de A et de B
+   restent en phase.
+4. **`ROLL` suit la même règle** (arbitré) ; `GATE`, `DROP` et `SCAT`,
+   motifs d'une mesure, restent calés sur la clock.
+5. **Avant le premier départ, et après un nouveau Start** (la clock
+   repart de zéro), l'origine est le Start, comme avant.
+6. **Un aller-retour sans toucher la butée A ne relance rien** : fader
+   ramené à mi-course puis repoussé, la rampe continue.
+
+Codé : `Engine::setMotionOrigin` (appelé par `moveFader` à la sortie de
+la butée A, avec `ClockFollower::lastBar`), `SlicePlayer::setRollOrigin`.
+Tests : la rampe `SAW` de 4 mesures vaut la même chose une mesure après
+deux départs pris à des mesures différentes ; le cycle `ROLL` compté
+depuis une origine donnée ; la vignette du `LFO` dessinée d'après le
+temps écoulé depuis l'origine, sans montant parasite en fin de
+période. 227 + 4 = 231 verts. Les vignettes de
+`LFO` et de `RTRG` en `ROLL` suivent l'origine (`Status::motionTick`,
+corrigé à l'essai du 2026-12-13 : le point qui avance restait calé sur
+le Start). À juger à l'essai : le
+geste fait juste avant une barre prend la barre d'avant, donc la rampe
+a presque une mesure d'avance.
 
 ### `GAIN` et vu-mètres (10.I, arbitrée et codée le 2026-12-10, v0.25.0, à essayer)
 

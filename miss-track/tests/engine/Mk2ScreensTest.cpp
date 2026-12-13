@@ -323,3 +323,50 @@ TEST_CASE ("vignettes : le curseur suit la clock, DROP montre les trous du moteu
     REQUIRE (b.get (64 + 3 + 29, 17));                  // a mi-mesure, au milieu de la vignette
     REQUIRE (b.get (64 + 3 + 29, 46));
 }
+
+TEST_CASE ("vignette du LFO : le point qui avance suit l'origine des rampes, pas le Start", "[mk2screens][lfo]")
+{
+    auto draw = [] (double tick, double motionTick)
+    {
+        Status st;
+        st.cases = { param::filt, param::lfo, param::lfo2, param::none, param::none, param::none, param::none, param::none };
+        st.params[param::lfo] = 1.0f;
+        st.params[param::lfo2] = 0.19f; // 4B : une periode de 384 tics
+        st.bpm = 160.0;
+        st.tick = tick;
+        st.motionTick = motionTick;
+        Screen left (mk2::width), right (mk2::width);
+        misstrack::drawMk2 (left, right, st);
+        return left;
+    };
+    auto same = [] (const Screen& a, const Screen& b)
+    {
+        for (int y = 16; y < 48; ++y) // la vignette de la case 2
+            for (int x = 64; x < 128; ++x)
+                if (a.get (x, y) != b.get (x, y))
+                    return false;
+        return true;
+    };
+    REQUIRE (same (draw (96.0, 0.0), draw (288.0, 0.0)));        // meme instant depuis l'origine : meme dessin, ou qu'en soit la clock
+    REQUIRE_FALSE (same (draw (288.0, 0.0), draw (288.0, 192.0))); // une demi-periode plus loin : le point a avance
+}
+
+TEST_CASE ("vignette du LFO : une rampe SAW sur une periode ne trace pas de montant, a aucun instant", "[mk2screens][lfo]")
+{
+    for (const double motionTick : { 0.0, 0.1, 123.456, 191.3, 300.7, 383.99, 1000.3 })
+    {
+        Status st;
+        st.cases = { param::filt, param::lfo, param::lfo2, param::none, param::none, param::none, param::none, param::none };
+        st.params[param::lfo] = 1.0f;
+        st.params[param::lfo2] = 0.19f; // 4B : une periode dans la vignette
+        st.menu.values[misstrack::menu::lfoWave] = param::lfoSaw;
+        st.bpm = 160.0;
+        st.tick = st.motionTick = motionTick;
+        Screen left (mk2::width), right (mk2::width);
+        misstrack::drawMk2 (left, right, st);
+        int tallest = 0;
+        for (int x = 64; x < 128; ++x)
+            tallest = std::max (tallest, lit (left, x, 16, 1, 32));
+        REQUIRE (tallest < 12); // la diagonale et le point qui avance ; le saut de fin de periode ferait un montant de toute la hauteur
+    }
+}

@@ -4,6 +4,20 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.28.0] - 2026-12-13
+
+### Modifié
+
+- **[10.H][10.E] Le `LFO` et le cycle `ROLL` repartent au départ de la butée
+  A** (demande de l'utilisateur à l'essai de la page d'EZBOT) : leur origine
+  est la barre de mesure qui précède le geste, et non plus le Start du
+  pattern. Une montée de 8 mesures dure 8 mesures à partir du fader poussé.
+  Avant le premier départ, et après un nouveau Start, l'origine reste le
+  Start. `GATE`, `DROP` et `SCAT` ne changent pas. `Engine::setMotionOrigin`,
+  `SlicePlayer::setRollOrigin`. Les vignettes de `LFO` et de `RTRG` en `ROLL`
+  suivent la même origine (`Status::motionTick`) : le point qui avance repart
+  avec la rampe. 4 tests ajoutés, 231 verts.
+
 ## [0.27.2] - 2026-12-13
 
 ### Ajouté

@@ -1545,6 +1545,22 @@ TEST_CASE ("LFO : cale sur la clock, forme du menu, inversee en profondeur negat
     }
 }
 
+TEST_CASE ("LFO : la rampe repart de la barre de mesure qui precede le depart de la butee A", "[engine][lfo]")
+{
+    Rig rig;
+    lfoInB (rig, param::lfoSaw, 1024, 1); // SAW, une periode de 4 mesures
+    rig.run (2 * bar + bar / 2);          // fader en butee A, au milieu de la mesure 3
+    fade (rig, 16);                       // depart : l'origine est la barre de la mesure 3 (tic 192)
+    rig.run (bar / 2 + block);            // barre suivante : 1 mesure sur 4, la rampe est a mi-hauteur du haut, (0,5 - 0,04) / 0,96 = 0,479
+    REQUIRE (rig.engine.status().params[param::filt] == Approx (0.479f).margin (0.03)); // calee sur le Start : 3 mesures sur 4, soit - 0,479
+
+    fade (rig, -16);       // retour en butee A
+    rig.run (bar / 2);     // milieu de la mesure 5
+    fade (rig, 16);        // nouveau depart : l'origine passe a la barre de la mesure 5 (tic 384)
+    rig.run (bar / 2);     // barre suivante : de nouveau 1 mesure sur 4
+    REQUIRE (rig.engine.status().params[param::filt] == Approx (0.479f).margin (0.03));
+}
+
 TEST_CASE ("LFO : la vitesse suit les crans de LFO2, et sans tempo connu il est hors circuit", "[engine][lfo]")
 {
     Rig slow;

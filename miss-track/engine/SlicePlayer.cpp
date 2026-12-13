@@ -87,11 +87,12 @@ SlicePlayer::Event SlicePlayer::eventAt (double tick) const noexcept
     const auto whole = (std::int64_t) std::floor (tick + tickEpsilon);
 
     int count = retrig, division = retrigTicks;
-    if (rollTicks > 0) // mode ROLL : la noire, repetee 1, 2, 4 puis 8 fois selon le quart du cycle, compte depuis le Start
+    if (rollTicks > 0) // mode ROLL : la noire, repetee 1, 2, 4 puis 8 fois selon le quart du cycle, compte depuis `rollOrigin`
     {
         division = rollTicksPerDivision;
         const std::int64_t start = anchor + floorDiv (whole - anchor, division) * division;
-        const std::int64_t inCycle = start - floorDiv (start, rollTicks) * rollTicks;
+        const std::int64_t sinceOrigin = start - rollOrigin;
+        const std::int64_t inCycle = sinceOrigin - floorDiv (sinceOrigin, rollTicks) * rollTicks;
         count = 1 << (int) (inCycle * rollStages / rollTicks);
     }
 

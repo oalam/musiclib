@@ -301,7 +301,7 @@ void Engine::refreshParams() noexcept
         const float rate01 = param::value (param::lfo2, scenes.sideValue (side, param::lfo2, rawParams[param::lfo2]));
         const int period = param::lfoTicks[(std::size_t) param::notch (rate01, param::lfoRates)];
         swing[(std::size_t) side] = depth * (float) param::lfoReach
-                                  * param::lfoShape (menu.values()[menu::lfoWave], blockTick, period);
+                                  * param::lfoShape (menu.values()[menu::lfoWave], blockTick - (double) motionOrigin, period);
     }
 
     ParamValues values;
@@ -414,10 +414,20 @@ void Engine::moveFader (int steps) noexcept
     targetA = fader == faderSteps ? 0.0f : (float) std::cos (x * halfPi);
     targetB = fader == 0 ? 0.0f : (float) std::sin (x * halfPi);
 
+    if (before == 0) // sortie de la butee A : le LFO et le cycle ROLL repartent de la barre de mesure en cours
+        setMotionOrigin (std::max<std::int64_t> (clock.lastBar(), 0));
+
     if (before == 0 && ! hasLoop) // sortie de la butee A : capture automatique
         capture (clock.lastBar());
     else if (fader == 0) // retour en butee A : la boucle est relachee
         release();
+}
+
+void Engine::setMotionOrigin (std::int64_t tick) noexcept
+{
+    motionOrigin = tick;
+    for (auto& v : voices)
+        v.player.setRollOrigin (tick);
 }
 
 void Engine::pressCapture() noexcept
@@ -531,6 +541,8 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
         // GATE et DROP se calent sur la clock : position du debut du bloc, lue sur la droite du tempo.
         blockTick = (double) clock.position() + ((double) written - clock.timeOf (clock.position())) / clock.samplesPerTick();
         fx.setTick (blockTick);
+        if (clock.position() < motionOrigin) // nouveau Start : la clock est repartie de zero, l'origine aussi
+            setMotionOrigin (0);
     }
     if (selectHeld && written - selectSince >= longPress) // appui long sur SELECT
     {
@@ -635,6 +647,7 @@ Status Engine::status() const noexcept
     s.outPeak = meterOut;
     s.clips = clips;
     s.tick = clock.hasTempo() ? blockTick : 0.0;
+    s.motionTick = clock.hasTempo() ? blockTick - (double) motionOrigin : 0.0;
     s.dropHoles = fx.dropHoles();
     s.duckGain = fx.duckGain();
     for (std::size_t i = 0; i < s.scatSource.size(); ++i) // comme SlicePlayer::eventAt

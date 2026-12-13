@@ -559,3 +559,19 @@ TEST_CASE ("motif de SCAT : seuils de 0 a 1, source jamais sur place, part depla
     REQUIRE (std::abs (flipped - 256) <= 64); // 25 %
     REQUIRE (redrawn == 64);                  // chaque tirage donne un autre motif
 }
+
+TEST_CASE ("ROLL : le cycle se compte depuis l'origine donnee, pas depuis le Start", "[slice][roll]")
+{
+    // La boucle part a l'instant 0, sur le tic 96. Origine au tic 96 : l'instant 0 ouvre un cycle de 4 mesures.
+    Rig rig (750.0);
+    rig.player.setRoll (true);
+    rig.player.setRetrig (0.2f);
+    rig.player.setRollOrigin (96);
+    rig.runTo (18000 + 9000 + 100); // premier quart : lecture telle quelle (depuis le Start : 2 repetitions par noire)
+    rig.step();
+    REQUIRE (rig.count == 1);
+    REQUIRE (rig.taps[0].pos == 18000 + 9000 + 100);
+    rig.runTo (barSamples + 18000 + 9000 + 100); // deuxieme quart : 2 repetitions par noire, le second grain de la noire
+    rig.step();
+    REQUIRE (rig.taps[rig.count - 1].pos == (barSamples + 18000) % length + 100);
+}

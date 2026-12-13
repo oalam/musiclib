@@ -53,6 +53,7 @@ private:
     std::atomic<float> loopPeak { 0.0f }, outPeak { 0.0f };
     // Vignettes d'effet (SPEC.md, « Slice 11 »)
     std::atomic<double> tick { 0.0 };
+    std::atomic<double> motionTick { 0.0 };
     std::atomic<unsigned> dropHoles { 0 }, scatFlip { 0 };
     std::atomic<float> duckGain { 1.0f };
     std::atomic<std::uint64_t> scatSource { 0xfedcba9876543210ull }; // 16 rangs de 4 bits, la double croche 0 en poids faible

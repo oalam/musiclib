@@ -97,6 +97,12 @@ namespace
             const double p = std::fmod (s.tick, ticks) / ticks;
             return p < 0.0 ? p + 1.0 : p;
         }
+        /** La meme pour le LFO et le cycle ROLL, comptes depuis leur origine (Status::motionTick). */
+        double motionPhase (double ticks) const noexcept
+        {
+            const double p = std::fmod (s.motionTick, ticks) / ticks;
+            return p < 0.0 ? p + 1.0 : p;
+        }
         /** Double croche en cours dans la mesure, ou -1 sans tempo. */
         int slice() const noexcept { return clocked() ? std::min (15, (int) (phase (96.0) * 16.0)) : -1; }
     };
@@ -293,7 +299,7 @@ namespace
                     p.frame (x, y, w, h);
             }
         }
-        p.cursor (roll ? p.phase (96.0 * rollBars)
+        p.cursor (roll ? p.motionPhase (96.0 * rollBars)
                        : p.phase ((double) menu::retrigTicks[(std::size_t) p.s.menu.values[menu::retrigDivision]]));
     }
 
@@ -348,13 +354,13 @@ namespace
         // Plus le LFO est rapide, plus la vignette montre de periodes : de 1 (8 mesures) a 8 (1/16).
         constexpr std::array<int, param::lfoRates> cycles { 1, 1, 2, 2, 3, 4, 6, 8 };
         const double span = (double) cycles[(std::size_t) param::notch (p.v (param::lfo2), param::lfoRates)] * period;
-        const double from = p.s.tick - std::fmod (p.s.tick, span);
+        const double x = p.motionPhase (span);
+        const double from = std::floor (p.s.motionTick / span) * span; // debut de la fenetre montree, en tics depuis l'origine : un multiple exact, sinon l'arrondi fait deborder la courbe sur la periode suivante
         auto at = [&] (double x) { return 0.5f + 0.46f * depth * param::lfoShape (wave, from + x * span, period); };
         p.dots (H / 2);
         p.curve ([&] (float x) { return at (std::min ((double) x, 0.9999)); }, depth == 0.0f);
         if (! p.clocked())
             return;
-        const double x = p.phase (span);
         const int cx = (int) std::lround (x * (W - 1)), cy = (int) std::lround ((1.0f - at (x)) * (float) (H - 1));
         for (int a = -2; a <= 2; ++a) // losange inverse : le point qui avance
             for (int b = -2; b <= 2; ++b)

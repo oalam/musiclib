@@ -114,6 +114,10 @@ public:
     static Scatter drawScatter (std::uint32_t& state) noexcept;
     /** Division du retrig, en tics : 24, 12, 6 ou 3 (menu FX). */
     void setRetrigTicks (int ticks) noexcept { retrigTicks = ticks > 0 ? ticks : defaultRetrigTicks; }
+    /** Origine du cycle du mode `ROLL`, en tics : une barre de mesure. 0 : le Start du pattern.
+        Le moteur y met la barre qui precede le depart du fader de la butee A (SPEC.md, « Slice 10 »,
+        « Rampes relancees au depart de la butee A »). */
+    void setRollOrigin (std::int64_t tick) noexcept { rollOrigin = tick; }
 
     /** Avance d'un echantillon, a l'instant `now`. Rend le nombre de prises. */
     int next (std::int64_t now, const ClockFollower& clock, std::array<Tap, 2>& taps) noexcept;
@@ -172,6 +176,7 @@ private:
     float retrigValue = 0.0f;
     bool roll = false;
     int rollTicks = 0;        // mode ROLL : duree du cycle en tics, 0 : hors circuit
+    std::int64_t rollOrigin = 0; // mode ROLL : tic ou commence le cycle
     float retrigDrop = 0.0f;
     double grainRate = 1.0;   // vitesse et sens du grain en cours, a multiplier par celle de SPD
     float scatter = 0.0f, scatterFlip = 0.0f;

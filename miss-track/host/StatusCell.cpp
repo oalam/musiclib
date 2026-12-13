@@ -27,6 +27,7 @@ void StatusCell::publish (const Engine& engine) noexcept
     outPeak.store (s.outPeak);
     clips.store (s.clips);
     tick.store (s.tick);
+    motionTick.store (s.motionTick);
     dropHoles.store (s.dropHoles);
     duckGain.store (s.duckGain);
     scatFlip.store (s.scatFlip);
@@ -92,6 +93,7 @@ Status StatusCell::status() const noexcept
     s.outPeak = outPeak.load();
     s.clips = clips.load();
     s.tick = tick.load();
+    s.motionTick = motionTick.load();
     s.dropHoles = (std::uint16_t) dropHoles.load();
     s.duckGain = duckGain.load();
     s.scatFlip = (std::uint16_t) scatFlip.load();

@@ -48,6 +48,7 @@ struct Status
     int clips = 0;                            // blocs dont la sortie a depasse le plein niveau, depuis `prepare`
     // Vignettes d'effet de la fenetre (SPEC.md, « Slice 11 ») : ce que les valeurs jouees ne disent pas.
     double tick = 0.0;                        // position de la clock au dernier bloc, en tics (96 par mesure) ; sans tempo : 0
+    double motionTick = 0.0;                  // la meme, comptee depuis l'origine du LFO et du cycle ROLL (la barre qui precede le depart de la butee A)
     std::uint16_t dropHoles = 0;              // DROP : bit i, la double croche i de la mesure est un trou
     float duckGain = 1.0f;                    // DUCK : gain applique a la boucle au dernier bloc (1 : rien n'est efface)
     std::array<std::uint8_t, 16> scatSource { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 }; // SCAT : double croche lue a la place de la i
@@ -182,6 +183,8 @@ private:
     float meterLoop = 0.0f, meterOut = 0.0f;
     int clips = 0;
     double blockTick = 0.0;  // position de la clock au debut du bloc, en tics
+    std::int64_t motionOrigin = 0; // tic d'origine du LFO et du cycle ROLL : la barre qui precede le depart de la butee A ; 0 : le Start
+    void setMotionOrigin (std::int64_t tick) noexcept;
     Scenes scenes;
     std::array<bool, 2> sideHeld {};
     int heldSide = -1;       // le dernier enfonce de A et B, tant qu'il est tenu
