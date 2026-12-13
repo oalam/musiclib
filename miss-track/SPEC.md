@@ -4609,6 +4609,36 @@ noyau 6.18, alimentation non officielle.
     tempo si A n'envoie pas de clock MIDI (un lecteur du Mac) ; de
     quelle source la boucle B est capturée quand A n'est plus la DT2.
     Mac d'abord (le Pi n'a qu'une sortie fiable à ce jour).
+30. **Préparer une seconde boucle en coulisse, ou garder la boucle au
+    retour en A** (idée de l'utilisateur du 2026-12-13, non cadrée, non
+    arbitrée). Exemple : un pattern chargé tourne en boucle en B ;
+    pendant ce temps, des tracks sont coupées sur la DT2 (inaudible :
+    en butée B le direct est hors de la sortie) et cette version
+    allégée est captée sans remplacer la boucle qui joue ; les tracks
+    sont remises, le fader revient en A sur le pattern complet, puis la
+    version allégée est rappelée dans une nouvelle scène et mixée au
+    pattern de la DT2. Ce qui l'empêche aujourd'hui : une seule boucle ;
+    CAPTURE hors de A remplace la boucle qui joue à la barre suivante
+    (audible) ; le retour en butée A relâche la boucle et la sortie
+    suivante de A recapture le direct (« chaque transition part d'une
+    matière fraîche »). Ce qui s'en approche déjà : en B, couper,
+    CAPTURE, remettre les tracks, ramener le fader au milieu sans
+    repasser par A. Deux variantes à comparer :
+    - **Boucle de réserve** : un geste capte le direct sans toucher à
+      la boucle qui joue, un autre échange réserve et boucle à la barre
+      suivante ; la réserve survit au retour en A, et la sortie de A la
+      joue au lieu de recapturer. Demande une troisième voix (le moteur
+      en tient deux, pour le fondu d'une recapture), de la mémoire en
+      plus, deux gestes à la MK2 et un affichage qui dit laquelle joue
+      et laquelle attend.
+    - **Garder la boucle** : un verrou qui empêche le relâchement en
+      butée A et la recapture à la sortie. Bien plus simple, une seule
+      boucle ; la version allégée s'entend au moment de sa capture en B.
+    Points à trancher : laquelle des deux répond au besoin réel ; les
+    gestes (CAPTURE est déjà pris en A et hors de A) ; ce que devient la
+    réserve ou la boucle gardée à un changement de tempo ou de banque ;
+    la dérogation à la règle de la matière fraîche. À reprendre après
+    l'essai de la 10.F.
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 
