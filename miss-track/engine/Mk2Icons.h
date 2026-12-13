@@ -20,7 +20,7 @@ namespace icon
         `values` : les valeurs a montrer (jouees, ou celles d'une scene tenue), comme `Status::params`. */
     void draw (Screen& screen, int x, int y, int drawn, const ParamValues& values, const Status& status) noexcept;
 
-    /** Valeur ecrite en clair a cote du nom (division de GATE, note de COMB, periode du LFO, type de NOISE, balayage de FLNG, vitesse de CHOR, demi-tons de RISE,
+    /** Valeur ecrite en clair a cote du nom (division de GATE, note de COMB, periode du LFO, type de NOISE, balayage de FLNG, vitesse de CHOR, demi-tons de RISE, taille des grains de GRAIN,
         repetitions de RTRG), dans la case du principal comme dans celle de son second ; rend
         faux quand le dessin suffit. */
     bool label (int index, const ParamValues& values, const Status& status, char* out, std::size_t size) noexcept;

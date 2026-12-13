@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.34.0] - 2026-12-13
+
+### Ajouté
+
+- **[10.F] `GRAIN` et `GRAIN2` : la boucle se dissout en une nappe figée**
+  (SPEC.md, § « Lot 3 »). Étage de lecture. Le point de la boucle se fige à
+  l'instant où `GRAIN` quitte 0 ; sa valeur dose le fondu, à puissance
+  constante, entre la boucle qui joue et la nappe (à fond : la nappe seule).
+  Revenu à 0, le point est relâché. La nappe : 4 grains qui se recouvrent,
+  fenêtre en cloche, un départ tous les quarts de grain, chacun tiré à moins
+  d'un grain du point, à la hauteur d'origine. `GRAIN2` règle la taille des
+  grains, de 20 à 250 ms, 80 ms par défaut. Nouveau fichier
+  `engine/GrainCloud`. La liste de choix passe de 28 à 30 paramètres.
+- **Deux vignettes** : `GRAIN`, le point figé et son nuage ; `GRAIN2`, la
+  cloche d'un grain ; la taille en clair (`80MS`) à côté du nom.
+- 8 tests ajoutés, 268 verts. Jamais écouté ; coût non mesuré au banc.
+
 ## [0.33.0] - 2026-12-13
 
 ### Ajouté

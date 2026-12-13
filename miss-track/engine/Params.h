@@ -14,19 +14,19 @@ namespace misstrack
     porte son gabarit et peut ranger les parametres autrement sur ses 8 cases. */
 namespace param
 {
-    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, gain, noise, noise2, flng, flng2, chor, chor2, rise, count };
+    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, gain, noise, noise2, flng, flng2, chor, chor2, rise, grain, grain2, count };
 
     inline constexpr std::array<const char*, count> names { "FILT", "DLY", "FRZ", "RTRG", "SPD", "KILL", "LOFI", "REV",
                                                             "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2", "LFO", "LFO2",
-                                                            "RTRG2", "SCAT", "SCAT2", "GAIN", "NOISE", "NOISE2", "FLNG", "FLNG2", "CHOR", "CHOR2", "RISE" };
+                                                            "RTRG2", "SCAT", "SCAT2", "GAIN", "NOISE", "NOISE2", "FLNG", "FLNG2", "CHOR", "CHOR2", "RISE", "GRAIN", "GRAIN2" };
     inline constexpr std::array<bool, count> bipolar { true, false, false, false, true, false, false, false,
                                                        false, false, false, false, false, false, false, true, false,
-                                                       false, false, false, true, false, false, false, false, false, false, true };
+                                                       false, false, false, true, false, false, false, false, false, false, true, false, false };
     /** Second parametre d'un effet (SPEC.md, « Slice 10 », 10.D) : il regle l'effet, il ne le
         met pas en circuit et ne lui donne pas sa place dans la chaine. */
     inline constexpr std::array<bool, count> second { false, false, false, false, false, false, false, false,
                                                       false, true, false, true, false, false, true, false, true,
-                                                      true, false, true, false, false, true, false, true, false, true, true };
+                                                      true, false, true, false, false, true, false, true, false, true, true, false, true };
 
     /** Principal d'un second parametre (GATE pour GATE2), ou `none`. Un second ne se propose dans
         la liste de choix d'une case que si son principal est dans le gabarit (essai du 2026-12-10). */
@@ -44,6 +44,7 @@ namespace param
             case 24: return 23;  // FLNG2 : FLNG
             case 26: return 25;  // CHOR2 : CHOR
             case 27: return 1;   // RISE : DLY
+            case 29: return 28;  // GRAIN2 : GRAIN
             default: return -1;
         }
     }
@@ -74,7 +75,8 @@ namespace param
                                                       Stage::insert, Stage::insert,
                                                       Stage::insert, Stage::insert,
                                                       Stage::insert, Stage::insert,
-                                                      Stage::tail };
+                                                      Stage::tail,
+                                                      Stage::read, Stage::read };
     inline constexpr int inserts = 10;
     /** Inserts dans l'ordre de la chaine, designes par leur parametre principal. */
     using Order = std::array<std::int8_t, inserts>;
@@ -143,6 +145,12 @@ namespace param
     /** Demi-tons ajoutes par tour pour la valeur de RISE (de -1 a 1) ; 0 : hors circuit. */
     inline int riseSteps (float value) noexcept { return (int) std::lround (value * (float) riseSemitones); }
 
+    // GRAIN (SPEC.md, « Lot 3 », 10.F) : la boucle se dissout en une nappe de grains figee au point
+    // qui jouait quand GRAIN a quitte 0 (cf. GrainCloud). GRAIN dose le fondu, GRAIN2 la taille des grains.
+    inline constexpr double grainShortMs = 20.0, grainLongMs = 250.0; // GRAIN2
+    /** Taille d'un grain, en ms, pour la valeur de GRAIN2 (de 0 a 1), en parts egales d'octave. */
+    inline double grainMs (double value) noexcept { return grainShortMs * std::pow (grainLongMs / grainShortMs, value); }
+
     // LFO (SPEC.md, « Slice 10 », 10.H) : il module le parametre de la case placee juste avant la sienne.
     inline constexpr int lfoRates = 8; // LFO2 : periode de 8, 4, 2, 1 mesures, puis 1/2, 1/4, 1/8, 1/16 de mesure
     inline constexpr std::array<int, lfoRates> lfoTicks { 768, 384, 192, 96, 48, 24, 12, 6 };
@@ -189,9 +197,10 @@ namespace param
         au-dessus du do 2 (milieu du cran 5, 1024 * 5,5 / 37 = 152). LFO : le centre, hors
         circuit. LFO2 : 1 mesure (milieu du cran 3, 1024 * 3,5 / 8 = 448). NOISE2 : UP (milieu du
         cran 2, 1024 * 2,5 / 8 = 320). FLNG2 : 4 mesures (milieu du cran 1, 1024 * 1,5 / 6 = 256).
-        CHOR2 : 0,6 Hz (1024 * ln (0,6 / 0,1) / ln (50) = 469). RISE : le centre, hors circuit. */
+        CHOR2 : 0,6 Hz (1024 * ln (0,6 / 0,1) / ln (50) = 469). RISE : le centre, hors circuit.
+        GRAIN2 : 80 ms (1024 * ln (80 / 20) / ln (12,5) = 562). */
     inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 307, 0, 407, 0, 0, 152,
-                                                       course / 2, 448, 0, 0, 0, course / 2, 0, 320, 0, 256, 0, 469, course / 2 };
+                                                       course / 2, 448, 0, 0, 0, course / 2, 0, 320, 0, 256, 0, 469, course / 2, 0, 562 };
     constexpr int neutral (int index) noexcept { return neutrals[(std::size_t) index]; }
 
     /** Cran d'une valeur de 0 a 1 dans une liste de `n` crans egaux. */
@@ -218,7 +227,7 @@ namespace param
 {
     inline float value (int index, int raw) noexcept { return value (index, (float) raw); }
 
-    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4` ; NOISE2 : `UP` ; FLNG2 : `4B` ; CHOR2 : `0.6HZ` ; RISE : `+7` ;
+    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4` ; NOISE2 : `UP` ; FLNG2 : `4B` ; CHOR2 : `0.6HZ` ; RISE : `+7` ; GRAIN2 : `80MS` ;
         RTRG en mode ROLL, `roll` : la duree du cycle, `4B`). Rend faux pour un parametre qui garde sa barre. */
     inline bool valueText (int index, float value, char* out, std::size_t size, bool roll = false) noexcept
     {
@@ -250,6 +259,11 @@ namespace param
         if (index == chor2)
         {
             std::snprintf (out, size, "%.1fHZ", chorHz (value));
+            return true;
+        }
+        if (index == grain2)
+        {
+            std::snprintf (out, size, "%dMS", (int) std::lround (grainMs (value)));
             return true;
         }
         if (index == rise)

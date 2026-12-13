@@ -6,6 +6,7 @@
 #include "engine/Params.h"
 #include "engine/Project.h"
 #include "engine/Scenes.h"
+#include "engine/GrainCloud.h"
 #include "engine/SlicePlayer.h"
 
 #include <array>
@@ -121,6 +122,7 @@ private:
         std::vector<float> left, right;
         int length = 0;
         SlicePlayer player;
+        GrainCloud cloud; // GRAIN : la nappe figee, lue dans la meme voix
         bool active = false;
     };
 

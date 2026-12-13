@@ -1324,9 +1324,9 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran ; REV, deja en case 8, est saute : GATE
     REQUIRE (rig.engine.status().pickParam == param::gate);
-    turn (rig, 6, 15 * 64); // butee : RISE est le dernier de la liste (28 parametres ; son principal, DLY, est dans le gabarit)
-    REQUIRE (rig.engine.status().pickParam == param::rise);
-    turn (rig, 6, -11 * 64); // 11 crans en arriere (CHOR, FLNG, NOISE, GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
+    turn (rig, 6, 16 * 64); // butee : GRAIN est le dernier de la liste (30 parametres, GRAIN2 saute sans son principal)
+    REQUIRE (rig.engine.status().pickParam == param::grain);
+    turn (rig, 6, -12 * 64); // 12 crans en arriere (RISE, dont le principal, DLY, est dans le gabarit, CHOR, FLNG, NOISE, GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
     REQUIRE (rig.engine.status().pickParam == param::gate);
     turn (rig, 6, -64); // LOFI, le parametre de la case elle-meme, reste dans la liste
     REQUIRE (rig.engine.status().pickParam == param::lofi);
@@ -1685,6 +1685,44 @@ TEST_CASE ("SCAT verrouille a fond en B : chaque double croche vient d'ailleurs 
     hold (rig, cc::buttonB, false);
     rig.runTo (12 * bar);
     REQUIRE (sources (12) != first);
+}
+
+// ---- GRAIN (SPEC.md, « Lot 3 », 10.F)
+
+TEST_CASE ("GRAIN verrouille en B : a 0 la boucle sort intacte, a fond une nappe la remplace sans depasser le plein niveau", "[engine][grain]")
+{
+    auto play = [] (int raw, bool placed)
+    {
+        Rig rig;
+        rig.sine = true;
+        loopInB (rig);
+        if (placed)
+        {
+            ProjectData data = rig.engine.project();
+            data.slots = { 0, 1 };
+            data.bank[1].cases[0] = param::grain; // scene 02 : GRAIN en case 1
+            data.bank[1].locked[param::grain] = true;
+            data.bank[1].raw[param::grain] = raw;
+            rig.engine.loadProject (data, 0);
+        }
+        rig.runTo (8 * bar);
+        rig.run (bar);
+        return rig.outL;
+    };
+    const auto plain = play (0, false);
+    REQUIRE (play (0, true) == plain); // GRAIN dans le gabarit, a 0 : echantillon par echantillon
+
+    const auto cloud = play (1024, true);
+    REQUIRE (cloud != plain);
+    double energy = 0.0;
+    float peak = 0.0f;
+    for (const float x : cloud)
+    {
+        energy += (double) x * x;
+        peak = std::max (peak, std::abs (x));
+    }
+    REQUIRE (std::sqrt (energy / (double) cloud.size()) > 0.1); // la nappe sonne
+    REQUIRE (peak <= 1.0f);
 }
 
 // ---- Vignettes d'effet de la fenetre (slice 11) : ce que `Status` porte en plus des valeurs jouees

@@ -764,7 +764,7 @@ void LoopFx::process (float& left, float& right, float direct) noexcept
     // la boucle seche s'efface, a puissance constante ; a fond on n'entend que le fragment gele.
     constexpr float silence = 1.0e-5f;
     const float reverbSend = values[param::rev];
-    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn || noiseOn || flngOn || chorOn; // un effet est en circuit : le limiteur aussi
+    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn || noiseOn || flngOn || chorOn || values[param::grain] > 0.0f; // un effet est en circuit : le limiteur aussi
     if (samplesPerTick > 0.0)
         clockTick += 1.0 / samplesPerTick;
     const bool cut = lowCutHz > 0.0; // coupe-bas a l'entree du delay et de la reverb

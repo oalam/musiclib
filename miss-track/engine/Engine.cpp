@@ -33,6 +33,7 @@ void Engine::prepare (double sampleRate, double slowestBpm)
         v.left.assign (loopMax, 0.0f);
         v.right.assign (loopMax, 0.0f);
         v.player.prepare (sampleRate);
+        v.cloud.prepare (sampleRate);
     }
     for (int i = 0; i < param::count; ++i)
         rawParams[(std::size_t) i] = param::neutral (i);
@@ -320,6 +321,7 @@ void Engine::refreshParams() noexcept
         v.player.setRetrig (values[param::rtrg]);
         v.player.setRetrigDrop (values[param::rtrg2]);
         v.player.setScatter (values[param::scat], values[param::scat2]);
+        v.cloud.set (values[param::grain], values[param::grain2]);
     }
 }
 
@@ -491,6 +493,7 @@ bool Engine::capture (std::int64_t barPos) noexcept
     ++overviewGeneration;
 
     v.length = (int) length;
+    v.cloud.release();
     v.player.begin ((int) length, bars, (int) ((written - end) % length), barPos, clock); // en phase avec la mesure en cours
     v.active = true;
 
@@ -516,10 +519,20 @@ void Engine::render (Voice& v, float gain, float& l, float& r) noexcept
 {
     std::array<SlicePlayer::Tap, 2> taps;
     const int n = v.player.next (written - 1, clock, taps);
+    // GRAIN : la nappe figee s'ajoute, la boucle s'efface d'autant (gain 1, exactement, hors circuit).
+    std::array<SlicePlayer::Tap, GrainCloud::voices> grains;
+    float loopGain = 1.0f;
+    const int m = v.cloud.next (v.player.position(), v.length, grains, loopGain);
+    for (int i = 0; i < m; ++i)
+    {
+        const auto& grain = grains[(std::size_t) i];
+        l += gain * grain.gain * v.left[(std::size_t) grain.pos];
+        r += gain * grain.gain * v.right[(std::size_t) grain.pos];
+    }
     for (int i = 0; i < n; ++i)
     {
         const auto& tap = taps[(std::size_t) i];
-        const float g = gain * tap.gain;
+        const float g = gain * tap.gain * loopGain;
         const auto at = (std::size_t) tap.pos;
         if (tap.frac == 0.0f) // vitesse d'origine : l'echantillon tel quel
         {

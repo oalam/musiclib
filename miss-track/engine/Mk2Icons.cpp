@@ -480,6 +480,38 @@ namespace
         }
     }
 
+    /** GRAIN : le point fige, un trait vertical, et autour de lui les grains, d'autant plus nombreux
+        que la nappe prend le pas sur la boucle. A 0 : le trait seul, pointille. */
+    void grain (const Pen& p) noexcept
+    {
+        const float v = p.v (param::grain);
+        for (int y = 0; y < H; y += (v > 0.0f ? 1 : 2))
+            p.set (W / 2, y);
+        const int dots = (int) std::lround (v * 40.0f);
+        std::uint32_t h = 0x6c8e9cf5u;
+        for (int k = 0; k < dots; ++k)
+        {
+            h ^= h << 13;
+            h ^= h >> 17;
+            h ^= h << 5;
+            const int reach = (int) (h % (std::uint32_t) (W / 2 - 2)), side = (h >> 8) & 1u ? 1 : -1;
+            const int x = W / 2 + side * (1 + reach * reach / (W / 2 - 2)); // serres pres du point
+            p.fill (x, (int) ((h >> 12) % (std::uint32_t) (H - 1)), 2, 2);
+        }
+    }
+
+    /** GRAIN2, la taille : la cloche d'un grain, large comme sa duree (de 20 a 250 ms). */
+    void grain2 (const Pen& p) noexcept
+    {
+        const float half = 0.5f * (0.12f + 0.88f * std::clamp (p.v (param::grain2), 0.0f, 1.0f));
+        p.dots (H - 1);
+        p.curve ([half] (float x)
+                 {
+                     const float d = std::abs (x - 0.5f);
+                     return d >= half ? 0.0f : 0.45f + 0.45f * std::cos (pi * d / half);
+                 });
+    }
+
     /** CHOR2, la vitesse : une onde d'autant plus serree que la modulation est rapide, de 1 periode
         (0,1 Hz) a 8 (5 Hz) sur la largeur. */
     void chor2 (const Pen& p) noexcept
@@ -647,6 +679,8 @@ void draw (Screen& screen, int x, int y, int index, const ParamValues& values, c
         case param::chor: chor (pen); break;
         case param::chor2: chor2 (pen); break;
         case param::rise: rise (pen); break;
+        case param::grain: grain (pen); break;
+        case param::grain2: grain2 (pen); break;
         case param::gate2: gate2 (pen); break;
         case param::duck2: duck2 (pen); break;
         case param::comb2: comb2 (pen); break;
@@ -669,6 +703,7 @@ bool label (int index, const ParamValues& values, const Status& status, char* ou
         case param::noise: return param::valueText (param::noise2, v (param::noise2), out, size);
         case param::flng: return param::valueText (param::flng2, v (param::flng2), out, size);
         case param::chor: return param::valueText (param::chor2, v (param::chor2), out, size);
+        case param::grain: return param::valueText (param::grain2, v (param::grain2), out, size);
         case param::dly: // les demi-tons de RISE, s'il est en circuit
             return param::riseSteps (v (param::rise)) != 0 && param::valueText (param::rise, v (param::rise), out, size);
         case param::rtrg:
