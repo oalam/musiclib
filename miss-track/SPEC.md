@@ -2956,7 +2956,7 @@ pas bruts : comme pour la page de 16 scènes.
 | 13 | 13 | `ACID DELAY +` | `FILT` 0, `LFO` - 60 %, `LFO2` `4B`, `DLY` 60 %, `FRZ` 60 %, `REV` 40 % | la scène 6, delay qui s'emballe, reverb | NOISE |
 | 14 | 14 | `HIGH PASS +` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 30 %, `REV` 60 % | passe-haut qui monte, noyé | NOISE |
 | 15 | 15 | `PUMP RISER` | `DUCK` 80 %, `DUCK2` 30 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B` | pompe sous le kick, passe-haut qui monte | NOISE |
-| 16 | 16 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle | - |
+| 16 | 16 | `GRAIN PAD` | `GRAIN` 100 %, `GRAIN2` `80MS` | la boucle se dissout en une nappe figée au point joué au départ du fader ; en butée B, la nappe seule | - (`GRAIN` posé le 2026-12-13 à la place du `LOOPER`, choix de l'utilisateur ; nom proposé) |
 
 **Page 2, `BUILD`** (scènes 17 à 32)
 
