@@ -18,7 +18,8 @@ cree: 2026-12-08
 >
 > **2026-12-09 : variante réduite à l'étude**, à la demande de
 > l'utilisateur (Pi + Daisy dans une boîte, façade réduite au crossfader,
-> au bypass, à un fader de scènes et aux boutons A et B, effets à la MK2). Voir « Boîte réduite ».
+> au bypass, à un encodeur de scènes et aux boutons A et B, effets à la MK2). Voir « Boîte réduite ».
+> Le 2026-12-10, l'encodeur de scènes remplace le fader de scènes (64 scènes en 4 pages).
 > Façade arbitrée, plaque d'essai cadrée en « Slice 9 » ; la boîte finie
 > (voie sèche, slice 5) reste suspendue. Les achats sont à la main de
 > l'utilisateur.
@@ -540,7 +541,9 @@ tard pour la Seed3.
 
 Demande de l'utilisateur le 2026-12-09 : une seule boîte qui contient le
 Pi et le Daisy. La façade de la boîte se réduit au crossfader, au
-bypass, à un fader de scènes avec ses 17 diodes et aux boutons A et B ; les 8 encodeurs d'effet, l'encodeur SELECT et
+bypass, à un encodeur de scènes à poussoir avec 16 diodes de scène et
+4 diodes de page (révision du 2026-12-10, à la place du fader de
+scènes) et aux boutons A et B ; les 8 encodeurs d'effet, l'encodeur SELECT et
 l'écran sont retirés. Les effets, les scènes et le menu se jouent aux
 pads, aux encodeurs et aux écrans de la MK2, par mr-brain. La boîte
 matérielle reste suspendue tant que cette étude n'est pas arbitrée et
@@ -573,33 +576,52 @@ force ce même relais. C'est le bypass voulu par l'utilisateur
   une télécommande. Pi ou MK2 éteint, planté ou en cours de démarrage,
   la boîte joue encore avec les dernières valeurs reçues : capture au
   crossfader, boucle au tempo, fondu entre les scènes en place, choix
-  des scènes au fader de scènes. Seules les retouches d'effet et le
+  des scènes à l'encodeur de scènes. Seules les retouches d'effet et le
   menu demandent la MK2.
 - **Clock** (proposition) : gardée sur l'entrée DIN isolée du Daisy,
   pour ne pas dépendre du Pi.
-- **Fader de scènes et boutons A et B** (demande de l'utilisateur le
-  2026-12-09) : un second fader choisit parmi 17 positions, vide puis
-  les scènes 1 à 16 ; un appui sur A ou sur B donne la scène pointée à
-  cet emplacement (proposition pour le geste : à l'appui, pas en
-  continu pendant que le bouton est tenu). La position vide libère
-  l'emplacement, comme « A ou B tenu + ERASE » sur la MK2.
+- **Encodeur de scènes, 16 diodes de scène, 4 diodes de page, plus de
+  fader de scènes** (arbitré par l'utilisateur le 2026-12-10). Raison :
+  la banque est passée à 64 scènes en 4 pages (4.F). Sur un fader de
+  100 mm, 100 / 65 ≈ 1,5 mm par position, injouable ; gardé à
+  17 positions, il demandait de toute façon une commande de page. Cela
+  remplace le fader de scènes de 100 mm et ses 17 diodes, arbitrés le
+  2026-12-09. L'utilisateur dit « bank » pour la page de 16 scènes.
+- **Gestes de l'encodeur** (propositions, reprises de la 4.F sur la
+  MK2) : A ou B tenu + encodeur tourné parcourt `--`, 01 à 64 d'une
+  traite et pose la scène à cet emplacement ; `--` le libère, comme
+  « A ou B tenu + ERASE » sur la MK2. Appui sur l'encodeur : page
+  suivante, 1 à 4. La page est celle du moteur (`Engine::page`), la
+  même que celle des pads de la MK2 ; elle suit l'encodeur quand il
+  passe d'une page à l'autre.
+- **Lecture** (proposition pour le rendu, à régler à l'essai) : les
+  4 diodes de page montrent la page courante, comme GROUP E à H sur la
+  MK2. Les 16 diodes de scène montrent les scènes de cette page : celle
+  en place en A en blanc, celle en B en magenta, couleurs des pads de
+  la MK2. Un emplacement vide n'allume aucune diode de scène. Raison
+  des 16 diodes (arbitrage du 2026-12-09 gardé) : sans la MK2 et de
+  nuit, c'est la seule lecture de la boîte.
+- **16 diodes de scène en grille de 4 × 4** (arbitré par
+  l'utilisateur le 2026-12-10), pad 1 en bas à gauche : l'image des
+  pads de la MK2, avec les mêmes couleurs. Écartés : l'anneau autour
+  de l'encodeur et la ligne.
+- **Boîte en colonne entre la MK2 et la DT2, crossfader vertical**
+  (arbitré par l'utilisateur le 2026-12-10). Prises à l'arrière.
+- **Façade : deux dispositions consignées** (2026-12-10, à la demande
+  de l'utilisateur ; aucune n'est arbitrée, à départager sur une
+  maquette en carton à l'échelle 1 posée entre les deux machines).
+  Dessins et cotes en § « Dispositions de la façade » ci-dessous.
+- **Sens du crossfader** (proposition, commune aux deux) : A vers le
+  joueur, B vers l'arrière ; pousser le fader envoie la boucle, comme
+  on monte un volume.
 - **Pas de bouton CAPTURE** (arbitré le 2026-12-09) : la capture se
   fait au crossfader qui quitte la butée A. La recapture pendant qu'une
   boucle joue reste possible depuis la MK2. CLEAR et BACK
   disparaissent aussi de la boîte : ERASE et le menu de la MK2 en
   tiennent lieu, comme sur le prototype Mac.
-- **17 diodes adressables en couleur le long du fader de scènes**
-  (arbitré par l'utilisateur le 2026-12-09) : une par position, vide
-  puis 1 à 16. Elles montrent la scène en place en A (blanc) et en B
-  (magenta), couleurs des pads de la MK2, et la scène pointée, plus
-  brillante (proposition pour le rendu, à régler à l'essai). Raison :
-  sans la MK2 et de nuit, c'est la seule lecture de la boîte.
-- **Fader de scènes de 100 mm** (arbitré par l'utilisateur le
-  2026-12-09) : 100 / 17 ≈ 5,9 mm par position, assez pour viser une
-  scène à la main et pour loger une diode par position. Une hystérésis
-  à la lecture évite le clignotement entre deux positions.
-- **Commande des diodes** : une chaîne sur 1 broche, les LED de A et B
-  en bout de chaîne (proposition). Lu le 2026-12-09 : la classe
+- **Commande des diodes** : une chaîne sur 1 broche, 16 + 4 + 2 =
+  22 diodes, les LED de A et B en bout de chaîne (proposition). Lu le
+  2026-12-09 : la classe
   NeoPixel de libDaisy passe par un module SeeSaw en I2C et ne pilote
   pas une chaîne WS2812 depuis une broche (fil du forum Electro-Smith,
   non vérifié dans le dépôt). Le pilote est donc à écrire (sortie MOSI
@@ -608,10 +630,96 @@ force ce même relais. C'est le bypass voulu par l'utilisateur
   2 broches, sans contrainte de temps). La donnée en 3,3 V vers des
   diodes en 5 V demande un adaptateur de niveau.
 - **Pas des diodes** : le ruban trouvé (WS2812C-2020, 200 diodes par
-  mètre) a un pas de 5 mm, pas de 5,9 mm. Proposition : 17 zones de
-  5 mm alignées sur les diodes, soit 17 × 5 = 85 mm, et les
-  100 − 85 = 15 mm restants partagés entre les deux bouts de course
-  (7,5 mm de plus pour « vide » et pour la scène 16).
+  mètre) a un pas de 5 mm, serré pour une grille de 4 × 4 (15 mm de
+  côté). Le pas et la pièce se choisissent avec la disposition.
+
+### Dispositions de la façade (consignées le 2026-12-10, non arbitrées)
+
+Communes aux deux : boîte en colonne entre la MK2 et la DT2, prises à
+l'arrière, hauteur de 45 mm environ ; de l'arrière vers le joueur,
+bypass et diode du relais, 4 diodes de page en ligne, grille de 4 × 4
+des scènes (pad 1 en bas à gauche), encodeur de scènes, crossfader
+vertical au plus près du joueur. Cotes estimées, sans pièce en main :
+bypass 25 mm, pages 15, grille 50, encodeur 40, crossfader 80 avec le
+débattement du capuchon, bouton 22, marge de 10 à chaque bout.
+
+**Disposition 1 : un seul axe, A et B aux bouts du crossfader.**
+80 × 295 mm (profondeur de la MK2, de mémoire, à mesurer). Plan de
+jeu : 320 + 80 + 215 = 615 mm. Longueur occupée :
+10 + 25 + 15 + 50 + 40 + 22 + 80 + 22 + 10 = 274 mm sur 295.
+
+```
+   arrière : prises
+ +----------------+
+ |  BYPASS (o) [ ]|
+ |                |
+ |   o  o  o  o   |   pages 1 à 4
+ |                |
+ |   o  o  o  o   |   13 14 15 16
+ |   o  o  o  o   |    9 10 11 12
+ |   o  o  o  o   |    5  6  7  8
+ |   o  o  o  o   |    1  2  3  4
+ |                |
+ |     ( O )      |   SCENE, appui = page
+ |                |
+ |      [B]       |   magenta
+ |      ---       |
+ |       |        |
+ |      [=]       |   XFADE, 60 mm
+ |       |        |
+ |      ---       |
+ |      [A]       |   blanc
+ +----------------+
+     vers le joueur
+```
+
+- Pour : la boîte la plus étroite ; chaque bouton est au bout du fader
+  qui mène à son emplacement.
+- Contre : fader claqué en butée, les doigts arrivent sur le bouton, à
+  22 mm (un appui seul ne fait rien, mais c'est inconfortable) ;
+  « A tenu + encodeur » se fait à deux mains, A étant à 100 mm environ
+  de l'encodeur.
+
+**Disposition 2 : A et B décalés sur le côté du crossfader**, à
+hauteur de chaque butée. 90 mm de large environ. Plan de jeu :
+320 + 90 + 215 = 625 mm. Longueur occupée : 274 − 2 × 22 = 230 mm ;
+la boîte peut garder 295 mm ou raccourcir.
+
+```
+    arrière : prises
+ +------------------+
+ |  BYPASS (o) [ ]  |
+ |                  |
+ |    o  o  o  o    |   pages 1 à 4
+ |                  |
+ |    o  o  o  o    |   13 14 15 16
+ |    o  o  o  o    |    9 10 11 12
+ |    o  o  o  o    |    5  6  7  8
+ |    o  o  o  o    |    1  2  3  4
+ |                  |
+ |      ( O )       |   SCENE, appui = page
+ |                  |
+ |    ---           |
+ |     |     [B]    |   magenta, à hauteur de la butée B
+ |    [=]           |   XFADE, 60 mm
+ |     |     [A]    |   blanc, à hauteur de la butée A
+ |    ---           |
+ +------------------+
+     vers le joueur
+```
+
+- Pour : les butées du fader sont dégagées ; B se rapproche de
+  l'encodeur.
+- Contre : 10 mm de plus en largeur ; le côté des boutons (vers la
+  MK2 ou vers la DT2) reste à choisir.
+
+Non jugé sur le papier, pour les deux : l'affleurement de la façade
+avec les dessus de la MK2 et de la DT2 (hauteurs des coques à
+mesurer), la glisse du CFM-2 pour un fondu lent, le corps réel du
+CFM-2, la place du Pi (85 × 56 mm), du Daisy et de la voie sèche sous
+la façade. L'encodeur parcourt 64 scènes en 3 tours environ (20 à
+24 crans par tour) : admis, c'est le secours quand la MK2 ne répond
+pas.
 
 Ce que cela retire de l'étude ci-dessous : les potentiomètres sans fin
 et leur multiplexeur, l'encodeur SELECT, l'écran OLED, les boutons
@@ -622,17 +730,17 @@ Budget de broches révisé (proposition), sur les 31 de la Seed3 :
 | Poste | Broches |
 |---|---|
 | Crossfader (entrée analogique) | 1 |
-| Fader de scènes (entrée analogique) | 1 |
+| Encodeur de scènes (2 voies et poussoir) | 3 |
 | Boutons A, B | 2 |
-| 17 diodes adressables et LED de A, B (une chaîne) | 1 |
+| 16 diodes de scène, 4 de page et LED de A, B (une chaîne) | 1 |
 | Entrée MIDI DIN (clock) | 1 |
 | Atténuateur (SPI seul : horloge, données, sélection) | 3 |
 | Relais | 1 |
-| **Total** | **10** |
+| **Total** | **12** |
 
-1 + 1 + 2 + 1 + 1 + 3 + 1 = 10 broches sur 31 (la liaison avec le Pi
+1 + 3 + 2 + 1 + 1 + 3 + 1 = 12 broches sur 31 (la liaison avec le Pi
 passe par l'USB de la carte), contre 21 pour la
-boîte à encodeurs. Entrées analogiques occupées : 2 sur 12. L'interrupteur de
+boîte à encodeurs. Entrées analogiques occupées : 1 sur 12. L'interrupteur de
 bypass est câblé sur la commande du relais et ne prend pas de broche
 (une de plus si le Daisy doit le savoir pour l'afficher sur la MK2).
 
@@ -674,17 +782,17 @@ avec le Pi ; pas de voie sèche) :
 | Câble USB-C de données | 1 | 5 € | mémoire |
 | Plaques d'essai et fils | 2 + 1 lot | 15 € | mémoire |
 | Crossfader : Behringer CFM-2, module Alpha Ultraglide de 60 mm, connecteur 4 broches | 1 | 12 € | lu : 12,10 € TTC chez Thomann, en stock |
-| Fader de scènes 100 mm, 10 kΩ linéaire (type Bourns PTL01 ou PTB01), avec bouton | 1 | 12 € | lu : 9,56 à 11,61 $ |
-| Ruban de diodes adressables 2020, 200 par mètre, 1 m | 1 | 13 € | lu : 12,98 $ ; 19 diodes servent |
+| Encodeur de scènes à crans et à poussoir (type EC11), avec bouton | 1 | 3 € | mémoire ; remplace le 2026-12-10 le fader de scènes de 100 mm (12 €) |
+| Ruban de diodes adressables 2020, 200 par mètre, 1 m | 1 | 13 € | lu : 12,98 $ ; 22 diodes servent ; pièce à revoir avec la disposition |
 | Adaptateur de niveau 3,3 V vers 5 V | 1 | 2 € | mémoire |
 | Poussoirs et capuchons pour A et B | 4 | 10 € | mémoire ; pièces Elektron non chiffrées |
 | Entrée MIDI : optocoupleur H11L1, embase DIN, diodes | 2 + 1 + 5 | 8 € | mémoire |
 | Résistances 1 %, condensateurs de découplage | 1 lot | 12 € | mémoire |
 | Embases jack 6,35 mm | 4 | 6 € | mémoire |
 | Frais de port (2 ou 3 commandes) | | 25 € | mémoire |
-| **Total étape 1** | | **190 €** | |
+| **Total étape 1** | | **181 €** | |
 
-70 + 5 + 15 + 12 + 12 + 13 + 2 + 10 + 8 + 12 + 6 + 25 = 190 €.
+70 + 5 + 15 + 12 + 3 + 13 + 2 + 10 + 8 + 12 + 6 + 25 = 181 €.
 
 **Crossfader : Behringer CFM-2 (arbitré par l'utilisateur le
 2026-12-09).** Il remplace les deux candidats de la question 21 pour la
@@ -716,7 +824,7 @@ sans contact. Écartés après lecture :
 | Embases jack de façade | 4 | 8 € | mémoire |
 | Interrupteur de bypass | 1 | 3 € | mémoire |
 | Prises USB de façade (MK2, DT2) | 2 | 12 € | mémoire |
-| Boîtier en aluminium | 1 | 35 € | mémoire ; taille fixée par le fader de 100 mm et le Pi |
+| Boîtier en aluminium | 1 | 35 € | mémoire ; taille fixée par le Pi et la voie sèche |
 | Plaque à souder ou circuit imprimé | 1 | 15 € | mémoire |
 | Visserie, entretoises, boutons | 1 lot | 10 € | mémoire |
 | Frais de port | | 15 € | mémoire |
@@ -724,16 +832,16 @@ sans contact. Écartés après lecture :
 
 23 + 13 + 10 + 6 + 15 + 8 + 3 + 12 + 35 + 15 + 10 + 15 = 165 €.
 
-- **Total de la liste** : 190 + 165 = 355 €.
-- **Version minimale** (une seule Seed3) : 355 − 35 = 320 €.
+- **Total de la liste** : 181 + 165 = 346 €.
+- **Version minimale** (une seule Seed3) : 346 − 35 = 311 €.
 - **En option** : isolateur USB si la boucle de masse s'entend, environ
   20 € (mémoire).
-- **Part des prix lus** : 70 + 12 + 12 + 13 + 20 + 8 = 135 € sur 355 ;
-  le reste, 220 €, est estimé de mémoire, à confirmer en remplissant
+- **Part des prix lus** : 70 + 12 + 13 + 20 + 8 = 123 € sur 346 ;
+  le reste, 223 €, est estimé de mémoire, à confirmer en remplissant
   les paniers.
 - **Comparaison** : la boîte à encodeurs était estimée de mémoire à
   550 à 750 €. Le gain est de l'ordre de 200 à 400 €
-  (550 − 355 = 195, 750 − 355 = 395), dont une centaine vient du
+  (550 − 346 = 204, 750 − 346 = 404), dont une centaine vient du
   crossfader.
 
 À vérifier avant de commander : le courant demandé par la voie sèche
@@ -985,7 +1093,7 @@ question 16 les retient.
 | 6 | Mesures de qualité et essai sur un enchaînement de solaris | à cadrer |
 | 7 | MK2 lue par l'app : bibliothèque C++ de la Maschine MK2 (HID, LED, écrans), sans mr-brain ni port MIDI virtuel | cadrée et confirmée le 2026-12-09 (cf. « Slice 7 ») ; 7.A codée (v0.14.0, 128 tests verts) ; 7.B codée (v0.15.0, 135 tests verts), vérifiée sur la machine le 2026-12-09 ; 7.C codée (v0.16.0, 146 tests verts ; 149 en v0.17.0), à essayer sur la machine |
 | 8 | Hôte du moteur sur le Pi, sans fenêtre : audio par JACK, clock de la DT2, MK2 en HID ; le Pi comme troisième cible du moteur | cadrée le 2026-12-09 (cf. « Slice 8 »), découpée en 8.A à 8.C ; propositions confirmées le 2026-12-09 ; 8.A codée (v0.18.0) et commitée, essayée sur le Pi : le moteur tourne, la sortie par le pont vers la prise casque décroche (cf. « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac le 2026-12-09 ; 8.B et 8.C à venir |
-| 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, fader de scènes, boutons A et B, 17 diodes, clock DIN, liaison USB MIDI avec le Pi et mr-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; à coder, 9.A et 9.B se font sans matériel |
+| 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, encodeur de scènes, boutons A et B, 22 diodes, clock DIN, liaison USB MIDI avec le Pi et mr-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; façade révisée le 2026-12-10 (encodeur de scènes) ; à coder, 9.A et 9.B se font sans matériel |
 | 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C, 10.F et 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 
@@ -2355,10 +2463,10 @@ scène au casque, puis 15 minutes sans décrochage.
 
 Exemple : sur la plaque d'essai, la Seed3 reçoit le main de la DT2 par
 le pont de résistances et la clock par la prise DIN ; sa sortie va à
-l'écoute. B-FLATIRON tourne à 160 BPM. Fader de scènes sur la
-position 3, appui sur B : la troisième diode passe au magenta.
+l'écoute. B-FLATIRON tourne à 160 BPM. B tenu, encodeur de scènes
+tourné jusqu'à la scène 3 : la troisième diode de scène passe au magenta.
 Crossfader poussé vers B : les 2 dernières mesures tournent, la boucle
-prend les valeurs de la scène 3 à mesure que le fader avance. Le câble
+prend les valeurs de la scène 3 à mesure que le crossfader avance. Le câble
 USB du Pi est débranché : rien ne change à l'oreille, le fondu et le
 choix des scènes répondent encore. Rebranché : les écrans de la MK2
 reviennent, l'encodeur 1 ferme le filtre.
@@ -2372,14 +2480,16 @@ coupe la boucle et rien d'autre.
 ```
 DT2 MAIN OUT --pont −14 dB--> entrée Seed3 --> moteur --> sortie Seed3 --> écoute
 DT2 MIDI OUT (DIN) --optocoupleur--> clock, start, stop
-crossfader CFM-2, fader de scènes, boutons A et B --> Seed3 --> 19 diodes
+crossfader CFM-2, encodeur de scènes, boutons A et B --> Seed3 --> 22 diodes
 Pi (mr-brain, MK2) <--USB MIDI--> Seed3
 ```
 
 Arbitré par l'utilisateur le 2026-12-09 (détail en § Boîte réduite) :
-l'état vit dans le Daisy ; façade à crossfader, fader de scènes de
-100 mm, boutons A et B, 17 diodes en couleur, bypass ; pas de bouton
-CAPTURE ; crossfader Behringer CFM-2.
+l'état vit dans le Daisy ; façade à crossfader, boutons A et B,
+bypass ; pas de bouton CAPTURE ; crossfader Behringer CFM-2. Révisé
+par l'utilisateur le 2026-12-10 : encodeur de scènes à poussoir,
+16 diodes de scène et 4 diodes de page, à la place du fader de scènes
+de 100 mm et de ses 17 diodes.
 
 Confirmé par l'utilisateur le 2026-12-09 (propositions du cadrage,
 toutes retenues ; le code viendra plus tard) :
@@ -2391,9 +2501,9 @@ toutes retenues ; le code viendra plus tard) :
 2. **Le Daisy dessine les écrans de la MK2**, par `engine/Mk2Screens`,
    comme l'app aujourd'hui.
 3. **Logique de la façade dans un dossier `box/`, sans libDaisy** :
-   lecture du crossfader (zones mortes aux deux butées, lissage), fader
-   de scènes (17 zones de 5 mm, hystérésis), boutons A et B, couleurs
-   des 19 diodes. Elle se teste sur le Mac, dans `tests/box/`.
+   lecture du crossfader (zones mortes aux deux butées, lissage), encodeur
+   de scènes (crans, poussoir de page, butées à `--` et 64), boutons A
+   et B, couleurs des 22 diodes. Elle se teste sur le Mac, dans `tests/box/`.
 4. **Hôte de la carte dans `daisy/`**, préréglage CMake `daisy`, à côté
    de `app/` et `pi/` : audio, entrées analogiques, boutons, diodes,
    clock DIN, USB MIDI, flash. Ce qui ne dépend pas de la carte reste
@@ -2413,7 +2523,7 @@ Découpage :
 | 9.A | `box/` et ses tests ; message de crossfader absolu dans le moteur ; relevé de ce qui gêne la Seed3 dans `engine/` (4 allocations ou conteneurs repérés le 2026-12-09, mémoire tournante à placer dans un tampon fourni par l'hôte) | aucun |
 | 9.B | Chaîne de compilation du Daisy et cible `daisy/` : le moteur, `box/` et l'hôte se compilent et se lient pour la Seed3 ; taille du binaire et mode de démarrage relevés | aucun |
 | 9.C | Sur la carte : audio par le pont d'entrée, clock DIN, crossfader CFM-2 ; capture, boucle, étirement, fondu ; banc de charge porté sur la carte | Seed3, CFM-2, entrée MIDI, jacks |
-| 9.D | Fader de scènes, boutons A et B, diodes, projet en flash : la boîte se joue seule | fader de 100 mm, ruban, poussoirs |
+| 9.D | Encodeur de scènes, boutons A et B, diodes, projet en flash : la boîte se joue seule | encodeur, diodes, poussoirs |
 | 9.E | Liaison USB MIDI avec le Pi : mr-brain ouvre le port de la Seed3, commandes et écrans de la MK2 ; débranchement et rebranchement à chaud | Pi, MK2 |
 
 Points durs connus :
@@ -2447,15 +2557,15 @@ se juge qu'avec la voie sèche ; le mini Innofader ; les noms de scènes.
 
 Critères de fin :
 
-- **9.A** : tests de `box/` verts sur le Mac (zones du fader de scènes
-  et hystérésis, zones mortes du crossfader, couleurs des diodes pour
+- **9.A** : tests de `box/` verts sur le Mac (encodeur de scènes : parcours
+  de `--` à 64, page au poussoir ; zones mortes du crossfader, couleurs des diodes pour
   A, B et la position pointée) ; l'app et `miss-track-pi` inchangés.
 - **9.B** : un binaire pour la Seed3 sort de la chaîne, sans la carte ;
   sa taille et l'occupation de la RAM sont notées ici.
 - **9.C** : capture de 2 mesures au crossfader, fondu vers B et retour,
   changement de tempo de 160 à 142 suivi par la boucle, sans clic ;
   charge moyenne et pire bloc relevés avec les 8 effets.
-- **9.D** : scène posée en A et en B au fader de scènes, lue sur les
+- **9.D** : scène posée en A et en B à l'encodeur de scènes, lue sur les
   diodes ; carte éteinte puis rallumée, le projet revient.
 - **9.E** : les 8 encodeurs et les écrans de la MK2 répondent par
   mr-brain ; câble USB du Pi retiré en plein jeu, la boucle et le
