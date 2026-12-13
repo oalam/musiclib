@@ -4303,6 +4303,63 @@ noyau 6.18, alimentation non officielle.
     30 fois par seconde sur son fil et reçoit déjà les valeurs jouées, le
     gabarit et l'état de la clock ; il manque la position de la clock
     dans `Status`. Version réduite possible sur les écrans de la MK2.
+27. **Deux bus, rythmique et mélodique** (idée de l'utilisateur du
+    2026-12-13, non cadrée, non arbitrée). Exemple : les tracks 1 à 8
+    de la DT2 (rythmique) restent en direct, les tracks 9 à 16
+    (mélodique) passent seules dans les scènes A et B ; le kick ne
+    traverse jamais un effet. Aujourd'hui le moteur prend une seule
+    paire stéréo, le main (`Engine::process`). Ce qu'il faudrait :
+    ouvrir les sorties par track d'Overbridge, sommer deux bus dans
+    l'hôte, un moteur par bus traité (le moteur ne change pas, `host/`
+    et `app/` en font tourner un ou deux). Deux lectures, à choisir :
+    (a) rythmique en direct et mélodique dans les scènes, un seul
+    moteur, geste MK2 inchangé (premier pas conseillé) ; (b) une scène
+    par bus, deux moteurs, geste à redéfinir (un fader commun ou un par
+    bus, sur quel bus tombe une capture). Points durs : par tracks
+    séparées, le son sort avant les départs delay / reverb / chorus et
+    avant le compresseur et l'overdrive du master de la DT2 (retours
+    d'effets à reprendre s'ils sont exposés par Overbridge, à vérifier
+    sur la liste des canaux ; compresseur master perdu) ; Mac seulement
+    (sur le Pi, les tracks séparées passent par Overwitch, instable au
+    banc du 2026-11-30).
+28. **Traitement par bandes de fréquence, 2 ou 3** (idée de
+    l'utilisateur du 2026-12-13, non cadrée, non arbitrée). Exemple :
+    coupure à 150 Hz, le grave (kick et sub) reste en direct, la scène
+    ne traite que le haut. Se fait sur le main stéréo : pas
+    d'Overbridge par track, effets et compresseur de la DT2 gardés,
+    valable sur le Pi. Filtre de séparation Linkwitz-Riley 24 dB par
+    octave (la somme des bandes redonne le signal, à un déphasage
+    près). Deux niveaux : (a) une scène limitée à une bande, un seul
+    moteur, geste MK2 inchangé, un réglage de bande et de fréquence de
+    coupure au menu ou par scène (premier pas conseillé : 2 bandes,
+    grave en direct) ; (b) une scène différente par bande, un moteur
+    par bande, geste à redéfinir comme pour la question 27, et charge
+    sur le Pi à 3 x 8 % = 24 % d'un cœur en moyenne, pire bloc
+    3 x 21 % = 63 % (d'après le banc du 2026-12-09). À tenir : le
+    direct ne passe pas dans le filtre (règle « direct jamais
+    dégradé », tests « à 0, sortie identique ») ; une bande n'est pas
+    un instrument (la mélodie déborde sur toutes les bandes : pour
+    l'isoler, question 27) ; un effet à retard sur une bande creuse la
+    jonction autour de la coupure. Précédent : `CHOR` (10.L) laisse
+    déjà le grave sec sous 150 Hz.
+29. **Mode mixage de DJ : EQ 3 bandes et pré-écoute de A au casque**
+    (idée de l'utilisateur du 2026-12-13, vue chez EZBOT, non cadrée,
+    non arbitrée, source non relue : à retrouver dans sa vidéo ou sa
+    notice avant de cadrer). Exemple : la boucle avec ses effets joue
+    en B sur la sono ; la source A s'écoute au casque seule, se cale,
+    puis entre dans le mix au fader, avec un EQ grave / médium / aigu
+    pour passer le grave de l'une à l'autre. La source A pourrait être
+    autre chose que la DT2, par exemple un lecteur de morceaux du Mac.
+    Ce que cela demande, à première vue : une seconde sortie stéréo
+    pour le casque (sorties 3 / 4 d'une carte son, ou la prise casque
+    du Mac en plus de la sortie principale) ; un EQ 3 bandes sur A et
+    peut-être sur B (même filtre de séparation que la question 28) ;
+    une entrée A choisie à part de l'entrée capturée. Points à
+    trancher : le direct A n'est aujourd'hui jamais traité (règle
+    « direct jamais dégradé ») et un EQ sur A y déroge ; d'où vient le
+    tempo si A n'envoie pas de clock MIDI (un lecteur du Mac) ; de
+    quelle source la boucle B est capturée quand A n'est plus la DT2.
+    Mac d'abord (le Pi n'a qu'une sortie fiable à ce jour).
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 
