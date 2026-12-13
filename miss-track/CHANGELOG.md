@@ -4,6 +4,40 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.29.0] - 2026-12-13
+
+### Ajouté
+
+- **[10.J] `NOISE` et `NOISE2` : un souffle ajouté à la boucle** (SPEC.md,
+  § « `NOISE`, `FLNG`, `CHOR` », révision du 2026-12-13 au soir). `NOISE` est
+  la position de la variation : à 0 le souffle est hors circuit, en montant il
+  s'ouvre et se renforce. Le mouvement vient du fader (0 côté A, le verrou de
+  la scène côté B), de la main ou d'un `LFO` placé après ; rien ne
+  reboucle, il joue aussi sans tempo. La position du souffle ne monte pas
+  plus vite que toute la course en `NOISE TIME` : un fader poussé d'un coup
+  lance une montée qui tient ensuite, au lieu de poser le souffle déjà
+  ouvert ; elle redescend aussitôt et repart du bas à chaque départ de la
+  butée A. `NOISE2` choisit la forme, 8 crans : `WHT`,
+  `PNK` (niveau seul), `UP` (par défaut : passe-bas résonant de 200 Hz à
+  12 kHz, niveau de - 18 dB à 0 dB), `DOWN` (passe-bas qui se ferme), `HP`
+  (passe-haut qui descend), `BP` (bande étroite qui monte de 200 Hz à 8 kHz),
+  `CRSH` (paliers tenus de plus en plus courts), `DUST` (claquements de plus
+  en plus serrés). Deux bruits sans lien, gauche et droite ; tirage remis à
+  sa graine à chaque départ de la butée A. Insert ordinaire : les inserts
+  placés après sa case le traitent avec la boucle, ceux placés avant non. La
+  liste de choix passe de 21 à 23 paramètres, les inserts de 7 à 8
+  (`param::legacyOrder` finit par `NOISE`).
+- **Menu `FX` : `NOISE LVL`** (niveau du souffle, de 0 à 100 % par 5, 65 %
+  par défaut ; 100 % = - 6 dBFS en crête) **et `NOISE RES`** (`HI` par défaut,
+  `LO` ; pour `UP`, `DOWN`, `HP`, `BP`) **et `NOISE TIME`** (durée minimum
+  de la montée sur toute la course : `OFF`, `1B`, `2B`, `4B` par défaut,
+  `8B`). Le menu passe de 7 à 10 réglages. Un
+  projet d'avant se relit tel quel (listes plus courtes).
+- Deux vignettes : `NOISE` (le nuage de sa forme, dessiné jusqu'à la
+  position réelle du souffle, `Status::noisePos`), `NOISE2` (réglette de 8 crans et nuage entier) ; la forme
+  s'écrit en clair à côté du nom.
+- 12 tests ajoutés, 243 verts.
+
 ## [0.28.0] - 2026-12-13
 
 ### Modifié

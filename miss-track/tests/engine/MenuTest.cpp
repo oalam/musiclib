@@ -31,7 +31,7 @@ TEST_CASE ("ferme au depart, reglages a leur valeur par defaut", "[menu]")
     REQUIRE_FALSE (m.isOpen());
 }
 
-TEST_CASE ("racine BACK / FX / SCENE, puis les 7 reglages de FX", "[menu]")
+TEST_CASE ("racine BACK / FX / SCENE, puis les 10 reglages de FX", "[menu]")
 {
     Menu m;
     m.press();
@@ -48,7 +48,25 @@ TEST_CASE ("racine BACK / FX / SCENE, puis les 7 reglages de FX", "[menu]")
     m.press();
     REQUIRE (m.view().page == menu::Page::fx);
     REQUIRE (m.view().cursor == 0);
-    REQUIRE (menu::lineCount (menu::Page::fx) == 8);
+    REQUIRE (menu::lineCount (menu::Page::fx) == 11);
+    REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 10)) == "NOISE TIME");
+    REQUIRE (menu::noiseTicks[(std::size_t) menu::items[menu::noiseTime].initial] == 4 * 96); // 4B par defaut
+    REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 8)) == "NOISE LVL");
+    REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 9)) == "NOISE RES");
+    REQUIRE (menu::items[menu::noiseLevel].initial == 65);
+    {
+        char shown[8];
+        menu::valueText (menu::noiseLevel, 65, shown, sizeof shown);
+        REQUIRE (std::string_view (shown) == "65%");
+        menu::valueText (menu::noiseTime, 0, shown, sizeof shown);
+        REQUIRE (std::string_view (shown) == "OFF");
+        menu::valueText (menu::noiseTime, 4, shown, sizeof shown);
+        REQUIRE (std::string_view (shown) == "8B");
+        menu::valueText (menu::noiseRes, 0, shown, sizeof shown);
+        REQUIRE (std::string_view (shown) == "HI");
+        menu::valueText (menu::noiseRes, 1, shown, sizeof shown);
+        REQUIRE (std::string_view (shown) == "LO");
+    }
     REQUIRE (std::string_view (menu::lineName (menu::Page::fx, 5)) == "FX LOCUT");
     char text[8];
     menu::valueText (menu::lowCut, 0, text, sizeof text);

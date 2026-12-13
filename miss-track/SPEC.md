@@ -2962,7 +2962,90 @@ le Start). À juger à l'essai : le
 geste fait juste avant une barre prend la barre d'avant, donc la rampe
 a presque une mesure d'avance.
 
-### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13, à coder)
+### `NOISE`, `FLNG`, `CHOR` : montée de bruit, flanger, chorus (10.J à 10.L, cadrées et arbitrées le 2026-12-13 ; 10.J codée, v0.29.0, à essayer ; 10.K et 10.L à coder)
+
+**Révision du 2026-12-13 au soir, après le premier essai (arbitrée par
+l'utilisateur, codée, 243 tests verts, à réécouter).** Constat à
+l'écoute : la montée `UP` qui reboucle toutes les 4 mesures sonne
+répétitif. Ce qui change, et qui remplace les points 2 (pour `NOISE`),
+6, 7, 9 et 10 du cadrage ci-dessous :
+
+- **`NOISE` est la position de la variation**, plus le niveau : à 0 le
+  souffle est hors circuit, en montant il s'ouvre et se renforce.
+  Exemple : scène 12 de `PROJ 5`, `NOISE` verrouillé aux deux tiers
+  (683). Fader en A : rien. Fader poussé vers B : le passe-bas s'ouvre
+  de 200 Hz vers 3 kHz (200 x 60^0,667 = 3 067 Hz) à la vitesse du
+  geste. En butée B il tient là, sans rien qui reboucle.
+- **Plus d'horloge qui reboucle** : le mouvement vient du fader (0 côté
+  A, le verrou côté B), de la main sur l'encodeur, ou d'un `LFO` placé
+  dans la case suivante. Le souffle joue aussi sans tempo.
+- **Montée à durée minimum** (second essai du 2026-12-13 : fader poussé
+  vite, le souffle arrivait d'un coup ouvert et fort ; arbitré, codé) :
+  la valeur de `NOISE` est une cible, la position du souffle n'y monte
+  pas plus vite que toute la course en `NOISE TIME`. Exemple, `4B`,
+  verrou à fond : fader poussé d'un coup, le souffle part du bas, est à
+  mi-course 2 mesures plus tard, en haut après 4, puis tient. Verrou
+  aux deux tiers : 4 x 2 / 3 = 2,7 mesures. Fader poussé plus lentement
+  que cela : le souffle suit le geste. Il redescend aussitôt. Chaque
+  départ de la butée A repart du bas. Sans tempo connu, ou sur `OFF`,
+  il suit sa valeur. Limite connue : un `LFO` rapide sur `NOISE` voit
+  ses montées retenues de la même façon (mettre `NOISE TIME` sur
+  `OFF`).
+- **`NOISE2` choisit la forme, 8 crans** (neutre `UP`, milieu du cran
+  2 : 1024 x 2,5 / 8 = 320) :
+
+  | Forme | Quand `NOISE` monte |
+  |---|---|
+  | `WHT` | bruit blanc, le niveau seul monte (en proportion) |
+  | `PNK` | bruit rose, le niveau seul monte |
+  | `UP` | passe-bas résonant qui s'ouvre de 200 Hz à 12 kHz, niveau de - 18 dB à 0 dB |
+  | `DOWN` | passe-bas qui se ferme de 12 kHz à 200 Hz, niveau de - 18 dB à 0 dB : le souffle s'assombrit à force à peu près constante |
+  | `HP` | passe-haut résonant qui descend de 12 kHz à 200 Hz : un sifflement d'aigu qui s'étoffe vers le grave |
+  | `BP` | bande étroite qui monte de 200 Hz à 8 kHz : un vent qui siffle (6 dB de rattrapage) |
+  | `CRSH` | bruit par paliers tenus, de 200 paliers par seconde à un par échantillon : un grain numérique qui s'affine |
+  | `DUST` | claquements épars de plus en plus serrés, de 0,05 % des échantillons à tous : de la poussière au bruit plein |
+
+  Les formes filtrées et `CRSH` entrent sans saut sur les 5 premiers
+  pour cent de la course.
+- **Niveau au menu `FX`** : `NOISE LVL`, de 0 à 100 % par 5, 65 % par
+  défaut ; 100 % = - 6 dBFS en crête. Un seul par projet. `NOISE RES`
+  (`HI` = facteur de qualité 4, `LO` = 0,707) agit sur `UP`, `DOWN`,
+  `HP` et `BP`. `NOISE TIME` : `OFF`, `1B`, `2B`, `4B` (par défaut),
+  `8B`, en dernière ligne. Le menu compte 10 réglages.
+- **Tirage** : toujours remis à sa graine à chaque départ de la butée A.
+- **Vignettes** : `NOISE`, le nuage de sa forme dessiné jusqu'à la
+  position réelle du souffle (`Status::noisePos`), un trait sur la
+  valeur visée pendant la montée ; `NOISE2`, une réglette de 8 crans et le nuage entier ; le
+  nom de la forme en clair à côté du nom du paramètre.
+
+Posé sans écoute : les 4 formes nouvelles (`HP`, `BP`, `CRSH`, `DUST`),
+leurs courses, le rattrapage de `BP`, le défaut de `NOISE LVL`.
+
+Autres précisions de la 10.J :
+
+- La liste de choix compte 23 paramètres (21 + `NOISE`, `NOISE2`) ; elle
+  passera à 27 avec la 10.K et la 10.L.
+- En `HI`, les crêtes des formes filtrées passent le niveau réglé ; le
+  limiteur est en circuit dès que `NOISE` l'est.
+- `PNK` : crête ramenée à celle du blanc par un facteur fixe (0,16),
+  puis bornée.
+- Sans boucle figée (départ de la butée A avant que la mémoire tienne
+  les mesures à capturer), il n'y a pas de souffle : il suit la boucle.
+- Critère « empreinte du banc » : `miss-track-bench` ne calcule pas
+  d'empreinte de la sortie. Tenu à la place par un test (`NOISE` à 0 :
+  sortie intacte, échantillon par échantillon, pour les 8 formes) et par
+  les 231 tests d'avant, inchangés hors ordres d'inserts.
+- `PROJ 5` : 15 scènes sur 16 ont reçu `NOISE` en tête de gabarit,
+  verrouillé aux deux tiers (1024 x 2 / 3 = 683), sans `NOISE2`. La
+  scène 31 (`DRUM RISER +`) tient déjà 8 cases : à arbitrer (quelle
+  case céder). Fichier d'avant gardé à côté
+  (`project-5.avant-10J.json`). `PROJ 5` s'ouvre au lancement
+  (`last-project.txt`), `PROJ 6` reste en place.
+- `miss-track-bench` : `NOISE` n'est pas dans la situation « tous les
+  effets » ; charge non mesurée.
+
+Cadrage d'origine (points 2, 6, 7, 9 et 10 remplacés pour `NOISE` par
+la révision ci-dessus ; le reste fait foi) :
 
 Exemple : scène 12 de `PROJ 5` (`EZ DRUMMER +`), une case de plus en
 tête : `NOISE` verrouillé aux deux tiers, sans `NOISE2` (type `UP`).
@@ -3198,7 +3281,7 @@ type codec), cher pour un gain peu lisible sur un mix entier.
 | 10.E | Lot 2 : mode `ROLL` de `RTRG` et sa baisse de hauteur, `SCAT`. Cadrée le 2026-12-10 (§ « Lot 2 », qui fait foi), confirmée et codée, à essayer |
 | 10.F | Lot 3 : `RISE`, `GRAIN`, après la mesure des poids (10.C) |
 | 10.G | Gabarit par défaut définitif, une fois tous les effets codés. Avancé le 2026-12-10 : `FILT` seul (§ « Révisé à l'essai au clavier »), à revoir si besoin |
-| 10.J à 10.L | `NOISE`, `FLNG`, `CHOR` (demande du 2026-12-13) : bruit généré en insert (4 types dont la montée), flanger en triangle, chorus. Cadrées et arbitrées le 2026-12-13 (§ « `NOISE`, `FLNG`, `CHOR` », qui fait foi), à coder |
+| 10.J à 10.L | `NOISE`, `FLNG`, `CHOR` (demande du 2026-12-13) : bruit généré en insert (4 types dont la montée), flanger en triangle, chorus. Cadrées et arbitrées le 2026-12-13 (§ « `NOISE`, `FLNG`, `CHOR` », qui fait foi). 10.J codée le 2026-12-13 (v0.29.0), révisée le soir même après deux essais (`NOISE` = position de la variation, 8 formes, niveau au menu, montée à durée minimum `NOISE TIME`), à réécouter ; 10.K et 10.L à coder |
 | 10.I | `GAIN` en fin de chaîne et vu-mètres de la fenêtre (idée de l'utilisateur à l'essai du 2026-12-10). Arbitrée et codée le même jour (§ « `GAIN` et vu-mètres »), à essayer |
 | 10.H | `LFO` (retenu le 2026-12-09, question 25) : type de case à 2 paramètres, profondeur et vitesse par divisions de la clock, qui module la case placée juste avant lui ; forme d'onde au menu `FX`. Cadrée, confirmée et codée le 2026-12-10 (§ « `LFO` : moduler la case d'avant », qui fait foi), à essayer |
 

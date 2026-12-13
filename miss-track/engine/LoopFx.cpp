@@ -73,6 +73,15 @@ void LoopFx::reseedDrop() noexcept
     }
 }
 
+void LoopFx::restartNoise() noexcept
+{
+    noiseVoices[0] = NoiseVoice { noiseSeedL };
+    noiseVoices[1] = NoiseVoice { noiseSeedR };
+    noisePos = 0.0f; // la montee repart du bas
+    for (auto& v : noiseVoices) // les coefficients du filtre repartent avec la voix : reposes au prochain `update`
+        v.sweep.set (param::noiseLowHz, noiseQ, rate);
+}
+
 void LoopFx::setTailLowCut (double hz) noexcept
 {
     if (hz == lowCutHz)
@@ -288,6 +297,47 @@ void LoopFx::update() noexcept
     gainOn = gain != 0.0f;
     gainLevel = (float) std::pow (10.0, param::gainDb * gain / 20.0);
 
+    // NOISE : sa valeur est la position de la variation, NOISE2 la forme. WHT et PNK : le niveau
+    // seul. UP, DOWN, HP, BP : un filtre qui se deplace en parts egales d'octave, niveau de - 18 dB a
+    // 0 dB. CRSH : des paliers de plus en plus courts. DUST : des claquements de plus en plus serres.
+    // La position ne monte pas plus vite que toute la course en `noiseTicks` : un fader pousse d'un
+    // coup lance une montee, au lieu de poser le souffle deja ouvert. Elle redescend aussitot.
+    const float wanted = values[param::noise];
+    if (wanted > noisePos && noiseTicks > 0 && timed)
+        noisePos = std::min (wanted, noisePos + (float) (controlInterval / (noiseTicks * samplesPerTick)));
+    else
+        noisePos = wanted;
+    const float noise = noisePos;
+    noiseType = param::notch (targets[param::noise2], param::noiseTypes);
+    noiseOn = noise > 0.0f;
+    if (noiseOn)
+    {
+        const double x = noise;
+        const float full = param::noisePeak * noiseAmount;
+        const float entry = std::min (1.0f, noise / param::noiseFadeIn);
+        const float rise = entry * (float) std::pow (10.0, -param::noiseRiseDb * (1.0 - x) / 20.0);
+        double cutoff = 0.0;
+        switch (noiseType)
+        {
+            case param::noiseUp:   cutoff = sweep (param::noiseLowHz, param::noiseHighHz, x); noiseLevel = full * rise; break;
+            case param::noiseDown: cutoff = sweep (param::noiseHighHz, param::noiseLowHz, x); noiseLevel = full * rise; break;
+            case param::noiseHigh: cutoff = sweep (param::noiseHighHz, param::noiseLowHz, x); noiseLevel = full * rise; break;
+            case param::noiseBand: cutoff = sweep (param::noiseLowHz, param::noiseBandHighHz, x); noiseLevel = 2.0f * full * rise; break; // bande etroite : 6 dB de rattrapage
+            case param::noiseCrush:
+                noiseStep = (float) std::min (1.0, sweep (param::noiseCrushLowHz, rate, x) / rate);
+                noiseLevel = full * rise;
+                break;
+            case param::noiseDust:
+                noiseDensity = (float) sweep (param::noiseDustLow, 1.0, x);
+                noiseLevel = full * entry;
+                break;
+            default: noiseLevel = full * noise; break;
+        }
+        if (cutoff > 0.0)
+            for (auto& v : noiseVoices)
+                v.sweep.set (cutoff, noiseQ, rate);
+    }
+
     // COMB : la reinjection monte vite en debut de course ; niveau compense (bruit blanc).
     const float comb = values[param::comb];
     combTarget = rate / (param::combLowHz * std::pow (2.0, param::notch (targets[param::comb2], param::combNotes) / 12.0));
@@ -382,6 +432,51 @@ void LoopFx::combStage (float& left, float& right) noexcept
     right = combLevel * r;
 }
 
+void LoopFx::noiseStage (float& left, float& right) noexcept
+{
+    if (! noiseOn)
+        return;
+    std::array<float, 2> out {};
+    for (std::size_t c = 0; c < 2; ++c)
+    {
+        auto& v = noiseVoices[c];
+        auto draw = [&v]() noexcept // xorshift : meme suite a chaque depart de la butee A ; 24 bits, de 0 a 1
+        {
+            v.state ^= v.state << 13;
+            v.state ^= v.state >> 17;
+            v.state ^= v.state << 5;
+            return (float) (v.state >> 8) / 16777216.0f;
+        };
+        const float white = 2.0f * draw() - 1.0f;
+        switch (noiseType)
+        {
+            case param::noisePink: // filtre de Kellet, version courte : - 3 dB par octave
+                v.b0 = 0.99765f * v.b0 + white * 0.0990460f;
+                v.b1 = 0.96300f * v.b1 + white * 0.2965164f;
+                v.b2 = 0.57000f * v.b2 + white * 1.0526913f;
+                out[c] = std::clamp (pinkScale * (v.b0 + v.b1 + v.b2 + white * 0.1848f), -1.0f, 1.0f);
+                break;
+            case param::noiseUp:
+            case param::noiseDown: out[c] = v.sweep.lowPass (white); break;
+            case param::noiseHigh: out[c] = v.sweep.highPass (white); break;
+            case param::noiseBand: out[c] = v.sweep.bandPass (white); break;
+            case param::noiseCrush:
+                v.phase += noiseStep;
+                if (v.phase >= 1.0f)
+                {
+                    v.phase -= 1.0f;
+                    v.held = white;
+                }
+                out[c] = v.held;
+                break;
+            case param::noiseDust: out[c] = draw() < noiseDensity ? white : 0.0f; break;
+            default: out[c] = white; break;
+        }
+    }
+    left += noiseLevel * out[0];
+    right += noiseLevel * out[1];
+}
+
 void LoopFx::lofiStage (float& left, float& right) noexcept
 {
     if (lofiOn)
@@ -457,6 +552,7 @@ void LoopFx::process (float& left, float& right, float direct) noexcept
             case param::duck: duckStage (left, right); break;
             case param::drop: dropStage (left, right); break;
             case param::comb: combStage (left, right); break;
+            case param::noise: noiseStage (left, right); break;
             default: break;
         }
     }
@@ -465,7 +561,7 @@ void LoopFx::process (float& left, float& right, float direct) noexcept
     // la boucle seche s'efface, a puissance constante ; a fond on n'entend que le fragment gele.
     constexpr float silence = 1.0e-5f;
     const float reverbSend = values[param::rev];
-    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn; // un effet est en circuit : le limiteur aussi
+    bool engaged = lofiOn || filterMode != 0 || killOn || gateOn || duckOn || dropOn || combOn || noiseOn; // un effet est en circuit : le limiteur aussi
     if (samplesPerTick > 0.0)
         clockTick += 1.0 / samplesPerTick;
     const bool cut = lowCutHz > 0.0; // coupe-bas a l'entree du delay et de la reverb

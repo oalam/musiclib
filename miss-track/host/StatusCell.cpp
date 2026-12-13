@@ -30,6 +30,7 @@ void StatusCell::publish (const Engine& engine) noexcept
     motionTick.store (s.motionTick);
     dropHoles.store (s.dropHoles);
     duckGain.store (s.duckGain);
+    noisePos.store (s.noisePos);
     scatFlip.store (s.scatFlip);
     std::uint64_t sources = 0; // un seul atomique : le motif se relit entier
     for (std::size_t i = 0; i < s.scatSource.size(); ++i)
@@ -96,6 +97,7 @@ Status StatusCell::status() const noexcept
     s.motionTick = motionTick.load();
     s.dropHoles = (std::uint16_t) dropHoles.load();
     s.duckGain = duckGain.load();
+    s.noisePos = noisePos.load();
     s.scatFlip = (std::uint16_t) scatFlip.load();
     const std::uint64_t sources = scatSource.load();
     for (std::size_t i = 0; i < s.scatSource.size(); ++i)

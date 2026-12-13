@@ -16,6 +16,7 @@ public:
     void reset() noexcept { ic1 = ic2 = 0.0f; }
     void set (double cutoffHz, double q, double sampleRate) noexcept;
     float lowPass (float x) noexcept { step (x); return v2; }
+    float bandPass (float x) noexcept { step (x); return k * v1; } // gain 1 a la coupure
     float highPass (float x) noexcept { step (x); return x - k * v1 - v2; }
 
 private:
@@ -34,7 +35,7 @@ private:
 
 /** Effets de la boucle (le direct n'y passe jamais).
 
-    Chaine : les inserts LOFI, FILT, KILL, GATE, DUCK, DROP et COMB, dans
+    Chaine : les inserts LOFI, FILT, KILL, GATE, DUCK, DROP, COMB et NOISE, dans
     l'ordre donne par `setOrder` (celui des cases du gabarit, SPEC.md
     « Slice 10 » ; par defaut LOFI -> FILT -> KILL, l'ordre fixe d'avant, puis
     ceux du lot 1), puis le delay (DLY regle son
@@ -89,11 +90,22 @@ public:
     void setResonance (double amount) noexcept { resonance = amount; }
     /** Coupe-bas a l'entree du delay et de la reverb (menu FX), en Hz ; 0 : hors circuit. */
     void setTailLowCut (double hz) noexcept;
-    /** Ordre des inserts : une permutation des 7 parametres principaux. */
+    /** Ordre des inserts : une permutation des 8 parametres principaux. */
     void setOrder (const param::Order& newOrder) noexcept { order = newOrder; }
     /** Position de la clock, en tics, a l'echantillon qui vient : GATE et DROP s'y calent.
         Elle avance ensuite seule au tempo de `setSamplesPerTick`. */
     void setTick (double tick) noexcept { clockTick = tick; }
+    /** NOISE (SPEC.md, 10.J) : niveau du souffle, de 0 a 1 (1 : - 6 dBFS en crete), et resonance de ses filtres (menu FX). */
+    void setNoiseLevel (float level) noexcept { noiseAmount = level; }
+    void setNoiseQ (double q) noexcept { noiseQ = q; }
+    /** Duree minimum de la montee de NOISE, en tics pour toute la course ; 0 : il suit sa valeur aussitot.
+        La position du souffle ne monte pas plus vite, meme si le fader est pousse d'un coup ; elle
+        redescend aussitot. Sans tempo connu, pas de limite. */
+    void setNoiseTicks (int ticks) noexcept { noiseTicks = ticks; }
+    /** Position du souffle a l'instant, de 0 a 1 : la valeur de NOISE, retenue par la duree minimum. */
+    float noisePosition() const noexcept { return noisePos; }
+    /** Depart de la butee A : le tirage du bruit repart de sa graine, pour un souffle reproductible. */
+    void restartNoise() noexcept;
     /** Tire un nouveau motif de trous pour DROP. */
     void reseedDrop() noexcept;
     /** Pour la fenetre (SPEC.md, « Slice 11 ») : les trous de DROP (bit i : la double croche i de la
@@ -120,6 +132,7 @@ private:
     void duckStage (float& left, float& right) noexcept;
     void dropStage (float& left, float& right) noexcept;
     void combStage (float& left, float& right) noexcept;
+    void noiseStage (float& left, float& right) noexcept;
 
     // LOFI : saturation chaude sur la premiere moitie de la course, destruction sur la seconde
     float drive = 0.0f, driveNorm = 1.0f, clipMix = 0.0f, makeup = 1.0f;
@@ -158,6 +171,28 @@ private:
     bool combOn = false;
     double combLength = 0.0, combTarget = 0.0;
     float combFeedback = 0.0f, combLevel = 1.0f, combDamp = 1.0f, combLowL = 0.0f, combLowR = 0.0f;
+
+    // NOISE : deux bruits sans lien, gauche et droite ; rose par filtre de Kellet ; UP, DOWN, HP et BP par un
+    // filtre resonant que NOISE deplace ; CRSH par paliers tenus ; DUST par claquements epars
+    static constexpr std::uint32_t noiseSeedL = 0x2545f491u, noiseSeedR = 0x85ebca6bu;
+    static constexpr float pinkScale = 0.16f; // bruit rose : facteur pose pour une crete entre 0,7 et 1 fois celle du blanc (test sur 10 s), bornee ensuite
+    struct NoiseVoice
+    {
+        explicit NoiseVoice (std::uint32_t seed) noexcept : state (seed) {}
+        std::uint32_t state = 1;
+        float b0 = 0.0f, b1 = 0.0f, b2 = 0.0f;
+        float held = 0.0f, phase = 1.0f; // CRSH : palier tenu
+        Svf sweep;
+    };
+    std::array<NoiseVoice, 2> noiseVoices { NoiseVoice { noiseSeedL }, NoiseVoice { noiseSeedR } };
+    bool noiseOn = false;
+    int noiseType = param::noiseUp;
+    double noiseQ = 4.0;
+    float noiseAmount = 1.0f, noiseLevel = 0.0f;
+    int noiseTicks = 0;
+    float noisePos = 0.0f;
+    float noiseStep = 1.0f;    // CRSH : part d'un palier par echantillon
+    float noiseDensity = 1.0f; // DUST : part des echantillons qui claquent
 
     // Coupe-bas a l'entree du delay (2 canaux) et de la reverb (mono)
     std::array<Svf, 3> lowCut;

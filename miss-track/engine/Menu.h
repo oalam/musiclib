@@ -10,7 +10,7 @@ namespace misstrack
     (SPEC.md, « Menu », « Slice 3 » 3.D et « Slice 4 » 4.B). */
 namespace menu
 {
-    enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, lowCut, lfoWave, retrigMode, settingCount };
+    enum Setting { delayTime = 0, delayFeedback, resonance, retrigDivision, lowCut, lfoWave, retrigMode, noiseLevel, noiseRes, noiseTime, settingCount };
 
     struct Item
     {
@@ -26,6 +26,9 @@ namespace menu
         { "FX LOCUT", 0, 3, 1, 0 },     // coupe-bas a l'entree de DLY et de REV : OFF, 100, 200, 400 Hz
         { "LFO WAVE", 0, 3, 1, 0 },     // forme du LFO : TRI, SAW, SQR, RND (rangs de param::LfoWave)
         { "RTRG MODE", 0, 1, 1, 0 },    // STEP : le retrig de la 3.C ; ROLL : le grain raccourcit seul sur un cycle
+        { "NOISE LVL", 0, 100, 5, 65 }, // niveau du souffle, en % : 100 % = - 6 dBFS en crete
+        { "NOISE RES", 0, 1, 1, 0 },    // resonance du filtre des formes UP, DOWN, HP, BP : HI (marquee) ou LO
+        { "NOISE TIME", 0, 4, 1, 3 },   // duree minimum de la montee de NOISE sur toute sa course : OFF, 1, 2, 4, 8 mesures
     } };
 
     inline constexpr std::array<int, 4> delayTicks { 6, 12, 18, 24 };
@@ -36,6 +39,10 @@ namespace menu
     inline constexpr std::array<const char*, 4> lowCutNames { "OFF", "100", "200", "400" };
     inline constexpr std::array<const char*, 4> lfoWaveNames { "TRI", "SAW", "SQR", "RND" };
     inline constexpr std::array<const char*, 2> retrigModeNames { "STEP", "ROLL" };
+    inline constexpr std::array<int, 5> noiseTicks { 0, 96, 192, 384, 768 };
+    inline constexpr std::array<const char*, 5> noiseTimeNames { "OFF", "1B", "2B", "4B", "8B" };
+    inline constexpr std::array<double, 2> noiseQ { 4.0, 0.707 }; // HI : bosse de 12 dB a la coupure ; LO : aucune
+    inline constexpr std::array<const char*, 2> noiseResNames { "HI", "LO" };
 
     enum class Page { closed, root, fx, scene, project };
 
@@ -83,7 +90,7 @@ namespace menu
 /** Menu de la boite : SELECT et son poussoir, sans timing (l'appui long est
     compte par le moteur, qui appelle `close`).
 
-    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 7 reglages. Un
+    Racine : `BACK`, `FX`, `SCENE`. Page `FX` : `BACK` puis les 10 reglages. Un
     appui sur un reglage le met en edition : la molette change alors sa valeur,
     qui s'applique aussitot ; un nouvel appui en sort. La molette bute aux deux
     bouts, des listes comme des valeurs.

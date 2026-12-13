@@ -14,19 +14,19 @@ namespace misstrack
     porte son gabarit et peut ranger les parametres autrement sur ses 8 cases. */
 namespace param
 {
-    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, gain, count };
+    enum Index { filt = 0, dly, frz, rtrg, spd, kill, lofi, rev, gate, gate2, duck, duck2, drop, comb, comb2, lfo, lfo2, rtrg2, scat, scat2, gain, noise, noise2, count };
 
     inline constexpr std::array<const char*, count> names { "FILT", "DLY", "FRZ", "RTRG", "SPD", "KILL", "LOFI", "REV",
                                                             "GATE", "GATE2", "DUCK", "DUCK2", "DROP", "COMB", "COMB2", "LFO", "LFO2",
-                                                            "RTRG2", "SCAT", "SCAT2", "GAIN" };
+                                                            "RTRG2", "SCAT", "SCAT2", "GAIN", "NOISE", "NOISE2" };
     inline constexpr std::array<bool, count> bipolar { true, false, false, false, true, false, false, false,
                                                        false, false, false, false, false, false, false, true, false,
-                                                       false, false, false, true };
+                                                       false, false, false, true, false, false };
     /** Second parametre d'un effet (SPEC.md, « Slice 10 », 10.D) : il regle l'effet, il ne le
         met pas en circuit et ne lui donne pas sa place dans la chaine. */
     inline constexpr std::array<bool, count> second { false, false, false, false, false, false, false, false,
                                                       false, true, false, true, false, false, true, false, true,
-                                                      true, false, true, false };
+                                                      true, false, true, false, false, true };
 
     /** Principal d'un second parametre (GATE pour GATE2), ou `none`. Un second ne se propose dans
         la liste de choix d'une case que si son principal est dans le gabarit (essai du 2026-12-10). */
@@ -40,6 +40,7 @@ namespace param
             case 16: return 15;  // LFO2 : LFO
             case 17: return 3;   // RTRG2 : RTRG
             case 19: return 18;  // SCAT2 : SCAT
+            case 22: return 21;  // NOISE2 : NOISE
             default: return -1;
         }
     }
@@ -66,12 +67,13 @@ namespace param
                                                       Stage::insert, Stage::insert, Stage::insert, Stage::insert,
                                                       Stage::insert, Stage::insert, Stage::insert,
                                                       Stage::control, Stage::control,
-                                                      Stage::read, Stage::read, Stage::read, Stage::tail };
-    inline constexpr int inserts = 7;
+                                                      Stage::read, Stage::read, Stage::read, Stage::tail,
+                                                      Stage::insert, Stage::insert };
+    inline constexpr int inserts = 8;
     /** Inserts dans l'ordre de la chaine, designes par leur parametre principal. */
     using Order = std::array<std::int8_t, inserts>;
-    /** Ordre hors gabarit : LOFI, FILT, KILL (l'ordre fixe du moteur jusqu'a la v0.18.0), puis ceux du lot 1. */
-    inline constexpr Order legacyOrder { lofi, filt, kill, gate, duck, drop, comb };
+    /** Ordre hors gabarit : LOFI, FILT, KILL (l'ordre fixe du moteur jusqu'a la v0.18.0), puis ceux du lot 1, puis NOISE. */
+    inline constexpr Order legacyOrder { lofi, filt, kill, gate, duck, drop, comb, noise };
 
     inline constexpr float deadZone = 0.04f; // zone neutre au centre des bipolaires, en part de la course
 
@@ -84,6 +86,19 @@ namespace param
     inline constexpr int combNotes = 37;        // COMB2 : de do 2 a do 5 par demi-tons
     inline constexpr double combLowHz = 65.406; // do 2
     inline constexpr double duckFastMs = 60.0, duckSlowMs = 600.0; // DUCK2 : temps de retour
+
+    // NOISE (SPEC.md, « NOISE, FLNG, CHOR », 10.J) : souffle ajoute a la boucle, a la place de sa case.
+    // NOISE est la position de la variation (0 : hors circuit), NOISE2 sa forme ; le mouvement vient
+    // du fader, de la main ou d'un LFO place apres. Le niveau est au menu FX (NOISE LVL).
+    enum NoiseType { noiseWhite = 0, noisePink, noiseUp, noiseDown, noiseHigh, noiseBand, noiseCrush, noiseDust, noiseTypes }; // NOISE2
+    inline constexpr std::array<const char*, noiseTypes> noiseNames { "WHT", "PNK", "UP", "DOWN", "HP", "BP", "CRSH", "DUST" };
+    inline constexpr float noisePeak = 0.5f;                            // NOISE LVL a 100 % : - 6 dBFS en crete
+    inline constexpr double noiseLowHz = 200.0, noiseHighHz = 12000.0;  // course de la coupure (UP, DOWN, HP)
+    inline constexpr double noiseBandHighHz = 8000.0;                   // BP : de 200 Hz a 8 kHz
+    inline constexpr double noiseRiseDb = 18.0;                         // formes filtrees : le niveau monte de - 18 dB a 0 dB
+    inline constexpr float noiseFadeIn = 0.05f;                         // debut de course : le souffle entre sans saut
+    inline constexpr double noiseCrushLowHz = 200.0;                    // CRSH : cadence des paliers, de 200 Hz a celle des echantillons
+    inline constexpr double noiseDustLow = 0.0005;                      // DUST : part des echantillons qui claquent, de 0,05 % a tous
 
     // LFO (SPEC.md, « Slice 10 », 10.H) : il module le parametre de la case placee juste avant la sienne.
     inline constexpr int lfoRates = 8; // LFO2 : periode de 8, 4, 2, 1 mesures, puis 1/2, 1/4, 1/8, 1/16 de mesure
@@ -129,9 +144,10 @@ namespace param
         Bipolaires : le centre (GAIN : 0 dB). GATE2 : 3/16 de mesure (milieu du cran 1, 1024 * 1,5 / 5 = 307).
         DUCK2 : 150 ms (1024 * ln (150 / 60) / ln (10) = 407). COMB2 : fa 2, 5 demi-tons
         au-dessus du do 2 (milieu du cran 5, 1024 * 5,5 / 37 = 152). LFO : le centre, hors
-        circuit. LFO2 : 1 mesure (milieu du cran 3, 1024 * 3,5 / 8 = 448). */
+        circuit. LFO2 : 1 mesure (milieu du cran 3, 1024 * 3,5 / 8 = 448). NOISE2 : UP (milieu du
+        cran 2, 1024 * 2,5 / 8 = 320). */
     inline constexpr std::array<int, count> neutrals { course / 2, 0, 0, 0, course / 2, 0, 0, 0, 0, 307, 0, 407, 0, 0, 152,
-                                                       course / 2, 448, 0, 0, 0, course / 2 };
+                                                       course / 2, 448, 0, 0, 0, course / 2, 0, 320 };
     constexpr int neutral (int index) noexcept { return neutrals[(std::size_t) index]; }
 
     /** Cran d'une valeur de 0 a 1 dans une liste de `n` crans egaux. */
@@ -158,7 +174,7 @@ namespace param
 {
     inline float value (int index, int raw) noexcept { return value (index, (float) raw); }
 
-    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4` ;
+    /** Valeur montree en texte a la place de la barre (GATE2 : `1/8T` ; COMB2 : `F2`, `A#2` ; LFO2 : `2B`, `1/4` ; NOISE2 : `UP` ;
         RTRG en mode ROLL, `roll` : la duree du cycle, `4B`). Rend faux pour un parametre qui garde sa barre. */
     inline bool valueText (int index, float value, char* out, std::size_t size, bool roll = false) noexcept
     {
@@ -175,6 +191,11 @@ namespace param
         if (index == lfo2)
         {
             std::snprintf (out, size, "%s", lfoNames[(std::size_t) notch (value, lfoRates)]);
+            return true;
+        }
+        if (index == noise2)
+        {
+            std::snprintf (out, size, "%s", noiseNames[(std::size_t) notch (value, noiseTypes)]);
             return true;
         }
         if (index == comb2)

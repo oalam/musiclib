@@ -61,6 +61,10 @@ namespace menu
             std::snprintf (out, size, "%s", lfoWaveNames[rank]);
         else if (setting == retrigMode)
             std::snprintf (out, size, "%s", retrigModeNames[(std::size_t) std::clamp (value, 0, 1)]);
+        else if (setting == noiseTime)
+            std::snprintf (out, size, "%s", noiseTimeNames[(std::size_t) std::clamp (value, 0, 4)]);
+        else if (setting == noiseRes)
+            std::snprintf (out, size, "%s", noiseResNames[(std::size_t) std::clamp (value, 0, 1)]);
         else
             std::snprintf (out, size, "%d%%", value);
     }

@@ -395,6 +395,9 @@ void Engine::applySettings() noexcept
     fx.setDelayFeedback ((float) v[menu::delayFeedback] / 100.0f);
     fx.setResonance ((double) v[menu::resonance] / 100.0);
     fx.setTailLowCut ((double) menu::lowCutHz[(std::size_t) v[menu::lowCut]]);
+    fx.setNoiseLevel ((float) v[menu::noiseLevel] / 100.0f);
+    fx.setNoiseTicks (menu::noiseTicks[(std::size_t) v[menu::noiseTime]]);
+    fx.setNoiseQ (menu::noiseQ[(std::size_t) v[menu::noiseRes]]);
     for (auto& voice : voices)
     {
         voice.player.setRetrigTicks (menu::retrigTicks[(std::size_t) v[menu::retrigDivision]]);
@@ -414,8 +417,11 @@ void Engine::moveFader (int steps) noexcept
     targetA = fader == faderSteps ? 0.0f : (float) std::cos (x * halfPi);
     targetB = fader == 0 ? 0.0f : (float) std::sin (x * halfPi);
 
-    if (before == 0) // sortie de la butee A : le LFO et le cycle ROLL repartent de la barre de mesure en cours
+    if (before == 0) // sortie de la butee A : le LFO et le cycle ROLL repartent de la barre de mesure en cours ; le tirage de NOISE repart de sa graine
+    {
         setMotionOrigin (std::max<std::int64_t> (clock.lastBar(), 0));
+        fx.restartNoise();
+    }
 
     if (before == 0 && ! hasLoop) // sortie de la butee A : capture automatique
         capture (clock.lastBar());
@@ -650,6 +656,7 @@ Status Engine::status() const noexcept
     s.motionTick = clock.hasTempo() ? blockTick - (double) motionOrigin : 0.0;
     s.dropHoles = fx.dropHoles();
     s.duckGain = fx.duckGain();
+    s.noisePos = fx.noisePosition();
     for (std::size_t i = 0; i < s.scatSource.size(); ++i) // comme SlicePlayer::eventAt
         if (scatterPattern.move[i] < s.params[param::scat])
         {

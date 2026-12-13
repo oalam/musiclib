@@ -1,5 +1,7 @@
 #include "engine/LoopFx.h"
+#include "engine/Menu.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
@@ -508,7 +510,7 @@ namespace
 
 TEST_CASE ("ordre des inserts : LOFI, FILT, KILL donne la sortie d'avant la slice 10, echantillon par echantillon", "[fx][gabarit]")
 {
-    const misstrack::param::Order legacy { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb };
+    const misstrack::param::Order legacy { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise };
     REQUIRE (misstrack::param::legacyOrder == legacy);
     REQUIRE (ordered (&legacy) == ordered (nullptr));
 }
@@ -522,8 +524,8 @@ TEST_CASE ("ordre des inserts : le filtre apres le lo-fi en retire le mordant, a
             sum += (double) x[i] * x[i];
         return sum;
     };
-    const misstrack::param::Order lofiFirst { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb };
-    const misstrack::param::Order filterFirst { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb };
+    const misstrack::param::Order lofiFirst { param::lofi, param::filt, param::kill, param::gate, param::duck, param::drop, param::comb, param::noise };
+    const misstrack::param::Order filterFirst { param::filt, param::kill, param::lofi, param::gate, param::duck, param::drop, param::comb, param::noise };
     const auto a = ordered (&lofiFirst), b = ordered (&filterFirst);
     REQUIRE (a != b);
     // Passe-bas puis saturation et ecretage : les harmoniques reviennent apres le filtre, la sortie est plus forte.
@@ -798,4 +800,297 @@ TEST_CASE ("coupe-bas a l'entree du delay et de la reverb : OFF ne change rien, 
     };
     REQUIRE (energy (plain) > 0.0);
     REQUIRE (energy (tails (400.0, true)) < 0.01 * energy (plain)); // (60 / 400)^4 = 0,0005 en puissance
+}
+
+// ---- NOISE (SPEC.md, « NOISE, FLNG, CHOR », 10.J)
+
+namespace
+{
+    constexpr double noiseSamplesPerTick = 750.0; // 160 BPM : 72 000 echantillons par mesure, 96 tics
+
+    struct NoiseTake
+    {
+        std::vector<float> left, right;
+        double rms() const
+        {
+            double sum = 0.0;
+            for (const float x : left)
+                sum += (double) x * x;
+            return std::sqrt (sum / (double) left.size());
+        }
+        float peak() const
+        {
+            float p = 0.0f;
+            for (std::size_t i = 0; i < left.size(); ++i)
+                p = std::max ({ p, std::abs (left[i]), std::abs (right[i]) });
+            return p;
+        }
+        /** Niveau en dB, par rapport a l'ensemble, de ce qui passe un passe-haut a 12 dB par octave regle sur `hz`. */
+        double aboveDb (double hz) const
+        {
+            misstrack::Svf high;
+            high.set (hz, 0.707, rate);
+            double sum = 0.0, all = 0.0;
+            for (const float x : left)
+            {
+                const double y = high.highPass (x);
+                sum += y * y;
+                all += (double) x * x;
+            }
+            return 10.0 * std::log10 (sum / all);
+        }
+    };
+
+    ParamValues noiseValues (float level, int type)
+    {
+        ParamValues v {};
+        v[param::noise] = level;
+        v[param::noise2] = ((float) type + 0.5f) / (float) param::noiseTypes;
+        return v;
+    }
+
+    /** Souffle seul (boucle muette), une demi-seconde, lissage passe. */
+    NoiseTake noiseTake (LoopFx& fx, const ParamValues& values, int samples = 24000)
+    {
+        fx.setTargets (values);
+        NoiseTake take;
+        for (int i = 0; i < 4800 + samples; ++i)
+        {
+            float l = 0.0f, r = 0.0f;
+            fx.process (l, r);
+            if (i >= 4800)
+            {
+                take.left.push_back (l);
+                take.right.push_back (r);
+            }
+        }
+        return take;
+    }
+
+    /** Niveau attendu, en dB, d'un bruit blanc de crete 1 (puissance 1/3) derriere un passe-bas de
+        Butterworth a 2 poles : bande equivalente de 1,11 fois la coupure, sur 24 kHz. */
+    double lowPassedDb (double cutoffHz) { return 10.0 * std::log10 (1.11 * cutoffHz / 24000.0 / 3.0); }
+    double db (double x) { return 20.0 * std::log10 (x); }
+}
+
+TEST_CASE ("NOISE a 0 : la boucle sort intacte, quel que soit le type", "[fx][noise]")
+{
+    for (int type = 0; type < param::noiseTypes; ++type)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setSamplesPerTick (noiseSamplesPerTick);
+        fx.setTargets (noiseValues (0.0f, type));
+        for (int i = 0; i < 4800; ++i)
+        {
+            const auto x = (float) std::sin (0.0123 * i);
+            float l = x, r = -x;
+            fx.process (l, r);
+            REQUIRE (l == x);
+            REQUIRE (r == -x);
+        }
+    }
+}
+
+TEST_CASE ("NOISE, WHT et PNK : le niveau suit NOISE, - 6 dBFS en crete a fond, deux bruits sans lien, le rose plus sombre", "[fx][noise]")
+{
+    LoopFx white, pink;
+    white.prepare (rate);
+    pink.prepare (rate);
+    const auto w = noiseTake (white, noiseValues (1.0f, param::noiseWhite), 480000);
+    const auto p = noiseTake (pink, noiseValues (1.0f, param::noisePink), 480000);
+    REQUIRE (w.peak() <= 0.5f);
+    REQUIRE (w.peak() > 0.49f);
+    REQUIRE (p.peak() <= 0.5f);
+    REQUIRE (p.peak() > 0.35f);
+    REQUIRE (db (w.rms()) == Catch::Approx (db (0.5 / std::sqrt (3.0))).margin (0.2)); // bruit uniforme : crete / racine de 3
+
+    double cross = 0.0;
+    for (std::size_t i = 0; i < w.left.size(); ++i)
+        cross += (double) w.left[i] * w.right[i];
+    REQUIRE (std::abs (cross / (double) w.left.size()) < 0.01 * w.rms() * w.rms()); // gauche et droite sans lien
+
+    REQUIRE (w.aboveDb (6000.0) > -2.0);                      // blanc : les trois quarts de la puissance au-dessus de 6 kHz
+    REQUIRE (p.aboveDb (6000.0) < w.aboveDb (6000.0) - 6.0);  // rose : l'aigu en retrait
+
+    LoopFx half;
+    half.prepare (rate);
+    REQUIRE (noiseTake (half, noiseValues (0.5f, param::noiseWhite)).peak() == Catch::Approx (0.25f).margin (0.01));
+}
+
+TEST_CASE ("NOISE : le tirage repart de sa graine au depart de la butee A", "[fx][noise]")
+{
+    LoopFx fx;
+    fx.prepare (rate);
+    const auto values = noiseValues (1.0f, param::noisePink);
+    noiseTake (fx, values); // valeurs posees
+    fx.restartNoise();
+    const auto first = noiseTake (fx, values, 2000);
+    const auto later = noiseTake (fx, values, 2000);
+    fx.restartNoise();
+    const auto again = noiseTake (fx, values, 2000);
+    REQUIRE (first.left == again.left);
+    REQUIRE (first.right == again.right);
+    REQUIRE (first.left != later.left);
+}
+
+TEST_CASE ("NOISE, UP : la valeur de NOISE ouvre le passe-bas de 200 Hz a 12 kHz et monte le niveau de - 18 dB a 0 dB", "[fx][noise]")
+{
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setNoiseQ (misstrack::menu::noiseQ[1]); // LO : pas de bosse, le niveau se calcule
+    for (const double x : { 0.1, 0.5 })
+    {
+        INFO ("NOISE a " << x);
+        const double hz = 200.0 * std::pow (60.0, x); // parts egales d'octave : 12 000 / 200 = 60
+        const auto take = noiseTake (fx, noiseValues ((float) x, param::noiseUp));
+        REQUIRE (db (take.rms()) == Catch::Approx (db (0.5) - 18.0 * (1.0 - x) + lowPassedDb (hz)).margin (1.5));
+        REQUIRE (take.aboveDb (hz / 3.0) > -3.0);  // la coupure n'est pas plus bas
+        REQUIRE (take.aboveDb (4.0 * hz) < -12.0); // ni plus haut
+    }
+    const auto end = noiseTake (fx, noiseValues (1.0f, param::noiseUp));
+    REQUIRE (db (end.rms()) > db (0.5 / std::sqrt (3.0)) - 3.5); // le bruit blanc au niveau regle, moins ce que retire le passe-bas a 12 kHz (3 dB)
+    REQUIRE (db (end.rms()) < db (0.5 / std::sqrt (3.0)) + 0.5);
+    REQUIRE (end.aboveDb (6000.0) > -6.0);
+
+    // Debut de course : le souffle entre sans saut (5 % de la course pour atteindre - 18 dB).
+    const auto entry = noiseTake (fx, noiseValues (0.01f, param::noiseUp));
+    REQUIRE (db (entry.rms()) < db (noiseTake (fx, noiseValues (0.05f, param::noiseUp)).rms()) - 10.0);
+}
+
+TEST_CASE ("NOISE : sans tempo le souffle joue ; NOISE LVL le dose ; NOISE RES sur HI creuse une bosse", "[fx][noise]")
+{
+    auto level = [] (int type, float x, double q, float amount = 1.0f)
+    {
+        LoopFx fx;
+        fx.prepare (rate); // pas de clock
+        fx.setNoiseQ (q);
+        fx.setNoiseLevel (amount);
+        return db (noiseTake (fx, noiseValues (x, type)).rms());
+    };
+    const double low = misstrack::menu::noiseQ[1], high = misstrack::menu::noiseQ[0];
+    for (int type = 0; type < param::noiseTypes; ++type)
+    {
+        INFO (param::noiseNames[(std::size_t) type]);
+        REQUIRE (level (type, 0.5f, high) > -80.0);
+        REQUIRE (level (type, 0.5f, high, 0.5f) == Catch::Approx (level (type, 0.5f, high) - 6.0).margin (0.3)); // NOISE LVL a 50 % : 6 dB de moins
+        if (type == param::noiseDown) // DOWN : le passe-bas se ferme pendant que le niveau monte, la force reste a peu pres la meme
+            REQUIRE (level (type, 1.0f, high) == Catch::Approx (level (type, 0.2f, high)).margin (6.0));
+        else
+            REQUIRE (level (type, 1.0f, high) > level (type, 0.2f, high) + 6.0); // monter NOISE renforce le souffle
+    }
+    REQUIRE (level (param::noiseUp, 0.5f, high) > level (param::noiseUp, 0.5f, low) + 5.0);
+}
+
+TEST_CASE ("NOISE, les autres formes : DOWN part de l'aigu, HP s'etoffe vers le grave, BP est une bande qui monte", "[fx][noise]")
+{
+    auto take = [] (int type, float x)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        fx.setNoiseQ (type == param::noiseBand ? misstrack::menu::noiseQ[0] : misstrack::menu::noiseQ[1]);
+        return noiseTake (fx, noiseValues (x, type));
+    };
+    // DOWN : passe-bas de 12 kHz vers 200 Hz. A 0,5 : 1 549 Hz, comme UP ; a 0,9 : 301 Hz.
+    REQUIRE (take (param::noiseDown, 0.1f).aboveDb (2000.0) > -3.0);
+    REQUIRE (take (param::noiseDown, 0.9f).aboveDb (4.0 * 301.0) < -12.0);
+    // HP : passe-haut de 12 kHz vers 200 Hz. Au debut il ne reste que l'aigu, a fond presque tout.
+    REQUIRE (take (param::noiseHigh, 0.1f).aboveDb (6000.0) > -1.5);
+    REQUIRE (db (take (param::noiseHigh, 1.0f).rms()) == Catch::Approx (db (0.5 / std::sqrt (3.0))).margin (0.5));
+    // BP : bande etroite de 200 Hz a 8 kHz ; a 0,5 : racine de (200 x 8 000) = 1 265 Hz.
+    const auto band = take (param::noiseBand, 0.5f);
+    REQUIRE (band.aboveDb (1265.0 / 3.0) > -3.0);
+    REQUIRE (band.aboveDb (8.0 * 1265.0) < -10.0);
+}
+
+TEST_CASE ("NOISE, CRSH et DUST : des paliers de plus en plus courts, des claquements de plus en plus serres", "[fx][noise]")
+{
+    auto take = [] (int type, float x)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        return noiseTake (fx, noiseValues (x, type));
+    };
+    auto changes = [] (const NoiseTake& t) // part des echantillons differents du precedent
+    {
+        int n = 0;
+        for (std::size_t i = 1; i < t.left.size(); ++i)
+            n += t.left[i] != t.left[i - 1];
+        return (double) n / (double) t.left.size();
+    };
+    auto sounding = [] (const NoiseTake& t) // part des echantillons non nuls
+    {
+        return (double) std::count_if (t.left.begin(), t.left.end(), [] (float x) { return x != 0.0f; }) / (double) t.left.size();
+    };
+    // CRSH a 0,2 : 200 x 240^0,2 = 599 paliers par seconde, soit 1,2 % des echantillons ; a fond : tous.
+    REQUIRE (changes (take (param::noiseCrush, 0.2f)) == Catch::Approx (599.0 / rate).epsilon (0.15));
+    REQUIRE (changes (take (param::noiseCrush, 1.0f)) > 0.99);
+    // DUST a 0,3 : 0,0005 x 2 000^0,3 = 0,49 % des echantillons ; a fond : tous.
+    REQUIRE (sounding (take (param::noiseDust, 0.3f)) == Catch::Approx (0.0049).epsilon (0.3));
+    REQUIRE (sounding (take (param::noiseDust, 1.0f)) > 0.99);
+    REQUIRE (take (param::noiseDust, 0.3f).peak() > 0.4f); // clairseme, mais chaque claquement a plein niveau
+}
+
+TEST_CASE ("NOISE est un insert : FILT place apres filtre le souffle, place avant non", "[fx][noise][gabarit]")
+{
+    auto take = [] (const misstrack::param::Order* order, float filt)
+    {
+        LoopFx fx;
+        fx.prepare (rate);
+        if (order != nullptr)
+            fx.setOrder (*order);
+        auto values = noiseValues (1.0f, param::noiseWhite);
+        values[param::filt] = filt;
+        return noiseTake (fx, values);
+    };
+    const misstrack::param::Order noiseFirst { param::noise, param::filt, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb };
+    const misstrack::param::Order filterFirst { param::filt, param::noise, param::lofi, param::kill, param::gate, param::duck, param::drop, param::comb };
+    const auto alone = take (nullptr, 0.0f);
+    const auto before = take (&filterFirst, -1.0f); // passe-bas a 80 Hz avant le souffle : il n'y touche pas
+    const auto after = take (&noiseFirst, -1.0f);   // apres : il n'en reste que le grave
+    REQUIRE (before.left == alone.left);
+    REQUIRE (before.right == alone.right);
+    REQUIRE (db (after.rms()) < db (alone.rms()) - 20.0);
+}
+
+TEST_CASE ("NOISE TIME : pousse d'un coup, le souffle monte sur la duree reglee puis tient ; il redescend aussitot", "[fx][noise]")
+{
+    LoopFx fx;
+    fx.prepare (rate);
+    fx.setSamplesPerTick (noiseSamplesPerTick);
+    fx.setNoiseTicks (4 * 96); // toute la course en 4 mesures : 288 000 echantillons
+    fx.setTargets (noiseValues (1.0f, param::noiseWhite)); // WHT : le niveau suit la position
+    auto run = [&fx] (int samples)
+    {
+        float peak = 0.0f;
+        for (int i = 0; i < samples; ++i)
+        {
+            float l = 0.0f, r = 0.0f;
+            fx.process (l, r);
+            if (i >= samples - 2400)
+                peak = std::max (peak, std::abs (l));
+        }
+        return peak;
+    };
+    REQUIRE (run (7200) < 0.02f);                                   // un dixieme de mesure : 2,5 % de la course
+    REQUIRE (fx.noisePosition() == Catch::Approx (0.025f).margin (0.002));
+    REQUIRE (run (144000 - 7200) == Catch::Approx (0.25f).margin (0.01)); // 2 mesures : la moitie
+    REQUIRE (run (144000) == Catch::Approx (0.5f).margin (0.01));         // 4 mesures : en haut
+    REQUIRE (run (288000) == Catch::Approx (0.5f).margin (0.01));         // et il tient, sans reboucler
+    REQUIRE (fx.noisePosition() == 1.0f);
+
+    fx.setTargets (noiseValues (0.2f, param::noiseWhite)); // redescente : aussitot (le lissage des valeurs seul)
+    REQUIRE (run (14400) == Catch::Approx (0.1f).margin (0.01));
+
+    fx.setTargets (noiseValues (0.6f, param::noiseWhite)); // remontee de 0,4 : 1,6 mesure, soit 115 200 echantillons
+    REQUIRE (run (57600) == Catch::Approx (0.2f).margin (0.01));
+    REQUIRE (run (57600 + 4800) == Catch::Approx (0.3f).margin (0.01));
+
+    fx.restartNoise(); // depart de la butee A : la montee repart du bas
+    REQUIRE (fx.noisePosition() == 0.0f);
+
+    LoopFx off; // OFF : il suit sa valeur
+    off.prepare (rate);
+    off.setSamplesPerTick (noiseSamplesPerTick);
+    REQUIRE (noiseTake (off, noiseValues (1.0f, param::noiseWhite), 2400).peak() > 0.45f);
 }

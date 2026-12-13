@@ -385,7 +385,69 @@ namespace
             p.set (mid, y);
     }
 
+    /** Nuage de points du souffle dans la bande de `w` colonnes a partir de `x`, haut de `h` lignes au
+        bout droit : il s'epaissit de gauche a droite, comme la variation quand NOISE monte. Chaque
+        forme a son grain : WHT plein, PNK moins dense, UP colle au bas, DOWN et HP au haut, BP en bande
+        qui monte, CRSH en paves, DUST clairseme. Les points ne bougent pas. */
+    void noiseCloud (const Pen& p, int type, int x, int w, int h) noexcept
+    {
+        for (int i = 0; i < w; ++i)
+        {
+            const float part = w > 1 ? (float) i / (float) (w - 1) : 1.0f;
+            const int rows = std::max (1, (int) std::lround ((float) h * (0.15f + 0.85f * part)));
+            for (int j = 0; j < rows; ++j)
+            {
+                const int ci = type == param::noiseCrush ? i / 3 : i, cj = type == param::noiseCrush ? j / 3 : j;
+                auto hash = (unsigned) (ci * 73 + cj * 151 + ci * cj * 31 + 7) * 2654435761u;
+                hash ^= hash >> 15;
+                const unsigned density = type == param::noisePink ? 5u : (type == param::noiseDust ? 11u : 3u);
+                if (hash % density != 0)
+                    continue;
+                int y = H - 1 - j; // UP, WHT, PNK, CRSH, DUST : pose sur le bas
+                if (type == param::noiseDown || type == param::noiseHigh)
+                    y = H - h + j; // l'aigu d'abord : accroche en haut
+                else if (type == param::noiseBand)
+                    y = H - 1 - (int) std::lround (part * (float) (h - 1)) + (j % 5) - 2; // une bande qui monte
+                p.set (x + i, y);
+            }
+        }
+    }
+
+    /** NOISE : le nuage de sa forme, dessine jusqu'a la position de la variation ; pointille au-dela.
+        Pour les valeurs jouees, la position est celle du moteur, retenue par NOISE TIME : le nuage
+        grandit avec la montee ; un trait marque la valeur visee. */
+    void noise (const Pen& p) noexcept
+    {
+        const float wanted = p.v (param::noise);
+        const bool played = wanted == p.s.params[param::noise];
+        const float position = played ? std::min (wanted, p.s.noisePos) : wanted;
+        if (played && position < wanted)
+            p.fill (std::min (W - 1, (int) std::lround (wanted * (float) W)), 0, 1, 4);
+        const int type = param::notch (p.v (param::noise2), param::noiseTypes);
+        for (int i = 0; i < W; i += 3)
+            p.set (i, H - 1);
+        if (position <= 0.0f)
+            return;
+        const int reach = std::max (2, (int) std::lround (position * (float) W));
+        noiseCloud (p, type, 0, reach, std::max (2, (int) std::lround (position * (float) H)));
+    }
+
     // ---- Seconds parametres : chacun son dessin, celui de ce qu'il regle.
+
+    /** NOISE2, la forme : son nuage en entier, et sous lui une reglette de 8 crans, celui qui joue plein. */
+    void noise2 (const Pen& p) noexcept
+    {
+        const int type = param::notch (p.v (param::noise2), param::noiseTypes);
+        const int cell = W / param::noiseTypes;
+        for (int t = 0; t < param::noiseTypes; ++t)
+        {
+            if (t == type)
+                p.fill (t * cell + 1, 0, cell - 2, 4);
+            else
+                p.frame (t * cell + 1, 0, cell - 2, 4);
+        }
+        noiseCloud (p, type, 0, W, H - 7);
+    }
 
     /** GATE2, la division : un trait par ouverture de la porte, sur la grille des doubles croches. */
     void gate2 (const Pen& p) noexcept
@@ -506,6 +568,8 @@ void draw (Screen& screen, int x, int y, int index, const ParamValues& values, c
         case param::lfo: lfo (pen); break;
         case param::scat: scat (pen); break;
         case param::gain: gain (pen); break;
+        case param::noise: noise (pen); break;
+        case param::noise2: noise2 (pen); break;
         case param::gate2: gate2 (pen); break;
         case param::duck2: duck2 (pen); break;
         case param::comb2: comb2 (pen); break;
@@ -525,6 +589,7 @@ bool label (int index, const ParamValues& values, const Status& status, char* ou
         case param::gate: return param::valueText (param::gate2, v (param::gate2), out, size);
         case param::comb: return param::valueText (param::comb2, v (param::comb2), out, size);
         case param::lfo: return param::valueText (param::lfo2, v (param::lfo2), out, size);
+        case param::noise: return param::valueText (param::noise2, v (param::noise2), out, size);
         case param::rtrg:
             if (status.menu.values[menu::retrigMode] == 1)
                 return param::valueText (param::rtrg, v (param::rtrg), out, size, true);

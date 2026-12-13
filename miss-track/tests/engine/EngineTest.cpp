@@ -1324,9 +1324,9 @@ TEST_CASE ("A ou B tenu + SHIFT + encodeur : le candidat defile par crans, rien 
     REQUIRE (rig.engine.status().pickParam == param::lofi);
     turn (rig, 6, 1);  // 64 pas : un cran ; REV, deja en case 8, est saute : GATE
     REQUIRE (rig.engine.status().pickParam == param::gate);
-    turn (rig, 6, 14 * 64); // butee : GAIN est le dernier de la liste (21 parametres)
-    REQUIRE (rig.engine.status().pickParam == param::gain);
-    turn (rig, 6, -7 * 64); // 7 crans en arriere (SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
+    turn (rig, 6, 14 * 64); // butee : NOISE est le dernier de la liste (23 parametres, NOISE2 saute sans son principal)
+    REQUIRE (rig.engine.status().pickParam == param::noise);
+    turn (rig, 6, -8 * 64); // 8 crans en arriere (GAIN, SCAT, RTRG2, LFO, COMB, DROP, DUCK, GATE) : les seconds sans leur principal sont sautes
     REQUIRE (rig.engine.status().pickParam == param::gate);
     turn (rig, 6, -64); // LOFI, le parametre de la case elle-meme, reste dans la liste
     REQUIRE (rig.engine.status().pickParam == param::lofi);
@@ -1763,4 +1763,94 @@ TEST_CASE ("emplacements vides : A ou B tenu + SHIFT + encodeur regle le gabarit
     rig.engine.control (cc::clear, 0);
     hold (rig, cc::buttonB, false);
     REQUIRE (rig.engine.status().cases == param::defaultCases);
+}
+
+// ---- NOISE (SPEC.md, « NOISE, FLNG, CHOR », 10.J)
+
+namespace
+{
+    /** Scene 02 en B : NOISE en case 2, verrouille a `level` pas bruts, type par defaut (UP) ; GAIN a
+        - 12 dB pour que le limiteur ne travaille pas (boucle et souffle restent sous le plein niveau). */
+    void noiseInB (Rig& rig, int level)
+    {
+        ProjectData data = rig.engine.project();
+        data.slots = { 0, 1 };
+        auto& scene = data.bank[1];
+        scene.cases[1] = param::noise;
+        scene.cases[2] = param::gain;
+        scene.locked[param::noise] = level > 0;
+        scene.raw[param::noise] = level;
+        scene.locked[param::gain] = true;
+        scene.raw[param::gain] = 0;
+        rig.engine.loadProject (data, 0);
+    }
+}
+
+TEST_CASE ("NOISE : rien en butee A, un souffle avec la boucle en B", "[engine][noise]")
+{
+    Rig with, without;
+    for (Rig* rig : { &with, &without })
+    {
+        rig->sine = true;
+        noiseInB (*rig, rig == &with ? 1024 : 0);
+        rig->run (4 * bar + bar / 2); // assez de mesures en memoire pour que le depart de la butee A capture une boucle
+    }
+    for (std::size_t i = 0; i < with.outL.size(); i += 7) // butee A : le direct, au bit pres
+        REQUIRE (with.outL[i] == with.input ((std::int64_t) i));
+
+    fade (with, 16);
+    fade (without, 16);
+    with.run (2 * bar);
+    without.run (2 * bar);
+    REQUIRE (with.engine.status().loop);
+    REQUIRE (with.engine.status().params[param::noise] == 1.0f);
+    double difference = 0.0;
+    for (std::size_t i = 0; i < with.outL.size(); ++i)
+        difference += std::abs ((double) with.outL[i] - without.outL[i]);
+    REQUIRE (difference / (double) with.outL.size() > 0.001); // le souffle s'ajoute a la boucle
+
+    fade (with, -16); // retour en butee A : le souffle s'arrete avec la boucle
+    with.run (bar);
+    with.run (4800);
+    for (std::size_t i = 0; i < with.outL.size(); ++i)
+        REQUIRE (with.outL[i] == with.input (with.n - 4800 + (std::int64_t) i));
+}
+
+TEST_CASE ("NOISE : le fader fait la montee, de 0 en butee A au verrou de la scene en butee B", "[engine][noise]")
+{
+    Rig rig;
+    rig.sine = true;
+    noiseInB (rig, 683); // deux tiers
+    rig.run (4 * bar + bar / 2);
+    REQUIRE (rig.engine.status().params[param::noise] == 0.0f);
+    fade (rig, 8); // mi-course : la moitie du verrou
+    rig.run (4800);
+    REQUIRE (rig.engine.status().params[param::noise] == Approx (0.5f * 683.0f / 1024.0f).margin (0.01));
+    fade (rig, 8);
+    rig.run (bar); // butee B : il tient, sans horloge propre
+    REQUIRE (rig.engine.status().params[param::noise] == Approx (683.0f / 1024.0f).margin (0.01));
+    rig.run (8 * bar);
+    REQUIRE (rig.engine.status().params[param::noise] == Approx (683.0f / 1024.0f).margin (0.01));
+}
+
+TEST_CASE ("NOISE TIME : fader pousse d'un coup, la position du souffle monte en 4 mesures vers le verrou, puis tient", "[engine][noise]")
+{
+    Rig rig;
+    rig.sine = true;
+    noiseInB (rig, 1024);
+    rig.run (4 * bar + bar / 2);
+    fade (rig, 16); // d'un coup en butee B
+    rig.run (bar / 8);
+    REQUIRE (rig.engine.status().params[param::noise] == 1.0f); // la valeur visee
+    REQUIRE (rig.engine.status().noisePos < 0.05f);             // le souffle part du bas
+    rig.run (2 * bar - bar / 8);
+    REQUIRE (rig.engine.status().noisePos == Approx (0.5f).margin (0.02));
+    rig.run (3 * bar);
+    REQUIRE (rig.engine.status().noisePos == 1.0f);
+
+    fade (rig, -16); // retour en A, puis nouveau depart : la montee repart du bas
+    rig.run (bar);
+    fade (rig, 16);
+    rig.run (bar / 8);
+    REQUIRE (rig.engine.status().noisePos < 0.05f);
 }
