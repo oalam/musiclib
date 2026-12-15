@@ -11,7 +11,7 @@ Note extraite de [SPEC.md](SPEC.md) (slice 30) et reprise en entier le
 résumé et le statut. Les motifs, les accords et les progressions de
 l'arpège restent décrits dans SPEC.md (slices 11 à 21).
 
-**Rien n'est codé.** Chaque règle est soit **arbitrée** (liste ci-dessous),
+**Rien n'est codé.** Chaque règle est soit **arbitrée** (deux listes ci-dessous),
 soit **proposée** (tout le reste), à confirmer avant ou pendant le code.
 
 ## Exemple
@@ -66,7 +66,7 @@ mélodie ornemente l'arpège.
   ratchet triple, `?` une fois sur deux. `~` (glissé) s'ajoutera avec la
   slice 23.
 - **Un décalage `OFS`**, de -14 à +14 degrés de la gamme de la banque.
-- **Une accumulation `ACC`** (tranche 30.E), nulle au départ.
+- **Une accumulation `ACC`** (tranche 30.F), nulle au départ.
 
 ### Comment une note est calculée
 
@@ -102,6 +102,15 @@ chose depuis le début, hasard mis à part.
 - **`OFS` en degrés de la gamme de la banque**, pas en demi-tons.
 - **Un pas porte tout le vocabulaire des motifs** : silence, note, accent,
   liée, ratchet double ou triple, pas probabiliste.
+
+## Arbitré le 2026-12-15 (réponses de l'utilisateur)
+
+- **La mélodie avance à chaque pas**, même sur un silence.
+- **DUPLICATE bref capture puis rend** la séquence, les notes tenues, la
+  division et les réglages de l'arpège, sans les CC.
+- **`RND` ne touche jamais le pas 1.**
+- **Une banque de 16 séquences par projet**, rappelées et sauvées par
+  PATTERN tenu + pad, sans les notes tenues (cf. Banque de séquences).
 
 ## Jouer
 
@@ -160,6 +169,8 @@ Pas 1 en haut à gauche, une rangée par temps, comme la grille `STEP` :
 | NAVIGATE tenu + pads | clavier : le premier pad remplace les notes, les suivants s'ajoutent tant qu'un pad est tenu |
 | PAD MODE | sort vers `MPC` et coupe l'arpège |
 | PATTERN tenu | config de l'arpège, comme en `ARPG` |
+| PATTERN tenu + pad n | rappelle la séquence n (en `ARPG` : le preset d'arpège n) |
+| PATTERN tenu, SHIFT + pad n | sauve la séquence en cours dans l'emplacement n |
 | 8 boutons d'écran | division, comme en `ARPG` |
 | ERASE bref | remet la séquence à plat : 16 pas `x`, aucun décalage, `OLN` à `=`, `RND` à 0 |
 | DUPLICATE bref | capture, puis retour (cf. Capturer et revenir) |
@@ -172,8 +183,9 @@ Pas 1 en haut à gauche, une rangée par temps, comme la grille `STEP` :
   l'écran droit affiche `NOTES ?`.
 - **Transport arrêté**, rien ne joue (slice 11), mais la séquence s'édite.
 - **`MOT`** (PATTERN tenu, encodeur 4) copie le motif choisi dans le
-  rythme : allumés, types et longueur. Les `OFS` restent. Un preset
-  d'arpège rappelé applique tout, sauf son motif.
+  rythme : allumés, types et longueur. Les `OFS` restent.
+- **Les presets d'arpège** (slice 14) ne se rappellent que depuis `ARPG` ;
+  en `ASEQ`, leurs gestes servent à la banque de séquences.
 - **ERASE** ne vide la boucle de gestes (slice 22) que hors `ASEQ`.
 
 ### Copier un pas
@@ -230,7 +242,7 @@ dessin, pas dans ses réglages. DUPLICATE avant de chercher le protège.
   Avec plusieurs notes tenues ou une progression, le cycle complet est
   plus long : la source a son propre tour.
 
-### Accumulation (tranche 30.E)
+### Accumulation (tranche 30.F)
 
 Exemple : pas 13, `ACC` +1, `MAX` 7, `LEN` 16. Ce pas monte d'un degré à
 chaque tour, de 0 à +7, soit 8 valeurs, donc 8 mesures ; le reste de la
@@ -274,6 +286,39 @@ Ces proportions sont posées sans écoute et se règlent dans la config.
   réglages de l'arpège. Pas les CC des encodeurs (p1, p2), que la DT2 a
   déjà reçus.
 - Un seul niveau, en mémoire seulement.
+
+## Banque de séquences
+
+Exemple : sur la banque B (fa mineur harmonique), la basse est au point.
+PATTERN tenu, SHIFT + pad 3 la sauve. Plus tard, sur la banque D (la#
+phrygien), la# est tenu ; PATTERN tenu, pad 3 : à la mesure suivante la
+même ligne joue en la# phrygien.
+
+- **16 emplacements, un par pad, propres au projet.** Les presets
+  d'arpège, eux, restent communs à tous les projets.
+- **Ce qu'un emplacement contient** :
+
+  | Élément | Gardé | Pourquoi |
+  |---|---|---|
+  | pas, types, `OFS`, `LEN`, `OLN`, accumulations | oui | c'est la séquence |
+  | division et réglages de l'arpège | oui | sans eux, la ligne ne sonne pas pareil |
+  | notes tenues | non | les décalages sont en degrés : la ligne suit la note et la gamme du moment |
+  | track | non | la séquence joue sur la track sélectionnée |
+  | `RND` | non | remis à 0 au rappel, pour la ligne exacte |
+
+- **Le rappel prend effet au début de la mesure suivante**, pad clignotant
+  en attendant ; tout de suite, transport arrêté. Un autre pad frappé
+  entre-temps remplace le rappel en attente.
+- **Capture automatique** : juste avant de prendre effet, le rappel capture
+  ce qui jouait, sauf si une capture existe déjà. DUPLICATE y ramène : une
+  séquence non sauvée n'est donc pas perdue.
+- **Sauver** écrase l'emplacement sans confirmation, comme la slice 14.
+  Pad d'un emplacement vide : rien ne change.
+- **LED, PATTERN tenu** : occupé faible, emplacement en cours (séquence
+  intacte) plein, vide éteint, comme les presets.
+- **PATTERN tenu, les pads n'éditent plus les pas.**
+- **Fichier** `state/aseq-<projet>.json`, écrit à chaque sauvegarde, à
+  ajouter aux fichiers échangés entre le Mac et le Pi (`state_sync.py`).
 
 ## Écrans
 
@@ -324,6 +369,7 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 
 - **Session du projet** : pas, `LEN`, `OLN` et accumulations sont gardés
   avec les réglages de l'arpège. `RND` repart à 0 et la capture est perdue.
+- **Banque du projet** : `state/aseq-<projet>.json`.
 - **`config/default.yaml`**, bloc `arp.seq` : bornes d'`OFS`, écart et part
   de silences de `RND`.
 
@@ -333,9 +379,10 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 |---|---|---|
 | **30.A** | séquence pure et tests ; `ASEQ` sur NAVIGATE ; pads, LED ; `OFS`, `LEN`, `OLN` | la basse de la vidéo, et les deux boucles |
 | **30.B** | `TYP`, ERASE, copie d'un pas (DUPLICATE tenu), écran droit | accents, liées, ratchets |
-| **30.C** | NAVIGATE tenu = clavier, copie par `MOT`, presets, session | changer d'harmonie sans sortir, retrouver sa ligne |
-| **30.D** | `PLS`, `ROT`, `RND`, DUPLICATE | chercher, casser, revenir |
-| **30.E** | `ACC`, `MAX`, `MOD` | les montées ; après essai des précédentes |
+| **30.C** | NAVIGATE tenu = clavier, copie par `MOT`, session | changer d'harmonie sans sortir, retrouver sa ligne |
+| **30.D** | capture et retour (DUPLICATE bref), banque de 16 séquences | une ligne par morceau, casser et revenir |
+| **30.E** | `PLS`, `ROT`, `RND` | chercher et varier |
+| **30.F** | `ACC`, `MAX`, `MOD` | les montées ; après essai des précédentes |
 
 ### Critères de fin
 
@@ -350,10 +397,13 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
   DUPLICATE tenu, pas 1 puis 5, 9 et 13 : les quatre pas jouent pareil.
 - **30.C** : NAVIGATE tenu + deux pads change les notes sans toucher à la
   séquence ; sortie, retour et redémarrage la rendent intacte.
-- **30.D** : `PLS` à 5 allume les pas 1, 5, 8, 11 et 14 ; `RND` monté puis
-  remis à 0 rend la ligne exacte ; DUPLICATE ramène l'état capturé sur un
-  premier temps.
-- **30.E** : un pas à `ACC` +1, `MAX` 7 monte sur 8 tours puis repart ;
+- **30.D** : DUPLICATE ramène l'état capturé sur un premier temps ; une
+  séquence sauvée, rappelée avec une autre note tenue, joue la même ligne
+  transposée dans la gamme ; DUPLICATE après un rappel rend la séquence
+  d'avant ; la banque survit à un redémarrage du Pi.
+- **30.E** : `PLS` à 5 allume les pas 1, 5, 8, 11 et 14 ; `RND` monté puis
+  remis à 0 rend la ligne exacte.
+- **30.F** : un pas à `ACC` +1, `MAX` 7 monte sur 8 tours puis repart ;
   Start le remet à 0.
 - **Partout** : un tour capté en LIVE REC relit la même ligne.
 
@@ -374,8 +424,10 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
 
 ## Hors périmètre
 
-Plusieurs séquences jouées ensemble ou une banque de séquences ; séquences
-nommées dans la config ; plus de 16 pas ; `OFS` en demi-tons ; CC
+Plusieurs séquences jouées ensemble ; séquences nommées ou écrites dans la
+config ; rappel automatique au changement de pattern de la DT2 (il
+remplacerait la ligne en pleine transition, à revoir à l'usage) ; effacer
+un emplacement depuis la MK2 ; plus de 16 pas ; `OFS` en demi-tons ; CC
 verrouillés par pas (c'est `STEP`) ; copier une rangée ou toute la
 séquence ; annuler / rétablir
 (DUPLICATE en tient lieu) ; micro-timing ; conditions A:B (la DT2 les a) ;

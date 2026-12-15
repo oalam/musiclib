@@ -2064,9 +2064,10 @@ Spec complète : **[SEQUENCEUR.md](SEQUENCEUR.md)**, qui fait foi.
 NAVIGATE allume `ASEQ` : les notes tenues de l'`ARPG` sont jouées par une
 séquence éditée aux pads. Un rythme (pas allumés, types, longueur `LEN`) et
 une mélodie (décalages `OFS` en degrés de la gamme, longueur `OLN`)
-bouclent chacun à leur longueur. S'y ajoutent un générateur euclidien, un
-hasard qui n'écrit rien, une capture avec retour (DUPLICATE) et une
-accumulation par pas. Tranches 30.A à 30.E.
+bouclent chacun à leur longueur. S'y ajoutent une capture avec retour
+(DUPLICATE), une banque de 16 séquences par projet (PATTERN tenu + pad), un
+générateur euclidien, un hasard qui n'écrit rien et une accumulation par
+pas. Tranches 30.A à 30.F.
 
 ## Modes : live et design
 
@@ -2931,7 +2932,7 @@ conditionne tout le reste.
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
 | 28 | **Façade MK2 de miss-track** : sous-commande `mr-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mr-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `miss-track` ; écrans dessinés par l'app et affichés par mr-brain ajoutés le 2026-12-08 (v0.55.0), à essayer ; commande depuis le Pi reportée le 2026-12-08 |
 | 29 | **Dessin des écrans hors de la boucle de jeu** : processus de dessin à part, instantané de l'affichage, banc `mr-brain bench` | cf. « Slice 29 », critère de fin | cadrée le 2026-12-09 d'après le banc sans matériel sur le Pi, à coder |
-| 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, euclidien, hasard, capture et retour, accumulation | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise en note à part le 2026-12-15 (détail proposé à confirmer), à coder en 30.A à 30.E |
+| 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, capture et retour, banque de 16 séquences par projet, euclidien, hasard, accumulation | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise en note à part le 2026-12-15 (détail proposé à confirmer), à coder en 30.A à 30.F |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 
