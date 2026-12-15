@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette ASEQ : écrans de la MK2</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#15171b;color:#d6dae1;font:14px/1.45 system-ui,sans-serif;padding:20px;max-width:1120px;margin:auto}
+h1{font-size:17px;margin:0 0 2px}p{margin:0 0 14px;color:#9aa2ae}
+.screens,.encs{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+canvas{width:100%;image-rendering:pixelated;background:#0a0c10;border-radius:4px;display:block}
+.encs{margin:10px 0 16px}.half{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.enc{min-width:0;text-align:center}.enc b{display:block;font:600 12px ui-monospace,monospace}
+.enc input{width:100%}.enc.off{opacity:.25}
+.low{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}
+.pads{display:grid;grid-template-columns:repeat(4,58px);gap:6px}
+.pad{height:58px;border-radius:5px;border:2px solid transparent;font:12px ui-monospace,monospace;color:#000;cursor:pointer;touch-action:none}
+.pad.held{border-color:#fff}.pad.cur{filter:brightness(1.5)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;max-width:560px}
+button.b{background:#272b32;color:inherit;border:1px solid #3c424c;border-radius:5px;padding:8px 12px;font:inherit;cursor:pointer}
+button.b.on{background:#d6dae1;color:#15171b}button:focus-visible{outline:2px solid #7fb2ff}
+.help{max-width:560px;margin-top:14px;color:#9aa2ae}
+@media(max-width:700px){.screens,.encs{grid-template-columns:1fr}}
+</style></head><body>
+<h1>Maquette ASEQ : les deux écrans de la MK2</h1>
+<p>256 × 64 pixels chacun, 1 bit, 20 images par seconde comme sur le Pi. La# phrygien, 160 BPM.</p>
+<div class="screens"><canvas id="L" width="256" height="64"></canvas><canvas id="R" width="256" height="64"></canvas></div>
+<div class="encs"><div class="half" id="e0"></div><div class="half" id="e1"></div></div>
+<div class="low"><div class="pads" id="pads"></div><div>
+<div class="btns">
+<button class="b" id="play">Arrêter</button><button class="b" id="snd">Son</button>
+<button class="b" id="seq">Page SEQ</button><button class="b" id="vox">Page VOX</button><button class="b" id="pat">PATTERN tenu (accords)</button>
+<button class="b" id="dup">DUPLICATE</button><button class="b" id="swap">SHIFT + NAVIGATE (échange)</button>
+<button class="b" id="erase">ERASE</button><button class="b" id="alw">Dessins toujours visibles</button></div>
+<div class="help">Clic bref sur un pad : allume ou éteint le pas. Clic long : le pad reste tenu et les encodeurs règlent ce pas ; nouveau clic pour le lâcher.<br>Au repos, l'écran gauche montre le contexte et le droit la séquence. Les dessins apparaissent sur l'écran de l'encodeur tourné, pendant 2 secondes.<br>Sur la page VOX, <b>TRK</b> à 14 fait entrer la seconde voix.</div>
+</div></div>
+<script>
+"use strict";
+const G={"0":[14,17,19,21,25,17,14],"1":[4,12,4,4,4,4,14],"2":[14,17,1,2,4,8,31],"3":[30,1,1,14,1,1,30],"4":[2,6,10,18,31,2,2],"5":[31,16,30,1,1,17,14],"6":[6,8,16,30,17,17,14],"7":[31,1,2,4,8,8,8],"8":[14,17,17,14,17,17,14],"9":[14,17,17,15,1,2,12],"A":[14,17,17,31,17,17,17],"B":[30,17,17,30,17,17,30],"C":[14,17,16,16,16,17,14],"D":[30,17,17,17,17,17,30],"E":[31,16,16,30,16,16,31],"F":[31,16,16,30,16,16,16],"G":[14,17,16,23,17,17,15],"H":[17,17,17,31,17,17,17],"I":[14,4,4,4,4,4,14],"J":[7,2,2,2,2,18,12],"K":[17,18,20,24,20,18,17],"L":[16,16,16,16,16,16,31],"M":[17,27,21,21,17,17,17],"N":[17,25,21,19,17,17,17],"O":[14,17,17,17,17,17,14],"P":[30,17,17,30,16,16,16],"Q":[14,17,17,17,21,18,13],"R":[30,17,17,30,20,18,17],"S":[15,16,16,14,1,1,30],"T":[31,4,4,4,4,4,4],"U":[17,17,17,17,17,17,14],"X":[17,17,10,4,10,17,17],"#":[10,10,31,10,31,10,10],"V":[17,17,17,17,17,10,4],"W":[17,17,17,21,21,27,17],"Y":[17,17,10,4,4,4,4],"Z":[31,1,2,4,8,16,31],".":[0,0,0,0,0,12,12],":":[0,12,12,0,12,12,0],"-":[0,0,0,31,0,0,0],"+":[0,4,4,31,4,4,0],"/":[1,1,2,4,8,16,16],"%":[25,25,2,4,8,19,19],"?":[14,17,1,2,4,0,4]," ":[0,0,0,0,0,0,0],"=":[0,0,31,0,31,0,0]};
+const W=58,H=28,BPM=160,STEP=60000/BPM/4,SC=[0,1,3,5,7,8,10],ROOT=46;
+const NAMES=["DO","DO#","RE","RE#","MI","FA","FA#","SOL","SOL#","LA","LA#","SI"];
+const TYPES=["x","X","r","R","t","T"],TN={x:"NOTE",X:"ACC",r:"X2",R:"X2+",t:"X3",T:"X3+"};
+const mod=(a,b)=>((a%b)+b)%b,gcd=(a,b)=>b?gcd(b,a%b):a,cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+const mk=()=>({on:true,type:"x",dur:0,ofs:0,acc:0,max:7,mod:"WRAP",prb:100,cnd:0});
+const CND=["1:1","1:2","2:2","1:3","2:3","3:3","1:4","2:4","3:4","4:4"],cndOk=(s,lap)=>{const[a,b]=CND[s.cnd].split(":");return lap%b===a-1};
+let S={steps:Array.from({length:16},mk),LEN:16,OLN:0,RND:0,rot:0,GATE:50,TRS:0,AMP:100,PRG:0,BAR:2,
+ v:{trk:0,ryt:"SUIT",dec:2,mel:"SUIT",int:7,nbr:0,cor:true,niv:70},swap:false};
+S.steps.forEach((s,i)=>s.on=[0,3,6,10,12].includes(i));
+[0,0,2,0,-1,3,1,0,0,2,4,0,1,0,-1,2].forEach((o,i)=>S.steps[i].ofs=o);S.steps[0].type="X";S.steps[10].type="r";S.steps[6].dur=13;
+let page="SEQ",held=null,cap=null,pend=null,playing=true,t0=performance.now(),frozen=0,sound=false;
+const rnd=(n,k)=>{let x=Math.sin(n*127.1+k*311.7)*43758.5453;return x-Math.floor(x)};
+const oln=()=>S.OLN||S.LEN;
+function accOf(s,lap){const a=Math.abs(s.acc);if(!a)return 0;const m=Math.floor(s.max/a)+1;let k;
+ if(s.mod==="WRAP"||m<2)k=lap%m;else{const p=2*(m-1);k=lap%p;if(k>=m)k=p-k}return k*s.acc}
+const PRG=[["OFF",[1]],["1637",[1,6,3,7]],["1765",[1,7,6,5]],["1645",[1,6,4,5]],["1474",[1,4,7,4]],["1516",[1,5,1,6]],["1716",[1,7,1,6]]],BARS=[.5,1,2,4];
+const rank=n=>Math.floor(n/(16*BARS[S.BAR]))%PRG[S.PRG][1].length,prog=n=>{const d=PRG[S.PRG][1][rank(n)];return d<=4?d-1:d-8}; // degrés 5 à 7 vers le bas
+const ofs=n=>Math.round(S.steps[n%oln()].ofs*S.AMP/100);
+function rawA(n){ // pas joué par A : {d,type} ou null
+ if(n<0)return null;const i=n%S.LEN,s=S.steps[i];if(!s.on)return null;
+ const lap=Math.floor(n/S.LEN);if(!cndOk(s,lap)||rnd(n,1)*100>=s.prb)return null;
+ let d=ofs(n)+accOf(s,lap);
+ if(i&&S.RND){if(rnd(n,2)<S.RND/400)return null;if(rnd(n,3)<S.RND/100)d+=(rnd(n,4)<.5?-1:1)*(rnd(n,5)<.5?1:2)}
+ return{d,type:s.type}}
+const pick=(j,n,k)=>!k||k>=n||(j*k)%n<k;
+function holes(){const o=[];for(let i=0;i<S.LEN;i++){const s=S.steps[i];if(!s.on)o.push(i)}return o}
+function hitsOf(){const o=[];for(let i=0;i<S.LEN;i++)if(S.steps[i].on)o.push(i);return o}
+function rawB(n){const v=S.v;if(!v.trk||n<0)return null;let d,type;
+ if(v.ryt==="TROU"){const h=holes(),j=h.indexOf(n%S.LEN);if(j<0||!pick(j,h.length,v.nbr))return null;d=ofs(n);type="x"}
+ else{const a=rawA(n-v.dec);if(!a)return null;const h=hitsOf();if(!pick(h.indexOf((n-v.dec)%S.LEN),h.length,v.nbr))return null;d=a.d;type=a.type}
+ return{d:v.mel==="MIR"?-d:d,type}}
+// durées : 0 = GATE (50 %), 1-10 = 10 à 100 %, 11-25 = 2 à 16 pas ; coupée par le prochain coup écrit
+const durLen=k=>k===0?S.GATE/100:k<=10?k/10:k-9,durTxt=k=>k===0?"=":k<=10?k*10+"%":k-9+"P";
+const onA=n=>S.steps[mod(n,S.LEN)].on;
+function onB(n){const v=S.v;if(v.ryt==="TROU"){const h=holes(),j=h.indexOf(mod(n,S.LEN));return j>=0&&pick(j,h.length,v.nbr)}const h=hitsOf(),j=h.indexOf(mod(n-v.dec,S.LEN));return j>=0&&pick(j,h.length,v.nbr)}
+const cut=(f,n,d)=>{let k=1;while(k<16&&!f(n+k))k++;return Math.min(d,k)};
+const lenA=n=>cut(onA,n,durLen(S.steps[mod(n,S.LEN)].dur)),lenB=n=>cut(onB,n,S.v.ryt==="TROU"?S.GATE/100:durLen(S.steps[mod(n-S.v.dec,S.LEN)].dur));
+function both(n){const a=rawA(n),b=rawB(n);if(a){a.p=a.d+S.TRS+prog(n)+(S.swap?S.v.int:0);a.len=lenA(n)}if(b)b.len=lenB(n);
+ if(b){b.p=b.d+S.TRS+prog(S.v.ryt==="TROU"?n:n-S.v.dec)+(S.swap?0:S.v.int);b.raw=b.p;
+  if(a&&S.v.cor){const c=mod(b.p-a.p,7);b.p+=n%16===0?[0,-1,2,1,0,-1,1][c]:[0,1,0,0,0,0,-1][c]}}
+ return{a,b}}
+const midi=p=>ROOT+12*Math.floor(p/7)+SC[mod(p,7)];
+// --- dessin 1 bit
+class Scr{constructor(id){this.c=document.getElementById(id).getContext("2d");this.b=new Uint8Array(256*64)}
+ clear(){this.b.fill(0)}set(x,y,v=1){x|=0;y|=0;if(x>=0&&x<256&&y>=0&&y<64)this.b[y*256+x]=v}
+ show(){const im=this.c.createImageData(256,64);for(let i=0;i<this.b.length;i++){const o=this.b[i];im.data.set(o?[225,235,255,255]:[10,12,16,255],i*4)}this.c.putImageData(im,0,0)}
+ text(x,y,s,v=1){for(const ch of String(s).toUpperCase()){const g=G[ch];if(g)g.forEach((r,j)=>{for(let k=0;k<5;k++)if(r>>(4-k)&1)this.set(x+k,y+j,v)});x+=6}}
+ rect(x,y,w,h,v=1){for(let j=0;j<h;j++)for(let i=0;i<w;i++)this.set(x+i,y+j,v)}
+ pen(x0,y0,w=W,h=H){const s=this;return{w,h,
+  set:(x,y,v=1)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<w&&y>=0&&y<h)s.set(x0+x,y0+y,v)},
+  get:(x,y)=>s.b[(y0+y)*256+x0+x],
+  fill(x,y,a,b,v=1){x=Math.round(x);y=Math.round(y);for(let j=0;j<b;j++)for(let i=0;i<a;i++)this.set(x+i,y+j,v)},
+  frame(x,y,a,b){this.fill(x,y,a,1);this.fill(x,y+b-1,a,1);this.fill(x,y,1,b);this.fill(x+a-1,y,1,b)},
+  dots(y,st=3){for(let i=0;i<w;i+=st)this.set(i,y)},
+  line(x1,y1,x2,y2,dot){const n=Math.max(Math.abs(x2-x1),Math.abs(y2-y1),1);for(let i=0;i<=n;i++)if(!dot||i%3===0)this.set(x1+(x2-x1)*i/n,y1+(y2-y1)*i/n)},
+  inv(x,a=1){x=Math.round(x);for(let i=0;i<a;i++)for(let y=0;y<h;y++){const X=x0+x+i,Y=y0+y;if(x+i>=0&&x+i<w)s.b[Y*256+X]^=1}}}}}
+const L=new Scr("L"),R=new Scr("R");
+const E={};const ease=(k,t)=>{const c=E[k]??t;const n=Math.abs(t-c)<.04?t:c+(t-c)*.4;E[k]=n;return n}; // ~150 ms à 20 i/s
+const sx=i=>i*W/16;
+function marks(p,y,w,h,kind){ // une note selon son type
+ if(kind==="?"){p.frame(0+w.x,y,w.w,h);return}
+ const k={r:2,R:2,t:3,T:3}[kind]||1;const part=w.w/k;for(let i=0;i<k;i++)p.fill(w.x+i*part,y,Math.max(1,part-(k>1?1:0)),h)}
+const D={
+ LEN(p,n){for(let i=0;i<16;i++){const inl=i<S.LEN,on=S.steps[i].on;if(!inl){p.set(sx(i)+1,27);continue}const h=on?15:3;p.fill(sx(i),28-h,2,h)}
+  const x=ease("len",sx(S.LEN))-1;p.fill(cl(x,0,W-1),4,1,24);p.fill(cl(x-3,0,W-4),4,4,1);if(n>=0)p.inv(sx(n%S.LEN),3)},
+ PLS(p,n){const l=S.LEN;for(let i=0;i<l;i++){const a=i/l*2*Math.PI,x=29+Math.sin(a)*12.5,y=13.5-Math.cos(a)*12.5,on=S.steps[i].on;on?p.fill(x-1,y-1,3,3):p.set(x,y)}
+  if(n>=0){const a=(n%l)/l*2*Math.PI;p.line(29,13.5,29+Math.sin(a)*8,13.5-Math.cos(a)*8)}},
+ ROT(p,n){const l=S.LEN,sh=ease("rot",S.rot),c=W/l;for(let i=0;i<l;i++)if(S.steps[mod(i+S.rot,l)].on)p.fill(mod(i+sh,l)*c,8,Math.max(2,c-2),14);
+  for(let i=0;i<l;i+=4)p.fill(i*c,25,2,3);const a=mod(sh,l)*c;p.fill(a,3,3,1);p.set(a+1,4);if(n>=0)p.inv((n%l)*c,Math.max(2,c-1))},
+ OLN(p,n){[[S.LEN,1],[oln(),16]].forEach(([l,y],k)=>{const c=W/l;for(let i=0;i<l;i++){const on=k?1:S.steps[i].on;
+   if(k){const h=cl(5+S.steps[i].ofs,1,10);p.fill(i*c,y+11-h,Math.max(1,c-1),h)}else on?p.fill(i*c,y,Math.max(1,c-1),9):p.set(i*c,y+8)}
+   if(n>=0){const x=(n%l)*c;for(let y2=y-1;y2<y+12;y2++)for(let i=0;i<Math.max(2,c-1);i++)p.set(x+i,y2,0);p.frame(x,y-1,Math.max(2,Math.round(c-1)),12)}})},
+ RND(p,n){const lap=Math.max(0,Math.floor(n/S.LEN))*S.LEN;p.dots(14);for(let i=0;i<S.LEN;i++){const s=S.steps[i],a=rawA(lap+i);if(!s.on)continue;
+   const base=ofs(lap+i)+accOf(s,lap/S.LEN),dy=a?ease("rn"+i,(a.d-base)*5):0;a?p.fill(sx(i),13-dy,3,3):p.frame(sx(i),13,3,3)}if(n>=0)p.inv(sx(n%S.LEN),3)},
+ OFS(p,n){const i=held%oln(),d=ease("ofs",S.steps[i].ofs);for(let k=-4;k<=4;k++){const y=13.5-k*3;k===0?p.fill(0,y,W,1):p.dots(y,4)}
+  const c=cl(d,-4.3,4.3);p.frame(8,12,8,4);p.line(17,13.5,34,13.5-c*3,1);p.fill(36,12-c*3,12,4);const x=n>=0&&n%S.LEN===held;if(x)p.frame(33,9-c*3,18,10)},
+ TYP(p,n){const t=S.steps[held].type,a=t===t.toUpperCase()&&/[A-Z]/.test(t);p.dots(27,4);const h=a?24:15;
+  {const k={r:2,R:2,t:3,T:3}[t]||1,w=36/k;for(let i=0;i<k;i++)p.fill(11+i*w,28-h,w-3,h)}
+  if(n>=0&&n%S.LEN===held)p.inv(0,W)},
+ DUR(p,n){const k=S.steps[held].dur,want=ease("dur",durLen(k)),gap=cut(onA,held,99),eff=Math.min(want,gap),c=W/Math.max(4,Math.ceil(want-.01));
+  for(let x=0;x<W;x+=c)p.fill(x,25,1,3);p.fill(0,8,Math.max(2,eff*c-1),14);if(want>eff+.05){for(let x=eff*c;x<want*c-1;x+=2){p.set(x,8);p.set(x,21)}}
+  if(gap*c<W)p.fill(gap*c,2,1,22);if(n>=0){const q=pos()-n+mod(n-held,S.LEN);if(q<eff)p.inv(q*c,2)}},
+ ACC(p,n){const a=ease("acc",S.steps[held].acc);for(let i=0;i<5;i++){const y=14+a*4-i*a*2;p.fill(2+i*11,y,9,3)}if(!S.steps[held].acc)return;
+  if(n>=0)p.inv(2+(Math.floor(n/S.LEN)%5)*11,9)},
+ MAX(p,n){const s=S.steps[held],m=ease("max",s.max),y=26-m*1.7;p.dots(y,2);p.fill(0,26,W,2);const v=n>=0?Math.abs(accOf(s,Math.floor(n/S.LEN))):0,h=Math.round(v*1.7);p.fill(22,26-h,14,h);p.frame(22,Math.round(y),14,28-Math.round(y))},
+ MOD(p,n){const w=S.steps[held].mod==="WRAP",k=ease("mod",w?0:1);let o=null;for(let x=0;x<W;x++){const u=(x/W*2)%1;const up=u,pe=u<.5?u*2:2-u*2,y=26-(up*(1-k)+pe*k)*24;if(o!==null)p.line(x-1,o,x,y);o=y}},
+ PRG(p,n){const d=PRG[S.PRG][1],k=n>=0?rank(n):-1,c=W/d.length;p.dots(10);d.forEach((g,i)=>{const y=10-(g<=4?g-1:g-8)*3;p.fill(i*c,y,c-2,3);T(p,i*c+c/2-3,21,String(g),1);if(i===k)for(let a=0;a<c-1;a++)for(let b=19;b<28;b++){const X=Math.round(i*c+a);inv1(p,X,b)}})},
+ BAR(p,n){const b=BARS[S.BAR],l=PRG[S.PRG][1].length,c=W/8;for(let i=0;i<8;i++)p.fill(i*c,24,1,4);const w=ease("bar",b)*c;for(let x=0,i=0;x<W-.5;x+=w,i++)i%2?p.frame(x,6,Math.max(2,Math.round(w-1)),14):p.fill(x,6,Math.max(2,w-1),14);if(n>=0)p.inv((pos()%128)/16*c,2)},
+ GATE(p,n){const g=ease("gate",S.GATE/100),c=W/4;for(let i=0;i<4;i++){p.fill(i*c,25,1,3);p.fill(i*c,6,Math.max(1,g*c-1),16)}if(n>=0){const q=pos()%4;if(q%1<g)p.inv(q*c,2)}},
+ TRS(p,n){const t=ease("trs",S.TRS);p.dots(13);let o=null;for(let i=0;i<S.LEN;i++){const y=cl(13-(ofs(i)+t)*1.3,0,27);if(o!==null)p.line(sx(i-1),o,sx(i),y);o=y}if(n>=0)p.inv(sx(n%S.LEN),2)},
+ AMP(p,n){const a=ease("amp",S.AMP/100);p.dots(13);for(let i=0;i<S.LEN;i++){const v=S.steps[i%oln()].ofs,y=cl(12-v*a*1.5,0,25);p.set(sx(i)+1,cl(13-v*1.5,0,27));p.fill(sx(i),y,3,3)}if(n>=0)p.inv(sx(n%S.LEN),3)},
+ PRB(p,n){const s=S.steps[held],h=Math.round(ease("prb",s.prb)*.26);p.frame(0,0,9,28);p.fill(0,28-h,9,h);const L0=n>=0?Math.floor((n-held)/S.LEN):7;for(let k=0;k<8;k++){const l=L0-7+k,x=14+(k%4)*11,y=3+(k>>2)*12;if(l<0)continue;rawA(l*S.LEN+held)?p.fill(x,y,8,8):p.frame(x,y,8,8)}},
+ CND(p,n){const[a,b]=CND[S.steps[held].cnd].split(":").map(Number),c=W/b,lap=n>=0?Math.floor(n/S.LEN)%b:-1;for(let i=0;i<b;i++){i===a-1?p.fill(i*c,4,c-2,18):p.frame(i*c,4,Math.round(c-2),18);if(i===lap)p.fill(i*c,25,c-2,3)}},
+ NIV(p,n){const v=ease("niv",S.v.niv/100),r=n>=0?both(n):{};p.dots(27);[[6,1,r.a,"A"],[34,v,r.b,"B"]].forEach(([x,g,hit,t])=>{const h=Math.round(g*26);hit?p.fill(x,28-h,18,h):p.frame(x,28-h,18,h);if(h>10)T(p,x+7,19,t,hit?0:1)})},
+ TRK(p,n){const k=ease("swap",S.swap?1:0),r=n>=0?both(n):{};p.dots(13);const a=2+k*30,b=32-k*30,t=S.v.trk;
+  const box=(x,hit,s)=>{hit?p.fill(x,4,24,19):p.frame(x,4,24,19);T(p,x+(24-(s.length*6-1))/2,10,s,hit?0:1)};
+  box(a,r.a,"A");if(t)box(b,r.b,"B");else T(p,38,10,"--",1)},
+ RYT(p,n){two(p,n,0)},
+ DEC(p,n){if(S.v.ryt==="TROU"){p.dots(13);return}const d=ease("dec",S.v.ryt==="TROU"?0:S.v.dec);for(const i of hitsOf()){p.fill(sx(i),1,3,9);const x=mod(i+d,S.LEN);p.line(sx(i)+1,11,Math.min(W,sx(i+d))+1,16,1);p.fill(sx(x),18,3,9)}if(n>=0)p.inv(sx(n%S.LEN),3)},
+ MEL(p,n){const k=ease("mel",S.v.mel==="MIR"?-1:1);let A=null,B=null;p.dots(14);for(let i=0;i<S.LEN;i++){const o=S.steps[i%oln()].ofs,x=sx(i),a=8-o*1.5,b=21-o*1.5*k;if(A!==null){p.line(sx(i-1),A,x,a);p.line(sx(i-1),B,x,b,1)}A=a;B=b}if(n>=0)p.inv(sx(n%S.LEN),2)},
+ INT(p,n){const g=ease("int",S.v.int),m=13.5,y=m-g*.9,r=n>=0?both(n):{};for(let k=0;k<=Math.abs(S.v.int);k++)p.set(29,m-Math.sign(g)*k*.9);p.fill(4,m,20,r.a?3:1);p.fill(34,y,20,r.b?3:1);p.line(24,m,34,y,1)},
+ NBR(p,n){const tr=S.v.ryt==="TROU",l=tr?holes():hitsOf();l.forEach((i,j)=>{const x=mod(i+(tr?0:S.v.dec),S.LEN);pick(j,l.length,S.v.nbr)?p.fill(sx(x),6,3,16):p.frame(sx(x),16,3,6)});for(const i of hitsOf())if(tr)p.set(sx(i)+1,25);if(n>=0)p.inv(sx(n%S.LEN),3)},
+ COR(p,n){let m=null;for(let k=n;k>n-32&&k>=0;k--){const r=both(k);if(r.a&&r.b){m=r;break}}p.dots(27,4);if(!m)return;const y=d=>cl(24-d*1.6,0,25);p.fill(6,y(m.a.p),18,3);
+  const b=ease("cor",y(m.b.p));if(m.b.raw!==m.b.p){p.line(34,y(m.b.raw)+1,52,y(m.b.raw)+1,1)}p.fill(34,b,18,3)},
+ ENS(p,n){two(p,n,1)}};
+function inv1(p,x,y){p.set(x,y,p.get(x,y)?0:1)}
+function T(p,x,y,s,v){for(const ch of s){const g=G[ch];if(g)g.forEach((r,j)=>{for(let k=0;k<5;k++)if(r>>(4-k)&1)p.set(x+k,y+j,v)});x+=6}}
+function two(p,n,meet){const lap=Math.max(0,Math.floor(n/S.LEN))*S.LEN;for(let i=0;i<S.LEN;i++){const r=both(lap+i);
+  if(meet&&r.a&&r.b){p.fill(sx(i),1,3,26);continue}r.a?p.fill(sx(i),1,3,11):p.set(sx(i)+1,11);r.b?p.fill(sx(i),16,3,11):p.set(sx(i)+1,16)}if(n>=0)p.inv(sx(n%S.LEN),3)}
+function seqView(s,n){ // au repos, tout l'écran droit : la séquence, 16 px par pas
+ const p=s.pen(0,11,256,53),c=16,Y=27,lap=Math.max(0,Math.floor(n/S.LEN))*S.LEN,ph=n>=0?pos()-n:1;p.dots(Y+1,4);
+ for(let i=0;i<S.LEN;i++){const st=S.steps[i],r=both(lap+i),x=i*c,d=ofs(lap+i)+S.TRS+prog(lap+i),now=n>=0&&n%S.LEN===i;
+  if(r.b)p.fill(x+1,cl(Y-ease("sb"+i,r.b.p)*1.7,0,44),Math.max(3,Math.min(S.LEN-i,r.b.len)*c-2),1);
+  if(!st.on){p.set(x+6,cl(Y-d*1.7,1,44));p.set(x+7,cl(Y-d*1.7,1,44));continue}
+  const a=r.a,y=cl(Y-ease("sa"+i,a?a.p:d)*1.7-2,0,42),up=/[XRT]/.test(st.type);const g=now&&a&&ph<.6?1:0;
+  if(!a){p.frame(x+1,y,11,5);continue}const room=S.LEN-i,w=Math.max(4,Math.min(a.len,room)*c-2),full=Math.min(durLen(st.dur),room)*c-2;marks(p,y-(up?2:0)-g,{x:x+1-g,w:w+2*g},(up?8:5)+2*g,st.type);for(let z=x+w+2;z<x+full;z+=2)p.set(z,y+2)}
+ for(let i=S.LEN;i<16;i++)p.set(i*c+4,Y);p.fill(ease("slen",S.LEN*c)-1,0,1,46);
+ const o=oln();for(let i=0;i<16;i++){const e=i%o===0;p.fill(i*c,48,e?1:0,4);p.fill(i*c,51,c,1)}
+ if(n>=0){const q=n%o;p.fill(q*c+1,47,c-2,4);const x=(n%S.LEN)*c;for(let y=0;y<46;y+=2){p.set(x-1,y);p.set(x+c-2,y)}}}
+function ctx(s,n){ // écran gauche au repos : ce que montre déjà mr-brain (valeurs d'exemple)
+ const big=(x,y,t,z)=>{for(const ch of t){(G[ch]||[]).forEach((r,j)=>{for(let k=0;k<5;k++)if(r>>(4-k)&1)s.rect(x+k*z,y+j*z,z,z)});x+=6*z}};
+ big(2,14,"D01",4);const m=[0,0,1,0,0,0,1,0,0,0,1,1,0,0,1,1];for(let i=0;i<16;i++){const x=82+(i%8)*21,y=14+(i>>3)*15,me=i===12||(S.v.trk&&i===13);if(m[i]){s.rect(x+6,y+6,6,1);continue}
+  const r=n>=0?both(n):{},hit=(i===(S.swap?13:12)&&r.a)||(i===(S.swap?12:13)&&r.b&&S.v.trk)||(i===0&&n>=0&&n%4===0);if(hit)s.rect(x,y,18,12);else{s.rect(x,y,18,1);s.rect(x,y+11,18,1);s.rect(x,y,1,12);s.rect(x+17,y,1,12)}if(me)s.rect(x,y+13,18,1)}
+ if(S.PRG){PRG[S.PRG][1].forEach((g,i)=>{const on=n>=0&&rank(n)===i;if(on)s.rect(1+i*11,52,9,11);s.text(3+i*11,54,g,on?0:1)});s.text(48,54,NAMES[midi(prog(Math.max(0,n)))%12])}else s.text(2,54,"LA# PHRG");if(n>=0){const b=Math.floor(n/16)%8;s.text(82,54,"MES "+(b+1)+"/8");s.rect(130,56,Math.round(((pos()%128)/128)*118),3)}}
+// --- pages d'encodeurs : [nom, valeur, min, max, lire, écrire, texte]
+const st=()=>S.steps[held];
+function setPls(k){const l=S.LEN;for(let i=0;i<l;i++){const on=(i*k)%l<k;S.steps[i].on=on;}S.rot=0;E.rot=0}
+function setRot(v){const l=S.LEN,d=v-S.rot,o=S.steps.slice(0,l).map(s=>s.on);for(let i=0;i<l;i++)S.steps[i].on=o[mod(i-d,l)];S.rot=v}
+const P={SEQ:()=>[["LEN",1,16,()=>S.LEN,v=>S.LEN=v],["PLS",0,S.LEN,()=>S.steps.slice(0,S.LEN).filter(s=>s.on).length,setPls],["ROT",-16,16,()=>S.rot,setRot],
+  ["OLN",0,16,()=>S.OLN,v=>S.OLN=v,()=>S.OLN||"="],["RND",0,100,()=>S.RND,v=>S.RND=v,()=>S.RND+"%"],["GATE",10,100,()=>S.GATE,v=>S.GATE=Math.round(v/5)*5,()=>S.GATE+"%"],["TRS",-7,7,()=>S.TRS,v=>S.TRS=v,()=>(S.TRS>0?"+":"")+S.TRS],["AMP",0,200,()=>S.AMP,v=>S.AMP=Math.round(v/10)*10,()=>S.AMP+"%"]],
+ PAD:()=>[["OFS",-14,14,()=>S.steps[held%oln()].ofs,v=>S.steps[held%oln()].ofs=v,()=>NAMES[midi(S.steps[held%oln()].ofs)%12]],
+  ["TYP",0,7,()=>TYPES.indexOf(st().type),v=>st().type=TYPES[v],()=>TN[st().type]],["DUR",0,25,()=>st().dur,v=>st().dur=v,()=>durTxt(st().dur)],["ACC",-7,7,()=>st().acc,v=>st().acc=v,()=>(st().acc>0?"+":"")+st().acc],["MAX",1,14,()=>st().max,v=>st().max=v],
+  ["MOD",0,1,()=>+(st().mod==="PEND"),v=>st().mod=v?"PEND":"WRAP",()=>st().mod],["PRB",0,100,()=>st().prb,v=>st().prb=Math.round(v/5)*5,()=>st().prb+"%"],["CND",0,9,()=>st().cnd,v=>st().cnd=v,()=>CND[st().cnd]]],
+ PAT:()=>[0,0,0,0,0,0,["PRG",0,6,()=>S.PRG,v=>S.PRG=v,()=>PRG[S.PRG][0]],["BAR",0,3,()=>S.BAR,v=>S.BAR=v,()=>["1/2","1","2","4"][S.BAR]+"M"]],
+ VOX:()=>{const v=S.v;return[["TRK",0,1,()=>+!!v.trk,x=>v.trk=x?14:0,()=>v.trk||"OFF"],["RYT",0,1,()=>+(v.ryt==="TROU"),x=>v.ryt=x?"TROU":"SUIT",()=>v.ryt],["DEC",0,15,()=>v.dec,x=>v.dec=x,()=>v.ryt==="TROU"?"--":v.dec],
+  ["MEL",0,1,()=>+(v.mel==="MIR"),x=>v.mel=x?"MIR":"SUIT",()=>v.mel],["INT",-14,14,()=>v.int,x=>v.int=x,()=>(v.int>0?"+":"")+v.int],["NBR",0,16,()=>v.nbr,x=>v.nbr=x,()=>v.nbr||"TOUT"],
+  ["COR",0,1,()=>+v.cor,x=>v.cor=!!x,()=>v.cor?"ON":"OFF"],["NIV",10,100,()=>v.niv,x=>v.niv=Math.round(x/5)*5,()=>v.niv+"%"]]}};
+const touch=[-1e9,-1e9];let always=false;const peek=()=>{touch[0]=touch[1]=performance.now()};
+const cur=()=>held!==null?"PAD":page;
+const pos=()=>(playing?performance.now()-t0:frozen)/STEP;
+function draw(){const n=playing?Math.floor(pos()):-1,pg=cur(),en=P[pg]();L.clear();R.clear();
+ // bandeau : contexte à gauche, cycle et attente à droite
+ L.text(1,1,"D01");L.text(28,1,"ASEQ");L.text(60,1,S.v.trk?(S.swap?"T14 T13":"T13 T14"):"T13");L.text(116,1,"1/16");if(n>=0){const b=Math.floor(n/16)%8;for(let i=0;i<8;i++)i<b?L.rect(192+i*8,2,6,5):i===b?L.rect(192+i*8,2,1+Math.floor((n%16)/3),5):L.rect(192+i*8,6,6,1)}
+ const lc=(a,b)=>a*b/gcd(a,b),cyc=lc(lc(S.LEN,oln()),S.PRG?16*BARS[S.BAR]*PRG[S.PRG][1].length:1);if(pend&&n>=0){const k=(pos()%16)/16;R.text(1,1,pend.kind==="swap"?"ECHANGE":"RETOUR");R.rect(56,2,Math.round(198*k),5);R.rect(56,7,198,1)}
+ else{const m=cyc/16;R.text(1,1,pg==="PAD"?"PAS "+(held+1)+"  OFS"+(held%oln()+1):"CYCLE "+(Number.isInteger(m)?m:m.toFixed(1))+" MES");if(n>=0&&pg!=="PAD")R.rect(100,3,Math.round(((pos()%cyc)/cyc)*110),3);if(cap)R.text(232,1,"CAPT")}
+ const vis=k=>always||held!==null||(page==="PAT"&&k===1)||performance.now()-touch[k]<2000;if(!vis(0))ctx(L,n);if(!vis(1))seqView(R,n);
+ en.forEach((e,i)=>{if(!e||!vis(i>>2))return;const s=i<4?L:R,x=(i%4)*64+3;D[e[0]](s.pen(x,16),n);s.text(x,54,e[0]==="ENS"?"A+B":e[0]);if(e[3]){const v=String(e[5]?e[5]():e[3]());s.text(x+W-v.length*6+1,54,v)}});
+ L.show();R.show();pads(n)}
+// --- façade
+const $=id=>document.getElementById(id);let sig="";
+function encs(){const en=P[cur()]();const k=cur()+held;if(k!==sig){sig=k;["e0","e1"].forEach((id,h)=>{$(id).innerHTML="";for(let i=0;i<4;i++){const e=en[h*4+i],d=document.createElement("label");d.className="enc"+(e&&e[3]?"":" off");
+  d.innerHTML="<b>"+(e&&e[3]?e[0]:"·")+"</b><input type=range "+(e&&e[3]?"":"disabled")+">";const r=d.firstChild.nextSibling;if(e&&e[3]){r.dataset.i=h*4+i;r.setAttribute("aria-label",e[0]);r.oninput=()=>{touch[r.dataset.i>>2]=performance.now();P[cur()]()[r.dataset.i][4](+r.value);encs()}}$(id).append(d)}})}
+ document.querySelectorAll(".enc input[data-i]").forEach(r=>{const e=en[r.dataset.i];r.min=e[1];r.max=e[2];r.step=1;r.value=e[3]()});
+ $("seq").classList.toggle("on",page==="SEQ");$("vox").classList.toggle("on",page==="VOX");$("pat").classList.toggle("on",page==="PAT");$("dup").classList.toggle("on",!!cap);$("snd").classList.toggle("on",sound)}
+const pe=[];for(let i=0;i<16;i++){const b=document.createElement("button");b.className="pad";b.textContent=i+1;b.setAttribute("aria-label","Pas "+(i+1));let tm=null,long=false;
+ b.onpointerdown=()=>{long=false;tm=setTimeout(()=>{long=true;held=i;for(const k of["ofs","acc","max","mod"])delete E[k];encs()},300)};
+ b.onclick=()=>{clearTimeout(tm);if(long)return;if(held!==null){held=held===i?null:i}else S.steps[i].on=!S.steps[i].on;encs()};b.onpointerleave=()=>clearTimeout(tm);$("pads").append(b);pe.push(b)}
+function pads(n){const lap=Math.max(0,Math.floor(n/S.LEN))*S.LEN;pe.forEach((b,i)=>{const s=S.steps[i],c=n>=0&&n%S.LEN===i,r=i<S.LEN?both(lap+i):{};
+ b.style.background=i>=S.LEN?"#22252b":s.on?(/[XRT]/.test(s.type)?"#f4f4f4":"#e8962e"):r.b?"#3aa0b8":"#5a3d18";b.classList.toggle("cur",c);b.classList.toggle("held",held===i)})}
+const copy=()=>JSON.parse(JSON.stringify(S));
+$("seq").onclick=()=>{page="SEQ";held=null;peek();encs()};$("vox").onclick=()=>{page="VOX";held=null;peek();encs()};
+$("pat").onclick=()=>{page="PAT";held=null;peek();encs()};
+$("dup").onclick=()=>{if(!cap)cap=copy();else if(playing)arm("back");else{S=cap;cap=null}encs()};
+$("swap").onclick=()=>{if(!S.v.trk)return;playing?arm("swap"):S.swap=!S.swap};
+$("erase").onclick=()=>{S.steps=Array.from({length:16},mk);S.LEN=16;S.OLN=0;S.RND=0;S.rot=0;S.TRS=0;S.AMP=100;encs()};
+$("alw").onclick=()=>{always=!always;$("alw").classList.toggle("on",always)};
+$("play").onclick=()=>{if(playing){frozen=0;playing=false;pend=null}else{t0=performance.now();next=0;playing=true}$("play").textContent=playing?"Arrêter":"Lancer"};
+function arm(kind){pend={kind,at:(Math.floor(pos()/16)+1)*16}}
+function due(n){if(pend&&n>=pend.at){if(pend.kind==="swap")S.swap=!S.swap;else{S=cap;cap=null}pend=null;encs()}}
+// --- son : deux voix simples et un kick
+let ac=null,next=0;$("snd").onclick=()=>{sound=!sound;if(!ac)ac=new AudioContext();ac.resume();next=Math.max(next,Math.ceil(pos()));encs()};
+function tone(at,m,dur,type,g,f){const o=ac.createOscillator(),q=ac.createBiquadFilter(),a=ac.createGain();o.type=type;o.frequency.value=440*2**((m-69)/12);q.frequency.setValueAtTime(f,at);q.frequency.exponentialRampToValueAtTime(f/5,at+dur);q.Q.value=7;a.gain.setValueAtTime(g,at);a.gain.setValueAtTime(g,at+dur*.8);a.gain.linearRampToValueAtTime(0,at+dur);o.connect(q).connect(a).connect(ac.destination);o.start(at);o.stop(at+dur+.01)}
+function play(r,n,at,hi,g0=1){if(!r)return;const k={r:2,R:2,t:3,T:3}[r.type]||1,s=STEP/1000;const part=Math.min(r.len,1),hold=Math.max(0,r.len-1);
+ for(let i=0;i<k;i++)tone(at+i*s/k,midi(r.p),s/k*part*.97+(i===k-1?hold*s:0),hi?"square":"sawtooth",(/[XRT]/.test(r.type)?.16:.1)*(hi?.5:1)*g0,hi?3000:1400)}
+function audio(){if(!playing)return;while(next<pos()+1.2){const n=next++;due(n);if(sound&&ac){const at=ac.currentTime+Math.max(0,(n-pos())*STEP/1000),r=both(n);play(r.a,n,at,S.swap);play(r.b,n,at,!S.swap,S.v.niv/100);
+ if(n%4===0){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(150,at);o.frequency.exponentialRampToValueAtTime(45,at+.09);g.gain.setValueAtTime(.4,at);g.gain.linearRampToValueAtTime(0,at+.18);o.connect(g).connect(ac.destination);o.start(at);o.stop(at+.2)}}}}
+const q=new URLSearchParams(location.search);if(q.has("oln"))S.OLN=+q.get("oln");if(q.has("rnd"))S.RND=+q.get("rnd");if(q.has("vox")){page="VOX";S.v.trk=14;if(q.get("vox")==="trou"){S.v.ryt="TROU";S.v.nbr=5;S.v.mel="MIR"}}
+if(q.has("pad")){held=+q.get("pad")-1;Object.assign(S.steps[held],{acc:1})}if(q.has("prg")){S.PRG=1;page="PAT"}if(q.has("all"))always=true;if(q.has("at"))t0-=+q.get("at")*STEP;
+encs();setInterval(()=>{audio();draw()},50);draw();
+</script></body></html>
