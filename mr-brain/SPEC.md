@@ -2063,12 +2063,12 @@ Spec complète : **[SEQUENCEUR.md](SEQUENCEUR.md)**, qui fait foi.
 
 NAVIGATE allume `ASEQ` : les notes tenues de l'`ARPG` sont jouées par une
 séquence éditée aux pads. Un rythme (pas allumés, types, longueur `LEN`) et
-une mélodie (décalages `OFS` en degrés de la gamme, longueur `OLN`)
+une mélodie (décalages `OFS` en degrés de la gamme, longueur `OLEN`)
 bouclent chacun à leur longueur. S'y ajoutent une capture avec retour
 (DUPLICATE), une banque de 16 séquences par projet (PATTERN tenu + pad), un
 générateur euclidien, un hasard qui n'écrit rien, une accumulation par
-pas et une seconde voix déduite de la première (contrepoint). Tranches 30.A
-à 30.G.
+pas et une seconde voix déduite de la première (contrepoint), et une page
+`TIME` (groove et accidents de rythme périodiques). Tranches 30.A à 30.I.
 
 ## Modes : live et design
 

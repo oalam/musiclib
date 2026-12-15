@@ -26,7 +26,7 @@ DT2 lancée à 160 BPM, banque B (fa mineur harmonique), track 10 (basse).
    pas 4 en ajoute un.
 3. **Dessiner la mélodie.** Pad du pas 5 tenu, encodeur 1 `OFS` monté de
    deux crans : ce pas joue lab, deux degrés au-dessus de fa.
-4. **Décaler les boucles.** Encodeur 4 `OLN` à 5 : le rythme tourne
+4. **Décaler les boucles.** Encodeur 4 `OLEN` à 5 : le rythme tourne
    toujours sur 16 pas, la mélodie sur 5. L'ensemble ne se répète qu'après
    80 pas, soit 80 / 16 = 5 mesures.
 5. **Casser, puis revenir.** DUPLICATE garde l'état. `RND` monte, des pas
@@ -42,7 +42,7 @@ La DT2 reçoit des notes ordinaires et les garde en LIVE REC.
  notes tenues,             quels pas jouent, et comment
  ordre, octaves,     -->   x . . X . r . x            --+
  accord, progression                                    |--> note vers la DT2
-                           MÉLODIE, boucle de OLN pas   |
+                           MÉLODIE, boucle de OLEN pas  |
                            décalage en degrés         --+
                            0 0 +2 0 -1
 ```
@@ -51,7 +51,7 @@ La DT2 reçoit des notes ordinaires et les garde en LIVE REC.
 |---|---|---|
 | **Source** | la note de départ de chaque pas qui joue | l'arpège tel quel : pads tenus, `ORD`, `OCT`, `CHD`, `INV`, `PRG`, `BAR` |
 | **Rythme** | si le pas joue, son type, sa durée | pads, `TYP`, `LEN`, `PLS`, `ROT` |
-| **Mélodie** | de combien de degrés la note est déplacée | `OFS`, `OLN`, puis `ACC` |
+| **Mélodie** | de combien de degrés la note est déplacée | `OFS`, `OLEN`, puis `ACC` |
 
 Avec un seul pad tenu, la source est une note fixe et toute la ligne vient
 de la mélodie : c'est la basse de la vidéo EZBOT. Avec un accord tenu, la
@@ -80,7 +80,7 @@ départ du transport (le compte que l'arpège utilise déjà) :
 1. pas de rythme = `n modulo LEN` ; éteint, rien ne joue et la source
    n'avance pas (règle des motifs, slice 12) ;
 2. sinon, la source donne sa note suivante ;
-3. décalage = `OFS[n modulo OLN]` multiplié par `AMP`, plus la
+3. décalage = `OFS[n modulo OLEN]` multiplié par `AMP`, plus la
    transposition `TRS`, plus l'accumulation du pas, plus le
    hasard éventuel ;
 4. la note est déplacée d'autant de degrés dans la gamme (fonction `shift`
@@ -118,12 +118,29 @@ chose depuis le début, hasard mis à part.
 - **`RND` ne touche jamais le pas 1.**
 - **Chaque pas a sa durée, `DUR`**, à l'encodeur 3, pad tenu. Le type `-`
   (liée) quitte `TYP`.
-- **Six réglages de plus** : `GATE`, `TRS`, `AMP`, `PRB`, `CND` et `NIV`.
+- **Six réglages de plus** : `GATE`, `TRS`, `AMP`, `PRB`, `CND` et `VEL`.
   Le type `?` quitte `TYP`, remplacé par `PRB`.
 - **Écrans** : contexte à gauche et séquence à droite au repos, dessins
   pendant 2 secondes quand un encodeur tourne (cf. Écrans).
 - **Une banque de 16 séquences par projet**, rappelées et sauvées par
   PATTERN tenu + pad, sans les notes tenues (cf. Banque de séquences).
+
+## Noms à l'écran
+
+**Arbitré le 2026-12-15 : des abréviations anglaises, 4 caractères au
+plus**, pour les réglages, les valeurs et les messages. Les notes suivent
+la notation anglaise en bémols (`Bb`, `F`), comme les écrans actuels. La note garde les noms français dans le
+texte (la#, fa).
+
+| Page | Noms |
+|---|---|
+| `SEQ` | `LEN` length, `PLS` pulses, `ROT` rotation, `OLEN` offset length, `RND` random (variation), `GATE`, `TRS` transpose, `AMP` amplitude |
+| Pad tenu | `OFS` offset, `TYP` type, `DUR` duration, `ACC` accumulate, `MAX`, `MOD` mode, `PRB` probability, `CND` condition |
+| PATTERN tenu | `ORD` order, `OCT` octaves, `KEY`, `SCAL` scale, `INV` inversion, `CHD` chord, `PRG` progression, `BAR` bars |
+| `VOX` | `TRK` track, `RHY` rhythm, `DLY` delay, `MEL` melody, `INT` interval, `HITS`, `COR` correction, `VEL` velocity |
+| Messages | `STEP`, `BAR`, `CYCLE`, `SNAP` snapshot, `RECALL`, `SWAP`, `RAND` random sequence, `PREV` previous, `SAVED`, `EMPTY` |
+
+Durées : `4S` = 4 steps, `8B` = 8 bars.
 
 ## Jouer
 
@@ -139,7 +156,7 @@ actif ; BROWSE ◀ ▶ passe ensuite à p1 et p2, qui gardent leur rôle.
 | 1 | `LEN` | longueur du rythme, 1 à 16 | `OFS` | décalage, -14 à +14 degrés |
 | 2 | `PLS` | nombre de coups, 0 à `LEN` | `TYP` | type du pas |
 | 3 | `ROT` | rotation du rythme | `DUR` | durée : `=`, 10 à 100 %, 2 à 16 pas |
-| 4 | `OLN` | longueur de la mélodie, `=` ou 1 à 16 | `ACC` | degrés ajoutés à chaque tour |
+| 4 | `OLEN` | longueur de la mélodie, `=` ou 1 à 16 | `ACC` | degrés ajoutés à chaque tour |
 | 5 | `RND` | hasard, 0 à 100 % | `MAX` | borne de l'accumulation |
 | 6 | `GATE` | durée des pas réglés sur `=` | `MOD` | à la borne : `WRAP` ou `PEND` |
 | 7 | `TRS` | transposition, -7 à +7 degrés | `PRB` | chance de jouer, 0 à 100 % |
@@ -187,21 +204,24 @@ Pas 1 en haut à gauche, une rangée par temps, comme la grille `STEP` :
 | SHIFT + NAVIGATE | échange les deux voix (tranche 30.G) |
 | NAVIGATE tenu + pads | clavier : le premier pad remplace les notes, les suivants s'ajoutent tant qu'un pad est tenu |
 | PAD MODE | sort vers `MPC` et coupe l'arpège |
-| PATTERN tenu | config de l'arpège, comme en `ARPG` |
+| PATTERN tenu | harmonie et config de l'arpège (cf. Tonalité et gamme) |
+| PATTERN tenu + ERASE | tonalité et gamme reviennent à celles de la bank |
 | PATTERN tenu + pad n | rappelle la séquence n (en `ARPG` : le preset d'arpège n) |
 | PATTERN tenu, SHIFT + pad n | sauve la séquence en cours dans l'emplacement n |
-| 8 boutons d'écran | division, comme en `ARPG` |
-| ERASE bref | remet la séquence à plat : 16 pas `x`, aucun décalage, `OLN` à `=`, `RND` et `TRS` à 0, `AMP` à 100 % |
+| PATTERN tenu + NOTE REPEAT | `RAND` : fabrique une séquence (cf. Fabriquer une séquence) |
+| PATTERN + SHIFT tenus + NOTE REPEAT | `PREV` : ligne précédente |
+| 8 boutons d'écran | division de 1/4 à 1/64, triolets compris, comme en `ARPG` : effet immédiat, la mesure ne bouge pas |
+| ERASE bref | remet la séquence à plat : 16 pas `x`, aucun décalage, `OLEN` à `=`, `RND` et `TRS` à 0, `AMP` à 100 % |
 | DUPLICATE bref | capture, puis retour (cf. Capturer et revenir) |
 | DUPLICATE tenu + pads | copie un pas sur d'autres (cf. Copier un pas) |
 | SHIFT + DUPLICATE | oublie la capture, garde l'état présent |
 | SELECT + pad, MUTE + pad | inchangés : track n |
 
 - Les notes sont toujours maintenues en `ASEQ` (LED NOTE REPEAT allumée,
-  bouton sans effet). Entré sans note tenue, le mode ne joue rien et
+  bouton sans effet seul). Entré sans note tenue, le mode ne joue rien et
   l'écran droit affiche `NOTES ?`.
 - **Transport arrêté**, rien ne joue (slice 11), mais la séquence s'édite.
-- **`MOT`** (PATTERN tenu, encodeur 4) copie le motif choisi dans le
+- **`MOT`** (PATTERN et SHIFT tenus, encodeur 4) copie le motif choisi dans le
   rythme : allumés, types, durées et longueur. Les `OFS` restent. Une liée
   du motif devient de la durée : `X---` donne un `X` de `DUR` 4 suivi de
   trois pas éteints ; un `?` devient un `x` de `PRB` 50 %.
@@ -218,8 +238,8 @@ copié sur les trois autres temps.
   copie, tant que DUPLICATE est tenu. Relâcher termine la copie.
 - **Tout le pas est copié** : allumé ou éteint, type, `DUR`, `OFS`, `ACC`,
   `MAX`, `MOD`, `PRB` et `CND`.
-- **`OLN` différent de `=`** : le décalage `OFS` n'est pas copié, car il
-  est partagé. Avec `OLN` à 5, coller sur le pas 8 changerait aussi les
+- **`OLEN` différent de `=`** : le décalage `OFS` n'est pas copié, car il
+  est partagé. Avec `OLEN` à 5, coller sur le pas 8 changerait aussi les
   pas 3 et 13.
 - **Les pads frappés pendant l'appui ne changent rien d'autre** : ni
   l'état du pas source, ni les notes.
@@ -239,6 +259,44 @@ copié sur les trois autres temps.
 
 Un rythme posé à la main puis repris par `PLS` est donc perdu dans son
 dessin, pas dans ses réglages. DUPLICATE avant de chercher le protège.
+
+### Faire bouger le rythme : la page `TIME` (tranche 30.I)
+
+Demandé le 2026-12-15 : du groove, et de temps en temps un changement de
+signature rythmique. Geste proposé, à confirmer : appui bref sur SWING ;
+SWING tenu + encodeur maître garde son rôle actuel.
+
+| Encodeur | Valeurs | Départ | Effet |
+|---|---|---|---|
+| 1 `SWNG` | 50 à 75 % | 50 | swing du Pi, le même réglage que SWING + encodeur maître ; sans effet en triolets |
+| 2 `GRV` groove | `OFF`, `TRIB`, `GALO`, `PUSH`, `DRAG`, `HUMN` | `OFF` | décalage et vélocité de chaque quart de temps ; `HUMN` tire au hasard |
+| 3 `AMT` amount | 0 à 100 % | 60 | dose du groove |
+| 4 `SRC` source | `OFF`, `RAND`, `SINE`, `RAMP` | `OFF` | ce qui pilote l'accident : hasard, LFO sinus (cycle de 8), montée en 4 marches |
+| 5 `HOLD` | 1/2, 1, 2, 4 mesures | 1 | durée de l'accident |
+| 6 `EVRY` every | 2, 4, 8, 16 mesures | 4 | il occupe la fin de chaque groupe de `EVRY` mesures |
+| 7 `DEST` destination | `LEN`, `ROT`, `DIV`, `PLS`, `ANY` | `LEN` | ce qui change ; `ANY` : un des quatre à chaque fois |
+| 8 `DPTH` depth | 5 à 100 % | 60 | de combien |
+
+- **`LEN`** : la boucle est raccourcie à 14, 12, 10, 7, 6, 5 ou 3 pas, d'où
+  `SIG 7/16` à l'écran. Plus `DPTH` est haut, plus elle est courte.
+- **`ROT`** décale les coups, **`PLS`** en ajoute ou en retire (répartis
+  régulièrement), **`DIV`** change de division (1/16T, 1/32, 1/8T...).
+  Avec `SRC` à `RAND`, une accélération vers 1/32 ou plus rapide n'est
+  gardée qu'une fois sur quatre ; sinon `DIV` prend 1/16T, ou une division
+  plus lente si la ligne y est déjà. `SINE` et `RAMP` ne sont pas freinés.
+- **Toujours rattrapé** : l'accident commence sur un pas 1 et finit sur une
+  barre de mesure, où la ligne repart de son pas 1. Le temps, la progression
+  d'accords et les pas écrits ne bougent pas. `SRC` à `OFF` rend la ligne.
+- **Les deux voix** suivent l'accident ensemble.
+- **Rejouable** : `RAND` dépend du numéro de mesure, pas d'un tirage à la
+  volée ; les mêmes mesures redonnent les mêmes accidents.
+- **À l'écran** : bandeau droit inversé avec `SIG 7/16`, `ROT +3`,
+  `DIV 1/32` ou `PLS 9` tant que l'accident dure.
+- **Sauvé** avec la capture et la banque ; gardé par `RAND` (la séquence).
+
+Au codage : `GALO` et `PUSH` avancent des notes, ce que le Pi ne peut faire
+qu'en calculant le pas à l'avance. Les valeurs des grooves sont posées sans
+écoute sur la DT2.
 
 ### Chance et condition d'un pas
 
@@ -270,16 +328,16 @@ rallumé la coupe à 2 pas ; éteint à nouveau, elle retrouve ses 4 pas.
 
 ## Régler la mélodie
 
-- **`OLN`** vaut `=` au départ : la mélodie suit `LEN`, chaque pad a son
+- **`OLEN`** vaut `=` au départ : la mélodie suit `LEN`, chaque pad a son
   décalage. De 1 à 16, elle boucle à part.
 - **Quel décalage règle un pad ?** Celui que le premier tour joue à ce
-  pas : avec `OLN` à 5, le pad du pas 8 règle le décalage
+  pas : avec `OLEN` à 5, le pad du pas 8 règle le décalage
   `(8 - 1) modulo 5 + 1 = 3`, partagé avec les pas 3 et 13. L'écran le dit
-  (`PAS 8  OFS3 +2`).
-- **Retour au point de départ** après `ppcm(LEN, OLN)` pas. Une mesure
+  (`STEP 8  OFS3 +2`).
+- **Retour au point de départ** après `ppcm(LEN, OLEN)` pas. Une mesure
   faisant 16 pas en 1/16 :
 
-  | `LEN` | `OLN` | Pas | Mesures |
+  | `LEN` | `OLEN` | Pas | Mesures |
   |---|---|---|---|
   | 16 | 5 | 80 | 80 / 16 = 5 |
   | 16 | 3 | 48 | 48 / 16 = 3 |
@@ -297,6 +355,51 @@ rallumé la coupe à 2 pas ; éteint à nouveau, elle retrouve ses 4 pas.
   qu'écrite ; à 200 %, les écarts doublent. Partir de 0 et ouvrir est un
   geste de montée, comme un filtre.
 
+### Tonalité et gamme
+
+Demandé le 2026-12-15. Exemple : bank D en la# phrygien. PATTERN tenu,
+encodeur 3 `KEY` sur `F`, encodeur 4 `SCAL` sur `HARM` : à la mesure
+suivante, la même ligne joue en fa mineur harmonique. PATTERN tenu +
+ERASE : retour au la# phrygien de la bank.
+
+PATTERN tenu, en `ASEQ` :
+
+| Encodeur | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| | `ORD` | `OCT` | **`KEY`** | **`SCAL`** | `INV` | `CHD` | `PRG` | `BAR` |
+
+Seuls les encodeurs 3 et 4 diffèrent de l'`ARPG` : `GATE` est déjà sur la
+page `SEQ`, et `MOT` passe sous SHIFT.
+
+- **Celle de la bank reste toujours visible** :
+  - bandeau droit : `BANK Bb PHRG` ;
+  - `KEY` : un clavier, la tonalité choisie pleine, un repère sous celle de
+    la bank ; `SCAL` : les 12 demi-tons, ceux de la gamme choisie en
+    barres, ceux de la bank en repères dessous, ce qui montre les notes qui
+    changent ;
+  - **valeur en vidéo inverse quand c'est celle de la bank** ;
+  - au repos, l'écran gauche affiche la tonalité et la gamme jouées, et
+    ajoute `BANK Bb PHRG` en vidéo inverse dès qu'on s'en écarte.
+- **Effet au début de la mesure suivante**, la valeur clignote en
+  attendant : tourner l'encodeur ne fait pas entendre les gammes
+  traversées. Tout de suite, transport arrêté.
+- **`KEY`** : les 12 tonalités, au plus près de celle de la bank (de -5 à
+  +6 demi-tons). Les notes tenues gardent leur degré et suivent.
+- **`SCAL`** : les 14 gammes de `config/default.yaml`, en 4 lettres :
+  `AEOL`, `PHRG`, `DORI`, `HARM`, `PHDM`, `PENT`, `LOCR`, `HUNG`, `DBLH`,
+  `BLUE`, `HIRA`, `INSN`, `PELO`, `WHOL`. C'est le même réglage que le menu
+  GAMME : le changer ici le change là, clavier compris. La tonalité, elle,
+  est nouvelle dans mr-brain.
+- **Changer de bank** (Program Change ou GROUP) rend la tonalité et la
+  gamme de la nouvelle bank, comme le menu GAMME aujourd'hui.
+- **Gammes de 5 ou 6 notes** (`PENT`, `HIRA`, `INSN`, `PELO`, `BLUE`,
+  `WHOL`) : les décalages restent en degrés, donc la ligne s'étire, et
+  `INT` à +7 dépasse l'octave.
+- **Les autres tracks de la DT2 ne changent pas** : un stab ou une nappe en
+  la# phrygien frottera contre une ligne en fa.
+- **Sauvegarde** : session et capture. Pas la banque de séquences, dont les
+  lignes suivent la gamme du moment.
+
 ### Progression d'accords
 
 Exemple : banque D (la# phrygien), la# tenu. PATTERN tenu, encodeur 7 `PRG`
@@ -305,13 +408,16 @@ fa#, do# puis sol#, soit 4 × 2 = 8 mesures sans répétition.
 
 - **C'est celle de l'arpège** (slice 16), dans la source : rien à ajouter
   au moteur. La note de départ change d'accord, la ligne suit en degrés.
+- **`BAR` va jusqu'à 8 mesures par accord** (demandé le 2026-12-15 ; 4 au
+  plus dans le code actuel, à étendre en 30.A, pour l'`ARPG` aussi). Avec
+  `1637` : 4 × 8 = 32 mesures, soit 32 × 1,5 = 48 s à 160 BPM.
 - **La gamme ne change pas**, seul le point d'appui bouge. Aucune fausse
   note dans la ligne ; mais un stab ou une nappe joués par la DT2 ne
   suivent pas, et peuvent frotter.
-- **Avec `OLN`** : 1637 sur 8 mesures et `OLN` à 5 (5 mesures) donnent un
+- **Avec `OLEN`** : 1637 sur 8 mesures et `OLEN` à 5 (5 mesures) donnent un
   cycle de ppcm(8, 5) = 40 mesures, soit 40 × 1,5 = 60 s à 160 BPM.
 - **Seconde voix** : en canon, B garde l'accord de la note qu'elle répète ;
-  elle change donc d'accord `DEC` pas après A. En `TROU`, elle suit
+  elle change donc d'accord `DLY` pas après A. En `GAPS`, elle suit
   l'accord en cours.
 - **Écran gauche** : les degrés, celui en cours en vidéo inverse (slice 17).
 
@@ -325,7 +431,7 @@ basse ne bouge pas. La montée remplit une phrase de 8 mesures.
 - **`MAX`** : écart le plus grand, de 1 à 14 degrés, 7 au départ. Le
   signe de `ACC` donne le sens.
 - **`MOD`** : `WRAP` repart de 0, `PEND` fait demi-tour.
-- **Elle appartient au pas de rythme**, pas au décalage partagé d'`OLN`.
+- **Elle appartient au pas de rythme**, pas au décalage partagé d'`OLEN`.
 - **Le tour** se compte depuis le départ du transport (`n divisé par LEN`,
   partie entière). Start remet donc à 0 ; changer `LEN` en jouant fait
   sauter la valeur, limite acceptée.
@@ -345,6 +451,36 @@ peut être modifié, avec un nouveau tirage à chaque passage :
 Le **pas 1 n'est jamais touché** : il garde l'ancrage contre le kick. Rien
 n'est écrit dans la séquence. La DT2 en LIVE REC garde le tirage entendu.
 Ces proportions sont posées sans écoute et se règlent dans la config.
+
+### Fabriquer une séquence : `RAND`
+
+Demandé le 2026-12-15. Exemple : PATTERN tenu, NOTE REPEAT : à la mesure
+suivante, une nouvelle ligne joue. NOTE REPEAT encore : une autre.
+PATTERN et SHIFT tenus, NOTE REPEAT : retour à la précédente.
+
+À ne pas confondre avec `RND`, qui fait varier la séquence sans l'écrire.
+`RAND` **écrit** une séquence, qui s'édite ensuite comme les autres.
+
+- **Tiré au hasard** : pas allumés, types, `OFS`, `DUR`, et parfois un
+  `PRB`, un `CND` ou un ratchet ; `OLEN`.
+- **Gardé** : toute la page `VOX` (tracks, rythme, coupures), les notes
+  tenues, `KEY`, `SCAL`, la progression, `LEN`, `GATE`, `TRS`, `AMP`, `RND`
+  et la division. La seconde voix suit donc la nouvelle ligne avec la même
+  relation. `ACC` est remis à 0.
+- **Un motif, pas 16 tirages** : une cellule de 4 ou 8 pas, son rythme
+  réparti comme `PLS`, répétée avec quelques variations ; hauteurs surtout
+  proches de la note tenue. C'est la répétition qui fait entendre une ligne.
+- **Le pas 1** est toujours allumé, accentué et sur la note tenue.
+- **Effet à la mesure suivante** ; un second appui avant la mesure remplace
+  le tirage en attente. Transport arrêté, c'est immédiat.
+- **`PREV` : PATTERN et SHIFT tenus + NOTE REPEAT** ramène la ligne
+  précédente, retouches comprises, à la mesure suivante. Les 16 dernières
+  sont gardées, en mémoire seulement.
+- **La capture reste à la main** : `RAND` et `PREV` n'y touchent pas. Une
+  ligne plaît : DUPLICATE la capture, on continue de tirer, DUPLICATE y
+  revient. (Corrigé à l'essai du 2026-12-15 : `RAND` posait d'abord une
+  capture, et DUPLICATE ramenait toujours la ligne de départ.)
+- Les proportions sont posées sans écoute, à régler dans `arp.seq`.
 
 ### Capturer et revenir
 
@@ -373,18 +509,20 @@ même ligne joue en la# phrygien.
 
   | Élément | Gardé | Pourquoi |
   |---|---|---|
-  | pas et tous leurs réglages, `LEN`, `OLN`, `TRS`, `AMP` | oui | c'est la séquence |
+  | pas et tous leurs réglages, `LEN`, `OLEN`, `TRS`, `AMP` | oui | c'est la séquence |
   | division et réglages de l'arpège, progression comprise | oui | sans eux, la ligne ne sonne pas pareil |
   | notes tenues | non | les décalages sont en degrés : la ligne suit la note et la gamme du moment |
   | track | non | la séquence joue sur la track sélectionnée |
+  | réglages et coupures de `VOX`, sans les tracks | oui | la seconde voix fait partie de la ligne |
+  | tonalité et gamme | non | celles du moment, comme les notes tenues |
   | `RND` | non | remis à 0 au rappel, pour la ligne exacte |
 
 - **Le rappel prend effet au début de la mesure suivante**, pad clignotant
   en attendant ; tout de suite, transport arrêté. Un autre pad frappé
   entre-temps remplace le rappel en attente.
-- **Capture automatique** : juste avant de prendre effet, le rappel capture
-  ce qui jouait, sauf si une capture existe déjà. DUPLICATE y ramène : une
-  séquence non sauvée n'est donc pas perdue.
+- **Pas de capture automatique** : la ligne remplacée par un rappel rejoint
+  celles de `PREV`, avec ses réglages d'arpège. Une séquence non sauvée
+  n'est donc pas perdue, et DUPLICATE reste libre.
 - **Sauver** écrase l'emplacement sans confirmation, comme la slice 14.
   Pad d'un emplacement vide : rien ne change.
 - **LED, PATTERN tenu** : occupé faible, emplacement en cours (séquence
@@ -400,10 +538,10 @@ la voix B est **déduite de la voix A**, ce n'est pas une seconde séquence à
 écrire. Si A change, B change avec elle. Le reste est proposé.
 
 Exemple : banque D (la# phrygien), la séquence joue sur la track 13, coups
-aux pas 1, 4, 7, 11 et 13. Page `VOX`, `TRK` à 14, `DEC` à 2, `INT` à +7 :
+aux pas 1, 4, 7, 11 et 13. Page `VOX`, `TRK` à 14, `DLY` à 2, `INT` à +7 :
 la même ligne revient sur la 14, deux pas plus tard et une octave plus
 haut, aux pas 3, 6, 9, 13 et 15. Les deux voix ne se rencontrent que sur
-le 13. `RYT` passe à `TROU`, `NBR` à 5 : B quitte le canon et joue dans les
+le 13. `RHY` passe à `GAPS`, `HITS` à 5 : B quitte le canon et joue dans les
 silences de A, aux pas 2, 6, 9, 12 et 15. SHIFT + NAVIGATE : à la mesure
 suivante, la ligne passe sur la 14 et la réponse sur la 13.
 
@@ -413,42 +551,88 @@ Juste après `SEQ`, par BROWSE. Pad tenu ou non, elle règle la voix B.
 
 | Encodeur | Valeurs | Départ | Effet |
 |---|---|---|---|
-| 1 `TRK` | `OFF`, 1 à 15 | `OFF` | track de B ; `OFF` = une seule voix |
-| 2 `RYT` | `SUIT`, `TROU` | `SUIT` | B reprend les coups de A, ou joue là où A se tait ou tient |
-| 3 `DEC` | 0 à 15 pas | 0 | retard de B sur A ; sans effet en `TROU` |
-| 4 `MEL` | `SUIT`, `MIR` | `SUIT` | même ligne, ou miroir : un décalage de +2 devient -2 |
+| 1 `TRK` | `OFF`, 1 à 15 | `OFF` | track de B ; `OFF` = une seule voix. **SHIFT tenu : track de A**, 1 à 15 |
+| 2 `RHY` | `FOLW`, `GAPS`, `HALF`, `EUCL`, `ACNT`, `CALL` | `FOLW` | rythme de B (table ci-dessous) |
+| 3 `DLY` | 0 à 15 pas | 0 | retard de B sur A ; sans effet en `GAPS` et `CALL` |
+| 4 `MEL` | `FOLW`, `MIRR`, `REVR`, `PEDL`, `CHRD`, `LAST` | `FOLW` | mélodie de B (table plus bas) |
 | 5 `INT` | -14 à +14 degrés | +7 | écart de registre ; +7 = une octave |
-| 6 `NBR` | `TOUT`, 1 à 16 | `TOUT` | nombre de coups de B au plus |
+| 6 `HITS` | `ALL`, 1 à 16 | `ALL` | nombre de coups de B au plus |
 | 7 `COR` | `OFF`, `ON` | `ON` | corrige les rencontres (cf. ci-dessous) |
-| 8 `NIV` | 10 à 100 % | 70 % | vélocité de B par rapport à A |
+| 8 `VEL` | 10 à 100 % | 70 % | vélocité de B par rapport à A |
 
-La track 16 est exclue : son canal est celui de l'AUTO CHANNEL. B ne peut
-pas prendre la track de A.
+**Les deux tracks se choisissent librement**, de 1 à 15 (demandé le
+2026-12-15) ; 13 et 14 ne sont qu'un exemple, celui de la doctrine. Une
+track ne peut pas porter les deux voix : l'encodeur saute celle de l'autre.
+La 16 est exclue : son canal est celui de l'AUTO CHANNEL. Changer de track
+pendant qu'une note sonne la coupe sur l'ancienne track.
 
 ### Ce que joue B
 
-- **`SUIT`** : B rejoue ce que A a joué `DEC` pas plus tôt : type, durée,
+**Le rythme de B, `RHY`.** Avec la ligne de l'exemple (A aux pas 1, 4, 7, 11
+et 13, `LEN` 16) :
+
+| `RHY` | B joue | Exemple |
+|---|---|---|
+| `FOLW` (follow) | les coups de A, `DLY` pas plus tard | `DLY` 2 : 3, 6, 9, 13, 15 |
+| `GAPS` | dans les silences de A | `HITS` 5 : 2, 6, 9, 12, 15 |
+| `HALF` (half speed) | la ligne de A deux fois plus lentement | 1, 7, 13, 21, 25 sur 32 pas |
+| `EUCL` (euclidean) | `HITS` coups répartis dans `LEN`, sans regarder A | `HITS` 3, `DLY` 2 : 3, 9, 14 |
+| `ACNT` (accents) | seulement les accents de A (`X`, `R`, `T`) | un accent au pas 1 : 1 |
+| `CALL` (call and response) | un tour sur deux, à la place de A | A au tour 1, B au tour 2 |
+
+- **`FOLW`** : B rejoue ce que A a joué `DLY` pas plus tôt : type, durée,
   vélocité, note de la source et décalage, accumulation et hasard compris.
-  Le canon répète donc ce qu'on a entendu. Les `DEC` premiers pas sont
+  Le canon répète donc ce qu'on a entendu. Les `DLY` premiers pas sont
   muets : B entre d'elle-même après A.
-- **`TROU`** : B joue sur les pas éteints de A, en notes `x` de durée
+- **`GAPS`** : B joue sur les pas éteints de A, en notes `x` de durée
   `=`, y compris pendant que A tient une note longue. Sa
   hauteur part de la dernière note de la source, avec le décalage `OFS`
   **gardé sous le pas éteint**. Éteindre un pas le fait donc passer à
   l'autre voix. Un silence dû à `RND`, `PRB` ou `CND` n'est pas
   rempli.
-- **`NBR`** répartit les coups de B au plus égal, avec la règle de `PLS`
-  appliquée à ses coups possibles. Avec 11 silences et `NBR` à 5, le
+- **`HALF`** : augmentation de KT25. B relit la ligne écrite, donc sans
+  `RND`, `PRB`, `CND` ni accumulation ; les durées en pas doublent aussi.
+- **`EUCL`** : notes `x` de durée `=`, hauteur prise dans la mélodie au pas
+  où B joue. Avec `HITS` à `ALL`, B joue tous les pas.
+- **`ACNT`** : B double ou ponctue ; mêmes règles que `FOLW`.
+- **`CALL`** : le seul rythme qui agit sur A. A se tait au second tour et B
+  joue à sa place ce que A aurait joué : le motif change de voix. Un pas de
+  A en `CND` `1:2` ne s'entend alors jamais chez B.
+
+- **`HITS`** répartit les coups de B au plus égal, avec la règle de `PLS`
+  appliquée à ses coups possibles. Avec 11 silences et `HITS` à 5, le
   silence `j` (compté depuis 0) joue si `(j × 5) modulo 11 < 5`. Sans
   cette limite, B remplit tout et il n'y a plus de trous à entendre.
-- **Hauteur** : source déplacée de `INT + décalage`, ou `INT - décalage`
-  en `MIR`. Le miroir tourne autour de la note de la source ; le mouvement
-  propre de l'arpège, lui, n'est pas retourné.
+**La mélodie de B, `MEL`.** Indépendante de `RHY` : 6 rythmes × 6 mélodies
+= 36 relations. Avec une ligne de A en décalages 0, 0, +1, +4, +1 :
+
+| `MEL` | Hauteur de B (avant `INT`) | Exemple |
+|---|---|---|
+| `FOLW` (follow) | celle de A | 0, 0, +1, +4, +1 |
+| `MIRR` (mirror) | le miroir : A monte, B descend | 0, 0, -1, -4, -1 |
+| `REVR` (reverse) | la mélodie de A lue à l'envers, de la fin d'`OLEN` au début | selon les `OFS` écrits |
+| `PEDL` (pedal) | une seule note, celle de la source : B tient, A bouge | 0, 0, 0, 0, 0 |
+| `CHRD` (chord) | la note de l'accord (degrés 1, 3, 5) la plus proche de A | 0, 0, 0, +4, 0 |
+| `LAST` | la dernière note entendue de A, avant ce pas | la note d'avant |
+
+- **Hauteur finale** : source + mélodie de B + `INT`. Le miroir tourne
+  autour de la note de la source ; le mouvement propre de l'arpège n'est
+  pas retourné.
+- **`PEDL`** : mouvement oblique de KT25, le plus sûr à ce tempo. Il suit la
+  progression d'accords.
+- **`CHRD`** : à égalité de distance, la note du bas. Les degrés sont ceux
+  de l'accord en cours de la progression.
+- **`LAST`** : avec `GAPS`, B répète la note que A vient de jouer, un écho
+  qui se loge dans les trous. Si les deux voix attaquent ensemble, c'est un
+  retard (la note d'avant tenue contre la nouvelle) : `COR` à `OFF` pour
+  l'entendre.
 
 ### Correction des rencontres
 
 `COR` n'agit que si les deux voix attaquent au même pas. Elle déplace B au
 degré le plus proche, vers le haut à égalité :
+
+L'écart se mesure en demi-tons, il vaut donc dans toutes les gammes.
 
 - **premier temps de la mesure** : vers l'octave ou la quinte ;
 - **ailleurs** : une seconde ou une septième devient une tierce ou une
@@ -466,15 +650,26 @@ pas de quintes parallèles) ne sont pas garanties ; l'oreille tranche.
   voix haute tomberait dans la bande de l'autre.
 - **Faire entrer ou taire une voix** : MUTE + pad, comme d'habitude. C'est
   aussi le test de KT25 : une voix coupée, l'autre doit tenir seule.
-- **Tracks fixées** : tant que B est active, les deux voix restent sur leur
-  track. SELECT + pad ne change que la track réglée par les encodeurs p1 et
+- **Tracks fixées** : avec une seule voix, A joue sur la track choisie par
+  SELECT + pad, comme en `ARPG`. Dès que B est active, les deux voix restent
+  sur leur track, réglée par `TRK` et SHIFT + `TRK`. SELECT + pad ne change que la track réglée par les encodeurs p1 et
   p2 ; sans cela, choisir la 14 pour son filtre y enverrait aussi A.
-- **Pads** : ils éditent toujours A. Un pas éteint où B joue prend la
-  couleur de la track de B ; là où les deux jouent, A l'emporte.
+- **Pads : la page choisit la voix** (demandé le 2026-12-15). Page `SEQ`,
+  ils éditent A ; un pas éteint où B joue prend la couleur de la track de B.
+  Page `VOX`, ils montrent B, les pas de A restant faibles.
+  - **Appui bref en `VOX`** : coupe ou rend ce coup de B. La coupure tient à
+    la position du pad et reste quand A change ; en `HALF` et `CALL`, elle
+    vaut pour les deux tours. Un pad sans coup de B est sans effet.
+  - **Pad tenu en `VOX`** : les encodeurs règlent le pas de A d'où vient ce
+    coup. En `GAPS` et `EUCL`, c'est le pas de même position.
+  - **Lien montré** : pad tenu, les coups de B qui viennent de ce pas de A
+    sont en surbrillance.
+  - **ERASE bref en `VOX`** rend tous les coups coupés, sans toucher à A.
 - **Écran droit** : une seconde rangée, plus fine, montre les coups de B.
 - **Sauvegarde** : les réglages de `VOX` suivent la session, la capture et
   la banque. Les tracks suivent la session et la capture, pas la banque.
-  ERASE bref ne les touche pas.
+  Les coupures de B suivent ces réglages. ERASE bref en `SEQ` ne les
+  touche pas.
 
 **Préalable** : jouer les quatre premiers exercices de KT25 sur la DT2,
 comme la fiche le demande. Ils diront quelles relations méritent leur
@@ -490,21 +685,21 @@ slice 11).
 - **Au repos**, l'écran gauche montre le contexte (pattern, mutes, phrase,
   progression) et le droit la séquence sur toute sa largeur : 16 px par
   pas, hauteur selon le décalage, largeur selon la durée, part coupée en
-  pointillé, limite de `LEN`, règle d'`OLN` en bas, voix B en traits fins.
+  pointillé, limite de `LEN`, règle d'`OLEN` en bas, voix B en traits fins.
 - **Encodeur tourné** : les quatre dessins de son écran s'affichent
   pendant 2 secondes. L'autre écran ne change pas : régler `LEN` à gauche
   se voit sur la séquence à droite.
 - **Pad ou PATTERN tenu** : les dessins restent affichés.
 - **Case** : 64 px par encodeur, un dessin de 58 x 28, le nom et la valeur
   dessous. Bandeau du haut : durée du cycle complet et position dedans ;
-  `CAPT` si une capture existe.
+  `SNAP` si une capture existe.
 
 Quatre sortes de mouvement, chacune avec un sens :
 
 | Mouvement | Sens | Exemple |
 |---|---|---|
-| curseur | la clock | une tête par boucle, `LEN` et `OLN` séparées |
-| glissement, 150 ms environ | la main | `ROT` fait défiler les coups, `MIR` retourne la courbe |
+| curseur | la clock | une tête par boucle, `LEN` et `OLEN` séparées |
+| glissement, 150 ms environ | la main | `ROT` fait défiler les coups, `MIRR` retourne la courbe |
 | bloc qui grossit | la note jouée | attaque du pas en cours |
 | barre qui se remplit | l'attente | retour de capture, rappel, échange des voix |
 
@@ -537,7 +732,7 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 
 ## Réglages et sauvegarde
 
-- **Session du projet** : pas, `LEN`, `OLN`, `TRS` et `AMP` sont gardés
+- **Session du projet** : pas, `LEN`, `OLEN`, `TRS`, `AMP`, `KEY` et `SCAL` sont gardés
   avec les réglages de l'arpège. `RND` repart à 0 et la capture est perdue.
 - **Banque du projet** : `state/aseq-<projet>.json`.
 - **`config/default.yaml`**, bloc `arp.seq` : bornes d'`OFS`, écart et part
@@ -547,13 +742,14 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 
 | Tranche | Contenu | Ce qu'on peut jouer à la fin |
 |---|---|---|
-| **30.A** | séquence pure et tests ; `ASEQ` sur NAVIGATE ; pads, LED ; `OFS`, `LEN`, `OLN`, `GATE`, `TRS`, `AMP` | la basse de la vidéo, et les deux boucles |
+| **30.A** | séquence pure et tests ; `ASEQ` sur NAVIGATE ; pads, LED ; `OFS`, `LEN`, `OLEN`, `GATE`, `TRS`, `AMP` ; `BAR` jusqu'à 8 mesures | la basse de la vidéo, et les deux boucles |
 | **30.B** | `TYP`, `DUR`, `PRB`, `CND`, ERASE, copie d'un pas (DUPLICATE tenu), écran droit | accents, notes longues, ratchets |
-| **30.C** | NAVIGATE tenu = clavier, copie par `MOT`, session | changer d'harmonie sans sortir, retrouver sa ligne |
-| **30.D** | capture et retour (DUPLICATE bref), banque de 16 séquences | une ligne par morceau, casser et revenir |
-| **30.E** | `PLS`, `ROT`, `RND` | chercher et varier |
+| **30.C** | NAVIGATE tenu = clavier, `KEY` et `SCAL`, copie par `MOT`, session | changer d'harmonie sans sortir, retrouver sa ligne |
+| **30.D** | capture et retour (DUPLICATE bref), banque de 16 séquences, `PREV` | une ligne par morceau, casser et revenir |
+| **30.E** | `PLS`, `ROT`, `RND`, `RAND` | chercher et varier |
 | **30.F** | `ACC`, `MAX`, `MOD` | les montées ; après essai des précédentes |
 | **30.G** | seconde voix : page `VOX`, échange des rôles | canon, hoquet, miroir ; après les exercices de KT25 |
+| **30.I** | page `TIME` : groove et accidents de rythme ; après la 30.E | casser la boucle toutes les 4 ou 8 mesures |
 | **30.H** | dessins animés de la maquette ; possible dès que la slice 29 est faite | lire la ligne et les réglages d'un coup d'oeil |
 
 La 30.A prépare la 30.G : elle garde les 16 derniers pas joués par A
@@ -566,7 +762,7 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
 - **30.A** : la note tourne en 1/16 ; deux pas éteints se taisent au tour
   suivant et reviennent à l'identique ; un pas à +2 joue deux degrés plus
   haut dans la gamme ; `LEN` à 10 tourne contre le kick sans dérive sur 16
-  mesures ; `LEN` 16 et `OLN` 5 se répètent après 5 mesures, pas avant ;
+  mesures ; `LEN` 16 et `OLEN` 5 se répètent après 5 mesures, pas avant ;
   aucune note bloquée.
 - **30.A**, suite : `AMP` à 0 tient une seule note, à 100 rend la ligne ;
   une progression choisie en `ARPG` déplace la ligne à chaque accord.
@@ -577,14 +773,17 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
   séquence ; sortie, retour et redémarrage la rendent intacte.
 - **30.D** : DUPLICATE ramène l'état capturé sur un premier temps ; une
   séquence sauvée, rappelée avec une autre note tenue, joue la même ligne
-  transposée dans la gamme ; DUPLICATE après un rappel rend la séquence
+  transposée dans la gamme ; `PREV` après un rappel rend la séquence
   d'avant ; la banque survit à un redémarrage du Pi.
 - **30.E** : `PLS` à 5 allume les pas 1, 5, 8, 11 et 14 ; `RND` monté puis
   remis à 0 rend la ligne exacte.
+- **30.I** : `SRC` à `RAMP`, `DEST` à `LEN`, `DPTH` 100 % joue 12, 7, 5 puis
+  3 pas sur les mesures 4, 8, 12 et 16, et le pas 1 retombe sur la mesure
+  suivante ;
 - **30.F** : un pas à `ACC` +1, `MAX` 7 monte sur 8 tours puis repart ;
   Start le remet à 0.
 - **30.G** : l'exemple de la seconde voix donne les pas annoncés ; en
-  `TROU`, aucune attaque commune ; chaque voix coupée laisse l'autre
+  `GAPS`, aucune attaque commune ; chaque voix coupée laisse l'autre
   intacte ; l'échange tombe sur un premier temps, sans note bloquée ; les
   deux tracks s'enregistrent ensemble en LIVE REC.
 - **Partout** : un tour capté en LIVE REC relit la même ligne.
@@ -598,11 +797,12 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
 2. **Accent à la frappe** : poser un pas en frappant fort donnerait `X`.
    Plus rapide que `TYP`, mais un accent posé par erreur s'entend. Non
    retenu au départ.
-3. **Changer de gamme en route**, et pas seulement d'accord : non prévu.
-   La gamme vient de la banque ; le menu GAMME la change à la main.
+3. **Changer de gamme tout seul dans une progression** : non prévu ; `KEY`
+   et `SCAL` le font à la main.
 4. **Silence et ordre des notes** : ici un silence ne consomme pas de
    note. Le comportement du Digitone n'est pas lisible dans la vidéo ; avec
    plusieurs notes tenues, la mélodie peut différer de la sienne.
+5. **Page `TIME`** : appui bref sur SWING pour l'ouvrir ?
 
 ## Hors périmètre
 
@@ -632,7 +832,7 @@ décale en demi-tons, mr-brain en degrés.
 
 | Fonction de l'OXI | Ici | Différence |
 |---|---|---|
-| Domino (6.10), Matriceal (6.9) : couches de longueurs différentes | `LEN` et `OLN` | la mélodie avance à chaque pas, pas à chaque déclenchement |
+| Domino (6.10), Matriceal (6.9) : couches de longueurs différentes | `LEN` et `OLEN` | la mélodie avance à chaque pas, pas à chaque déclenchement |
 | Euclidien (6.6) | `PLS`, `ROT` | n'allume ou n'éteint que des pas, garde types, durées et décalages |
 | Random Perform (5.6) | `RND` | un seul réglage, pas 1 protégé |
 | Snapshots (5.8) | DUPLICATE | un niveau, retour calé sur la mesure |
