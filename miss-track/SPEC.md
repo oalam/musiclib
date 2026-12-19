@@ -1097,6 +1097,7 @@ question 16 les retient.
 | 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F cadrée le 2026-12-13, `RISE` codé (v0.33.0) et `GRAIN` codé (v0.34.0, 268 tests verts), jamais écoutés ; 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 | 12 | Clock tirée de l'audio quand aucune clock MIDI n'arrive : tempo, temps et barre de mesure devinés sur l'entrée, pour capturer un lecteur du Mac routé dans BlackHole | demandée, arbitrée et codée le 2026-12-19 (v0.35.0, cf. « Slice 12 », 281 tests verts) ; essayée dans l'app le même jour sur un lecteur routé dans BlackHole, jugée bonne par l'utilisateur ; la grille repart encore trop souvent sur le morceau rejoué hors ligne, à régler sur des morceaux à tempo connu |
+| 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 11 propositions de détail à confirmer ; à coder |
 
 Critère de fin du projet :
 
@@ -4419,6 +4420,137 @@ Limites connues :
 - **DT2 arrêtée sans clock** et son qui joue quand même en entrée :
   l'audio peut accrocher. Le Start de la DT2 reprend la main.
 - **Coût** non mesuré au banc, ni sur le Mac ni sur le Pi.
+
+## Slice 13 : 8 types de scène aux boutons d'écran, 8 variations par banque (demandée et cadrée le 2026-12-19, à coder)
+
+Exemple : le 3e bouton au-dessus des écrans est toujours `RISER`.
+Banque C allumée, un appui : la montée de la banque C est posée,
+l'écran affiche `RISER C`. Un second appui, relâché sans toucher un
+encodeur : la banque passe à D pour les 8 boutons, `RISER D` est posée.
+Le bouton tenu, l'encodeur 2 tourné : le paramètre de la case 2 est
+verrouillé dans cette scène, la banque ne bouge pas.
+
+Aujourd'hui le même choix demande deux mains (GROUP F pour la page,
+puis B tenu + pad 3) et la place d'une scène ne dit rien de ce qu'elle
+fait.
+
+D'où ça vient : demande de l'utilisateur du 2026-12-19, après usage.
+Changer de scène en deux gestes n'est pas fluide, et l'emplacement A ne
+lui sert pas : il ne pose des scènes qu'en B. Modèle précisé par lui le
+même jour : la place d'un bouton est une mémoire de la main, elle porte
+la nature de la scène ; la banque porte une variation de cette nature.
+
+Arbitré par l'utilisateur le 2026-12-19 :
+
+- **Les 8 boutons au-dessus des écrans posent les scènes**, d'un appui.
+- **Un bouton = un type de scène**, toujours à la même place :
+
+  | Bouton | Type | Ce que fait la scène |
+  |---|---|---|
+  | 1 | `FILTER` | balayage passe-haut ou passe-bas |
+  | 2 | `SPACE` | delay et reverb |
+  | 3 | `RISER` | montée sur plusieurs mesures |
+  | 4 | `ROLL` | roulement qui se resserre |
+  | 5 | `CHOP` | découpes rythmiques |
+  | 6 | `CRUSH` | écrasement, peigne |
+  | 7 | `FREEZE` | gels et nappes |
+  | 8 | `LOOPER` | boucle raccourcie, torsions |
+
+- **Une banque = une variation** de chacun des 8 types, aux boutons
+  GROUP A à H : 8 x 8 = 64 scènes, le même total que 4 x 16. Les pages
+  de 16 aux GROUP E à H disparaissent.
+- **La scène va toujours en B.** L'emplacement A n'est plus exposé ; il
+  reste dans le moteur. GROUP A et B ne sont plus les emplacements.
+- **Reclic** : un appui sur le bouton de la scène déjà en place passe à
+  la banque suivante, pour les 8 boutons (le bouton GROUP allumé
+  avance), et pose la variation suivante du même type. Il agit au
+  relâchement, et seulement si aucun encodeur n'a tourné pendant
+  l'appui : tenir le bouton pour éditer ne change pas de banque.
+- **Éditer une scène la pose en B** : jugé sans gêne. Bouton tenu =
+  bouton B d'aujourd'hui ; tous les gestes de B tenu sont gardés
+  (+ encodeur = verrou, avec ERASE tenu = verrou retiré, + SHIFT +
+  encodeur = paramètre de la case, les cases montrent la scène).
+- **Écrans** : la mise en page d'aujourd'hui est gardée, sans ligne de
+  numéros : la banque se lit au bouton GROUP allumé, la scène à la LED
+  de son bouton. Maquettes à deux petites lignes et à numéros à la
+  demande montrées et écartées le 2026-12-19. Dans le bandeau droit,
+  `A:--` et `B:19` laissent la place à un seul repère de la scène, et
+  le fondu s'élargit.
+- **Les pads sont libérés**, sans rôle, LED éteintes. Ne rien y mettre
+  tant qu'un besoin précis n'est pas posé.
+- **Le repli `mr-brain trackz` est gardé** : mr-brain reste compatible
+  (sous-slice 13.E).
+
+Vérifié dans le code le 2026-12-19 :
+
+- La bibliothèque `mk2` lit déjà ces 8 boutons (`Button::display1` à
+  `display8`) et pilote leurs LED (`LedState::buttons`), d'une seule
+  couleur, réglable en intensité ; celles des GROUP sont en couleur.
+- Un emplacement vide vaut la valeur courante (`engine/Scenes.h`) : A
+  vide, le fondu va des valeurs en cours aux encodeurs vers la scène en
+  B, sans rien changer au moteur des scènes.
+- Le repli passe aussi par un message d'état des scènes vers mr-brain
+  (`mk2::sceneMessage`, 16 pads de la page courante) : il est à revoir
+  avec 13.E.
+- `RISER C` tient en gros dans le bandeau droit à côté du fondu, et la
+  police a tous les signes des 8 noms (maquette rendue par le code de
+  dessin, montrée le 2026-12-19).
+
+Propositions, à confirmer avant de coder :
+
+1. **Repère de la scène à l'écran** : le nom du type et la lettre de la
+   banque, `RISER C`, à la place de `SCN 19` demandé d'abord
+   (l'utilisateur a demandé ensuite si le nom pouvait s'afficher).
+   `--` quand aucune scène n'est posée. Les 8 noms sont fixes, dans le
+   code ; ce ne sont pas des noms de scènes (hors périmètre).
+2. **Reclic, détail** : les variations vierges sont sautées ; après la
+   dernière, retour à la première ; une seule variation utilisée, le
+   reclic ne fait rien.
+3. **Rang dans les fichiers** : la scène du type t (de 1 à 8) en banque
+   b (de 0 à 7) est au rang b x 8 + t, soit 2 x 8 + 3 = 19 pour
+   `RISER C`. Le format des projets ne change pas, mais leur contenu
+   est à redistribuer (proposition 4).
+4. **Projets existants** : les 64 scènes de `project-5.json` sont
+   rangées par page de 16, pas par type. Un rangement une fois pour
+   toutes, par un script jetable avec sauvegarde, d'après une table
+   « ancienne scène → type, banque » à valider par l'utilisateur avant
+   de l'appliquer. Les autres projets (`PROJ 6`, `PROJ 8`) : à dire.
+5. **Libérer la scène** (`--` à l'écran) : bouton de la scène en place
+   tenu + ERASE appuyé puis relâché, comme B tenu + ERASE aujourd'hui.
+6. **Banques** : GROUP A à H, à l'appui ; la banque reste, banque A au
+   lancement, non sauvée dans le projet. Changer de banque au bouton
+   GROUP ne pose rien : la scène en place reste jusqu'au prochain
+   appui d'un bouton d'écran.
+7. **LED** : bouton GROUP de la banque courante en pleine lumière, les
+   autres éteints ; bouton d'écran en pleine lumière pour la scène en
+   place (si elle est de la banque courante), faible pour une scène
+   utilisée, éteint pour une vierge.
+8. **Emplacement A** : gardé dans le moteur et dans les fichiers, vidé
+   au chargement d'un projet qui y porte une scène. Plus aucun geste de
+   la MK2 ne le remplit. `CLR A` quitte la rubrique `SCENE` du menu.
+9. **Encodeur maître** : le parcours des 64 scènes (A ou B tenu +
+   encodeur maître) est retiré de la MK2 ; SHIFT + encodeur maître
+   (longueur de capture) et le fondu ne changent pas.
+10. **Clavier du Mac** : `X` tenu + flèches garde le parcours des 64
+    rangs ; `W` (bouton A) est retiré.
+11. **Messages** (table de la « Slice 1 ») : banques en CC 48 à 55 (les
+    pages tenaient 48 à 51), boutons de scène en CC 56 à 63, à l'appui
+    et au relâchement ; les CC 32 à 47 des pads et le CC 27 du bouton A
+    ne sont plus émis.
+
+Découpage proposé :
+
+| Sous-slice | Contenu |
+|---|---|
+| 13.A | Moteur : banque de 8 (`Status::bank`), messages des banques et des boutons de scène, bouton de scène = scène posée + B tenu, reclic au relâchement, emplacement A vidé au chargement, `CLR A` retiré ; tests |
+| 13.B | Façade de la MK2 (`host/Mk2Facade`) : boutons d'écran et GROUP A à H, LED, pads éteints ; tests sur la fausse MK2 |
+| 13.C | Écrans : repère de la scène dans le bandeau droit, fondu élargi |
+| 13.D | Clavier du Mac, README, table des messages, CHANGELOG |
+| 13.E | `mr-brain trackz` : nouveaux messages, LED, message d'état des scènes, tests ; docs et version de mr-brain |
+| 13.F | Rangement de `project-5.json` par type et par banque, table validée d'abord |
+
+Hors périmètre : un rôle pour les pads, les noms de scènes, le retrait
+de l'emplacement A du moteur et des fichiers.
 
 ## Clavier du Mac à la place de la MK2 (outil d'essai, demandé et codé le 2026-12-10, v0.24.0, à essayer)
 
