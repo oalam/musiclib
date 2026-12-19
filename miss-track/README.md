@@ -76,9 +76,11 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
 | GROUP A ou B tenu + encodeur | verrou du paramètre dans la scène de cet emplacement ; avec ERASE tenu : le verrou est retiré |
 | GROUP A ou B tenu + SHIFT tenu + encodeur | change le paramètre que cet encodeur tient dans la scène : la liste défile (`--`, puis les paramètres), le choix est rangé au relâchement de SHIFT ; un paramètre déjà présent échange sa case |
-| GROUP A ou B tenu + encodeur maître | scène de cet emplacement : vide (`--`), puis de 01 à 16 (referme aussi le menu) |
+| GROUP A ou B tenu + encodeur maître | scène de cet emplacement : vide (`--`), puis de 01 à 64 d'une traite, sans changer la page des pads (referme aussi le menu) |
+| GROUP E, F, G, H | page 1, 2, 3 ou 4 des pads (scènes 01-16, 17-32, 33-48, 49-64), à l'appui ; le bouton de la page courante est allumé en blanc et la page reste jusqu'à l'appui d'un autre ; page 1 à chaque lancement |
+| GROUP A ou B tenu + pad | scène de cet emplacement dans la page courante : GROUP F puis B tenu + pad 3 pose la scène 19 en B (`B:19`) ; les LED des pads montrent les 16 scènes de la page |
 | GROUP A ou B tenu + ERASE appuyé puis relâché | l'emplacement est libéré (`A:--` ou `B:--`) ; la scène garde ses verrous |
-| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes, et les emplacements A et B sont vidés (`A:--`, `B:--`) ; les 16 scènes gardent leurs verrous |
+| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes, et les emplacements A et B sont vidés (`A:--`, `B:--`) ; les 64 scènes gardent leurs verrous |
 
 Scènes : le fader mène chaque paramètre de son côté A à son côté B ; un côté
 sans verrou vaut la valeur réglée à l'encodeur seul. À l'écran, `A:01` et `B:02`
