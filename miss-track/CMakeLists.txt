@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTrack VERSION 0.34.0 LANGUAGES C CXX)
+project(MissTrack VERSION 0.35.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -22,6 +22,7 @@ FetchContent_MakeAvailable(Catch2)
 
 # Moteur : C++ sans JUCE ni libDaisy, le meme code ira sur la Seed3.
 add_library(miss-track-engine STATIC
+    engine/AudioClock.cpp
     engine/ClockFollower.cpp
     engine/Engine.cpp
     engine/GrainCloud.cpp
@@ -147,6 +148,7 @@ endif()
 # engine/, de mk2/ et de host/.
 enable_testing()
 add_executable(miss-track-tests
+    tests/engine/AudioClockTest.cpp
     tests/engine/ClockFollowerTest.cpp
     tests/engine/EngineTest.cpp
     tests/engine/GrainCloudTest.cpp

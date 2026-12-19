@@ -1096,6 +1096,7 @@ question 16 les retient.
 | 9 | Boîte réduite sur plaque d'essai (§ Boîte réduite) : Seed3, crossfader CFM-2, encodeur de scènes, boutons A et B, 22 diodes, clock DIN, liaison USB MIDI avec le Pi et mr-brain ; sans voie sèche | cadrée le 2026-12-09 (cf. « Slice 9 »), découpée en 9.A à 9.E ; propositions confirmées le 2026-12-09 ; façade révisée le 2026-12-10 (encodeur de scènes) ; à coder, 9.A et 9.B se font sans matériel |
 | 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F cadrée le 2026-12-13, `RISE` codé (v0.33.0) et `GRAIN` codé (v0.34.0, 268 tests verts), jamais écoutés ; 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
+| 12 | Clock tirée de l'audio quand aucune clock MIDI n'arrive : tempo, temps et barre de mesure devinés sur l'entrée, pour capturer un lecteur du Mac routé dans BlackHole | demandée, arbitrée et codée le 2026-12-19 (v0.35.0, cf. « Slice 12 », 281 tests verts) ; essayée dans l'app le même jour sur un lecteur routé dans BlackHole, jugée bonne par l'utilisateur ; la grille repart encore trop souvent sur le morceau rejoué hors ligne, à régler sur des morceaux à tempo connu |
 
 Critère de fin du projet :
 
@@ -4313,6 +4314,112 @@ curseurs de `GATE`, `DROP`, `RTRG`, `SCAT` et le losange du `LFO` tombent
 sur les temps entendus ; les trous de `DROP` et les tranches de `SCAT` à
 l'écran sont ceux qu'on entend.
 
+## Slice 12 : clock tirée de l'audio (demandée, arbitrée et codée le 2026-12-19, v0.35.0, essayée dans l'app)
+
+Exemple : la DT2 est débranchée, un lecteur du Mac joue un morceau à
+160 BPM dans BlackHole, choisi comme entrée au bouton `Audio...`. Après
+4 à 5 secondes de musique, l'écran affiche `160.0` et `AUDIO` sur la
+ligne d'état. REC capture aussitôt les 2 dernières mesures, la boucle
+tourne en B et suit ce tempo, les effets calés (`DLY`, `GATE`, `LFO`,
+`RTRG`) aussi.
+
+D'où ça vient : demande de l'utilisateur du 2026-12-19, mixer depuis
+une entrée sans clock MIDI. C'est le point « d'où vient le tempo si A
+n'envoie pas de clock MIDI » de la question ouverte 29 ; le reste de
+cette question (EQ 3 bandes, pré-écoute au casque) n'est pas traité.
+
+Arbitré par l'utilisateur le 2026-12-19 :
+
+- **Source** : des morceaux finis, à tempo fixe.
+- **Le « 1 »** : deviné par le moteur, sans geste ; une erreur est
+  admise (la boucle part alors d'un autre temps de la mesure).
+- **Choix du mode** : automatique, l'audio donne la clock quand aucune
+  clock MIDI n'arrive. Pas de réglage au menu.
+- **Périmètre** : la synchro par l'audio seule.
+
+Ce qui est codé (`engine/AudioClock`, branché dans `Engine`) :
+
+- **Priorité à la clock MIDI.** L'audio n'est écouté qu'après 2 s sans
+  aucun message de clock MIDI (tic, Start, Stop, Continue), ou s'il
+  n'en est jamais venu. Au premier message MIDI, l'audio rend la main ;
+  la position dans la mesure n'est alors plus sûre et l'écran affiche
+  `START ?` jusqu'au Start de la DT2, comme pour une app lancée pendant
+  que la DT2 joue.
+- **Plage** : de 100 à 200 BPM, 200 exclu. Une octave, donc une seule
+  lecture possible d'un tempo (ni double ni moitié) : un morceau à 85
+  est lu à 170, un morceau à 90 à 180.
+- **Mesure**, sur les 7 dernières secondes (4 s au moins avant la
+  première) : l'entrée est réduite à une courbe d'attaques, la hausse
+  du niveau par pas de 2 ms, dans le grave (sous 150 Hz, le kick) et
+  sur la bande entière ; la période du temps est le décalage où cette
+  courbe se ressemble le plus, affiné sur 4 temps ; la place des temps
+  est le pic de la courbe du grave seul, repliée sur cette période ;
+  le « 1 » est
+  celui des 4 temps qui sonne le plus fort dans les 50 ms qui le
+  suivent. Environ 6 mesures par seconde, calcul étalé sur les pas,
+  sans allocation.
+- **Accroche** : 6 mesures de suite qui s'accordent (période à 1 %,
+  place à 6 % d'un temps), soit environ 1 s de plus que la fenêtre. Elle vaut un Start : les tics repartent de
+  la première barre de la fenêtre d'écoute, donc datés dans le passé,
+  8 par bloc audio le temps de rattraper. La capture est possible tout
+  de suite, sans attendre que les mesures passent.
+- **Ensuite** la grille continue seule : un passage sans kick, ou un
+  silence, ne la perd pas. Chaque mesure qui s'accorde corrige un
+  quart de l'écart (période et place).
+- **Autre morceau** : un tempo ou une place des temps différents, tenus
+  60 mesures de suite (environ 10 s, plus que la fenêtre d'écoute :
+  des mesures voisines lisent presque les mêmes secondes), font
+  repartir la grille par un
+  nouveau Start ; la boucle en cours suit le nouveau tempo, comme sur
+  un changement de tempo de la DT2.
+- **Rien n'accroche** sur un silence ou sur un bruit sans pulsation.
+- **Affichage** : `AUDIO` sur la ligne d'état des écrans, à la place de
+  `STOP` / `START ?` ; `LOOP` garde la priorité. `Status::audioSync`.
+
+Choix faits en codant, à confirmer à l'essai : la plage de 100 à 200,
+le délai de 2 s, les 10 s avant de repartir sur un autre morceau, le mot
+`AUDIO`, les seuils de confiance (posés sur des signaux de synthèse).
+
+Mesuré sur des signaux de synthèse (kick à chaque temps, charley entre
+les temps, coup de bruit sur le « 1 »), dans les tests : accroche en
+moins de 6 s, tempo à 0,05 BPM près, tics à 0,15 ms du kick au pire,
+« 1 » trouvé.
+
+Essai du 2026-12-19 sur un vrai morceau, hors ligne (`La Boiserie
+10.m4a`, 9 minutes, rejoué dans le détecteur par une sonde jetable) :
+
+- **Premier essai de l'utilisateur dans l'app : pas de boucle.** Cause
+  mesurée : le tempo était trouvé dès 8 s (143,3 BPM), mais le seuil
+  de contraste de la place des temps, posé à 3 sur les signaux de
+  synthèse, refusait l'accroche pendant 130 s ; il vaut autour de 2 sur
+  ce morceau. Seuil ramené à 1,4.
+- **Ensuite** : accroche à 5 s, tempo lu entre 143,2 et 143,4 BPM, mais
+  la grille repart encore 8 fois en 9 minutes (elle repartait 28 fois
+  avant le passage de 3 s à 10 s et la place des temps lue sur le
+  grave seul). Deux de ces reprises sautent d'un demi-temps (le
+  contretemps pris pour le temps), une lit 191 BPM (4 / 3 du tempo)
+  pendant 17 s, les autres sautent d'une fraction quelconque.
+- **Non tranché** : si ce morceau est à tempo fixe ou non, donc si ces
+  reprises sont des erreurs du détecteur ou un tempo qui bouge. À
+  refaire sur un morceau dont le tempo est connu.
+- **Essai dans l'app, le même jour, après ces réglages** : l'utilisateur
+  obtient le tempo et la boucle, « ça marche pas mal du tout ». Niveau
+  faible constaté d'abord : le volume de `BlackHole 2ch` était à 57 %
+  (BlackHole l'applique au signal), sans lien avec le moteur.
+
+Limites connues :
+
+- **Mémoire.** Elle est dimensionnée pour 120 BPM (« Slice 1 ») : sous
+  120, la capture de 4 mesures est refusée, comme avec la DT2.
+- **Le « 1 »** est deviné une fois, à l'accroche, et gardé ; aucun
+  geste ne le corrige. Sur un kick régulier sans accent, il tombe au
+  hasard sur l'un des 4 temps.
+- **Musique sans kick marqué**, ou à tempo mouvant : hors périmètre,
+  comportement non essayé.
+- **DT2 arrêtée sans clock** et son qui joue quand même en entrée :
+  l'audio peut accrocher. Le Start de la DT2 reprend la main.
+- **Coût** non mesuré au banc, ni sur le Mac ni sur le Pi.
+
 ## Clavier du Mac à la place de la MK2 (outil d'essai, demandé et codé le 2026-12-10, v0.24.0, à essayer)
 
 Exemple : DT2 seule sur le bureau, app lancée, fenêtre au premier plan.
@@ -4606,7 +4713,8 @@ noyau 6.18, alimentation non officielle.
     une entrée A choisie à part de l'entrée capturée. Points à
     trancher : le direct A n'est aujourd'hui jamais traité (règle
     « direct jamais dégradé ») et un EQ sur A y déroge ; d'où vient le
-    tempo si A n'envoie pas de clock MIDI (un lecteur du Mac) ; de
+    tempo si A n'envoie pas de clock MIDI (un lecteur du Mac : traité
+    le 2026-12-19, « Slice 12 », clock tirée de l'audio) ; de
     quelle source la boucle B est capturée quand A n'est plus la DT2.
     Mac d'abord (le Pi n'a qu'une sortie fiable à ce jour).
 30. **Préparer une seconde boucle en coulisse, ou garder la boucle au

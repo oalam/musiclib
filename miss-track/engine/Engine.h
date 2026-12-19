@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/AudioClock.h"
 #include "engine/ClockFollower.h"
 #include "engine/LoopFx.h"
 #include "engine/Menu.h"
@@ -48,6 +49,7 @@ struct Status
     float outPeak = 0.0f;                     // vu-metre : crete de la sortie
     int clips = 0;                            // blocs dont la sortie a depasse le plein niveau, depuis `prepare`
     // Vignettes d'effet de la fenetre (SPEC.md, « Slice 11 ») : ce que les valeurs jouees ne disent pas.
+    bool audioSync = false;                   // la clock est tiree de l'audio, faute de clock MIDI (SPEC.md, « Slice 12 »)
     double tick = 0.0;                        // position de la clock au dernier bloc, en tics (96 par mesure) ; sans tempo : 0
     double motionTick = 0.0;                  // la meme, comptee depuis l'origine du LFO et du cycle ROLL (la barre qui precede le depart de la butee A)
     std::uint16_t dropHoles = 0;              // DROP : bit i, la double croche i de la mesure est un trou
@@ -77,13 +79,15 @@ public:
     static constexpr int overviewBins = 320;       // apercu de la boucle pour la fenetre du prototype
     static constexpr double longPressSeconds = 0.6; // appui long sur SELECT : referme le menu
     static constexpr int pickSteps = 64;             // pas bruts par cran du choix d'un parametre : 16 crans par tour
+    static constexpr double midiClockTimeoutSeconds = 2.0; // sans message de clock MIDI pendant ce temps, l'audio donne la clock
+    static constexpr int audioTicksPerBlock = 8;            // tics de l'audio donnes par bloc : le rattrapage de l'accroche s'etale
     static constexpr double sceneGlideSeconds = 0.016; // glissement des parametres entre deux crans du fondu (50 ms pour 95 %)
 
     /** Hors thread audio. `slowestBpm` dimensionne la memoire tournante. */
     void prepare (double sampleRate, double slowestBpm = 120.0);
 
     void clockStart() noexcept;
-    void clockStop() noexcept { clock.stop(); }
+    void clockStop() noexcept;
     void clockContinue() noexcept;
     /** `samplePos` : instant du tic dans le temps du moteur (cf. `now`). */
     void clockTick (double samplePos) noexcept;
@@ -148,6 +152,14 @@ private:
     void render (Voice& v, float gain, float& l, float& r) noexcept;
 
     ClockFollower clock;
+    // Sans clock MIDI, la clock est tiree de l'audio (SPEC.md, « Slice 12 »).
+    AudioClock audioClock;
+    std::int64_t lastMidiClock = -1; // instant du dernier message de clock MIDI, -1 : aucun
+    bool audioSync = false;          // la clock en cours vient de l'audio
+    void midiClockSeen() noexcept;
+    void startClock() noexcept;
+    void advanceClock (double samplePos) noexcept;
+    void followAudio (const float* inL, const float* inR, int numSamples) noexcept;
     double rate = 48000.0;
 
     std::vector<float> ringL, ringR;

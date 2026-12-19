@@ -4,6 +4,32 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.35.0] - 2026-12-19
+
+### Ajouté
+
+- **[12] Clock tirée de l'audio quand aucune clock MIDI n'arrive**
+  (SPEC.md, « Slice 12 »). Pour capturer une source sans clock, par exemple
+  un lecteur du Mac routé dans BlackHole : morceaux finis à tempo fixe, de
+  100 à 200 BPM. Après 2 s sans message de clock MIDI, le moteur écoute
+  l'entrée, trouve le tempo et la place des temps, devine le premier temps
+  de la mesure et donne ses tics au suiveur de clock ; l'accroche vaut un
+  Start et ses tics sont datés dans le passé, la capture est possible
+  aussitôt. La grille continue seule dans un passage sans kick et repart sur
+  un autre morceau. La clock MIDI garde la priorité et reprend la main au
+  premier message. Nouveau fichier `engine/AudioClock`.
+- **`AUDIO` sur la ligne d'état** des écrans quand la clock vient de l'audio.
+- 13 tests ajoutés, 281 verts, sur des signaux de synthèse ; coût non mesuré
+  au banc. Réglé ensuite sur un vrai morceau rejoué hors ligne (seuil de
+  contraste de 3 à 1,4, accroche après 6 mesures qui s'accordent, reprise
+  après 10 s, place des temps lue sur le grave seul) : accroche à 5 s, mais
+  la grille repart encore 8 fois en 9 minutes. Non validé dans l'app.
+
+### Modifié
+
+- README : boutons de page `GROUP E` à `H` et pose d'une scène au pad ajoutés
+  au tableau des commandes ; la banque y passe de 16 à 64 scènes.
+
 ## [0.34.0] - 2026-12-13
 
 ### Ajouté

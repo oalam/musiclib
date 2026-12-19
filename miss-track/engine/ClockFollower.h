@@ -28,6 +28,8 @@ public:
     void start() noexcept;
     void stop() noexcept;
     void resume() noexcept; // Continue
+    /** La clock change de source : les mesures ne sont plus comptees depuis un Start. */
+    void loseStart() noexcept { fromStart = false; }
     void tick (double samplePos) noexcept;
 
     bool running() const noexcept { return isRunning; }

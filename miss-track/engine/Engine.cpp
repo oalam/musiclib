@@ -20,6 +20,7 @@ void Engine::prepare (double sampleRate, double slowestBpm)
     *this = Engine();
     rate = sampleRate;
     clock.prepare (sampleRate);
+    audioClock.prepare (sampleRate);
 
     splice = std::max (1, (int) std::lround (spliceSeconds * sampleRate));
     const double barSeconds = 4.0 * 60.0 / slowestBpm;
@@ -45,7 +46,25 @@ void Engine::prepare (double sampleRate, double slowestBpm)
     gainCoeff = 1.0f - (float) std::exp (-1.0 / (gainSeconds * sampleRate));
 }
 
+void Engine::midiClockSeen() noexcept
+{
+    lastMidiClock = written;
+    if (audioSync) // la clock MIDI reprend la main : les mesures de l'audio ne valent plus
+    {
+        audioSync = false;
+        clock.loseStart();
+    }
+    if (! audioClock.idle())
+        audioClock.reset();
+}
+
 void Engine::clockStart() noexcept
+{
+    midiClockSeen();
+    startClock();
+}
+
+void Engine::startClock() noexcept
 {
     clock.start();
     for (auto& v : voices)
@@ -53,8 +72,15 @@ void Engine::clockStart() noexcept
             v.player.resync (clock, true);
 }
 
+void Engine::clockStop() noexcept
+{
+    midiClockSeen();
+    clock.stop();
+}
+
 void Engine::clockContinue() noexcept
 {
+    midiClockSeen();
     clock.resume();
     for (auto& v : voices)
         if (v.active)
@@ -62,6 +88,28 @@ void Engine::clockContinue() noexcept
 }
 
 void Engine::clockTick (double samplePos) noexcept
+{
+    midiClockSeen();
+    advanceClock (samplePos);
+}
+
+void Engine::followAudio (const float* inL, const float* inR, int numSamples) noexcept
+{
+    if (lastMidiClock >= 0 && (double) (written - lastMidiClock) < midiClockTimeoutSeconds * rate)
+        return; // la clock MIDI est la : elle a la priorite
+
+    audioClock.process (inL, inR, numSamples, written);
+    if (audioClock.takeStart()) // accroche : le prochain tic est une barre de mesure
+    {
+        audioSync = true;
+        startClock();
+    }
+    double at = 0.0;
+    for (int i = 0; i < audioTicksPerBlock && audioClock.nextTick ((double) (written + numSamples), at); ++i)
+        advanceClock (at);
+}
+
+void Engine::advanceClock (double samplePos) noexcept
 {
     clock.tick (samplePos);
     if (clock.running() && clock.onBar())
@@ -556,6 +604,7 @@ void Engine::process (const float* inL, const float* inR, float* outL, float* ou
 
     auto& now = voices[(std::size_t) current];
     auto& old = voices[(std::size_t) (1 - current)];
+    followAudio (inL, inR, numSamples);
     if (clock.hasTempo())
     {
         fx.setSamplesPerTick (clock.samplesPerTick());
@@ -639,6 +688,7 @@ Status Engine::status() const noexcept
     s.bpm = clock.bpm();
     s.clockRunning = clock.running();
     s.countedFromStart = clock.countedFromStart();
+    s.audioSync = audioSync;
     s.lengthBars = lengths[(std::size_t) lengthIndex];
     s.loop = hasLoop;
     s.loopBars = hasLoop ? loopBars : 0;

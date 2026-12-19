@@ -2,6 +2,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <string>
 #include <string_view>
 
 using misstrack::Screen;
@@ -308,4 +309,24 @@ TEST_CASE ("boite : GATE2 et COMB2 montrent leur valeur en texte, sans barre", "
     st.cases[0] = misstrack::param::duck2;
     misstrack::drawStatus (bar, st);
     REQUIRE (lit (bar, 2, 20, 28, 1) == 28);
+}
+
+TEST_CASE ("ligne d'etat : AUDIO quand la clock vient de l'audio, sous LOOP", "[screen]")
+{
+    Status st;
+    st.bpm = 160.0;
+    st.clockRunning = true;
+    st.countedFromStart = true;
+    char text[12];
+    misstrack::stateText (st, text, sizeof text);
+    REQUIRE (std::string (text).empty());
+
+    st.audioSync = true;
+    misstrack::stateText (st, text, sizeof text);
+    REQUIRE (std::string (text) == "AUDIO");
+
+    st.loop = true;
+    st.loopBpm = 160.0;
+    misstrack::stateText (st, text, sizeof text);
+    REQUIRE (std::string (text) == "LOOP");
 }

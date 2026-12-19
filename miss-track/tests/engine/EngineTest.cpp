@@ -2025,3 +2025,109 @@ TEST_CASE ("CHOR : rien en butee A, la boucle brassee en B, meme sans clock", "[
     for (std::size_t i = 0; i < with.outL.size(); ++i)
         REQUIRE (with.outL[i] == with.input (with.n - 4800 + (std::int64_t) i));
 }
+
+namespace
+{
+    /** Lecteur du Mac simule, sans clock MIDI : un kick a chaque temps, a `bpm`,
+        et de quoi envoyer une clock MIDI a un autre tempo par-dessus. */
+    struct Player
+    {
+        Engine engine;
+        std::int64_t n = 0;
+        double bpm = 160.0;
+        double midiPeriod = 0.0; // echantillons par tic de la clock MIDI ; 0 : pas de clock MIDI
+        double nextMidi = 0.0;
+
+        Player() { engine.prepare (rate); }
+
+        void run (double seconds)
+        {
+            const double beat = rate * 60.0 / bpm;
+            float in[block], oL[block], oR[block];
+            for (auto left = (std::int64_t) (seconds * rate); left > 0; left -= block)
+            {
+                while (midiPeriod > 0.0 && nextMidi <= (double) n)
+                {
+                    engine.clockTick (nextMidi);
+                    nextMidi += midiPeriod;
+                }
+                for (int i = 0; i < block; ++i)
+                {
+                    const double turns = (double) (n + i) / beat;
+                    const double since = (turns - std::floor (turns)) * beat / rate;
+                    in[i] = 0.8f * (float) (std::sin (2.0 * 3.14159265358979 * 60.0 * since) * std::exp (-since / 0.06));
+                }
+                engine.process (in, in, oL, oR, block);
+                n += block;
+            }
+        }
+    };
+}
+
+TEST_CASE ("sans clock MIDI, le tempo vient de l'audio et la capture se fait aussitot", "[engine][audiosync]")
+{
+    Player p;
+    p.run (2.0);
+    REQUIRE (! p.engine.status().audioSync);
+    REQUIRE (p.engine.status().bpm == 0.0);
+
+    p.run (6.0);
+    const auto s = p.engine.status();
+    REQUIRE (s.audioSync);
+    REQUIRE (s.clockRunning);
+    REQUIRE (s.countedFromStart);
+    REQUIRE (s.bpm == Approx (160.0).margin (0.1));
+
+    p.engine.control (cc::capture, 127); // 2 mesures, deja en memoire : les tics de l'accroche sont dates dans le passe
+    p.engine.control (cc::capture, 0);
+    p.run (0.1);
+    REQUIRE (p.engine.status().loop);
+    REQUIRE (p.engine.status().loopBpm == Approx (160.0).margin (0.1));
+}
+
+TEST_CASE ("la clock MIDI a la priorite sur l'audio", "[engine][audiosync]")
+{
+    Player p;
+    p.midiPeriod = rate * 60.0 / (150.0 * 24.0); // la DT2 a 150 BPM, l'audio a 160
+    p.engine.clockStart();
+    p.run (12.0);
+    const auto s = p.engine.status();
+    REQUIRE (! s.audioSync);
+    REQUIRE (s.bpm == Approx (150.0).margin (0.01));
+}
+
+TEST_CASE ("la clock MIDI reprend la main sur l'audio, sans Start : les mesures ne sont plus comptees", "[engine][audiosync]")
+{
+    Player p;
+    p.run (8.0);
+    REQUIRE (p.engine.status().audioSync);
+
+    p.midiPeriod = rate * 60.0 / (150.0 * 24.0);
+    p.nextMidi = (double) p.n;
+    p.run (8.0);
+    auto s = p.engine.status();
+    REQUIRE (! s.audioSync);
+    REQUIRE (! s.countedFromStart);
+    REQUIRE (s.bpm == Approx (150.0).margin (0.01));
+
+    p.engine.clockStart();
+    p.run (1.0);
+    REQUIRE (p.engine.status().countedFromStart);
+}
+
+TEST_CASE ("2 s sans message de clock MIDI : l'audio reprend la clock", "[engine][audiosync]")
+{
+    Player p;
+    p.midiPeriod = rate * 60.0 / (150.0 * 24.0);
+    p.engine.clockStart();
+    p.run (4.0);
+    REQUIRE (! p.engine.status().audioSync);
+
+    p.midiPeriod = 0.0; // la DT2 se tait, le morceau continue
+    p.run (1.5);
+    REQUIRE (! p.engine.status().audioSync);
+    p.run (8.5);
+    const auto s = p.engine.status();
+    REQUIRE (s.audioSync);
+    REQUIRE (s.bpm == Approx (160.0).margin (0.1));
+}

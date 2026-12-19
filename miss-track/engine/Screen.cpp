@@ -225,6 +225,8 @@ void stateText (const Status& status, char* out, std::size_t size) noexcept
         std::snprintf (out, size, "STOP");
     else if (status.bpm > 0.0 && ! status.countedFromStart)
         std::snprintf (out, size, "START ?"); // mesures comptees sans Start vu
+    else if (status.bpm > 0.0 && status.audioSync)
+        std::snprintf (out, size, "AUDIO"); // clock tiree de l'audio, faute de clock MIDI
 }
 
 void drawStatus (Screen& screen, const Status& status) noexcept
