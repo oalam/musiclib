@@ -51,8 +51,8 @@ private:
     int seenClips = 0;       // ecretages deja vus
     int clipHold = 0;        // passages de l'horloge pendant lesquels le temoin d'ecretage reste allume (2 s)
     juce::String clockLine, mk2Line, audioLine, keysLine, keysLine2;
-    static constexpr int keyButtons = 6;
-    std::array<bool, keyButtons> keyHeld {}; // A, B, SHIFT, ERASE, capture, appui de l'encodeur maitre
+    static constexpr int keyButtons = 5;
+    std::array<bool, keyButtons> keyHeld {}; // B, SHIFT, ERASE, capture, appui de l'encodeur maitre
     host::keyboard::DoubleTap arrowTap;      // double appui sur une fleche : fader en butee
 };
 

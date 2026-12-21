@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <string_view>
 #include <vector>
 
 using misstrack::Screen;
@@ -108,9 +109,10 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
     }
     const int openKill = lit (right, 64, 18, 64, 28);       // KILL au neutre : un trait pointille
     REQUIRE (lit (left, 3 + 29, 18, 29, 14) > 0);           // FILT au neutre : trait pointille, dans la moitie haute
-    REQUIRE (lit (right, 0, 0, 52, 16) > 0);    // A:01
-    REQUIRE (lit (right, 204, 0, 52, 16) > 0);  // B:02
-    const int cursorAtA = lit (right, 58, 2, 12, 12);
+    REQUIRE (lit (right, 229, 0, 24, 16) > 0);  // -- : aucune scene en B, cale a droite
+    REQUIRE (lit (right, 152, 0, 76, 16) == 0); // rien entre le fondu et le repere
+    REQUIRE (lit (right, 3, 1, 148, 1) == 148); // cadre du fondu : du bord gauche, 148 de large
+    const int cursorAtA = lit (right, 4, 2, 12, 12);
     REQUIRE (cursorAtA == 12 * 12);             // curseur en butee A
 
     st.bpm = 160.0;
@@ -121,8 +123,8 @@ TEST_CASE ("MK2 : etat a gauche, fondu a droite, une case par encodeur", "[scree
     st.params[param::filt] = -1.0f;
     misstrack::drawMk2 (left, right, st);
     REQUIRE (lit (left, 90, 0, 76, 16) > 0);              // LOOP
-    REQUIRE (lit (right, 58, 2, 12, 12) == 0);
-    REQUIRE (lit (right, 186, 2, 12, 12) == 12 * 12);     // curseur en butee B
+    REQUIRE (lit (right, 4, 2, 12, 12) == 0);
+    REQUIRE (lit (right, 138, 2, 12, 12) == 12 * 12);     // curseur en butee B : 3 + 1 + (148 - 2 - 12)
     REQUIRE (lit (right, 64, 18, 64, 28) > openKill + 100); // KILL a fond : le coupe-bas, plein sous la courbe
     REQUIRE (lit (left, 3 + 29, 18, 29, 14) == 0);        // FILT a fond a gauche : passe-bas ferme, rien en haut a droite
     REQUIRE (lit (left, 3, 18, 6, 14) > 0);
@@ -147,7 +149,7 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
     REQUIRE (lit (right, 0, 16, 64, 36) == 0);        // sans verrou : ni vignette ni repere
     REQUIRE (lit (left, 0, 16, 256, 36) == 0);
     REQUIRE (lit (left, 0, 54, 64, 7) > 0);           // le nom reste
-    REQUIRE (lit (right, 204, 0, 52, 16) > 26 * 16);  // B:02 en video inverse
+    REQUIRE (lit (right, 227, 0, 28, 16) > 14 * 16);  // le repere (`--`, aucune scene ici) en video inverse
 
     st.heldSide = -1;
     st.menu.page = misstrack::menu::Page::scene;
@@ -156,13 +158,68 @@ TEST_CASE ("MK2 : reperes des verrous, scene tenue, menu a la place des cases de
     REQUIRE (lit (left, 0, 0, 80, 16) > 0);                    // le bandeau reste
     REQUIRE (lit (left, 0, 18, 256, 14) > 0);                  // BACK, en clair
     REQUIRE (lit (left, 0, 18, 256, 14) < 500);
-    REQUIRE (lit (left, 0, 32, 256, 16) > 256 * 16 / 2);       // CLR A choisie : bandeau allume
+    REQUIRE (lit (left, 0, 32, 256, 16) > 256 * 16 / 2);       // CLR B choisie : bandeau allume
     REQUIRE (lit (right, 64, 18, 64, 28) > 0);                 // l'ecran droit garde ses cases
 
     st.menu.confirming = true; // OK ? seul en video inverse, a droite
     misstrack::drawMk2 (left, right, st);
     REQUIRE (lit (left, 0, 33, 120, 14) < 600);
     REQUIRE (lit (left, 210, 32, 46, 16) > 46 * 16 / 2);
+}
+
+TEST_CASE ("MK2 : repere de la scene, nom du type et lettre de la banque, cale a droite du fondu", "[screen][mk2][slice13]")
+{
+    char text[12];
+    misstrack::sceneText (18, text, sizeof text); // rang 2 x 8 + 3 = 19
+    REQUIRE (std::string_view (text) == "RISER C");
+    misstrack::sceneText (0, text, sizeof text);
+    REQUIRE (std::string_view (text) == "FILTER A");
+    misstrack::sceneText (63, text, sizeof text);
+    REQUIRE (std::string_view (text) == "LOOPER H");
+    misstrack::sceneText (-1, text, sizeof text);
+    REQUIRE (std::string_view (text) == "--");
+    for (const char* name : misstrack::Scenes::typeNames)
+        for (const char* c = name; *c != 0; ++c)
+            REQUIRE (Screen::hasGlyph (*c));
+
+    Screen left (mk2::width), right (mk2::width);
+    Status st;
+    st.scene = { 5, 6 * 8 + 6 }; // FREEZE G, le plus long : 94 pixels, de 159 a 252 ; la scene en A ne s'affiche pas
+    misstrack::drawMk2 (left, right, st);
+    REQUIRE (lit (right, 159, 0, 94, 16) > 0);
+    REQUIRE (lit (right, 152, 0, 6, 16) == 0);  // 8 pixels entre le fondu et le repere
+    REQUIRE (lit (right, 253, 0, 3, 16) == 0);
+    const int freeze = lit (right, 151, 0, 105, 16);
+
+    st.scene = { 5, 3 }; // ROLL A, plus court : cale a droite, le fondu ne bouge pas
+    misstrack::drawMk2 (left, right, st);
+    REQUIRE (lit (right, 152, 0, 30, 16) == 0); // ROLL A : 70 pixels, de 183 a 252
+    REQUIRE (lit (right, 151, 0, 105, 16) != freeze);
+    REQUIRE (lit (right, 3, 1, 148, 1) == 148);
+}
+
+TEST_CASE ("MK2 : scene tenue, fader cote A, la case montre le depart ; sans depart, le nom seul", "[screen][mk2][slice14]")
+{
+    Screen left (mk2::width), right (mk2::width);
+    Status st;
+    st.cases = misstrack::param::legacyCases;
+    st.scene = { -1, 5 };
+    st.heldSide = 1;
+    st.lockMask = { 1u << param::kill, 1u << param::kill | 1u << param::lofi }; // KILL : depart et arrivee ; LOFI : arrivee seule
+    st.locks[0][param::kill] = 0.0f;
+    st.locks[1][param::kill] = 1.0f;
+    st.locks[1][param::lofi] = 1.0f;
+
+    misstrack::drawMk2 (left, right, st); // fader cote B : les arrivees
+    const int arrival = lit (right, 64, 18, 64, 28);
+    REQUIRE (lit (right, 128, 18, 64, 28) > 0); // LOFI : son arrivee
+
+    st.heldStart = true; // fader cote A : les departs
+    misstrack::drawMk2 (left, right, st);
+    REQUIRE (lit (right, 64, 18, 64, 28) > 0);
+    REQUIRE (lit (right, 64, 18, 64, 28) < arrival - 100); // KILL au depart (0), plus a fond
+    REQUIRE (lit (right, 128, 18, 64, 28) == 0);            // LOFI n'a pas de depart : le nom seul
+    REQUIRE (lit (right, 128, 54, 64, 7) > 0);
 }
 
 TEST_CASE ("etat des scenes : SysEx de 10 octets, emplacements, cote tenu et scenes verrouillees", "[mk2][pads]")

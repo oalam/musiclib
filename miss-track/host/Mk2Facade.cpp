@@ -16,18 +16,10 @@ namespace
         {
             case ::mk2::Button::masterPush: return cc::masterPush;
             case ::mk2::Button::shift:      return cc::shift;
-            case ::mk2::Button::groupA:     return cc::buttonA;
-            case ::mk2::Button::groupB:     return cc::buttonB;
             case ::mk2::Button::rec:        return cc::capture;
             case ::mk2::Button::erase:      return cc::clear;
             default:                        return -1;
         }
-    }
-
-    /** Index du rapport (et de la LED) depuis le rang de la scene, de 0 a 15. */
-    std::size_t padOfScene (int rank) noexcept
-    {
-        return (std::size_t) ::mk2::padIndex (rank + 1); // rang borne par l'appelant : ne leve pas
     }
 }
 
@@ -55,12 +47,20 @@ Controls Translator::translate (const ::mk2::Event& event) noexcept
 
         case ::mk2::Event::Kind::button:
         {
-            // GROUP E a H : pages 1 a 4 des pads, a l'appui.
-            const int group = event.index - (int) ::mk2::Button::groupE;
-            if (group >= 0 && group <= cc::pageLast - cc::pageFirst)
+            // GROUP A a H : banques A a H, a l'appui.
+            const int group = event.index - (int) ::mk2::Button::groupA;
+            if (group >= 0 && group <= cc::bankLast - cc::bankFirst)
             {
                 if (event.pressed)
-                    out.push ({ cc::pageFirst + group, pressedValue });
+                    out.push ({ cc::bankFirst + group, pressedValue });
+                break;
+            }
+            // Boutons au-dessus des ecrans : boutons de scene, a l'appui et au relachement.
+            const int scene = event.index - (int) ::mk2::Button::display1;
+            if (scene >= 0 && scene <= cc::sceneLast - cc::sceneFirst)
+            {
+                scenes[(std::size_t) scene] = event.pressed;
+                out.push ({ cc::sceneFirst + scene, event.pressed ? pressedValue : releasedValue });
                 break;
             }
             const int controller = buttonController ((::mk2::Button) event.index);
@@ -71,18 +71,8 @@ Controls Translator::translate (const ::mk2::Event& event) noexcept
             break;
         }
 
-        case ::mk2::Event::Kind::pad:
-        {
-            if (event.index < 0 || event.index >= ::mk2::padCount)
-                break;
-            bool& down = pads[(std::size_t) event.index];
-            if (down == event.pressed)
-                break;
-            down = event.pressed;
-            const int label = ::mk2::padLabel (event.index); // index borne plus haut : ne leve pas
-            out.push ({ cc::padFirst + label - 1, event.pressed ? pressedValue : releasedValue });
+        case ::mk2::Event::Kind::pad: // liberes, sans role (slice 13)
             break;
-        }
     }
     return out;
 }
@@ -93,19 +83,17 @@ Controls Translator::releaseAll() noexcept
     for (std::size_t i = 0; i < buttons.size(); ++i)
         if (buttons[i])
             out.push ({ cc::masterPush + (int) i, releasedValue });
-    for (int rank = 0; rank < ::mk2::padCount; ++rank)
-        if (pads[padOfScene (rank)])
-            out.push ({ cc::padFirst + rank, releasedValue });
+    for (std::size_t i = 0; i < scenes.size(); ++i)
+        if (scenes[i])
+            out.push ({ cc::sceneFirst + (int) i, releasedValue });
     buttons.fill (false);
-    pads.fill (false);
+    scenes.fill (false);
     return out;
 }
 
 Held Translator::held() const noexcept
 {
-    return { buttons[(std::size_t) (cc::buttonA - cc::masterPush)],
-             buttons[(std::size_t) (cc::buttonB - cc::masterPush)],
-             buttons[(std::size_t) (cc::capture - cc::masterPush)] };
+    return { buttons[(std::size_t) (cc::capture - cc::masterPush)] };
 }
 
 ::mk2::LedState leds (const Status& status, const Held& held) noexcept
@@ -113,31 +101,16 @@ Held Translator::held() const noexcept
     ::mk2::LedState state;
     state.button (::mk2::Button::rec) = held.rec ? ::mk2::ledMax : ledRest;
 
-    const std::array<bool, 2> sideHeld { held.a, held.b };
-    for (std::size_t side = 0; side < 2; ++side)
+    state.groups[(std::size_t) std::clamp (status.bank, 0, ::mk2::groupCount - 1)] = bankFull;
+
+    const int first = status.bank * Scenes::types;
+    for (int t = 0; t < Scenes::types; ++t)
     {
-        if (sideHeld[side])
-            state.groups[side] = sideFull[side];
-        else if (status.scene[side] >= 0)
-            state.groups[side] = sideRest[side];
-    }
-
-    // Page des pads : GROUP E a H, la page courante en pleine lumiere.
-    for (int p = 0; p <= cc::pageLast - cc::pageFirst; ++p)
-        state.groups[(std::size_t) (4 + p)] = p == status.page ? sideFull[0] : ::mk2::Rgb {};
-
-    const int first = status.page * ::mk2::padCount; // les pads montrent les 16 scenes de la page
-    for (int rank = 0; rank < ::mk2::padCount; ++rank)
-        if ((status.sceneMask >> (first + rank) & 1u) != 0)
-            state.pads[padOfScene (rank)] = sceneGroupDim[(std::size_t) (rank / 4)];
-
-    for (int side = 1; side >= 0; --side) // A en dernier : il l'emporte sur B
-    {
-        if (status.heldSide >= 0 && status.heldSide != side)
-            continue;
-        const int rank = status.scene[(std::size_t) side] - first; // hors de la page : rien, l'ecran donne le numero
-        if (rank >= 0 && rank < ::mk2::padCount)
-            state.pads[padOfScene (rank)] = sideFull[(std::size_t) side];
+        auto& led = state.buttons[(std::size_t) ::mk2::Button::display1 + (std::size_t) t];
+        if (status.scene[Scenes::b] == first + t)
+            led = ::mk2::ledMax;
+        else if ((status.sceneMask >> (first + t) & 1u) != 0)
+            led = ledRest;
     }
     return state;
 }

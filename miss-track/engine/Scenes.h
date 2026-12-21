@@ -34,9 +34,11 @@ namespace misstrack
 class Scenes final
 {
 public:
-    static constexpr int pageSize = 16; // une page : les 16 pads
-    static constexpr int pages = 4;
-    static constexpr int count = pageSize * pages; // 64 scenes par projet (4.F)
+    static constexpr int types = 8; // un bouton de scene = un type (SPEC.md, « Slice 13 »)
+    static constexpr int banks = 8; // une banque = une variation de chaque type
+    /** Noms des 8 types, dans l'ordre des boutons ; fixes, ce ne sont pas des noms de scenes. */
+    static constexpr std::array<const char*, types> typeNames { "FILTER", "SPACE", "RISER", "ROLL", "CHOP", "CRUSH", "FREEZE", "LOOPER" };
+    static constexpr int count = types * banks; // 64 scenes par projet : celle du type t en banque b est au rang b * 8 + t
     static constexpr int none = -1; // emplacement vide
     enum Side { a = 0, b = 1 };
 
@@ -44,6 +46,10 @@ public:
     {
         std::array<int, param::count> raw {};
         std::array<bool, param::count> locked {};
+        // Depart (SPEC.md, « Slice 14 ») : la valeur du cote A quand la scene est en B et l'emplacement
+        // A vide. Un depart n'existe jamais sans verrou (l'arrivee) sur le meme parametre.
+        std::array<int, param::count> start {};
+        std::array<bool, param::count> started {};
         param::Cases cases = param::defaultCases;
     };
     using Bank = std::array<Scene, count>;
@@ -108,11 +114,34 @@ public:
     int lockValue (int side, int index) const noexcept { return storedValue (side, index) + offsets[(std::size_t) side][(std::size_t) index]; }
     /** Pose ou deplace un verrou, qui absorbe la retouche ; sans effet sur un emplacement vide. */
     void lock (int side, int index, int raw) noexcept;
+    /** Retire le verrou, et son depart avec lui. */
     void clear (int side, int index) noexcept
     {
         forget (side, index);
         if (! empty (side))
+        {
             scene (side).locked[(std::size_t) index] = false;
+            scene (side).started[(std::size_t) index] = false;
+        }
+    }
+
+    /** Un depart joue (SPEC.md, « Slice 14 ») : la scene en B le porte, sur un parametre verrouille
+        de son gabarit, et l'emplacement A est vide (une scene en A l'emporte). */
+    bool hasStart (int index) const noexcept
+    {
+        return empty (a) && locked (b, index) && scene (b).started[(std::size_t) index];
+    }
+    /** Depart tel qu'il se joue : celui de la banque plus la retouche. */
+    int startValue (int index) const noexcept { return empty (b) ? 0 : scene (b).start[(std::size_t) index] + startOffsets[(std::size_t) index]; }
+    /** Pose ou deplace le depart du parametre dans la scene en B, qui absorbe sa retouche.
+        Sans effet si le parametre n'y est pas verrouille ou si l'emplacement A porte une scene. */
+    void setStart (int index, int raw) noexcept;
+    /** Retire le depart seul : le cote A revaut la valeur courante. */
+    void clearStart (int index) noexcept
+    {
+        startOffsets[(std::size_t) index] = 0;
+        if (! empty (b))
+            scene (b).started[(std::size_t) index] = false;
     }
     /** Vide la scene de l'emplacement : tous ses verrous sont retires, son gabarit revient au gabarit par defaut. */
     void clearAll (int side) noexcept
@@ -121,6 +150,7 @@ public:
         if (! empty (side))
         {
             scene (side).locked.fill (false);
+            scene (side).started.fill (false);
             scene (side).cases = factoryCases (slot (side));
         }
     }
@@ -129,11 +159,22 @@ public:
         Sans effet si le parametre n'est pas verrouille de ce cote. */
     void nudge (int side, int index, int steps) noexcept;
     /** Oublie la retouche : le verrou rejoue sa valeur de la banque. */
-    void forget (int side, int index) noexcept { offsets[(std::size_t) side][(std::size_t) index] = 0; }
-    void forget (int side) noexcept { offsets[(std::size_t) side].fill (0); }
+    void forget (int side, int index) noexcept
+    {
+        offsets[(std::size_t) side][(std::size_t) index] = 0;
+        if (side == b)
+            startOffsets[(std::size_t) index] = 0;
+    }
+    void forget (int side) noexcept
+    {
+        offsets[(std::size_t) side].fill (0);
+        if (side == b)
+            startOffsets.fill (0);
+    }
 
     /** Valeur d'un cote, en pas bruts, avant le fader : le neutre si le gabarit de
-        l'emplacement n'a pas le parametre, sinon son verrou, ou la valeur courante. */
+        l'emplacement n'a pas le parametre, sinon son verrou, ou la valeur courante ;
+        cote A vide, le depart de la scene en B s'il y en a un. */
     float sideValue (int side, int index, int current) const noexcept;
     /** Cible du LFO de l'emplacement (SPEC.md, « Slice 10 », 10.H) : le parametre de la
         case placee juste avant celle de `LFO`. `param::none` si le gabarit n'a pas de
@@ -152,6 +193,7 @@ private:
     Bank bank {};
     param::Cases loose = param::defaultCases; // gabarit courant, hors scene
     std::array<std::array<int, param::count>, 2> offsets {}; // retouches passageres, par emplacement
+    std::array<int, param::count> startOffsets {}; // retouches passageres des departs de la scene en B
     std::array<int, 2> slots { none, none }; // au lancement : les deux emplacements vides
 };
 

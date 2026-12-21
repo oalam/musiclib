@@ -31,6 +31,11 @@ void Scenes::restore (const Bank& newBank, const std::array<int, 2>& newSlots) n
     {
         for (auto& raw : s.raw)
             raw = std::clamp (raw, 0, param::course);
+        for (std::size_t i = 0; i < s.start.size(); ++i) // pas de depart sans verrou
+        {
+            s.start[i] = std::clamp (s.start[i], 0, param::course);
+            s.started[i] = s.started[i] && s.locked[i];
+        }
         // Gabarit relu : rangs bornes, un parametre une seule fois (le doublon devient une case vide).
         std::array<bool, param::count> seen {};
         for (auto& c : s.cases)
@@ -62,7 +67,17 @@ void Scenes::lock (int side, int index, int raw) noexcept
     auto& s = scene (side);
     s.raw[(std::size_t) index] = std::clamp (raw, 0, param::course);
     s.locked[(std::size_t) index] = true;
-    forget (side, index);
+    offsets[(std::size_t) side][(std::size_t) index] = 0; // la retouche du depart, elle, reste
+}
+
+void Scenes::setStart (int index, int raw) noexcept
+{
+    if (! empty (a) || ! locked (b, index))
+        return;
+    auto& s = scene (b);
+    s.start[(std::size_t) index] = std::clamp (raw, 0, param::course);
+    s.started[(std::size_t) index] = true;
+    startOffsets[(std::size_t) index] = 0;
 }
 
 void Scenes::nudge (int side, int index, int steps) noexcept
@@ -71,6 +86,8 @@ void Scenes::nudge (int side, int index, int steps) noexcept
         return;
     const int stored = storedValue (side, index);
     offsets[(std::size_t) side][(std::size_t) index] = std::clamp (lockValue (side, index) + steps, 0, param::course) - stored;
+    if (side == b && hasStart (index)) // le depart suit : les deux bouts bougent ensemble
+        startOffsets[(std::size_t) index] = std::clamp (startValue (index) + steps, 0, param::course) - scene (b).start[(std::size_t) index];
 }
 
 const param::Cases& Scenes::cases (int side) const noexcept
@@ -145,6 +162,8 @@ float Scenes::sideValue (int side, int index, int current) const noexcept
 {
     if (! active (side, index))
         return (float) param::neutral (index);
+    if (side == a && hasStart (index))
+        return (float) startValue (index);
     return (float) (locked (side, index) ? lockValue (side, index) : current);
 }
 

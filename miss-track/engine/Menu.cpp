@@ -14,7 +14,7 @@ namespace menu
         {
             case Page::root:  return 4;
             case Page::fx:    return 1 + settingCount;
-            case Page::scene: return 3;
+            case Page::scene: return 2;
             case Page::project: return 4;
             case Page::closed: break;
         }
@@ -30,7 +30,7 @@ namespace menu
         if (page == Page::project)
             return line == projectLine ? "PROJ" : line == 2 ? "LOAD" : "SAVE";
         if (page == Page::scene)
-            return line == 1 ? "CLR A" : "CLR B";
+            return "CLR B";
         return items[(std::size_t) (line - 1)].name;
     }
 
@@ -42,7 +42,7 @@ namespace menu
     Action actionOf (Page page, int line) noexcept
     {
         if (page == Page::scene)
-            return line == 1 ? Action::clearSceneA : line == 2 ? Action::clearSceneB : Action::none;
+            return line == 1 ? Action::clearSceneB : Action::none;
         if (page == Page::project)
             return line == 2 ? Action::loadProject : line == 3 ? Action::saveProject : Action::none;
         return Action::none;

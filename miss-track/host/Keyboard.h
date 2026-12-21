@@ -16,8 +16,7 @@ namespace misstrack::host::keyboard
     bouton tenu. */
 inline constexpr char turnRight[] = "AZERTYUI"; // encodeurs 1 a 8, vers la droite
 inline constexpr char turnLeft[] = "QSDFGHJK";  // encodeurs 1 a 8, vers la gauche
-inline constexpr char holdA = 'W';
-inline constexpr char holdB = 'X';
+inline constexpr char holdB = 'X'; // bouton B (CC 28) : avec les fleches, le parcours des 64 scenes. `W` (bouton A) retire en 13.D
 inline constexpr int encoders = 8;
 
 /** Les memes touches par leur place sur le clavier : codes de touche de macOS (kVK_...),
@@ -28,7 +27,7 @@ namespace mac
 {
     inline constexpr int turnRight[encoders] { 0x0C, 0x0D, 0x0E, 0x0F, 0x11, 0x10, 0x20, 0x22 }; // rangee du haut
     inline constexpr int turnLeft[encoders] { 0x00, 0x01, 0x02, 0x03, 0x05, 0x04, 0x26, 0x28 };  // rangee du milieu
-    inline constexpr int holdA = 0x06, holdB = 0x07;       // les deux premieres touches de la rangee du bas
+    inline constexpr int holdB = 0x07;                     // la deuxieme touche de la rangee du bas
     inline constexpr int space = 0x31, enter = 0x24, backspace = 0x33;
     inline constexpr int shiftLeft = 0x38, shiftRight = 0x3C;
 }

@@ -21,6 +21,20 @@ namespace
     constexpr int bar = 96 * tick;  // 72 000 echantillons
     constexpr int block = 64;
 
+    /** Charge le projet, puis repose en A la scene qu'il y portait : le chargement vide
+        l'emplacement A (slice 13), que les essais du fondu entre deux scenes remplissent
+        par le bouton A et l'encodeur maitre, comme le clavier du Mac. */
+    void loadKeepingA (Engine& engine, const ProjectData& data)
+    {
+        engine.loadProject (data, 0);
+        if (data.slots[0] < 0)
+            return;
+        engine.control (cc::buttonA, 127);
+        for (int left = data.slots[0] + 1; left > 0; left -= std::min (left, 63))
+            engine.control (cc::master, cc::relativeCenter + std::min (left, 63));
+        engine.control (cc::buttonA, 0);
+    }
+
     /** DT2 simulee : clock a 160 BPM des l'echantillon 0, et un signal dont
         chaque echantillon vaut son rang (gauche) ou son oppose (droite), pour
         lire dans la sortie d'ou vient ce qui joue. */
@@ -52,7 +66,7 @@ namespace
             data.slots = { 0, 1 }; // au lancement la scene 01 est en B : les crans ci-dessus menent ailleurs
             for (auto& scene : data.bank)
                 scene.cases = misstrack::param::legacyCases;
-            engine.loadProject (data, 0);
+            loadKeepingA (engine, data);
         }
 
         float input (std::int64_t i) const
@@ -858,8 +872,8 @@ TEST_CASE ("A ou B tenu + ERASE appuye puis relache : l'emplacement est libere, 
 {
     Rig rig;
     hold (rig, cc::buttonB, true);
-    rig.engine.control (cc::padFirst + 2, 127); // scene 03 en B
-    rig.engine.control (cc::padFirst + 2, 0);
+    rig.engine.control (cc::sceneFirst + 2, 127); // scene 03 en B
+    rig.engine.control (cc::sceneFirst + 2, 0);
     turn (rig, param::kill, 500);
     REQUIRE (rig.engine.status().scene[1] == 2);
 
@@ -876,9 +890,7 @@ TEST_CASE ("A ou B tenu + ERASE appuye puis relache : l'emplacement est libere, 
 TEST_CASE ("A ou B tenu + ERASE + encodeur : seul le verrou part, l'emplacement reste", "[engine][scenes]")
 {
     Rig rig;
-    hold (rig, cc::buttonA, true);
-    rig.engine.control (cc::padFirst, 127); // scene 01 en A
-    rig.engine.control (cc::padFirst, 0);
+    hold (rig, cc::buttonA, true); // scene 01 en A (banc)
     turn (rig, param::kill, 500);
     turn (rig, param::lofi, 300);
 
@@ -891,32 +903,458 @@ TEST_CASE ("A ou B tenu + ERASE + encodeur : seul le verrou part, l'emplacement 
     REQUIRE (st.lockMask[0] == 1u << param::lofi);
 }
 
-TEST_CASE ("page des pads : elle reste, le pad pose la scene de la page", "[engine][scenes]")
+TEST_CASE ("banque : elle reste, la scene en place suit au meme bouton, le bouton de scene pose la scene de la banque en B", "[engine][scenes][slice13]")
 {
     Rig rig;
-    REQUIRE (rig.engine.status().page == 0);
-    rig.engine.control (cc::pageFirst + 2, 127); // page 3
-    rig.engine.control (cc::pageFirst + 2, 0);   // le relachement ne change rien
-    REQUIRE (rig.engine.status().page == 2);
-    hold (rig, cc::buttonB, true);
-    rig.engine.control (cc::padFirst + 4, 127); // pad 5 de la page 3 : scene 37
-    rig.engine.control (cc::padFirst + 4, 0);
-    hold (rig, cc::buttonB, false);
-    REQUIRE (rig.engine.status().scene[1] == 2 * 16 + 4);
-    REQUIRE (rig.engine.status().page == 2);
+    REQUIRE (rig.engine.status().bank == 0);
+    rig.engine.control (cc::bankFirst + 2, 127); // banque C
+    rig.engine.control (cc::bankFirst + 2, 0);   // le relachement ne change rien
+    REQUIRE (rig.engine.status().bank == 2);
+    REQUIRE (rig.engine.status().scene[1] == 2 * 8 + 1); // la scene en place suit (banc : 02 en B, 2e bouton)
+    REQUIRE (rig.engine.status().heldSide == -1);        // un bouton de banque ne tient pas B
 
-    hold (rig, cc::buttonA, true);
-    rig.engine.control (cc::master, cc::relativeCenter + 63);
-    rig.engine.control (cc::master, cc::relativeCenter + 63); // l'encodeur maitre va jusqu'a la scene 64, sans page
-    REQUIRE (rig.engine.status().scene[0] == misstrack::Scenes::count - 1);
+    rig.engine.control (cc::sceneFirst + 2, 127); // 3e bouton, banque C : rang 2 x 8 + 3 = 19
+    REQUIRE (rig.engine.status().scene[1] == 2 * 8 + 2);
+    REQUIRE (rig.engine.status().heldSide == 1); // le bouton tenu tient B
+    rig.engine.control (cc::sceneFirst + 2, 0);
+    REQUIRE (rig.engine.status().heldSide == -1);
+    REQUIRE (rig.engine.status().scene[1] == 2 * 8 + 2);
+    REQUIRE (rig.engine.status().scene[0] == 0); // l'emplacement A n'est pas touche
+    REQUIRE (rig.engine.status().bank == 2);
+    REQUIRE (rig.engine.status().fader == 0);
+
+    rig.engine.control (cc::bankFirst + 7, 127); // banque H : le 3e bouton suit, puis 8e bouton : la scene 64
+    REQUIRE (rig.engine.status().scene[1] == 7 * 8 + 2);
+    rig.engine.control (cc::sceneFirst + 7, 127);
+    rig.engine.control (cc::sceneFirst + 7, 0);
+    REQUIRE (rig.engine.status().scene[1] == misstrack::Scenes::count - 1);
+}
+
+TEST_CASE ("bouton de scene tenu : l'encodeur verrouille dans sa scene, ERASE + encodeur retire le verrou", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    rig.engine.control (cc::sceneFirst + 5, 127); // scene 06 en B, bouton tenu
+    turn (rig, param::kill, 500);
+    REQUIRE (rig.engine.project().bank[5].locked[param::kill]);
+    REQUIRE (rig.engine.status().lockMask[1] == 1u << param::kill);
+    REQUIRE_FALSE (rig.engine.project().bank[1].locked[param::kill]); // la scene 02, partie de B, n'a rien recu
+
+    rig.engine.control (cc::clear, 127);
+    turn (rig, param::kill, 1);
+    rig.engine.control (cc::clear, 0);
+    REQUIRE (rig.engine.status().lockMask[1] == 0u);
+    REQUIRE (rig.engine.status().scene[1] == 5); // ERASE a servi : la scene reste en place
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    REQUIRE (rig.engine.status().bank == 0);
+}
+
+TEST_CASE ("bouton de scene tenu + ERASE appuye puis relache : la scene est liberee", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    rig.engine.control (cc::sceneFirst + 5, 127);
+    turn (rig, param::kill, 500);
+    rig.engine.control (cc::clear, 127);
+    rig.engine.control (cc::clear, 0);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    const auto st = rig.engine.status();
+    REQUIRE (st.scene[1] == -1);
+    REQUIRE ((st.sceneMask >> 5 & 1u) == 1u); // la scene 06 garde son verrou
+    REQUIRE (st.bank == 0);
+}
+
+TEST_CASE ("bouton de scene tenu : l'encodeur maitre reste le fondu, sans parcours des scenes", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    rig.engine.control (cc::sceneFirst + 5, 127);
+    rig.master (3);
+    REQUIRE (rig.engine.status().scene[1] == 5);
+    REQUIRE (rig.engine.status().fader == 3);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+
+    hold (rig, cc::buttonB, true); // le bouton B lui-meme (clavier du Mac) garde le parcours
+    rig.master (1);
+    REQUIRE (rig.engine.status().scene[1] == 6);
+    REQUIRE (rig.engine.status().fader == 3);
+    hold (rig, cc::buttonB, false);
+}
+
+namespace
+{
+    /** Banc de la slice 13 : gabarit par defaut partout, la variation du type `type` utilisee
+        (un verrou) dans les banques donnees, banque A courante, `FILTER A` en B. */
+    struct Variations
+    {
+        Rig rig;
+        Variations (int type, std::initializer_list<int> banks)
+        {
+            auto data = rig.engine.project();
+            for (auto& scene : data.bank)
+                scene.cases = param::defaultCases;
+            for (const int b : banks)
+            {
+                auto& scene = data.bank[(std::size_t) (b * 8 + type)];
+                scene.locked[(std::size_t) scene.cases[0]] = true;
+            }
+            data.slots = { -1, 0 };
+            rig.engine.loadProject (data, 0);
+        }
+        void tap (int type)
+        {
+            rig.engine.control (cc::sceneFirst + type, 127);
+            rig.engine.control (cc::sceneFirst + type, 0);
+        }
+    };
+}
+
+TEST_CASE ("reclic : la banque suivante pour le meme type, au relachement ; les vierges sont sautees, retour a la premiere", "[engine][scenes][slice13]")
+{
+    Variations v (2, { 0, 2, 3 }); // RISER en banques A, C et D
+    v.tap (2);                     // premier appui : RISER A posee, la banque ne bouge pas
+    REQUIRE (v.rig.engine.status().scene[1] == 2);
+    REQUIRE (v.rig.engine.status().bank == 0);
+
+    v.rig.engine.control (cc::sceneFirst + 2, 127); // reclic : rien a l'appui
+    REQUIRE (v.rig.engine.status().scene[1] == 2);
+    REQUIRE (v.rig.engine.status().bank == 0);
+    v.rig.engine.control (cc::sceneFirst + 2, 0);   // au relachement : la B, vierge, est sautee
+    REQUIRE (v.rig.engine.status().bank == 2);
+    REQUIRE (v.rig.engine.status().scene[1] == 2 * 8 + 2);
+    REQUIRE (v.rig.engine.status().heldSide == -1);
+
+    v.tap (2);
+    REQUIRE (v.rig.engine.status().bank == 3);
+    v.tap (2); // apres la derniere, retour a la premiere
+    REQUIRE (v.rig.engine.status().bank == 0);
+    REQUIRE (v.rig.engine.status().scene[1] == 2);
+
+    v.tap (5); // un autre bouton, dans la banque courante : pose, sans changer de banque
+    REQUIRE (v.rig.engine.status().scene[1] == 5);
+    REQUIRE (v.rig.engine.status().bank == 0);
+    v.tap (5); // CRUSH n'a aucune autre variation utilisee : le reclic ne fait rien
+    REQUIRE (v.rig.engine.status().scene[1] == 5);
+    REQUIRE (v.rig.engine.status().bank == 0);
+}
+
+TEST_CASE ("reclic : une seule variation utilisee, il ne fait rien", "[engine][scenes][slice13]")
+{
+    Variations v (2, { 0 });
+    v.tap (2);
+    v.tap (2);
+    REQUIRE (v.rig.engine.status().bank == 0);
+    REQUIRE (v.rig.engine.status().scene[1] == 2);
+}
+
+TEST_CASE ("reclic : un encodeur tourne, ERASE ou un autre bouton pendant l'appui, et la banque ne bouge pas", "[engine][scenes][slice13]")
+{
+    Variations v (2, { 0, 1 });
+    v.tap (2);
+
+    v.rig.engine.control (cc::sceneFirst + 2, 127); // tenu pour editer
+    turn (v.rig, 1, 40);
+    v.rig.engine.control (cc::sceneFirst + 2, 0);
+    REQUIRE (v.rig.engine.status().bank == 0);
+    REQUIRE (v.rig.engine.status().scene[1] == 2);
+
+    v.rig.engine.control (cc::sceneFirst + 2, 127); // l'encodeur maitre compte aussi
+    v.rig.master (1);
+    v.rig.engine.control (cc::sceneFirst + 2, 0);
+    REQUIRE (v.rig.engine.status().bank == 0);
+
+    v.rig.engine.control (cc::sceneFirst + 2, 127); // SHIFT enfonce puis lache, sans rien d'autre
+    v.rig.engine.control (cc::shift, 127);
+    v.rig.engine.control (cc::shift, 0);
+    v.rig.engine.control (cc::sceneFirst + 2, 0);
+    REQUIRE (v.rig.engine.status().bank == 0);
+
+    v.tap (2); // un appui franc : le reclic passe
+    REQUIRE (v.rig.engine.status().bank == 1);
+    REQUIRE (v.rig.engine.status().scene[1] == 8 + 2);
+}
+
+TEST_CASE ("banque : la scene du meme type suit meme vierge ; emplacement B vide, rien n'est pose", "[engine][scenes][slice13]")
+{
+    Variations v (2, { 0, 1, 4 });
+    v.tap (2);                                     // RISER A
+    v.rig.engine.control (cc::bankFirst + 4, 127); // banque E : RISER E posee
+    REQUIRE (v.rig.engine.status().scene[1] == 4 * 8 + 2);
+    v.rig.engine.control (cc::bankFirst + 6, 127); // banque G : RISER G, vierge, posee quand meme
+    REQUIRE (v.rig.engine.status().scene[1] == 6 * 8 + 2);
+    REQUIRE (v.rig.engine.status().bank == 6);
+    v.tap (2);                                     // reclic : apres G, la premiere utilisee est A
+    REQUIRE (v.rig.engine.status().bank == 0);
+    REQUIRE (v.rig.engine.status().scene[1] == 2);
+
+    v.rig.engine.control (cc::sceneFirst + 2, 127); // scene liberee
+    v.rig.engine.control (cc::clear, 127);
+    v.rig.engine.control (cc::clear, 0);
+    v.rig.engine.control (cc::sceneFirst + 2, 0);
+    v.rig.engine.control (cc::bankFirst + 3, 127);
+    REQUIRE (v.rig.engine.status().bank == 3);
+    REQUIRE (v.rig.engine.status().scene[1] == -1);
+}
+
+TEST_CASE ("banque changee pendant qu'un bouton de scene est tenu : la scene suit, les verrous vont dans la nouvelle", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    rig.engine.control (cc::sceneFirst + 5, 127);
+    rig.engine.control (cc::bankFirst + 1, 127);
+    REQUIRE (rig.engine.status().scene[1] == 8 + 5);
+    turn (rig, param::kill, 500);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    REQUIRE (rig.engine.project().bank[8 + 5].locked[param::kill]);
+    REQUIRE_FALSE (rig.engine.project().bank[5].locked[param::kill]);
+    REQUIRE (rig.engine.status().bank == 1); // pas de reclic : la banque choisie reste
+}
+
+TEST_CASE ("reglage bouge sans etre sauve : local a la scene, au neutre des qu'on en change ; le verrou, lui, revient", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    rig.engine.control (cc::sceneFirst + 5, 127); // scene 06 en B, bouton tenu : KILL sauve a fond
+    turn (rig, param::kill, 1024);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    rig.toB();
+    rig.run (9600);
+
+    turn (rig, param::lofi, 300);  // sans bouton : LOFI, non sauve, et une retouche de KILL
+    turn (rig, param::kill, -512);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::lofi] == Approx (300.0f / 1024.0f));
+    REQUIRE (rig.engine.status().params[param::kill] == Approx (0.5f));
+
+    rig.engine.control (cc::sceneFirst + 5, 127); // le bouton de la scene deja en place, tenu sans reclic : rien ne change
+    rig.engine.control (cc::shift, 127);
+    rig.engine.control (cc::shift, 0);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::lofi] == Approx (300.0f / 1024.0f));
+
+    rig.engine.control (cc::sceneFirst + 2, 127); // une autre scene : tout ce qui n'etait pas sauve est oublie
+    rig.engine.control (cc::sceneFirst + 2, 0);
+    rig.run (9600);
+    for (int i = 0; i < param::count; ++i)
+        REQUIRE (rig.engine.status().params[(std::size_t) i] == param::value (i, param::neutral (i)));
+    REQUIRE (rig.engine.project().current[param::lofi] == param::neutral (param::lofi));
+
+    rig.engine.control (cc::sceneFirst + 5, 127); // retour : KILL tel qu'il a ete sauve, LOFI au neutre
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    rig.run (9600);
+    REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
+    REQUIRE (rig.engine.status().params[param::lofi] == 0.0f);
+}
+
+TEST_CASE ("reglage non sauve : oublie aussi au changement de banque, au reclic et quand la scene est liberee", "[engine][scenes][slice13]")
+{
+    Variations v (2, { 0, 1 });
+    const int p = param::defaultCases[0];
+    auto moved = [&v, p] { return v.rig.engine.project().current[(std::size_t) p] != param::neutral (p); };
+    v.tap (2);
+
+    turn (v.rig, 0, 100);
+    REQUIRE (moved());
+    v.rig.engine.control (cc::bankFirst + 3, 127); // banque D : la scene suit
+    REQUIRE_FALSE (moved());
+
+    v.rig.engine.control (cc::bankFirst, 127);
+    turn (v.rig, 0, 100);
+    v.tap (2); // reclic : banque B
+    REQUIRE (v.rig.engine.status().bank == 1);
+    REQUIRE_FALSE (moved());
+
+    turn (v.rig, 0, 100);
+    v.rig.engine.control (cc::bankFirst + 1, 127); // la meme banque : la scene ne change pas
+    REQUIRE (moved());
+    v.rig.engine.control (cc::sceneFirst + 2, 127); // scene liberee
+    v.rig.engine.control (cc::clear, 127);
+    v.rig.engine.control (cc::clear, 0);
+    v.rig.engine.control (cc::sceneFirst + 2, 0);
+    REQUIRE (v.rig.engine.status().scene[1] == -1);
+    REQUIRE_FALSE (moved());
+}
+
+// ---- Valeur de depart d'un verrou (SPEC.md, « Slice 14 », 14.A)
+
+namespace
+{
+    /** Banc de la slice 14 : A vide, scene 06 (gabarit d'origine) en B, bouton relache. */
+    struct Starts
+    {
+        Rig rig;
+        Starts()
+        {
+            auto data = rig.engine.project();
+            data.slots = { -1, 5 };
+            rig.engine.loadProject (data, 0);
+        }
+        void held (int encoder, int steps)
+        {
+            rig.engine.control (cc::sceneFirst + 5, 127);
+            turn (rig, encoder, steps);
+            rig.engine.control (cc::sceneFirst + 5, 0);
+        }
+        void erase (int encoder)
+        {
+            rig.engine.control (cc::sceneFirst + 5, 127);
+            rig.engine.control (cc::clear, 127);
+            turn (rig, encoder, 1);
+            rig.engine.control (cc::clear, 0);
+            rig.engine.control (cc::sceneFirst + 5, 0);
+        }
+        float played (int index, int fader)
+        {
+            rig.master (fader - rig.engine.status().fader);
+            rig.run (9600);
+            return rig.engine.status().params[(std::size_t) index];
+        }
+    };
+}
+
+TEST_CASE ("depart : bouton tenu + encodeur ecrit l'arrivee fader cote B, le depart fader cote A ; le fondu va de l'un a l'autre", "[engine][scenes][slice14]")
+{
+    Starts s;
+    s.rig.master (Engine::faderSteps); // butee B : l'arrivee
+    s.held (param::kill, 800);
+    s.rig.master (-Engine::faderSteps + 2); // cran 2, cote A : le depart, depuis la valeur courante (0)
+    s.held (param::kill, 200);
+
+    const auto data = s.rig.engine.project();
+    REQUIRE (data.bank[5].locked[param::kill]);
+    REQUIRE (data.bank[5].raw[param::kill] == 800);
+    REQUIRE (data.bank[5].started[param::kill]);
+    REQUIRE (data.bank[5].start[param::kill] == 200);
+    const auto st = s.rig.engine.status();
+    REQUIRE (st.lockMask[0] == 1u << param::kill); // le cote A de l'etat porte les departs
+    REQUIRE (st.locks[0][param::kill] == Approx (200.0f / 1024.0f));
+    REQUIRE (st.locks[1][param::kill] == Approx (800.0f / 1024.0f));
+
+    REQUIRE (s.played (param::kill, 0) == Approx (200.0f / 1024.0f));
+    REQUIRE (s.played (param::kill, 8) == Approx (500.0f / 1024.0f)); // (200 + 800) / 2
+    REQUIRE (s.played (param::kill, 16) == Approx (800.0f / 1024.0f));
+}
+
+TEST_CASE ("depart : la limite est au milieu, crans 0 a 7 le depart, 8 a 16 l'arrivee", "[engine][scenes][slice14]")
+{
+    Starts s;
+    s.rig.master (7);
+    s.rig.engine.control (cc::sceneFirst + 5, 127);
+    REQUIRE (s.rig.engine.status().heldStart); // l'etat dit quel bout les encodeurs reglent
+    s.rig.master (1);
+    REQUIRE_FALSE (s.rig.engine.status().heldStart);
+    s.rig.master (-1);
+    s.rig.engine.control (cc::sceneFirst + 5, 0);
+    REQUIRE_FALSE (s.rig.engine.status().heldStart); // bouton relache
+    s.held (param::kill, 100); // depart 100 ; l'arrivee, creee avec lui, a la valeur courante (0)
+    s.rig.master (1);          // cran 8
+    s.held (param::kill, 300); // arrivee : elle part de ce qu'elle valait, 0 + 300
+    const auto data = s.rig.engine.project();
+    REQUIRE (data.bank[5].start[param::kill] == 100);
+    REQUIRE (data.bank[5].raw[param::kill] == 300);
+}
+
+TEST_CASE ("depart sur un parametre sans verrou : l'arrivee est creee a la valeur courante, le fader mene de l'un a l'autre", "[engine][scenes][slice14]")
+{
+    Starts s;
+    s.held (param::kill, 1024); // fader en butee A : depart a fond
+    const auto data = s.rig.engine.project();
+    REQUIRE (data.bank[5].locked[param::kill]);
+    REQUIRE (data.bank[5].raw[param::kill] == 0);
+    REQUIRE (data.bank[5].start[param::kill] == 1024);
+    REQUIRE (s.played (param::kill, 4) == Approx (0.75f));
+    REQUIRE (s.played (param::kill, 16) == 0.0f);
+}
+
+TEST_CASE ("depart : ERASE cote A retire le depart seul, cote B tout le verrou", "[engine][scenes][slice14]")
+{
+    Starts s;
+    s.rig.master (Engine::faderSteps);
+    s.held (param::kill, 800);
+    s.rig.master (-Engine::faderSteps);
+    s.held (param::kill, 200);
+
+    s.erase (param::kill); // fader cote A
+    auto data = s.rig.engine.project();
+    REQUIRE_FALSE (data.bank[5].started[param::kill]);
+    REQUIRE (data.bank[5].locked[param::kill]);
+    REQUIRE (s.rig.engine.status().lockMask[0] == 0u);
+    REQUIRE (s.played (param::kill, 0) == 0.0f); // le cote A revaut la valeur courante
+
+    s.held (param::kill, 200); // depart remis
+    s.rig.master (Engine::faderSteps);
+    s.erase (param::kill);     // fader cote B
+    data = s.rig.engine.project();
+    REQUIRE_FALSE (data.bank[5].locked[param::kill]);
+    REQUIRE_FALSE (data.bank[5].started[param::kill]);
+}
+
+TEST_CASE ("depart : l'encodeur seul deplace les deux bouts, la scene revient telle que sauvee", "[engine][scenes][slice14]")
+{
+    Starts s;
+    s.rig.master (Engine::faderSteps);
+    s.held (param::kill, 800);
+    s.rig.master (-Engine::faderSteps);
+    s.held (param::kill, 200);
+
+    turn (s.rig, param::kill, 100); // retouche locale
+    REQUIRE (s.played (param::kill, 0) == Approx (300.0f / 1024.0f));
+    REQUIRE (s.played (param::kill, 16) == Approx (900.0f / 1024.0f));
+    REQUIRE (s.rig.engine.project().bank[5].start[param::kill] == 200); // rien n'est ecrit
+
+    s.rig.engine.control (cc::sceneFirst + 2, 127); // une autre scene, puis retour
+    s.rig.engine.control (cc::sceneFirst + 2, 0);
+    s.rig.engine.control (cc::sceneFirst + 5, 127);
+    s.rig.engine.control (cc::sceneFirst + 5, 0);
+    REQUIRE (s.played (param::kill, 16) == Approx (800.0f / 1024.0f));
+    REQUIRE (s.played (param::kill, 0) == Approx (200.0f / 1024.0f));
+}
+
+TEST_CASE ("depart : une scene en A l'emporte, et un projet relu ne garde pas de depart sans verrou", "[engine][scenes][slice14]")
+{
+    Starts s;
+    s.rig.master (Engine::faderSteps);
+    s.held (param::kill, 800);
+    s.rig.master (-Engine::faderSteps);
+    s.held (param::kill, 200);
+
+    hold (s.rig, cc::buttonA, true); // scene 01 en A, sans verrou : son cote vaut la valeur courante
+    s.rig.master (1);
+    hold (s.rig, cc::buttonA, false);
+    REQUIRE (s.played (param::kill, 0) == 0.0f);
+    REQUIRE (s.rig.engine.status().lockMask[0] == 0u);
+
+    auto data = s.rig.engine.project();
+    data.bank[5].locked[param::kill] = false; // fichier abime : depart sans verrou
+    data.bank[5].start[param::kill] = 5000;
+    s.rig.engine.loadProject (data, 0);
+    REQUIRE_FALSE (s.rig.engine.project().bank[5].started[param::kill]);
+    REQUIRE (s.rig.engine.project().bank[5].start[param::kill] == 1024);
+}
+
+TEST_CASE ("deux boutons de scene tenus : B reste tenu tant qu'il en reste un", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    rig.engine.control (cc::sceneFirst + 2, 127);
+    rig.engine.control (cc::sceneFirst + 5, 127); // le second pose sa scene
+    REQUIRE (rig.engine.status().scene[1] == 5);
+    rig.engine.control (cc::sceneFirst + 2, 0);
+    REQUIRE (rig.engine.status().heldSide == 1);
+    REQUIRE (rig.engine.status().scene[1] == 5);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    REQUIRE (rig.engine.status().heldSide == -1);
+}
+
+TEST_CASE ("pads : le moteur ne les lit plus", "[engine][scenes][slice13]")
+{
+    Rig rig;
+    hold (rig, cc::buttonB, true);
+    rig.engine.control (cc::padFirst + 13, 127);
+    rig.engine.control (cc::padFirst + 13, 0);
+    hold (rig, cc::buttonB, false);
+    REQUIRE (rig.engine.status().scene[1] == 1);
 }
 
 TEST_CASE ("ERASE seul, ou appuye avant A : aucun emplacement n'est libere", "[engine][scenes]")
 {
     Rig rig;
-    hold (rig, cc::buttonA, true);
-    rig.engine.control (cc::padFirst, 127); // scene 01 en A
-    rig.engine.control (cc::padFirst, 0);
+    hold (rig, cc::buttonA, true); // scene 01 en A (banc)
     hold (rig, cc::buttonA, false);
 
     rig.engine.control (cc::clear, 127);
@@ -989,7 +1427,7 @@ TEST_CASE ("au lancement : scene 01 en B, A vide ; A tenu + encodeur ne verrouil
 
 namespace
 {
-    /** Ouvre le menu sur la rubrique SCENE, curseur sur la ligne `line` (1 : CLR A, 2 : CLR B). */
+    /** Ouvre le menu sur la rubrique SCENE, curseur sur la ligne `line` (1 : CLR B). */
     void openSceneMenu (Rig& rig, int line)
     {
         pressSelect (rig);
@@ -1014,7 +1452,7 @@ TEST_CASE ("menu SCENE : CLR B vide la scene en B au second appui, et elle seule
     hold (rig, cc::buttonB, false);
     const float lofi = rig.engine.status().params[param::lofi];
 
-    openSceneMenu (rig, 2);
+    openSceneMenu (rig, 1);
     REQUIRE (rig.engine.status().menu.page == menu::Page::scene);
     pressSelect (rig); // premier appui : demande, rien n'est vide
     REQUIRE (rig.engine.status().menu.confirming);
@@ -1032,13 +1470,7 @@ TEST_CASE ("menu SCENE : CLR B vide la scene en B au second appui, et elle seule
     rig.master (-1);
     hold (rig, cc::buttonB, false);
     REQUIRE (rig.engine.status().lockMask[1] == (1u << param::kill | 1u << param::rev));
-
-    openSceneMenu (rig, 1); // CLR A
-    pressSelect (rig);
-    pressSelect (rig);
-    st = rig.engine.status();
-    REQUIRE (st.lockMask[0] == 0u);
-    REQUIRE (st.lockMask[1] == (1u << param::kill | 1u << param::rev));
+    REQUIRE (menu::lineCount (menu::Page::scene) == 2); // `CLR A` a quitte la rubrique (slice 13)
 }
 
 TEST_CASE ("menu SCENE : la molette, le bouton A et l'appui long annulent la demande", "[engine][menu][scenes]")
@@ -1049,9 +1481,9 @@ TEST_CASE ("menu SCENE : la molette, le bouton A et l'appui long annulent la dem
     hold (rig, cc::buttonB, false);
     const unsigned kept = 1u << param::kill;
 
-    openSceneMenu (rig, 2);
+    openSceneMenu (rig, 1);
     pressSelect (rig);
-    rig.setLength (-1); // molette : CLR A, sans demande
+    rig.setLength (-1); // molette : BACK, sans demande
     REQUIRE_FALSE (rig.engine.status().menu.confirming);
     rig.setLength (1);
     pressSelect (rig);  // a nouveau un premier appui
@@ -1060,7 +1492,7 @@ TEST_CASE ("menu SCENE : la molette, le bouton A et l'appui long annulent la dem
 
     hold (rig, cc::buttonA, true); // referme le menu
     hold (rig, cc::buttonA, false);
-    openSceneMenu (rig, 2);
+    openSceneMenu (rig, 1);
     REQUIRE_FALSE (rig.engine.status().menu.confirming);
     pressSelect (rig);
     REQUIRE (rig.engine.status().lockMask[1] == kept);
@@ -1135,31 +1567,6 @@ TEST_CASE ("retouche passagere : l'encodeur seul deplace le verrou joue, la scen
     REQUIRE (rig.engine.status().params[param::kill] == 1.0f);
 }
 
-TEST_CASE ("scenes aux pads : A ou B tenu + pad pose la scene, un pad seul ne fait rien", "[engine][scenes][pads]")
-{
-    Rig rig;
-    rig.engine.control (cc::padFirst + 13, 127); // pad 14 seul
-    REQUIRE (rig.engine.status().scene[0] == 0); // le banc part de 01 en A, 02 en B
-    REQUIRE (rig.engine.status().scene[1] == 1);
-
-    hold (rig, cc::buttonB, true);
-    rig.engine.control (cc::padFirst + 13, 127);
-    rig.engine.control (cc::padFirst + 13, 0); // le relachement ne fait rien
-    REQUIRE (rig.engine.status().scene[1] == 13); // scene 14 en B
-    REQUIRE (rig.engine.status().scene[0] == 0);
-    REQUIRE (rig.engine.status().fader == 0);
-
-    rig.engine.control (cc::encoderFirst + 5, 64 + 20); // un verrou dans la scene 14
-    REQUIRE (rig.engine.project().bank[13].locked[param::kill]);
-    hold (rig, cc::buttonB, false);
-
-    hold (rig, cc::buttonA, true);
-    rig.engine.control (cc::padFirst + 2, 127);
-    REQUIRE (rig.engine.status().scene[0] == 2); // scene 03 en A
-    REQUIRE (rig.engine.status().scene[1] == 13);
-    REQUIRE_FALSE (rig.engine.project().bank[2].locked[param::kill]); // la scene 03 n'a pas recu de verrou
-}
-
 //==============================================================================
 // Slice 4.C : projets.
 
@@ -1204,9 +1611,11 @@ TEST_CASE ("projets : l'instantane rendu a un moteur neuf retrouve scenes, regla
 {
     Rig rig;
     turn (rig, param::lofi, 200);
-    hold (rig, cc::buttonB, true);
-    rig.engine.control (cc::padFirst + 13, 127); // scene 14 en B
+    rig.engine.control (cc::bankFirst + 1, 127);  // banque B, 6e bouton : scene 14 en B
+    rig.engine.control (cc::sceneFirst + 5, 127); // tenu : le verrou va dans la scene 14
     turn (rig, param::kill, 1024);
+    rig.engine.control (cc::sceneFirst + 5, 0);
+    hold (rig, cc::buttonB, true);
     hold (rig, cc::buttonB, false);
     turn (rig, param::kill, -100); // retouche passagere : elle ne s'ecrit pas
     pressSelect (rig); // FX, DLY FBK : un cran de plus
@@ -1226,7 +1635,9 @@ TEST_CASE ("projets : l'instantane rendu a un moteur neuf retrouve scenes, regla
     other.engine.loadProject (data, 4);
     const auto st = other.engine.status();
     REQUIRE (st.fader == Engine::faderSteps);
-    REQUIRE (st.scene == before.scene);
+    REQUIRE (st.scene[0] == -1); // l'emplacement A est vide au chargement (slice 13)
+    REQUIRE (st.scene[1] == before.scene[1]);
+    REQUIRE (st.bank == 0);      // la banque n'est pas dans le projet
     REQUIRE (st.sceneMask == before.sceneMask);
     REQUIRE (st.lockMask[1] == 1u << param::kill);
     REQUIRE (st.locks[1][param::kill] == 1.0f); // le verrou de la banque, sans la retouche
@@ -1235,10 +1646,24 @@ TEST_CASE ("projets : l'instantane rendu a un moteur neuf retrouve scenes, regla
     REQUIRE (other.engine.project().current == data.current);
 }
 
+TEST_CASE ("projets : une scene en A dans le fichier, l'emplacement A est vide au chargement", "[engine][project][slice13]")
+{
+    Rig rig;
+    ProjectData data = rig.engine.project();
+    data.slots = { 4, 9 };
+    data.bank[4].locked[param::kill] = true;
+    rig.engine.loadProject (data, 0);
+    const auto st = rig.engine.status();
+    REQUIRE (st.scene[0] == -1);
+    REQUIRE (st.scene[1] == 9);
+    REQUIRE (st.lockMask[0] == 0u);
+    REQUIRE (rig.engine.project().bank[4].locked[param::kill]); // la scene, elle, reste dans la banque
+}
+
 TEST_CASE ("projets : un fichier abime est borne au chargement", "[engine][project]")
 {
     ProjectData data;
-    data.slots = { 99, -7 };
+    data.slots = { -7, 99 };
     data.bank[misstrack::Scenes::count - 1].cases = param::legacyCases;
     data.bank[misstrack::Scenes::count - 1].locked[param::rev] = true;
     data.bank[misstrack::Scenes::count - 1].raw[param::rev] = 5000;
@@ -1248,9 +1673,9 @@ TEST_CASE ("projets : un fichier abime est borne au chargement", "[engine][proje
     Rig rig;
     rig.engine.loadProject (data, 12);
     const auto st = rig.engine.status();
-    REQUIRE (st.scene[0] == misstrack::Scenes::count - 1);
-    REQUIRE (st.scene[1] == -1);
-    REQUIRE (st.locks[0][param::rev] == 1.0f);
+    REQUIRE (st.scene[0] == -1);
+    REQUIRE (st.scene[1] == misstrack::Scenes::count - 1);
+    REQUIRE (st.locks[1][param::rev] == 1.0f);
     REQUIRE (st.menu.values[menu::delayFeedback] == 100);
     REQUIRE (st.menu.project == menu::projectCount - 1);
     REQUIRE (rig.engine.project().current[param::filt] == 0);
@@ -1264,7 +1689,7 @@ TEST_CASE ("gabarit : l'encodeur tient le parametre de sa case, celle de la scen
     ProjectData data = rig.engine.project();
     data.slots = { 0, 1 };                                  // scene 01 en A, 02 en B
     std::swap (data.bank[1].cases[0], data.bank[1].cases[6]); // scene 02 : LOFI en case 1, FILT en case 7
-    rig.engine.loadProject (data, 0);
+    loadKeepingA (rig.engine, data);
 
     REQUIRE (rig.engine.status().cases[0] == param::lofi); // rien de tenu : gabarit du cote B
     turn (rig, 0, 300);                                     // encodeur 1 seul : valeur courante de LOFI
@@ -1294,7 +1719,7 @@ TEST_CASE ("gabarit : case vide, l'encodeur ne fait rien ; le verrou hors gabari
 
     ProjectData data = rig.engine.project();
     data.bank[1].cases[5] = param::none; // KILL sort du gabarit de la scene 02
-    rig.engine.loadProject (data, 0);
+    loadKeepingA (rig.engine, data);
     rig.run (rate / 2);
     auto st = rig.engine.status();
     REQUIRE (st.params[param::kill] == 0.0f);
@@ -1307,7 +1732,7 @@ TEST_CASE ("gabarit : case vide, l'encodeur ne fait rien ; le verrou hors gabari
     REQUIRE (data.bank[1].locked[param::kill]); // le verrou est reste dans la banque
     REQUIRE (data.bank[1].raw[param::kill] == 800);
     data.bank[1].cases[5] = param::kill;
-    rig.engine.loadProject (data, 0);
+    loadKeepingA (rig.engine, data);
     rig.run (rate / 2);
     REQUIRE (rig.engine.status().params[param::kill] == Approx (800.0f / 1024.0f));
 }
@@ -1485,7 +1910,7 @@ namespace
         scene.locked[param::lfo2] = true;
         scene.raw[param::lfo2] = lfoRate (rank);
         data.settings[menu::lfoWave] = wave;
-        rig.engine.loadProject (data, 0);
+        loadKeepingA (rig.engine, data);
     }
 
     void fade (Rig& rig, int steps) { rig.engine.control (cc::master, cc::relativeCenter + steps); }
@@ -1594,7 +2019,7 @@ TEST_CASE ("LFO des deux cotes a deux cibles : chacun suit son cote du fader, bo
     data.bank[1].cases[7] = param::lfo; // scene 02 : LFO case 8, cible LOFI (case 7)
     data.bank[1].locked[param::lfo] = true;
     data.bank[1].raw[param::lfo] = 1024;
-    rig.engine.loadProject (data, 0);
+    loadKeepingA (rig.engine, data);
     rig.run (bar);
 
     const auto filtA = swing (rig, param::filt, bar); // butee A : FILT balaie, une periode par mesure
@@ -1635,7 +2060,7 @@ TEST_CASE ("menu RTRG MODE sur ROLL : le cycle d'une mesure passe au lecteur de 
     ProjectData data = rig.engine.project();
     data.settings[menu::retrigMode] = 1;
     data.current[param::rtrg] = 1024; // cycle de 1 mesure
-    rig.engine.loadProject (data, 0);
+    rig.engine.loadProject (data, 0); // sans reposer de scene en A : changer de scene remet les valeurs courantes au neutre
     rig.runTo (6 * bar); // debut de boucle, barre de mesure : debut d'un cycle
 
     rig.runTo (6 * bar + 9000 + 201); // premier quart : lecture telle quelle
@@ -1657,7 +2082,7 @@ TEST_CASE ("SCAT verrouille a fond en B : chaque double croche vient d'ailleurs 
     data.bank[1].cases[0] = param::scat; // scene 02 : SCAT en case 1
     data.bank[1].locked[param::scat] = true;
     data.bank[1].raw[param::scat] = 1024;
-    rig.engine.loadProject (data, 0);
+    loadKeepingA (rig.engine, data);
     rig.runTo (6 * bar);
 
     auto sources = [&rig] (int firstBar)
@@ -1703,7 +2128,7 @@ TEST_CASE ("GRAIN verrouille en B : a 0 la boucle sort intacte, a fond une nappe
             data.bank[1].cases[0] = param::grain; // scene 02 : GRAIN en case 1
             data.bank[1].locked[param::grain] = true;
             data.bank[1].raw[param::grain] = raw;
-            rig.engine.loadProject (data, 0);
+            loadKeepingA (rig.engine, data);
         }
         rig.runTo (8 * bar);
         rig.run (bar);
@@ -1746,12 +2171,12 @@ TEST_CASE ("vignettes : la position de la clock avance d'une mesure par mesure, 
     data.bank[1].cases[0] = param::drop; // scene 02 : DROP en case 1, verrouille a mi-course
     data.bank[1].locked[param::drop] = true;
     data.bank[1].raw[param::drop] = 512;
-    rig.engine.loadProject (data, 0);
+    rig.engine.loadProject (data, 0); // l'emplacement A, vide au chargement, ne compte pas ici
     rig.runTo (8 * bar);
     const auto half = rig.engine.status().dropHoles;
     REQUIRE (half != 0);
     data.bank[1].raw[param::drop] = 1024;
-    rig.engine.loadProject (data, 0);
+    rig.engine.loadProject (data, 0); // l'emplacement A, vide au chargement, ne compte pas ici
     rig.runTo (9 * bar);
     const auto full = rig.engine.status().dropHoles;
     REQUIRE ((full & half) == half); // monter la densite ajoute des trous sans deplacer les autres
@@ -1820,7 +2245,7 @@ namespace
         scene.raw[param::noise] = level;
         scene.locked[param::gain] = true;
         scene.raw[param::gain] = 0;
-        rig.engine.loadProject (data, 0);
+        loadKeepingA (rig.engine, data);
     }
 }
 
@@ -1913,7 +2338,7 @@ namespace
         scene.raw[param::flng2] = sweep;
         scene.locked[param::gain] = true;
         scene.raw[param::gain] = 0;
-        rig.engine.loadProject (data, 0);
+        loadKeepingA (rig.engine, data);
     }
 
     float peakOf (const std::vector<float>& x)
@@ -2000,7 +2425,7 @@ TEST_CASE ("CHOR : rien en butee A, la boucle brassee en B, meme sans clock", "[
         scene.raw[param::chor2] = 1024; // 5 Hz
         scene.locked[param::gain] = true;
         scene.raw[param::gain] = 0;
-        rig->engine.loadProject (data, 0);
+        loadKeepingA (rig->engine, data);
         rig->run (4 * bar + bar / 2);
     }
     for (std::size_t i = 0; i < with.outL.size(); i += 7) // butee A : le direct, au bit pres

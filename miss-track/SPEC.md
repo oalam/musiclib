@@ -1097,7 +1097,8 @@ question 16 les retient.
 | 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F cadrée le 2026-12-13, `RISE` codé (v0.33.0) et `GRAIN` codé (v0.34.0, 268 tests verts), jamais écoutés ; 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 | 12 | Clock tirée de l'audio quand aucune clock MIDI n'arrive : tempo, temps et barre de mesure devinés sur l'entrée, pour capturer un lecteur du Mac routé dans BlackHole | demandée, arbitrée et codée le 2026-12-19 (v0.35.0, cf. « Slice 12 », 281 tests verts) ; essayée dans l'app le même jour sur un lecteur routé dans BlackHole, jugée bonne par l'utilisateur ; la grille repart encore trop souvent sur le morceau rejoué hors ligne, à régler sur des morceaux à tempo connu |
-| 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 11 propositions de détail à confirmer ; à coder |
+| 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 13.A à 13.D codées le 2026-12-19 (v0.40.0), validées à l'essai sur la MK2 le 2026-12-21 ; proposition 6 révisée (la scène suit la banque) et réglage local à la scène ajouté le même jour ; restent 13.E, 13.F (proposition 4 à confirmer) |
+| 14 | Valeur de départ d'un verrou : bouton de scène tenu + encodeur écrit le départ fader côté A, l'arrivée côté B ; le fondu va de l'un à l'autre | demandée et cadrée le 2026-12-19 (cf. « Slice 14 ») ; modèle, geste et les 3 questions arbitrés par l'utilisateur ; 14.A codée le 2026-12-19 (v0.41.0), validée à l'essai sur la MK2 le 2026-12-21 ; restent 14.B (projets) et 14.C (écrans, README) |
 
 Critère de fin du projet :
 
@@ -1157,11 +1158,12 @@ soit déjà celle de la boîte.
 | Encodeur maître | crossfader ; SELECT avec SHIFT | CC 24, relatif |
 | Appui de l'encodeur maître | poussoir de SELECT avec SHIFT | CC 25 |
 | SHIFT | bascule l'encodeur maître en SELECT | CC 26 |
-| GROUP A | bouton A | CC 27 |
-| GROUP B | bouton B | CC 28 |
+| (clavier du Mac seul) | bouton A ; plus émis par la MK2 depuis la 13.B | CC 27 |
+| (clavier du Mac seul) | bouton B ; plus émis par la MK2 depuis la 13.B | CC 28 |
 | REC | CAPTURE | CC 29 |
-| Pads 1 à 16 | A ou B tenu + pad : scène de cet emplacement dans la page courante (4.E, 4.F) ; seul, rien | CC 32 à 47 |
-| GROUP E à H | page 1 à 4 des pads, à l'appui ; la page reste (4.F) | CC 48 à 51 |
+| Pads 1 à 16 | sans rôle depuis la slice 13 : ni lus par le moteur, ni émis par la façade | CC 32 à 47 |
+| GROUP A à H | banque A à H, à l'appui ; la banque reste, la scène en place laisse la place à celle du même bouton dans cette banque (slice 13) | CC 48 à 55 |
+| Boutons 1 à 8 au-dessus des écrans | bouton de scène : pose la scène de son type dans la banque courante en B et tient B ; reclic au relâchement = banque suivante (slice 13) | CC 56 à 63 |
 | ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; A ou B tenu, appuyé puis relâché seul : l'emplacement est libéré ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
@@ -4421,7 +4423,7 @@ Limites connues :
   l'audio peut accrocher. Le Start de la DT2 reprend la main.
 - **Coût** non mesuré au banc, ni sur le Mac ni sur le Pi.
 
-## Slice 13 : 8 types de scène aux boutons d'écran, 8 variations par banque (demandée et cadrée le 2026-12-19, à coder)
+## Slice 13 : 8 types de scène aux boutons d'écran, 8 variations par banque (demandée et cadrée le 2026-12-19 ; 13.A à 13.D codées, v0.40.0, validées à l'essai sur la MK2 le 2026-12-21 ; 13.E et 13.F à coder)
 
 Exemple : le 3e bouton au-dessus des écrans est toujours `RISER`.
 Banque C allumée, un appui : la montée de la banque C est posée,
@@ -4496,7 +4498,11 @@ Vérifié dans le code le 2026-12-19 :
   police a tous les signes des 8 noms (maquette rendue par le code de
   dessin, montrée le 2026-12-19).
 
-Propositions, à confirmer avant de coder :
+Propositions. Confirmées par l'utilisateur le 2026-12-19, telles
+qu'écrites : 2, 3, 5, 6, 8 et 11 (celles de la 13.A), puis 7 et 9
+(celles de la 13.B), le bouton GROUP de la banque courante en blanc,
+puis 1 (13.C), le repère à droite du fondu, puis 10 (13.D).
+Reste à confirmer avant la 13.F : 4.
 
 1. **Repère de la scène à l'écran** : le nom du type et la lettre de la
    banque, `RISER C`, à la place de `SCN 19` demandé d'abord
@@ -4518,9 +4524,11 @@ Propositions, à confirmer avant de coder :
 5. **Libérer la scène** (`--` à l'écran) : bouton de la scène en place
    tenu + ERASE appuyé puis relâché, comme B tenu + ERASE aujourd'hui.
 6. **Banques** : GROUP A à H, à l'appui ; la banque reste, banque A au
-   lancement, non sauvée dans le projet. Changer de banque au bouton
-   GROUP ne pose rien : la scène en place reste jusqu'au prochain
-   appui d'un bouton d'écran.
+   lancement, non sauvée dans le projet. ~~Changer de banque au bouton
+   GROUP ne pose rien~~ Révisé par l'utilisateur le 2026-12-19, après
+   la 13.B : changer de banque pose la scène du même bouton dans la
+   banque choisie (`RISER C` en place, GROUP D : `RISER D` est posée),
+   vierge ou non. Sans scène en place, rien n'est posé.
 7. **LED** : bouton GROUP de la banque courante en pleine lumière, les
    autres éteints ; bouton d'écran en pleine lumière pour la scène en
    place (si elle est de la banque courante), faible pour une scène
@@ -4552,6 +4560,254 @@ Découpage proposé :
 Hors périmètre : un rôle pour les pads, les noms de scènes, le retrait
 de l'emplacement A du moteur et des fichiers.
 
+### 13.A, moteur (codée le 2026-12-19, v0.36.0, validée à l'essai sur la MK2 le 2026-12-21)
+
+Exemple : `RISER` utilisée en banques A, C et D. Banque A, 3e bouton :
+`RISER A` est posée. Reclic : la B, vierge, est sautée, le moteur passe
+en banque C et pose `RISER C` (rang 2 x 8 + 3 = 19). Deux reclics plus
+loin, retour à `RISER A`.
+
+Arbitré par l'utilisateur le 2026-12-19 : le moteur comprend toujours le
+bouton A (CC 27) et l'emplacement A, que plus rien n'émettra après la
+13.D ; les tests du fondu entre deux scènes s'en servent.
+
+Choix faits en codant, à juger à l'essai :
+
+- **Reclic annulé par tout message** reçu pendant l'appui : les
+  8 encodeurs, l'encodeur maître, ERASE, SHIFT, REC, un bouton de banque,
+  un autre bouton de scène. Plus large que « aucun encodeur n'a tourné ».
+- **Bouton de scène tenu + encodeur maître** : le fondu, pas le parcours
+  des 64 scènes (sens de la proposition 9, pas encore confirmée). Le
+  parcours reste au bouton B lui-même (CC 28), pour le clavier du Mac.
+- **Scène en place d'une autre banque que la courante** (après un
+  projet chargé, un reset général ou le parcours au clavier du Mac ;
+  plus au bouton GROUP depuis la révision de la proposition 6) : l'appui
+  de son bouton pose la variation de la banque courante, ce n'est pas
+  un reclic.
+- **Banque changée, bouton de scène tenu** : la scène suit aussi, les
+  verrous posés ensuite vont dans la nouvelle ; pas de reclic au
+  relâchement.
+- **Deux boutons de scène tenus** : le second pose sa scène, B reste
+  tenu tant qu'il en reste un.
+- **Reset général** (ERASE + appui de l'encodeur maître) : la banque
+  courante ne bouge pas ; la scène 01 (`FILTER A`) revient en B.
+- **Chargement d'un projet** : la banque courante ne bouge pas.
+
+État de la MK2 entre la 13.A et la 13.B, transitoire : les pads ne
+posent plus rien (le moteur ne lit plus leurs CC), GROUP E à H
+choisissent les banques E à H, GROUP A et B restent les boutons A et B.
+Une scène se pose par B tenu + encodeur maître. Les LED des pads et le
+message d'état vers mr-brain montrent les 16 scènes des deux banques
+autour de la courante.
+
+### 13.D, clavier du Mac et README (codée le 2026-12-19, v0.40.0, validée à l'essai sur la MK2 le 2026-12-21)
+
+- **Clavier** : `W` (bouton A) retiré ; `X` tenu + flèches garde le
+  parcours des 64 rangs, `X` tenu + encodeur sauve un verrou. Ni boutons
+  de scène ni banques au clavier (proposé, écarté par l'utilisateur) :
+  reclic et banques ne s'essaient qu'à la MK2.
+- **README** : tableau des commandes, paragraphe des scènes, écrans et
+  clavier réécrits pour la slice 13. La table des messages a été tenue
+  à jour à chaque sous-slice.
+- Tests : `KeyboardTest` adapté, 294 verts.
+
+### Réglage local à la scène (demandé le 2026-12-19, codé, v0.39.0, validé à l'essai sur la MK2 le 2026-12-21)
+
+Exemple : `CRUSH A` en B, `KILL` sauvé à fond. Sans bouton tenu, `LOFI`
+monté à 30 % et `KILL` ramené à 50 % : on l'entend. Un appui sur
+`RISER` : tout est oublié, `LOFI` revient au neutre. Retour sur
+`CRUSH` : `KILL` à fond comme sauvé, `LOFI` au neutre.
+
+Demande de l'utilisateur du 2026-12-19 : un réglage bougé reste local à
+la scène en cours ; en changer ramène aux réglages sauvés.
+
+- **Avant** : seules les retouches des paramètres sauvés (verrous)
+  étaient oubliées ; un paramètre sans verrou gardait sa valeur d'une
+  scène à l'autre (« valeur courante »).
+- **Maintenant** : dès qu'un emplacement change de scène ou se vide
+  (bouton de scène, bouton de banque, reclic, scène libérée, parcours
+  au clavier), les valeurs courantes de tous les paramètres reviennent au
+  neutre. Arbitré : au neutre, pas à la valeur d'avant.
+- **Gestes inchangés**, confirmés le même jour : bouton de scène tenu +
+  encodeur sauve la valeur dans la scène ; SHIFT + encodeur change
+  l'effet de la case. « Sauver avec SHIFT », demandé d'abord, n'a pas
+  été retenu.
+- Pas touché : le bouton de la scène déjà en place (la scène ne change
+  pas, rien n'est oublié) ; le chargement d'un projet, qui reprend les
+  valeurs courantes du fichier.
+- Tests : 2 ajoutés, 294 verts.
+
+### 13.B, façade de la MK2 (codée le 2026-12-19, v0.37.0, validée à l'essai sur la MK2 le 2026-12-21)
+
+Exemple : banque C, `RISER C` en B, `CRUSH C` verrouillée, `FILTER C`
+vierge. GROUP C est blanc, les 7 autres GROUP éteints ; le 3e bouton
+au-dessus des écrans est en pleine lumière, le 6e faible, le 1er éteint.
+Un appui sur GROUP D : seul GROUP D s'allume, `RISER D` est posée
+(proposition 6 révisée) et le 3e bouton reste en pleine lumière ; les
+autres boutons montrent les scènes de la banque D.
+
+- **GROUP A à H** : CC 48 à 55, à l'appui seulement.
+- **Boutons au-dessus des écrans** : CC 56 à 63, à l'appui et au
+  relâchement ; relâchés d'office si la MK2 est débranchée.
+- **Pads** : rien n'est émis, LED éteintes.
+- **CC 27 et 28** (boutons A et B) : plus émis par la façade ; le
+  parcours des 64 scènes à l'encodeur maître quitte donc la MK2
+  (proposition 9).
+- **L'emplacement A ne s'affiche sur aucune LED.**
+- Fin de l'état transitoire de la 13.A côté façade. Reste transitoire
+  jusqu'à la 13.E : le message d'état vers mr-brain (16 scènes autour de
+  la banque courante) et `mr-brain trackz`, qui émet encore les anciens
+  messages. Les écrans affichent encore `A:--` et `B:19` (13.C).
+
+Tests de la façade : 6 réécrits ou retirés, 6 écrits ; le total reste à
+290 verts.
+
+### 13.C, écrans (codée le 2026-12-19, v0.38.0, validée à l'essai sur la MK2 le 2026-12-21)
+
+Exemple : `RISER C` en B, bouton relâché. Bandeau de l'écran droit : le
+fondu part du bord gauche, large de 148 pixels, puis `RISER C` calé à
+droite. Bouton tenu : `RISER C` passe en vidéo inverse. Scène libérée :
+`--`.
+
+- **Largeur du fondu fixe**, calée sur le nom le plus long :
+  256 - 3 - 3 - 94 (`FREEZE H`, 8 signes) - 8 = 148 pixels, contre 142
+  avant. Course du curseur : 148 - 2 - 12 = 134 pixels pour 16 crans,
+  soit 8 ou 9 pixels par cran (8 tout rond avant).
+- **L'emplacement A ne s'affiche plus** sur les écrans de la MK2.
+- **Menu `SCENE`** : la ligne `CLR B:19` devient `CLR RISER C` (choix
+  fait en codant, pour ne pas garder un numéro à ce seul endroit).
+- **Noms des 8 types** : `Scenes::typeNames`, dans le moteur.
+- Le petit écran de 128 x 64 (celui de la boîte, plus affiché par l'app)
+  garde `A:01` et `B:02` autour de son fondu : hors périmètre.
+- Rendu regardé en texte le 2026-12-19 (`RISER C`, en clair et en vidéo
+  inverse). Tests : 1 ajouté, 2 adaptés, 292 verts.
+
+Tests de la 13.A : 2 retirés (page des pads, pose au pad), 11 ajoutés, soit
+281 - 2 + 11 = 290 verts ; 291 avec la révision de la proposition 6
+(1 réécrit, 1 ajouté). Les essais qui chargent un projet avec une
+scène en A la reposent par le bouton A et l'encodeur maître.
+
+## Slice 14 : valeur de départ d'un verrou (demandée et cadrée le 2026-12-19 ; 14.A codée, v0.41.0, validée à l'essai sur la MK2 le 2026-12-21 ; 14.B et 14.C à coder)
+
+Exemple : `RISER C` en place, fader en butée B. Bouton `RISER` tenu,
+encodeur de `FILT` tourné : l'arrivée est sauvée à +80 %, comme
+aujourd'hui. Fader ramené près de A, bouton tenu, même encodeur : c'est
+le départ qui est sauvé, à -30 %. Le fader mène alors `FILT` de -30 % à
++80 %, et la scène le retrouve à chaque fois qu'elle est posée.
+
+Aujourd'hui le départ ne se sauve pas. Vérifié dans le code le
+2026-12-19 :
+
+- Le côté A d'un paramètre vaut sa « valeur courante », réglée à
+  l'encodeur sans bouton tenu (`Scenes::sideValue`, emplacement A vide).
+- Elle part du neutre du paramètre (`param::neutrals` : le centre pour
+  `FILT`, `SPD`, `LFO`, `GAIN`, `RISE` ; 0 pour les effets dosés ; un
+  réglage par défaut pour les seconds) et y revient à chaque changement
+  de scène (« Réglage local à la scène », slice 13).
+- L'encodeur seul, sur un paramètre verrouillé, déplace les deux bouts à
+  la fois : la valeur courante et, en retouche passagère, le verrou.
+- Le fondu est une droite entre les deux côtés (`Scenes::blend`).
+
+D'où ça vient : question de l'utilisateur du 2026-12-19 (« peut-on
+sauver le début de l'interpolation, donc la valeur en A ? »). Deux
+pistes montrées ; retenue par lui : deux valeurs par verrou, choisies
+par la position du fader. Écartée : rouvrir l'emplacement A (une seconde
+scène comme départ), dont il ne se sert pas.
+
+Arbitré par l'utilisateur le 2026-12-19 :
+
+- **Une scène peut porter, par paramètre, un départ en plus de
+  l'arrivée.** L'arrivée est le verrou d'aujourd'hui.
+- **Le même geste écrit l'un ou l'autre selon la position du fader** :
+  bouton de scène tenu + encodeur, côté B l'arrivée, côté A le départ.
+
+Propositions. L'utilisateur a répondu aux trois questions le 2026-12-19
+sans rien changer aux propositions : elles sont codées telles
+qu'écrites en 14.A (1 à 6, 8, 9), restent 7 (14.C) et 10 (14.B).
+
+1. **Limite entre les deux côtés** : le milieu de la course. Crans 0 à
+   7 du fader : le départ ; crans 8 à 16 : l'arrivée. Pas seulement la
+   butée A, où la boucle est muette : on règle le départ en l'entendant,
+   fader un peu sorti de A.
+2. **Sans départ sauvé**, rien ne change : le côté A vaut la valeur
+   courante, donc le neutre à l'arrivée dans la scène.
+3. **Premier départ d'un paramètre** : il part de ce que vaut le côté A
+   à cet instant (la valeur courante), pas de la valeur entendue au
+   milieu du fondu.
+4. **Départ sur un paramètre sans arrivée** : l'arrivée est créée en
+   même temps, à la valeur du côté B à cet instant (la valeur courante).
+   Un départ n'existe jamais seul. Exemple : `KILL` sans verrou, fader
+   côté A, bouton tenu, encodeur monté à fond : départ à fond, arrivée
+   à 0, le fader ouvre le coupe-bas en allant vers B.
+5. **Retirer** : bouton tenu + ERASE + encodeur. Fader côté A : le
+   départ seul est retiré, le côté A revaut la valeur courante. Fader
+   côté B : tout le verrou part, arrivée et départ, comme aujourd'hui.
+6. **Encodeur seul** (retouche locale) : il déplace les deux bouts
+   ensemble, comme aujourd'hui la valeur courante et le verrou ; la
+   retouche est oubliée au changement de scène, la scène revient telle
+   que sauvée.
+7. **Bouton tenu, ce que montrent les cases** : le bout qu'on règle, le
+   départ si le fader est côté A, l'arrivée sinon. Bouton relâché : les
+   deux repères sous la vignette, déjà dessinés pour A et B, montrent le
+   départ et l'arrivée (`Status::lockMask[0]` et `locks[0]` portent
+   alors les départs : rien à changer au dessin).
+8. **Emplacement A du moteur** (gardé, plus exposé) : s'il porte une
+   scène, elle l'emporte sur les départs, comme avant la slice 13 ; les
+   départs ne jouent que l'emplacement A vide, le seul cas de la MK2.
+9. **Gabarit** : un paramètre sorti du gabarit garde ses deux valeurs
+   dans la banque, aucune ne joue. `CLR` au menu vide aussi les départs.
+   Une scène qui ne porte qu'un départ n'existe pas (proposition 4),
+   « scène utilisée » ne change donc pas de sens.
+10. **Projets** : une liste `starts` de plus dans le fichier, à côté de
+    `scenes`, même forme (une valeur en pas bruts par paramètre, `null`
+    sans départ). Absente d'un projet existant : aucun départ, il joue
+    comme avant. Numéro de format inchangé.
+11. **LFO** : rien de particulier. La profondeur d'un LFO peut avoir un
+    départ comme tout paramètre.
+
+Questions, tranchées par l'utilisateur le 2026-12-19 :
+
+1. La limite est au milieu de la course (proposition 1).
+2. Fader côté B, ERASE retire tout le verrou (proposition 5).
+3. Au clavier du Mac, `X` tenu + encodeur suit la même règle, sans rien
+   de plus.
+
+### 14.A, moteur (codée le 2026-12-19, v0.41.0, validée à l'essai sur la MK2 le 2026-12-21)
+
+- `Scenes::Scene` porte `start` et `started` par paramètre ;
+  `setStart`, `clearStart`, `hasStart`, `startValue` ; le côté A vide
+  joue le départ (`sideValue`). La retouche du départ a sa propre
+  mémoire, oubliée avec celle de la scène.
+- Geste dans `Engine::turnEncoder` : scène en B tenue, emplacement A
+  vide, `2 x fader < 16`.
+- `Status::lockMask[0]` et `locks[0]` portent les départs quand
+  l'emplacement A est vide : les deux repères sous la vignette montrent
+  déjà départ et arrivée, sans toucher au dessin.
+- Écrire l'arrivée ne touche pas la retouche du départ, et l'inverse.
+- **Tant que la 14.B n'est pas faite, les départs ne sont pas dans les
+  fichiers** : `SAVE` puis `LOAD` les perd.
+- ~~Tant que la 14.C n'est pas faite, bouton tenu, la case montre
+  toujours l'arrivée, même fader côté A.~~ Corrigé le 2026-12-19
+  (v0.41.1) après le premier essai de l'utilisateur, qui n'arrivait pas
+  à éditer le départ : l'écran ne bougeait pas pendant le geste. Bouton
+  tenu, fader aux crans 0 à 7, la case montre maintenant le départ
+  (`Status::heldStart`, proposition 7) ; sans départ, le nom seul. Cause
+  non confirmée par lui à ce jour : le moteur, lui, écrivait bien le
+  départ dans les tests.
+- Tests : 6 ajoutés, 294 + 6 = 300 verts ; 301 avec celui de l'écran.
+
+Découpage proposé :
+
+| Sous-slice | Contenu |
+|---|---|
+| 14.A | Moteur : départ par paramètre dans `Scenes` (valeur, présence, retouche), geste selon le fader, retrait, `Status` ; tests |
+| 14.B | Projets : liste `starts` lue et écrite (`app/ProjectStore`), projet d'avant relu sans départ ; essai de lecture et d'écriture |
+| 14.C | Écrans : case de la scène tenue selon le côté du fader ; README, CHANGELOG |
+
+Hors périmètre : une courbe autre que la droite, plus de deux points
+par paramètre, la remise en service de l'emplacement A, un départ commun
+à toutes les scènes.
+
 ## Clavier du Mac à la place de la MK2 (outil d'essai, demandé et codé le 2026-12-10, v0.24.0, à essayer)
 
 Exemple : DT2 seule sur le bureau, app lancée, fenêtre au premier plan.
@@ -4570,7 +4826,7 @@ Disposition confirmée par l'utilisateur le 2026-12-10 :
 |---|---|
 | Encodeurs 1 à 8, vers la droite | `A Z E R T Y U I`, touche tenue |
 | Encodeurs 1 à 8, vers la gauche | `Q S D F G H J K`, touche tenue |
-| Bouton A tenu, bouton B tenu | `W` tenu, `X` tenu |
+| Bouton B tenu (`W`, bouton A, retiré en 13.D) | `X` tenu |
 | SHIFT | Maj |
 | Encodeur maître (fader, scène, menu) | flèches gauche et droite, un cran par appui |
 | Appui de l'encodeur maître | Entrée |
@@ -4597,7 +4853,8 @@ Choix faits en codant (à juger à l'essai) :
   Seulement fader seul : A, B ou Maj tenu, les flèches gardent un cran
   par appui. Le premier appui du double déplace le fader d'un cran,
   comme avant. Pas d'équivalent sur la MK2 à ce jour.
-- **Pas de pads** : A ou B tenu + flèches pose une scène.
+- **Pas de pads** : A ou B tenu + flèches pose une scène (depuis la
+  13.D : `X` seul, le bouton A n'a plus de touche).
 - **File à part vers le moteur** (`AudioHost::pushKeyboard`), pour
   garder un seul fil par file.
 - **Tests** : 2 ajoutés (`tests/host/KeyboardTest.cpp`, la table des

@@ -154,9 +154,8 @@ void MainComponent::pollKeyboard()
     const bool active = keyboardActive();
 
     // Boutons : la touche tenue vaut le bouton tenu. Sans le focus, tout est relache.
-    const std::array<int, keyButtons> controllers { cc::buttonA, cc::buttonB, cc::shift, cc::clear, cc::capture, cc::masterPush };
+    const std::array<int, keyButtons> controllers { cc::buttonB, cc::shift, cc::clear, cc::capture, cc::masterPush };
     const std::array<bool, keyButtons> down {
-        active && keyDown (host::keyboard::mac::holdA, host::keyboard::holdA),
         active && keyDown (host::keyboard::mac::holdB, host::keyboard::holdB),
         active && juce::ModifierKeys::getCurrentModifiersRealtime().isShiftDown(),
         active && keyDown (host::keyboard::mac::backspace, KeyPress::backspaceKey),
@@ -192,8 +191,8 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     {
         const int direction = key.getKeyCode() == juce::KeyPress::rightKey ? 1 : -1;
         const bool twice = arrowTap.press (direction, (std::int64_t) juce::Time::getMillisecondCounter());
-        // Double appui, fader seul (ni A, ni B, ni SHIFT tenu) : toute la course d'un coup, le moteur borne en butee.
-        const bool faderAlone = ! keyHeld[0] && ! keyHeld[1] && ! keyHeld[2];
+        // Double appui, fader seul (ni B, ni SHIFT tenu) : toute la course d'un coup, le moteur borne en butee.
+        const bool faderAlone = ! keyHeld[0] && ! keyHeld[1];
         const int steps = twice && faderAlone ? std::min (status.faderSteps, 63) : 1;
         host.pushKeyboard (cc::master, host::keyboard::relative (direction * steps));
         return true;

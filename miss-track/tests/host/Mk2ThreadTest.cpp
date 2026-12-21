@@ -228,13 +228,13 @@ TEST_CASE ("fil MK2 : debranchee, ce qui etait tenu est relache, puis elle est r
     Mk2Thread thread (target, source (bench), fast);
     REQUIRE (eventually ([&] { return thread.connected(); }));
 
-    bench.feed (buttons (mk2::Button::groupA));
+    bench.feed (buttons (mk2::Button::display3)); // un bouton de scene tenu
     REQUIRE (eventually ([&] { return target.seen().size() == 1; }));
 
     bench.set (false, true);
     REQUIRE (eventually ([&] { return ! thread.connected(); }));
     REQUIRE (eventually ([&] { return target.seen().size() == 2; }));
-    CHECK (target.seen() == std::vector<Control> { { cc::buttonA, 127 }, { cc::buttonA, 0 } });
+    CHECK (target.seen() == std::vector<Control> { { cc::sceneFirst + 2, 127 }, { cc::sceneFirst + 2, 0 } });
     CHECK (target.directSeen() == std::vector<bool> { true, false });
 
     bench.set (true, false);

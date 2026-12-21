@@ -142,6 +142,14 @@ bool Screen::hasGlyph (char c) noexcept
     return find (c) != nullptr;
 }
 
+void sceneText (int scene, char* out, std::size_t size) noexcept
+{
+    if (scene < 0 || scene >= Scenes::count)
+        std::snprintf (out, size, "--");
+    else
+        std::snprintf (out, size, "%s %c", Scenes::typeNames[(std::size_t) (scene % Scenes::types)], (char) ('A' + scene / Scenes::types));
+}
+
 void slotText (int side, int scene, char* out, std::size_t size) noexcept
 {
     if (scene < 0)
@@ -170,14 +178,13 @@ void drawMenuLines (Screen& screen, const menu::View& view, const std::array<int
 
         if (chosen && ! editing)
             screen.fill (0, y - 1, screen.columns(), bandH);
-        char name[16];
-        if (action != menu::Action::clearSceneA && action != menu::Action::clearSceneB)
+        char name[20];
+        if (action != menu::Action::clearSceneB)
             std::snprintf (name, sizeof name, "%s", menu::lineName (view.page, line));
         else // la ligne dit quelle scene de la banque elle vide
         {
-            const int slot = action == menu::Action::clearSceneA ? 0 : 1;
-            char place[8];
-            slotText (slot, scenes[(std::size_t) slot], place, sizeof place);
+            char place[12];
+            sceneText (scenes[1], place, sizeof place); // `CLR RISER C`
             std::snprintf (name, sizeof name, "CLR %s", place);
         }
         screen.text (side, y, name, scale, ! (chosen && ! editing));

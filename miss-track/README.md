@@ -11,7 +11,7 @@ faite (menu, rubrique `FX`). Slice 4.A codée (scènes et verrous), à essayer. 
 rubrique `SCENE`), à essayer. Slice 4.D codée (écrans de la MK2), à essayer.
 Slices 7.A et 7.B codées (bibliothèque `mk2` et outil `mk2-probe`). Slice 7.C codée (l'app lit la MK2 en HID, sans `mr-brain trackz`), à essayer sur la machine.
 Slice 8.A codée (`miss-track-pi`, hôte du moteur sur le Pi, sans fenêtre ; code commun aux deux hôtes dans `host/`) : construite et lancée sur le Pi, essayée le 2026-12-09, la sortie par le pont vers la prise casque décroche (SPEC.md, « État de 8.A ») ; limiteur de la boucle ajouté, validé à l'essai sur le Mac ; banc `miss-track-bench` et essai audio du 2026-12-09 dans SPEC.md.
-Slices 10.A, 10.B, 10.D, 10.E et 10.H codées (gabarit d'effets par scène : chaque scène choisit ses 8 paramètres et l'ordre de ses inserts ; A ou B tenu + SHIFT + encodeur change le paramètre d'une case ; lot 1 d'effets : `GATE`, `DUCK`, `DROP`, `COMB` et leurs seconds paramètres `GATE2`, `DUCK2`, `COMB2` ; `LFO` et `LFO2` : un LFO calé sur la clock qui module le paramètre de la case placée juste avant la sienne ; lot 2 : mode `ROLL` de `RTRG`, `RTRG2` qui baisse la hauteur des répétitions, `SCAT` et `SCAT2` qui déplacent et retournent des doubles croches). Essai du 2026-12-10 : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé (porte sur un quart, cran `3/16`), `GAIN` et vu-mètres ajoutés (10.I, v0.25.0) ; restent à essayer le lot 2, `GATE` corrigé, `DUCK` sur un autre pattern, `GAIN`, le reset général et les projets. Slice 10.J codée le 2026-12-13 (v0.29.0, à essayer) : `NOISE` et `NOISE2`, un souffle ajouté à la boucle en insert ; `NOISE` est la position de la variation (le fader fait la montée), `NOISE2` sa forme parmi 8 (`WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST`). Slice 10.K codée le 2026-12-13 (v0.30.0, à essayer) : `FLNG` et `FLNG2`, un flanger en insert dont le retard balaie en triangle (6 ms, 0,3 ms, 6 ms) depuis la barre qui précède le départ de la butée A ; `FLNG` dose le signal retardé et la réinjection, `FLNG2` la durée d'un balayage (`8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`). Slice 10.L codée le 2026-12-13 (v0.31.0, à essayer) : `CHOR` et `CHOR2`, un chorus en insert, deux voix autour de 12 ms modulées en quadrature, le canal droit un quart de tour plus loin, grave sec sous 150 Hz ; `CHOR` dose la part des voix et la profondeur, `CHOR2` la vitesse (0,1 à 5 Hz, sans clock). Slice 10.F, `RISE` codé le 2026-12-13 (v0.33.0, à essayer) : second de `DLY`, il ajoute de `-12` à `+12` demi-tons à chaque tour de la réinjection du delay (chaque écho plus haut ou plus bas que le précédent ; sous `FRZ`, le fragment gelé monte sans fin). `GRAIN` et `GRAIN2` codés le même jour (v0.34.0, à essayer) : le point de la boucle se fige quand `GRAIN` quitte 0 et la boucle se dissout en une nappe de 4 grains pris autour de ce point ; `GRAIN2` règle la taille des grains (20 à 250 ms).
+Slices 10.A, 10.B, 10.D, 10.E et 10.H codées (gabarit d'effets par scène : chaque scène choisit ses 8 paramètres et l'ordre de ses inserts ; SHIFT + encodeur change le paramètre d'une case ; lot 1 d'effets : `GATE`, `DUCK`, `DROP`, `COMB` et leurs seconds paramètres `GATE2`, `DUCK2`, `COMB2` ; `LFO` et `LFO2` : un LFO calé sur la clock qui module le paramètre de la case placée juste avant la sienne ; lot 2 : mode `ROLL` de `RTRG`, `RTRG2` qui baisse la hauteur des répétitions, `SCAT` et `SCAT2` qui déplacent et retournent des doubles croches). Essai du 2026-12-10 : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé (porte sur un quart, cran `3/16`), `GAIN` et vu-mètres ajoutés (10.I, v0.25.0) ; restent à essayer le lot 2, `GATE` corrigé, `DUCK` sur un autre pattern, `GAIN`, le reset général et les projets. Slice 10.J codée le 2026-12-13 (v0.29.0, à essayer) : `NOISE` et `NOISE2`, un souffle ajouté à la boucle en insert ; `NOISE` est la position de la variation (le fader fait la montée), `NOISE2` sa forme parmi 8 (`WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST`). Slice 10.K codée le 2026-12-13 (v0.30.0, à essayer) : `FLNG` et `FLNG2`, un flanger en insert dont le retard balaie en triangle (6 ms, 0,3 ms, 6 ms) depuis la barre qui précède le départ de la butée A ; `FLNG` dose le signal retardé et la réinjection, `FLNG2` la durée d'un balayage (`8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`). Slice 10.L codée le 2026-12-13 (v0.31.0, à essayer) : `CHOR` et `CHOR2`, un chorus en insert, deux voix autour de 12 ms modulées en quadrature, le canal droit un quart de tour plus loin, grave sec sous 150 Hz ; `CHOR` dose la part des voix et la profondeur, `CHOR2` la vitesse (0,1 à 5 Hz, sans clock). Slice 10.F, `RISE` codé le 2026-12-13 (v0.33.0, à essayer) : second de `DLY`, il ajoute de `-12` à `+12` demi-tons à chaque tour de la réinjection du delay (chaque écho plus haut ou plus bas que le précédent ; sous `FRZ`, le fragment gelé monte sans fin). `GRAIN` et `GRAIN2` codés le même jour (v0.34.0, à essayer) : le point de la boucle se fige quand `GRAIN` quitte 0 et la boucle se dissout en une nappe de 4 grains pris autour de ce point ; `GRAIN2` règle la taille des grains (20 à 250 ms).
 Slice 12 codée (clock tirée de l'audio quand aucune clock MIDI n'arrive), essayée dans l'app le 2026-12-19.
 Interface en anglais.
 
@@ -75,31 +75,35 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | ERASE tenu + encodeur | le paramètre revient au neutre, et ses verrous à leur valeur préparée |
 | SHIFT tenu + appui de l'encodeur maître | ouvre le menu, puis valide la ligne choisie, au relâchement ; tenu 0,6 s : referme tout, sans rien valider |
 | SHIFT tenu + encodeur maître, menu ouvert | parcourt les lignes ; sur un réglage validé, change sa valeur, entendue aussitôt |
-| GROUP A ou B tenu + encodeur | verrou du paramètre dans la scène de cet emplacement ; avec ERASE tenu : le verrou est retiré |
-| GROUP A ou B tenu + SHIFT tenu + encodeur | change le paramètre que cet encodeur tient dans la scène : la liste défile (`--`, puis les paramètres), le choix est rangé au relâchement de SHIFT ; un paramètre déjà présent échange sa case |
-| GROUP A ou B tenu + encodeur maître | scène de cet emplacement : vide (`--`), puis de 01 à 64 d'une traite, sans changer la page des pads (referme aussi le menu) |
-| GROUP E, F, G, H | page 1, 2, 3 ou 4 des pads (scènes 01-16, 17-32, 33-48, 49-64), à l'appui ; le bouton de la page courante est allumé en blanc et la page reste jusqu'à l'appui d'un autre ; page 1 à chaque lancement |
-| GROUP A ou B tenu + pad | scène de cet emplacement dans la page courante : GROUP F puis B tenu + pad 3 pose la scène 19 en B (`B:19`) ; les LED des pads montrent les 16 scènes de la page |
-| GROUP A ou B tenu + ERASE appuyé puis relâché | l'emplacement est libéré (`A:--` ou `B:--`) ; la scène garde ses verrous |
-| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les 8 valeurs courantes, et les emplacements A et B sont vidés (`A:--`, `B:--`) ; les 64 scènes gardent leurs verrous |
+| Bouton de scène (les 8 au-dessus des écrans) | pose en B la scène de son type dans la banque courante : `FILTER`, `SPACE`, `RISER`, `ROLL`, `CHOP`, `CRUSH`, `FREEZE`, `LOOPER`, toujours à la même place ; LED pleine pour la scène en place, faible pour une scène utilisée, éteinte pour une vierge |
+| Bouton de la scène en place, appuyé puis relâché seul (reclic) | banque suivante qui porte une variation utilisée de ce type, pour les 8 boutons ; les vierges sont sautées, retour à la première après la dernière |
+| GROUP A à H | banque A à H (8 variations de chaque type, 8 x 8 = 64 scènes) ; le bouton de la banque courante est allumé en blanc ; la scène en place laisse la place à celle du même bouton dans la banque choisie ; banque A à chaque lancement |
+| Bouton de scène tenu + encodeur | sauve le paramètre dans la scène (verrou) ; avec ERASE tenu : le verrou est retiré |
+| Bouton de scène tenu + SHIFT tenu + encodeur | change le paramètre que cet encodeur tient dans la scène : la liste défile (`--`, puis les paramètres), le choix est rangé au relâchement de SHIFT ; un paramètre déjà présent échange sa case |
+| Bouton de scène tenu + ERASE appuyé puis relâché | la scène est libérée (`--` à l'écran) ; elle garde ses verrous |
+| ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les valeurs courantes, et la scène 01 (`FILTER A`) revient en B ; les 64 scènes gardent leurs verrous |
 
-Scènes : le fader mène chaque paramètre de son côté A à son côté B ; un côté
-sans verrou vaut la valeur réglée à l'encodeur seul. À l'écran, `A:01` et `B:02`
-autour du fondu, deux repères sous la vignette de l'effet : celui du verrou de A,
-puis celui de B. Les scènes ne sont pas encore sauvées.
+Scènes (SPEC.md, « Slice 13 ») : la scène va toujours en B ; le fader mène
+chaque paramètre de sa valeur réglée à l'encodeur (côté A) à son verrou dans
+la scène (côté B). Exemple : banque C, 3e bouton, `RISER C` est posée ; un
+second appui passe à `RISER D`. Un réglage bougé à l'encodeur sans bouton tenu
+reste local à la scène : dès qu'on en change, il est oublié, la nouvelle scène
+joue ses verrous et le reste au neutre. Les pads ne servent pas. À l'écran, le
+repère de la scène à droite du fondu, un repère sous la vignette de l'effet
+pour son verrou. Les scènes se sauvent avec le projet (menu `PROJECT`).
 
 Menu : `BACK`, `FX` et `SCENE` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
 3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
 1/32), `FX LOCUT` (coupe-bas à l'entrée du delay et de la reverb : `OFF`, 100, 200, 400 Hz), `LFO WAVE` (forme du LFO : `TRI`, `SAW`, `SQR`, `RND`), `RTRG MODE` (`STEP` : le retrig par divisions ; `ROLL` : chaque noire répétée 1, 2, 4 puis 8 fois sur un cycle de 4, 2 ou 1 mesures réglé à l'encodeur de `RTRG`), `NOISE LVL` (niveau du souffle de `NOISE`, en %), `NOISE RES` (résonance de ses formes filtrées : `HI`, `LO`), `NOISE TIME` (durée minimum de la montée du souffle sur toute sa course, fader poussé d'un coup : `OFF`, `1B`, `2B`, `4B`, `8B`), `FLNG FBK` (réinjection du flanger quand `FLNG` est à fond, de 0 à 90 %). Les réglages reviennent à leur valeur par défaut à chaque lancement.
-Rubrique `SCENE` : `CLR A` et `CLR B` (affichées avec la scène, `CLR A:01`) vident la scène en place en A ou en B
+Rubrique `SCENE` : `CLR B` (affichée avec la scène, `CLR RISER C`) vide la scène en place
 (tous ses verrous) ; un premier appui affiche `OK ?`, le second vide, la
 molette annule.
 
 Écrans de la MK2 : l'app les dessine et les écrit en HID (ou `mr-brain trackz` les affiche, en repli). À
 gauche, tempo, état de la boucle et longueur, puis `FILT`, `DLY`, `FRZ`, `RTRG`
 au-dessus des encodeurs 1 à 4 (le menu ouvert prend leur place). À droite, le
-fondu entre `A:01` et `B:02`, puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
-encodeurs 5 à 8. A ou B tenu : les cases montrent la scène tenue. Chaque case
+fondu puis le repère de la scène (`RISER C`, `--` sans scène), puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
+encodeurs 5 à 8. Bouton de scène tenu : les cases montrent la scène, son repère passe en vidéo inverse. Chaque case
 porte la vignette de son effet, animée par la valeur jouée et la clock (courbe
 de `FILT`, porte de `GATE`, trous de `DROP`, point du `LFO`... ; SPEC.md,
 « Slice 11 »), et son nom dessous ; un second paramètre (`GATE2`, `LFO2`...)
@@ -141,21 +145,22 @@ fenêtre le disent). Les touches envoient au moteur les messages de la MK2.
 |---|---|
 | Encodeurs 1 à 8, vers la droite | `A Z E R T Y U I`, touche tenue |
 | Encodeurs 1 à 8, vers la gauche | `Q S D F G H J K`, touche tenue |
-| Bouton A tenu, bouton B tenu | `W` tenu, `X` tenu |
+| Bouton B tenu (clavier seul : la MK2 n'a plus ce bouton) | `X` tenu |
 | SHIFT | Maj |
 | Encodeur maître (fader, scène, menu) | flèches gauche et droite, un cran par appui |
-| Fader poussé d'un coup en butée | double appui sur une flèche (ni A, ni B, ni Maj tenu) |
+| Fader poussé d'un coup en butée | double appui sur une flèche (ni `X`, ni Maj tenu) |
 | Appui de l'encodeur maître | Entrée |
 | Capture | Espace |
 | ERASE tenu | Retour arrière tenu |
 
-Au lancement, la scène 01 est en B (`A:--`, `B:01`) avec les 8 paramètres
-d'origine sur les 8 encodeurs. Les scènes 02 à 16 partent de `FILT` seul, les
+Au lancement, la scène 01 (`FILTER A`) est en B avec les 8 paramètres
+d'origine sur les 8 encodeurs. Les scènes 02 à 64 partent de `FILT` seul, les
 autres cases vides. Exemple : Maj tenu + `Z` tenu fait défiler le paramètre de
 la case 2 (`DLY`, `FRZ`, `RTRG`...), sans ceux déjà pris par une autre case ;
-relâcher Maj le range. Avec `W` ou `X` tenu en plus, le
-choix va à la scène de cet emplacement. Pas de pads : A ou B tenu +
-flèches pose une scène.
+relâcher Maj le range. `X` tenu + encodeur sauve un verrou dans la scène en
+place. Pas de boutons de scène ni de banques au clavier : `X` tenu + flèches
+parcourt les 64 scènes (vide, puis `FILTER A`, `SPACE A`... jusqu'à
+`LOOPER H`).
 
 ## Tests
 

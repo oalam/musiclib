@@ -42,10 +42,11 @@ private:
     std::atomic<int> menuPage { 0 }, menuCursor { 0 }, menuProject { 0 };
     std::atomic<bool> menuEditing { false }, menuConfirming { false };
     std::array<std::atomic<int>, 2> scene {};
+    std::atomic<bool> heldStart { false };
     std::atomic<int> heldSide { -1 }, pickCase { -1 }, pickParam { param::none };
     std::array<std::atomic<int>, param::cases> cases {};
     std::atomic<std::uint64_t> sceneMask { 0 };
-    std::atomic<int> page { 0 };
+    std::atomic<int> bank { 0 };
     std::array<std::atomic<unsigned>, 2> lockMask {};
     std::array<std::array<std::atomic<float>, param::count>, 2> locks {};
     std::array<std::atomic<int>, menu::settingCount> menuValues {};

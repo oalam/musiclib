@@ -38,9 +38,10 @@ struct Status
     menu::View menu {};        // menu ouvert ou non, ligne choisie, reglages (cf. Menu.h)
     std::array<int, 2> scene { -1, -1 }; // rang de la scene en place en A et en B (de 0 a 15), ou -1 : emplacement vide
     std::uint64_t sceneMask = 0;        // bit i : la scene de rang i (de 0 a 63) est utilisee
-    int page = 0;                       // page des pads, de 0 a 3 : le pad p pose la scene page * 16 + p
+    int bank = 0;                       // banque courante, de 0 a 7 : le bouton de scene t pose la scene bank * 8 + t
     int heldSide = -1;                  // emplacement tenu : 0 = A, 1 = B, -1 = aucun
-    std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B
+    bool heldStart = false;             // scene en B tenue, fader dans la moitie A : les encodeurs reglent le depart (slice 14)
+    std::array<unsigned, 2> lockMask {}; // bit i : le parametre i est verrouille dans la scene en A, en B ; A vide : bit i, la scene en B porte un depart (slice 14)
     std::array<ParamValues, 2> locks {}; // valeurs verrouillees, comme `params`
     param::Cases cases = param::defaultCases; // gabarit des 8 encodeurs : celui de la scene tenue, sinon celui du cote B
     int pickCase = -1;                        // case dont on choisit le parametre (A ou B tenu + SHIFT + encodeur), ou -1
@@ -136,6 +137,18 @@ private:
     void pressSelect (bool down) noexcept;
     void applySettings() noexcept;
     void holdSide (int side, bool down) noexcept;
+    /** Scene en B tenue, emplacement A vide, fader dans la moitie A de sa course (crans 0 a 7) :
+        le geste vise le depart du verrou, pas son arrivee (SPEC.md, « Slice 14 »). */
+    bool editsStart() const noexcept { return heldSide == Scenes::b && scenes.empty (Scenes::a) && 2 * fader < faderSteps; }
+    /** Bouton de scene `type` (SPEC.md, « Slice 13 ») : pose la scene de la banque courante en B et
+        tient B. `reclic` : l'appui en cours a commence sur la scene deja en place et rien d'autre
+        n'est arrive depuis ; son relachement passe alors a la variation suivante. */
+    void pressScene (int type, bool down, bool reclic) noexcept;
+    /** Bouton de banque : la banque courante change, et la scene en place en B laisse la place a
+        celle du meme type dans cette banque. */
+    void selectBank (int newBank) noexcept;
+    /** Banque suivante qui porte une variation utilisee de ce type, posee en B ; aucune autre : rien. */
+    void nextVariation (int type) noexcept;
     /** Choix du parametre d'une case (SPEC.md, « Slice 10 », 10.B) : defilement, puis rangement au relachement. */
     void turnPick (int position, int steps) noexcept;
     void commitPick() noexcept;
@@ -207,7 +220,10 @@ private:
     int pickCase = -1;       // case en cours de choix, ou -1
     int pickSide = Scenes::b; // emplacement dont le gabarit recoit le choix
     int pickParam = param::none;
-    int page = 0;            // page des pads (4.F), qui reste jusqu'au prochain appui d'un bouton de page
+    int bank = 0;            // banque courante (slice 13), qui reste jusqu'au prochain bouton de banque ou reclic
+    bool buttonBHeld = false; // le bouton B lui-meme (CC 28) : lui seul donne le parcours des scenes a l'encodeur maitre
+    unsigned sceneHeld = 0;  // bit t : le bouton de scene t est tenu ; il tient B
+    int reclicType = -1;     // bouton de scene enfonce sur la scene deja en place, tant que rien d'autre n'arrive
     int pickAnchor = param::none; // case vide : parametre de la case remplie la plus proche avant elle, d'ou part la liste
     int pickTravel = 0;      // pas bruts depuis le dernier cran
     float scenePos = 0.0f;   // position du fader vue par les parametres, lissee, de 0 a 1

@@ -4,6 +4,117 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.41.1] - 2026-12-19
+
+### Corrigé
+
+- **[14.C] Bouton de scène tenu, fader côté A : la case montre le départ**,
+  plus l'arrivée (`Status::heldStart`). Avant, l'écran ne bougeait pas
+  pendant qu'on réglait le départ. 301 tests verts.
+
+## [0.41.0] - 2026-12-19
+
+### Ajouté
+
+- **[14.A] Valeur de départ d'un verrou, dans le moteur** (SPEC.md,
+  « Slice 14 »). Bouton de scène tenu + encodeur écrit l'arrivée quand le
+  fader est dans la moitié B de sa course (crans 8 à 16), le départ dans la
+  moitié A (crans 0 à 7) ; le fondu mène le paramètre de l'un à l'autre.
+  Un départ écrit sur un paramètre sans verrou crée l'arrivée à la valeur
+  courante. ERASE : le départ seul côté A, tout le verrou côté B.
+  L'encodeur seul déplace les deux bouts, en retouche locale.
+- 6 tests ajoutés, 294 + 6 = 300 verts. Non essayé. Les départs ne sont pas
+  encore écrits dans les projets (14.B).
+
+## [0.40.0] - 2026-12-19
+
+### Modifié
+
+- **[13.D] Clavier du Mac** : la touche `W` (bouton A) est retirée ; `X` tenu
+  + flèches garde le parcours des 64 scènes.
+- README : commandes de la MK2, scènes, écrans et clavier réécrits pour la
+  slice 13 (boutons de scène, banques, reclic, repère `RISER C`, réglage
+  local à la scène). 294 tests verts.
+
+## [0.39.0] - 2026-12-19
+
+### Modifié
+
+- **[13] Un réglage bougé sans être sauvé reste local à la scène** (SPEC.md,
+  « Slice 13 », § « Réglage local à la scène »). Dès qu'un emplacement
+  change de scène ou se vide, les valeurs courantes reviennent au neutre ;
+  avant, un paramètre sans verrou gardait sa valeur d'une scène à l'autre.
+  Sauver reste bouton de scène tenu + encodeur. 2 tests ajoutés, 294 verts.
+  Non essayé.
+
+## [0.38.0] - 2026-12-19
+
+### Modifié
+
+- **[13.C] Écran droit de la MK2 : repère de la scène et fondu élargi**
+  (SPEC.md, « Slice 13 »). `A:--` et `B:19` laissent la place à un seul
+  repère, calé à droite : nom du type et lettre de la banque (`RISER C`),
+  `--` sans scène, en vidéo inverse tant que le bouton est tenu. Le fondu
+  part du bord gauche : 256 - 3 - 3 - 94 - 8 = 148 pixels, contre 142.
+- Menu `SCENE` : `CLR B:19` devient `CLR RISER C`.
+- 1 test ajouté, 292 verts. Non essayé sur la MK2.
+
+## [0.37.1] - 2026-12-19
+
+### Modifié
+
+- **[13.A] Changer de banque pose la scène du même bouton** dans la banque
+  choisie, vierge ou non (demande après la 13.B ; avant, la scène en place
+  restait). Sans scène en place, rien n'est posé. 291 tests verts.
+
+## [0.37.0] - 2026-12-19
+
+### Modifié
+
+- **[13.B] Façade de la MK2** (SPEC.md, « Slice 13 »). GROUP A à H
+  choisissent la banque (CC 48 à 55, à l'appui) ; les 8 boutons au-dessus
+  des écrans sont les boutons de scène (CC 56 à 63, appui et relâchement,
+  relâchés d'office si la MK2 est débranchée). LED : GROUP de la banque
+  courante en blanc, les autres éteints ; bouton de scène plein pour la
+  scène en place en B si elle est de la banque courante, faible pour une
+  scène utilisée, éteint pour une vierge.
+- Tests de la façade réécrits ; 290 verts. Non essayé sur la MK2.
+
+### Retiré
+
+- Sur la MK2 : les pads (ni message, ni LED), GROUP A et B comme boutons A
+  et B (CC 27 et 28 plus émis), et avec eux le parcours des 64 scènes à
+  l'encodeur maître. Le clavier du Mac garde `X` + flèches.
+
+## [0.36.0] - 2026-12-19
+
+### Ajouté
+
+- **[13.A] Moteur : banque de 8 et boutons de scène** (SPEC.md,
+  « Slice 13 »). Banques A à H en CC 48 à 55 (`Status::bank`, qui remplace
+  `Status::page`), boutons de scène en CC 56 à 63 : le bouton du type t pose
+  en B la scène de rang banque x 8 + t et tient B (verrous, ERASE, choix
+  d'une case comme B tenu). Reclic sur la scène déjà en place : au
+  relâchement, si rien d'autre n'est arrivé pendant l'appui, banque suivante
+  qui porte une variation utilisée de ce type, avec retour à la première.
+- 11 tests ajoutés, 2 retirés : 281 - 2 + 11 = 290 verts. Non essayé.
+
+### Modifié
+
+- **L'emplacement A est vidé au chargement d'un projet.** Le bouton A
+  (CC 27) reste compris par le moteur.
+- **Bouton de scène tenu + encodeur maître** : le fondu. Le parcours des
+  64 scènes reste au bouton B lui-même (CC 28).
+- Les CC 32 à 47 des pads ne sont plus lus par le moteur.
+- Transitoire jusqu'à la 13.B : la façade émet les banques E à H sur
+  GROUP E à H ; LED des pads et message d'état vers mr-brain sur les
+  16 scènes des deux banques autour de la courante. Entre-temps, sur la
+  MK2, une scène ne se pose que par B tenu + encodeur maître.
+
+### Retiré
+
+- `CLR A` de la rubrique `SCENE` du menu.
+
 ## [0.35.0] - 2026-12-19
 
 ### Ajouté

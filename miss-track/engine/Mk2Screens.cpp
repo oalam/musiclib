@@ -23,8 +23,11 @@ namespace
     constexpr int markY = 47;
     constexpr int markPitch = 3;
     constexpr int nameY = 54;      // nom en petite police sous la vignette, comme sur la DT2 ; valeur en clair a droite
-    constexpr int faderX = 57;     // de part et d'autre : A:01, B:02 ; course du curseur de 128 pixels
-    constexpr int faderW = mk2::width - 2 * faderX;
+    // Bandeau droit (13.C) : le fondu depuis le bord gauche, puis le repere de la scene, cale a droite.
+    // Largeur du fondu fixe, sur le nom le plus long : 256 - 3 - 3 - 94 (`FREEZE H`) - 8 = 148.
+    constexpr int sceneW = (8 * (Screen::glyphWidth + 1) - 1) * scale; // 94
+    constexpr int faderX = margin;
+    constexpr int faderW = mk2::width - 2 * margin - sceneW - 8;
     constexpr int cursorW = 12;
     constexpr int menuY = 18;
     constexpr int menuLines = 3;   // a la place des cases de l'ecran gauche
@@ -51,14 +54,17 @@ namespace
             return;
 
         auto lockedIn = [&status] (int side, int index) { return (status.lockMask[(std::size_t) side] >> index & 1u) != 0; };
-        if (held >= 0 && ! lockedIn (held, i)) // scene tenue, pas de verrou : le nom seul
+        // Scene tenue : le bout qu'on regle, le depart si le fader est cote A (le cote A de l'etat
+        // porte alors les departs), l'arrivee sinon (SPEC.md, « Slice 14 », proposition 7).
+        const int end = held >= 0 && status.heldStart ? 0 : held;
+        if (held >= 0 && ! lockedIn (end, i)) // scene tenue, rien de sauve de ce bout : le nom seul
             return;
-        // Scene tenue : la vignette montre ses verrous, et les valeurs jouees pour le reste.
+        // Scene tenue : la vignette montre ce qui est sauve, et les valeurs jouees pour le reste.
         ParamValues values = status.params;
         if (held >= 0)
             for (int k = 0; k < param::count; ++k)
-                if (lockedIn (held, k))
-                    values[(std::size_t) k] = status.locks[(std::size_t) held][(std::size_t) k];
+                if (lockedIn (end, k))
+                    values[(std::size_t) k] = status.locks[(std::size_t) end][(std::size_t) k];
 
         icon::draw (screen, x, iconY, i, values, status);
         char shown[8];
@@ -107,7 +113,8 @@ namespace mk2
 int mk2::sceneMessage (const Status& status, std::uint8_t* out) noexcept
 {
     // Repli par mr-brain : il ne connait que 16 pads, on lui donne la page courante.
-    const int first = status.page * 16;
+    // Transitoire jusqu'a la 13.E : la page de 16 qui contient la banque courante.
+    const int first = status.bank / 2 * 16;
     const auto mask = (unsigned) (status.sceneMask >> first & 0xFFFFu);
     auto inPage = [first] (int rank) noexcept { return rank >= first && rank < first + 16 ? rank - first + 1 : 0; };
     const std::uint8_t message[sceneMessageBytes] = {
@@ -139,17 +146,16 @@ void drawMk2 (Screen& left, Screen& right, const Status& status) noexcept
     stateText (status, label, sizeof label);
     left.text ((mk2::width - Screen::textWidth (label, scale)) / 2, bandY, label, scale);
 
-    // Ecran droit, bandeau : scenes en place de part et d'autre du fondu ; l'emplacement tenu en video inverse.
-    const int held = status.heldSide;
-    for (int side = 0; side < 2; ++side)
+    // Ecran droit, bandeau : le fondu, puis le repere de la scene en B, en video inverse tant qu'elle est tenue.
     {
-        char name[8];
-        slotText (side, status.scene[(std::size_t) side], name, sizeof name);
+        const bool held = status.heldSide == Scenes::b;
+        char name[12];
+        sceneText (status.scene[Scenes::b], name, sizeof name);
         const int w = Screen::textWidth (name, scale);
-        const int x = side == 0 ? margin : mk2::width - margin - w;
-        if (held == side)
+        const int x = mk2::width - margin - w;
+        if (held)
             right.fill (x - 2, bandY - 1, w + 4, bandH + 2);
-        right.text (x, bandY, name, scale, held != side);
+        right.text (x, bandY, name, scale, ! held);
     }
     right.frame (faderX, bandY, faderW, bandH);
     const int travel = faderW - 2 - cursorW;

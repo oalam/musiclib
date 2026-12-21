@@ -120,6 +120,10 @@ void Engine::advanceClock (double samplePos) noexcept
 
 void Engine::control (int controller, int value) noexcept
 {
+    // Reclic : tout autre message recu pendant l'appui l'annule (encodeur tourne, ERASE, autre bouton).
+    const int reclic = reclicType;
+    reclicType = -1;
+    const std::array<int, 2> before { scenes.slot (Scenes::a), scenes.slot (Scenes::b) };
     switch (controller)
     {
         case cc::shift:
@@ -130,7 +134,9 @@ void Engine::control (int controller, int value) noexcept
         case cc::master:
         {
             const int steps = value - cc::relativeCenter;
-            if (heldSide >= 0) // A ou B tenu : scene de cet emplacement
+            // Bouton A ou B tenu : scene de cet emplacement. Un bouton de scene tenu ne donne pas ce
+            // parcours : l'encodeur maitre reste le fondu.
+            if (heldSide >= 0 && (heldSide == Scenes::a || buttonBHeld))
             {
                 scenes.select (heldSide, steps);
                 reseedPatterns(); // une scene chargee : nouveaux motifs de trous et de melange
@@ -150,8 +156,11 @@ void Engine::control (int controller, int value) noexcept
             pressSelect (value >= cc::pressed);
             break;
         case cc::buttonA:
+            holdSide (Scenes::a, value >= cc::pressed);
+            break;
         case cc::buttonB:
-            holdSide (controller == cc::buttonA ? Scenes::a : Scenes::b, value >= cc::pressed);
+            buttonBHeld = value >= cc::pressed;
+            holdSide (Scenes::b, buttonBHeld || sceneHeld != 0);
             break;
         case cc::capture:
             if (value >= cc::pressed)
@@ -176,16 +185,18 @@ void Engine::control (int controller, int value) noexcept
         default:
             if (controller >= cc::encoderFirst && controller <= cc::encoderLast)
                 turnEncoder (controller - cc::encoderFirst, value - cc::relativeCenter);
-            else if (controller >= cc::padFirst && controller <= cc::padLast
-                     && value >= cc::pressed && heldSide >= 0) // A ou B tenu + pad ; un pad seul ne fait rien
-            {
-                scenes.place (heldSide, page * Scenes::pageSize + controller - cc::padFirst);
-                reseedPatterns();
-            }
-            else if (controller >= cc::pageFirst && controller <= cc::pageLast && value >= cc::pressed)
-                page = controller - cc::pageFirst; // page des pads : elle reste
+            else if (controller >= cc::sceneFirst && controller <= cc::sceneLast)
+                pressScene (controller - cc::sceneFirst, value >= cc::pressed, reclic == controller - cc::sceneFirst);
+            else if (controller >= cc::bankFirst && controller <= cc::bankLast && value >= cc::pressed)
+                selectBank (controller - cc::bankFirst);
             break;
     }
+    // Un reglage bouge sans etre sauve reste local a la scene (demande du 2026-12-19) : des qu'un
+    // emplacement change de scene ou se vide, les valeurs courantes reviennent au neutre. Les
+    // retouches des verrous, elles, sont deja oubliees par `Scenes`.
+    if (before[0] != scenes.slot (Scenes::a) || before[1] != scenes.slot (Scenes::b))
+        for (int i = 0; i < param::count; ++i)
+            rawParams[(std::size_t) i] = param::neutral (i);
     refreshParams();
 }
 
@@ -202,6 +213,64 @@ void Engine::holdSide (int side, bool down) noexcept
     }
     else if (heldSide == side)
         heldSide = sideHeld[(std::size_t) (1 - side)] ? 1 - side : -1;
+}
+
+void Engine::pressScene (int type, bool down, bool reclic) noexcept
+{
+    const unsigned bit = 1u << type;
+    if (down)
+    {
+        const int index = bank * Scenes::types + type;
+        if (scenes.slot (Scenes::b) == index)
+            reclicType = type; // deja en place : le relachement dira s'il faut changer de banque
+        else
+        {
+            commitPick(); // le choix en cours vaut pour la scene qui s'en va
+            scenes.place (Scenes::b, index);
+            reseedPatterns();
+        }
+        sceneHeld |= bit;
+    }
+    else
+    {
+        if ((sceneHeld & bit) != 0 && reclic)
+        {
+            commitPick();
+            nextVariation (type);
+        }
+        sceneHeld &= ~bit;
+    }
+    holdSide (Scenes::b, buttonBHeld || sceneHeld != 0);
+}
+
+void Engine::selectBank (int newBank) noexcept
+{
+    bank = newBank; // la banque reste
+    // Une scene en place : la scene du meme type suit dans la nouvelle banque, vierge ou non
+    // (demande du 2026-12-19). Emplacement B vide : rien n'est pose.
+    if (scenes.empty (Scenes::b))
+        return;
+    const int index = bank * Scenes::types + scenes.slot (Scenes::b) % Scenes::types;
+    if (index == scenes.slot (Scenes::b))
+        return;
+    commitPick(); // le choix en cours vaut pour la scene qui s'en va
+    scenes.place (Scenes::b, index);
+    reseedPatterns();
+}
+
+void Engine::nextVariation (int type) noexcept
+{
+    for (int k = 1; k < Scenes::banks; ++k)
+    {
+        const int next = (bank + k) % Scenes::banks;
+        if (scenes.used (next * Scenes::types + type)) // les variations vierges sont sautees
+        {
+            bank = next;
+            scenes.place (Scenes::b, next * Scenes::types + type);
+            reseedPatterns();
+            return;
+        }
+    }
 }
 
 void Engine::turnPick (int position, int steps) noexcept
@@ -301,10 +370,23 @@ void Engine::turnEncoder (int position, int steps) noexcept
 
     if (heldSide >= 0) // A ou B tenu : verrou dans la scene de cet emplacement
     {
-        if (clearHeld) // CLEAR
+        const bool start = editsStart();
+        if (clearHeld) // CLEAR : le depart seul cote A, tout le verrou cote B
         {
-            scenes.clear (heldSide, index);
+            if (start)
+                scenes.clearStart (index);
+            else
+                scenes.clear (heldSide, index);
             clearUsed = true;
+        }
+        else if (start)
+        {
+            // Un premier depart part de ce que vaut le cote A, la valeur courante. Sans arrivee,
+            // elle est creee a la valeur courante aussi : un depart n'existe jamais seul.
+            auto& raw = rawParams[(std::size_t) index];
+            if (! scenes.locked (Scenes::b, index))
+                scenes.lock (Scenes::b, index, raw);
+            scenes.setStart (index, (scenes.hasStart (index) ? scenes.startValue (index) : raw) + steps);
         }
         else // un premier verrou part de la valeur jouee, sans la modulation du LFO : on verrouille ce qu'on entend
         {
@@ -384,7 +466,6 @@ void Engine::pressSelect (bool down) noexcept
             selectHeld = false;
             switch (menu.press())
             {
-                case menu::Action::clearSceneA: scenes.clearAll (Scenes::a); break;
                 case menu::Action::clearSceneB: scenes.clearAll (Scenes::b); break;
                 case menu::Action::loadProject: projectRequest = { ProjectRequest::Kind::load, menu.view().project }; break;
                 case menu::Action::saveProject: projectRequest = { ProjectRequest::Kind::save, menu.view().project }; break;
@@ -429,6 +510,7 @@ ProjectData Engine::project() const noexcept
 void Engine::loadProject (const ProjectData& data, int number) noexcept
 {
     scenes.restore (data.bank, data.slots);
+    scenes.release (Scenes::a); // l'emplacement A n'est plus expose (SPEC.md, « Slice 13 ») : un projet qui y porte une scene le perd
     menu.setValues (data.settings);
     menu.setProject (number);
     for (std::size_t i = 0; i < rawParams.size(); ++i)
@@ -710,6 +792,11 @@ Status Engine::status() const noexcept
                 s.lockMask[(std::size_t) side] |= 1u << i;
                 s.locks[(std::size_t) side][(std::size_t) i] = param::value (i, scenes.lockValue (side, i));
             }
+        if (scenes.hasStart (i)) // emplacement A vide : son cote montre les departs de la scene en B
+        {
+            s.lockMask[0] |= 1u << i;
+            s.locks[0][(std::size_t) i] = param::value (i, scenes.startValue (i));
+        }
     }
     s.cases = heldSide >= 0 ? scenes.cases (heldSide) : scenes.shown();
     s.pickCase = pickCase;
@@ -735,7 +822,8 @@ Status Engine::status() const noexcept
         if (scenes.used (i))
             s.sceneMask |= std::uint64_t { 1 } << i;
     s.heldSide = heldSide;
-    s.page = page;
+    s.heldStart = editsStart();
+    s.bank = bank;
     s.menu = menu.view();
     return s;
 }

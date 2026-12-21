@@ -169,25 +169,21 @@ TEST_CASE ("menu SCENE : la question de confirmation seule en video inverse, a d
     Status st;
     st.cases = misstrack::param::legacyCases; // les 8 cases d'origine
     st.menu.page = menu::Page::scene;
-    st.menu.cursor = 1; // CLR A choisie : bandeau allume, rien a droite
+    st.menu.cursor = 1; // CLR B choisie : bandeau allume, rien a droite
     misstrack::drawStatus (s, st);
     REQUIRE (lit (s, 0, 18, Screen::width, 9) > 128 * 9 / 2);
-    const int plainB = lit (s, 0, 27, Screen::width, 8); // CLR B, en clair
-    REQUIRE (plainB > 0);
+    const int plainBack = lit (s, 0, 10, Screen::width, 7); // BACK, en clair
+    REQUIRE (plainBack > 0);
+    REQUIRE (lit (s, 0, 27, Screen::width, 8) == 0); // plus de troisieme ligne : `CLR A` retire (slice 13)
 
-    st.menu.confirming = true; // CLR A en clair, `OK ?` en video inverse
+    st.menu.confirming = true; // CLR B en clair, `OK ?` en video inverse
     misstrack::drawStatus (s, st);
     const int w = Screen::textWidth (menu::confirmText);
     REQUIRE (lit (s, 0, 19, 60, 7) > 0);
     REQUIRE (lit (s, 0, 19, 60, 7) < 150);
     REQUIRE (lit (s, 60, 18, Screen::width - 60 - w - 4, 9) == 0);
     REQUIRE (lit (s, Screen::width - w - 4, 18, w + 4, 9) > (w + 4) * 9 / 2);
-    REQUIRE (lit (s, 0, 27, Screen::width, 8) == plainB); // la ligne voisine ne change pas
-
-    st.menu.cursor = 2; // la question suit la ligne choisie
-    misstrack::drawStatus (s, st);
-    REQUIRE (lit (s, Screen::width - w - 4, 18, w + 4, 8) == 0); // le pave de la ligne suivante commence a y = 26
-    REQUIRE (lit (s, Screen::width - w - 4, 26, w + 4, 9) > (w + 4) * 9 / 2);
+    REQUIRE (lit (s, 0, 10, Screen::width, 7) == plainBack); // la ligne voisine ne change pas
 }
 
 TEST_CASE ("scenes : numeros autour du fondu, reperes A et B, scene tenue dans les cases", "[screen][scenes]")

@@ -50,7 +50,7 @@ namespace mk2
 
 /** Ecran gauche : tempo, etat de la boucle, longueur, puis les cases des
     encodeurs 1 a 4 (ou les lignes du menu quand il est ouvert). Ecran droit :
-    fondu et scenes en place, puis les cases des encodeurs 5 a 8. Une case :
+    fondu puis repere de la scene en B (`RISER C`), puis les cases des encodeurs 5 a 8. Une case :
     la vignette de l'effet (engine/Mk2Icons), les reperes des verrous, le nom
     dessous. A ou B tenu : les cases montrent la scene tenue. Les deux ecrans
     font 256 de large. */

@@ -51,7 +51,7 @@ namespace menu
     inline constexpr int projectLine = 1; // page `PROJECT` : la ligne `PROJ`, le numero vise
 
     /** Ce qu'un appui demande au moteur, une fois confirme. */
-    enum class Action { none, clearSceneA, clearSceneB, loadProject, saveProject };
+    enum class Action { none, clearSceneB, loadProject, saveProject };
 
     inline constexpr const char* confirmText = "OK ?";
 
@@ -96,7 +96,8 @@ namespace menu
     qui s'applique aussitot ; un nouvel appui en sort. La molette bute aux deux
     bouts, des listes comme des valeurs.
 
-    Page `SCENE` : `BACK`, `CLR A`, `CLR B`. Un premier appui demande
+    Page `SCENE` : `BACK`, `CLR B` (`CLR A` retire en slice 13 : l'emplacement A
+    n'est plus expose). Un premier appui demande
     confirmation, le second rend l'action au moteur ; la molette, `BACK` ou
     `close` annulent la demande.
 

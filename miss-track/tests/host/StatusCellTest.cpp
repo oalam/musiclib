@@ -45,11 +45,12 @@ TEST_CASE ("case d'etat : la position de la clock et le motif de SCAT arrivent a
     Engine engine;
     engine.prepare (48000.0);
     misstrack::ProjectData data = engine.project();
-    data.slots = { 1, 0 }; // scene 02 en A, la ou est le fader : SCAT verrouille a fond
+    data.slots = { -1, 1 }; // scene 02 en B : SCAT verrouille a fond
     data.bank[1].cases[0] = misstrack::param::scat;
     data.bank[1].locked[misstrack::param::scat] = true;
     data.bank[1].raw[misstrack::param::scat] = 1024;
     engine.loadProject (data, 0);
+    engine.control (misstrack::cc::master, misstrack::cc::relativeCenter + Engine::faderSteps); // fader en B
 
     engine.clockStart();
     std::array<float, 64> in {}, outL {}, outR {};

@@ -148,7 +148,7 @@ TEST_CASE ("close referme tout et garde les reglages", "[menu]")
     REQUIRE (m.view().cursor == 0);
 }
 
-TEST_CASE ("rubrique SCENE : CLR A et CLR B, le second appui rend l'action", "[menu][scenes]")
+TEST_CASE ("rubrique SCENE : CLR B seul, le second appui rend l'action", "[menu][scenes]")
 {
     using menu::Action;
     Menu m;
@@ -157,24 +157,19 @@ TEST_CASE ("rubrique SCENE : CLR A et CLR B, le second appui rend l'action", "[m
     REQUIRE (m.press() == Action::none);
     REQUIRE (m.view().page == menu::Page::scene);
     REQUIRE (m.view().cursor == 0);
-    REQUIRE (menu::lineCount (menu::Page::scene) == 3);
-    REQUIRE (std::string_view (menu::lineName (menu::Page::scene, 1)) == "CLR A");
-    REQUIRE (std::string_view (menu::lineName (menu::Page::scene, 2)) == "CLR B");
+    REQUIRE (menu::lineCount (menu::Page::scene) == 2); // `CLR A` retire (slice 13)
+    REQUIRE (std::string_view (menu::lineName (menu::Page::scene, 1)) == "CLR B");
     REQUIRE (menu::settingOf (menu::Page::scene, 1) == -1);
     REQUIRE (menu::actionOf (menu::Page::scene, 0) == Action::none);
     REQUIRE (menu::actionOf (menu::Page::fx, 1) == Action::none);
 
-    m.turn (1); // CLR A
+    m.turn (1); // CLR B
     REQUIRE (m.press() == Action::none); // premier appui : demande
     REQUIRE (m.view().confirming);
-    REQUIRE (m.press() == Action::clearSceneA);
+    REQUIRE (m.press() == Action::clearSceneB);
     REQUIRE_FALSE (m.view().confirming);
     REQUIRE (m.view().page == menu::Page::scene); // on reste sur la ligne
     REQUIRE (m.view().cursor == 1);
-
-    m.turn (1); // CLR B
-    REQUIRE (m.press() == Action::none);
-    REQUIRE (m.press() == Action::clearSceneB);
 
     m.turn (-2);
     m.press(); // BACK : retour a la racine, sur SCENE
@@ -192,9 +187,10 @@ TEST_CASE ("confirmation annulee par la molette et par close", "[menu][scenes]")
     m.turn (1);
     m.press();
     REQUIRE (m.view().confirming);
-    m.turn (1); // la molette annule et passe a CLR B
+    m.turn (-1); // la molette annule et passe a BACK
     REQUIRE_FALSE (m.view().confirming);
-    REQUIRE (m.view().cursor == 2);
+    REQUIRE (m.view().cursor == 0);
+    m.turn (1);
     REQUIRE (m.press() == Action::none); // c'est a nouveau un premier appui
     REQUIRE (m.view().confirming);
     m.turn (0); // un message de molette sans cran annule aussi

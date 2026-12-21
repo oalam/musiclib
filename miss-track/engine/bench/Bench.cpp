@@ -47,6 +47,15 @@ namespace
             engine.clockStart();
         }
 
+        /** Scene 01 en A : le chargement d'un projet vide l'emplacement A (slice 13), le pire cas
+            du fondu se mesure entre deux scenes. */
+        void placeA() noexcept
+        {
+            engine.control (cc::buttonA, 127);
+            engine.control (cc::master, cc::relativeCenter + 1);
+            engine.control (cc::buttonA, 0);
+        }
+
         float noise() noexcept
         {
             seed = seed * 1664525u + 1013904223u;
@@ -136,6 +145,7 @@ namespace
                     data.bank[side].raw[(std::size_t) c] = 800;
                 }
             rig.engine.loadProject (data, 0);
+            rig.placeA();
         }
         if (stage >= 3)
             rig.period = tick160 * 160.0 / 170.0;
@@ -161,6 +171,7 @@ namespace
             data.bank[1].raw[(std::size_t) index] = param::course;
         }
         rig.engine.loadProject (data, 0);
+        rig.placeA();
         rig.run (6.5, block, false);
         rig.capture();
         rig.turn (cc::master, Engine::faderSteps);

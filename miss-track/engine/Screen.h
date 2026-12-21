@@ -62,6 +62,9 @@ void tempoText (const Status& status, char* out, std::size_t size) noexcept;
 void stateText (const Status& status, char* out, std::size_t size) noexcept;
 /** Emplacement et sa scene tels qu'ils s'affichent (`A:01`, `B:--` s'il est vide). */
 void slotText (int side, int scene, char* out, std::size_t size) noexcept;
+/** Repere de la scene (SPEC.md, « Slice 13 », 13.C) : nom du type et lettre de la banque,
+    `RISER C` pour le rang 18 ; `--` sans scene. `out` : 12 octets au moins. */
+void sceneText (int scene, char* out, std::size_t size) noexcept;
 /** Lignes du menu sur toute la largeur de l'ecran, depuis `top` : `lines` lignes
     visibles a l'echelle `scale`, espacees de `pitch`. La ligne choisie en video
     inverse ; en edition ou en attente de confirmation, sa valeur seule. Les

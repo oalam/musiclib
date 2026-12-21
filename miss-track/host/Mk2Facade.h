@@ -29,7 +29,7 @@ namespace facade
 
     /** Commandes d'un evenement, sans allocation. Un encodeur qui saute d'un
         demi-tour donne 512 / 63 = 9 messages ; tout relacher en donne au plus
-        6 boutons + 16 pads = 22. */
+        4 boutons + 8 boutons de scene = 12. */
     class Controls
     {
     public:
@@ -63,12 +63,13 @@ namespace facade
     /** Boutons de la facade tenus, pour les LED. */
     struct Held
     {
-        bool a = false, b = false, rec = false;
+        bool rec = false;
     };
 
-    /** Evenements de la MK2 -> commandes. Retient les boutons de la table et
-        les pads enfonces : un pad ne donne qu'un message a la frappe et un au
-        relachement, la MK2 repetant l'evenement tant que la pression bouge. */
+    /** Evenements de la MK2 -> commandes (SPEC.md, « Slice 13 », 13.B). Retient
+        les boutons de la table et les boutons de scene enfonces. GROUP A a H :
+        banques, a l'appui seulement. Les 8 boutons au-dessus des ecrans : boutons
+        de scene, a l'appui et au relachement. Les pads ne donnent rien. */
     class Translator
     {
     public:
@@ -76,7 +77,7 @@ namespace facade
         Controls translate (const ::mk2::Event& event) noexcept;
 
         /** Relachement de tout ce qui est tenu : a la perte de la MK2, pour
-            que le moteur ne garde pas SHIFT ou A enfonce. */
+            que le moteur ne garde pas SHIFT ou un bouton de scene enfonce. */
         Controls releaseAll() noexcept;
 
         Held held() const noexcept;
@@ -85,33 +86,20 @@ namespace facade
         static constexpr int buttonControls = 6; // CC 25 a 30
 
         std::array<bool, buttonControls> buttons {};
-        std::array<bool, ::mk2::padCount> pads {};
+        std::array<bool, 8> scenes {};
     };
 
     inline constexpr std::uint8_t ledRest = 0x18;
 
-    /** Teinte de l'emplacement : blanc en A, magenta en B. Pleine lumiere
-        pour la scene en place et le bouton tenu, faible au repos. */
-    inline constexpr std::array<::mk2::Rgb, 2> sideFull { { { ::mk2::ledMax, ::mk2::ledMax, ::mk2::ledMax },
-                                                            { ::mk2::ledMax, 0, ::mk2::ledMax } } };
-    inline constexpr std::array<::mk2::Rgb, 2> sideRest { { { ledRest, ledRest, ledRest },
-                                                            { ledRest, 0, ledRest } } };
+    /** Bouton GROUP de la banque courante : blanc (choix de l'utilisateur, 2026-12-19). */
+    inline constexpr ::mk2::Rgb bankFull { ::mk2::ledMax, ::mk2::ledMax, ::mk2::ledMax };
 
-    /** Couleur faible d'une scene qui porte un verrou, par groupe de quatre
-        (rangee du bas d'abord) : BEAT REPEATS rouge, STUTTER EFFECTS jaune,
-        STRETCH EFFECTS vert, FILTERS bleu. */
-    inline constexpr std::array<::mk2::Rgb, 4> sceneGroupDim { { { ledRest, 0, 0 },
-                                                                 { ledRest, ledRest, 0 },
-                                                                 { 0, ledRest, 0 },
-                                                                 { 0, 0, ledRest } } };
-
-    /** LED de la facade (4.E). REC faible au repos, plein tant qu'il est tenu.
-        GROUP A et GROUP B a la teinte de leur emplacement, eteints s'il est
-        vide, pleins tant qu'ils sont tenus. Un pad est eteint pour une scene
-        vide, a la couleur faible de son groupe pour une scene qui porte un
-        verrou, a la teinte pleine de l'emplacement pour la scene en place ;
-        A ou B tenu (`status.heldSide`) : seule la scene de cet emplacement
-        est en pleine lumiere. A l'emporte sur B sur un meme pad. */
+    /** LED de la facade (13.B). REC faible au repos, plein tant qu'il est tenu.
+        GROUP A a H : celui de la banque courante en blanc, les autres eteints.
+        Boutons au-dessus des ecrans, pour les 8 scenes de la banque courante :
+        pleine lumiere pour la scene en place en B, faible pour une scene
+        utilisee, eteint pour une vierge. Une scene en place d'une autre banque
+        ne s'y voit pas. Pads eteints. */
     ::mk2::LedState leds (const Status& status, const Held& held) noexcept;
 }
 

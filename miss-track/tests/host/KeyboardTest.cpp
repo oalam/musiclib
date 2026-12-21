@@ -27,7 +27,7 @@ TEST_CASE ("clavier : AZERTYUI tourne les encodeurs 1 a 8 a droite, QSDFGHJK a g
 TEST_CASE ("clavier : les touches des boutons et les autres ne tournent rien ; message relatif autour de 64", "[host][keyboard]")
 {
     int encoder = -1, direction = 0;
-    for (const int key : { (int) keyboard::holdA, (int) keyboard::holdB, (int) 'C', (int) ' ', (int) '1', 0 })
+    for (const int key : { (int) 'W', (int) keyboard::holdB, (int) 'C', (int) ' ', (int) '1', 0 })
         REQUIRE_FALSE (keyboard::encoderOf (key, encoder, direction));
     REQUIRE (encoder == -1);
     REQUIRE (keyboard::relative (keyboard::stepsPerPoll) == cc::relativeCenter + 8);
