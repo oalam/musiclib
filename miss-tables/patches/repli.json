@@ -1,0 +1,13 @@
+{
+  "name": "repli",
+  "params": {
+    "op1.table": "fold", "op1.position": 0.05,
+    "env1.attack": 0.002, "env1.decay": 0.35, "env1.sustain": 0.1, "env1.release": 0.2,
+    "amp.release": 0.2
+  },
+  "routes": [
+    { "source": "env1", "dest": "op1.position", "depth": 0.7 },
+    { "source": "velocity", "dest": "route1.depth", "depth": 0.3 }
+  ],
+  "matrices": [ { "out": [1.0, 0.0, 0.0, 0.0] } ]
+}

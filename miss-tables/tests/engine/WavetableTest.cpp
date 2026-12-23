@@ -67,9 +67,74 @@ TEST_CASE("une table a plusieurs cycles se lit par sa position")
 
 TEST_CASE("les tables d'usine se trouvent par leur nom")
 {
-    CHECK(factoryTableCount() == 6);
+    CHECK(factoryTableCount() == 10);
     CHECK(findFactoryTable("sinesaw") >= 0);
     CHECK(findFactoryTable("skewsine") >= 0);
     CHECK(findFactoryTable("inconnue") == -1);
     CHECK(factoryTableName(0) == "sine");
+}
+
+namespace
+{
+    std::vector<float> morphed(const Wavetable& table, float position, int level)
+    {
+        std::vector<float> out(static_cast<std::size_t>(Wavetable::morphSize(level)) + 1);
+        std::vector<std::complex<float>> scratch(Wavetable::size);
+        table.morph(position, level, out.data(), scratch.data());
+        return out;
+    }
+}
+
+TEST_CASE("sur un cycle de la table, le morphing spectral rend ce cycle")
+{
+    const auto& pwm = factoryTable(findFactoryTable("pwm"));
+    for (const int level : {0, 3, 6, 9})
+    {
+        const int n = Wavetable::morphSize(level);
+        if (level > 0) // niveau 0 : 1 023 harmoniques dans 2 048 points, comme en melange
+            CHECK(n >= 4 * Wavetable::harmonicsAt(level));
+        const float position = 21.0f / 63.0f;
+        const auto cycle = morphed(pwm, position, level);
+        REQUIRE(cycle.back() == cycle.front());
+        for (int i = 0; i < n; i += 7)
+            REQUIRE(cycle[static_cast<std::size_t>(i)]
+                    == Approx(pwm.read(level, position, static_cast<float>(i) / static_cast<float>(n))).margin(5.0e-3));
+    }
+}
+
+TEST_CASE("la ou le melange annule deux phases opposees, le morphing garde le niveau")
+{
+    std::vector<float> cycles(2 * Wavetable::size);
+    for (int n = 0; n < Wavetable::size; ++n)
+    {
+        const float w = 2.0f * std::numbers::pi_v<float> * static_cast<float>(n) / Wavetable::size;
+        cycles[static_cast<std::size_t>(n)] = std::sin(w);
+        cycles[static_cast<std::size_t>(Wavetable::size + n)] = -std::sin(w);
+    }
+    const Wavetable table = Wavetable::fromCycles(cycles, 2);
+    const auto peak = [](const std::vector<float>& x) {
+        float p = 0.0f;
+        for (const float v : x)
+            p = std::max(p, std::abs(v));
+        return p;
+    };
+    CHECK(std::abs(table.read(0, 0.5f, 0.25f)) < 1.0e-3f); // melange : silence a mi-chemin
+    for (const float position : {0.0f, 0.3f, 0.5f, 0.7f, 1.0f})
+        CHECK(peak(morphed(table, position, 0)) == Approx(1.0f).margin(1.0e-3));
+}
+
+TEST_CASE("le morphing interpole l'amplitude de chaque harmonique")
+{
+    // harmo : au cycle 9 les harmoniques 1 a 10, au cycle 10 le 11e entre.
+    // A mi-chemin il est a la moitie de son amplitude d'arrivee.
+    const auto& harmo = factoryTable(findFactoryTable("harmo"));
+    const auto amplitude = [&harmo](float position) {
+        const auto cycle = morphed(harmo, position, 0);
+        std::vector<std::complex<float>> x(cycle.begin(), cycle.end() - 1);
+        fft(x, false);
+        return std::abs(x[11]);
+    };
+    const float full = amplitude(10.0f / 63.0f);
+    CHECK(amplitude(9.0f / 63.0f) < 0.01f * full);
+    CHECK(amplitude(9.5f / 63.0f) == Approx(0.5f * full).epsilon(0.02));
 }

@@ -28,6 +28,12 @@ namespace misstables
         // multiplie par lui-meme (anneau sur la diagonale).
         static constexpr double dcCutoff = 20.0;
 
+        // Morphing spectral : nombre de blocs entre deux calculs du cycle d'un
+        // operateur ; le fondu de l'ancien cycle au nouveau dure autant.
+        static constexpr int morphBlocks = 1;
+
+        Voice();
+
         void start(int note, float velocity, const Patch& patch, double rate, std::uint64_t age,
                    const Controls& controls = {});
         void release();
@@ -77,6 +83,17 @@ namespace misstables
             int mip = 0;
             const Wavetable* table = nullptr;
             Adsr env;
+            // Morphing spectral : le cycle entendu et le precedent, fondus sur
+            // la duree d'une mise a jour.
+            const Wavetable* morphTable = nullptr; // nul : rien de calcule
+            float morphPosition = 0.0f;
+            int morphLevel = 0;
+            int morphSize = 0;
+            int morphSizeBefore = 0;
+            int morphHalf = 0;      // moitie du tampon qui tient le cycle entendu
+            int morphRemaining = 0; // echantillons de fondu restants
+            float morphMix = 1.0f;
+            float morphStep = 0.0f;
         };
 
         struct Lfo
@@ -123,6 +140,11 @@ namespace misstables
         std::uint32_t fastSlots_ = 0; // un bit par case touchee
         int traceLen_ = 0;            // echantillons traces au dernier bloc
         std::array<std::array<float, maxBlock>, numLfos> trace_{};
+
+        // Deux cycles par operateur, et l'espace de travail de la transformee.
+        float* morphCycle(int o, int half) { return morphCycles_.data() + static_cast<std::size_t>(o * 2 + half) * (Wavetable::size + 1); }
+        std::vector<float> morphCycles_;
+        std::vector<std::complex<float>> morphScratch_;
 
         std::array<Operator, numOps> ops_;
         std::array<Adsr, numEnvs> envs_;

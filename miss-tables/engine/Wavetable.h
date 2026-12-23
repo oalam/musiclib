@@ -29,6 +29,26 @@ namespace misstables
         // Depuis des spectres mis bout a bout (frames * bins valeurs, bin 0 = continu).
         static Wavetable fromSpectrum(std::vector<std::complex<float>> spectrum, int frames);
 
+        // Morphing spectral (SPEC.md, slice 5.B). Taille du cycle calcule pour
+        // un niveau : 4 points au moins par periode de l'harmonique le plus
+        // haut, de 64 a 2 048 points (niveau 0 : 2 points, comme la copie lue
+        // en melange).
+        static constexpr int morphSize(int level)
+        {
+            const int wanted = 4 * ((size / 2) >> level);
+            return wanted > size ? size : (wanted < 64 ? 64 : wanted);
+        }
+
+        // Le cycle entendu a cette position, limite aux harmoniques du niveau :
+        // amplitude de chaque harmonique interpolee en ligne droite entre les
+        // deux cycles voisins, phase par le plus court chemin. Ecrit
+        // morphSize(level) + 1 valeurs dans out (la derniere = la premiere) ;
+        // scratch : `size` valeurs. Sans allocation, pour le fil audio.
+        void morph(float position, int level, float* out, std::complex<float>* scratch) const;
+
+        // Calcule les tables de la transformee ; a appeler hors du fil audio.
+        static void prepareMorph();
+
         int frames() const { return frames_; }
         const std::vector<std::complex<float>>& spectrum() const { return spectrum_; }
 
@@ -60,12 +80,18 @@ namespace misstables
         int frames_ = 0;
         std::vector<std::complex<float>> spectrum_; // frames * bins
         std::vector<float> data_; // frames * levels * (size + 1), dernier = premier
+        // Pour le morphing, tables a plusieurs cycles seulement : amplitude de
+        // chaque harmonique (x[n] = 2 Re somme m_k u_k e^(i 2 pi k n / N)) et
+        // sa phase en vecteur unite (nul si l'amplitude est nulle).
+        std::vector<float> magnitude_;          // frames * bins
+        std::vector<std::complex<float>> unit_; // frames * bins
     };
 
     // Transformee de Fourier en place, taille puissance de 2. Hors temps reel.
     void fft(std::vector<std::complex<float>>& a, bool inverse);
 
-    // Tables d'usine : sine, triangle, saw, square, sinesaw, skewsine.
+    // Tables d'usine. Un cycle : sine, triangle, saw, square, sinesaw, skewsine.
+    // 64 cycles a balayer : harmo, pwm, fold, formant.
     int factoryTableCount();
     std::string_view factoryTableName(int index);
     int findFactoryTable(std::string_view name); // -1 si inconnue

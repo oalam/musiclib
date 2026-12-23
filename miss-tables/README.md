@@ -4,21 +4,25 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [MANUEL.md](MANUEL.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État : slices 1.A, 0 et 1.B faites (v0.2.0). Le synthé se joue en MIDI
-dans une app Mac ; pas de filtres ni d'effets, pas de page d'édition (le
-patch se règle dans son fichier JSON).
+État : slices 0, 1.A, 1.B, 2, 3.A à 3.C, 4 et 5.A faites (v0.12.0). Le
+synthé se joue en MIDI dans une app Mac ; deux filtres par voix, pas
+d'effets, pas de page d'édition (le patch se règle dans son fichier
+JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
+modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
+MANUEL.md, « Comprendre le moteur ».
 
 ## Ce qui existe
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
+| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; seule `host/Queue.h` (file sans verrou) sert ici |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV |
 | `patches/` | un fichier JSON par patch |
+| `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
 
 ## Construire
@@ -77,6 +81,16 @@ de `tests/host/PlayerTest.cpp` portent les tags `[host]`, `[midi]` et
 48 kHz, blocs de 64, soit 64 / 48 000 = 1 333 µs par bloc. La charge est le
 temps de calcul rapporté à cette durée. Pas de seuil avant la mesure du Pi 5
 (SPEC.md) : sur le Mac, le banc compare les variantes.
+
+Mesure du 2026-12-23 (slice 5.A, Mac M4 Pro, 16 voix, `STACK FB`, moyenne
+par bloc) : les 4 opérateurs entre deux cycles d'une table de 64 coûtent
+27,2 µs contre 25,8 en x1, 56,9 contre 51,4 en x2, 114,1 contre 105,2 en
+x4, soit 5 à 11 % de plus (une seconde lecture de table par opérateur).
+
+Mesure du 2026-12-23 (slice 5.B, mêmes conditions, table `pwm`) : en
+morphing spectral, position fixe 52,7 µs en x2 (rien à recalculer) ;
+position promenée par un LFO sur les 4 opérateurs 78,4 µs en x1, 165,8 µs
+en x2 (12,4 % du bloc), 321,1 µs en x4 (24,1 %). Détail dans SPEC.md.
 
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
@@ -154,6 +168,10 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/voyelles.json /tmp/voyelles.wav --os 2    # Vowel, voyelle promenee par un LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/acide.json /tmp/acide.wav --os 2          # diode ladder
 ~/.cache/miss-tables/build/miss-tables-render patches/peigne.json /tmp/peigne.wav --os 2        # peigne qui suit la note
+~/.cache/miss-tables/build/miss-tables-render patches/balayage.json /tmp/balayage.wav --os 2    # table harmo ouverte par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/largeur.json /tmp/largeur.wav --os 2      # table pwm, deux LFO
+~/.cache/miss-tables/build/miss-tables-render patches/repli.json /tmp/repli.wav --os 2          # table fold frappee par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/formant.json /tmp/formant.wav --os 2      # table formant promenee par un LFO
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

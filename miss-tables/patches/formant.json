@@ -1,0 +1,14 @@
+{
+  "name": "formant",
+  "params": {
+    "op1.table": "formant", "op1.position": 0.35,
+    "op2.table": "formant", "op2.position": 0.35, "op2.detune": -7.0,
+    "lfo1.speed": 16, "lfo1.mult": "BPM2",
+    "amp.attack": 0.02, "amp.release": 0.4
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "op1.position", "depth": 0.3 },
+    { "source": "lfo1", "dest": "op2.position", "depth": 0.3 }
+  ],
+  "matrices": [ { "out": [0.7, 0.7, 0.0, 0.0] } ]
+}

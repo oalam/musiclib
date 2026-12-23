@@ -195,3 +195,67 @@ TEST_CASE("la phase a la note : RESET rejoue la meme attaque, FREE continue")
     const auto free = twice(phaseFree);
     CHECK(free.first != free.second);
 }
+
+namespace
+{
+    // Une note tenue sur une table a balayer ; la position glisse de from a to.
+    std::vector<float> sweepTable(const char* table, float morph, float from, float to)
+    {
+        Synth synth;
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::table))] = static_cast<float>(findFactoryTable(table));
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::morph))] = morph;
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::position))] = from;
+        synth.loadPatch(p);
+        synth.noteOn(45, 1.0f);
+        std::vector<float> out;
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        constexpr int blocks = 300;
+        for (int b = 0; b < blocks; ++b)
+        {
+            synth.setParam(param::ofOp(0, op::position), from + (to - from) * static_cast<float>(b) / blocks);
+            synth.process(l.data(), r.data(), blockSize);
+            out.insert(out.end(), l.begin(), l.end());
+        }
+        return out;
+    }
+
+    float distance(const std::vector<float>& a, const std::vector<float>& b)
+    {
+        std::vector<float> d(a.size());
+        for (std::size_t i = 0; i < a.size(); ++i)
+            d[i] = a[i] - b[i];
+        return testing::rms(d, 4800) / testing::rms(a, 4800);
+    }
+}
+
+TEST_CASE("morphing spectral : une table aux phases constantes sonne comme en melange")
+{
+    // harmo garde la phase de chaque harmonique d'un cycle a l'autre : les
+    // deux fondus donnent le meme son, au glissement par bloc pres.
+    CHECK(distance(sweepTable("harmo", 0.0f, 0.1f, 0.9f), sweepTable("harmo", 1.0f, 0.1f, 0.9f)) < 0.05f);
+    CHECK(distance(sweepTable("harmo", 0.0f, 0.4f, 0.4f), sweepTable("harmo", 1.0f, 0.4f, 0.4f)) < 0.01f);
+}
+
+TEST_CASE("morphing spectral : une table aux phases mobiles sonne autrement qu'en melange")
+{
+    const float between = (20.5f / 63.0f);
+    CHECK(distance(sweepTable("pwm", 0.0f, between, between), sweepTable("pwm", 1.0f, between, between)) > 0.02f);
+    const float onCycle = (20.0f / 63.0f); // sur un cycle : meme son
+    CHECK(distance(sweepTable("pwm", 0.0f, onCycle, onCycle), sweepTable("pwm", 1.0f, onCycle, onCycle)) < 0.01f);
+}
+
+TEST_CASE("morphing spectral : un balayage ne laisse pas de marche d'un bloc a l'autre")
+{
+    // Saut d'un echantillon au suivant : pas plus grand balaye que tenu, a
+    // peu pres (une marche a chaque bloc le doublerait au moins).
+    const auto jump = [](const std::vector<float>& x) {
+        float j = 0.0f;
+        for (std::size_t i = 4801; i < x.size(); ++i)
+            j = std::max(j, std::abs(x[i] - x[i - 1]));
+        return j;
+    };
+    const float held = std::max(jump(sweepTable("fold", 1.0f, 0.2f, 0.2f)), jump(sweepTable("fold", 1.0f, 0.6f, 0.6f)));
+    CHECK(jump(sweepTable("fold", 1.0f, 0.2f, 0.6f)) < 1.5f * held);
+}

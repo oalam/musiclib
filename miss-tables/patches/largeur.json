@@ -1,0 +1,15 @@
+{
+  "name": "largeur",
+  "params": {
+    "op1.table": "pwm", "op1.position": 0.5,
+    "op2.table": "pwm", "op2.position": 0.5, "op2.detune": 8.0,
+    "lfo1.speed": 16, "lfo1.mult": "BPM4",
+    "lfo2.speed": 11, "lfo2.mult": "BPM4",
+    "amp.release": 0.3
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "op1.position", "depth": 0.45 },
+    { "source": "lfo2", "dest": "op2.position", "depth": -0.45 }
+  ],
+  "matrices": [ { "out": [0.7, 0.7, 0.0, 0.0] } ]
+}

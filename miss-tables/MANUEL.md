@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C et 4)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5.A et 5.B)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
@@ -137,9 +137,8 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 ### Ce qu'il n'a pas encore
 
 Pas d'effets (delay, reverb, chorus), pas de traitement par opérateur à
-la manière des Mutants de l'Hydrasynth, une seule partie, des tables
-d'usine à un seul cycle (la position dans la table est donc sans effet),
-pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+la manière des Mutants de l'Hydrasynth, une seule partie, pas de liste
+de 8 formes par opérateur (slice 5.C), pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
 dans son fichier de patch (partie 3). La cible est décrite dans SPEC.md.
 
 ## 2. Ce qu'est un son
@@ -162,6 +161,84 @@ ancienne encore tenue.
 | `square` | carré |
 | `sinesaw` | moitié sinus, moitié scie |
 | `skewsine` | sinus asymétrique |
+
+Ces six tables n'ont qu'un cycle : `opN.position` n'y change rien.
+
+**Tables à balayer (slice 5.A).** Une table peut contenir plusieurs
+cycles, jusqu'à 256. `opN.position` choisit alors où lire, de 0 (premier
+cycle) à 1 (dernier) ; entre deux cycles, le son est un fondu des deux
+(voir « Entre deux cycles » plus bas).
+La position est une destination de modulation comme une autre : une
+enveloppe ou un LFO dessus fait bouger le timbre pendant la note.
+
+Quatre tables d'usine de 64 cycles, chaque cycle ramené à une crête
+de 1 :
+
+| Nom | De la position 0 à la position 1 | Patch d'écoute |
+|---|---|---|
+| `harmo` | du sinus vers la scie : les harmoniques entrent un à un, de 1 à 64. Ressemble à un filtre qui s'ouvre | `balayage` (ouvert par l'enveloppe 1) |
+| `pwm` | impulsion dont la largeur va de 50 % (carré) à 3 % (son mince et nasal) | `largeur` (deux opérateurs, deux LFO) |
+| `fold` | sinus replié de plus en plus fort : le timbre se charge d'harmoniques qui vont et viennent | `repli` (frappé par l'enveloppe 1, plus fort avec la vélocité) |
+| `formant` | une bosse d'harmoniques qui monte dans le spectre, de l'harmonique 1 à l'harmonique 40 | `formant` (promené par un LFO) |
+
+```bash
+~/.cache/miss-tables/build/miss-tables-render patches/balayage.json ~/Desktop/balayage.wav --os 2
+```
+
+**Tes propres tables.** Un fichier WAV posé dans `miss-tables/tables/`
+devient une table, citée par le nom du fichier sans `.wav` :
+`tables/basse01.wav` se lit par `"op1.table": "basse01"`.
+
+- **Format** : des cycles de 2 048 échantillons mis bout à bout, de 1
+  à 256 cycles. C'est le format des tables de Serum et de Vital : une
+  table exportée de l'un ou de l'autre se lit telle quelle. PCM 16, 24
+  ou 32 bits, ou flottant 32 bits ; d'un fichier stéréo, seul le canal
+  gauche est lu.
+- **Refusé, avec le motif** : une longueur qui n'est pas un multiple de
+  2 048 échantillons (cycles d'une autre taille), plus de 256 cycles,
+  un fichier qui n'est pas un WAV. Le patch n'est alors pas chargé.
+- **Tables d'autrui** (banques Serum, packs) : les poser dans
+  `tables/tiers/`, que git ignore. Le synthé y cherche après `tables/`.
+- **Où est `tables/`** : à côté du dossier du patch. Un patch de
+  `patches/` lit `miss-tables/tables/`.
+- **Niveau** : le fichier est lu tel quel, sans mise à niveau.
+- **Limites** : une table lue reste en mémoire jusqu'à la fermeture du
+  programme. Un fichier modifié n'est donc relu qu'au lancement suivant
+  (`Reload` ne suffit pas). 256 tables au plus par lancement. Une table
+  de 256 cycles occupe 23 Mo (256 cycles x 11 copies par octave x
+  2 049 valeurs x 4 octets).
+
+**Entre deux cycles : `opN.morph` (slice 5.B).** Deux façons de passer
+d'un cycle au suivant, au choix par opérateur :
+
+| Valeur | Ce qui se passe | À savoir |
+|---|---|---|
+| `SPEC` (par défaut) | morphing spectral : chaque harmonique glisse de son niveau de départ à son niveau d'arrivée, et sa phase tourne par le plus court chemin | le niveau ne se creuse jamais en chemin ; la position est relue une fois par bloc (750 fois par seconde) |
+| `MIX` | mélange simple des deux formes, comme Serum et l'Hydrasynth | deux harmoniques de phases opposées s'annulent à mi-chemin : le son peut se creuser entre deux cycles ; la position suit un LFO en bande audio à l'échantillon |
+
+Exemple : dans `largeur`, ajouter `"op1.morph": "MIX", "op2.morph": "MIX"`
+aux `params` rend l'ancien fondu, pour comparer.
+
+- **Sur `harmo` et `formant`, les deux valeurs donnent le même son** :
+  leurs harmoniques gardent la même phase d'un cycle à l'autre. L'écart
+  s'entend sur `pwm`, `fold` et sur les tables de fichier.
+- **Sur une table d'un seul cycle**, le réglage ne fait rien.
+- **Coût** : nul tant que la position ne bouge pas. Promenée par un LFO
+  ou une enveloppe, chaque opérateur recalcule son cycle à chaque bloc :
+  16 voix x 4 opérateurs balayés prennent 12 % du temps d'un bloc en
+  `--os 2` sur le Mac (contre 4 % en `MIX`).
+- **LFO très rapide sur la position** (au-dessus de 20 Hz) : préférer
+  `MIX`, qui le suit à l'échantillon.
+
+Quoi écouter, `SPEC` contre `MIX` (rendus `5B-largeur-SPEC.wav` et
+`5B-largeur-MIX.wav`, de même pour `repli`) : le timbre entre deux
+cycles est-il plus plein en `SPEC` ; entend-on un zézaiement ou un
+grain pendant le balayage en `SPEC` ; lequel préfères-tu.
+
+Quoi écouter sur les 4 patchs : le balayage est-il lisse ou entend-on
+des marches d'un cycle au suivant ; le niveau reste-t-il stable le long
+de la table ; les positions hautes de `pwm` et de `fold` grésillent-elles
+dans l'aigu en `--os 1` par rapport à `--os 2`.
 
 ### La matrice
 
@@ -359,8 +436,8 @@ pas la note, l'accord de ces partiels change d'une note à l'autre.
   case de phase de la matrice.
 - **`square`, `ramp`, `saw`, `random`** à ces vitesses ont des arêtes
   vives : préférer `--os 2` ou `--os 4`.
-- **`opN.position`** ne s'entend pas encore : les tables d'usine n'ont
-  qu'un cycle.
+- **`opN.position`** s'entend sur une table à plusieurs cycles (`harmo`,
+  `pwm`, `fold`, `formant` ou un fichier de `tables/`).
 - Le LFO n'est pas accordé sur la note : pas de suivi de clavier de sa
   vitesse.
 
@@ -515,8 +592,9 @@ garde sa valeur par défaut.
 | `opN.detune` | désaccord, en cents | -100 à 100 | 0 |
 | `opN.level` | niveau de l'opérateur (entendu et envoyé aux cases) | 0 à 1 | 1 |
 | `opN.pan` | panoramique, gauche à droite | -1 à 1 | 0 |
-| `opN.table` | table d'onde, par son nom | voir plus haut | `sine` |
-| `opN.position` | position dans une table à plusieurs cycles (sans effet sur les tables d'usine, qui n'ont qu'un cycle) | 0 à 1 | 0 |
+| `opN.table` | table d'onde, par son nom : table d'usine ou fichier de `tables/` | voir plus haut | `sine` |
+| `opN.morph` | fondu entre deux cycles d'une table : morphing spectral ou mélange simple | `SPEC`, `MIX` | `SPEC` |
+| `opN.position` | position dans une table à plusieurs cycles, du premier au dernier (sans effet sur une table d'un seul cycle) | 0 à 1 | 0 |
 | `opN.phase` | phase à la note. `RESET` : chaque note repart du début du cycle, attaque identique. `FREE` : l'oscillateur de la voix continue d'où il s'était arrêté, l'attaque varie d'une note à l'autre | `RESET`, `FREE` | `RESET` |
 | `opN.env.attack` | attaque de l'enveloppe de niveau, en secondes | 0 à 10 | 0.001 |
 | `opN.env.decay` | chute, en secondes | 0 à 10 | 0.2 |

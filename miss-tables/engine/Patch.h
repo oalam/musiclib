@@ -33,6 +33,9 @@ namespace misstables
 
     // Leve PatchError : JSON invalide, parametre inconnu, valeur hors plage,
     // table ou prereglage inconnu, plus de 8 matrices, route mal formee.
-    Patch parsePatch(std::string_view json);
+    // tableFolder : le dossier ou lire les tables de fichier que le patch cite
+    // (vide : tables deja dans la banque seulement).
+    Patch parsePatch(std::string_view json, const std::filesystem::path& tableFolder = {});
+    // Les tables de fichier sont lues dans « tables », a cote du dossier du patch.
     Patch loadPatchFile(const std::filesystem::path& path);
 }

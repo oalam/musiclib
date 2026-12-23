@@ -4,6 +4,71 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.13.0] - 2026-12-23
+
+### Ajouté
+
+- [5.B] Morphing spectral entre deux cycles d'une table, calculé en
+  direct par voix : amplitude de chaque harmonique interpolée en ligne
+  droite, phase par le plus court chemin, une transformée inverse par
+  opérateur et par bloc quand la position a bougé, fondu de l'ancien
+  cycle au nouveau sur le bloc.
+- [5.B] Réglage `opN.morph` : `SPEC` (morphing spectral, par défaut) ou
+  `MIX` (mélange simple de la 5.A).
+- [5.B] Banc : situations `64 c. MIX`, `64 c. SPEC`, `SPEC balaye`.
+  6 tests de plus, 107 au total.
+
+### Modifié
+
+- [5.B] Les patchs `balayage`, `largeur`, `repli` et `formant` sonnent
+  en morphing spectral (valeur par défaut de `opN.morph`).
+
+### Limites connues
+
+- Écouté sur `largeur` seulement (rendu hors ligne, x2) : `SPEC` plus
+  riche que `MIX`, sans zézaiement au balayage.
+- En `SPEC`, une route d'un LFO en bande audio vers `opN.position` est
+  lue une fois par bloc et non par échantillon.
+- Coût d'une position promenée, 16 voix et 4 opérateurs : 12,4 % du bloc
+  en x2 et 24,1 % en x4 sur le Mac ; non mesuré sur le Pi 5.
+
+## [0.12.0] - 2026-12-23
+
+### Ajouté
+
+- [5.A] Tables à plusieurs cycles. 4 tables d'usine de 64 cycles,
+  chaque cycle ramené à une crête de 1 : `harmo` (du sinus à
+  64 harmoniques), `pwm` (largeur de 50 % à 3 %), `fold` (sinus replié),
+  `formant` (bosse d'harmoniques de 1 à 40).
+- [5.A] Tables de fichier : un WAV de 1 à 256 cycles de
+  2 048 échantillons (format Serum / Vital ; PCM 16, 24, 32 bits ou
+  flottant 32 bits) posé dans `tables/` ou `tables/tiers/` se cite par
+  son nom dans `opN.table`. `tables/tiers/` est ignoré par git.
+- [5.A] `engine/TableBank` : banque de 256 tables au plus, lue sans
+  verrou par le fil audio ; `TableError` pour un fichier refusé, repris
+  en `PatchError` au chargement du patch.
+- [5.A] Patchs `balayage`, `largeur`, `repli`, `formant`. Banc :
+  situation `64 cycles`. 7 tests de plus, 101 au total.
+
+### Modifié
+
+- [5.A] Les tables d'usine se calculent à la construction du synthé, et
+  non plus à la première note.
+- [5.A] `parsePatch` reçoit le dossier des tables ; `loadPatchFile` lit
+  `tables/` à côté du dossier du patch.
+- Documentation : MANUEL.md reçoit la partie « Comprendre le moteur »
+  (lecture d'une table et copies par octave, opérateur, matrice,
+  modulation, passage de 4 opérateurs à 16 voix). Passages périmés
+  corrigés : MIDI entendu par l'app (MANUEL.md, partie 5), état du
+  projet (README.md).
+
+### Limites connues
+
+- Jamais écouté.
+- Entre deux cycles, mélange simple ; le morphing spectral est la 5.B.
+- Une table de fichier lue n'est pas relue avant le lancement suivant.
+- `opN.table` n'a pas de numéro stable au-delà des tables d'usine.
+
 ## [0.11.0] - 2026-12-23
 
 ### Ajouté

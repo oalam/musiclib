@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.11.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.13.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -55,6 +55,7 @@ add_library(miss-tables-engine STATIC
     engine/Params.cpp
     engine/Patch.cpp
     engine/Synth.cpp
+    engine/TableBank.cpp
     engine/Voice.cpp
     engine/Wavetable.cpp)
 target_include_directories(miss-tables-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -123,6 +124,7 @@ add_executable(miss-tables-tests
     tests/engine/ParamsTest.cpp
     tests/engine/PatchTest.cpp
     tests/engine/SynthTest.cpp
+    tests/engine/TableBankTest.cpp
     tests/engine/VoiceTest.cpp
     tests/engine/WavetableTest.cpp
     tests/host/PlayerTest.cpp)

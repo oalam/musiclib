@@ -1,6 +1,7 @@
 #include "engine/Voice.h"
 
 #include "engine/Params.h"
+#include "engine/TableBank.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,6 +10,22 @@
 
 namespace misstables
 {
+    namespace
+    {
+        // Lecture d'un cycle de `size` points (plus un), phase dans [0, 1[.
+        inline float readCycle(const float* cycle, int size, float phase)
+        {
+            const float x = phase * static_cast<float>(size);
+            const int i = static_cast<int>(x);
+            return cycle[i] + (cycle[i + 1] - cycle[i]) * (x - static_cast<float>(i));
+        }
+    }
+
+    Voice::Voice()
+        : morphCycles_(static_cast<std::size_t>(numOps * 2) * (Wavetable::size + 1), 0.0f), morphScratch_(Wavetable::size)
+    {
+    }
+
     void Voice::start(int note, float velocity, const Patch& patch, double rate, std::uint64_t age,
                       const Controls& controls)
     {
@@ -29,6 +46,7 @@ namespace misstables
                 op.phase = 0.0;
             op.dcIn = 0.0f;
             op.dcOut = 0.0f;
+            op.morphTable = nullptr;
             op.last = 0.0f;
             op.before = 0.0f;
             op.env.reset();
@@ -269,7 +287,7 @@ namespace misstables
                                      * std::pow(2.0, static_cast<double>(params[param::ofOp(o, op::detune)]) / 1200.0);
             op.step = frequency / rate_;
             op.mip = Wavetable::levelFor(frequency, rate_);
-            op.table = &factoryTable(static_cast<int>(params[param::ofOp(o, op::table)]));
+            op.table = &tableBank().at(static_cast<int>(params[param::ofOp(o, op::table)]));
             op.level = params[param::ofOp(o, op::level)];
             op.position = params[param::ofOp(o, op::position)];
             const float angle = (params[param::ofOp(o, op::pan)] + 1.0f) * std::numbers::pi_v<float> * 0.25f;
@@ -436,6 +454,50 @@ namespace misstables
         }
         const float baseAmp = mod_[param::ampLevel];
 
+        // Morphing spectral : le cycle de l'operateur est recalcule quand sa
+        // position, son niveau de bande ou sa table a bouge, puis fondu avec
+        // le precedent. Une route rapide vers la position y est lue au debut
+        // du bloc seulement.
+        std::array<bool, numOps> spectral;
+        for (int o = 0; o < numOps; ++o)
+        {
+            const auto i = static_cast<std::size_t>(o);
+            auto& op = ops_[i];
+            spectral[i] = op.table->frames() > 1 && mod_[static_cast<std::size_t>(param::ofOp(o, op::morph))] >= 0.5f;
+            if (!spectral[i])
+            {
+                op.morphTable = nullptr;
+                continue;
+            }
+            float position = op.position;
+            if (fastRest && (fastSlots_ & (1u << (slotPosition + o))) != 0u)
+            {
+                for (int c = 0; c < fastCount_; ++c)
+                    if (fast_[static_cast<std::size_t>(c)].slot == slotPosition + o)
+                        position += fast_[static_cast<std::size_t>(c)].amount * trace_[static_cast<std::size_t>(fast_[static_cast<std::size_t>(c)].lfo)][0];
+                position = clampTo(param::ofOp(o, op::position), position);
+            }
+            const bool first = op.morphTable == nullptr;
+            const bool moved = op.morphTable != op.table || op.morphLevel != mip[i] || std::abs(position - op.morphPosition) > 1.0e-4f;
+            if (!first && (op.morphRemaining > 0 || !moved))
+                continue;
+            if (!first)
+            {
+                op.morphHalf ^= 1;
+                op.morphSizeBefore = op.morphSize;
+                op.morphRemaining = n * morphBlocks;
+                op.morphMix = 0.0f;
+                op.morphStep = 1.0f / static_cast<float>(op.morphRemaining);
+            }
+            else
+                op.morphRemaining = 0;
+            op.table->morph(position, mip[i], morphCycle(o, op.morphHalf), morphScratch_.data());
+            op.morphTable = op.table;
+            op.morphLevel = mip[i];
+            op.morphSize = Wavetable::morphSize(mip[i]);
+            op.morphPosition = position;
+        }
+
         for (int s = 0; s < n; ++s)
         {
             // Niveau, position de table et pas de chaque operateur a cet
@@ -491,7 +553,21 @@ namespace misstables
                 phase -= std::floor(phase);
                 if (phase >= 1.0f) // arrondi : 1 - epsilon + epsilon
                     phase = 0.0f;
-                now[o] = op.table->read(mip[o], position[o], phase) * op.env.next() * level[o];
+                float wave;
+                if (spectral[o])
+                {
+                    wave = readCycle(morphCycle(static_cast<int>(o), op.morphHalf), op.morphSize, phase);
+                    if (op.morphRemaining > 0)
+                    {
+                        const float before = readCycle(morphCycle(static_cast<int>(o), op.morphHalf ^ 1), op.morphSizeBefore, phase);
+                        wave = before + (wave - before) * op.morphMix;
+                        op.morphMix += op.morphStep;
+                        --op.morphRemaining;
+                    }
+                }
+                else
+                    wave = op.table->read(mip[o], position[o], phase);
+                now[o] = wave * op.env.next() * level[o];
                 op.curLevel += levelStep[o];
                 op.phase += step[o];
                 wrapped[o] = -1.0f;

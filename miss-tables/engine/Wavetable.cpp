@@ -1,7 +1,9 @@
 #include "engine/Wavetable.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 #include <utility>
 
@@ -10,7 +12,9 @@ namespace misstables
     namespace
     {
         constexpr float pi = std::numbers::pi_v<float>;
-        constexpr std::array<std::string_view, 6> names{"sine", "triangle", "saw", "square", "sinesaw", "skewsine"};
+        constexpr std::array<std::string_view, 10> names{"sine", "triangle", "saw", "square", "sinesaw",
+                                                         "skewsine", "harmo", "pwm", "fold", "formant"};
+        constexpr int sweepFrames = 64; // cycles des tables d'usine a balayer (SPEC.md, slice 5)
 
         using Spectrum = std::vector<std::complex<float>>;
 
@@ -26,6 +30,61 @@ namespace misstables
         }
 
         float sawAmp(int k) { return 2.0f / (pi * static_cast<float>(k)); }
+
+        // Spectres de cycles mis bout a bout, sans composante continue.
+        Spectrum analyse(const std::vector<float>& samples, int frames)
+        {
+            Spectrum all;
+            all.reserve(static_cast<std::size_t>(frames * Wavetable::bins));
+            Spectrum work(Wavetable::size);
+            for (int f = 0; f < frames; ++f)
+            {
+                for (int n = 0; n < Wavetable::size; ++n)
+                    work[static_cast<std::size_t>(n)] = samples[static_cast<std::size_t>(f * Wavetable::size + n)];
+                fft(work, false);
+                work[0] = 0.0f;
+                all.insert(all.end(), work.begin(), work.begin() + Wavetable::bins);
+            }
+            return all;
+        }
+
+        // Ramene chaque cycle a une crete de 1.
+        void normalise(Spectrum& all, int frames)
+        {
+            Spectrum work(Wavetable::size);
+            for (int f = 0; f < frames; ++f)
+            {
+                auto* x = all.data() + static_cast<std::size_t>(f * Wavetable::bins);
+                std::fill(work.begin(), work.end(), std::complex<float>{});
+                for (int k = 1; k < Wavetable::bins - 1; ++k)
+                {
+                    work[static_cast<std::size_t>(k)] = x[k];
+                    work[static_cast<std::size_t>(Wavetable::size - k)] = std::conj(x[k]);
+                }
+                fft(work, true);
+                float peak = 0.0f;
+                for (const auto& v : work)
+                    peak = std::max(peak, std::abs(v.real()));
+                if (peak > 0.0f)
+                    for (int k = 0; k < Wavetable::bins; ++k)
+                        x[k] /= peak;
+            }
+        }
+
+        // Table a balayer : le spectre du cycle f (de 0 a 63) vient de cycleAt.
+        template <typename F>
+        Wavetable sweep(F cycleAt)
+        {
+            Spectrum all;
+            all.reserve(static_cast<std::size_t>(sweepFrames * Wavetable::bins));
+            for (int f = 0; f < sweepFrames; ++f)
+            {
+                const Spectrum one = cycleAt(f, static_cast<float>(f) / static_cast<float>(sweepFrames - 1));
+                all.insert(all.end(), one.begin(), one.end());
+            }
+            normalise(all, sweepFrames);
+            return Wavetable::fromSpectrum(std::move(all), sweepFrames);
+        }
 
         Wavetable build(int index)
         {
@@ -46,6 +105,39 @@ namespace misstables
                 case 4: // DUAL-VCO.md 3.1 : moitie sinus, moitie scie, en phase
                     return Wavetable::fromSpectrum(
                         fromSines([](int k) { return 0.5f * sawAmp(k) + (k == 1 ? 0.5f : 0.0f); }), 1);
+                case 6: // harmo : du sinus vers la scie, un harmonique de plus par cycle
+                    return sweep([](int f, float) { return fromSines([f](int k) { return k <= f + 1 ? sawAmp(k) : 0.0f; }); });
+                case 7: // pwm : +1 sur [0, w[, -1 ensuite ; w de 50 % a 3 %
+                    return sweep([](int, float t) {
+                        const float w = 0.5f - 0.47f * t;
+                        Spectrum s(Wavetable::bins);
+                        for (int k = 1; k < Wavetable::bins - 1; ++k)
+                        {
+                            // X[k] = N (1 - e^(-i 2 pi k w)) / (i pi k)
+                            const std::complex<float> edge = 1.0f - std::polar(1.0f, -2.0f * pi * static_cast<float>(k) * w);
+                            s[static_cast<std::size_t>(k)] = edge * static_cast<float>(Wavetable::size)
+                                                             / std::complex<float>(0.0f, pi * static_cast<float>(k));
+                        }
+                        return s;
+                    });
+                case 8: // fold : sin(g sin), g de pi / 2 (presque un sinus) a 4 pi
+                    return sweep([](int, float t) {
+                        const float g = pi * (0.5f + 3.5f * t);
+                        std::vector<float> x(Wavetable::size);
+                        for (int n = 0; n < Wavetable::size; ++n)
+                            x[static_cast<std::size_t>(n)] = std::sin(g * std::sin(2.0f * pi * static_cast<float>(n) / static_cast<float>(Wavetable::size)));
+                        return analyse(x, 1);
+                    });
+                case 9: // formant : une bosse d'harmoniques qui monte de 1 a 40, le fondamental reste
+                    return sweep([](int, float t) {
+                        const float centre = 1.0f + 39.0f * t;
+                        const float width = 1.0f + centre / 8.0f;
+                        return fromSines([centre, width](int k) {
+                            const float d = (static_cast<float>(k) - centre) / width;
+                            const float bump = k <= 128 ? std::exp(-0.5f * d * d) : 0.0f;
+                            return k == 1 ? std::max(bump, 0.3f) : bump;
+                        });
+                    });
                 default:
                 {
                     // DUAL-VCO.md 3.1 : sinus a phase deformee, sin(2 pi phi^1,6)
@@ -107,18 +199,7 @@ namespace misstables
 
     Wavetable Wavetable::fromCycles(const std::vector<float>& samples, int frames)
     {
-        Spectrum all;
-        all.reserve(static_cast<std::size_t>(frames * bins));
-        Spectrum work(size);
-        for (int f = 0; f < frames; ++f)
-        {
-            for (int n = 0; n < size; ++n)
-                work[static_cast<std::size_t>(n)] = samples[static_cast<std::size_t>(f * size + n)];
-            fft(work, false);
-            work[0] = 0.0f; // pas de composante continue
-            all.insert(all.end(), work.begin(), work.begin() + bins);
-        }
-        return fromSpectrum(std::move(all), frames);
+        return fromSpectrum(analyse(samples, frames), frames);
     }
 
     Wavetable Wavetable::fromSpectrum(std::vector<std::complex<float>> spectrum, int frames)
@@ -152,6 +233,114 @@ namespace misstables
                 d[size] = d[0];
             }
         }
+        if (frames_ < 2)
+            return;
+        magnitude_.assign(spectrum_.size(), 0.0f);
+        unit_.assign(spectrum_.size(), std::complex<float>{});
+        for (std::size_t i = 0; i < spectrum_.size(); ++i)
+        {
+            if (i % bins == 0 || i % bins == bins - 1)
+                continue;
+            const float m = std::abs(spectrum_[i]);
+            magnitude_[i] = m / static_cast<float>(size);
+            if (m > 1.0e-6f)
+                unit_[i] = spectrum_[i] / m;
+        }
+    }
+
+    namespace
+    {
+        constexpr int fftBits = 11; // 2 048 points
+
+        struct MorphTables
+        {
+            std::array<std::complex<float>, Wavetable::size / 2> twiddle; // e^(+i 2 pi j / 2048)
+            std::array<std::uint16_t, Wavetable::size> reversed;          // indices aux bits retournes
+            MorphTables()
+            {
+                for (std::size_t j = 0; j < twiddle.size(); ++j)
+                {
+                    const double a = 2.0 * std::numbers::pi * static_cast<double>(j) / Wavetable::size;
+                    twiddle[j] = {static_cast<float>(std::cos(a)), static_cast<float>(std::sin(a))};
+                }
+                for (std::size_t i = 0; i < reversed.size(); ++i)
+                {
+                    std::size_t r = 0;
+                    for (int b = 0; b < fftBits; ++b)
+                        r |= ((i >> b) & 1u) << (fftBits - 1 - b);
+                    reversed[i] = static_cast<std::uint16_t>(r);
+                }
+            }
+        };
+
+        const MorphTables& morphTables()
+        {
+            static const MorphTables tables;
+            return tables;
+        }
+    }
+
+    void Wavetable::prepareMorph() { morphTables(); }
+
+    void Wavetable::morph(float position, int level, float* out, std::complex<float>* a) const
+    {
+        const auto& tables = morphTables();
+        const int n = morphSize(level);
+        int shift = 0; // 2 048 / n = 2^shift
+        while ((n << shift) < size)
+            ++shift;
+        const int harmonics = std::min(harmonicsAt(level), n / 2 - 1);
+
+        const float p = std::clamp(position, 0.0f, 1.0f) * static_cast<float>(frames_ - 1);
+        const int first = std::min(static_cast<int>(p), frames_ - 1);
+        const int second = std::min(first + 1, frames_ - 1);
+        const float t = p - static_cast<float>(first);
+        const float* ma = magnitude_.data() + static_cast<std::size_t>(first * bins);
+        const float* mb = magnitude_.data() + static_cast<std::size_t>(second * bins);
+        const std::complex<float>* ua = unit_.data() + static_cast<std::size_t>(first * bins);
+        const std::complex<float>* ub = unit_.data() + static_cast<std::size_t>(second * bins);
+
+        std::fill(a, a + n, std::complex<float>{});
+        for (int k = 1; k <= harmonics; ++k)
+        {
+            const float m = ma[k] + (mb[k] - ma[k]) * t;
+            float re = ua[k].real() + (ub[k].real() - ua[k].real()) * t;
+            float im = ua[k].imag() + (ub[k].imag() - ua[k].imag()) * t;
+            const float norm = re * re + im * im;
+            if (norm < 1.0e-9f) // phases opposees a mi-chemin : celle du cycle le plus proche
+            {
+                const auto& u = t < 0.5f ? ua[k] : ub[k];
+                re = u.real();
+                im = u.imag();
+            }
+            else
+            {
+                const float scale = 1.0f / std::sqrt(norm);
+                re *= scale;
+                im *= scale;
+            }
+            // Places aux indices retournes : la transformee part de la.
+            a[tables.reversed[static_cast<std::size_t>(k)] >> shift] = {m * re, m * im};
+            a[tables.reversed[static_cast<std::size_t>(n - k)] >> shift] = {m * re, -m * im};
+        }
+        for (int len = 2; len <= n; len <<= 1)
+        {
+            const int half = len / 2;
+            const int stride = size / len;
+            for (int i = 0; i < n; i += len)
+                for (int j = 0; j < half; ++j)
+                {
+                    const auto w = tables.twiddle[static_cast<std::size_t>(j * stride)];
+                    const auto u = a[i + j];
+                    const auto& x = a[i + j + half];
+                    const std::complex<float> v(x.real() * w.real() - x.imag() * w.imag(), x.real() * w.imag() + x.imag() * w.real());
+                    a[i + j] = u + v;
+                    a[i + j + half] = u - v;
+                }
+        }
+        for (int i = 0; i < n; ++i)
+            out[i] = a[i].real();
+        out[n] = out[0];
     }
 
     int factoryTableCount() { return static_cast<int>(names.size()); }
@@ -168,7 +357,8 @@ namespace misstables
 
     const Wavetable& factoryTable(int index)
     {
-        static const std::array<Wavetable, 6> tables{build(0), build(1), build(2), build(3), build(4), build(5)};
+        static const std::array<Wavetable, 10> tables{build(0), build(1), build(2), build(3), build(4),
+                                                       build(5), build(6), build(7), build(8), build(9)};
         return tables[static_cast<std::size_t>(index)];
     }
 }

@@ -1,5 +1,7 @@
 #include "engine/Synth.h"
 
+#include "engine/TableBank.h"
+
 #include <algorithm>
 
 namespace misstables
@@ -12,6 +14,8 @@ namespace misstables
     Synth::Synth(int oversampling)
         : factor_(validFactor(oversampling)), rate_(sampleRate * factor_), left_(factor_), right_(factor_)
     {
+        Wavetable::prepareMorph();
+        tableBank(); // les tables d'usine se calculent ici, pas a la premiere note
         loadPatch(defaultPatch());
     }
 

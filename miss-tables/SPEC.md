@@ -604,6 +604,159 @@ Arbitré le 2026-12-23 :
 
 La slice 4 est complète : 29 types de filtre, `OFF` compris.
 
+### Tables à plusieurs cycles : slice 5 (cadrage du 2026-12-23)
+
+**D'où on part.** Depuis la 1.A, `Wavetable` sait garder N cycles et
+fondre de l'un à l'autre (`opN.position`, calculée par échantillon
+depuis la 3.C), mais les 6 tables d'usine n'ont qu'un cycle : la
+position ne s'entend pas. La slice 5 apporte les tables.
+
+**Arbitré le 2026-12-23 :**
+
+- **Trois sources de tables** : fichiers WAV 2048 x N, tables d'usine
+  calculées, liste de 8 formes par opérateur à la manière de la
+  Wavelist de l'Hydrasynth.
+- **Dossier `miss-tables/tables/`**, à côté de `patches/`, dans le
+  dépôt. Le sous-dossier `tables/tiers/` est ignoré par git : il reçoit
+  les tables de banques sous droit d'auteur (Serum, packs).
+- **4 tables d'usine calculées, 64 cycles chacune** :
+
+  | Nom | Balayage de la position 0 à 1 |
+  |---|---|
+  | `harmo` | du sinus vers la scie : les harmoniques entrent un à un, de 1 à 64 |
+  | `pwm` | impulsion dont la largeur va de 50 % (carré) à 3 % |
+  | `fold` | sinus replié de plus en plus fort |
+  | `formant` | une bosse d'harmoniques qui monte dans le spectre |
+
+- **Morphing spectral entre deux cycles, calculé en direct par voix**
+  (et non cuit au chargement). Le fondu se fait sur les amplitudes et
+  les phases des harmoniques. Conséquence acceptée : en morphing
+  spectral, `opN.position` ne suit plus un LFO audio à l'échantillon.
+
+**Découpage.**
+
+| Sous-slice | Contenu |
+|---|---|
+| 5.A | Banque de tables : fichiers WAV de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom dans le patch. Lecture par le mélange simple qui existe. |
+| 5.B | Morphing spectral en direct : réglage par opérateur, calcul par voix, mesure au banc. |
+| 5.C | Liste de 8 formes par opérateur. |
+
+**5.A, propositions (posées en codant, à confirmer ou retirer).**
+
+- **Fichier** : WAV mono (premier canal d'un fichier stéréo), PCM 16,
+  24 ou 32 bits ou flottant 32 bits, de 1 à 256 cycles de
+  2 048 échantillons mis bout à bout. Une longueur qui n'est pas un
+  multiple de 2 048 est refusée (le fichier n'est pas à ce format). La
+  fréquence d'échantillonnage du fichier est ignorée. Pas de mise à
+  niveau : le fichier est lu tel quel, sa composante continue retirée.
+- **Nom** : celui du fichier sans `.wav`. `"op1.table": "basse01"` lit
+  `tables/basse01.wav`, sinon `tables/tiers/basse01.wav`. Un nom d'usine
+  l'emporte sur un fichier du même nom.
+- **Où est `tables/`** : à côté du dossier du patch
+  (`patches/x.json` lit `tables/`).
+- **Lecture au chargement du patch**, hors du fil audio. Une table lue
+  reste en mémoire jusqu'à la fin du programme ; un fichier modifié
+  n'est relu qu'au lancement suivant. 256 tables au plus par lancement.
+- **Mémoire** : 11 copies par cycle x 2 049 valeurs x 4 octets = 90 ko
+  par cycle, soit 5,8 Mo pour 64 cycles et 23 Mo pour 256.
+- **Erreur** : table introuvable ou fichier refusé = patch refusé, avec
+  le motif, comme pour un paramètre inconnu.
+- **Tables d'usine calculées** : chaque cycle est ramené à une crête
+  de 1.
+- **`opN.table` n'a pas de numéro stable** au-delà des tables d'usine :
+  seul le nom compte. À reprendre avec la table NRPN (question 26).
+
+**Fait en 5.A, à savoir pour la suite.**
+
+- **`engine/TableBank`** : la banque du processus, tables d'usine en
+  tête. `opN.table` est un indice dans la banque (plage 0 à 255) ; le
+  patch cite un nom, résolu au chargement.
+- **Coût** (Mac, `STACK FB`, 16 voix, les 4 opérateurs entre deux
+  cycles) : 56,9 µs contre 51,4 en x2, 114,1 contre 105,2 en x4.
+- **Anciens patchs** : rendu de `stack` identique à l'octet près avant
+  et après.
+- **Posé sans écoute** : courbes des 4 tables d'usine (repli de pi / 2
+  à 4 pi, bosse de formant large de 1 + centre / 8 harmoniques,
+  fondamental tenu à 0,3 au moins).
+- **Aucun fichier de table dans le dépôt** : la lecture des WAV n'est
+  couverte que par les tests (fichiers écrits par le test), jamais
+  essayée sur une vraie table Serum ou Vital.
+
+**5.B, cadrage (à confirmer avant de coder).**
+
+- **Réglage `opN.morph`** : `MIX` (mélange simple des deux cycles
+  voisins, lecture d'aujourd'hui, position à l'échantillon) ou `SPEC`
+  (morphing spectral). Garder `MIX` laisse comparer à l'oreille et ne
+  coûte rien aux tables d'un seul cycle. Valeur par défaut : à choisir.
+- **Calcul** : pour chaque harmonique, amplitude interpolée en ligne
+  droite, phase interpolée par le plus court chemin ; une transformée
+  inverse donne le cycle entendu. Une fois par bloc, et seulement si la
+  position ou l'octave de la note a bougé. Le cycle précédent et le
+  nouveau sont fondus sur la durée du bloc, pour qu'aucune marche ne
+  s'entende.
+- **Taille de la transformée selon la note** : 2 048 points dans le
+  grave, moins dans l'aigu (il y a moins d'harmoniques à garder).
+- **Coût** : inconnu. Le banc le mesure d'abord (16 voix, 4 opérateurs
+  balayés) ; si un coeur n'y suffit pas, mise à jour un bloc sur deux
+  ou sur quatre.
+- **Écart attendu avec `MIX`** : nul sur `harmo` et `formant`, dont
+  tous les harmoniques gardent la même phase d'un cycle à l'autre ;
+  audible sur `pwm`, `fold` et les tables de fichier.
+- **Transformée** : celle du moteur, reprise pour le temps réel (sans
+  allocation, tables de sinus précalculées). Une bibliothèque (pffft)
+  seulement si la mesure le demande.
+
+**Fait en 5.B, à savoir pour la suite.**
+
+- **Codé tel que cadré ci-dessus**, sur le « go » de l'utilisateur, sans
+  confirmation point par point. `opN.morph` vaut `SPEC` par défaut ; les
+  patchs de la 5.A sonnent donc en morphing spectral.
+- **Écoute du 2026-12-23 (rendus hors ligne, x2)** : `largeur` en `SPEC`
+  jugé plus riche qu'en `MIX`, sans zézaiement pendant le balayage ;
+  `SPEC` préféré, donc gardé par défaut. `repli`, `balayage` et
+  `formant` sans retour ; notes hautes et x1 non comparés.
+- **Coût mesuré, bien sous l'estimation du cadrage** (Mac M4 Pro,
+  `STACK FB`, 16 voix, 4 opérateurs sur `pwm`, moyenne par bloc de
+  1 333 µs) :
+
+  | | x1 | x2 | x4 |
+  |---|---|---|---|
+  | une table d'un cycle | 24,1 µs | 50,9 µs | 102,6 µs |
+  | `MIX`, entre deux cycles | 27,4 µs | 54,6 µs | 110,3 µs |
+  | `SPEC`, position fixe | 25,8 µs | 52,7 µs | 109,4 µs |
+  | `SPEC`, position promenée par un LFO | 78,4 µs | 165,8 µs (12,4 %) | 321,1 µs (24,1 %) |
+
+  Une position fixe ne coûte rien (aucun recalcul). Promenée, les
+  64 cycles recalculés par bloc coûtent (165,8 - 52,7) / 64 = 1,8 µs
+  l'un en x2, 3,3 µs en x4. Pire bloc 380,9 µs en x4 (28,6 %).
+- **Une mise à jour par bloc** (`Voice::morphBlocks = 1`) ; passer à 2
+  ou 4 si le Pi 5 le demande : le fondu s'allonge d'autant.
+- **Taille du cycle calculé** : 4 points par période de l'harmonique le
+  plus haut (le cadrage ne fixait pas le chiffre), de 64 à 2 048 points.
+  La lecture en mélange en a davantage dans l'aigu : à comparer à
+  l'écoute sur des notes hautes.
+- **Bande du cycle** : celle de la copie par octave qu'aurait lue le
+  mélange, pas une coupe exacte à la note.
+- **Route d'un LFO audio vers `opN.position` en `SPEC`** : lue une fois
+  par bloc (750 fois par seconde), donc repliée au-dessus de 375 Hz.
+  `MIX` garde le calcul par échantillon.
+- **Phases opposées à mi-chemin** (cas limite) : la phase saute de celle
+  du premier cycle à celle du second.
+- **Transformée maison**, complexe, tables précalculées ; pas de pffft.
+- **Mémoire** : 2 cycles de 2 049 valeurs par opérateur et par voix,
+  soit 16 voix x 4 x 2 x 2 049 x 4 octets = 1 Mo, alloué à la
+  construction ; par table à plusieurs cycles, 12 octets par harmonique
+  et par cycle (0,8 Mo pour 64 cycles).
+
+**5.C, cadrage (à confirmer avant de coder).**
+
+- 8 emplacements par opérateur ; chacun cite une table et un cycle, ou
+  reste vide ; les vides sont sautés, comme dans la liste de matrices.
+- `opN.position` parcourt alors la liste de la première à la dernière
+  forme.
+- Écrit dans le patch, par opérateur ; un opérateur sans liste lit sa
+  table `opN.table` comme avant.
+
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
 Deux parties, chacune avec son patch, jouées en même temps par
@@ -1105,7 +1258,10 @@ même temps que son code, la partie correspondante de
 | 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | faite le 2026-12-23 (v0.7.0, 85 tests verts) ; rendus `filtre` et `deux-filtres` écoutés et validés ; `LP 3-Ler` et `LP Ldr12` renvoyés à la 4.B |
 | 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | faite le 2026-12-23 : 4.B1 (v0.8.0), 4.B2 Steiner (v0.9.0), 4.B3 `LP Gate` et `Vowel` (v0.10.0, 90 tests verts) ; non écoutée ; Steiner par un état variable écrêté, pas par un Sallen-Key |
 | 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | faite le 2026-12-23 (v0.11.0, 94 tests verts), non écoutée |
-| 5 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts), non écoutée ; propositions de détail à confirmer |
+| 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
+| 5.C | Liste de 8 formes par opérateur | 5.A | cadrée, à confirmer |
+| 6 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,
@@ -1205,7 +1361,7 @@ Fait en 3.C, à savoir pour la suite :
   de la bibliothèque standard, par échantillon. À reprendre si le Pi 5
   le demande.
 
-Slice 4 = filtres (choix utilisateur du 2026-12-23). L'ordre des slices 5 et suivantes n'est pas arbitré.
+Slice 4 = filtres, slice 5 = tables à plusieurs cycles (choix utilisateur du 2026-12-23). L'ordre des slices 6 et suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
@@ -1224,7 +1380,7 @@ familles, format des patchs.
    préréglages).
 4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
    avec le module `PERF`, hors des premières slices.
-5. **Ordre des slices 4 et suivantes**, et numéro de la slice « LIVE REC
+5. **Ordre des slices 6 et suivantes**, et numéro de la slice « LIVE REC
    du Pi » dans `mr-brain`.
 6. **Apports DUAL-VCO** : position de matrice par voix en lecture
    `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai

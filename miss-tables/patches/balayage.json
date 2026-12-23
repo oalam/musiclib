@@ -1,0 +1,12 @@
+{
+  "name": "balayage",
+  "params": {
+    "op1.table": "harmo", "op1.position": 0.0,
+    "env1.attack": 0.002, "env1.decay": 0.5, "env1.sustain": 0.15, "env1.release": 0.3,
+    "amp.release": 0.3
+  },
+  "routes": [
+    { "source": "env1", "dest": "op1.position", "depth": 1.0 }
+  ],
+  "matrices": [ { "out": [1.0, 0.0, 0.0, 0.0] } ]
+}

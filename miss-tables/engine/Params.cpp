@@ -1,6 +1,6 @@
 #include "engine/Params.h"
 
-#include "engine/Wavetable.h"
+#include "engine/TableBank.h"
 
 namespace misstables
 {
@@ -10,7 +10,7 @@ namespace misstables
         void declareOperator(std::vector<ParamInfo>& t, int o)
         {
             const std::string p = "op" + std::to_string(o + 1) + ".";
-            const auto lastTable = static_cast<float>(factoryTableCount() - 1);
+            const auto lastTable = static_cast<float>(TableBank::capacity - 1); // indice dans la banque
             t.push_back({p + "ratio", 0.25f, 32.0f, 1.0f, true});
             t.push_back({p + "detune", -100.0f, 100.0f, 0.0f, true}); // cents
             t.push_back({p + "level", 0.0f, 1.0f, 1.0f, true});
@@ -26,6 +26,8 @@ namespace misstables
             t.push_back({p + "env.release", 0.0f, 10.0f, 0.05f, true});
             t.push_back({p + "phase", phaseReset, phaseFree, phaseReset, false, {"RESET", "FREE"}});
             t.push_back({p + "filter2", 0.0f, 1.0f, 0.0f, true}); // part envoyee au filtre 2 (en parallele)
+            // Fondu entre deux cycles d'une table : melange simple ou morphing spectral.
+            t.push_back({p + "morph", 0.0f, 1.0f, static_cast<float>(op::morphSpec), false, {"MIX", "SPEC"}});
         }
 
         void declareAmp(std::vector<ParamInfo>& t)

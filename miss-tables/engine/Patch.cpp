@@ -1,6 +1,6 @@
 #include "engine/Patch.h"
 
-#include "engine/Wavetable.h"
+#include "engine/TableBank.h"
 
 #include <nlohmann/json.hpp>
 
@@ -67,7 +67,7 @@ namespace misstables
             return s;
         }
 
-        void parseParams(const json& params, Patch& patch)
+        void parseParams(const json& params, Patch& patch, const std::filesystem::path& tableFolder)
         {
             for (const auto& [name, value] : params.items())
             {
@@ -76,7 +76,19 @@ namespace misstables
                     throw PatchError("parametre inconnu : " + name);
                 const auto& info = paramTable()[static_cast<std::size_t>(id)];
                 float v = 0.0f;
-                if (value.is_string()) // parametre a choix : la valeur se cite par son nom
+                const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
+                if (isTable && value.is_string()) // table d'usine ou de fichier, par son nom
+                {
+                    try
+                    {
+                        v = static_cast<float>(tableBank().resolve(value.get<std::string>(), tableFolder));
+                    }
+                    catch (const TableError& e)
+                    {
+                        throw PatchError(name + " : " + e.what());
+                    }
+                }
+                else if (value.is_string()) // parametre a choix : la valeur se cite par son nom
                 {
                     const auto text = value.get<std::string>();
                     const auto it = std::find(info.values.begin(), info.values.end(), text);
@@ -134,7 +146,7 @@ namespace misstables
         return p;
     }
 
-    Patch parsePatch(std::string_view text)
+    Patch parsePatch(std::string_view text, const std::filesystem::path& tableFolder)
     {
         try
         {
@@ -142,7 +154,7 @@ namespace misstables
             Patch patch = defaultPatch();
             patch.name = root.value("name", std::string("sans nom"));
             if (root.contains("params"))
-                parseParams(root.at("params"), patch);
+                parseParams(root.at("params"), patch, tableFolder);
             if (root.contains("routes"))
                 parseRoutes(root.at("routes"), patch);
             if (root.contains("matrices"))
@@ -173,6 +185,6 @@ namespace misstables
             throw PatchError("fichier de patch introuvable : " + path.string());
         std::ostringstream text;
         text << file.rdbuf();
-        return parsePatch(text.str());
+        return parsePatch(text.str(), std::filesystem::absolute(path).parent_path().parent_path() / "tables");
     }
 }
