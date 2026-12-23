@@ -514,6 +514,96 @@ ne se distingue du bruit de mesure (README.md). Patch d'écoute `poles`
 (`LP Ldr12` à gauche, `LP 8 Pole` à droite), rendu sans écrêtage, à
 écouter.
 
+**Fait en 4.B2 (v0.9.0, 2026-12-23)** : `LP Stn12`, `BP Stn12`,
+`HP Stn12`. **Écart avec le cadrage** : le coeur n'est pas le
+Sallen-Key de Zavalishin mais un état variable à zéro retard (mêmes
+réponses 12 dB pour les trois sorties), dont la boucle de résonance est
+écrêtée : l'état de la bande passe par un écrêteur doux (niveau 2). La
+résonance à fond dépasse l'amortissement nul (facteur 1,03) : le filtre
+chante seul, borné par l'écrêteur (testé). Niveau d'écrêtage et
+dépassement posés sans écoute. À reprendre en vrai Sallen-Key si le
+caractère ne convient pas à l'écoute. Patch `steiner`.
+
+**Fait en 4.B3 (v0.10.0, 2026-12-23)** : `LP Gate` et `Vowel`.
+
+- `LP Gate` : passe-bas 2 pôles, niveau = carré de la position du cutoff
+  dans sa plage (20 Hz : silence ; 632 Hz, milieu de la plage : un
+  quart ; 20 kHz : direct). `filterN.env` en fait une porte frappée par
+  l'enveloppe 1. Courbe du niveau posée sans écoute. Patch `porte`.
+- `Vowel` : 3 passe-bande en parallèle, niveaux 1, 1/2, 1/4, formants
+  d'école (voix d'homme) pour A, E, I, O, U. `filterN.morph` va de A (0)
+  à U (1), I au milieu. **`filterN.cutoff` à fond (défaut) laisse les
+  formants à leur place ; plus bas, ils descendent, jusqu'à 2 octaves à
+  20 Hz** : choix fait ici, le cadrage disait seulement « décale ».
+  `filterN.res` resserre les formants. Le niveau de sortie est bas
+  (patch `voyelles` : crête à -17 dBFS) : pas de compensation, à voir à
+  l'écoute.
+- Coût au banc : Steiner, `LP Gate` et `Vowel` restent dans le bruit de
+  mesure (README.md).
+
+La 4.B est complète : 19 types, soit les 16 du filtre 1 de l'Hydrasynth
+(dont `LP 3-Ler` par un autre circuit), les deux états variables du
+filtre 2 et `OFF`.
+
+#### Slice 4.C : les types hors Hydrasynth (cadrage du 2026-12-23)
+
+Où on en est : `sst-filters` porte des modèles que l'Hydrasynth n'a pas.
+Ils demandent peu de code : la banque de la 4.A les appelle tels quels,
+sauf les peignes, qui veulent une ligne à retard par voie.
+
+**Mesuré avant de cadrer** (cutoff 1 kHz, sinus à 0,1, 48 kHz, gain en
+dB à 100 Hz / 1 kHz / 4 kHz) :
+
+| Modèle | Résonance 0 | Résonance 0,7 | Lecture |
+|---|---|---|---|
+| Diode Ladder 24 dB | -2,8 / -29,3 / -66,8 | -7,2 / -13,7 / -54,1 | passe-bas net ; coupe bien plus bas que le cutoff demandé (-17,8 dB à 500 Hz sans résonance) |
+| Diode Ladder 12 dB | -5,2 / -23,2 / -41,8 | -9,6 / -7,6 / -29,0 | idem |
+| Cutoff Warp passe-bas, 1 étage tanh | 3,0 / -13,5 / -26,4 | 5,5 / 11,7 / -17,5 | fonctionne |
+| Cutoff Warp passe-bas, 4 étages OJD | 13,0 / -55,1 / -106,3 | -8,6 / 16,0 / -96,8 | fonctionne, niveau très variable (+13 dB dans le grave) |
+| Resonance Warp passe-bas, 1 étage tanh | -3,4 / -20,0 / -32,8 | -0,1 / 7,9 / -23,9 | fonctionne |
+| Passe-tout | 0 / 0 / 0 | 0 / 0 / 0 | fonctionne (phase seule) |
+
+Peignes et échantillonneur-bloqueur non mesurés (le premier veut ses
+lignes à retard, le second ne se lit pas sur un sinus).
+
+**Propositions, à confirmer avant de coder** :
+
+| Type | Modèle de `sst-filters` | Remarque |
+|---|---|---|
+| `LP Diode` | Diode Ladder 24 dB | le filtre de la famille « acide type 303 » ; son cutoff décalé vers le grave est laissé tel quel |
+| `Comb +`, `Comb -` | peignes à réinjection positive et négative, mélange continu | `filterN.cutoff` = hauteur du peigne, `filterN.res` = réinjection, `filterN.morph` = part du signal retardé ; avec `filterN.key` à 1 le peigne suit la note |
+| `S&H` | échantillonneur-bloqueur | `filterN.cutoff` = cadence de l'échantillonnage |
+| `LP CWarp`, `BP CWarp` | Cutoff Warp, 2 étages tanh | un type par réponse, saturateur fixe |
+| `LP RWarp`, `BP RWarp` | Resonance Warp, 2 étages tanh | idem |
+| `AP` | passe-tout 12 dB | utile surtout en parallèle avec l'autre filtre (phaser) |
+
+- **Peignes** : une ligne de 2 048 échantillons par voie, soit
+  2 filtres x 2 côtés x 16 voix x 8 ko = 512 ko, allouée une fois à la
+  construction. Note la plus grave : 48 000 / 2 048 = 23 Hz en x1,
+  47 Hz en x2, 94 Hz en x4.
+- **En une seule slice** : 9 types, sans écriture de modèle.
+
+Arbitré le 2026-12-23 :
+
+1. **Warps : 4 types** (passe-bas et passe-bande de chaque famille,
+   2 étages tanh).
+2. **Diode : 24 dB et 12 dB** (`LP Diode24`, `LP Diode12`).
+3. **`AP` gardé.**
+
+**Fait en 4.C (v0.11.0, 2026-12-23)** : 10 types, `LP Diode24`,
+`LP Diode12`, `Comb +`, `Comb -`, `S&H`, `LP CWarp`, `BP CWarp`,
+`LP RWarp`, `BP RWarp`, `AP`. 94 tests verts.
+
+- **Peignes, `filterN.morph`** : 0 = direct et retardé à parts égales
+  (le peigne classique), 1 = retardé seul. Le cadrage disait « part du
+  signal retardé » : à 0 le peigne n'aurait rien fait, d'où ce choix.
+  La ligne à retard repart de zéro à chaque note.
+- Coût au banc : README.md.
+- Patchs d'écoute `acide` (`LP Diode24`) et `peigne` (`Comb +` qui suit
+  la note). Warps, `S&H` et `AP` sans patch d'écoute.
+
+La slice 4 est complète : 29 types de filtre, `OFF` compris.
+
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
 Deux parties, chacune avec son patch, jouées en même temps par
@@ -1013,8 +1103,8 @@ même temps que son code, la partie correspondante de
 | 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
 | 3.C | LFO en bande audio : routes d'un LFO vers hauteur, niveaux et position de table calculées par échantillon à partir de 20 Hz ; coût au banc | 3.B | faite le 2026-12-23 (v0.6.0, 71 tests verts) ; rendus écoutés (`cloche` et `montee` bons, sans accroc au passage des 20 Hz ; `grogne` réglé à l'écoute) |
 | 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | faite le 2026-12-23 (v0.7.0, 85 tests verts) ; rendus `filtre` et `deux-filtres` écoutés et validés ; `LP 3-Ler` et `LP Ldr12` renvoyés à la 4.B |
-| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | 4.B1 faite le 2026-12-23 (v0.8.0, 87 tests verts), non écoutée ; 4.B2 (Steiner) et 4.B3 (`LP Gate`, `Vowel`) à coder |
-| 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | à cadrer |
+| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | faite le 2026-12-23 : 4.B1 (v0.8.0), 4.B2 Steiner (v0.9.0), 4.B3 `LP Gate` et `Vowel` (v0.10.0, 90 tests verts) ; non écoutée ; Steiner par un état variable écrêté, pas par un Sallen-Key |
+| 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | faite le 2026-12-23 (v0.11.0, 94 tests verts), non écoutée |
 | 5 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

@@ -4,6 +4,62 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.11.0] - 2026-12-23
+
+### Ajouté
+
+- [4.C] Types de filtre hors Hydrasynth, tous de `sst-filters` :
+  `LP Diode24`, `LP Diode12` (diode ladder), `Comb +`, `Comb -`
+  (peignes : `cutoff` = hauteur, `res` = réinjection, `morph` de parts
+  égales à retardé seul), `S&H` (échantillonneur-bloqueur, `cutoff` =
+  cadence), `LP CWarp`, `BP CWarp`, `LP RWarp`, `BP RWarp` (2 étages
+  tanh), `AP` (passe-tout).
+- [4.C] Une ligne à retard de 2 048 échantillons par voie pour les
+  peignes, allouée à la construction (environ 530 ko en tout).
+- [4.C] Banc : 5 situations de plus. Patchs `acide` et `peigne`.
+  4 tests de plus, 94 au total.
+
+### Limites connues
+
+- Jamais écouté. Warps, `S&H` et `AP` sans patch d'écoute.
+- Diode ladder : coupe plus bas que le cutoff demandé (-17,8 dB à 500 Hz
+  pour 1 kHz, sans résonance), laissé tel quel.
+- Peignes : note la plus grave 23 Hz en x1, 47 Hz en x2, 94 Hz en x4.
+
+## [0.10.0] - 2026-12-23
+
+### Ajouté
+
+- [4.B3] Type `LP Gate` : passe-bas 2 pôles dont le cutoff ouvre aussi
+  le niveau (20 Hz : silence, 20 kHz : direct).
+- [4.B3] Type `Vowel` : 3 formants en parallèle ; `filterN.morph`
+  parcourt A, E, I, O, U ; `filterN.cutoff` sous son maximum descend les
+  formants (jusqu'à 2 octaves) ; `filterN.res` les resserre.
+- [4.B3] Banc : `F LP Gate`, `F Vowel`. Patchs `porte` et `voyelles`.
+  2 tests de plus, 90 au total.
+
+### Limites connues
+
+- Jamais écouté. Niveau de `Vowel` bas, sans compensation ; courbe de
+  niveau de `LP Gate` posée d'office.
+- Un seul ordre de voyelles (l'Hydrasynth en a 8).
+
+## [0.9.0] - 2026-12-23
+
+### Ajouté
+
+- [4.B2] Types `LP Stn12`, `BP Stn12`, `HP Stn12` : 2 pôles à zéro
+  retard, boucle de résonance écrêtée, auto-oscillation bornée à
+  résonance pleine.
+- [4.B2] Banc : `F Stn LP`, `F Stn BP`, `F Stn HP`. Patch `steiner`.
+  1 test de plus, 88 au total.
+
+### Limites connues
+
+- Jamais écouté. Le coeur est un état variable écrêté, pas le
+  Sallen-Key du circuit Steiner-Parker (écart avec le cadrage, noté dans
+  SPEC.md).
+
 ## [0.8.0] - 2026-12-23
 
 ### Ajouté

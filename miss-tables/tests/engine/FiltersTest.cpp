@@ -31,6 +31,7 @@ namespace
         std::array<int, numFilters> types{flt::off, flt::off};
         bool parallel = false;
         double phase = 0.0;
+        double amplitude = 0.1;
 
         // Un bloc : une sinusoide de 0,1 a hz dans l'entree `input` des voix
         // actives, ampli a 1. Rend le canal gauche.
@@ -43,7 +44,7 @@ namespace
                     for (int s = 0; s < block; ++s)
                     {
                         const auto i = static_cast<std::size_t>(s);
-                        const auto x = static_cast<float>(0.1 * std::sin(2.0 * std::numbers::pi * (phase + s * hz / sampleRate)));
+                        const auto x = static_cast<float>(amplitude * std::sin(2.0 * std::numbers::pi * (phase + s * hz / sampleRate)));
                         bus.left[0][i] = bus.right[0][i] = input == 0 ? x : 0.0f;
                         bus.left[1][i] = bus.right[1][i] = input == 1 ? x : 0.0f;
                         bus.amp[i] = 1.0f;
@@ -99,7 +100,8 @@ TEST_CASE("un filtre sur OFF laisse passer le signal tel quel")
 TEST_CASE("les passe-bas coupent l'aigu")
 {
     for (int type : {flt::ldr24, flt::fat12, flt::fat24, flt::ms20lp, flt::svfBand, flt::svfNotch,
-                     flt::lp1pole, flt::lp8pole, flt::lp3ler, flt::ldr12})
+                     flt::lp1pole, flt::lp8pole, flt::lp3ler, flt::ldr12, flt::lpStn,
+                     flt::diode24, flt::diode12, flt::lpCWarp, flt::lpRWarp})
     {
         INFO("type " << paramTable()[at(param::ofFilter(0, flt::type))].values[static_cast<std::size_t>(type)]);
         const float kept = level(type, mid, low);
@@ -110,7 +112,7 @@ TEST_CASE("les passe-bas coupent l'aigu")
 
 TEST_CASE("les passe-haut coupent le grave")
 {
-    for (int type : {flt::ms20hp, flt::hp3ler, flt::svfBand, flt::svfNotch})
+    for (int type : {flt::ms20hp, flt::hp3ler, flt::svfBand, flt::svfNotch, flt::hpStn})
     {
         INFO("type " << paramTable()[at(param::ofFilter(0, flt::type))].values[static_cast<std::size_t>(type)]);
         const float kept = level(type, mid, high, 0.0f, 1.0f); // morph a 1 : passe-haut des SVF
@@ -121,7 +123,7 @@ TEST_CASE("les passe-haut coupent le grave")
 
 TEST_CASE("les passe-bande gardent le milieu, le notch le retire")
 {
-    for (int type : {flt::bp3ler, flt::svfBand})
+    for (int type : {flt::bp3ler, flt::svfBand, flt::bpStn, flt::bpCWarp, flt::bpRWarp})
     {
         INFO("type " << paramTable()[at(param::ofFilter(0, flt::type))].values[static_cast<std::size_t>(type)]);
         // 3-Ler mesure sans resonance : elle deplace sa bosse vers l'aigu.
@@ -351,4 +353,110 @@ TEST_CASE("LP 1 Pole ignore la resonance, LP Ldr12 y perd son grave")
     CHECK(plain == Approx(0.0707f).epsilon(0.05));
     CHECK(level(flt::ldr12, mid, low, 0.8f) < 0.4f * plain); // 1 / (1 + 3,9 x 0,8) = 0,24
     CHECK(level(flt::ldr12, mid, mid, 0.8f) > level(flt::ldr12, mid, mid, 0.0f)); // la bosse au cutoff
+}
+
+TEST_CASE("le Steiner chante seul a resonance pleine, sans s'emballer")
+{
+    for (int type : {flt::lpStn, flt::bpStn, flt::hpStn})
+    {
+        Rig rig;
+        rig.types = {type, flt::off};
+        auto& bus = (*rig.buses)[0];
+        bus.active = bus.fresh = true;
+        bus.filter[0] = {pitchOf(mid), 1.0f, 0.0f, 0.0f};
+        rig.run(low, 20); // un peu de signal pour lancer la resonance
+        rig.amplitude = 0.0; // puis le silence en entree
+        const auto ringing = rig.run(low, 400);
+        for (float x : ringing)
+        {
+            REQUIRE(std::isfinite(x));
+            REQUIRE(std::abs(x) < 8.0f);
+        }
+        CHECK(rms(ringing, 300 * block) > 0.05f); // l'oscillation tient
+        // A resonance moyenne, le meme essai retombe au silence.
+        Rig calm;
+        calm.types = {type, flt::off};
+        auto& other = (*calm.buses)[0];
+        other.active = other.fresh = true;
+        other.filter[0] = {pitchOf(mid), 0.5f, 0.0f, 0.0f};
+        calm.run(low, 20);
+        calm.amplitude = 0.0;
+        CHECK(rms(calm.run(low, 400), 300 * block) < 1.0e-4f);
+    }
+}
+
+TEST_CASE("LP Gate : le cutoff ouvre aussi le niveau")
+{
+    const float direct = static_cast<float>(0.1 / std::sqrt(2.0));
+    CHECK(level(flt::lpGate, 20.0, low) < 0.001f * direct);            // ferme : silence
+    CHECK(level(flt::lpGate, 20000.0, low) == Approx(direct).epsilon(0.05)); // ouvert : direct
+    const float half = level(flt::lpGate, 632.0, low); // milieu de la plage : niveau au quart
+    CHECK(half == Approx(0.25f * direct).epsilon(0.1));
+    CHECK(level(flt::lpGate, 632.0, high) < 0.05f * half); // et l'aigu coupe
+}
+
+TEST_CASE("Vowel : les formants suivent la voyelle et le cutoff")
+{
+    const auto vowel = [](float morph, double hz, double cutoff = 20000.0) { return level(flt::vowel, cutoff, hz, 0.5f, morph); };
+    // A : premier formant a 730 Hz.
+    CHECK(vowel(0.0f, 730.0) > 3.0f * vowel(0.0f, 250.0));
+    CHECK(vowel(0.0f, 730.0) > 3.0f * vowel(0.0f, 1700.0));
+    // I (morph 0,5) : premier formant a 270 Hz, creux a 730 Hz.
+    CHECK(vowel(0.5f, 270.0) > 3.0f * vowel(0.5f, 730.0));
+    // Entre A et E, le premier formant est entre 530 et 730 Hz.
+    CHECK(vowel(0.125f, 622.0) > vowel(0.125f, 730.0));
+    CHECK(vowel(0.125f, 622.0) > vowel(0.125f, 530.0));
+    // Cutoff au milieu de la plage : les formants descendent d'une octave.
+    CHECK(vowel(0.0f, 365.0, 632.0) > 3.0f * vowel(0.0f, 730.0, 632.0));
+}
+
+TEST_CASE("le passe-tout garde le niveau a toutes les frequences")
+{
+    const float direct = static_cast<float>(0.1 / std::sqrt(2.0));
+    for (double hz : {low, mid, high})
+        CHECK(level(flt::allpass, mid, hz, 0.3f) == Approx(direct).epsilon(0.02));
+}
+
+TEST_CASE("les peignes resonnent sur leur hauteur, ou entre ses harmoniques")
+{
+    // Hauteur du peigne a 1 kHz, retarde seul (morph 1), reinjection 0,7.
+    // Reinjection positive : bosses a 1, 2, 3 kHz. Negative : a 500, 1 500 Hz.
+    CHECK(level(flt::combPos, mid, 1000.0, 0.7f, 1.0f) > 3.0f * level(flt::combPos, mid, 500.0, 0.7f, 1.0f));
+    CHECK(level(flt::combPos, mid, 2000.0, 0.7f, 1.0f) > 3.0f * level(flt::combPos, mid, 1500.0, 0.7f, 1.0f));
+    CHECK(level(flt::combNeg, mid, 500.0, 0.7f, 1.0f) > 3.0f * level(flt::combNeg, mid, 1000.0, 0.7f, 1.0f));
+    // A parts egales (morph 0), sans reinjection : le creux classique a la demi-hauteur.
+    CHECK(level(flt::combPos, mid, 500.0, 0.0f, 0.0f) < 0.1f * level(flt::combPos, mid, 1000.0, 0.0f, 0.0f));
+}
+
+TEST_CASE("un peigne repart d'une ligne vide a chaque note")
+{
+    Rig rig;
+    rig.types = {flt::combPos, flt::off};
+    auto& bus = (*rig.buses)[7];
+    bus.active = bus.fresh = true;
+    bus.filter[0] = {pitchOf(200.0), 0.9f, 0.0f, 1.0f};
+    const auto first = rig.run(mid, 30);
+    bus.active = false;
+    rig.run(mid, 1);
+    rig.phase = 0.0;
+    bus.active = bus.fresh = true;
+    const auto again = rig.run(mid, 30);
+    for (std::size_t i = 0; i < first.size(); ++i)
+        REQUIRE(again[i] == Approx(first[i]).margin(1.0e-6));
+}
+
+TEST_CASE("l'echantillonneur-bloqueur tient sa valeur a la cadence du cutoff")
+{
+    Rig rig;
+    rig.types = {flt::snh, flt::off};
+    auto& bus = (*rig.buses)[0];
+    bus.active = bus.fresh = true;
+    bus.filter[0] = {pitchOf(mid), 0.0f, 0.0f, 0.0f};
+    const auto out = rig.run(130.0, 750); // une seconde
+    int changes = 0;
+    for (std::size_t i = 1; i < out.size(); ++i)
+        if (out[i] != out[i - 1])
+            ++changes;
+    CHECK(changes > 800);
+    CHECK(changes < 1200); // environ 1 000 paliers par seconde, loin des 48 000 echantillons
 }

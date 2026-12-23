@@ -1,0 +1,13 @@
+{
+  "name": "peigne",
+  "params": {
+    "op1.table": "saw", "op2.table": "square", "op2.ratio": 0.5,
+    "op3.level": 0.0, "op4.level": 0.0,
+    "filter1.type": "Comb +", "filter1.cutoff": 262, "filter1.key": 1.0, "filter1.res": 0.85, "filter1.morph": 0.4,
+    "lfo1.speed": 4, "lfo1.mult": "BPM8",
+    "amp.level": 0.5
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "filter1.cutoff", "depth": 0.02 }
+  ]
+}

@@ -122,6 +122,10 @@ situation :
 | `LP Ldr24` puis `SVF LBH` en série | 110 µs | 223 µs | 442 µs |
 | v0.8.0 : `LP 1 Pole`, `LP 3-Ler` | 29 à 30 µs | 56 à 61 µs | 115 à 120 µs |
 | v0.8.0 : `LP 8 Pole`, `LP Ldr12` | 33 µs | 63 à 65 µs | 127 à 128 µs |
+| v0.9.0 : `LP Stn12`, `BP Stn12`, `HP Stn12` | 31 µs | 61 à 62 µs | 124 à 127 µs |
+| v0.10.0 : `LP Gate`, `Vowel` | 30 à 32 µs | 60 à 62 µs | 124 à 125 µs |
+| v0.11.0 : `LP Diode24`, `Comb +`, `LP CWarp`, `LP RWarp` | 32 à 33 µs | 63 à 68 µs | 128 à 137 µs |
+| v0.11.0 : `S&H` | 29 µs | 60 µs | 117 µs |
 
 Lecture : ladders compensés, MS20 et état variable ne se distinguent pas
 du bruit de mesure en x1 et x2 ; `LP Ldr24` coûte 115 - 34 = 81 µs pour
@@ -144,6 +148,12 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/cloche.json /tmp/cloche.wav --os 2        # LFO en bande audio sur un niveau
 ~/.cache/miss-tables/build/miss-tables-render patches/filtre.json /tmp/filtre.wav --os 2        # passe-bas MS20 ouvert par l'enveloppe 1
 ~/.cache/miss-tables/build/miss-tables-render patches/deux-filtres.json /tmp/deux.wav --os 2    # deux filtres en parallele
+~/.cache/miss-tables/build/miss-tables-render patches/poles.json /tmp/poles.wav --os 2          # LP Ldr12 a gauche, LP 8 Pole a droite
+~/.cache/miss-tables/build/miss-tables-render patches/steiner.json /tmp/steiner.wav --os 2      # Steiner, resonance forte
+~/.cache/miss-tables/build/miss-tables-render patches/porte.json /tmp/porte.wav --os 2          # LP Gate frappe par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/voyelles.json /tmp/voyelles.wav --os 2    # Vowel, voyelle promenee par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/acide.json /tmp/acide.wav --os 2          # diode ladder
+~/.cache/miss-tables/build/miss-tables-render patches/peigne.json /tmp/peigne.wav --os 2        # peigne qui suit la note
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

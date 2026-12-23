@@ -1,0 +1,10 @@
+{
+  "name": "porte",
+  "params": {
+    "op1.table": "saw", "op2.table": "triangle", "op2.ratio": 2.0,
+    "op3.level": 0.0, "op4.level": 0.0,
+    "filter1.type": "LP Gate", "filter1.cutoff": 40, "filter1.res": 0.3, "filter1.env": 0.8,
+    "env1.attack": 0.002, "env1.decay": 0.25, "env1.sustain": 0.0,
+    "amp.attack": 0.001, "amp.sustain": 1.0, "amp.release": 0.3
+  }
+}

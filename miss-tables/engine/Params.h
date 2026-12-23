@@ -86,6 +86,22 @@ namespace misstables
             lp8pole,  // 48 dB : deux 24 dB a la suite
             lp3ler,   // 18 dB (Legacy Ladder de sst-filters, pas le circuit Threeler)
             ldr12,    // ladder 12 dB, grave non compense
+            lpStn,    // Steiner 12 dB : resonance ecretee, jusqu'a l'auto-oscillation
+            bpStn,
+            hpStn,
+            lpGate, // passe-bas dont le cutoff ouvre aussi le niveau
+            vowel,  // 3 formants ; morph parcourt A E I O U
+            // Hors Hydrasynth (slice 4.C), tous de sst-filters.
+            diode24, // diode ladder
+            diode12,
+            combPos, // peigne : cutoff = hauteur, res = reinjection, morph = part du retarde
+            combNeg,
+            snh,     // echantillonneur-bloqueur : cutoff = cadence
+            lpCWarp, // cutoff warp, 2 etages tanh
+            bpCWarp,
+            lpRWarp, // resonance warp, 2 etages tanh
+            bpRWarp,
+            allpass,
             typeCount
         };
         enum Routing { series, parallel };

@@ -1,0 +1,14 @@
+{
+  "name": "acide",
+  "params": {
+    "op1.table": "saw",
+    "op2.level": 0.0, "op3.level": 0.0, "op4.level": 0.0,
+    "filter1.type": "LP Diode24", "filter1.cutoff": 500, "filter1.res": 0.8, "filter1.drive": 0.25,
+    "filter1.env": 0.35,
+    "env1.decay": 0.18, "env1.sustain": 0.0,
+    "amp.decay": 0.3, "amp.sustain": 0.6, "amp.release": 0.08
+  },
+  "routes": [
+    { "source": "velocity", "dest": "filter1.cutoff", "depth": 0.1 }
+  ]
+}
