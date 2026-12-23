@@ -334,6 +334,79 @@ module `PERF`. **En mode jeu, les 8 encodeurs de la MK2 sont les
 8 macros du patch** de la track du synthé choisie (arbitré le
 2026-12-23) : une seule page, chaque patch décide de ce qu'ils règlent.
 
+### Filtres : slice 4 (cadrage du 2026-12-23)
+
+Où on en est : la voix sort ses 4 opérateurs droit vers l'ampli. La
+slice 4 pose entre les deux les 2 filtres par voix déjà arbitrés.
+
+**Arbitré le 2026-12-23 :**
+
+- **Tous les types de l'Hydrasynth** : les 16 du filtre 1 (ladder 12 et
+  24 dB, les mêmes compensés dans le grave, LP Gate, MS20 passe-bas et
+  passe-haut, 3-Ler et Steiner en passe-bas / passe-bande / passe-haut,
+  1 pôle, 8 pôles, Vowel) et l'état variable à morph du filtre 2.
+- **Code : `sst-filters`** (Surge), plutôt qu'une écriture maison.
+  Conséquence : `miss-tables` devient GPL-3.0 s'il est diffusé (répond à
+  la question ouverte 2).
+- **Enveloppe et clavier câblés comme l'Hydrasynth** : `filterN.env`
+  (profondeur de `env1`, bipolaire) et `filterN.key` (suivi de clavier)
+  par filtre, sans route. LFO, vélocité et le reste passent par les
+  32 routes.
+- **Des types en plus, en complément de `miss-track`** (remarque de
+  l'utilisateur). `miss-track` n'a qu'un filtre à état variable maison
+  (`Svf` dans `LoopFx.h` : passe-bas / passe-haut de `FILT`, bandes de
+  `KILL`, garde-fous des effets), sans modèle de caractère. Les modèles
+  de caractère vivent donc ici.
+
+**Relevé de `sst-filters`** (commit 83ca02c du 2026-12-20, cloné et lu,
+rien de compilé) :
+
+- En-têtes seuls, C++20, GPL-3.0. **Dépend de `sst-basic-blocks`**
+  (GPL-3.0, pris sur `main` par défaut) et, hors x86, de **`simde`**
+  (MIT) : la bibliothèque est écrite en SSE. Le Mac (M4) et le Pi 5 sont
+  tous deux en ARM, `simde` est donc requis partout.
+- **Calcule 4 voies à la fois** (`QuadFilterUnit`) ; les coefficients se
+  refont par bloc et glissent, ce qui colle à l'arbitrage « filtres par
+  bloc ». Une interface plus récente existe (`filters_plus_plus`), non
+  lue.
+
+| Type Hydrasynth | Dans `sst-filters` | Sinon |
+|---|---|---|
+| LP Ldr12 / Ldr24, LP Fat12 / Fat24 | Vintage Ladder, Legacy Ladder | |
+| LP MS20, HP MS20 | K35 | |
+| LP / BP / HP 3-Ler | Tri-Pole | |
+| Filtre 2 (état variable à morph) | OB-Xd 12 dB ou Cytomic SVF | |
+| LP / BP / HP Stn12 | absent | à écrire |
+| LP Gate | absent | à écrire |
+| LP 1 Pole, LP 8 Pole | absent tels quels | cascades à écrire |
+| Vowel | absent | à écrire |
+| hors Hydrasynth | diode ladder (303), peigne + et -, échantillonneur-bloqueur, cutoff warp, resonance warp, passe-tout | |
+
+**Découpage proposé, à confirmer** (il s'écarte de « tous les modèles
+d'un coup » : 6 types sur 16 sont à écrire à la main) :
+
+| Slice | Contenu |
+|---|---|
+| 4.A | Socle : les trois dépendances épinglées par commit ; 2 filtres par voix, en stéréo ; série ou parallèle ; part filtre 1 / filtre 2 par opérateur ; `filterN.type`, `.cutoff`, `.res`, `.drive`, `.env`, `.key` ; les types que `sst-filters` fournit (ladders, MS20, 3-Ler, état variable à morph) ; coût au banc |
+| 4.B | Les types à écrire : Steiner, LP Gate, 1 pôle, 8 pôles, Vowel |
+| 4.C | Les types hors Hydrasynth : diode ladder, peignes, échantillonneur-bloqueur, warps |
+
+Propositions à confirmer avant de coder :
+
+- **Les deux filtres choisissent dans la même liste** de types (sur
+  l'Hydrasynth, le filtre 2 n'a que l'état variable).
+- **`filterN.cutoff` en demi-tons** (échelle des notes MIDI) plutôt
+  qu'en Hz : le suivi de clavier et les routes s'y comptent
+  directement.
+- **Filtres en stéréo** : le panoramique par opérateur est avant les
+  filtres, comme sur l'Hydrasynth ; 2 des 4 voies du calcul par filtre.
+  Autre lecture possible : regrouper 4 voix par calcul, ce qui demande
+  de revoir la boucle des voix.
+- **`sst-basic-blocks` épinglé sur un commit**, pas sur `main`.
+- **Partage avec `miss-track`** : non prévu. La boîte porte `miss-track`
+  sur la Daisy (Cortex-M7), où du SSE traduit et la GPL pèsent ; à
+  rouvrir si l'app Mac de `miss-track` veut ces filtres.
+
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
 Deux parties, chacune avec son patch, jouées en même temps par
@@ -832,7 +905,10 @@ même temps que son code, la partie correspondante de
 | 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
 | 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
 | 3.C | LFO en bande audio : routes d'un LFO vers hauteur, niveaux et position de table calculées par échantillon à partir de 20 Hz ; coût au banc | 3.B | faite le 2026-12-23 (v0.6.0, 71 tests verts) ; rendus écoutés (`cloche` et `montee` bons, sans accroc au passage des 20 Hz ; `grogne` réglé à l'écoute) |
-| 4 et suivantes | Traitements d'opérateur, filtres, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | cadrée le 2026-12-23, découpage et 5 propositions à confirmer |
+| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel) | 4.A | à cadrer |
+| 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | à cadrer |
+| 5 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,
@@ -932,7 +1008,7 @@ Fait en 3.C, à savoir pour la suite :
   de la bibliothèque standard, par échantillon. À reprendre si le Pi 5
   le demande.
 
-L'ordre des slices 4 et suivantes n'est pas arbitré.
+Slice 4 = filtres (choix utilisateur du 2026-12-23). L'ordre des slices 5 et suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
@@ -944,8 +1020,9 @@ familles, format des patchs.
 
 1. **Sortie** : une paire suffit-elle, ou deux paires un jour ? Une
    seule pour l'instant ; ne bloque rien.
-2. **Licence** : `sst-filters` et Vital sont en GPL-3.0. Sans diffusion
-   prévue, sans effet pour l'instant.
+2. **Licence** : tranché le 2026-12-23 pour `sst-filters` (retenu,
+   `miss-tables` devient GPL-3.0 s'il est diffusé). Reste ouvert pour
+   Vital.
 3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
    préréglages).
 4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
