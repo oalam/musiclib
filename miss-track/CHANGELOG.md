@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.44.0] - 2026-12-23
+
+### Modifié
+
+- **Bibliothèques partagées déplacées dans `../libs/`** (slice 0 de
+  `miss-tables`, cf. `../miss-tables/SPEC.md`), sans changement de
+  comportement : `mk2/` et ses tests, `host/Queue.h` (espace de noms
+  `host`) et son test, la classe `Screen` et sa police (`screen/Screen`,
+  espace de noms `screen`, `misstrack::Screen` en reste l'alias). Restent
+  dans `miss-track` : le dessin de l'état (`engine/Screen`), `Events`,
+  `StatusCell`, `Mk2Facade`, `Mk2Thread`, qui dépendent du moteur.
+  Cibles CMake `oalam-mk2`, `oalam-mk2-hid`, `oalam-host`, `oalam-screen`
+  à la place de `miss-track-mk2` et `miss-track-mk2-hid`. 301 tests verts
+  (273 dans `miss-track-tests` + 28 dans `oalam-libs-tests`). L'app, `mk2-probe` et le banc se
+  construisent sur le Mac ; **`miss-track-pi` non reconstruit sur le Pi**
+  (le Pi doit recevoir `libs/` à côté de `miss-track/`, cf. README).
+
 ## [0.43.0] - 2026-12-21
 
 ### Modifié

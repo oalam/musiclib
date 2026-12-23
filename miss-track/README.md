@@ -21,12 +21,11 @@ Interface en anglais.
 |---|---|
 | `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 ; `bench/` : outil `miss-track-bench` |
 | `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre, projets |
-| `host/` | code commun aux hôtes, sans JUCE : file sans verrou (`Queue`), évènements vers le moteur (`Events`), case d'état (`StatusCell`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) |
+| `host/` | code commun aux hôtes, sans JUCE : évènements vers le moteur (`Events`), case d'état (`StatusCell`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) ; la file sans verrou (`Queue`) est dans `../libs/host/` |
 | `pi/` | hôte du Pi, sans fenêtre : `miss-track-pi` (client JACK `JackHost`, clock de la DT2 par le séquenceur ALSA `AlsaClock`) |
-| `mk2/` | bibliothèque C++ de la Maschine MK2 en HID, sans JUCE ni moteur : entrées, LED, écrans, périphérique (`Device`) ; `Hidapi` ouvre la MK2 par hidapi ; `probe/` : outil `mk2-probe` |
+| `../libs/` | bibliothèques partagées avec `miss-tables` (cf. `../libs/README.md`) : `mk2/` (Maschine MK2 en HID, outil `mk2-probe`), `host/` (file sans verrou), `screen/` (écran en mémoire et police), et leurs tests |
 | `tests/engine/` | tests du moteur, en miroir de `engine/` |
-| `tests/host/` | tests du code commun, en miroir de `host/` : file, évènements, case d'état, façade (sur les cas des tests de `mr-brain trackz`), fil de la MK2 sur une fausse poignée HID |
-| `tests/mk2/` | tests de la bibliothèque `mk2`, en miroir de `mk2/`, sur les rapports d'exemple de mr-brain |
+| `tests/host/` | tests du code commun, en miroir de `host/` : évènements, case d'état, façade (sur les cas des tests de `mr-brain trackz`), fil de la MK2 sur une fausse poignée HID |
 
 ## Prérequis
 
@@ -181,6 +180,10 @@ Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[limiter]` (limi
 `[display]` DisplayTest, `[device]` DeviceTest), `[facade]` (Mk2FacadeTest), `[host]` (code commun ; `[queue]` QueueTest,
 `[events]` EventsTest, `[status]` StatusCellTest, `[mk2thread]` Mk2ThreadTest).
 
+Les tests de `../libs/` (`oalam-libs-tests` : bibliothèque `mk2`, file, écran en
+mémoire) se construisent et se lancent avec ceux de `miss-track` : `ctest` les
+compte dans le même total.
+
 ## Hôte du Pi : `miss-track-pi`
 
 Le moteur sur le Pi, sans fenêtre (SPEC.md, « Slice 8 ») : les deux écrans de
@@ -188,12 +191,13 @@ la MK2 tiennent lieu de fenêtre. DT2 branchée en USB, `USB CONFIG` en audio
 standard (pas Overbridge), envoi de la clock et du transport en USB ; MK2
 branchée ; casque sur la prise jack du Pi.
 
-Construire, depuis une copie du dossier sur le Pi (paquets `cmake`,
+Construire, depuis une copie des dossiers `miss-track/` et `libs/` sur le Pi, côte à côte (paquets `cmake`,
 `libjack-jackd2-dev`, `libasound2-dev`, `libudev-dev` ; réseau au premier
 `configure` pour Catch2 et hidapi) :
 
 ```bash
-rsync -a --delete --exclude .git ./ pi@mk-brain.local:miss-track/   # depuis le Mac
+rsync -a --delete ../libs ../miss-track pi@mk-brain.local:mr-trackz/   # depuis le Mac : les deux dossiers côte à côte
+cd ~/mr-trackz/miss-track                           # sur le Pi
 cmake --preset pi                                   # sur le Pi : sans l'app JUCE
 cmake --build --preset pi --target miss-track-pi -j3 # 2 min sur un 3B
 ```
@@ -242,10 +246,10 @@ cmake --build --preset default --target miss-track-bench
 ~/.cache/mr-trackz/build/miss-track-bench        # 20 s par situation ; un nombre en argument pour changer
 ```
 
-Sur une machine sans CMake (le Pi), depuis une copie de `engine/` :
+Sur une machine sans CMake (le Pi), depuis une copie de `miss-track/` et de `libs/` côte à côte :
 
 ```bash
-g++ -O2 -std=c++20 -I. engine/*.cpp engine/bench/Bench.cpp -o miss-track-bench
+g++ -O2 -std=c++20 -I. -I../libs engine/*.cpp ../libs/screen/Screen.cpp engine/bench/Bench.cpp -o miss-track-bench
 ```
 
 « Charge » = temps de calcul / durée du bloc, sur un seul cœur ; le bloc le

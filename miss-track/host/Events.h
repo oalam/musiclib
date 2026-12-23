@@ -1,7 +1,7 @@
 #pragma once
 
 #include "engine/Engine.h"
-#include "host/Queue.h"
+#include "host/Queue.h" // libs/host/
 
 namespace misstrack::host
 {
@@ -17,7 +17,7 @@ struct Event
     double timeMs = 0.0; // instant d'arrivee, sur l'horloge de `nowMs`
 };
 
-using EventQueue = SpscQueue<Event, 1024>;
+using EventQueue = ::host::SpscQueue<Event, 1024>;
 
 /** Horloge monotone commune aux fils qui datent et au fil audio qui depile. */
 double nowMs() noexcept;

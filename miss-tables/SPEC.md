@@ -651,7 +651,7 @@ par les blocs, pas par leur position : ajouter un traitement ne casse
 pas les patchs existants. Les tables d'onde ne sont pas dans le patch,
 qui les cite par leur nom.
 
-## Bibliothèque partagée (slice 0, proposition de découpage)
+## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```
 music/
@@ -666,8 +666,28 @@ music/
   mr-brain/     Python
 ```
 
-Constats faits en lisant `miss-track/CMakeLists.txt`, à traiter dans la
-slice 0 :
+**Fait le 2026-12-23** (`libs/` v0.1.0, `miss-track` v0.44.0). Le tri
+fichier par fichier donne moins de générique que le schéma ci-dessus :
+
+| Dans `libs/` | Contenu | Resté dans `miss-track` |
+|---|---|---|
+| `mk2/` | tout `miss-track/mk2/` (entrées, LED, écrans, `Device`, `Hidapi`, `mk2-probe`) et ses tests | rien |
+| `host/` | `Queue.h` seul (file sans verrou, espace de noms `host`) | `Events`, `StatusCell`, `Mk2Facade`, `Mk2Thread`, `Mk2Hidapi` : tous incluent le moteur de `miss-track` (`Engine`, `Status`, table des commandes) ; `app/` (JUCE) et `pi/` (JACK, ALSA) aussi |
+| `screen/` | classe `Screen` et sa police 5 x 7 (espace de noms `screen`) | le dessin de l'état (`drawStatus`, `drawMenuLines`...), `Mk2Screens`, `Mk2Icons` |
+
+Conséquence pour la 1.B : `libs/host/` n'apporte que la file ; l'hôte
+audio et MIDI de `miss-tables` (JUCE) est écrit dans `miss-tables/app/`.
+Un hôte audio commun aux deux apps ne se justifie pas avant qu'un
+second code en ait besoin à l'identique.
+
+Cibles CMake : `oalam-mk2`, `oalam-mk2-hid`, `oalam-host`,
+`oalam-screen`, `oalam-libs-tests` (noms posés sans arbitrage).
+`miss-track` prend `libs/` par `add_subdirectory(../libs)`.
+
+Non vérifié : `miss-track-pi` n'a pas été reconstruit sur le Pi ; le Pi
+doit recevoir `libs/` à côté de `miss-track/` (README de `miss-track`).
+
+Constats faits avant la slice, en lisant `miss-track/CMakeLists.txt` :
 
 - `miss-track-host` lie aujourd'hui `miss-track-engine` : `host/` mêle du
   générique (`Queue`, `Mk2Thread`, `Mk2Hidapi`) et du propre à
@@ -710,7 +730,7 @@ même temps que son code, la partie correspondante de
 | Slice | Contenu | Dépend de | Statut |
 |---|---|---|---|
 | 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | fait le 2026-12-23 (v0.1.0, 35 tests verts), non écouté |
-| 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | à venir |
+| 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | fait le 2026-12-23 (`libs/` v0.1.0, 301 tests verts côté `miss-track`), hôte du Pi non reconstruit |
 | 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | à venir |
 | 2 et suivantes | Opérateurs et algorithmes, traitements, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 

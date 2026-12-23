@@ -1081,6 +1081,12 @@ question 16 les retient.
 
 ## Phases
 
+> **Déplacement du 2026-12-23 (v0.44.0).** `mk2/`, `host/Queue.h` et la
+> classe `Screen` vivent dans `../libs/` (`libs/mk2/`, `libs/host/`,
+> `libs/screen/`), partagés avec `miss-tables`. Les sections plus bas
+> citent les chemins d'avant ; cibles CMake `oalam-mk2`, `oalam-mk2-hid`.
+> `miss-track-pi` n'a pas été reconstruit sur le Pi depuis.
+
 | Slice | Contenu | Statut |
 |---|---|---|
 | 0 | Vérifications : carte et révision, niveaux et symétrie des sorties DT2, clock DIN de la DT2, fiches de l'atténuateur et niveau d'entrée du Daisy, schéma de principe de la voie sèche | faite le 2026-12-08 sur fiches (cf. Constats slice 0) ; restent deux essais sur la machine, questions 4 et 13 |

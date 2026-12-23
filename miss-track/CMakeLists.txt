@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTrack VERSION 0.43.0 LANGUAGES C CXX)
+project(MissTrack VERSION 0.44.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -20,6 +20,13 @@ FetchContent_Declare(Catch2
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Catch2)
 
+# Bibliotheques partagees avec miss-tables (../libs) : mk2 (MK2 en HID, mk2-probe),
+# host (file sans verrou), screen (ecran en memoire). Leurs tests se construisent
+# et se lancent avec ceux de miss-track.
+set(OALAM_LIBS_BUILD_MK2_HID ${MISSTRACK_BUILD_MK2_HID} CACHE BOOL "" FORCE)
+set(OALAM_LIBS_BUILD_TESTS ON CACHE BOOL "" FORCE)
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../libs ${CMAKE_CURRENT_BINARY_DIR}/libs)
+
 # Moteur : C++ sans JUCE ni libDaisy, le meme code ira sur la Seed3.
 add_library(miss-track-engine STATIC
     engine/AudioClock.cpp
@@ -34,6 +41,7 @@ add_library(miss-track-engine STATIC
     engine/Screen.cpp
     engine/SlicePlayer.cpp)
 target_include_directories(miss-track-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(miss-track-engine PUBLIC oalam-screen)
 target_compile_options(miss-track-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Banc du moteur : temps de calcul par bloc, sans materiel audio. Se compile
@@ -41,35 +49,6 @@ target_compile_options(miss-track-engine PRIVATE -Wall -Wextra -Wpedantic -Wconv
 add_executable(miss-track-bench engine/bench/Bench.cpp)
 target_link_libraries(miss-track-bench PRIVATE miss-track-engine)
 target_compile_options(miss-track-bench PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-
-# Maschine MK2 en HID, etage pur (rapports d'entree, LED, ecrans, peripherique
-# derriere une poignee abstraite) : C++ sans JUCE ni moteur, teste sans materiel.
-add_library(miss-track-mk2 STATIC
-    mk2/Device.cpp
-    mk2/Display.cpp
-    mk2/Input.cpp
-    mk2/Leds.cpp)
-target_include_directories(miss-track-mk2 PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_options(miss-track-mk2 PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-
-# Peripherique : la poignee par hidapi (IOKit sur Mac, hidraw sur Linux, hid.dll
-# sur Windows), et mk2-probe pour verifier sur la machine.
-if(MISSTRACK_BUILD_MK2_HID)
-    set(BUILD_SHARED_LIBS OFF)
-    FetchContent_Declare(hidapi
-        GIT_REPOSITORY https://github.com/libusb/hidapi.git
-        GIT_TAG hidapi-0.15.0
-        GIT_SHALLOW TRUE)
-    FetchContent_MakeAvailable(hidapi)
-
-    add_library(miss-track-mk2-hid STATIC mk2/Hidapi.cpp)
-    target_link_libraries(miss-track-mk2-hid PUBLIC miss-track-mk2 PRIVATE hidapi::hidapi)
-    target_compile_options(miss-track-mk2-hid PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-
-    add_executable(mk2-probe mk2/probe/Probe.cpp)
-    target_link_libraries(mk2-probe PRIVATE miss-track-mk2-hid)
-    target_compile_options(mk2-probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
 
 # Code commun aux hotes (app Mac, hote du Pi), sans JUCE ni peripherique : file
 # sans verrou, case d'etat, facade MK2 (evenements -> commandes de la table,
@@ -80,7 +59,7 @@ add_library(miss-track-host STATIC
     host/Mk2Facade.cpp
     host/Mk2Thread.cpp
     host/StatusCell.cpp)
-target_link_libraries(miss-track-host PUBLIC miss-track-engine miss-track-mk2 Threads::Threads)
+target_link_libraries(miss-track-host PUBLIC miss-track-engine oalam-mk2 oalam-host Threads::Threads)
 target_compile_options(miss-track-host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Hote : app JUCE autonome (audio, MIDI, fenetre, MK2 en HID).
@@ -115,7 +94,7 @@ if(MISSTRACK_BUILD_APP)
     target_link_libraries(MissTrack
         PRIVATE
             miss-track-host
-            miss-track-mk2-hid
+            oalam-mk2-hid
             juce::juce_audio_utils
         PUBLIC
             juce::juce_recommended_config_flags
@@ -139,13 +118,13 @@ if(MISSTRACK_BUILD_PI)
         pi/AlsaClock.cpp
         pi/JackHost.cpp
         pi/Main.cpp)
-    target_link_libraries(miss-track-pi PRIVATE miss-track-host miss-track-mk2-hid PkgConfig::JACK ALSA::ALSA)
+    target_link_libraries(miss-track-pi PRIVATE miss-track-host oalam-mk2-hid PkgConfig::JACK ALSA::ALSA)
     target_compile_options(miss-track-pi PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-# Tests du moteur, sur signaux et clock simules, et de la bibliotheque mk2, sur
-# rapports d'exemple, et du code commun aux hotes. Arborescence en miroir de
-# engine/, de mk2/ et de host/.
+# Tests du moteur, sur signaux et clock simules, et du code commun aux hotes.
+# Arborescence en miroir de engine/ et de host/. Ceux de mk2, de la file et de
+# l'ecran sont dans ../libs/tests (oalam-libs-tests).
 enable_testing()
 add_executable(miss-track-tests
     tests/engine/AudioClockTest.cpp
@@ -162,12 +141,7 @@ add_executable(miss-track-tests
     tests/host/KeyboardTest.cpp
     tests/host/Mk2FacadeTest.cpp
     tests/host/Mk2ThreadTest.cpp
-    tests/host/QueueTest.cpp
-    tests/host/StatusCellTest.cpp
-    tests/mk2/DeviceTest.cpp
-    tests/mk2/DisplayTest.cpp
-    tests/mk2/InputTest.cpp
-    tests/mk2/LedsTest.cpp)
+    tests/host/StatusCellTest.cpp)
 target_link_libraries(miss-track-tests PRIVATE miss-track-host Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)

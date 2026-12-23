@@ -20,30 +20,6 @@ namespace
     }
 }
 
-TEST_CASE ("pixels, bords compris", "[screen]")
-{
-    Screen s;
-    s.set (0, 0);
-    s.set (127, 63);
-    s.set (200, 10); // hors ecran : ignore
-    REQUIRE (s.get (0, 0));
-    REQUIRE (s.get (127, 63));
-    REQUIRE (lit (s, 0, 0, Screen::width, Screen::height) == 2);
-    s.clear();
-    REQUIRE (lit (s, 0, 0, Screen::width, Screen::height) == 0);
-}
-
-TEST_CASE ("tous les signes de l'ecran ont un dessin", "[screen]")
-{
-    for (char c : std::string_view ("0123456789.- BAR LOOP RECAP STOP START ? A B FILT DLY FRZ RTRG SPD KILL LOFI REV"
-                                    " BACK FX DLY TIME DLY FBK FILT RES RTRG DIV 3/16 100%"
-                                    " PROJECT PROJ SCENE LOAD SAVE ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-        REQUIRE (Screen::hasGlyph (c));
-    REQUIRE_FALSE (Screen::hasGlyph ('z'));
-    REQUIRE (Screen::textWidth ("160.0 BAR") == 9 * 6 - 1);
-    REQUIRE (Screen::textWidth ("AB", 2) == 22);
-}
-
 TEST_CASE ("le curseur du fondu va de la butee A a la butee B", "[screen]")
 {
     Screen s;

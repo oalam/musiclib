@@ -4,7 +4,7 @@
 
 #include <thread>
 
-using misstrack::host::SpscQueue;
+using host::SpscQueue;
 
 TEST_CASE ("file : rend dans l'ordre, vide elle ne rend rien", "[host][queue]")
 {

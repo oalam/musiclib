@@ -4,7 +4,7 @@
 #include <atomic>
 #include <cstddef>
 
-namespace misstrack::host
+namespace host
 {
 
 /** File sans verrou a un ecrivain et un lecteur : un fil (MIDI, MK2) empile,
@@ -44,4 +44,4 @@ private:
     std::atomic<std::size_t> writeAt { 0 }, readAt { 0 };
 };
 
-} // namespace misstrack::host
+} // namespace host
