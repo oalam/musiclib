@@ -23,6 +23,7 @@ namespace misstables
     {
         for (auto& v : voices_)
             v.kill();
+        stackCount_ = 0;
         patch_ = patch;
     }
 
@@ -39,8 +40,71 @@ namespace misstables
         return id < 0 || id >= param::count ? 0.0f : patch_.params[static_cast<std::size_t>(id)];
     }
 
+    void Synth::noteOnMono(int note, float velocity, bool legato)
+    {
+        // La note reprend sa place en haut de la pile ; pile pleine : la plus
+        // ancienne sort.
+        int kept = 0;
+        for (int i = 0; i < stackCount_; ++i)
+            if (stack_[static_cast<std::size_t>(i)].note != note)
+                stack_[static_cast<std::size_t>(kept++)] = stack_[static_cast<std::size_t>(i)];
+        if (kept == numVoices)
+        {
+            std::copy(stack_.begin() + 1, stack_.end(), stack_.begin());
+            --kept;
+        }
+        const bool tied = kept > 0;
+        stack_[static_cast<std::size_t>(kept)] = {note, velocity};
+        stackCount_ = kept + 1;
+
+        Voice& lead = voices_[0];
+        for (std::size_t v = 1; v < numVoices; ++v) // restes d'un jeu en POLY
+            if (voices_[v].held())
+                voices_[v].release();
+        if (legato && tied && lead.held())
+            lead.glideTo(note);
+        else
+            lead.start(note, velocity, patch_, rate_, ++clock_, controls_);
+    }
+
+    bool Synth::noteOffMono(int note, bool legato)
+    {
+        int at = -1;
+        for (int i = 0; i < stackCount_; ++i)
+            if (stack_[static_cast<std::size_t>(i)].note == note)
+                at = i;
+        if (at < 0)
+            return false;
+        const bool top = at == stackCount_ - 1;
+        std::copy(stack_.begin() + at + 1, stack_.begin() + stackCount_, stack_.begin() + at);
+        --stackCount_;
+        if (!top)
+            return true;
+        Voice& lead = voices_[0];
+        if (stackCount_ == 0)
+        {
+            if (lead.held())
+                lead.release();
+            return true;
+        }
+        const Held& back = stack_[static_cast<std::size_t>(stackCount_ - 1)];
+        if (legato && lead.held())
+            lead.glideTo(back.note);
+        else
+            lead.start(back.note, back.velocity, patch_, rate_, ++clock_, controls_);
+        return true;
+    }
+
     void Synth::noteOn(int note, float velocity)
     {
+        velocity = std::clamp(velocity, 0.0f, 1.0f);
+        const int mode = static_cast<int>(patch_.params[param::voiceMode]);
+        if (mode != voice::poly)
+        {
+            noteOnMono(note, velocity, mode == voice::legato);
+            return;
+        }
+        stackCount_ = 0;
         Voice* chosen = nullptr;
         for (auto& v : voices_)
             if (!v.active())
@@ -61,6 +125,9 @@ namespace misstables
 
     void Synth::noteOff(int note)
     {
+        const int mode = static_cast<int>(patch_.params[param::voiceMode]);
+        if (mode != voice::poly && noteOffMono(note, mode == voice::legato))
+            return;
         for (auto& v : voices_)
             if (v.held() && v.note() == note)
                 v.release();
@@ -68,6 +135,7 @@ namespace misstables
 
     void Synth::allNotesOff()
     {
+        stackCount_ = 0;
         for (auto& v : voices_)
             if (v.held())
                 v.release();

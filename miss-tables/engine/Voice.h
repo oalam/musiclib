@@ -36,6 +36,10 @@ namespace misstables
 
         void start(int note, float velocity, const Patch& patch, double rate, std::uint64_t age,
                    const Controls& controls = {});
+        // Note liee (voice.mode LEGATO) : la voix prend la hauteur de note en
+        // glissant depuis celle qu'elle joue, sans relancer ses enveloppes.
+        // Velocite et accent restent ceux de la note qui a ouvert la phrase.
+        void glideTo(int note);
         void release();
         void kill();
         void setPressure(float pressure) { pressure_ = pressure; }
@@ -110,6 +114,8 @@ namespace misstables
         // Avance les sources de advance echantillons et applique les routes :
         // mod_ recoit les valeurs entendues.
         void modulate(const Patch& patch, const Controls& controls, int advance);
+        // Fait fondre l'ecart du glissement sur n echantillons (voice.glide).
+        void advanceGlide(int n);
         // Relit les parametres continus dans mod_.
         void update(const Patch& patch);
         // Le calcul : n echantillons ecrits dans les deux entrees de filtre
@@ -159,6 +165,9 @@ namespace misstables
         float dcCoef_ = 0.0f;
         float gain_ = 0.0f;
         float velocity_ = 0.0f;
+        float glide_ = 0.0f;      // ecart a la note visee, en demi-tons ; fond vers zero
+        float accent_ = 0.0f;     // accent.amount si la note est accentuee, sinon 0
+        float accentGain_ = 1.0f;
         std::array<VoiceBus::Setting, numFilters> filters_{};
         bool fresh_ = false;
         int note_ = -1;

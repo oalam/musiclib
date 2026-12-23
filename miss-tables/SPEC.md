@@ -887,7 +887,8 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | Sous-slice | Contenu |
 |---|---|
 | 6.A | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT` |
-| 6.B et suivantes | Familles suivantes dans l'ordre arbitré (acide, repli et distorsion de phase, Mutable) : à cadrer |
+| 6.B | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
+| 6.C et suivantes | Familles suivantes dans l'ordre arbitré (repli et distorsion de phase, Mutable) : à cadrer |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -955,6 +956,60 @@ l'utilisateur, à confirmer ou retirer.**
   entendu directement, il s'entend surtout quand il bouge ; il change
   davantage le son d'un opérateur qui en module un autre ou qui entre
   dans un filtre poussé.
+
+#### Slice 6.B : famille acide (arbitrée et codée le 2026-12-23)
+
+Exemple : patch `slide`, une scie dans `LP Diode24`, `voice.mode` =
+`LEGATO`, `voice.glide` = 0,06 s, `accent.amount` = 0,8. Sur la ligne de
+`--acid`, les notes jouées à la vélocité 1 claquent, les notes tenues
+jusqu'après le départ de la suivante glissent.
+
+**Arbitré par l'utilisateur le 2026-12-23.**
+
+- **Slide = mode `LEGATO` + temps de glissement.** Deux notes liées
+  glissent sans relancer les enveloppes, comme sur une 303 ; une note
+  détachée attaque normalement.
+- **Accent = seuil de vélocité + un seul réglage**, qui pousse ensemble
+  le niveau, l'ouverture du filtre et raccourcit sa chute. Pas de source
+  `ACC` dans les routes.
+
+**Posé en codant, à confirmer ou retirer.**
+
+| Réglage | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `voice.mode` | `POLY` : 16 voix. `MONO` : une voix, chaque note relance les enveloppes, sans glissement. `LEGATO` : une voix, note liée = glissement sans relance | `POLY`, `MONO`, `LEGATO` | `POLY` |
+| `voice.glide` | temps du glissement (99 % du chemin, courbe exponentielle), entendu en `LEGATO` seulement | 0 à 2 s | 0 |
+| `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 100 / 127 = 0,787 |
+| `accent.amount` | dose de l'accent ; 0 = pas d'accent | 0 à 1 | 0 |
+
+- **Effets de l'accent à `amount` = 1**, au prorata en dessous : +2 dB
+  de niveau ; +24 demi-tons d'ouverture des deux filtres, portés par
+  l'enveloppe 1 (en plus de `filterN.env`, même à 0) ; chute de
+  l'enveloppe 1 multipliée par 1 - 0,75 = 0,25.
+- **L'accent se décide à la note** : seuil et dose sont lus au départ de
+  la note, pas ensuite.
+- **Note liée** : seule la hauteur change. Vélocité et accent restent
+  ceux de la note qui a ouvert la phrase ; une note liée jouée fort
+  n'accentue donc pas. Sur une 303 l'accent d'une note liée agit : écart
+  assumé, à revoir à l'écoute.
+- **Pile de notes** : en `MONO` et `LEGATO`, relâcher la note entendue
+  rend la main à la précédente encore tenue (relancée en `MONO`, par
+  glissement en `LEGATO`). 16 notes au plus, la plus ancienne sort.
+- **Une seule voix** : la voix 1. Les voix d'un jeu en `POLY` encore
+  tenues au passage en `MONO` sont relâchées à la première note.
+- **Glissement** : calculé par bloc, comme une route lente vers la
+  hauteur ; le suivi de clavier des filtres glisse avec lui, la source
+  `key` des routes saute à la note visée.
+- **Écoute du 2026-12-23 (rendus `6B-*.wav`)** : glissement à 0,06 s
+  assez rapide. Accent jugé trop fort à +6 dB (la vélocité de la note
+  accentuée ajoute déjà son niveau : 1 contre 0,6 = 4,4 dB) : ramené à
+  +2 dB, choisi par l'utilisateur contre 0 et 3 dB. Chute raccourcie
+  gardée, bien qu'inaudible sur des notes de 47 ms ; elle sert sur des
+  notes longues ou liées.
+- **Le vrai accent d'une 303** (condensateur qui s'empile d'un accent
+  au suivant) n'est pas reproduit.
+- **Anciens patchs** : aucun réglage neuf n'agit à sa valeur par défaut.
+  Non vérifié par comparaison de rendus avant / après.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1360,7 +1415,8 @@ même temps que son code, la partie correspondante de
 | 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
 | 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
 | 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
-| 6.B et suivantes | Autres familles de traitements (acide, repli et distorsion de phase, Mutable) | 6.A | à cadrer |
+| 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
+| 6.C et suivantes | Autres familles de traitements (repli et distorsion de phase, Mutable) | 6.A | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

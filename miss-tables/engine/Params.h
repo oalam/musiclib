@@ -115,6 +115,24 @@ namespace misstables
         inline constexpr int keyCentre = 60;
     }
 
+    // Jeu (SPEC.md, slice 6.B). MONO : une voix, chaque note relance les
+    // enveloppes. LEGATO : une voix, une note liee a la precedente glisse
+    // vers sa hauteur sans relancer les enveloppes.
+    namespace voice
+    {
+        enum Mode { poly, mono, legato, modeCount };
+    }
+
+    // Accent : une note dont la velocite atteint accent.threshold est
+    // accentuee. accent.amount regle ensemble les trois effets ci-dessous.
+    namespace accent
+    {
+        inline constexpr float gainDb = 2.0f;          // niveau en plus a amount = 1
+        inline constexpr float filterSemitones = 24.0f; // ouverture en plus par l'enveloppe 1, sur les deux filtres
+        inline constexpr float decayCut = 0.75f;        // part retiree a la chute de l'enveloppe 1
+        inline constexpr float defaultThreshold = 100.0f / 127.0f;
+    }
+
     namespace param
     {
         inline constexpr int perOp = op::count;
@@ -131,7 +149,12 @@ namespace misstables
         inline constexpr int routeFirst = macroFirst + numMacros; // profondeur des 32 routes
         inline constexpr int filterFirst = routeFirst + numRoutes;
         inline constexpr int filterRouting = filterFirst + numFilters * flt::count;
-        inline constexpr int count = filterRouting + 1;
+        // Jeu a une voix et accent (SPEC.md, slice 6.B).
+        inline constexpr int voiceMode = filterRouting + 1;
+        inline constexpr int voiceGlide = voiceMode + 1;
+        inline constexpr int accentThreshold = voiceMode + 2;
+        inline constexpr int accentAmount = voiceMode + 3;
+        inline constexpr int count = accentAmount + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

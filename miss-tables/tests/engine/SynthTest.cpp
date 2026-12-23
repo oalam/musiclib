@@ -145,3 +145,151 @@ TEST_CASE("16 voix a plein niveau restent finies")
     for (const float s : testing::run(synth, 400))
         REQUIRE(std::isfinite(s));
 }
+
+namespace
+{
+    Patch monoPatch(voice::Mode mode, float glide = 0.0f)
+    {
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::voiceMode)] = static_cast<float>(mode);
+        p.params[static_cast<std::size_t>(param::voiceGlide)] = glide;
+        return p;
+    }
+
+    double hertz(int note) { return 440.0 * std::pow(2.0, (note - 69) / 12.0); }
+}
+
+TEST_CASE("MONO : une seule voix, la derniere note enfoncee l'emporte")
+{
+    Synth synth;
+    synth.loadPatch(monoPatch(voice::mono));
+    synth.noteOn(57, 1.0f);
+    synth.noteOn(69, 1.0f);
+    const auto x = testing::run(synth, 150);
+    CHECK(synth.activeVoices() == 1);
+    CHECK(testing::tone(x, hertz(69), sampleRate, 1920) > 0.1f);
+    CHECK(testing::tone(x, hertz(57), sampleRate, 1920) < 0.005f);
+}
+
+TEST_CASE("MONO : relacher la derniere note rend la main a la precedente encore tenue")
+{
+    Synth synth;
+    synth.loadPatch(monoPatch(voice::mono));
+    synth.noteOn(57, 1.0f);
+    synth.noteOn(69, 1.0f);
+    testing::run(synth, 20);
+    synth.noteOff(69);
+    const auto back = testing::run(synth, 150);
+    CHECK(testing::tone(back, hertz(57), sampleRate, 1920) > 0.1f);
+    CHECK(testing::tone(back, hertz(69), sampleRate, 1920) < 0.005f);
+
+    // Relacher une note qui n'est plus entendue ne change rien ; la derniere
+    // relachee libere la voix.
+    synth.noteOn(69, 1.0f);
+    synth.noteOff(57);
+    testing::run(synth, 20);
+    CHECK(synth.activeVoices() == 1);
+    synth.noteOff(69);
+    testing::run(synth, 200);
+    CHECK(synth.activeVoices() == 0);
+}
+
+TEST_CASE("LEGATO : une note liee ne relance pas l'enveloppe, une note detachee si")
+{
+    // Attaque lente : une enveloppe relancee repart de zero et s'entend.
+    const auto level = [](voice::Mode mode, bool tied) {
+        Synth synth;
+        Patch p = monoPatch(mode);
+        p.params[static_cast<std::size_t>(param::ampAttack)] = 0.5f;
+        synth.loadPatch(p);
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 600); // 0,8 s : attaque finie
+        if (!tied)
+        {
+            synth.noteOff(57);
+            testing::run(synth, 2);
+        }
+        synth.noteOn(69, 1.0f);
+        return testing::rms(testing::run(synth, 30)); // 40 ms
+    };
+    const float tied = level(voice::legato, true);
+    CHECK(tied > 0.08f); // sinus a 0,2 de crete, au centre : 0,2 x 0,707 x 0,707 = 0,1
+    CHECK(level(voice::legato, false) < 0.2f * tied);
+    CHECK(level(voice::mono, true) < 0.2f * tied);
+}
+
+TEST_CASE("LEGATO : la note liee glisse vers sa hauteur en voice.glide secondes")
+{
+    Synth synth;
+    synth.loadPatch(monoPatch(voice::legato, 0.2f));
+    synth.noteOn(57, 1.0f);
+    testing::run(synth, 100);
+    synth.noteOn(69, 1.0f);
+    // Au debut du glissement la hauteur est entre les deux notes.
+    const auto early = testing::run(synth, 15); // 20 ms
+    CHECK(testing::tone(early, hertz(69), sampleRate) < 0.05f);
+    testing::run(synth, 300); // 0,4 s : le double du temps regle
+    const auto late = testing::run(synth, 150);
+    CHECK(testing::tone(late, hertz(69), sampleRate) > 0.1f);
+    CHECK(testing::tone(late, hertz(57), sampleRate) < 0.005f);
+
+    // Sans glissement regle, la note liee est a sa hauteur des le bloc suivant.
+    Synth direct;
+    direct.loadPatch(monoPatch(voice::legato));
+    direct.noteOn(57, 1.0f);
+    testing::run(direct, 100);
+    direct.noteOn(69, 1.0f);
+    CHECK(testing::tone(testing::run(direct, 150), hertz(69), sampleRate) > 0.1f);
+}
+
+TEST_CASE("POLY : voice.glide et la pile de notes restent sans effet")
+{
+    Synth synth;
+    Patch p = monoPatch(voice::poly, 0.5f);
+    synth.loadPatch(p);
+    synth.noteOn(57, 1.0f);
+    synth.noteOn(69, 1.0f);
+    const auto x = testing::run(synth, 150);
+    CHECK(synth.activeVoices() == 2);
+    CHECK(testing::tone(x, hertz(57), sampleRate, 1920) > 0.1f);
+    CHECK(testing::tone(x, hertz(69), sampleRate, 1920) > 0.1f);
+}
+
+TEST_CASE("accent : une note au-dessus du seuil sonne plus fort, de accent::gainDb a amount = 1")
+{
+    const auto level = [](float velocity, float amount) {
+        Synth synth;
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::accentAmount)] = amount;
+        synth.loadPatch(p);
+        synth.noteOn(69, velocity);
+        return testing::tone(testing::run(synth, 150), 440.0, sampleRate, 1920) / velocity;
+    };
+    const float plain = level(1.0f, 0.0f);
+    CHECK(level(1.0f, 1.0f) == Approx(plain * std::pow(10.0f, accent::gainDb / 20.0f)).epsilon(0.02));
+    CHECK(level(1.0f, 0.5f) == Approx(plain * std::pow(10.0f, accent::gainDb / 40.0f)).epsilon(0.02));
+    CHECK(level(0.7f, 1.0f) == Approx(plain).epsilon(0.02));          // sous le seuil de 100 / 127 = 0,787
+}
+
+TEST_CASE("accent : le filtre s'ouvre plus, et sa chute est plus courte")
+{
+    // Scie dans un passe-bas ferme, sans enveloppe de filtre reglee : seul
+    // l'accent l'ouvre. L'energie au-dessus du fondamental le montre.
+    const auto bright = [](float amount, int fromBlock) {
+        Synth synth;
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::table))] = static_cast<float>(findFactoryTable("saw"));
+        p.params[static_cast<std::size_t>(param::ofFilter(0, flt::type))] = static_cast<float>(flt::ldr24);
+        p.params[static_cast<std::size_t>(param::ofFilter(0, flt::cutoff))] = 200.0f;
+        p.params[static_cast<std::size_t>(param::ofEnv(0, env::decay))] = 0.4f;
+        p.params[static_cast<std::size_t>(param::accentAmount)] = amount;
+        synth.loadPatch(p);
+        synth.noteOn(45, 1.0f); // la 110 Hz
+        testing::run(synth, fromBlock);
+        const auto x = testing::run(synth, 15);
+        return testing::tone(x, 440.0, sampleRate) / testing::tone(x, 110.0, sampleRate);
+    };
+    CHECK(bright(1.0f, 2) > 2.0f * bright(0.0f, 2)); // a la note : plus ouvert
+    // 0,2 s plus tard la chute raccourcie (0,4 s x 0,25 = 0,1 s) est finie.
+    CHECK(bright(1.0f, 150) == Approx(bright(0.0f, 150)).epsilon(0.1));
+}

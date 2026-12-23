@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5 et 6.A)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5, 6.A et 6.B)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
@@ -28,6 +28,7 @@ soit 7 s. L'outil affiche la crête du rendu.
 |---|---|
 | `--os 1`, `--os 2`, `--os 4` | suréchantillonnage du calcul ; x1 par défaut. Plus haut = moins de repliement dans l'aigu, plus de calcul |
 | `--sweep` | la position de matrice glisse du premier au dernier emplacement utilisé sur la durée du rendu |
+| `--acid` | à la place de la phrase, 4 mesures de doubles-croches avec notes accentuées et notes liées (patch `slide`) |
 
 ## Vue d'ensemble : architecture, inspirations, possibilités
 
@@ -157,6 +158,8 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 - **Filtres à caractère** : voyelles promenées par un LFO (`voyelles`),
   porte frappée à la manière d'un LP Gate (`porte`), peigne accordé qui
   suit la note (`peigne`), Steiner qui chante seul à résonance pleine.
+- **Lignes acides** : une seule voix, notes liées qui glissent, accent
+  sur les notes jouées fort, dans un diode ladder. Patch `slide`.
 - **Jeu expressif** : vélocité, pression par note, molettes et 8 macros
   sont des sources de modulation comme les autres.
 
@@ -673,6 +676,40 @@ granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
 chute-t-il trop aux extrêmes de `FORMANT` ; `SMEAR` s'entend-il assez
 pour mériter sa place.
 
+### Jeu à une voix, glissement et accent (slice 6.B)
+
+Exemple, patch `slide` : une scie dans `LP Diode24`, `voice.mode` =
+`LEGATO`, `voice.glide` = 0.06, `accent.amount` = 0.8.
+
+```bash
+~/.cache/miss-tables/build/miss-tables-render patches/slide.json ~/Desktop/slide.wav --os 2 --acid
+```
+
+| `voice.mode` | Ce que fait une note |
+|---|---|
+| `POLY` | prend une des 16 voix |
+| `MONO` | la seule voix repart sur chaque note, enveloppes relancées, sans glissement |
+| `LEGATO` | note détachée : comme `MONO`. Note liée (jouée avant de relâcher la précédente) : la hauteur glisse en `voice.glide` secondes, les enveloppes continuent |
+
+- **Lier une note** : la jouer pendant que la précédente est encore
+  tenue. Depuis un séquenceur, c'est une note plus longue que son pas.
+- **Relâcher la note entendue** rend la main à la précédente encore
+  tenue.
+- **Accent** : une note dont la vélocité atteint `accent.threshold`
+  (100 sur 127 par défaut) est accentuée. `accent.amount` règle les
+  trois effets ensemble ; à 1 : 2 dB de plus, les filtres ouverts de
+  2 octaves de plus par l'enveloppe 1, et la chute de cette enveloppe
+  ramenée au quart. À 0, pas d'accent.
+- **Une note liée n'accentue pas** : elle garde la vélocité et l'accent
+  de la note qui a ouvert la phrase.
+- **L'accent demande un filtre** pour son effet de timbre ; sans filtre
+  il ne reste que le niveau.
+
+Quoi écouter (rendus `6B-*.wav` : `slide`, `slide-sans-accent`,
+`slide-sans-glide`, `slide-nu`) : le glissement est-il assez rapide à
+0,06 s ; l'accent claque-t-il sans écraser les autres notes ; la chute
+raccourcie donne-t-elle le « wow » attendu.
+
 ### La matrice
 
 Une matrice a 16 cases, une par couple « opérateur source vers opérateur
@@ -1059,6 +1096,10 @@ garde sa valeur par défaut.
 | `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
 | `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
 | `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |
+| `voice.mode` | `POLY` : 16 voix. `MONO` : une voix, chaque note relance les enveloppes. `LEGATO` : une voix, une note liée glisse sans relancer les enveloppes | `POLY`, `MONO`, `LEGATO` | `POLY` |
+| `voice.glide` | temps du glissement d'une note liée, en secondes (`LEGATO`) | 0 à 2 | 0 |
+| `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 0.787 |
+| `accent.amount` | dose de l'accent : niveau, ouverture des filtres, chute de l'enveloppe 1 raccourcie | 0 à 1 | 0 |
 
 Le détail des filtres, type par type, est en partie 2, « Filtres ».
 

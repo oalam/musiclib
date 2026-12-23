@@ -107,6 +107,15 @@ namespace misstables
             t.push_back({"filter.routing", 0.0f, 1.0f, 0.0f, false, {"SER", "PAR"}});
         }
 
+        // Jeu a une voix et accent (SPEC.md, slice 6.B).
+        void declarePlay(std::vector<ParamInfo>& t)
+        {
+            t.push_back({"voice.mode", 0.0f, static_cast<float>(voice::modeCount - 1), 0.0f, false, {"POLY", "MONO", "LEGATO"}});
+            t.push_back({"voice.glide", 0.0f, 2.0f, 0.0f, true}); // secondes pour 99 % du chemin
+            t.push_back({"accent.threshold", 0.0f, 1.0f, accent::defaultThreshold, true}); // velocite, lue a la note
+            t.push_back({"accent.amount", 0.0f, 1.0f, 0.0f, true});                        // lu a la note
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -116,6 +125,7 @@ namespace misstables
             declareMatrix(t);
             declareModulation(t);
             declareFilters(t);
+            declarePlay(t);
             return t;
         }
     }

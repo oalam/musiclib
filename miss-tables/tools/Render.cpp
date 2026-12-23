@@ -1,11 +1,12 @@
 // miss-tables-render : rendu hors ligne d'un patch dans un fichier WAV, pour
 // ecouter le moteur avant que l'app existe (SPEC.md, critere de fin de la 1.A).
 //
-//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep]
+//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid]
 //
 // Joue une phrase fixe a 160 BPM : 16 croches sur une octave grave, puis un
 // accord tenu. --sweep fait glisser matrix.position du premier au dernier
-// emplacement utilise sur la duree du rendu.
+// emplacement utilise sur la duree du rendu. --acid joue a la place 4 mesures
+// de doubles-croches avec accents et notes liees (slice 6.B).
 
 #include "engine/Synth.h"
 
@@ -57,14 +58,17 @@ int main(int argc, char** argv)
 {
     if (argc < 3)
     {
-        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep]\n");
+        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid]\n");
         return 2;
     }
     int os = 1;
     bool sweep = false;
+    bool acid = false;
     for (int i = 3; i < argc; ++i)
     {
-        if (std::strcmp(argv[i], "--sweep") == 0)
+        if (std::strcmp(argv[i], "--acid") == 0)
+            acid = true;
+        else if (std::strcmp(argv[i], "--sweep") == 0)
             sweep = true;
         else if (std::strcmp(argv[i], "--os") == 0 && i + 1 < argc)
             os = std::atoi(argv[++i]);
@@ -89,8 +93,16 @@ int main(int argc, char** argv)
     constexpr int eighth = 9000;
     constexpr std::array<int, 8> line{33, 33, 45, 33, 36, 33, 40, 31};
     constexpr std::array<int, 4> chord{45, 52, 57, 60};
-    const int phrase = 16 * eighth;
-    const int total = phrase + 4 * static_cast<int>(sampleRate);
+    // --acid : 4 mesures de doubles-croches (4 500 echantillons), avec notes
+    // accentuees (velocite 1 contre 0,6) et notes liees a la suivante.
+    struct Step { int note; bool accent; bool slide; };
+    constexpr int sixteenth = eighth / 2;
+    constexpr std::array<Step, 16> acidLine{{{33, true, false},  {33, false, false}, {45, false, true},  {33, false, false},
+                                             {36, true, true},   {33, false, false}, {33, false, false}, {40, false, true},
+                                             {45, true, false},  {33, false, false}, {31, false, true},  {33, true, false},
+                                             {33, false, false}, {48, false, true},  {45, false, true},  {33, false, false}}};
+    const int phrase = acid ? 64 * sixteenth : 16 * eighth;
+    const int total = phrase + (acid ? 1 : 4) * static_cast<int>(sampleRate);
 
     std::vector<float> out;
     out.reserve(static_cast<std::size_t>(total) * 2);
@@ -102,7 +114,21 @@ int main(int argc, char** argv)
         // Evenements cales au bloc : suffisant pour une ecoute.
         const int step = at / eighth;
         const int inStep = at % eighth;
-        if (at < phrase)
+        if (acid)
+        {
+            // Une note liee est relachee apres le depart de la suivante.
+            const int s = at / sixteenth;
+            const int in = at % sixteenth;
+            const auto& now = acidLine[static_cast<std::size_t>(s % 16)];
+            const auto& before = acidLine[static_cast<std::size_t>((s + 15) % 16)];
+            if (at < phrase && in < blockSize)
+                synth.noteOn(now.note, now.accent ? 1.0f : 0.6f);
+            if (s > 0 && s <= 64 && before.slide && before.note != now.note && in >= sixteenth / 4 && in < sixteenth / 4 + blockSize)
+                synth.noteOff(before.note);
+            if (at < phrase && !now.slide && in >= sixteenth / 2 && in < sixteenth / 2 + blockSize)
+                synth.noteOff(now.note);
+        }
+        else if (at < phrase)
         {
             const int note = line[static_cast<std::size_t>(step % 8)];
             if (inStep < blockSize)

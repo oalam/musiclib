@@ -37,6 +37,11 @@ namespace misstables
         rate_ = rate;
         age_ = age;
         fresh_ = true;
+        glide_ = 0.0f;
+        // Accent : decide a la note, par la velocite.
+        const float amount = params[param::accentAmount];
+        accent_ = amount > 0.0f && velocity >= params[param::accentThreshold] ? amount : 0.0f;
+        accentGain_ = std::pow(10.0f, accent::gainDb * accent_ / 20.0f);
         for (int o = 0; o < numOps; ++o)
         {
             auto& op = ops_[static_cast<std::size_t>(o)];
@@ -58,7 +63,9 @@ namespace misstables
         {
             auto& env = envs_[static_cast<std::size_t>(e)];
             env.reset();
-            env.set(params[param::ofEnv(e, env::attack)], params[param::ofEnv(e, env::decay)],
+            // L'accent raccourcit la chute de l'enveloppe 1, celle des filtres.
+            const float cut = e == 0 ? 1.0f - accent::decayCut * accent_ : 1.0f;
+            env.set(params[param::ofEnv(e, env::attack)], params[param::ofEnv(e, env::decay)] * cut,
                     params[param::ofEnv(e, env::sustain)], params[param::ofEnv(e, env::release)], rate);
             env.gate(true);
         }
@@ -94,6 +101,22 @@ namespace misstables
         }
         curGain_ = gain_;
         heard_ = patch.matrices.at(mod_[param::matrixPosition]);
+    }
+
+    void Voice::glideTo(int note)
+    {
+        glide_ += static_cast<float>(note_ - note);
+        note_ = note;
+    }
+
+    void Voice::advanceGlide(int n)
+    {
+        if (glide_ == 0.0f)
+            return;
+        const double samples = static_cast<double>(mod_[param::voiceGlide]) * rate_;
+        glide_ = samples < 1.0 ? 0.0f : glide_ * static_cast<float>(std::exp(-4.6 * n / samples));
+        if (std::abs(glide_) < 0.001f) // un millieme de demi-ton : arrive
+            glide_ = 0.0f;
     }
 
     void Voice::release()
@@ -279,7 +302,8 @@ namespace misstables
     void Voice::update(const Patch& patch)
     {
         const float* params = mod_.data();
-        const double base = 440.0 * std::pow(2.0, (static_cast<double>(note_) - 69.0 + static_cast<double>(params[param::voicePitch])) / 12.0);
+        const double base = 440.0 * std::pow(2.0, (static_cast<double>(note_) + static_cast<double>(glide_) - 69.0
+                                                  + static_cast<double>(params[param::voicePitch])) / 12.0);
         for (int o = 0; o < numOps; ++o)
         {
             auto& op = ops_[static_cast<std::size_t>(o)];
@@ -296,7 +320,7 @@ namespace misstables
             op.right = std::sin(angle);
             op.share = params[param::ofOp(o, op::toFilter2)];
         }
-        gain_ = velocity_ * params[param::ampLevel];
+        gain_ = velocity_ * params[param::ampLevel] * accentGain_;
 
         // Filtres : cutoff en demi-tons autour de 440 Hz, plus l'enveloppe 1
         // et le suivi de clavier, cables sans route.
@@ -308,7 +332,8 @@ namespace misstables
             auto& s = filters_[static_cast<std::size_t>(f)];
             const float pitch = 12.0f * std::log2(params[param::ofFilter(f, flt::cutoff)] / 440.0f)
                                 + params[param::ofFilter(f, flt::env)] * envs_[0].value() * flt::envSemitones
-                                + params[param::ofFilter(f, flt::key)] * static_cast<float>(note_ - flt::keyCentre);
+                                + accent_ * envs_[0].value() * accent::filterSemitones
+                                + params[param::ofFilter(f, flt::key)] * (static_cast<float>(note_ - flt::keyCentre) + glide_);
             s.pitch = std::clamp(pitch, lowest, highest);
             s.res = params[param::ofFilter(f, flt::res)];
             s.drive = params[param::ofFilter(f, flt::drive)];
@@ -320,6 +345,7 @@ namespace misstables
     {
         n = std::min(n, VoiceBus::size);
         modulate(patch, controls, n);
+        advanceGlide(n);
         update(patch);
         const MatrixState target = patch.matrices.at(mod_[param::matrixPosition]);
         float* const l[numFilters]{bus.left[0].data(), bus.left[1].data()};
@@ -334,6 +360,7 @@ namespace misstables
     void Voice::process(float* left, float* right, int n, const Patch& patch, const Controls& controls)
     {
         modulate(patch, controls, n);
+        advanceGlide(n);
         update(patch);
         const MatrixState target = patch.matrices.at(mod_[param::matrixPosition]);
         render(left, right, n, heard_, target);

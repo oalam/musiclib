@@ -180,6 +180,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/etirement.json /tmp/etirement.wav --os 2  # STRETCH frappe par l'enveloppe 1
 ~/.cache/miss-tables/build/miss-tables-render patches/brouillage.json /tmp/brouillage.wav --os 2 # SMEAR promene par un LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/decalage.json /tmp/decalage.wav --os 2    # FORMANT, deux operateurs en sens contraires
+~/.cache/miss-tables/build/miss-tables-render patches/slide.json /tmp/slide.wav --os 2 --acid   # une voix, notes liees et accents
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

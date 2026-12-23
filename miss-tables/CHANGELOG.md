@@ -4,6 +4,22 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.16.0] - 2026-12-23
+
+### Ajouté
+
+- [6.B] Famille acide, le jeu : `voice.mode` (`POLY`, `MONO`, `LEGATO`)
+  et `voice.glide` (0 à 2 s). En `MONO` et `LEGATO` une seule voix joue
+  la dernière note enfoncée, et la relâcher rend la main à la précédente
+  encore tenue. En `LEGATO`, une note liée glisse vers sa hauteur sans
+  relancer les enveloppes ; une note détachée attaque normalement.
+- [6.B] Accent : `accent.threshold` (vélocité, 100 / 127 par défaut) et
+  `accent.amount` (0 à 1). Une note accentuée sonne plus fort (2 dB à 1),
+  ouvre plus les deux filtres par l'enveloppe 1 (2 octaves à 1) et
+  raccourcit la chute de cette enveloppe (au quart à 1).
+- [6.B] Patch `slide` ; option `--acid` de `miss-tables-render` (4 mesures
+  de doubles-croches avec accents et notes liées).
+
 ## [0.15.1] - 2026-12-23
 
 ### Corrigé

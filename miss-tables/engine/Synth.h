@@ -29,6 +29,8 @@ namespace misstables
         void setParam(int id, float value);
         float param(int id) const;
 
+        // voice.mode MONO ou LEGATO : la voix 1 joue seule la derniere note
+        // enfoncee ; la relacher rend la main a la precedente encore tenue.
         // velocity de 0 a 1. Reservoir plein : la voix relachee la plus ancienne
         // cede, sinon la plus ancienne tenue.
         void noteOn(int note, float velocity);
@@ -55,6 +57,14 @@ namespace misstables
         int oversampling() const { return factor_; }
 
     private:
+        struct Held { int note; float velocity; };
+
+        void noteOnMono(int note, float velocity, bool legato);
+        bool noteOffMono(int note, bool legato); // faux : note inconnue de la pile
+
+        // Notes tenues en MONO / LEGATO, de la plus ancienne a la derniere.
+        std::array<Held, numVoices> stack_{};
+        int stackCount_ = 0;
         int factor_;
         double rate_;
         Patch patch_;
