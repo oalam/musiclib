@@ -37,6 +37,9 @@ DT2 MAIN OUT --> miss-track (C++) --> sono
   effets (`LoopFx`), dessin des écrans de la MK2.
 - **`mr-brain`** : façade MK2 en Python, clock suivie, arpège, accords,
   progressions, boucle de gestes, mode `trackz` qui pilote `miss-track`.
+- **Notes de lecture et veille** : HYDRASYNTH.md (architecture de
+  référence), VEILLE.md (formats de tables, filtres ouverts), DUAL-VCO.md
+  (machine du Syntakt, usage d'EZBOT).
 - **Pi 3B** : `miss-track` y tient en 8 % d'un coeur, mais la sortie audio
   et l'USB n'y sont pas fiables (slice 8 de `miss-track`, banc Overwitch).
 
@@ -167,11 +170,25 @@ ci-dessus comprise) :
   pads). Pad tenu + encodeur : profondeur de la case ; un autre
   encodeur : son type. Les 4 niveaux de sortie sont sur 4 encodeurs de
   la même page.
-- **Préréglages** : une liste de matrices d'usine qu'on copie dans un
-  emplacement (parallèle, pile de 4, deux paires, trois modulateurs sur
-  un porteur, anneau par paires, schéma de l'Hydrasynth). La liste exacte
-  est à écrire.
+- **Préréglages** : une liste de 8 matrices d'usine qu'on copie dans un
+  emplacement, choisies à l'encodeur (liste arbitrée le 2026-12-23,
+  ci-dessous).
 - **Copier un emplacement** vers un autre, pour partir d'une variante.
+
+**Les 8 préréglages d'usine (arbitrés le 2026-12-23).** « 2 > 1 » se
+lit « OP 2 module OP 1 ». Les noms courts et les profondeurs d'usine
+sont des propositions, à régler à l'écoute.
+
+| N° | Nom | Cases actives | Opérateurs qui sortent |
+|---|---|---|---|
+| 1 | `PARA` | aucune | 1, 2, 3, 4 |
+| 2 | `STACK` | 4 > 3, 3 > 2, 2 > 1 en phase | 1 |
+| 3 | `STACK FB` | comme `STACK`, plus la réinjection 4 > 4 | 1 |
+| 4 | `2 X 2` | 2 > 1, 4 > 3 en phase | 1, 3 |
+| 5 | `3 > 1` | 2 > 1, 3 > 1, 4 > 1 en phase | 1 |
+| 6 | `2 > 1 + 1` | 2 > 1, 3 > 1 en phase | 1, 4 |
+| 7 | `RING` | 2 > 1, 4 > 3 en anneau | 1, 3 |
+| 8 | `HYDRA` | schéma de l'Hydrasynth, cases à tirer de HYDRASYNTH.md au moment de coder | à écrire |
 
 ### Modulation : 32 routes (arbitré le 2026-12-23)
 
@@ -179,6 +196,11 @@ Une liste de 32 routes par patch : source, destination, profondeur,
 comme l'Hydrasynth (sources et destinations de référence dans
 HYDRASYNTH.md). Une route se crée par le geste « pad source tenu +
 paramètre touché ». Une route peut en moduler une autre.
+
+**8 macros (arbitré le 2026-12-23).** Une macro est une source de plus
+dans les 32 routes, pas un second système de modulation : elle n'a pas
+de destinations à elle. Les 8 macros sont les 8 encodeurs d'une page du
+module `PERF`.
 
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
@@ -256,8 +278,8 @@ blocs doivent pouvoir être interpolés entre deux valeurs.
 
 ### Traitements venus d'autres synthés (familles arbitrées le 2026-12-23)
 
-Les quatre familles proposées sont retenues par l'utilisateur. L'ordre
-est une proposition.
+Les quatre familles proposées sont retenues par l'utilisateur, dans
+l'ordre du tableau (ordre arbitré le 2026-12-23).
 
 | Ordre | Famille | Contenu | Remarque |
 |---|---|---|---|
@@ -273,6 +295,15 @@ Conséquence : le format de table garde le spectre de chaque cycle
 
 Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
 Mac, puis sur le Pi 5 quand il est là.
+
+Le banc de la slice 1 mesure aussi (arbitré le 2026-12-23, d'après
+DUAL-VCO.md) :
+
+- **le suréchantillonnage** du bloc opérateurs + matrice en x1, x2 et
+  x4 : modulation de phase et anneau créent du repliement. Le facteur
+  retenu se décide sur la mesure et à l'écoute ;
+- **les LFO calculés à chaque échantillon** plutôt que par bloc (voir
+  « Apports de la veille DUAL-VCO »).
 
 ### Les effets de `miss-track` dans le synthé (arbitré le 2026-12-23)
 
@@ -293,9 +324,70 @@ déplacement de fichiers : à faire sans changer le son de `miss-track`
 le 2026-12-23).** Chaque partie reprend le gabarit d'effets de la
 slice 10 de `miss-track` : 8 cases, une par encodeur. C'est la formule
 la plus lourde ; le banc de charge mesure deux gabarits pleins en plus
-des voix. À préciser : delay et reverb sont au bus commun, donc ce que
-deviennent les cases `DLY`, `FRZ` et `REV` du gabarit dans une partie
-(envois vers le bus, proposition).
+des voix.
+
+**Cases `DLY` et `REV` : des envois ; pas d'effets de boucle (arbitré le
+2026-12-23).** Dans une partie, `DLY` et `REV` sont les niveaux d'envoi
+vers le bus commun. Les effets de `miss-track` qui travaillent sur la
+boucle enregistrée (`FRZ`, `RTRG`, `SCAT`, `GRAIN`) ne sont pas proposés
+dans une partie, qui n'a pas de boucle : le synthé passe de toute façon
+par la boucle de `miss-track` via la DT2.
+
+### Apports de la veille DUAL-VCO (arbitrés le 2026-12-23)
+
+Source : DUAL-VCO.md (machine SY DUAL VCO du Syntakt et usage d'EZBOT).
+La voix mono à 2 oscillateurs de cette veille n'est pas un second
+moteur : c'est un patch à 2 opérateurs de `miss-tables`. Huit points
+retenus par l'utilisateur ; les plages et les noms sont des
+propositions.
+
+- **Modes de LFO.** Chaque LFO a un mode : `FRE` libre, `TRG` relancé à
+  la note, `HLD` valeur prise à la note et tenue, `ONE` un seul cycle,
+  `HLF` un demi-cycle. S'y ajoutent le fondu bipolaire (positif : fondu
+  sortant ; négatif : fondu entrant) et la phase de départ. Exemple de
+  la veille : LFO en rampe, mode `TRG`, vers le niveau d'un opérateur ;
+  seul le début de la rampe s'entend sur chaque note.
+- **LFO en bande audio.** Le multiplicateur de vitesse monte jusqu'à
+  x2k, calé sur le tempo ou sur une base fixe de 120 BPM. À cette
+  vitesse le LFO se calcule à chaque échantillon, pas par bloc ; le coût
+  est mesuré au banc.
+- **Matrice prise à la note.** Un réglage du module `MATRIX` : `GLIDE`
+  (la position glisse en continu, comportement de base) ou `NOTE` (la
+  position n'est lue qu'au déclenchement d'une note et tenue jusqu'à la
+  suivante). En `NOTE`, le timbre saute d'une note à l'autre : c'est
+  l'équivalent du CNFG verrouillé par pas du Syntakt. À préciser : en
+  polyphonie, chaque voix garde la position lue à sa propre note
+  (proposition).
+- **`BEND`.** Une enveloppe de hauteur courte à durée fixe (environ
+  30 ms, à régler à l'écoute), un seul paramètre de profondeur
+  bipolaire, dans le module `VOICE`. Elle ne prend ni une des
+  3 enveloppes libres ni une des 32 routes. À préciser : commune à la
+  voix ou réglable par opérateur (proposition : commune).
+- **Phase à la note.** Un réglage par opérateur : phase libre ou remise
+  à zéro à chaque note. Ce n'est pas un hard sync, qui reste un type de
+  case de la matrice.
+- **Tables d'usine `sinesaw` et sinus asymétrique**, selon les
+  définitions proposées au §3.1 de DUAL-VCO.md (formes exactes du
+  Syntakt non relevées).
+- **Patchs d'essai** : les 7 patchs de validation du §11 de DUAL-VCO.md
+  (Drone RM, Basse FR, Stab, Rampe BAL, Gate, Large, Duck), écrits en
+  patchs à 2 opérateurs dans `miss-tables/patches/` à mesure que les
+  modules qu'ils demandent existent. « Duck » demande un ducking, hors
+  périmètre (ci-dessous) : il est à écarter ou à réécrire.
+- **Notes pour la slice des filtres**, consignées sans rien arbitrer :
+  décalage de cutoff gauche / droite (FPAN), types double notch et
+  passe-bas + notch, retard de l'enveloppe de filtre, modes d'enveloppe
+  AHD / AHD inversé, tenue égale à la durée de la note.
+
+Écartés le 2026-12-23 :
+
+- **Ducking du synthé par le kick** (enveloppe inversée ou compresseur à
+  sidechain) : hors périmètre de `miss-tables`. Il reste l'affaire de la
+  DT2 et de `miss-track`.
+- Cibles plugin, Daisy et web audio, verrous édités pas à pas et
+  changement de patch par pas (§10 et §12 de DUAL-VCO.md) : contraires
+  aux arbitrages déjà pris (plugin abandonné, Pi 5, LIVE REC du Pi sans
+  édition pas à pas, un patch par pattern).
 
 ## Conséquences à noter
 
@@ -376,9 +468,9 @@ sont libres dans le code mais visés par d'autres slices : à éviter.
 | Effacer le pattern figé | ERASE | | ERASE tenu + `SYN 1` ou `SYN 2` |
 
 - **`FREEZE` est un bouton dédié** (choix de l'utilisateur, à la place de
-  REC tenu + `SYN n`). À préciser : ce que fait `FREEZE` quand la track
-  choisie est une track de la DT2 (proposition : rien, avec un message à
-  l'écran).
+  REC tenu + `SYN n`). Quand la track choisie est une track de la DT2
+  (1 à 16), `FREEZE` ne fait rien et sa LED est éteinte : il ne concerne
+  que les tracks 17 et 18 (arbitré le 2026-12-23).
 - **Arrêt du transport** : les patterns figés se taisent et repartent du
   début au Start, comme les tracks de la DT2.
 - **Suivi automatique de la track neutralisé** quand une track du synthé
@@ -392,8 +484,8 @@ sont libres dans le code mais visés par d'autres slices : à éviter.
   sérigraphie. Étiquettes arbitrées : `ALL` devient `SYN 1`,
   `AUTO_WRITE` devient `SYN 2`, `CONTROL` devient `EDIT`, `BROWSE`
   devient `FREEZE`. La table des
-  étiquettes est à tenir à un seul endroit, dans `mr-brain`, puisqu'elle
-  vaut pour les trois projets.
+  étiquettes est tenue à un seul endroit, dans `mr-brain`, puisqu'elle
+  vaut pour les trois projets (confirmé le 2026-12-23).
 - `ALL` et `AUTO_WRITE` sont voisins sur la MK2 ; leur LED dit quelle
   track du synthé est choisie, et pourrait clignoter quand un pattern
   figé joue (à préciser).
@@ -459,22 +551,22 @@ haut en bas dans l'ordre du signal.
 
 | Pad | Module | Pages (8 encodeurs par page) |
 |---|---|---|
-| 13 à 16 | `OP 1` à `OP 4` | table et position, liste de formes, accord, traitements, enveloppe de niveau |
-| 9 | `MATRIX` | les 16 pads deviennent les 16 cases ; encodeurs : profondeur et type de la case tenue, position dans la liste de matrices |
+| 13 à 16 | `OP 1` à `OP 4` | table et position, liste de formes, accord, phase à la note, traitements, enveloppe de niveau |
+| 9 | `MATRIX` | les 16 pads deviennent les 16 cases ; encodeurs : profondeur et type de la case tenue, position dans la liste de matrices, lecture `GLIDE` / `NOTE` |
 | 10 | `MIXER` | niveau et panoramique de chaque opérateur, bruit, part filtre 1 / filtre 2 |
 | 11 | `FILTER` | type, cutoff, résonance, drive, enveloppe, suivi de clavier |
 | 12 | `AMP` | niveau, vélocité, enveloppe d'ampli |
 | 5 | `ENV` | segments, courbes, boucle, déclenchement |
-| 6 | `LFO` | forme, vitesse, synchro, fondu, pas |
+| 6 | `LFO` | forme, vitesse et multiplicateur, synchro, mode (`FRE` `TRG` `HLD` `ONE` `HLF`), fondu, phase de départ, pas |
 | 7 | `MOD` | les 32 routes, 8 par page |
-| 8 | `PERF` | macros et scènes de la partie |
+| 8 | `PERF` | les 8 macros (une page), scènes de la partie |
 | 1 | `FX` | le gabarit de 8 cases de la partie |
 | 2 | `BUS` | delay et reverb communs |
-| 3 | `VOICE` | polyphonie, unisson, glide, gamme, dérive |
-| 4 | `PART` | patch, niveau et panoramique de la partie, `LINK`, envois au bus |
+| 3 | `VOICE` | polyphonie, unisson, glide, `BEND`, gamme, dérive |
+| 4 | `PART` | patch, niveau et panoramique de la partie, `LINK`, limite du split et octave de chaque zone, envois au bus |
 
 - **Un appui répété sur le pad passe à l'exemplaire suivant** quand un
-  module existe en plusieurs exemplaires (`ENV` 1 à n, `LFO` 1 à n,
+  module existe en plusieurs exemplaires (`ENV` 1 à 3, `LFO` 1 à 4,
   `FILTER` 1 ou 2, pages de `MOD`). Arbitré le 2026-12-23 : appui répété
   seulement, les boutons GROUP ne sont pas détournés (ils choisissent la
   banque de la DT2 dans `mr-brain`).
@@ -487,8 +579,19 @@ haut en bas dans l'ordre du signal.
   édition. L'arpège tenu ou la boucle de gestes font entendre le patch ;
   un bouton de bascule rapide édition / jeu est à prévoir.
 
-Non arbitré, supposé pour ce dessin : 2 filtres, 5 enveloppes et 5 LFO
-comme l'Hydrasynth ; l'existence de macros (`PERF`).
+**Nombre de modules par voix (arbitré le 2026-12-23)** : 2 filtres,
+3 enveloppes libres, 4 LFO. Avec les 4 enveloppes de niveau des
+opérateurs et l'enveloppe d'ampli, une voix compte 3 + 4 + 1 =
+8 enveloppes. Le banc de charge peut faire revoir ces nombres à la
+baisse, pas à la hausse.
+
+## Patchs (arbitré le 2026-12-23)
+
+Un fichier JSON par patch, dans le dépôt (`miss-tables/patches/`),
+versionné par git. Les paramètres y sont écrits par leur nom déclaré
+par les blocs, pas par leur position : ajouter un traitement ne casse
+pas les patchs existants. Les tables d'onde ne sont pas dans le patch,
+qui les cite par leur nom.
 
 ## Bibliothèque partagée (slice 0, proposition de découpage)
 
@@ -546,20 +649,21 @@ L'ordre des slices suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
-1. **Split** : où se règlent la limite et les octaves de zone
-   (proposition : module `PART`). **`FREEZE`** sur une track de la DT2.
-   **Table des étiquettes** de la MK2 : à tenir dans `mr-brain`
-   (proposition).
-2. **Matrice** : liste exacte des préréglages d'usine.
-3. **Cases `DLY`, `FRZ`, `REV` du gabarit** dans une partie : envois vers
-   le bus commun (proposition).
-4. **Nombre de filtres, d'enveloppes et de LFO** (supposé : 2, 5, 5
-   comme l'Hydrasynth), et **macros** en plus des scènes (pad `PERF`).
+Tranchées le 2026-12-23 et reportées dans les sections concernées :
+réglage du split dans `PART`, `FREEZE` sur une track de la DT2, table
+des étiquettes, préréglages de la matrice, cases `DLY` / `REV` et effets
+de boucle, nombre de filtres / enveloppes / LFO, macros, ordre des
+familles, format des patchs.
 
-5. **Ordre des familles de traitements** (proposition : spectral, acide,
-   repli et distorsion de phase, Mutable).
-6. **Patchs** : format et rangement (proposition : un fichier JSON par
-   patch dans le dépôt, comme les projets de `miss-track`).
-7. **Sortie** : une paire suffit-elle, ou deux paires un jour ?
-8. **Licence** : `sst-filters` et Vital sont en GPL-3.0. Sans diffusion
+1. **Sortie** : une paire suffit-elle, ou deux paires un jour ? Une
+   seule pour l'instant ; ne bloque rien.
+2. **Licence** : `sst-filters` et Vital sont en GPL-3.0. Sans diffusion
    prévue, sans effet pour l'instant.
+3. **Préréglage `HYDRA`** : cases exactes à écrire d'après HYDRASYNTH.md.
+4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
+   avec le module `PERF`, hors des premières slices.
+5. **Ordre des slices 2 et suivantes**, et numéro de la slice « LIVE REC
+   du Pi » dans `mr-brain`.
+6. **Apports DUAL-VCO** : position de matrice par voix en lecture
+   `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai
+   « Duck ».
