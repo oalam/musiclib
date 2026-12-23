@@ -757,6 +757,27 @@ position ne s'entend pas. La slice 5 apporte les tables.
 - Écrit dans le patch, par opérateur ; un opérateur sans liste lit sa
   table `opN.table` comme avant.
 
+**Fait en 5.C, à savoir pour la suite.**
+
+- **Codé tel que cadré**, sur le « continue » de l'utilisateur, sans
+  confirmation point par point.
+- **Dans le patch** : `"wavelists": { "op1": [ { "table": "saw" },
+  null, { "table": "harmo", "cycle": 32 } ] }`. `cycle` se compte à
+  partir de 1 et vaut 1 par défaut. Une liste l'emporte sur `opN.table`.
+- **La liste devient une table du patch** (`Patch::wavelists`), faite
+  au chargement à partir des spectres piochés ; elle se lit comme une
+  table de fichier, en `SPEC` ou en `MIX`.
+- **`opN.position` reste de 0 à 1**, de la première à la dernière forme
+  (et non de 1.0 à 8.0 comme le WaveScan de l'Hydrasynth) : avec
+  8 formes, un pas de 1 / 7 = 0,143 par forme.
+- **La liste n'est pas un paramètre** : elle ne se règle pas en jeu, pas
+  de scène ni de NRPN. À reprendre avec la page d'édition `OP`.
+- **Niveau** : chaque forme garde le niveau de sa table d'origine.
+- **Écoute du 2026-12-23 (rendus hors ligne, x2, patch `formes`)** :
+  les formes se reconnaissent au passage ; en `MIX` le son se creuse
+  peut-être légèrement entre deux formes et le niveau y baisse un peu,
+  pas en `SPEC`.
+
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
 Deux parties, chacune avec son patch, jouées en même temps par
@@ -1260,7 +1281,7 @@ même temps que son code, la partie correspondante de
 | 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | faite le 2026-12-23 (v0.11.0, 94 tests verts), non écoutée |
 | 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts), non écoutée ; propositions de détail à confirmer |
 | 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
-| 5.C | Liste de 8 formes par opérateur | 5.A | cadrée, à confirmer |
+| 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
 | 6 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

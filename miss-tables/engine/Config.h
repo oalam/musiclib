@@ -9,6 +9,7 @@ namespace misstables
     inline constexpr int numCells = numOps * numOps;
     inline constexpr int numVoices = 16;
     inline constexpr int numSlots = 8; // emplacements de matrice par patch
+    inline constexpr int maxWaveSlots = 8; // formes dans la liste d'un operateur
     inline constexpr int maxOversampling = 4;
     inline constexpr int numEnvs = 3;   // enveloppes libres par voix
     inline constexpr int numLfos = 4;   // LFO par voix

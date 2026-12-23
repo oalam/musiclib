@@ -110,7 +110,7 @@ namespace misstables
         // mod_ recoit les valeurs entendues.
         void modulate(const Patch& patch, const Controls& controls, int advance);
         // Relit les parametres continus dans mod_.
-        void update();
+        void update(const Patch& patch);
         // Le calcul : n echantillons ecrits dans les deux entrees de filtre
         // (in[0], in[1]) de chaque cote, et le gain de l'ampli dans amp.
         void renderInto(float* const* left, float* const* right, float* amp, int n, const MatrixState& from,

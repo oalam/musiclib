@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5.A et 5.B)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4 et 5)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
@@ -137,8 +137,7 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 ### Ce qu'il n'a pas encore
 
 Pas d'effets (delay, reverb, chorus), pas de traitement par opérateur à
-la manière des Mutants de l'Hydrasynth, une seule partie, pas de liste
-de 8 formes par opérateur (slice 5.C), pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+la manière des Mutants de l'Hydrasynth, une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
 dans son fichier de patch (partie 3). La cible est décrite dans SPEC.md.
 
 ## 2. Ce qu'est un son
@@ -184,6 +183,46 @@ de 1 :
 ```bash
 ~/.cache/miss-tables/build/miss-tables-render patches/balayage.json ~/Desktop/balayage.wav --os 2
 ```
+
+**Liste de formes (slice 5.C).** Un opérateur peut lire, au lieu d'une
+table, une liste de 1 à 8 formes choisies une à une, à la manière de la
+Wavelist de l'Hydrasynth. Chaque emplacement cite une table et un de ses
+cycles ; `opN.position` parcourt la liste de la première forme (0) à la
+dernière (1).
+
+```json
+"wavelists": {
+  "op1": [
+    { "table": "sine" },
+    { "table": "fold", "cycle": 40 },
+    null,
+    { "table": "saw" }
+  ]
+}
+```
+
+- **`cycle`** : le numéro du cycle dans la table, à partir de 1 ; sans
+  lui, le premier. Une table d'un seul cycle (`saw`, `square`...) n'a
+  que le cycle 1.
+- **`null`** laisse un emplacement vide : il est sauté, les formes
+  suivantes remontent. Ici la liste a 3 formes, aux positions 0, 0,5
+  et 1.
+- **Avec 8 formes**, chacune est à 1 / 7 = 0,143 de la suivante.
+- **Une liste l'emporte sur `opN.table`** ; un opérateur sans liste lit
+  sa table comme avant.
+- **Toutes les sources se mêlent** : tables d'usine et fichiers de
+  `tables/` dans la même liste.
+- **C'est ici que `opN.morph` compte le plus** : deux formes voisines
+  d'une liste sont très différentes, là où deux cycles voisins d'une
+  table de 64 se ressemblent.
+- **Limite** : la liste est lue au chargement du patch, elle ne se
+  change pas en jeu.
+
+Patch d'écoute : `formes` (8 formes sur `OP 1`, parcourues en aller et
+retour par un LFO). Rendus `5C-formes-SPEC.wav` et `5C-formes-MIX.wav`.
+Quoi écouter : chaque forme se reconnaît-elle au passage ; entre deux
+formes, le son se creuse-t-il en `MIX` et pas en `SPEC` ; le niveau
+saute-t-il d'une forme à l'autre.
 
 **Tes propres tables.** Un fichier WAV posé dans `miss-tables/tables/`
 devient une table, citée par le nom du fichier sans `.wav` :
@@ -579,6 +618,8 @@ garde sa valeur par défaut.
   (`type` : `phase` par défaut, `ring` ou `sync`) ;
   `out` donne les 4 niveaux de sortie, de `OP 1` à `OP 4`.
 - `routes` : au plus 32 entrées, `null` laisse une route libre.
+- `wavelists` : une liste de 1 à 8 formes par opérateur (`op1` à `op4`),
+  voir « Liste de formes » dans la partie 2.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
 

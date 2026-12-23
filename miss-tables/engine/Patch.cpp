@@ -134,6 +134,52 @@ namespace misstables
         }
     }
 
+    namespace
+    {
+        // "wavelists": { "op1": [ { "table": "saw" }, null, { "table": "harmo", "cycle": 32 } ] }
+        void parseWavelists(const nlohmann::json& lists, Patch& patch, const std::filesystem::path& tableFolder)
+        {
+            if (!lists.is_object())
+                throw PatchError("« wavelists » attend une liste par operateur (op1 a op4)");
+            for (const auto& [key, list] : lists.items())
+            {
+                int o = -1;
+                for (int i = 0; i < numOps; ++i)
+                    if (key == "op" + std::to_string(i + 1))
+                        o = i;
+                if (o < 0)
+                    throw PatchError("liste de formes : operateur inconnu : " + key);
+                if (!list.is_array() || list.size() > maxWaveSlots)
+                    throw PatchError("liste de formes de " + key + " : au plus 8 emplacements");
+                std::vector<std::complex<float>> spectrum;
+                int frames = 0;
+                for (const auto& slot : list)
+                {
+                    if (slot.is_null()) // emplacement vide, saute
+                        continue;
+                    const auto name = slot.at("table").get<std::string>();
+                    const int cycle = slot.value("cycle", 1);
+                    try
+                    {
+                        const Wavetable& table = tableBank().at(tableBank().resolve(name, tableFolder));
+                        if (cycle < 1 || cycle > table.frames())
+                            throw PatchError("liste de formes de " + key + " : la table " + name + " a "
+                                             + std::to_string(table.frames()) + " cycle(s), pas de cycle " + std::to_string(cycle));
+                        const auto* from = table.spectrum().data() + static_cast<std::size_t>((cycle - 1) * Wavetable::bins);
+                        spectrum.insert(spectrum.end(), from, from + Wavetable::bins);
+                        ++frames;
+                    }
+                    catch (const TableError& e)
+                    {
+                        throw PatchError("liste de formes de " + key + " : " + e.what());
+                    }
+                }
+                patch.wavelists[static_cast<std::size_t>(o)] =
+                    frames == 0 ? nullptr : std::make_shared<const Wavetable>(Wavetable::fromSpectrum(std::move(spectrum), frames));
+            }
+        }
+    }
+
     Patch defaultPatch()
     {
         Patch p;
@@ -155,6 +201,8 @@ namespace misstables
             patch.name = root.value("name", std::string("sans nom"));
             if (root.contains("params"))
                 parseParams(root.at("params"), patch, tableFolder);
+            if (root.contains("wavelists"))
+                parseWavelists(root.at("wavelists"), patch, tableFolder);
             if (root.contains("routes"))
                 parseRoutes(root.at("routes"), patch);
             if (root.contains("matrices"))

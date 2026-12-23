@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.14.0] - 2026-12-23
+
+### Ajouté
+
+- [5.C] Liste de formes par opérateur : `"wavelists"` dans le patch,
+  de 1 à 8 emplacements par opérateur, chacun citant une table et un
+  cycle (`null` : emplacement vide, sauté). `opN.position` parcourt la
+  liste, en morphing spectral ou en mélange selon `opN.morph`. La liste
+  l'emporte sur `opN.table`.
+- [5.C] Patch `formes`. 3 tests de plus, 110 au total.
+
+### Limites connues
+
+- Écouté sur `formes` (rendu hors ligne, x2) : formes reconnaissables ;
+  en `MIX` le niveau baisse un peu entre deux formes, pas en `SPEC`.
+- La liste ne se règle pas en jeu : elle est lue au chargement du patch.
+
 ## [0.13.0] - 2026-12-23
 
 ### Ajouté

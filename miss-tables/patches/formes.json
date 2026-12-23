@@ -1,0 +1,24 @@
+{
+  "name": "formes",
+  "params": {
+    "op1.position": 0.5,
+    "lfo1.speed": 8, "lfo1.mult": "BPM4", "lfo1.shape": "triangle",
+    "amp.release": 0.3
+  },
+  "wavelists": {
+    "op1": [
+      { "table": "sine" },
+      { "table": "triangle" },
+      { "table": "fold", "cycle": 40 },
+      { "table": "saw" },
+      { "table": "pwm", "cycle": 50 },
+      { "table": "formant", "cycle": 30 },
+      { "table": "square" },
+      { "table": "skewsine" }
+    ]
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "op1.position", "depth": 0.5 }
+  ],
+  "matrices": [ { "out": [1.0, 0.0, 0.0, 0.0] } ]
+}

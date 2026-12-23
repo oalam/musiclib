@@ -172,6 +172,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/largeur.json /tmp/largeur.wav --os 2      # table pwm, deux LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/repli.json /tmp/repli.wav --os 2          # table fold frappee par l'enveloppe 1
 ~/.cache/miss-tables/build/miss-tables-render patches/formant.json /tmp/formant.wav --os 2      # table formant promenee par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/formes.json /tmp/formes.wav --os 2        # liste de 8 formes parcourue par un LFO
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

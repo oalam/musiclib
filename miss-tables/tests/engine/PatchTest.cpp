@@ -92,3 +92,33 @@ TEST_CASE("un patch porte ses routes de modulation")
     CHECK_THROWS_AS(parsePatch(R"({ "routes": [ { "source": "lfo1", "dest": "op1.table", "depth": 0.1 } ] })"), PatchError);
     CHECK_THROWS_AS(parsePatch(R"({ "routes": [ { "source": "lfo1", "dest": "amp.level", "depth": 2 } ] })"), PatchError);
 }
+
+TEST_CASE("un patch porte une liste de formes par operateur")
+{
+    const Patch p = parsePatch(R"({ "wavelists": {
+        "op1": [ { "table": "sine" }, null, { "table": "harmo", "cycle": 64 }, { "table": "square" } ],
+        "op3": [ null, null ] } })");
+    REQUIRE(p.wavelists[0] != nullptr);
+    CHECK(p.wavelists[0]->frames() == 3); // l'emplacement vide est saute
+    CHECK(p.wavelists[1] == nullptr);
+    CHECK(p.wavelists[2] == nullptr); // que des vides : pas de liste
+
+    const auto bin = [](const Wavetable& t, int frame, int k) {
+        return std::abs(t.spectrum()[static_cast<std::size_t>(frame * Wavetable::bins + k)]);
+    };
+    const auto& harmo = factoryTable(findFactoryTable("harmo"));
+    CHECK(bin(*p.wavelists[0], 0, 2) < 1.0e-3f);                          // sinus
+    CHECK(bin(*p.wavelists[0], 1, 64) == Approx(bin(harmo, 63, 64)));     // le 64e cycle de harmo
+    CHECK(bin(*p.wavelists[0], 2, 3) > 100.0f);                           // carre
+}
+
+TEST_CASE("une liste de formes fautive leve PatchError")
+{
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": [ ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op5": [ { "table": "saw" } ] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [ { "table": "inconnue" } ] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [ { "table": "saw", "cycle": 2 } ] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [ { "table": "harmo", "cycle": 0 } ] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [ { "cycle": 1 } ] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [null,null,null,null,null,null,null,null,null] } })"), PatchError);
+}

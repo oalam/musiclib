@@ -84,7 +84,7 @@ namespace misstables
 
         // Premieres valeurs : posees d'un coup, sans glissement.
         modulate(patch, controls, 0);
-        update();
+        update(patch);
         for (auto& op : ops_)
         {
             op.curLevel = op.level;
@@ -276,7 +276,7 @@ namespace misstables
             }
     }
 
-    void Voice::update()
+    void Voice::update(const Patch& patch)
     {
         const float* params = mod_.data();
         const double base = 440.0 * std::pow(2.0, (static_cast<double>(note_) - 69.0 + static_cast<double>(params[param::voicePitch])) / 12.0);
@@ -287,7 +287,8 @@ namespace misstables
                                      * std::pow(2.0, static_cast<double>(params[param::ofOp(o, op::detune)]) / 1200.0);
             op.step = frequency / rate_;
             op.mip = Wavetable::levelFor(frequency, rate_);
-            op.table = &tableBank().at(static_cast<int>(params[param::ofOp(o, op::table)]));
+            const auto* list = patch.wavelists[static_cast<std::size_t>(o)].get(); // la liste de formes l'emporte
+            op.table = list != nullptr ? list : &tableBank().at(static_cast<int>(params[param::ofOp(o, op::table)]));
             op.level = params[param::ofOp(o, op::level)];
             op.position = params[param::ofOp(o, op::position)];
             const float angle = (params[param::ofOp(o, op::pan)] + 1.0f) * std::numbers::pi_v<float> * 0.25f;
@@ -319,7 +320,7 @@ namespace misstables
     {
         n = std::min(n, VoiceBus::size);
         modulate(patch, controls, n);
-        update();
+        update(patch);
         const MatrixState target = patch.matrices.at(mod_[param::matrixPosition]);
         float* const l[numFilters]{bus.left[0].data(), bus.left[1].data()};
         float* const r[numFilters]{bus.right[0].data(), bus.right[1].data()};
@@ -333,7 +334,7 @@ namespace misstables
     void Voice::process(float* left, float* right, int n, const Patch& patch, const Controls& controls)
     {
         modulate(patch, controls, n);
-        update();
+        update(patch);
         const MatrixState target = patch.matrices.at(mod_[param::matrixPosition]);
         render(left, right, n, heard_, target);
         heard_ = target;

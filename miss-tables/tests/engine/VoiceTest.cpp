@@ -259,3 +259,28 @@ TEST_CASE("morphing spectral : un balayage ne laisse pas de marche d'un bloc a l
     const float held = std::max(jump(sweepTable("fold", 1.0f, 0.2f, 0.2f)), jump(sweepTable("fold", 1.0f, 0.6f, 0.6f)));
     CHECK(jump(sweepTable("fold", 1.0f, 0.2f, 0.6f)) < 1.5f * held);
 }
+
+TEST_CASE("la position parcourt la liste de formes d'un operateur")
+{
+    // Liste sinus, carre sur OP 1, la 110 Hz : l'harmonique 3 (330 Hz) entre
+    // avec la position. La liste l'emporte sur op1.table.
+    const auto third = [](float position, float morph) {
+        Synth synth;
+        Patch p = parsePatch(R"({ "params": { "op1.table": "saw" },
+                                  "wavelists": { "op1": [ { "table": "sine" }, { "table": "square" } ] },
+                                  "matrices": [ { "out": [1, 0, 0, 0] } ] })");
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::position))] = position;
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::morph))] = morph;
+        synth.loadPatch(p);
+        synth.noteOn(45, 1.0f);
+        const auto out = testing::run(synth, 200);
+        return testing::tone(out, 330.0, sampleRate, 4800) / testing::tone(out, 110.0, sampleRate, 4800);
+    };
+    for (const float morph : {0.0f, 1.0f})
+    {
+        CHECK(third(0.0f, morph) < 0.01f);
+        CHECK(third(1.0f, morph) == Approx(1.0f / 3.0f).epsilon(0.05)); // carre : 1 / 3
+        CHECK(third(0.5f, morph) > 0.1f);
+        CHECK(third(0.5f, morph) < 0.25f);
+    }
+}
