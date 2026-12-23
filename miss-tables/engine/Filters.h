@@ -1,12 +1,15 @@
 #pragma once
 
+#include "engine/Block.h"
 #include "engine/Config.h"
 
 #include <array>
 #include <memory>
+#include <vector>
 
 // Filtres (SPEC.md, « Filtres : slice 4 ») : 2 filtres par voix, en stereo,
-// serie ou parallele, calcules par sst-filters. Les voix sont regroupees par 4 :
+// serie ou parallele, calcules par sst-filters. Chaque type est une classe
+// enfichable (slice 6.F.4) inscrite dans filterTable(). Les voix sont regroupees par 4 :
 // un calcul a 4 voies traite le cote gauche de 4 voix, un autre leur cote
 // droit. Les coefficients se refont une fois par bloc et glissent.
 namespace misstables
@@ -59,6 +62,25 @@ namespace misstables
         bool active = false;
         bool fresh = false; // premier bloc d'une note : l'etat des filtres repart de zero
     };
+
+    class FilterModel; // engine/blocks/FilterModel.h
+
+    struct FilterEntry
+    {
+        BlockInfo info; // libelles : cutoff, res, morph
+        const FilterModel* model;
+    };
+
+    // La table de la famille (engine/blocks/Filters.cpp) : filterN.type vaut
+    // 0 pour OFF, puis le rang dans la table plus 1.
+    const std::vector<FilterEntry>& filterTable();
+
+    // La classe de la valeur type ; nullptr pour OFF ou hors table.
+    inline const FilterModel* filterAt(int type)
+    {
+        const auto& table = filterTable();
+        return type >= 1 && type <= static_cast<int>(table.size()) ? table[static_cast<std::size_t>(type - 1)].model : nullptr;
+    }
 
     class FilterBank
     {

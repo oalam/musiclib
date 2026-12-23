@@ -1,6 +1,7 @@
 #include "engine/Params.h"
 
 #include "engine/Block.h"
+#include "engine/Filters.h"
 #include "engine/Processor.h"
 #include "engine/Resonator.h"
 #include "engine/Source.h"
@@ -95,12 +96,7 @@ namespace misstables
             for (int f = 0; f < numFilters; ++f)
             {
                 const std::string p = "filter" + std::to_string(f + 1) + ".";
-                t.push_back({p + "type", 0.0f, static_cast<float>(flt::typeCount - 1), 0.0f, false,
-                             {"OFF", "LP Ldr24", "LP Fat12", "LP Fat24", "LP MS20", "HP MS20", "BP 3-Ler", "HP 3-Ler",
-                              "SVF LBH", "SVF LNH", "LP 1 Pole", "LP 8 Pole", "LP 3-Ler", "LP Ldr12",
-                              "LP Stn12", "BP Stn12", "HP Stn12", "LP Gate", "Vowel",
-                              "LP Diode24", "LP Diode12", "Comb +", "Comb -", "S&H", "LP CWarp", "BP CWarp", "LP RWarp",
-                              "BP RWarp", "AP"}});
+                t.push_back({p + "type", 0.0f, static_cast<float>(filterTable().size()), 0.0f, false, blockNames(filterTable())});
                 t.push_back({p + "cutoff", flt::minHz, flt::maxHz, flt::maxHz, true, {}, true}); // Hz
                 t.push_back({p + "res", 0.0f, 1.0f, 0.0f, true});
                 t.push_back({p + "drive", 0.0f, 1.0f, 0.0f, true});

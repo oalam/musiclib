@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.22.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.23.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -73,6 +73,7 @@ set(MISSTABLES_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 # Moteur : C++ sans JUCE ni acces au materiel, le meme code pour le Mac et le Pi 5.
 add_library(miss-tables-engine STATIC
     engine/Block.cpp
+    engine/blocks/Filters.cpp
     engine/blocks/Processors.cpp
     engine/blocks/Resonators.cpp
     engine/blocks/Sources.cpp

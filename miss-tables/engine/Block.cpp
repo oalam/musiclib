@@ -1,5 +1,6 @@
 #include "engine/Block.h"
 
+#include "engine/Filters.h"
 #include "engine/Params.h"
 #include "engine/Processor.h"
 #include "engine/Resonator.h"
@@ -27,6 +28,16 @@ namespace misstables
         // Resonateur : structure, brightness, damping, position.
         if (id >= param::resoStructure && id <= param::resoPosition)
             return labelIn(resonatorTable(), type, id - param::resoStructure);
+        // Filtre : cutoff, res, morph, pour chacun des deux filtres.
+        for (int f = 0; f < numFilters; ++f)
+        {
+            if (id == param::ofFilter(f, flt::cutoff))
+                return labelIn(filterTable(), type, 0);
+            if (id == param::ofFilter(f, flt::res))
+                return labelIn(filterTable(), type, 1);
+            if (id == param::ofFilter(f, flt::morph))
+                return labelIn(filterTable(), type, 2);
+        }
         // Traitement d'operateur : amount, pour chaque emplacement de chaque operateur.
         if (id >= 0 && id < numOps * param::perOp)
         {

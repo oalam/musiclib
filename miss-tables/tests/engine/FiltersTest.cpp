@@ -460,3 +460,43 @@ TEST_CASE("l'echantillonneur-bloqueur tient sa valeur a la cadence du cutoff")
     CHECK(changes > 800);
     CHECK(changes < 1200); // environ 1 000 paliers par seconde, loin des 48 000 echantillons
 }
+
+TEST_CASE("table des filtres : filterN.type en tire ses valeurs, dans l'ordre de l'enumeration")
+{
+    const auto& table = filterTable();
+    REQUIRE(static_cast<int>(table.size()) == flt::typeCount - 1);
+    for (int f = 0; f < numFilters; ++f)
+    {
+        const ParamInfo& type = paramTable()[at(param::ofFilter(f, flt::type))];
+        CHECK(type.max == static_cast<float>(table.size()));
+        REQUIRE(type.values.size() == table.size() + 1);
+        CHECK(type.values[0] == "OFF");
+        for (std::size_t t = 1; t <= table.size(); ++t)
+            CHECK(type.values[t] == table[t - 1].info.name);
+    }
+    // Quelques rangs, du premier au dernier : un nom deplace casserait les
+    // patchs (par nom) et les NRPN (par rang).
+    CHECK(table[flt::ldr24 - 1].info.name == "LP Ldr24");
+    CHECK(table[flt::svfNotch - 1].info.name == "SVF LNH");
+    CHECK(table[flt::lp8pole - 1].info.name == "LP 8 Pole");
+    CHECK(table[flt::hpStn - 1].info.name == "HP Stn12");
+    CHECK(table[flt::vowel - 1].info.name == "Vowel");
+    CHECK(table[flt::combNeg - 1].info.name == "Comb -");
+    CHECK(table[flt::allpass - 1].info.name == "AP");
+    for (const auto& entry : table)
+        CHECK(entry.model != nullptr);
+    CHECK(filterAt(flt::off) == nullptr);
+    CHECK(filterAt(flt::typeCount) == nullptr);
+}
+
+TEST_CASE("libelles d'un filtre : cutoff, res et morph selon le type, rien pour les reglages communs")
+{
+    CHECK(blockLabel(param::ofFilter(0, flt::cutoff), flt::ldr24) == "CUTOFF");
+    CHECK(blockLabel(param::ofFilter(1, flt::res), flt::ldr24) == "RES");
+    CHECK(blockLabel(param::ofFilter(0, flt::morph), flt::ldr24).empty());
+    CHECK(blockLabel(param::ofFilter(0, flt::res), flt::lp1pole).empty());
+    CHECK(blockLabel(param::ofFilter(1, flt::morph), flt::vowel) == "VOWEL");
+    CHECK(blockLabel(param::ofFilter(0, flt::cutoff), flt::combPos) == "PITCH");
+    CHECK(blockLabel(param::ofFilter(0, flt::drive), flt::ldr24).empty());
+    CHECK(blockLabel(param::ofFilter(0, flt::cutoff), flt::off).empty());
+}

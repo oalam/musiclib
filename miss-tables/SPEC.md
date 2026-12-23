@@ -1374,6 +1374,56 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
   `STACK FB` qui n'en a pas : pas de surcoût distinguable du bruit de
   mesure.
 
+**6.F.4, faite le 2026-12-23 (v0.23.0).** La slice 6.F est complète.
+
+- **`engine/blocks/FilterModel.h`**, en-tête privé du moteur (il cite
+  sst-filters) : interface `FilterModel`. Une classe de filtre n'a pas
+  d'état, celui des 4 voix d'un groupe reste dans la banque. Elle donne
+  `run()` (le calcul à 4 voies, appelé à chaque échantillon par son
+  adresse, comme avant), `make()` (coefficients d'une voix, fonction
+  virtuelle appelée une fois par voix et par bloc), `twoStage()` et
+  `comb()`.
+- **`engine/blocks/Filters.cpp`** : la table des 28 types (29 valeurs
+  avec `OFF`) et 9 classes. `SstFilter` sert les 16 types repris tels
+  quels de sst-filters (une ligne par type : modèle et variante) ;
+  `CombFilter`, `EightPoleFilter`, `MorphFilter`, `OnePoleFilter`,
+  `Ladder12Filter`, `SteinerFilter`, `GateFilter`, `VowelFilter` portent
+  le reste. Ajouter un modèle de sst-filters = une instance et une
+  ligne de table.
+- **`engine/Filters`** : `filterTable()`, `filterAt(type)` ; la banque
+  `FilterBank` garde ce qui est commun (groupes de 4 voix, drive,
+  série / parallèle, lignes à retard prêtées aux peignes) et ne cite
+  plus aucun type.
+- **`filter1.type` et `filter2.type`** tirent leurs valeurs et leur
+  borne de la table.
+- **Libellés posés sans arbitrage** (ordre : `cutoff`, `res`, `morph` ;
+  `drive`, `env`, `key` sont communs à tous les types). Par défaut
+  `CUTOFF`, `RES`, rien pour `morph`. Exceptions :
+
+| Type | `cutoff` | `res` | `morph` |
+|---|---|---|---|
+| `SVF LBH` | `CUTOFF` | `RES` | `LP BP HP` |
+| `SVF LNH` | `CUTOFF` | `RES` | `LP NT HP` |
+| `LP 1 Pole` | `CUTOFF` | (rien) | (rien) |
+| `LP Gate` | `OPEN` | `RES` | (rien) |
+| `Vowel` | `SHIFT` | `SHARP` | `VOWEL` |
+| `Comb +`, `Comb -` | `PITCH` | `FEEDBACK` | `MIX` |
+| `S&H` | `RATE` | `RES` | (rien) |
+
+- **Vérifié** : 145 tests verts (143 + 2 : table, libellés) ; 180
+  rendus identiques à l'octet. Les 45 patchs ne citent que 10 des 28
+  types de filtre ; un rendu de plus couvre les 28 : chaque type en
+  filtre 1 (résonance, drive, morph et enveloppe engagés), seul en
+  série puis en parallèle avec un `SVF LNH`, en x1 et x2, soit
+  28 x 2 x 2 = 112 fichiers, identiques à l'octet entre le code de la
+  6.F.3 et celui de la 6.F.4.
+- **Banc** (16 voix, 3 passes alternées, construction de la 6.F.3 en
+  référence) : sur les 75 mesures de filtre (25 situations en x1, x2,
+  x4), écart de -2,8 à +1,9 %, moyenne -0,4 % ; sur les 57 autres, de
+  -4,7 à +2,0 %, moyenne -0,8 %. En x2 : `F Ldr24` 223,0 µs (221,8),
+  `F SVF LBH` 62,5 (63,2), `F 8 Pole` 68,3 (68,7), `F Vowel` 65,6
+  (66,0), `F Comb +` 69,4 (70,0). Pas de surcoût.
+
 ### Banc de charge (arbitré le 2026-12-23)
 
 Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
@@ -1782,7 +1832,7 @@ même temps que son code, la partie correspondante de
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
 | 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
-| 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; 6.F.1 à 6.F.3 faites le 2026-12-23 (v0.22.0, 143 tests verts, 180 rendus identiques à l'octet) ; 6.F.4 à faire |
+| 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G et suivantes | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`), autres modèles de Rings | 6.F | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 

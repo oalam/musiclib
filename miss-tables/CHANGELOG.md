@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.23.0] - 2026-12-23
+
+### Modifié
+
+- [6.F.4] Interface enfichable, famille des filtres : chaque type est
+  une classe (`FilterModel`, en-tête privé
+  `engine/blocks/FilterModel.h`) inscrite dans `filterTable()` de
+  `engine/blocks/Filters.cpp` ; `filter1.type` et `filter2.type` tirent
+  leurs valeurs de la table. `engine/Filters.cpp` ne garde que la banque
+  (groupes de 4 voix, drive, routage) et ne cite plus aucun type. Le son
+  ne change pas : 180 rendus de référence identiques à l'octet, plus
+  112 rendus qui passent par chacun des 28 types.
+
+### Ajouté
+
+- [6.F.4] Libellés de `filterN.cutoff`, `.res`, `.morph` par type.
+
 ## [0.22.0] - 2026-12-23
 
 ### Modifié
