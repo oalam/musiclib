@@ -4,29 +4,54 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [MANUEL.md](MANUEL.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État : slice 1.A faite (v0.1.0). Le moteur tourne hors ligne : pas encore
-d'app, pas de MIDI, pas de filtres ni d'effets.
+État : slices 1.A, 0 et 1.B faites (v0.2.0). Le synthé se joue en MIDI
+dans une app Mac ; pas de filtres ni d'effets, pas de page d'édition (le
+patch se règle dans son fichier JSON).
 
 ## Ce qui existe
 
 | Dossier | Contenu |
 |---|---|
 | `engine/` | moteur C++ sans JUCE ni accès au matériel : tables d'onde (`Wavetable`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
+| `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
+| `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
+| `../libs/` | bibliothèques partagées avec `miss-track` ; seule `host/Queue.h` (file sans verrou) sert ici |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV |
 | `patches/` | un fichier JSON par patch |
-| `tests/` | tests Catch2, en miroir de `engine/` |
+| `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
 
 ## Construire
 
-Le build se fait hors du vault, dans `~/.cache/miss-tables/build`. Catch2 et
-nlohmann/json sont téléchargés par CMake à la première configuration.
+Le build se fait hors du vault, dans `~/.cache/miss-tables/build`. Catch2,
+nlohmann/json et JUCE (9.0.6) sont téléchargés par CMake à la première
+configuration.
 
 ```bash
 cd miss-tables
 cmake --preset default
-cmake --build --preset default
+cmake --build --preset default -j 8
+cmake --preset default -DMISSTABLES_BUILD_APP=OFF   # moteur, outils et tests seuls, sans JUCE
 ```
+
+Pour ne pas télécharger JUCE une seconde fois quand `miss-track` est déjà
+construit :
+
+```bash
+cmake --preset default -DFETCHCONTENT_SOURCE_DIR_JUCE=$HOME/.cache/mr-trackz/build/_deps/juce-src
+```
+
+## Lancer l'app
+
+```bash
+open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --args "$PWD/patches/stack.json"
+```
+
+Sortie audio courante du Mac, notes par le port MIDI virtuel `miss-tables`,
+par une entrée cochée dans `Audio / MIDI...` ou par le clavier de la
+fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
+(`audio.xml`, `last-patch.txt`). Mode d'emploi : [MANUEL.md](MANUEL.md),
+partie 5.
 
 ## Tests
 
@@ -35,10 +60,13 @@ ctest --preset default                                    # tout
 ~/.cache/miss-tables/build/miss-tables-tests --list-tests # la liste des tests
 ~/.cache/miss-tables/build/miss-tables-tests "la position glisse*"   # un test, par son nom
 ctest --preset default -R "prereglages"                   # les tests dont le nom contient un mot
+~/.cache/miss-tables/build/miss-tables-tests "[player]"   # un fichier de `tests/host/`, par tag
 ```
 
 Les tests d'un fichier portent sur une classe (`tests/engine/MatrixTest.cpp`
-pour `engine/Matrix`) ; ils se lancent par leurs noms.
+pour `engine/Matrix`) ; ceux de `engine/` se lancent par leurs noms, ceux
+de `tests/host/PlayerTest.cpp` portent les tags `[host]`, `[midi]` et
+`[player]`. L'app (`app/`) n'a pas de test.
 
 ## Banc de charge
 

@@ -731,7 +731,7 @@ même temps que son code, la partie correspondante de
 |---|---|---|---|
 | 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | fait le 2026-12-23 (v0.1.0, 35 tests verts), non écouté |
 | 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | fait le 2026-12-23 (`libs/` v0.1.0, 301 tests verts côté `miss-track`), hôte du Pi non reconstruit |
-| 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | à venir |
+| 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | faite le 2026-12-23 (v0.2.0, 41 tests verts) ; app lancée, aucune note jouée ni écoutée |
 | 2 et suivantes | Opérateurs et algorithmes, traitements, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
@@ -759,6 +759,22 @@ Fait en 1.A, à savoir pour la suite :
   patchs.
 - **Phase des opérateurs** remise à zéro à chaque note, en attendant le
   réglage « phase à la note ».
+
+Fait en 1.B, à savoir pour la suite :
+
+- **`host/Player`** (sans JUCE) porte la traduction du MIDI et le rendu
+  par tranches ; l'hôte du Pi 5 le reprendra tel quel. `app/` ne contient
+  que JUCE.
+- **Retard constant d'un bloc de la carte** : une note est jouée à sa
+  place dans le bloc suivant celui où elle arrive. Il s'ajoute à la
+  latence de la question 22.
+- **Tous les canaux MIDI** jouent la partie unique ; le canal par partie
+  vient avec la seconde partie.
+- **Posé sans arbitrage**, à confirmer ou retirer : x2 au lancement,
+  clavier dessiné dans la fenêtre, bouton `Reload`, aucune entrée MIDI
+  matérielle cochée au départ, port virtuel nommé `miss-tables`.
+- **Changement de patch** : sous un verrou que le fil audio essaie sans
+  attendre ; un bloc de silence au plus, notes coupées.
 
 L'ordre des slices suivantes n'est pas arbitré.
 

@@ -1,0 +1,79 @@
+#include "host/Player.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+
+namespace misstables::host
+{
+    namespace
+    {
+        void apply(Synth& synth, const Event& e) noexcept
+        {
+            switch (e.kind)
+            {
+                case Event::Kind::noteOn:      synth.noteOn(e.note, e.velocity); break;
+                case Event::Kind::noteOff:     synth.noteOff(e.note); break;
+                case Event::Kind::allNotesOff: synth.allNotesOff(); break;
+            }
+        }
+
+        int offsetOf(const Event& e, double fromMs) noexcept
+        {
+            const double at = std::floor((e.timeMs - fromMs) * sampleRate * 0.001);
+            return at <= 0.0 ? 0 : at >= 1.0e9 ? 1000000000 : static_cast<int>(at);
+        }
+    }
+
+    double nowMs() noexcept
+    {
+        using namespace std::chrono;
+        return duration<double, std::milli>(steady_clock::now().time_since_epoch()).count();
+    }
+
+    bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, double timeMs, Event& out) noexcept
+    {
+        const int kind = status & 0xf0;
+        const int d1 = data1 & 0x7f;
+        const int d2 = data2 & 0x7f;
+        if (kind == 0x90 && d2 > 0)
+            out = {Event::Kind::noteOn, d1, static_cast<float>(d2) / 127.0f, timeMs};
+        else if (kind == 0x90 || kind == 0x80)
+            out = {Event::Kind::noteOff, d1, 0.0f, timeMs};
+        else if (kind == 0xb0 && (d1 == 120 || d1 == 123))
+            out = {Event::Kind::allNotesOff, 0, 0.0f, timeMs};
+        else
+            return false;
+        return true;
+    }
+
+    void Player::render(Synth& synth, EventQueue& queue, float* left, float* right, int frames, double fromMs) noexcept
+    {
+        int pos = 0;
+        for (;;)
+        {
+            if (!hasPending_)
+                hasPending_ = queue.pop(pending_);
+            int until = frames;
+            if (hasPending_)
+            {
+                const int at = offsetOf(pending_, fromMs);
+                if (at < frames)
+                {
+                    if (at <= pos)
+                    {
+                        apply(synth, pending_);
+                        hasPending_ = false;
+                        continue;
+                    }
+                    until = at;
+                }
+            }
+            if (pos >= frames)
+                break;
+            const int n = std::min(until - pos, blockSize);
+            synth.process(left + pos, right + pos, n);
+            pos += n;
+        }
+    }
+}

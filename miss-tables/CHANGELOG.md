@@ -4,6 +4,37 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.2.0] - 2026-12-23
+
+### Ajouté
+
+- [1.B] App Mac `miss-tables` (JUCE 9.0.6, option `MISSTABLES_BUILD_APP`) :
+  sortie audio courante du Mac à 48 kHz, notes par le port MIDI virtuel
+  `miss-tables`, par les entrées cochées dans `Audio / MIDI...` ou par le
+  clavier de la fenêtre. Patch donné au lancement, sinon le dernier
+  chargé ; boutons `Patch...` et `Reload` ; choix x1 / x2 / x4 ;
+  voix actives, charge moyenne et pire bloc à l'écran.
+- [1.B] `host/Player` (sans JUCE) : note on, note off, CC 120 / 123, tous
+  canaux ; file sans verrou de `../libs/host/` ; rendu par tranches de 64
+  au plus, chaque note posée à sa place dans le bloc de la carte (retard
+  constant d'un bloc). 6 tests, 41 au total.
+- [1.B] MANUEL.md, partie 5 « Jouer le synthé sur le Mac ».
+
+### Modifié
+
+- [0] Le projet prend `../libs/` par `add_subdirectory` (file sans verrou).
+
+### Limites connues
+
+- L'app a été lancée (elle démarre, charge un patch, ouvre son port MIDI),
+  mais **aucune note n'a été jouée ni écoutée**.
+- Pitch bend, molette, pression et clock ignorés. Un seul canal logique :
+  tous les canaux MIDI jouent la même partie.
+- Carte à une autre fréquence que 48 kHz : pas de conversion, alerte à
+  l'écran.
+- Posé sans arbitrage : x2 au lancement de l'app, clavier dans la fenêtre,
+  bouton `Reload`, aucune entrée MIDI matérielle cochée au départ.
+
 ## [0.1.0] - 2026-12-23
 
 ### Ajouté

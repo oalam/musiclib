@@ -1,0 +1,193 @@
+#include "app/SynthHost.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace misstables
+{
+
+SynthHost::SynthHost()
+    : synth (std::make_unique<Synth> (factor))
+{
+    restoreAudio();
+    devices.addAudioCallback (this);
+    devices.addMidiInputDeviceCallback ({}, this); // toutes les entrees cochees dans « Audio / MIDI... »
+    devices.addChangeListener (this);
+    keys.addListener (this);
+
+    // Port virtuel : mr-brain, un sequenceur ou un clavier logiciel y envoient leurs notes.
+    virtualIn = juce::MidiInput::createNewDevice (virtualPortName, this);
+    if (virtualIn != nullptr)
+        virtualIn->start();
+}
+
+SynthHost::~SynthHost()
+{
+    if (virtualIn != nullptr)
+        virtualIn->stop();
+    keys.removeListener (this);
+    devices.removeChangeListener (this);
+    devices.removeMidiInputDeviceCallback ({}, this);
+    devices.removeAudioCallback (this);
+}
+
+juce::File SynthHost::settingsFolder()
+{
+    return juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+        .getChildFile ("Application Support").getChildFile ("miss-tables");
+}
+
+void SynthHost::restoreAudio()
+{
+    if (auto saved = juce::parseXML (settingsFolder().getChildFile ("audio.xml")))
+    {
+        devices.initialise (0, 2, saved.get(), true);
+        return;
+    }
+    // Premier lancement : la sortie courante du Mac, a 48 kHz.
+    devices.initialise (0, 2, nullptr, true);
+    auto setup = devices.getAudioDeviceSetup();
+    setup.sampleRate = sampleRate;
+    devices.setAudioDeviceSetup (setup, false);
+}
+
+void SynthHost::changeListenerCallback (juce::ChangeBroadcaster*)
+{
+    if (auto state = devices.createStateXml())
+    {
+        settingsFolder().createDirectory();
+        state->writeTo (settingsFolder().getChildFile ("audio.xml"));
+    }
+}
+
+juce::String SynthHost::loadPatch (const juce::File& fileToLoad)
+{
+    Patch read;
+    try
+    {
+        read = loadPatchFile (fileToLoad.getFullPathName().toStdString());
+    }
+    catch (const PatchError& e)
+    {
+        return e.what();
+    }
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        synth->loadPatch (read);
+    }
+    patch = std::move (read);
+    file = fileToLoad;
+    return {};
+}
+
+void SynthHost::setOversampling (int factorToUse)
+{
+    auto fresh = std::make_unique<Synth> (factorToUse);
+    fresh->loadPatch (patch);
+    factor = fresh->oversampling();
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        synth.swap (fresh);
+    }
+}
+
+juce::String SynthHost::audioSummary() const
+{
+    auto* device = devices.getCurrentAudioDevice();
+    if (device == nullptr)
+        return "no device";
+    return device->getName() + ", " + juce::String (device->getCurrentSampleRate(), 0) + " Hz, block "
+        + juce::String (device->getCurrentBufferSizeSamples());
+}
+
+juce::String SynthHost::midiSummary() const
+{
+    juce::StringArray names;
+    if (virtualIn != nullptr)
+        names.add (juce::String (virtualPortName) + " (virtual)");
+    for (const auto& info : juce::MidiInput::getAvailableDevices())
+        if (devices.isMidiInputDeviceEnabled (info.identifier))
+            names.add (info.name);
+    return names.isEmpty() ? juce::String ("none") : names.joinIntoString (", ");
+}
+
+//==============================================================================
+void SynthHost::push (const host::Event& event) noexcept
+{
+    const juce::SpinLock::ScopedLockType lock (pushLock);
+    queue.push (event); // pleine : l'evenement est perdu
+}
+
+void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMessage& message)
+{
+    const auto* data = message.getRawData();
+    const int size = message.getRawDataSize();
+    host::Event event;
+    if (size >= 1 && host::fromMidi (data[0], size > 1 ? data[1] : 0, size > 2 ? data[2] : 0, host::nowMs(), event))
+        push (event);
+}
+
+void SynthHost::handleNoteOn (juce::MidiKeyboardState*, int, int note, float velocity)
+{
+    push ({ host::Event::Kind::noteOn, note, velocity, host::nowMs() });
+}
+
+void SynthHost::handleNoteOff (juce::MidiKeyboardState*, int, int note, float)
+{
+    push ({ host::Event::Kind::noteOff, note, 0.0f, host::nowMs() });
+}
+
+//==============================================================================
+void SynthHost::audioDeviceAboutToStart (juce::AudioIODevice* device)
+{
+    const auto size = (std::size_t) std::max (device->getCurrentBufferSizeSamples(), 4096);
+    scratchL.assign (size, 0.0f);
+    scratchR.assign (size, 0.0f);
+    rateIs48k.store (std::abs (device->getCurrentSampleRate() - sampleRate) < 1.0);
+    lastCallbackMs = 0.0;
+}
+
+void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
+                                                  float* const* outputs, int numOutputs,
+                                                  int numSamples,
+                                                  const juce::AudioIODeviceCallbackContext&)
+{
+    const juce::ScopedNoDenormals noDenormals;
+    const double startMs = host::nowMs();
+    const int frames = std::min (numSamples, (int) scratchL.size());
+
+    const juce::SpinLock::ScopedTryLockType lock (swapLock);
+    if (lock.isLocked())
+    {
+        // Les evenements arrives depuis le rappel precedent sont joues a leur place dans ce bloc.
+        player.render (*synth, queue, scratchL.data(), scratchR.data(), frames,
+                       lastCallbackMs > 0.0 ? lastCallbackMs : startMs);
+        voices.store (synth->activeVoices());
+    }
+    else
+    {
+        std::fill_n (scratchL.begin(), frames, 0.0f);
+        std::fill_n (scratchR.begin(), frames, 0.0f);
+    }
+    lastCallbackMs = startMs;
+
+    for (int channel = 0; channel < numOutputs; ++channel)
+    {
+        if (outputs[channel] == nullptr)
+            continue;
+        const auto& from = channel == 1 ? scratchR : scratchL;
+        if (channel < 2)
+            std::copy_n (from.begin(), frames, outputs[channel]);
+        std::fill (outputs[channel] + (channel < 2 ? frames : 0), outputs[channel] + numSamples, 0.0f);
+    }
+
+    if (frames > 0)
+    {
+        const auto ratio = (float) ((host::nowMs() - startMs) / (frames * 1000.0 / sampleRate));
+        loadMean.store (loadMean.load() + 0.05f * (ratio - loadMean.load()));
+        if (ratio > loadPeak.load())
+            loadPeak.store (ratio);
+    }
+}
+
+} // namespace misstables
