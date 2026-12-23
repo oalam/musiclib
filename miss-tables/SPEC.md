@@ -356,6 +356,69 @@ jouer une track quand on en choisit une autre (non vérifié dans le code).
 C'est une slice de `mr-brain`, pas de `miss-tables` : à numéroter et à
 résumer dans `mr-brain/SPEC.md` au moment de la cadrer en détail.
 
+## Gestes sur la MK2 (arbitrés le 2026-12-23)
+
+Relevé du 2026-12-23 dans le code de `mr-brain` (`engine.py`,
+`hid_mk2.py`) : dix boutons n'ont aucun rôle, ni codé ni cadré :
+`CONTROL`, `BROWSE` (le bouton, pas ses flèches), `ALL`, `AUTO_WRITE`,
+`VOLUME`, `TEMPO`, `MASTER_LEFT`, `MASTER_RIGHT`, `ENTER`, `RESTART`.
+Tous ont une LED. `STEP`, `NAVIGATE`, `DUPLICATE`, `SCENE` et `SAMPLING`
+sont libres dans le code mais visés par d'autres slices : à éviter.
+
+| Besoin | Bouton d'origine | Étiquette | Geste |
+|---|---|---|---|
+| Choisir la track 17 (partie 1) | `ALL` | `SYN 1` | appui |
+| Choisir la track 18 (partie 2) | `AUTO_WRITE` | `SYN 2` | appui |
+| Revenir à une track de la DT2 | SELECT | | SELECT + pad n, comme aujourd'hui |
+| Entrer en édition, en sortir | `CONTROL` | `EDIT` | appui bref ; LED pleine en édition |
+| Changer de module depuis `MATRIX` | `CONTROL` | `EDIT` | tenu + pad (marche aussi dans les autres modules) |
+| Figer la boucle en pattern | `BROWSE` | `FREEZE` | appui : fige la track du synthé choisie |
+| Effacer le pattern figé | ERASE | | ERASE tenu + `SYN 1` ou `SYN 2` |
+
+- **`FREEZE` est un bouton dédié** (choix de l'utilisateur, à la place de
+  REC tenu + `SYN n`). À préciser : ce que fait `FREEZE` quand la track
+  choisie est une track de la DT2 (proposition : rien, avec un message à
+  l'écran).
+- **Arrêt du transport** : les patterns figés se taisent et repartent du
+  début au Start, comme les tracks de la DT2.
+- **Suivi automatique de la track neutralisé** quand une track du synthé
+  est choisie : tourner un bouton sur la DT2 ne fait pas quitter la 17
+  ou la 18.
+- Il reste six boutons sans rôle : `VOLUME`, `TEMPO`, `MASTER_LEFT`,
+  `MASTER_RIGHT`, `ENTER`, `RESTART`.
+- **Étiquettes** (2026-12-23) : l'utilisateur peut poser un calque
+  d'autocollants sur la MK2 pour renommer les boutons ou leur légende.
+  Le choix d'un bouton se fait donc sur sa place et sa LED, pas sur sa
+  sérigraphie. Étiquettes arbitrées : `ALL` devient `SYN 1`,
+  `AUTO_WRITE` devient `SYN 2`, `CONTROL` devient `EDIT`, `BROWSE`
+  devient `FREEZE`. La table des
+  étiquettes est à tenir à un seul endroit, dans `mr-brain`, puisqu'elle
+  vaut pour les trois projets.
+- `ALL` et `AUTO_WRITE` sont voisins sur la MK2 ; leur LED dit quelle
+  track du synthé est choisie, et pourrait clignoter quand un pattern
+  figé joue (à préciser).
+- Effacer sans SHIFT déroge à la règle de `mr-brain` « en live, tout
+  geste à risque passe par SHIFT ». Accepté : SHIFT + ERASE tenus 2 s
+  éteint déjà le Pi, on n'y ajoute pas de combinaison.
+
+Constats du relevé, à traiter dans la slice de `mr-brain` :
+
+- **La boucle de gestes continue bien sur sa track** quand on en choisit
+  une autre : chaque geste garde son canal (`loop.py`, `engine.py`).
+- **Une seule boucle, toutes tracks mêlées.** Figer la track 17 demande
+  de filtrer par canal.
+- **Un seul arpège, partagé.** Un arpège en boucle sur la 17 et un
+  arpège joué à la main sur une track de la DT2 se perturbent. Une fois
+  figé, le pattern ne contient que des notes : il n'en dépend plus.
+  C'est une raison de plus de figer le résultat et non les gestes.
+- **Suivi automatique de la track** : tourner un bouton sur la DT2
+  change la track choisie dans `mr-brain`, ce qui ferait quitter la 17.
+  Neutralisé quand une track du synthé est choisie (arbitré ci-dessus).
+- **Un Program Change n'arrête pas la boucle de gestes** aujourd'hui.
+- **Menu TRACK** : sa liste va de 1 à 16, à étendre à 18.
+- **Piège existant** : SHIFT + SELECT + pad 1 ou 2 annule ou rétablit au
+  lieu de sélectionner dès qu'une boucle existe.
+
 ## Édition d'un patch sur la MK2 (arbitré le 2026-12-23)
 
 En mode édition de `mr-brain` :
@@ -483,22 +546,20 @@ L'ordre des slices suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
-1. **Geste pour choisir les tracks 17 et 18** dans `mr-brain`, où
-   SELECT + pad n ne couvre que 16 tracks. Et où se règlent la limite du
-   split et les octaves de zone.
+1. **Split** : où se règlent la limite et les octaves de zone
+   (proposition : module `PART`). **`FREEZE`** sur une track de la DT2.
+   **Table des étiquettes** de la MK2 : à tenir dans `mr-brain`
+   (proposition).
 2. **Matrice** : liste exacte des préréglages d'usine.
 3. **Cases `DLY`, `FRZ`, `REV` du gabarit** dans une partie : envois vers
    le bus commun (proposition).
 4. **Nombre de filtres, d'enveloppes et de LFO** (supposé : 2, 5, 5
    comme l'Hydrasynth), et **macros** en plus des scènes (pad `PERF`).
-   Aussi : le bouton de sortie du module `MATRIX` et la bascule rapide
-   édition / jeu.
+
 5. **Ordre des familles de traitements** (proposition : spectral, acide,
    repli et distorsion de phase, Mutable).
-6. **LIVE REC du Pi** : geste qui fige, geste qui efface, arrêt du
-   transport.
-7. **Patchs** : format et rangement (proposition : un fichier JSON par
+6. **Patchs** : format et rangement (proposition : un fichier JSON par
    patch dans le dépôt, comme les projets de `miss-track`).
-8. **Sortie** : une paire suffit-elle, ou deux paires un jour ?
-9. **Licence** : `sst-filters` et Vital sont en GPL-3.0. Sans diffusion
+7. **Sortie** : une paire suffit-elle, ou deux paires un jour ?
+8. **Licence** : `sst-filters` et Vital sont en GPL-3.0. Sans diffusion
    prévue, sans effet pour l'instant.
