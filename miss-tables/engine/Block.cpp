@@ -1,6 +1,7 @@
 #include "engine/Block.h"
 
 #include "engine/Params.h"
+#include "engine/Processor.h"
 #include "engine/Resonator.h"
 #include "engine/Source.h"
 
@@ -26,6 +27,13 @@ namespace misstables
         // Resonateur : structure, brightness, damping, position.
         if (id >= param::resoStructure && id <= param::resoPosition)
             return labelIn(resonatorTable(), type, id - param::resoStructure);
+        // Traitement d'operateur : amount, pour chaque emplacement de chaque operateur.
+        if (id >= 0 && id < numOps * param::perOp)
+        {
+            const int p = id % param::perOp;
+            if (p == op::proc1Amount || p == op::proc2Amount)
+                return labelIn(processorTable(), type, 0);
+        }
         return {};
     }
 }

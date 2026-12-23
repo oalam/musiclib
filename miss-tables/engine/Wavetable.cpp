@@ -286,110 +286,18 @@ namespace misstables
     {
         constexpr int half = Wavetable::size / 2; // harmoniques 1 a 1 023, indice = rang
 
-        // Un jeu de spectre : amplitude et phase (vecteur unite) par harmonique.
-        struct Bins
-        {
-            float* m;
-            float* re;
-            float* im;
-        };
+        using proc::Bins;
 
-        // Amplitude lue entre deux harmoniques de `in`, a la position q ; la
-        // phase est celle du plus fort des deux voisins.
-        inline void pull(const Bins& in, float q, int limit, float& m, int& from)
-        {
-            if (q < 1.0f || q >= static_cast<float>(limit))
-            {
-                m = 0.0f;
-                from = 0;
-                return;
-            }
-            const int k = static_cast<int>(q);
-            const float f = q - static_cast<float>(k);
-            m = in.m[k] + (in.m[k + 1] - in.m[k]) * f;
-            from = in.m[k] >= in.m[k + 1] ? k : k + 1;
-        }
-
-        // Applique un traitement aux harmoniques 1 a count de `in`, resultat
-        // dans `out` (ou sur place pour SMEAR). Rend vrai si `out` est ecrit.
-        // Ramene l'energie des harmoniques 1 a count de `out` a celle de `in` :
-        // un spectre deplace ne doit pas sonner plus fort (gain borne a 4).
-        void keepEnergy(const Bins& in, const Bins& out, int count)
-        {
-            float before = 0.0f;
-            float after = 0.0f;
-            for (int k = 1; k <= count; ++k)
-            {
-                before += in.m[k] * in.m[k];
-                after += out.m[k] * out.m[k];
-            }
-            if (after <= 0.0f)
-                return;
-            const float gain = std::min(4.0f, std::sqrt(before / after));
-            for (int k = 1; k <= count; ++k)
-                out.m[k] *= gain;
-        }
-
-        // `limit` : rang du dernier harmonique valide de `in`.
+        // Applique le traitement d'un etage aux harmoniques 1 a count de `in`.
+        // Rend vrai si le resultat est dans `out`. `limit` : rang du dernier
+        // harmonique valide de `in`.
         bool applyStage(const MorphOptions::Stage& stage, const Bins& in, const Bins& out, int count, int limit)
         {
             const float amount = std::clamp(stage.amount, -1.0f, 1.0f);
-            if (amount == 0.0f)
+            const ProcessorEntry* entry = processorAt(stage.type);
+            if (amount == 0.0f || entry == nullptr || entry->spectrum == nullptr)
                 return false;
-            if (stage.type == proc::smear)
-            {
-                // Rotation de c (k - 1)^2 : differences secondes constantes,
-                // donc deux produits complexes par harmonique.
-                const float c = amount * 2.0f * pi / 256.0f;
-                std::complex<float> rotation(1.0f, 0.0f);
-                std::complex<float> step = std::polar(1.0f, c);
-                const std::complex<float> stepStep = std::polar(1.0f, 2.0f * c);
-                for (int k = 2; k <= count; ++k)
-                {
-                    rotation *= step;
-                    step *= stepStep;
-                    const float re = in.re[k] * rotation.real() - in.im[k] * rotation.imag();
-                    in.im[k] = in.re[k] * rotation.imag() + in.im[k] * rotation.real();
-                    in.re[k] = re;
-                }
-                return false;
-            }
-            if (stage.type == proc::stretch)
-            {
-                // L'harmonique k va en k^e : la cible j lit la source j^(1 / e).
-                const float inverse = std::exp2(-amount);
-                for (int j = 1; j <= count; ++j)
-                {
-                    int from = 0;
-                    pull(in, std::pow(static_cast<float>(j), inverse), limit, out.m[j], from);
-                    out.re[j] = in.re[from];
-                    out.im[j] = in.im[from];
-                }
-                keepEnergy(in, out, count);
-                return true;
-            }
-            if (stage.type == proc::formant)
-            {
-                // L'enveloppe glisse de 2^amount ; chaque harmonique garde sa phase.
-                const float inverse = std::exp2(-amount);
-                for (int j = 1; j <= count; ++j)
-                {
-                    int from = 0;
-                    pull(in, static_cast<float>(j) * inverse, limit, out.m[j], from);
-                    const bool own = in.m[j] > 0.0f;
-                    out.re[j] = in.re[own ? j : from];
-                    out.im[j] = in.im[own ? j : from];
-                }
-                keepEnergy(in, out, count);
-                if (amount > 0.0f)
-                {
-                    const float trim = std::pow(10.0f, -proc::formantTrimDb * amount / 20.0f);
-                    for (int j = 1; j <= count; ++j)
-                        out.m[j] *= trim;
-                }
-                return true;
-            }
-            return false;
+            return entry->spectrum(amount, in, out, count, limit);
         }
     }
 
@@ -411,11 +319,8 @@ namespace misstables
             const auto& stage = options.stages[s];
             const float amount = std::clamp(stage.amount, -1.0f, 1.0f);
             const auto wanted = static_cast<float>(needed[s + 1]);
-            float highest = wanted;
-            if (stage.type == proc::stretch)
-                highest = std::pow(wanted, std::exp2(-amount));
-            else if (stage.type == proc::formant)
-                highest = wanted * std::exp2(-amount);
+            const ProcessorEntry* entry = processorAt(stage.type);
+            const float highest = entry != nullptr && entry->reach != nullptr ? entry->reach(amount, wanted) : wanted;
             needed[s] = std::max(needed[s + 1], std::min(half - 1, static_cast<int>(highest) + 2));
         }
         const int sources = staged ? needed[0] : harmonics;

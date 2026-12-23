@@ -1041,7 +1041,9 @@ l'enveloppe 1 ; à chaque note le son part en scie puis revient au sinus.
   d'opérateur : deux fonctions de `Voice` (`procPhase`, `procWave`),
   appelées dans la boucle de la voix. Pas encore de classe par
   traitement ni de table d'inscription : à faire avec la famille
-  Mutable, qui apportera du code repris.
+  Mutable, qui apportera du code repris. *Depuis la 6.F.3 : une classe
+  par traitement dans `engine/blocks/Processors.cpp`, `procPhase` et
+  `procWave` n'existent plus.*
 - **Ordre dans un opérateur** : traitements spectraux (cycle calculé),
   puis traitements de phase à la lecture, puis traitements d'onde ;
   `proc1` avant `proc2` à l'intérieur de chaque sorte. L'ordre des deux
@@ -1318,6 +1320,59 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
   301,9 en x4 (291,2) ; `STACK FB` 25,6 / 53,3 / 106,9 (25,3 / 51,1 /
   104,0). Écart de 2 à 4 %, du même ordre sur `STACK FB` que la 6.F.2
   ne touche pas.
+
+**6.F.3, faite le 2026-12-23 (v0.22.0).**
+
+- **`engine/Processor.h`** : l'espace `proc` (ex `engine/Wavetable.h`),
+  la ligne de table `ProcessorEntry` et `processorTable()`,
+  `processorAt(type)`. Une ligne porte le nom, le libellé de `amount` et
+  quatre adresses de fonctions statiques, absentes si la classe n'agit
+  pas à cet endroit : `spectrum` (sur le spectre du cycle, une fois par
+  calcul de cycle), `reach` (rang le plus haut que `spectrum` lit),
+  `phase` (par échantillon, avant la lecture de la table), `wave` (par
+  échantillon, après la lecture).
+- **`engine/blocks/Processors.cpp`** : la table et les 7 classes
+  (`Stretch`, `Smear`, `Formant`, `Fold`, `PhaseDistortion`, `Reso`,
+  `Drive`), chacune avec ses constantes. Ajouter un traitement = une
+  classe et une ligne de table ; `Wavetable` et `Voice` ne citent plus
+  aucun traitement par son nom.
+- **`opN.proc1.type` et `opN.proc2.type`** tirent leurs valeurs et leur
+  borne de la table.
+- **Pas de fonction virtuelle, adresses gardées** (proposition du
+  cadrage tenue) : la voix relève par bloc les adresses `phase` et
+  `wave` de chaque emplacement et les appelle à chaque échantillon. Le
+  repli prévu (garder le branchement) n'a pas servi.
+- **Libellés de `amount`, posés sans arbitrage** :
+
+| Traitement | `amount` |
+|---|---|
+| `STRETCH` | `STRETCH` |
+| `SMEAR` | `SMEAR` |
+| `FORMANT` | `SHIFT` |
+| `FOLD` | `FOLD` |
+| `PD` | `KNEE` |
+| `RESO` | `RATIO` |
+| `DRIVE` | `DRIVE` |
+
+- **Écart trouvé en route, corrigé** : après le déplacement du code, 8
+  rendus sur 180 (`decalage` et `etirement`, soit `FORMANT` et
+  `STRETCH`) sortaient avec 50 à 100 échantillons décalés d'un pas de
+  quantification 16 bits. Cause : la somme d'énergie de `keepEnergy`
+  (`after += m * m`) est arrondie une fois si le compilateur garde la
+  boucle telle quelle, deux fois s'il la vectorise, et ce choix a changé
+  avec le fichier. La somme est maintenant écrite avec `std::fma`
+  (arrondi unique, celui de la référence) : le résultat ne dépend plus
+  du compilateur. À savoir pour le Pi : les rendus à l'octet ne valent
+  que pour une même construction.
+- **Vérifié** : 143 tests verts (140 + 3 : table, nature spectrale ou
+  par échantillon, libellés) ; 180 rendus identiques à l'octet.
+- **Banc** (Mac M4 Pro, 16 voix, moyenne par bloc de 3 passes
+  alternées, ancienne construction entre parenthèses) : `FOLD + RESO`
+  94,4 µs en x1 (93,1), 190,2 en x2 (189,6), 381,3 en x4 (381,8) ;
+  `2 trait.` (spectraux) 239,8 en x2 (236,6) ; `STACK FB` 56,0 en x2
+  (54,2). Écarts de -0,1 à +1,4 % sur les traitements, +3 % sur
+  `STACK FB` qui n'en a pas : pas de surcoût distinguable du bruit de
+  mesure.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1727,7 +1782,7 @@ même temps que son code, la partie correspondante de
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
 | 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
-| 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; 6.F.1 et 6.F.2 faites le 2026-12-23 (v0.21.0, 140 tests verts, 180 rendus identiques à l'octet) ; 6.F.3 et 6.F.4 à faire |
+| 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; 6.F.1 à 6.F.3 faites le 2026-12-23 (v0.22.0, 143 tests verts, 180 rendus identiques à l'octet) ; 6.F.4 à faire |
 | 6.G et suivantes | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`), autres modèles de Rings | 6.F | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 

@@ -1,6 +1,7 @@
 #include "engine/Params.h"
 
 #include "engine/Block.h"
+#include "engine/Processor.h"
 #include "engine/Resonator.h"
 #include "engine/Source.h"
 #include "engine/TableBank.h"
@@ -35,7 +36,7 @@ namespace misstables
             for (int s = 1; s <= proc::perOp; ++s)
             {
                 const std::string q = p + "proc" + std::to_string(s) + ".";
-                t.push_back({q + "type", 0.0f, static_cast<float>(proc::typeCount - 1), 0.0f, false, {"OFF", "STRETCH", "SMEAR", "FORMANT", "FOLD", "PD", "RESO", "DRIVE"}});
+                t.push_back({q + "type", 0.0f, static_cast<float>(processorTable().size()), 0.0f, false, blockNames(processorTable())});
                 t.push_back({q + "amount", -1.0f, 1.0f, 0.0f, true});
             }
         }

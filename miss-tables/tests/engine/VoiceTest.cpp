@@ -325,53 +325,6 @@ TEST_CASE("un traitement spectral s'entend sur une table d'un cycle et se module
     CHECK(jump(render(0.0f, 1.0f)) < 1.5f * std::max(jump(plain), jump(shifted)));
 }
 
-TEST_CASE("les traitements par echantillon sont neutres a amount = 0")
-{
-    for (const int type : {proc::fold, proc::pd, proc::reso, proc::drive})
-        for (const float x : {-1.0f, -0.4f, 0.0f, 0.3f, 0.99f})
-        {
-            float window = 1.0f;
-            const float phase = 0.5f * (x + 1.0f) * 0.999f;
-            CHECK(Voice::procPhase(type, 0.0f, phase, window) == Approx(phase).margin(1.0e-6));
-            CHECK(window == 1.0f);
-            CHECK(Voice::procWave(type, 0.0f, x) == Approx(x).margin(1.0e-6));
-        }
-}
-
-TEST_CASE("FOLD et DRIVE gardent le signal dans [-1, 1]")
-{
-    for (const int type : {proc::fold, proc::drive})
-        for (const float amount : {-1.0f, -0.3f, 0.2f, 1.0f})
-            for (int i = 0; i <= 200; ++i)
-            {
-                const float y = Voice::procWave(type, amount, -1.0f + 0.01f * static_cast<float>(i));
-                REQUIRE(std::abs(y) <= 1.0f + 1.0e-5f);
-            }
-    // Repli en triangle a gain 8 : 0,25 x 8 = 2 se replie en 0.
-    CHECK(Voice::procWave(proc::fold, 1.0f, 0.25f) == Approx(0.0f).margin(1.0e-5));
-    CHECK(Voice::procWave(proc::fold, 1.0f, 0.125f) == Approx(1.0f).margin(1.0e-5));
-    // DRIVE : la crete reste a 1, le milieu monte.
-    CHECK(Voice::procWave(proc::drive, 1.0f, 1.0f) == Approx(1.0f));
-    CHECK(Voice::procWave(proc::drive, 1.0f, 0.25f) > 0.9f);
-    CHECK(Voice::procWave(proc::drive, -1.0f, 0.25f) == 1.0f); // ecretage : 0,25 x 8 = 2
-}
-
-TEST_CASE("PD deplace la cassure, RESO relit la table sous une fenetre")
-{
-    float window = 1.0f;
-    // amount = 1 : cassure a 0,5 - 0,49 = 0,01 ; la premiere moitie du cycle y tient.
-    CHECK(Voice::procPhase(proc::pd, 1.0f, 0.01f, window) == Approx(0.5f));
-    CHECK(Voice::procPhase(proc::pd, 1.0f, 0.505f, window) == Approx(0.75f));
-    CHECK(Voice::procPhase(proc::pd, -1.0f, 0.495f, window) == Approx(0.25f));
-    CHECK(window == 1.0f);
-    // amount = 1 : 16 relectures par cycle ; fenetre en dent de scie.
-    CHECK(Voice::procPhase(proc::reso, 1.0f, 0.25f + 1.0f / 64.0f, window) == Approx(0.25f).margin(1.0e-4));
-    CHECK(window == Approx(1.0f - 0.25f - 1.0f / 64.0f));
-    window = 1.0f;
-    Voice::procPhase(proc::reso, -1.0f, 0.5f, window); // fenetre en triangle, pleine au milieu
-    CHECK(window == Approx(1.0f));
-}
-
 TEST_CASE("un traitement par echantillon s'entend, se module sans clic et laisse la note juste")
 {
     const auto render = [](int type, float from, float to) {

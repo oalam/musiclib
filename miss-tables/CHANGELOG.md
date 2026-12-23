@@ -4,6 +4,31 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.22.0] - 2026-12-23
+
+### Modifié
+
+- [6.F.3] Interface enfichable, famille des traitements d'opérateur :
+  chaque traitement (`STRETCH`, `SMEAR`, `FORMANT`, `FOLD`, `PD`,
+  `RESO`, `DRIVE`) est une classe aux fonctions statiques, inscrite dans
+  `processorTable()` de `engine/blocks/Processors.cpp` ;
+  `opN.proc1.type` et `opN.proc2.type` tirent leurs valeurs de la table.
+  `engine/Processor.h` porte la table et l'espace `proc` (ex
+  `engine/Wavetable.h`). `Voice::procPhase`, `Voice::procWave` et leurs
+  constantes disparaissent : la voix appelle les fonctions de la table
+  par leur adresse, sans fonction virtuelle. Le son ne change pas :
+  180 rendus de référence identiques à l'octet.
+- [6.F.3] La somme d'énergie de `STRETCH` et `FORMANT` passe par
+  `std::fma` : son dernier bit ne dépend plus de la façon dont le
+  compilateur traite la boucle.
+
+### Ajouté
+
+- [6.F.3] Libellés de `opN.procK.amount` par traitement (`STRETCH`,
+  `SMEAR`, `SHIFT`, `FOLD`, `KNEE`, `RATIO`, `DRIVE`).
+- [6.F.3] `tests/engine/ProcessorTest.cpp` : table, libellés, et les
+  essais des traitements par échantillon repris de `VoiceTest.cpp`.
+
 ## [0.21.0] - 2026-12-23
 
 ### Modifié

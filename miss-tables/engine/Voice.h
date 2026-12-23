@@ -21,22 +21,6 @@ namespace misstables
     class Voice
     {
     public:
-        // Traitements par echantillon (SPEC.md, slice 6.C). amount de -1 a 1,
-        // 0 = sans effet. Publics pour les essais.
-        // PD : la phase est tordue autour d'un point de cassure ; RESO : la
-        // table est relue ratio fois par cycle, sous une fenetre rendue dans
-        // window. Les autres types laissent la phase telle quelle.
-        static float procPhase(int type, float amount, float phase, float& window);
-        // FOLD : repli (positif : en triangle, negatif : en sinus) ; DRIVE :
-        // saturation (positif : tanh, negatif : ecretage).
-        static float procWave(int type, float amount, float x);
-        static constexpr float foldGain = 7.0f;   // gain de repli a amount = 1 : 1 + 7 = 8
-        static constexpr float driveGain = 8.0f;  // gain avant tanh a amount = 1
-        static constexpr float clipGain = 7.0f;   // gain avant ecretage a amount = -1 : 1 + 7 = 8
-        static constexpr float resoRatio = 15.0f; // relectures par cycle a amount = 1 : 1 + 15 = 16
-        static constexpr float pdReach = 0.49f;   // cassure de 0,5 a 0,01 (ou 0,99)
-        static constexpr float blendIn = 8.0f;    // un effet qui n'est pas neutre a 0 arrive sur le premier huitieme
-
         // Indice de modulation a profondeur 1, en cycles (2 cycles = 12,6 rad).
         static constexpr float maxIndex = 2.0f;
 
