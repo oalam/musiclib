@@ -4,6 +4,35 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.6.0] - 2026-12-23
+
+### Ajouté
+
+- [3.C] **LFO en bande audio.** Une route d'un LFO vers `voice.pitch`,
+  `opN.ratio`, `opN.detune`, `opN.level`, `opN.position` ou `amp.level`
+  est calculée à chaque échantillon dès que le LFO tourne à 20 Hz ou
+  plus. En dessous, et pour toute autre destination, le calcul reste
+  d'une valeur par bloc, glissée.
+- [3.C] `Synth::setFastLfoHz` : seuil du calcul par échantillon (20 Hz
+  d'usine, 0 = toujours).
+- [3.C] Banc : situations `8 r. ech.`, `LFO hauteur`, `3 LFO audio`,
+  `3 LFO bloc`.
+- [3.C] Patchs `cloche`, `grogne`, `montee`. 6 tests de plus, 71 au
+  total.
+
+### Limites connues
+
+- Écoutés en rendu hors ligne seulement (`cloche`, `montee`, `grogne`
+  réglé à l'écoute) ; jamais joués dans l'app.
+- `opN.position` suit le LFO à l'échantillon, mais reste sans effet
+  audible : les 6 tables d'usine n'ont qu'un cycle.
+- Un LFO vers la hauteur compte en demi-tons : la note monte un peu avec
+  la profondeur (440 Hz devient 442,1 Hz à plus ou moins 2,4 demi-tons).
+- Formes `square`, `ramp`, `saw` et `random` à vitesse audio : sans
+  limitation de bande, le repliement est laissé au suréchantillonnage.
+- Position de matrice, panoramique et autres destinations : toujours par
+  bloc, donc en escalier sous un LFO rapide.
+
 ## [0.5.0] - 2026-12-23
 
 ### Ajouté

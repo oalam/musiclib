@@ -128,6 +128,46 @@ namespace misstables
         return value;
     }
 
+    int Voice::fastSlot(int dest)
+    {
+        if (dest == param::voicePitch)
+            return slotPitch;
+        if (dest == param::ampLevel)
+            return slotGain;
+        if (dest < 0 || dest >= numOps * param::perOp)
+            return -1;
+        const int o = dest / param::perOp;
+        switch (dest % param::perOp)
+        {
+            case op::ratio:    return slotRatio + o;
+            case op::detune:   return slotDetune + o;
+            case op::level:    return slotLevel + o;
+            case op::position: return slotPosition + o;
+            default:           return -1;
+        }
+    }
+
+    void Voice::advanceLfo(int l, int samples, double hz, int mode)
+    {
+        auto& lfo = lfos_[static_cast<std::size_t>(l)];
+        double move = hz * samples / rate_;
+        if (mode == lfo::one || mode == lfo::hlf) // un cycle ou un demi-cycle, puis l'arret
+        {
+            const double left = (mode == lfo::one ? 1.0 : 0.5) - lfo.travelled;
+            if (std::abs(move) > left)
+                move = left <= 0.0 ? 0.0 : std::copysign(left, move);
+            lfo.travelled += std::abs(move);
+        }
+        lfo.phase += move;
+        lfo.seconds += samples / rate_;
+        if (lfo.phase >= 1.0 || lfo.phase < 0.0)
+        {
+            lfo.phase -= std::floor(lfo.phase);
+            lfo.seed = lfo.seed * 1664525u + 1013904223u;
+            lfo.held = static_cast<float>(lfo.seed >> 8) / 8388608.0f - 1.0f;
+        }
+    }
+
     void Voice::modulate(const Patch& patch, const Controls& controls, int advance)
     {
         // Les sources avancent avec les valeurs entendues au bloc precedent
@@ -140,28 +180,29 @@ namespace misstables
                 env.next();
             src[static_cast<std::size_t>(source::env1 + e)] = env.value();
         }
+        // LFO lus par une route rapide : calcules a chaque echantillon.
+        std::array<bool, numLfos> traced{};
+        const bool canTrace = advance <= maxBlock;
+        if (canTrace)
+            for (const Route& route : patch.routes)
+                if (route.source >= source::lfo1 && route.source < source::lfo1 + numLfos && fastSlot(route.dest) >= 0)
+                    traced[static_cast<std::size_t>(route.source - source::lfo1)] = true;
+        traceLen_ = canTrace ? advance : 0;
         for (int l = 0; l < numLfos; ++l)
         {
-            auto& lfo = lfos_[static_cast<std::size_t>(l)];
+            const auto i = static_cast<std::size_t>(l);
             const int mode = static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::mode))]);
             const double hz = lfo::hertz(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::speed))],
                                          static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::mult))]), controls.tempo);
-            double move = hz * advance / rate_;
-            if (mode == lfo::one || mode == lfo::hlf) // un cycle ou un demi-cycle, puis l'arret
-            {
-                const double left = (mode == lfo::one ? 1.0 : 0.5) - lfo.travelled;
-                if (std::abs(move) > left)
-                    move = left <= 0.0 ? 0.0 : std::copysign(left, move);
-                lfo.travelled += std::abs(move);
-            }
-            lfo.phase += move;
-            lfo.seconds += advance / rate_;
-            if (lfo.phase >= 1.0 || lfo.phase < 0.0)
-            {
-                lfo.phase -= std::floor(lfo.phase);
-                lfo.seed = lfo.seed * 1664525u + 1013904223u;
-                lfo.held = static_cast<float>(lfo.seed >> 8) / 8388608.0f - 1.0f;
-            }
+            traced[i] = traced[i] && std::abs(hz) >= controls.fastLfoHz;
+            if (traced[i])
+                for (int s = 0; s < advance; ++s)
+                {
+                    trace_[i][static_cast<std::size_t>(s)] = lfoValue(l);
+                    advanceLfo(l, 1, hz, mode);
+                }
+            else
+                advanceLfo(l, advance, hz, mode);
             src[static_cast<std::size_t>(source::lfo1 + l)] = lfoValue(l);
         }
         for (int o = 0; o < numOps; ++o)
@@ -176,6 +217,8 @@ namespace misstables
             src[static_cast<std::size_t>(source::macro1 + m)] = patch.params[static_cast<std::size_t>(param::ofMacro(m))];
 
         mod_ = patch.params;
+        fastCount_ = 0;
+        fastSlots_ = 0;
         const auto& table = paramTable();
         // D'abord les routes qui reglent la profondeur d'une autre route, puis
         // les autres : un seul niveau, une route moduleee ne module pas a son
@@ -194,6 +237,15 @@ namespace misstables
                 if (depth == 0.0f)
                     continue;
                 const auto& info = table[static_cast<std::size_t>(route.dest)];
+                const int lfoIndex = route.source - source::lfo1;
+                const int slot = fastSlot(route.dest);
+                if (slot >= 0 && lfoIndex >= 0 && lfoIndex < numLfos && traced[static_cast<std::size_t>(lfoIndex)])
+                {
+                    // Route rapide : appliquee a chaque echantillon dans render.
+                    fast_[static_cast<std::size_t>(fastCount_++)] = {slot, lfoIndex, depth * (info.max - info.min)};
+                    fastSlots_ |= 1u << slot;
+                    continue;
+                }
                 float& v = mod_[static_cast<std::size_t>(route.dest)];
                 v = std::clamp(v + depth * src[static_cast<std::size_t>(route.source)] * (info.max - info.min), info.min, info.max);
             }
@@ -273,8 +325,92 @@ namespace misstables
         }
         const float gainStep = (gain_ - curGain_) * inv;
 
+        // Routes rapides. La hauteur d'abord : multiplicateur du pas de chaque
+        // operateur, echantillon par echantillon ; la copie de la table est
+        // celle de la note la plus haute atteinte dans le bloc.
+        const bool fast = fastCount_ > 0 && n == traceLen_;
+        const bool fastPitch = fast && (fastSlots_ & ((1u << slotLevel) - 1u)) != 0u;
+        const bool fastRest = fast && (fastSlots_ >> slotLevel) != 0u;
+        const auto& table = paramTable();
+        const auto clampTo = [&table](int id, float v) {
+            const auto& info = table[static_cast<std::size_t>(id)];
+            return std::clamp(v, info.min, info.max);
+        };
+        std::array<std::array<float, maxBlock>, numOps> mul;
+        std::array<int, numOps> mip;
+        for (std::size_t o = 0; o < numOps; ++o)
+            mip[o] = ops_[o].mip;
+        if (fastPitch)
+        {
+            const float basePitch = mod_[param::voicePitch];
+            std::array<float, numOps> highest;
+            highest.fill(0.0f);
+            for (int s = 0; s < n; ++s)
+            {
+                std::array<float, slotLevel> sum{};
+                for (int c = 0; c < fastCount_; ++c)
+                {
+                    const Fast& f = fast_[static_cast<std::size_t>(c)];
+                    if (f.slot < slotLevel)
+                        sum[static_cast<std::size_t>(f.slot)] += f.amount * trace_[static_cast<std::size_t>(f.lfo)][static_cast<std::size_t>(s)];
+                }
+                const float common = (fastSlots_ & 1u) != 0u
+                                         ? std::exp2((clampTo(param::voicePitch, basePitch + sum[slotPitch]) - basePitch) / 12.0f)
+                                         : 1.0f;
+                for (int o = 0; o < numOps; ++o)
+                {
+                    float m = common;
+                    if ((fastSlots_ & (1u << (slotDetune + o))) != 0u)
+                    {
+                        const float base = mod_[static_cast<std::size_t>(param::ofOp(o, op::detune))];
+                        m *= std::exp2((clampTo(param::ofOp(o, op::detune), base + sum[static_cast<std::size_t>(slotDetune + o)]) - base) / 1200.0f);
+                    }
+                    if ((fastSlots_ & (1u << (slotRatio + o))) != 0u)
+                    {
+                        const float base = mod_[static_cast<std::size_t>(param::ofOp(o, op::ratio))];
+                        m *= clampTo(param::ofOp(o, op::ratio), base + sum[static_cast<std::size_t>(slotRatio + o)]) / base;
+                    }
+                    mul[static_cast<std::size_t>(o)][static_cast<std::size_t>(s)] = m;
+                    highest[static_cast<std::size_t>(o)] = std::max(highest[static_cast<std::size_t>(o)], m);
+                }
+            }
+            for (std::size_t o = 0; o < numOps; ++o)
+                mip[o] = Wavetable::levelFor(ops_[o].step * rate_ * static_cast<double>(highest[o]), rate_);
+        }
+        const float baseAmp = mod_[param::ampLevel];
+
         for (int s = 0; s < n; ++s)
         {
+            // Niveau, position de table et pas de chaque operateur a cet
+            // echantillon ; les routes rapides s'ajoutent aux valeurs du bloc.
+            std::array<float, numOps> level;
+            std::array<float, numOps> position;
+            std::array<double, numOps> step;
+            float gainDelta = 0.0f;
+            for (std::size_t o = 0; o < numOps; ++o)
+            {
+                level[o] = ops_[o].curLevel;
+                position[o] = ops_[o].position;
+                step[o] = fastPitch ? ops_[o].step * static_cast<double>(mul[o][static_cast<std::size_t>(s)]) : ops_[o].step;
+            }
+            if (fastRest)
+            {
+                std::array<float, slotCount - slotLevel> sum{};
+                for (int c = 0; c < fastCount_; ++c)
+                {
+                    const Fast& f = fast_[static_cast<std::size_t>(c)];
+                    if (f.slot >= slotLevel)
+                        sum[static_cast<std::size_t>(f.slot - slotLevel)] += f.amount * trace_[static_cast<std::size_t>(f.lfo)][static_cast<std::size_t>(s)];
+                }
+                for (int o = 0; o < numOps; ++o)
+                {
+                    const auto i = static_cast<std::size_t>(o);
+                    level[i] += clampTo(param::ofOp(o, op::level), ops_[i].level + sum[i]) - ops_[i].level;
+                    position[i] = clampTo(param::ofOp(o, op::position), position[i] + sum[static_cast<std::size_t>(numOps) + i]);
+                }
+                gainDelta = velocity_ * (clampTo(param::ampLevel, baseAmp + sum[slotGain - slotLevel]) - baseAmp);
+            }
+
             std::array<float, numOps> pm{};
             for (int c = 0; c < phaseCount; ++c)
             {
@@ -298,14 +434,14 @@ namespace misstables
                 phase -= std::floor(phase);
                 if (phase >= 1.0f) // arrondi : 1 - epsilon + epsilon
                     phase = 0.0f;
-                now[o] = op.table->read(op.mip, op.position, phase) * op.env.next() * op.curLevel;
+                now[o] = op.table->read(mip[o], position[o], phase) * op.env.next() * level[o];
                 op.curLevel += levelStep[o];
-                op.phase += op.step;
+                op.phase += step[o];
                 wrapped[o] = -1.0f;
                 if (op.phase >= 1.0)
                 {
                     op.phase -= std::floor(op.phase);
-                    wrapped[o] = static_cast<float>(op.phase / op.step);
+                    wrapped[o] = static_cast<float>(op.phase / step[o]);
                 }
             }
 
@@ -340,7 +476,7 @@ namespace misstables
                 if (since >= 0.0f)
                 {
                     auto& tgt = ops_[static_cast<std::size_t>(cell.target)];
-                    const double travelled = static_cast<double>(since) * tgt.step;
+                    const double travelled = static_cast<double>(since) * step[static_cast<std::size_t>(cell.target)];
                     double atWrap = tgt.phase - travelled;
                     if (atWrap < 0.0)
                         atWrap += 1.0;
@@ -365,7 +501,7 @@ namespace misstables
                 op.last = now[o];
             }
 
-            const float amp = amp_.next() * curGain_;
+            const float amp = amp_.next() * (curGain_ + gainDelta);
             curGain_ += gainStep;
             left[s] += l * amp;
             right[s] += r * amp;

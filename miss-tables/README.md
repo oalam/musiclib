@@ -93,6 +93,20 @@ quart (glissements par échantillon, matrice par voix) : `STACK FB` à
 8 routes actives en plus : 25, 52 et 106 µs, soit rien de mesurable.
 Le tableau ci-dessus date d'avant.
 
+Après la slice 3.C (v0.6.0), `STACK FB` à 16 voix avec des LFO en bande
+audio (x2, puis x4) :
+
+| Situation | x2 | x4 |
+|---|---|---|
+| sans route | 49 µs | 103 µs |
+| 8 routes, LFO lents (par bloc) | 51 µs | 102 µs |
+| les mêmes, forcées par échantillon | 86 µs | 170 µs |
+| un LFO audio vers la hauteur | 63 µs | 128 µs |
+| trois LFO audio (hauteur, niveau, table) | 87 µs (6,5 %) | 173 µs (12,9 %) |
+| les trois mêmes, par bloc | 49 µs | 100 µs |
+
+D'où le seuil de 20 Hz : en dessous, un LFO reste calculé par bloc.
+
 Mesure refaite après la slice 2 (v0.3.0) : `HYDRA` porte une case de
 chaque type (phase, sync, anneau) ; anneau et sync ne coûtent pas plus
 qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
@@ -105,6 +119,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/glide.json /tmp/glide.wav --os 2 --sweep
 ~/.cache/miss-tables/build/miss-tables-render patches/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu
 ~/.cache/miss-tables/build/miss-tables-render patches/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync
+~/.cache/miss-tables/build/miss-tables-render patches/cloche.json /tmp/cloche.wav --os 2        # LFO en bande audio sur un niveau
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

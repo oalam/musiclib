@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A et 3.B)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B et 3.C)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il n'a ni filtres, ni effets, ni page d'édition : un son se règle dans son
@@ -126,7 +126,7 @@ fine :
 Le goût (« ce son me plaît ») ne se juge pas encore : sans filtres ni
 modulation, tout sonne brut.
 
-### Modulation (slices 3.A et 3.B)
+### Modulation (slices 3.A, 3.B et 3.C)
 
 Une route relie une source à un paramètre. Un patch en porte 32 au plus.
 
@@ -169,7 +169,8 @@ repère : `voice.pitch` a une plage de 48 demi-tons, une profondeur de
   molette. Un seul niveau : une route réglée par une autre ne peut pas
   en régler une troisième avec sa valeur modulée.
 - La modulation est calculée une fois par bloc (1,33 ms) ; niveaux et
-  panoramiques glissent entre deux blocs.
+  panoramiques glissent entre deux blocs. Exception : un LFO rapide vers
+  la hauteur ou un niveau (voir « LFO en bande audio »).
 
 #### Régler un LFO
 
@@ -211,9 +212,55 @@ place sur le tempo. Patch `rampe` : une rampe en `ONE` d'un temps fait
 glisser le timbre de la FM vers l'orgue à chaque note, et un vibrato
 arrive en 0,9 s sur les notes tenues.
 
-Au-delà de quelques dizaines de Hz, un LFO sonne en escalier (calcul
-une fois par bloc) : les multiplicateurs les plus hauts attendent la
-slice 3.C.
+#### LFO en bande audio (slice 3.C)
+
+Avec les multiplicateurs les plus hauts, un LFO tourne assez vite pour
+devenir un son : il ne fait plus bouger le timbre, il le fabrique.
+
+Exemple, patch `cloche` : un sinus à 37 x `FIX2K` / 256 = 296 Hz module
+le niveau de OP 1. La note perd son caractère de sinus et prend deux
+partiels de plus, à la note plus et moins 296 Hz ; comme 296 Hz ne suit
+pas la note, l'accord de ces partiels change d'une note à l'autre.
+
+```json
+"params": { "op1.level": 0.5, "lfo1.mode": "TRG", "lfo1.speed": 37, "lfo1.mult": "FIX2K" },
+"routes": [ { "source": "lfo1", "dest": "op1.level", "depth": 0.5 } ]
+```
+
+| Vitesse | Repère |
+|---|---|
+| `FIX2K` | speed x 8 Hz : de 8 à 504 Hz |
+| `FIX1K` | speed x 4 Hz |
+| `BPM2K` à 160 BPM | speed x 10,7 Hz : la vitesse suit le tempo |
+
+- **Destinations suivies à l'échantillon** : `voice.pitch`, `opN.ratio`,
+  `opN.detune`, `opN.level`, `amp.level`, `opN.position`. Les autres
+  (position de matrice, panoramique) restent calculées par bloc et
+  sonnent en escalier sous un LFO rapide.
+- **À partir de 20 Hz.** Plus lent, le LFO garde le calcul par bloc,
+  moins cher ; rien à régler, le passage se fait tout seul.
+- **Vers la hauteur**, la note monte un peu quand la profondeur
+  augmente (2,4 demi-tons de part et d'autre : 440 Hz devient 442 Hz).
+  Pour une modulation de fréquence qui tient la note, passer par une
+  case de phase de la matrice.
+- **`square`, `ramp`, `saw`, `random`** à ces vitesses ont des arêtes
+  vives : préférer `--os 2` ou `--os 4`.
+- **`opN.position`** ne s'entend pas encore : les tables d'usine n'ont
+  qu'un cycle.
+- Le LFO n'est pas accordé sur la note : pas de suivi de clavier de sa
+  vitesse.
+
+Patch `grogne` : un LFO à 40 Hz secoue la hauteur d'une octave environ
+sur l'attaque, puis une enveloppe referme la route en 0,6 s. Hacher en
+plus le niveau à ces vitesses tourne vite au bruit. Patch `montee` : sur une note
+tenue, le LFO accélère de 4 à 62 Hz en 1,5 s ; le trémolo devient un
+timbre.
+
+À écouter : dans `montee`, entend-on un accroc au moment où le trémolo
+cesse d'être un battement (vers 20 Hz, à peu près au tiers de la
+montée) ? `cloche` sonne-t-elle propre ou avec un grésillement dans
+l'aigu ? Dans `grogne`, l'attaque est-elle un grognement net ou un
+bruit ?
 
 Patch `pluck` : une enveloppe courte fait tomber la hauteur d'une octave
 sur l'attaque, une autre ferme le modulateur FM, la vélocité règle la

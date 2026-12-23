@@ -84,8 +84,31 @@ namespace misstables
         void modulate(const Patch& patch, const Controls& controls, int advance);
         // Relit les parametres continus dans mod_.
         void update();
+        // Avance un LFO de samples echantillons a la vitesse hz.
+        void advanceLfo(int l, int samples, double hz, int mode);
         float lfoShape(int l, float phase) const;
         float lfoValue(int l) const;
+
+        // LFO en bande audio (SPEC.md, slice 3.C). Une route d'un LFO vers la
+        // hauteur, un niveau ou une position de table est calculee a chaque
+        // echantillon : le LFO laisse sa trace sur le bloc, et la route devient
+        // une contribution rapide a une case (slot) au lieu d'entrer dans mod_.
+        static constexpr int maxBlock = blockSize * maxOversampling;
+        static constexpr int slotPitch = 0;                  // voice.pitch
+        static constexpr int slotRatio = 1;                  // opN.ratio
+        static constexpr int slotDetune = slotRatio + numOps;
+        static constexpr int slotLevel = slotDetune + numOps;
+        static constexpr int slotPosition = slotLevel + numOps;
+        static constexpr int slotGain = slotPosition + numOps; // amp.level
+        static constexpr int slotCount = slotGain + 1;
+        static int fastSlot(int dest); // -1 : destination calculee par bloc
+        struct Fast { int slot; int lfo; float amount; };
+
+        std::array<Fast, numRoutes> fast_{};
+        int fastCount_ = 0;
+        std::uint32_t fastSlots_ = 0; // un bit par case touchee
+        int traceLen_ = 0;            // echantillons traces au dernier bloc
+        std::array<std::array<float, maxBlock>, numLfos> trace_{};
 
         std::array<Operator, numOps> ops_;
         std::array<Adsr, numEnvs> envs_;

@@ -42,7 +42,7 @@ namespace
             matrixPreset("STACK FB", s);
         else if (c.cells == 3) // une case de chaque type : phase, sync, anneau
             matrixPreset("HYDRA", s);
-        else if (c.cells == -8) // STACK FB et 8 routes actives : cout de la modulation
+        else if (c.cells == -8 || c.cells == -80) // STACK FB et 8 routes actives : cout de la modulation
         {
             matrixPreset("STACK FB", s);
             constexpr std::array<int, 8> dests{param::matrixPosition, param::voicePitch, param::ofOp(0, op::level),
@@ -54,6 +54,19 @@ namespace
                 p.params[static_cast<std::size_t>(param::ofRoute(r))] = 0.05f;
             }
         }
+        else if (c.cells == -3 || c.cells == -30 || c.cells == -1) // LFO en bande audio vers hauteur, niveau, table
+        {
+            matrixPreset("STACK FB", s);
+            constexpr std::array<int, 3> dests{param::voicePitch, param::ofOp(0, op::level), param::ofOp(1, op::position)};
+            const int count = c.cells == -1 ? 1 : 3; // -1 : la seule route de hauteur
+            for (int r = 0; r < count; ++r)
+            {
+                p.routes[static_cast<std::size_t>(r)] = {source::lfo1 + r, dests[static_cast<std::size_t>(r)]};
+                p.params[static_cast<std::size_t>(param::ofRoute(r))] = 0.05f;
+                p.params[static_cast<std::size_t>(param::ofLfo(r, lfo::speed))] = 25.0f + 7.0f * static_cast<float>(r);
+                p.params[static_cast<std::size_t>(param::ofLfo(r, lfo::mult))] = static_cast<float>(lfo::multCount - 1); // FIX2K
+            }
+        }
         return p;
     }
 
@@ -61,6 +74,10 @@ namespace
     {
         Synth synth(os);
         synth.loadPatch(patchFor(c));
+        if (c.cells == -30) // memes routes, calculees par bloc
+            synth.setFastLfoHz(1.0e9);
+        if (c.cells == -80) // LFO lents forces au calcul par echantillon (sans le seuil de 20 Hz)
+            synth.setFastLfoHz(0.0);
         for (int v = 0; v < voices; ++v)
             synth.noteOn(36 + 2 * v, 0.8f);
 
@@ -84,7 +101,7 @@ namespace
         std::sort(micros.begin(), micros.end());
         const double p99 = micros[micros.size() * 99 / 100];
         const double worst = micros.back();
-        std::printf("x%d  %-9s %2d voix  moyenne %7.1f us (%5.1f %%)  99 %% %7.1f us  pire %7.1f us (%5.1f %%)  par voix %5.2f %%\n",
+        std::printf("x%d  %-11s %2d voix  moyenne %7.1f us (%5.1f %%)  99 %% %7.1f us  pire %7.1f us (%5.1f %%)  par voix %5.2f %%\n",
                     os, c.name, voices, mean, 100.0 * mean / blockMicros, p99, worst, 100.0 * worst / blockMicros,
                     100.0 * mean / blockMicros / voices);
     }
@@ -93,7 +110,8 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 5> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"HYDRA", 3}, {"16 cases", 16}}};
+    constexpr std::array<Case, 9> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
+                                        {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

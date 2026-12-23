@@ -297,6 +297,36 @@ Posé en codant la 3.B, à confirmer :
 - **Clock** : intervalle lissé (un dixième par top), tempos de 30 à
   300 BPM, retour à 120 après 2 s sans top. Start / Stop ignorés.
 
+**Arbitré le 2026-12-23 pour la 3.C :**
+
+- **Destinations calculées par échantillon** : la hauteur
+  (`voice.pitch`, `opN.ratio`, `opN.detune`), les niveaux (`opN.level`,
+  `amp.level`) et la position de table (`opN.position`). Le panoramique,
+  la position de matrice et le reste restent par bloc.
+- **Bascule décidée sur le banc** : le calcul par échantillon d'un LFO
+  lent coûte trop (8 routes, 16 voix, x2 : 51 µs par bloc, 86 µs par
+  échantillon), d'où un seuil de vitesse.
+
+Posé en codant la 3.C, à confirmer :
+
+- **Seuil à 20 Hz** (`Controls::fastLfoHz`, `Synth::setFastLfoHz`) : le
+  bas de la bande audio. Il se lit sur la vitesse courante du LFO, bloc
+  par bloc ; un LFO dont la vitesse est modulée passe d'un calcul à
+  l'autre en route.
+- **Seules les routes dont la source est un LFO** sont rapides. Les
+  enveloppes et les autres sources restent par bloc ; la profondeur
+  d'une route rapide aussi (une valeur par bloc, sans glissement).
+- **Bornes** : la somme des routes rapides d'une destination s'ajoute à
+  la valeur du bloc, puis le tout est borné à la plage du paramètre.
+- **Hauteur en demi-tons** : la fréquence suit 2^(profondeur x LFO), sa
+  moyenne monte avec la profondeur (440 Hz devient 442,1 Hz à plus ou
+  moins 2,4 demi-tons). La modulation de fréquence qui tient la note
+  reste l'affaire des cases de phase de la matrice.
+- **Copie de la table** : celle de la note la plus haute atteinte dans
+  le bloc, une seule par bloc.
+- **Formes à arêtes** (`square`, `ramp`, `saw`, `random`) sans
+  limitation de bande, comme le sync : repliement laissé à x2 / x4.
+
 **8 macros (arbitré le 2026-12-23).** Une macro est une source de plus
 dans les 32 routes, pas un second système de modulation : elle n'a pas
 de destinations à elle. Les 8 macros sont les 8 encodeurs d'une page du
@@ -801,7 +831,7 @@ même temps que son code, la partie correspondante de
 | 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts), non écoutée |
 | 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
 | 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
-| 3.C | LFO en bande audio (x2k, par échantillon), coût au banc | 3.B | à cadrer |
+| 3.C | LFO en bande audio : routes d'un LFO vers hauteur, niveaux et position de table calculées par échantillon à partir de 20 Hz ; coût au banc | 3.B | faite le 2026-12-23 (v0.6.0, 71 tests verts) ; rendus écoutés (`cloche` et `montee` bons, sans accroc au passage des 20 Hz ; `grogne` réglé à l'écoute) |
 | 4 et suivantes | Traitements d'opérateur, filtres, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
@@ -886,6 +916,21 @@ Fait en 3.A, à savoir pour la suite :
   les tests. Le synthé ne tient plus de matrice commune.
 - **Paramètres à choix** : leurs valeurs sont nommées dans la table des
   paramètres (`values`), le patch les cite par leur nom.
+
+Fait en 3.C, à savoir pour la suite :
+
+- **Mesure du banc sur le Mac** (`STACK FB`, 16 voix, moyenne par bloc
+  de 1 333 µs) : sans route 49 µs en x2 et 103 µs en x4, inchangé ; un
+  LFO audio vers la hauteur 63 et 128 µs ; trois LFO audio (hauteur,
+  niveau, table) 87 et 173 µs (12,9 %) ; les mêmes par bloc 49 et
+  100 µs. Un LFO rapide ajoute donc de 13 à 25 µs en x2 pour 16 voix.
+- **Sous 20 Hz rien ne change** : les patchs d'avant rendent pareil.
+- **`opN.position` sans effet audible** : les 6 tables d'usine n'ont
+  qu'un cycle (vrai depuis la 1.A). Le calcul par échantillon est en
+  place, il s'entendra avec la première table à plusieurs cycles.
+- **Non optimisé** : le sinus du LFO et le 2^x de la hauteur sont ceux
+  de la bibliothèque standard, par échantillon. À reprendre si le Pi 5
+  le demande.
 
 L'ordre des slices 4 et suivantes n'est pas arbitré.
 

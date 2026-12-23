@@ -289,3 +289,142 @@ TEST_CASE("le fondu : negatif le LFO arrive, positif il s'eteint")
     CHECK(out[20] == Approx(0.75f).margin(0.03));
     CHECK(out[60] == Approx(0.5f).margin(0.03));
 }
+
+namespace
+{
+    // LFO sur la base fixe, multiplicateur x2k : speed x 8 Hz.
+    void setAudioHz(Patch& p, int l, float speed)
+    {
+        p.params[static_cast<std::size_t>(param::ofLfo(l, lfo::speed))] = speed;
+        p.params[static_cast<std::size_t>(param::ofLfo(l, lfo::mult))] = static_cast<float>(lfo::multCount - 1);
+        p.params[static_cast<std::size_t>(param::ofLfo(l, lfo::mode))] = static_cast<float>(lfo::trg);
+    }
+
+    Controls blockOnly()
+    {
+        Controls c;
+        c.fastLfoHz = 1.0e9; // jamais par echantillon
+        return c;
+    }
+
+    Controls everySample()
+    {
+        Controls c;
+        c.fastLfoHz = 0.0; // toujours par echantillon
+        return c;
+    }
+
+    float maxDiff(const std::vector<float>& a, const std::vector<float>& b)
+    {
+        float d = 0.0f;
+        for (std::size_t i = 0; i < a.size(); ++i)
+            d = std::max(d, std::abs(a[i] - b[i]));
+        return d;
+    }
+}
+
+TEST_CASE("un LFO a 200 Hz vers le niveau module en amplitude, a l'echantillon")
+{
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
+    setAudioHz(p, 0, 25.0f); // 200 Hz
+    route(p, 0, source::lfo1, param::ofOp(0, op::level), 0.5f);
+    const auto x = play(p, 750);
+
+    // niveau = 0,5 + 0,5 x sin : porteuse a 0,5, deux bandes laterales a 0,25.
+    const float full = 0.8f * 0.7071f;
+    CHECK(testing::tone(x, 440.0, sampleRate, 4800) == Approx(0.5f * full).margin(0.01));
+    CHECK(testing::tone(x, 240.0, sampleRate, 4800) == Approx(0.25f * full).margin(0.01));
+    CHECK(testing::tone(x, 640.0, sampleRate, 4800) == Approx(0.25f * full).margin(0.01));
+
+    // Par bloc (750 valeurs par seconde), la meme route ne rend pas ces bandes.
+    const auto coarse = play(p, 750, blockOnly());
+    CHECK(testing::tone(coarse, 640.0, sampleRate, 4800) < 0.22f * full);
+}
+
+TEST_CASE("un LFO a 200 Hz vers voice.pitch module en frequence")
+{
+    Patch p = testing::singleSine();
+    setAudioHz(p, 0, 25.0f);
+    route(p, 0, source::lfo1, param::voicePitch, 0.05f); // +-2,4 demi-tons
+    const auto x = play(p, 750);
+    // La route regle des demi-tons : la frequence suit 2^(a sin), dont la
+    // moyenne depasse 1 (1 + a^2 / 4, a = 2,4 / 12 x ln 2). La porteuse monte
+    // donc un peu, de 440 a 442,1 Hz, et porte deux bandes a +-200 Hz.
+    const double a = 2.4 / 12.0 * 0.693147;
+    const double carrier = 440.0 * (1.0 + a * a / 4.0);
+    const float low = testing::tone(x, carrier - 200.0, sampleRate, 4800);
+    const float high = testing::tone(x, carrier + 200.0, sampleRate, 4800);
+    CHECK(testing::tone(x, carrier, sampleRate, 4800) > 0.5f);
+    CHECK(low > 0.05f);
+    CHECK(high > 0.05f);
+    CHECK(low == Approx(high).epsilon(0.25));
+}
+
+TEST_CASE("ratio, detune et amp.level suivent aussi le LFO a l'echantillon")
+{
+    // La position de table est calculee de la meme facon, mais sans effet
+    // tant que les tables d'usine n'ont qu'un cycle.
+    for (const int dest : {param::ofOp(0, op::ratio), param::ofOp(0, op::detune), param::ampLevel})
+    {
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ampLevel)] = 0.5f;
+        setAudioHz(p, 0, 25.0f);
+        route(p, 0, source::lfo1, dest, dest == param::ofOp(0, op::ratio) ? 0.005f : 0.4f);
+        const auto x = play(p, 750);
+        const auto coarse = play(p, 750, blockOnly());
+        INFO("destination " << dest);
+        CHECK(maxDiff(x, coarse) > 0.01f);
+        CHECK(testing::tone(x, 640.0, sampleRate, 4800) > 0.01f);
+    }
+}
+
+TEST_CASE("un LFO lent rend presque la meme chose par echantillon et par bloc")
+{
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
+    setHz(p, 0, 40.0f); // 5 Hz
+    p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::mode))] = static_cast<float>(lfo::trg);
+    route(p, 0, source::lfo1, param::ofOp(0, op::level), 0.5f);
+    route(p, 1, source::lfo1, param::voicePitch, 0.01f);
+    CHECK(maxDiff(play(p, 750, everySample()), play(p, 750, blockOnly())) < 0.05f);
+    // 5 Hz est sous le seuil d'usine de 20 Hz : par bloc sans rien demander.
+    CHECK(maxDiff(play(p, 750), play(p, 750, blockOnly())) == 0.0f);
+}
+
+TEST_CASE("le seuil fastLfoHz laisse par bloc les LFO plus lents que lui")
+{
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
+    setAudioHz(p, 0, 25.0f); // 200 Hz
+    route(p, 0, source::lfo1, param::ofOp(0, op::level), 0.5f);
+    Controls below;
+    below.fastLfoHz = 100.0;
+    Controls above;
+    above.fastLfoHz = 300.0;
+    CHECK(maxDiff(play(p, 200, below), play(p, 200)) == 0.0f);
+    CHECK(maxDiff(play(p, 200, above), play(p, 200, blockOnly())) == 0.0f);
+}
+
+TEST_CASE("ONE a vitesse audio : un cycle a l'echantillon pres, puis l'arret")
+{
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
+    setAudioHz(p, 0, 25.0f); // un cycle = 240 echantillons
+    p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::mode))] = static_cast<float>(lfo::one);
+    p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::shape))] = static_cast<float>(lfo::square);
+    route(p, 0, source::lfo1, param::ofOp(0, op::level), 0.5f);
+    const auto x = play(p, 20);
+    // Carre : niveau 1 pendant 120 echantillons, 0 pendant 120, puis l'arret
+    // sur la fin du cycle (niveau 0).
+    float on = 0.0f;
+    float off = 0.0f;
+    float after = 0.0f;
+    for (std::size_t i = 0; i < 120; ++i)
+        on = std::max(on, std::abs(x[i]));
+    for (std::size_t i = 122; i < x.size(); ++i)
+        (i < 240 ? off : after) = std::max(i < 240 ? off : after, std::abs(x[i]));
+    CHECK(on > 0.4f);
+    CHECK(off < 1.0e-4f);
+    CHECK(after < 1.0e-4f);
+}

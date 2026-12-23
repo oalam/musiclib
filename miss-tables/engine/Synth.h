@@ -43,6 +43,8 @@ namespace misstables
         // Tempo des LFO cales, en BPM (120 sans clock).
         void setTempo(double bpm) { controls_.tempo = bpm < 30.0 ? 30.0 : (bpm > 300.0 ? 300.0 : bpm); }
         double tempo() const { return controls_.tempo; }
+        // Seuil du calcul des LFO par echantillon, en Hz (voir Controls).
+        void setFastLfoHz(double hz) { controls_.fastLfoHz = hz < 0.0 ? 0.0 : hz; }
 
         // frames <= blockSize (borne sinon). Ecrit left et right.
         void process(float* left, float* right, int frames);

@@ -44,5 +44,10 @@ namespace misstables
         float wheel = 0.0f;
         float bend = 0.0f;
         double tempo = 120.0; // BPM, pour les LFO cales (lfoN.mult en BPM)
+        // Vitesse, en Hz, a partir de laquelle un LFO route vers la hauteur, un
+        // niveau ou une position de table est calcule a chaque echantillon
+        // (0 : toujours ; en dessous, une valeur par bloc, glissee). 20 Hz : le
+        // bas de la bande audio ; plus lent, le bloc suffit et coute moins.
+        double fastLfoHz = 20.0;
     };
 }
