@@ -1,0 +1,14 @@
+{
+  "name": "filtre",
+  "params": {
+    "op1.table": "saw", "op2.table": "saw", "op2.detune": 9.0,
+    "op3.level": 0.0, "op4.level": 0.0,
+    "filter1.type": "LP MS20", "filter1.cutoff": 180, "filter1.res": 0.6, "filter1.drive": 0.3,
+    "filter1.env": 0.45, "filter1.key": 0.5,
+    "env1.decay": 0.25, "env1.sustain": 0.0,
+    "amp.decay": 0.6, "amp.sustain": 0.4, "amp.release": 0.2
+  },
+  "routes": [
+    { "source": "velocity", "dest": "filter1.cutoff", "depth": 0.1 }
+  ]
+}

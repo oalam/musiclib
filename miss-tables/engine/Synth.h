@@ -2,6 +2,7 @@
 
 #include "engine/Config.h"
 #include "engine/Decimator.h"
+#include "engine/Filters.h"
 #include "engine/Patch.h"
 #include "engine/Voice.h"
 
@@ -9,7 +10,8 @@
 #include <cstdint>
 
 // Le moteur : une partie, un reservoir de 16 voix, modulation par voix,
-// sans filtres ni effets. Sans JUCE ni acces au materiel.
+// 2 filtres par voix calcules par groupes de 4 voix, sans effets. Sans JUCE
+// ni acces au materiel.
 namespace misstables
 {
     class Synth
@@ -58,6 +60,8 @@ namespace misstables
         Patch patch_;
         Controls controls_;
         std::array<Voice, numVoices> voices_;
+        std::array<VoiceBus, numVoices> buses_;
+        FilterBank filters_;
         std::uint64_t clock_ = 0;
         Decimator left_;
         Decimator right_;

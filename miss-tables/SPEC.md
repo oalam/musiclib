@@ -382,7 +382,7 @@ rien de compilé) :
 | Vowel | absent | à écrire |
 | hors Hydrasynth | diode ladder (303), peigne + et -, échantillonneur-bloqueur, cutoff warp, resonance warp, passe-tout | |
 
-**Découpage proposé, à confirmer** (il s'écarte de « tous les modèles
+**Découpage confirmé le 2026-12-23** (il s'écarte de « tous les modèles
 d'un coup » : 6 types sur 16 sont à écrire à la main) :
 
 | Slice | Contenu |
@@ -391,21 +391,128 @@ d'un coup » : 6 types sur 16 sont à écrire à la main) :
 | 4.B | Les types à écrire : Steiner, LP Gate, 1 pôle, 8 pôles, Vowel |
 | 4.C | Les types hors Hydrasynth : diode ladder, peignes, échantillonneur-bloqueur, warps |
 
-Propositions à confirmer avant de coder :
+Arbitré le 2026-12-23, avant de coder la 4.A :
 
 - **Les deux filtres choisissent dans la même liste** de types (sur
   l'Hydrasynth, le filtre 2 n'a que l'état variable).
-- **`filterN.cutoff` en demi-tons** (échelle des notes MIDI) plutôt
-  qu'en Hz : le suivi de clavier et les routes s'y comptent
-  directement.
-- **Filtres en stéréo** : le panoramique par opérateur est avant les
-  filtres, comme sur l'Hydrasynth ; 2 des 4 voies du calcul par filtre.
-  Autre lecture possible : regrouper 4 voix par calcul, ce qui demande
-  de revoir la boucle des voix.
+- **`filterN.cutoff` en Hz** dans le patch (20 à 20 000), et non en
+  demi-tons comme proposé. La modulation se convertit à chaque bloc :
+  une route vers un paramètre en Hz compte en octaves (profondeur 1 =
+  toute la plage, soit 10 octaves), l'enveloppe et le clavier aussi.
+- **Filtres en stéréo, 4 voix regroupées par calcul** (et non 2 voies
+  sur 4 par voix, comme proposé) : le panoramique par opérateur est
+  avant les filtres ; un calcul à 4 voies traite le côté gauche de
+  4 voix, un autre leur côté droit. La boucle des voix est revue : une
+  voix écrit ses deux entrées de filtre et le gain de son ampli dans un
+  bus, la banque de filtres (`engine/Filters`) fait le reste.
 - **`sst-basic-blocks` épinglé sur un commit**, pas sur `main`.
 - **Partage avec `miss-track`** : non prévu. La boîte porte `miss-track`
   sur la Daisy (Cortex-M7), où du SSE traduit et la GPL pèsent ; à
   rouvrir si l'app Mac de `miss-track` veut ces filtres.
+
+**Fait en 4.A (v0.7.0, 2026-12-23), à savoir pour la suite :**
+
+- Dépendances épinglées : `sst-filters` 83ca02c, `sst-basic-blocks`
+  492c27f, `simde` 587e10c (archive avec empreinte SHA-256).
+- Paramètres : `filterN.type`, `.cutoff`, `.res`, `.drive`, `.morph`,
+  `.env`, `.key` (N = 1, 2), `filter.routing` (`SER`, `PAR`),
+  `opN.filter2` (part de l'opérateur envoyée au filtre 2, en parallèle).
+  **Posés sans confirmation** : les noms `filter.routing` et
+  `opN.filter2`, le paramètre `filterN.morph` (requis par l'état
+  variable), le type `OFF` par défaut (un patch sans filtre sonne comme
+  avant, au bit près), `filterN.env` à 1 = 10 octaves, `filterN.key`
+  de -2 à 2 centré sur le do 4, en série les deux entrées passent
+  ensemble dans le filtre 1.
+- Types livrés (10) : `OFF`, `LP Ldr24` (Vintage Ladder type 1),
+  `LP Fat12` et `LP Fat24` (Legacy Ladder, dont le grave est compensé),
+  `LP MS20` et `HP MS20` (K35, saturation légère), `BP 3-Ler` et
+  `HP 3-Ler` (Tri-Pole), `SVF LBH` et `SVF LNH` (SVF de Cytomic, avec
+  des coefficients de mélange faits ici pour le morph).
+- **Écarts avec le relevé sur papier**, constatés à la mesure :
+  - **`LP 3-Ler` n'est pas livré.** Le Tri-Pole de `sst-filters` ne
+    donne aucun passe-bas exploitable : ses variantes « Low -> Low ->
+    Low » laissent passer l'aigu (cutoff à 1 kHz : entre +1 et +3 dB à
+    8 kHz, à 48 comme à 96 kHz). Renvoyé à la 4.B. Les variantes
+    retenues pour `BP 3-Ler` (High -> Low -> High, sortie 2) et
+    `HP 3-Ler` (High -> High -> High, sortie 3) ont été choisies sur
+    mesure ; la résonance déplace la bosse du passe-bande vers l'aigu.
+  - **`LP Ldr12` n'est pas livré** : `sst-filters` n'a pas de ladder
+    12 dB sans compensation du grave (le Vintage Ladder n'existe qu'en
+    24 dB). Renvoyé à la 4.B.
+- **Drive** : gain d'entrée jusqu'à 24 dB puis écrêteur doux, fondu avec
+  le direct, avant chaque filtre. Posé sans écoute, comme la saturation
+  légère des MS20.
+- Le Legacy Ladder plafonne son cutoff à 0,187 x la fréquence de calcul
+  (9 kHz en x1, 18 kHz en x2).
+- Coût au banc : voir README.md. Les types chers sont `LP Ldr24`
+  (environ 5 µs par voix et par bloc en x1) et les 3-Ler (3 µs) ; les
+  autres ne se distinguent pas du bruit de mesure.
+- Écoute : rendus hors ligne de `filtre` et `deux-filtres` jugés bons
+  par l'utilisateur le 2026-12-23. Les autres types (`LP Ldr24`, 3-Ler,
+  `HP MS20`, `SVF LNH`) n'ont pas de patch d'écoute.
+
+**96 kHz si le Pi 5 suit (orientation de l'utilisateur, 2026-12-23).**
+Rien à coder avant la mesure du Pi 5. Le banc donne déjà le repère : le
+facteur x2 calcule opérateurs, matrice et filtres à 96 kHz. À préciser
+le moment venu : calcul à 96 kHz avec sortie à 48 kHz (c'est le x2
+actuel), ou format de sortie à 96 kHz.
+
+#### Slice 4.B : les types à écrire (cadrage du 2026-12-23)
+
+Où on en est : 10 types livrés en 4.A. Il en manque 9 pour couvrir
+l'Hydrasynth : `LP Ldr12`, `LP Gate`, `LP 3-Ler`, `LP Stn12`,
+`BP Stn12`, `HP Stn12`, `LP 1 Pole`, `LP 8 Pole`, `Vowel`.
+
+**Mesuré avant de cadrer** (cutoff 1 kHz, sinus à 0,1, 48 kHz, gain en
+dB), pour savoir ce que `sst-filters` peut encore fournir :
+
+| Modèle de `sst-filters` | 100 Hz | 1 kHz | 4 kHz | 16 kHz | Lecture |
+|---|---|---|---|---|---|
+| Legacy Ladder 6 dB | -0,2 | -3,0 | -12,2 | -22,4 | vrai 1 pôle, mais la résonance y fait une bosse (+15 dB à 0,7) |
+| Legacy Ladder 18 dB | -0,2 | -9,0 | -36,6 | -67,4 | vrai 3 pôles, grave compensé |
+| Clean 24 dB SVF | -0,1 | -6,0 | -49,0 | -113,8 | 24 dB propre ; deux à la suite font 48 dB |
+| OB-Xd 24 dB, sorties 6 / 12 / 18 dB | -28,8 | -28,7 à -34,7 | -28,7 à -53,6 | -28,7 à -85,5 | niveau 29 dB trop bas, sortie 6 dB plate : inutilisable tel quel |
+| OB-Xd Xpander LP1 / LP3 | -28,8 | -28,7 / -34,7 | -28,7 / -53,6 | -28,7 / -85,5 | même défaut |
+
+**Modèles retenus** (proposés le 2026-12-23 ; l'utilisateur a répondu aux
+trois questions ci-dessous sans objection sur le tableau) :
+
+| Type | Modèle proposé | Écrit ici ? |
+|---|---|---|
+| `LP 1 Pole` | un pôle à zéro retard, sans résonance (`filterN.res` sans effet, comme sur l'Hydrasynth) | oui, 10 lignes |
+| `LP 8 Pole` | deux Clean 24 dB SVF de `sst-filters` à la suite, résonance sur le second seulement | non, assemblage |
+| `LP 3-Ler` | Legacy Ladder 18 dB de `sst-filters` : 3 pôles, mais ce n'est pas le circuit Threeler | non |
+| `LP Ldr12` | ladder 4 pôles à zéro retard, sortie prise au 2e pôle, sans compensation du grave | oui |
+| `LP Stn12`, `BP Stn12`, `HP Stn12` | Steiner-Parker : Sallen-Key 2 pôles à zéro retard d'après Zavalishin, écrêtage à diodes dans la boucle de résonance, les trois entrées du circuit donnant les trois réponses | oui, le plus gros morceau |
+| `LP Gate` | passe-bas 2 pôles dont le cutoff et le gain suivent ensemble `filterN.cutoff` (fermé = silence et sourd, ouvert = fort et clair), `filterN.res` léger | oui |
+| `Vowel` | 3 passe-bande en parallèle (formants) ; `filterN.morph` parcourt A-E-I-O-U, `filterN.cutoff` décale les formants, `filterN.res` les resserre | oui |
+
+- **Les types écrits ici le sont à 4 voies**, avec la même signature que
+  ceux de `sst-filters` (`QuadFilterUnitState`, coefficients glissés) :
+  la banque de la 4.A les appelle sans cas particulier.
+- **`Vowel` : `filterN.morph` sert de position de voyelle** plutôt qu'un
+  paramètre `Control` de plus ; l'ordre des voyelles (`Vow Order`, 8
+  ordres sur l'Hydrasynth) n'est pas repris, un seul ordre A-E-I-O-U.
+- **Découpage** : 4.B1 les types sans écriture lourde (`LP 1 Pole`,
+  `LP 8 Pole`, `LP 3-Ler`, `LP Ldr12`) ; 4.B2 Steiner ; 4.B3 `LP Gate`
+  et `Vowel`. Chacune avec ses tests de réponse, son coût au banc et un
+  patch d'écoute.
+
+Arbitré le 2026-12-23 :
+
+1. **`LP 3-Ler` = Legacy Ladder 18 dB** : accepté, bien que ce ne soit
+   pas le circuit Threeler.
+2. **`LP Gate` : `filterN.cutoff` ouvre la porte.**
+3. **Ordre** laissé libre : 4.B1, puis 4.B2 (Steiner), puis 4.B3.
+
+**Fait en 4.B1 (v0.8.0, 2026-12-23)** : `LP 1 Pole` et `LP Ldr12`
+écrits dans `engine/Filters.cpp` à 4 voies, `LP 8 Pole` (second étage
+d'état par filtre) et `LP 3-Ler`. Posé sans écoute dans `LP Ldr12` :
+réinjection de 3,9 à résonance 1 (juste sous l'auto-oscillation) et
+écrêteur doux à l'entrée de l'échelle. Coût au banc : aucun des quatre
+ne se distingue du bruit de mesure (README.md). Patch d'écoute `poles`
+(`LP Ldr12` à gauche, `LP 8 Pole` à droite), rendu sans écrêtage, à
+écouter.
 
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
@@ -905,8 +1012,8 @@ même temps que son code, la partie correspondante de
 | 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
 | 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
 | 3.C | LFO en bande audio : routes d'un LFO vers hauteur, niveaux et position de table calculées par échantillon à partir de 20 Hz ; coût au banc | 3.B | faite le 2026-12-23 (v0.6.0, 71 tests verts) ; rendus écoutés (`cloche` et `montee` bons, sans accroc au passage des 20 Hz ; `grogne` réglé à l'écoute) |
-| 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | cadrée le 2026-12-23, découpage et 5 propositions à confirmer |
-| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel) | 4.A | à cadrer |
+| 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | faite le 2026-12-23 (v0.7.0, 85 tests verts) ; rendus `filtre` et `deux-filtres` écoutés et validés ; `LP 3-Ler` et `LP Ldr12` renvoyés à la 4.B |
+| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | 4.B1 faite le 2026-12-23 (v0.8.0, 87 tests verts), non écoutée ; 4.B2 (Steiner) et 4.B3 (`LP Gate`, `Vowel`) à coder |
 | 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | à cadrer |
 | 5 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 

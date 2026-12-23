@@ -1,0 +1,59 @@
+#pragma once
+
+#include "engine/Config.h"
+
+#include <array>
+#include <memory>
+
+// Filtres (SPEC.md, « Filtres : slice 4 ») : 2 filtres par voix, en stereo,
+// serie ou parallele, calcules par sst-filters. Les voix sont regroupees par 4 :
+// un calcul a 4 voies traite le cote gauche de 4 voix, un autre leur cote
+// droit. Les coefficients se refont une fois par bloc et glissent.
+namespace misstables
+{
+    // Ce qu'une voix remet a la banque pour un bloc : ses deux entrees de
+    // filtre, le gain de l'ampli (applique apres les filtres) et ses reglages.
+    struct VoiceBus
+    {
+        static constexpr int size = blockSize * maxOversampling;
+
+        struct Setting
+        {
+            float pitch = 0.0f; // cutoff en demi-tons autour de 440 Hz, enveloppe et clavier compris
+            float res = 0.0f;
+            float drive = 0.0f;
+            float morph = 0.0f;
+        };
+
+        std::array<std::array<float, size>, numFilters> left{}; // [0] : entree du filtre 1, [1] : du filtre 2
+        std::array<std::array<float, size>, numFilters> right{};
+        std::array<float, size> amp{};
+        std::array<Setting, numFilters> filter{};
+        bool active = false;
+        bool fresh = false; // premier bloc d'une note : l'etat des filtres repart de zero
+    };
+
+    class FilterBank
+    {
+    public:
+        // Gain d'entree a drive 1 (24 dB), avant l'ecreteur doux.
+        static constexpr float maxDriveGain = 16.0f;
+
+        FilterBank();
+        ~FilterBank();
+        FilterBank(const FilterBank&) = delete;
+        FilterBank& operator=(const FilterBank&) = delete;
+
+        // Ajoute a left et right les n echantillons des voix actives, filtres
+        // puis multiplies par leur gain d'ampli. types : filterN.type des deux
+        // filtres. En serie, les deux entrees d'une voix passent ensemble dans
+        // le filtre 1 puis le filtre 2 ; en parallele, chacune dans le sien.
+        // n <= VoiceBus::size.
+        void process(std::array<VoiceBus, numVoices>& buses, const std::array<int, numFilters>& types, bool parallel,
+                     double rate, int n, float* left, float* right);
+
+    private:
+        struct Impl;
+        std::unique_ptr<Impl> impl_;
+    };
+}

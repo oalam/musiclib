@@ -1,7 +1,8 @@
 // miss-tables-bench : cout du moteur hors ligne, sans materiel audio.
 // 48 kHz, blocs de 64 (1 333 microsecondes par bloc). Pour chaque facteur de
-// surechantillonnage (x1, x2, x4) et chaque matrice, tient N notes et mesure
-// le temps de calcul de chaque bloc.
+// surechantillonnage (x1, x2, x4) et chaque situation (matrices, modulation,
+// filtres : « F type » = STACK FB dans un filtre), tient N notes et mesure le
+// temps de calcul de chaque bloc.
 //
 //   miss-tables-bench [secondes par situation, 5 par defaut]
 //
@@ -67,6 +68,21 @@ namespace
                 p.params[static_cast<std::size_t>(param::ofLfo(r, lfo::mult))] = static_cast<float>(lfo::multCount - 1); // FIX2K
             }
         }
+        else if (c.cells >= 100) // STACK FB dans un filtre : 100 + type ; 200 + type : le meme, plus un SVF en serie
+        {
+            matrixPreset("STACK FB", s);
+            p.params[static_cast<std::size_t>(param::ofFilter(0, flt::type))] = static_cast<float>(c.cells % 100);
+            p.params[static_cast<std::size_t>(param::ofFilter(0, flt::cutoff))] = 1200.0f;
+            p.params[static_cast<std::size_t>(param::ofFilter(0, flt::res))] = 0.5f;
+            p.params[static_cast<std::size_t>(param::ofFilter(0, flt::drive))] = 0.3f;
+            p.params[static_cast<std::size_t>(param::ofFilter(0, flt::env))] = 0.2f;
+            if (c.cells >= 200)
+            {
+                p.params[static_cast<std::size_t>(param::ofFilter(1, flt::type))] = static_cast<float>(flt::svfBand);
+                p.params[static_cast<std::size_t>(param::ofFilter(1, flt::cutoff))] = 300.0f;
+                p.params[static_cast<std::size_t>(param::ofFilter(1, flt::morph))] = 1.0f;
+            }
+        }
         return p;
     }
 
@@ -110,8 +126,15 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 9> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
-                                        {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16}}};
+    constexpr std::array<Case, 23> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
+                                         {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16},
+                                         {"F Ldr24", 100 + flt::ldr24}, {"F Fat12", 100 + flt::fat12}, {"F Fat24", 100 + flt::fat24},
+                                         {"F MS20 LP", 100 + flt::ms20lp}, {"F MS20 HP", 100 + flt::ms20hp},
+                                         {"F 3-Ler BP", 100 + flt::bp3ler}, {"F 3-Ler HP", 100 + flt::hp3ler},
+                                         {"F SVF LBH", 100 + flt::svfBand}, {"F SVF LNH", 100 + flt::svfNotch},
+                                         {"F 1 Pole", 100 + flt::lp1pole}, {"F 8 Pole", 100 + flt::lp8pole},
+                                         {"F 3-Ler LP", 100 + flt::lp3ler}, {"F Ldr12", 100 + flt::ldr12},
+                                         {"Ldr24 + SVF", 200 + flt::ldr24}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

@@ -12,7 +12,7 @@ patch se règle dans son fichier JSON).
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), tables d'onde (`Wavetable`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
+| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; seule `host/Queue.h` (file sans verrou) sert ici |
@@ -107,6 +107,28 @@ audio (x2, puis x4) :
 
 D'où le seuil de 20 Hz : en dessous, un LFO reste calculé par bloc.
 
+Après la slice 4.A (v0.7.0), `STACK FB` à 16 voix dans un filtre
+(cutoff 1,2 kHz, résonance 0,5, drive 0,3), moyenne par bloc, 1 s par
+situation :
+
+| Filtre 1 | x1 | x2 | x4 |
+|---|---|---|---|
+| `OFF` | 34 µs | 60 µs | 105 µs |
+| `LP Fat12`, `LP Fat24` | 31 µs | 59 µs | 121 µs |
+| `LP MS20`, `HP MS20` | 30 µs | 66 µs | 127 µs |
+| `SVF LBH`, `SVF LNH` | 28 µs | 58 µs | 114 µs |
+| `BP 3-Ler`, `HP 3-Ler` | 76 µs | 158 µs | 305 µs (22,9 %) |
+| `LP Ldr24` | 115 µs | 227 µs | 455 µs (34,1 %) |
+| `LP Ldr24` puis `SVF LBH` en série | 110 µs | 223 µs | 442 µs |
+| v0.8.0 : `LP 1 Pole`, `LP 3-Ler` | 29 à 30 µs | 56 à 61 µs | 115 à 120 µs |
+| v0.8.0 : `LP 8 Pole`, `LP Ldr12` | 33 µs | 63 à 65 µs | 127 à 128 µs |
+
+Lecture : ladders compensés, MS20 et état variable ne se distinguent pas
+du bruit de mesure en x1 et x2 ; `LP Ldr24` coûte 115 - 34 = 81 µs pour
+16 voix en x1, soit 5 µs par voix. Sans filtre, x2 a monté de 49 à 60 µs
+depuis la v0.6.0 (passage par le bus de voix), à confirmer sur une
+mesure plus longue.
+
 Mesure refaite après la slice 2 (v0.3.0) : `HYDRA` porte une case de
 chaque type (phase, sync, anneau) ; anneau et sync ne coûtent pas plus
 qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
@@ -120,6 +142,8 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu
 ~/.cache/miss-tables/build/miss-tables-render patches/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync
 ~/.cache/miss-tables/build/miss-tables-render patches/cloche.json /tmp/cloche.wav --os 2        # LFO en bande audio sur un niveau
+~/.cache/miss-tables/build/miss-tables-render patches/filtre.json /tmp/filtre.wav --os 2        # passe-bas MS20 ouvert par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/deux-filtres.json /tmp/deux.wav --os 2    # deux filtres en parallele
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

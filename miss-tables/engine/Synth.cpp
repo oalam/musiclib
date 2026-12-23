@@ -90,10 +90,18 @@ namespace misstables
         std::fill_n(bufferLeft_.begin(), n, 0.0f);
         std::fill_n(bufferRight_.begin(), n, 0.0f);
 
-        if (n > 0)
-            for (auto& v : voices_)
-                if (v.active())
-                    v.process(bufferLeft_.data(), bufferRight_.data(), n, patch_, controls_);
+        // Chaque voix remplit son bus ; la banque filtre les voix par groupes
+        // de 4, applique l'ampli et ajoute au melange.
+        for (std::size_t v = 0; v < numVoices; ++v)
+        {
+            buses_[v].active = n > 0 && voices_[v].active();
+            if (buses_[v].active)
+                voices_[v].process(buses_[v], n, patch_, controls_);
+        }
+        const std::array<int, numFilters> types{static_cast<int>(patch_.params[param::ofFilter(0, flt::type)]),
+                                                static_cast<int>(patch_.params[param::ofFilter(1, flt::type)])};
+        filters_.process(buses_, types, patch_.params[param::filterRouting] > 0.5f, rate_, n, bufferLeft_.data(),
+                         bufferRight_.data());
 
         left_.process(bufferLeft_.data(), left, frames);
         right_.process(bufferRight_.data(), right, frames);

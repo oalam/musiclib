@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <vector>
 
 namespace misstables
 {
@@ -18,6 +19,7 @@ namespace misstables
         pressure_ = 0.0f;
         rate_ = rate;
         age_ = age;
+        fresh_ = true;
         for (int o = 0; o < numOps; ++o)
         {
             auto& op = ops_[static_cast<std::size_t>(o)];
@@ -70,6 +72,7 @@ namespace misstables
             op.curLevel = op.level;
             op.curLeft = op.left;
             op.curRight = op.right;
+            op.curShare = op.share;
         }
         curGain_ = gain_;
         heard_ = patch.matrices.at(mod_[param::matrixPosition]);
@@ -247,7 +250,11 @@ namespace misstables
                     continue;
                 }
                 float& v = mod_[static_cast<std::size_t>(route.dest)];
-                v = std::clamp(v + depth * src[static_cast<std::size_t>(route.source)] * (info.max - info.min), info.min, info.max);
+                const float amount = depth * src[static_cast<std::size_t>(route.source)];
+                if (info.octaves) // valeur en Hz : la route compte en octaves
+                    v = std::clamp(v * std::pow(info.max / info.min, amount), info.min, info.max);
+                else
+                    v = std::clamp(v + amount * (info.max - info.min), info.min, info.max);
             }
     }
 
@@ -268,8 +275,41 @@ namespace misstables
             const float angle = (params[param::ofOp(o, op::pan)] + 1.0f) * std::numbers::pi_v<float> * 0.25f;
             op.left = std::cos(angle);
             op.right = std::sin(angle);
+            op.share = params[param::ofOp(o, op::toFilter2)];
         }
         gain_ = velocity_ * params[param::ampLevel];
+
+        // Filtres : cutoff en demi-tons autour de 440 Hz, plus l'enveloppe 1
+        // et le suivi de clavier, cables sans route.
+        const double top = std::min(static_cast<double>(flt::maxHz), 0.45 * rate_);
+        const auto highest = static_cast<float>(12.0 * std::log2(top / 440.0));
+        const auto lowest = static_cast<float>(12.0 * std::log2(static_cast<double>(flt::minHz) / 440.0));
+        for (int f = 0; f < numFilters; ++f)
+        {
+            auto& s = filters_[static_cast<std::size_t>(f)];
+            const float pitch = 12.0f * std::log2(params[param::ofFilter(f, flt::cutoff)] / 440.0f)
+                                + params[param::ofFilter(f, flt::env)] * envs_[0].value() * flt::envSemitones
+                                + params[param::ofFilter(f, flt::key)] * static_cast<float>(note_ - flt::keyCentre);
+            s.pitch = std::clamp(pitch, lowest, highest);
+            s.res = params[param::ofFilter(f, flt::res)];
+            s.drive = params[param::ofFilter(f, flt::drive)];
+            s.morph = params[param::ofFilter(f, flt::morph)];
+        }
+    }
+
+    void Voice::process(VoiceBus& bus, int n, const Patch& patch, const Controls& controls)
+    {
+        n = std::min(n, VoiceBus::size);
+        modulate(patch, controls, n);
+        update();
+        const MatrixState target = patch.matrices.at(mod_[param::matrixPosition]);
+        float* const l[numFilters]{bus.left[0].data(), bus.left[1].data()};
+        float* const r[numFilters]{bus.right[0].data(), bus.right[1].data()};
+        renderInto(l, r, bus.amp.data(), n, heard_, target);
+        heard_ = target;
+        bus.filter = filters_;
+        bus.fresh = fresh_;
+        fresh_ = false;
     }
 
     void Voice::process(float* left, float* right, int n, const Patch& patch, const Controls& controls)
@@ -282,6 +322,21 @@ namespace misstables
     }
 
     void Voice::render(float* left, float* right, int n, const MatrixState& from, const MatrixState& to)
+    {
+        const auto size = static_cast<std::size_t>(n);
+        std::vector<float> l1(size), l2(size), r1(size), r2(size), amp(size);
+        float* const l[numFilters]{l1.data(), l2.data()};
+        float* const r[numFilters]{r1.data(), r2.data()};
+        renderInto(l, r, amp.data(), n, from, to);
+        for (std::size_t s = 0; s < size; ++s)
+        {
+            left[s] += (l1[s] + l2[s]) * amp[s];
+            right[s] += (r1[s] + r2[s]) * amp[s];
+        }
+    }
+
+    void Voice::renderInto(float* const* left, float* const* right, float* ampOut, int n, const MatrixState& from,
+                           const MatrixState& to)
     {
         // Cases actives, rangees par type. Le type d'une case est celui de
         // l'arrivee du bloc ; si le depart en a un autre (saut de position plus
@@ -316,8 +371,10 @@ namespace misstables
         std::array<float, numOps> levelStep;
         std::array<float, numOps> leftStep;
         std::array<float, numOps> rightStep;
+        std::array<float, numOps> shareStep;
         for (std::size_t o = 0; o < numOps; ++o)
         {
+            shareStep[o] = (ops_[o].share - ops_[o].curShare) * inv;
             outStep[o] = (to.out[o] - from.out[o]) * inv;
             levelStep[o] = (ops_[o].level - ops_[o].curLevel) * inv;
             leftStep[o] = (ops_[o].left - ops_[o].curLeft) * inv;
@@ -486,14 +543,24 @@ namespace misstables
                 cell.depth += cell.step;
             }
 
+            // Chaque operateur partage sa sortie entre les deux filtres.
             float l = 0.0f;
             float r = 0.0f;
+            float l2 = 0.0f;
+            float r2 = 0.0f;
             for (std::size_t o = 0; o < numOps; ++o)
             {
                 auto& op = ops_[o];
                 const float heard = now[o] * out[o];
-                l += heard * op.curLeft;
-                r += heard * op.curRight;
+                const float hl = heard * op.curLeft;
+                const float hr = heard * op.curRight;
+                const float sl = hl * op.curShare;
+                const float sr = hr * op.curShare;
+                l += hl - sl;
+                r += hr - sr;
+                l2 += sl;
+                r2 += sr;
+                op.curShare += shareStep[o];
                 op.curLeft += leftStep[o];
                 op.curRight += rightStep[o];
                 out[o] += outStep[o];
@@ -501,16 +568,19 @@ namespace misstables
                 op.last = now[o];
             }
 
-            const float amp = amp_.next() * (curGain_ + gainDelta);
+            ampOut[s] = amp_.next() * (curGain_ + gainDelta);
             curGain_ += gainStep;
-            left[s] += l * amp;
-            right[s] += r * amp;
+            left[0][s] = l;
+            right[0][s] = r;
+            left[1][s] = l2;
+            right[1][s] = r2;
         }
         for (auto& op : ops_) // sans derive d'arrondi d'un bloc a l'autre
         {
             op.curLevel = op.level;
             op.curLeft = op.left;
             op.curRight = op.right;
+            op.curShare = op.share;
         }
         curGain_ = gain_;
     }

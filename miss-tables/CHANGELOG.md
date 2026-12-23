@@ -4,6 +4,67 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.8.0] - 2026-12-23
+
+### Ajouté
+
+- [4.B1] Types de filtre `LP 1 Pole` (6 dB, sans résonance), `LP 8 Pole`
+  (48 dB : deux Clean 24 dB SVF de `sst-filters` à la suite, résonance
+  sur le second), `LP 3-Ler` (Legacy Ladder 18 dB de `sst-filters`) et
+  `LP Ldr12` (ladder 4 pôles à zéro retard, sortie au 2e pôle, grave non
+  compensé). `LP 1 Pole` et `LP Ldr12` sont écrits ici, à 4 voies.
+- [4.B1] Banc : une situation par nouveau type. Patch `poles`. 2 tests
+  de plus, 87 au total.
+
+### Limites connues
+
+- Jamais écouté : rendu hors ligne de `poles` seulement.
+- `LP 3-Ler` porte le nom sans être le circuit Threeler (arbitré).
+- `LP Ldr12` : réinjection et écrêteur posés sans écoute.
+- App Mac non recompilée pour cette version.
+
+## [0.7.0] - 2026-12-23
+
+### Ajouté
+
+- [4.A] **Deux filtres par voix**, en stéréo, en série ou en parallèle,
+  calculés par `sst-filters` (Surge, GPL-3.0) par groupes de 4 voix
+  (`engine/Filters`). Coefficients refaits une fois par bloc, glissés.
+- [4.A] Paramètres `filterN.type`, `.cutoff` (Hz), `.res`, `.drive`,
+  `.morph`, `.env` (enveloppe 1, câblée), `.key` (suivi de clavier,
+  câblé), `filter.routing` (`SER`, `PAR`), `opN.filter2` (part de
+  l'opérateur envoyée au filtre 2).
+- [4.A] Types : `OFF` (défaut), `LP Ldr24`, `LP Fat12`, `LP Fat24`,
+  `LP MS20`, `HP MS20`, `BP 3-Ler`, `HP 3-Ler`, `SVF LBH`, `SVF LNH`
+  (état variable à morph).
+- [4.A] Une route vers un paramètre en Hz compte en octaves.
+- [4.A] Banc : une situation par type de filtre, et `Ldr24 + SVF`.
+- [4.A] Patchs `filtre` et `deux-filtres`. 14 tests de plus, 85 au
+  total.
+
+### Modifié
+
+- [4.A] La voix n'écrit plus dans le mélange : elle remet à la banque de
+  filtres ses deux entrées et le gain de son ampli (`VoiceBus`). Un
+  patch sans filtre rend le même fichier qu'en v0.6.0, au bit près
+  (vérifié sur `stack` en x2).
+- [4.A] Dépendances nouvelles, épinglées par commit : `sst-filters`,
+  `sst-basic-blocks`, `simde`.
+
+### Limites connues
+
+- Écoutés en rendu hors ligne seulement (`filtre`, `deux-filtres`,
+  jugés bons) ; jamais joués dans l'app. `LP Ldr24`, 3-Ler, `HP MS20`
+  et `SVF LNH` n'ont pas de patch d'écoute.
+- `LP 3-Ler` et `LP Ldr12` ne sont pas livrés (absents ou inexploitables
+  dans `sst-filters`, voir SPEC.md) ; renvoyés à la 4.B.
+- Drive et saturation des MS20 : réglages posés d'office, entendus
+  seulement dans `filtre` (drive 0,3).
+- `LP Fat12` / `LP Fat24` : cutoff plafonné à 9 kHz en x1.
+- Changer `filterN.type` pendant une note remet les filtres à zéro
+  (clic possible).
+- App Mac recompilée, non lancée.
+
 ## [0.6.0] - 2026-12-23
 
 ### Ajouté

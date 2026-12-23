@@ -2,6 +2,7 @@
 
 #include "engine/Config.h"
 #include "engine/Envelope.h"
+#include "engine/Filters.h"
 #include "engine/Matrix.h"
 #include "engine/Patch.h"
 #include "engine/Wavetable.h"
@@ -35,12 +36,19 @@ namespace misstables
 
         // Un bloc complet : la modulation avance de n echantillons, les routes
         // donnent les valeurs entendues, la matrice glisse vers la position
-        // modulee de cette voix, puis n echantillons s'ajoutent a left et right.
+        // modulee de cette voix, puis la voix ecrit dans bus ses deux entrees
+        // de filtre, le gain de son ampli et les reglages de ses filtres.
+        // n <= VoiceBus::size.
+        void process(VoiceBus& bus, int n, const Patch& patch, const Controls& controls);
+
+        // Les memes, sans filtres : les deux entrees, multipliees par l'ampli,
+        // s'ajoutent a left et right. Pour les essais ; alloue, hors temps reel.
         void process(float* left, float* right, int n, const Patch& patch, const Controls& controls);
 
         // Ajoute n echantillons dans left et right avec les valeurs deja en
-        // place ; la matrice glisse de from a to. Niveaux, panoramiques et gain
-        // glissent sur le bloc vers leurs valeurs courantes.
+        // place, sans filtres ; la matrice glisse de from a to. Niveaux,
+        // panoramiques et gain glissent sur le bloc vers leurs valeurs
+        // courantes. Pour les essais ; alloue, hors temps reel.
         void render(float* left, float* right, int n, const MatrixState& from, const MatrixState& to);
 
         bool active() const { return !amp_.idle(); }
@@ -63,6 +71,8 @@ namespace misstables
             float curLevel = 1.0f; // valeurs a la fin du bloc precedent
             float curLeft = 0.7071f;
             float curRight = 0.7071f;
+            float share = 0.0f; // part envoyee au filtre 2
+            float curShare = 0.0f;
             float position = 0.0f;
             int mip = 0;
             const Wavetable* table = nullptr;
@@ -84,6 +94,10 @@ namespace misstables
         void modulate(const Patch& patch, const Controls& controls, int advance);
         // Relit les parametres continus dans mod_.
         void update();
+        // Le calcul : n echantillons ecrits dans les deux entrees de filtre
+        // (in[0], in[1]) de chaque cote, et le gain de l'ampli dans amp.
+        void renderInto(float* const* left, float* const* right, float* amp, int n, const MatrixState& from,
+                        const MatrixState& to);
         // Avance un LFO de samples echantillons a la vitesse hz.
         void advanceLfo(int l, int samples, double hz, int mode);
         float lfoShape(int l, float phase) const;
@@ -122,6 +136,8 @@ namespace misstables
         float dcCoef_ = 0.0f;
         float gain_ = 0.0f;
         float velocity_ = 0.0f;
+        std::array<VoiceBus::Setting, numFilters> filters_{};
+        bool fresh_ = false;
         int note_ = -1;
         std::uint64_t age_ = 0;
     };

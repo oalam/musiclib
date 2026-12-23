@@ -4,10 +4,10 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B et 3.C)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4.A et 4.B1)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
-Il n'a ni filtres, ni effets, ni page d'édition : un son se règle dans son
+Il a deux filtres par voix (slice 4.A), mais ni effets ni page d'édition : un son se règle dans son
 fichier de patch (partie 3). On peut aussi lui faire rendre un fichier son
 sans l'app, ce qui sert à comparer deux réglages à l'identique et à
 mesurer la charge.
@@ -330,6 +330,22 @@ garde sa valeur par défaut.
 | `lfoN.phase` | phase de départ | 0 à 1 | 0 |
 | `macro1` à `macro8` | valeur d'une macro | 0 à 1 | 0 |
 | `routeN.depth` (N de 1 à 32) | profondeur d'une route | -1 à 1 | 0 |
+| `opN.filter2` | part de l'opérateur envoyée au filtre 2, quand les filtres sont en parallèle | 0 à 1 | 0 |
+| `filterN.type` (N = 1 ou 2) | type du filtre | `OFF`, `LP Ldr24`, `LP Fat12`, `LP Fat24`, `LP MS20`, `HP MS20`, `BP 3-Ler`, `HP 3-Ler`, `SVF LBH`, `SVF LNH`, `LP 1 Pole`, `LP 8 Pole`, `LP 3-Ler`, `LP Ldr12` | `OFF` |
+| `filterN.cutoff` | fréquence de coupure, en Hz | 20 à 20000 | 20000 |
+| `filterN.res` | résonance | 0 à 1 | 0 |
+| `filterN.drive` | saturation à l'entrée du filtre | 0 à 1 | 0 |
+| `filterN.morph` | types `SVF` seulement : 0 passe-bas, 0.5 passe-bande (`LBH`) ou notch (`LNH`), 1 passe-haut | 0 à 1 | 0 |
+| `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
+| `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
+| `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |
+
+Filtres, exemple : `patches/filtre.json` passe deux scies dans un
+`LP MS20` fermé à 180 Hz ; `filter1.env` à 0.45 laisse l'enveloppe 1
+l'ouvrir de 4,5 octaves à chaque note, et la vélocité l'ouvre d'une
+octave de plus par une route. Une route vers un cutoff compte en
+octaves : profondeur 0.1 = une octave (un dixième des 10 octaves de la
+plage). Un filtre sur `OFF` laisse passer le signal tel quel.
 
 Astuce : l'enveloppe d'un opérateur modulateur règle la durée de la
 brillance. Une chute courte sur `OP 2` dans `STACK` donne une attaque

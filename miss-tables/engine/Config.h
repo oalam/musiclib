@@ -14,4 +14,6 @@ namespace misstables
     inline constexpr int numLfos = 4;   // LFO par voix
     inline constexpr int numMacros = 8;
     inline constexpr int numRoutes = 32; // routes de modulation par patch
+    inline constexpr int numFilters = 2; // filtres par voix
+    inline constexpr int voicesPerGroup = 4; // voix filtrees par un meme calcul a 4 voies
 }

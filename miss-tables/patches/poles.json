@@ -1,0 +1,12 @@
+{
+  "name": "poles",
+  "params": {
+    "op1.table": "saw", "op2.table": "saw", "op2.detune": -8.0,
+    "op3.level": 0.0, "op4.level": 0.0,
+    "op2.filter2": 1.0, "op1.pan": -0.5, "op2.pan": 0.5,
+    "filter.routing": "PAR",
+    "filter1.type": "LP Ldr12", "filter1.cutoff": 250, "filter1.res": 0.75, "filter1.env": 0.4,
+    "filter2.type": "LP 8 Pole", "filter2.cutoff": 250, "filter2.res": 0.3, "filter2.env": 0.4,
+    "env1.decay": 0.5, "env1.sustain": 0.1
+  }
+}

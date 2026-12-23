@@ -19,11 +19,14 @@ namespace misstables
         float def;
         bool continuous; // faux : hors des scenes, pas d'interpolation, pas destination d'une route
         std::vector<std::string> values{}; // noms des valeurs 0, 1, 2... d'un parametre a choix
+        // Vrai : valeur en Hz, modulee en octaves. Une route y multiplie au lieu
+        // d'ajouter ; sa plage est le nombre d'octaves entre min et max.
+        bool octaves = false;
     };
 
     namespace op
     {
-        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, count };
+        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, toFilter2, count };
     }
 
     // Valeurs de opN.phase (SPEC.md, « Phase a la note »).
@@ -60,6 +63,41 @@ namespace misstables
         constexpr double fadeSeconds(float fade) { return static_cast<double>(fade) * static_cast<double>(fade) * 10.0; }
     }
 
+    // Filtres (SPEC.md, « Filtres : slice 4 »). Les deux filtres d'une voix
+    // choisissent dans la meme liste de types.
+    namespace flt
+    {
+        enum Param { type, cutoff, res, drive, morph, env, key, count };
+        enum Type
+        {
+            off,    // le signal passe tel quel
+            ldr24,  // ladder 24 dB, grave non compense
+            fat12,  // ladder 12 dB, grave compense
+            fat24,  // ladder 24 dB, grave compense
+            ms20lp,
+            ms20hp,
+            // Tri-Pole de sst-filters : pas de passe-bas exploitable (mesure du
+            // 2026-12-23), LP 3-Ler est renvoye a la slice 4.B.
+            bp3ler,
+            hp3ler,
+            svfBand,  // etat variable : morph passe-bas, passe-bande, passe-haut
+            svfNotch, // etat variable : morph passe-bas, notch, passe-haut
+            lp1pole,  // 6 dB, sans resonance
+            lp8pole,  // 48 dB : deux 24 dB a la suite
+            lp3ler,   // 18 dB (Legacy Ladder de sst-filters, pas le circuit Threeler)
+            ldr12,    // ladder 12 dB, grave non compense
+            typeCount
+        };
+        enum Routing { series, parallel };
+
+        inline constexpr float minHz = 20.0f;
+        inline constexpr float maxHz = 20000.0f;
+        // filterN.env a 1 : l'enveloppe 1 ouvre de toute la plage (10 octaves).
+        inline constexpr float envSemitones = 119.59f; // 12 x log2(20 000 / 20)
+        // filterN.key a 1 : le cutoff suit la note, centre sur le do 4 (note 60).
+        inline constexpr int keyCentre = 60;
+    }
+
     namespace param
     {
         inline constexpr int perOp = op::count;
@@ -74,13 +112,16 @@ namespace misstables
         inline constexpr int lfoFirst = envFirst + numEnvs * env::count;
         inline constexpr int macroFirst = lfoFirst + numLfos * lfo::count;
         inline constexpr int routeFirst = macroFirst + numMacros; // profondeur des 32 routes
-        inline constexpr int count = routeFirst + numRoutes;
+        inline constexpr int filterFirst = routeFirst + numRoutes;
+        inline constexpr int filterRouting = filterFirst + numFilters * flt::count;
+        inline constexpr int count = filterRouting + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }
         constexpr int ofLfo(int l, lfo::Param p) { return lfoFirst + l * lfo::count + static_cast<int>(p); }
         constexpr int ofMacro(int m) { return macroFirst + m; }
         constexpr int ofRoute(int r) { return routeFirst + r; }
+        constexpr int ofFilter(int f, flt::Param p) { return filterFirst + f * flt::count + static_cast<int>(p); }
     }
 
     // La table complete, dans l'ordre des indices.

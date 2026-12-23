@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.6.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,11 +21,35 @@ FetchContent_Declare(nlohmann_json
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(Catch2 nlohmann_json)
 
+# Filtres : sst-filters (Surge, GPL-3.0), en-tetes seuls, avec ses deux
+# dependances. Les trois sont epinglees par commit (SPEC.md, slice 4.A).
+# SOURCE_SUBDIR inexistant : leurs CMakeLists ne sont pas lus, seuls les
+# en-tetes servent. simde traduit le SSE de sst-filters pour ARM (Mac, Pi 5).
+FetchContent_Declare(sst_filters
+    GIT_REPOSITORY https://github.com/surge-synthesizer/sst-filters.git
+    GIT_TAG 83ca02c12b21e66032d8e83a072a2f3258279ee8 # 2026-12-20
+    SOURCE_SUBDIR _sans_cmake)
+FetchContent_Declare(sst_basic_blocks
+    GIT_REPOSITORY https://github.com/surge-synthesizer/sst-basic-blocks.git
+    GIT_TAG 492c27f4ec46b6dadd5eaea7a4922e7f03ef3d16 # 2026-12-22
+    SOURCE_SUBDIR _sans_cmake)
+FetchContent_Declare(simde
+    URL https://github.com/simd-everywhere/simde/archive/587e10c1bffef68b7d8691f8d35f1dbb7bb2568c.tar.gz # 2026-12-21
+    URL_HASH SHA256=d5c3c6a0e58700dc2599ff12683c060108ba33404509d7735c85f53965df1640
+    SOURCE_SUBDIR _sans_cmake)
+FetchContent_MakeAvailable(sst_filters sst_basic_blocks simde)
+add_library(miss-tables-sst INTERFACE)
+target_include_directories(miss-tables-sst SYSTEM INTERFACE
+    ${sst_filters_SOURCE_DIR}/include
+    ${sst_basic_blocks_SOURCE_DIR}/include
+    ${simde_SOURCE_DIR})
+
 set(MISSTABLES_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Moteur : C++ sans JUCE ni acces au materiel, le meme code pour le Mac et le Pi 5.
 add_library(miss-tables-engine STATIC
     engine/Decimator.cpp
+    engine/Filters.cpp
     engine/Matrix.cpp
     engine/Mod.cpp
     engine/Params.cpp
@@ -34,7 +58,7 @@ add_library(miss-tables-engine STATIC
     engine/Voice.cpp
     engine/Wavetable.cpp)
 target_include_directories(miss-tables-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(miss-tables-engine PRIVATE nlohmann_json::nlohmann_json)
+target_link_libraries(miss-tables-engine PRIVATE nlohmann_json::nlohmann_json miss-tables-sst)
 target_compile_options(miss-tables-engine PRIVATE ${MISSTABLES_WARNINGS})
 
 # Banc de charge hors ligne (x1, x2, x4).
@@ -93,6 +117,7 @@ enable_testing()
 add_executable(miss-tables-tests
     tests/engine/DecimatorTest.cpp
     tests/engine/EnvelopeTest.cpp
+    tests/engine/FiltersTest.cpp
     tests/engine/MatrixTest.cpp
     tests/engine/ModTest.cpp
     tests/engine/ParamsTest.cpp

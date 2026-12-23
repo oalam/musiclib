@@ -25,6 +25,7 @@ namespace misstables
             t.push_back({p + "env.sustain", 0.0f, 1.0f, 1.0f, true});
             t.push_back({p + "env.release", 0.0f, 10.0f, 0.05f, true});
             t.push_back({p + "phase", phaseReset, phaseFree, phaseReset, false, {"RESET", "FREE"}});
+            t.push_back({p + "filter2", 0.0f, 1.0f, 0.0f, true}); // part envoyee au filtre 2 (en parallele)
         }
 
         void declareAmp(std::vector<ParamInfo>& t)
@@ -75,6 +76,25 @@ namespace misstables
                 t.push_back({"route" + std::to_string(r + 1) + ".depth", -1.0f, 1.0f, 0.0f, true});
         }
 
+        // Filtres (SPEC.md, « Filtres : slice 4 »).
+        void declareFilters(std::vector<ParamInfo>& t)
+        {
+            for (int f = 0; f < numFilters; ++f)
+            {
+                const std::string p = "filter" + std::to_string(f + 1) + ".";
+                t.push_back({p + "type", 0.0f, static_cast<float>(flt::typeCount - 1), 0.0f, false,
+                             {"OFF", "LP Ldr24", "LP Fat12", "LP Fat24", "LP MS20", "HP MS20", "BP 3-Ler", "HP 3-Ler",
+                              "SVF LBH", "SVF LNH", "LP 1 Pole", "LP 8 Pole", "LP 3-Ler", "LP Ldr12"}});
+                t.push_back({p + "cutoff", flt::minHz, flt::maxHz, flt::maxHz, true, {}, true}); // Hz
+                t.push_back({p + "res", 0.0f, 1.0f, 0.0f, true});
+                t.push_back({p + "drive", 0.0f, 1.0f, 0.0f, true});
+                t.push_back({p + "morph", 0.0f, 1.0f, 0.0f, true}); // types SVF : 0 passe-bas, 0,5 bande ou notch, 1 passe-haut
+                t.push_back({p + "env", -1.0f, 1.0f, 0.0f, true});  // profondeur de l'enveloppe 1 ; 1 = toute la plage
+                t.push_back({p + "key", -2.0f, 2.0f, 0.0f, true});  // suivi de clavier ; 1 = un demi-ton par demi-ton
+            }
+            t.push_back({"filter.routing", 0.0f, 1.0f, 0.0f, false, {"SER", "PAR"}});
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -83,6 +103,7 @@ namespace misstables
             declareAmp(t);
             declareMatrix(t);
             declareModulation(t);
+            declareFilters(t);
             return t;
         }
     }
