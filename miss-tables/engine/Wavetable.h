@@ -15,6 +15,9 @@ namespace misstables
     {
         enum Type { off, stretch, smear, formant, typeCount };
         inline constexpr int perOp = 2; // emplacements en serie
+        // FORMANT vers le haut sonne plus fort a energie egale (ecoute du
+        // 2026-12-23) : baisse en dB a amount = 1, au prorata entre 0 et 1.
+        inline constexpr float formantTrimDb = 3.0f;
     }
 
     // Ce que demande un calcul de cycle, en plus de la position.

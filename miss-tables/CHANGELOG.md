@@ -4,6 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.15.1] - 2026-12-23
+
+### Corrigé
+
+- [6.A] `FORMANT` vers le haut sonnait plus fort que le son d'origine à
+  énergie égale (écoute du 2026-12-23) : niveau baissé de 3 dB à
+  `amount` = 1, au prorata entre 0 et 1. Valeur confirmée à l'écoute
+  (contre 2 et 4 dB).
+
 ## [0.15.0] - 2026-12-23
 
 ### Ajouté

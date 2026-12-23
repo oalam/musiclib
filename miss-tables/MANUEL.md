@@ -660,7 +660,9 @@ d'une demi-octave.
   autre, ou devant un filtre poussé (`drive`).
 - **Niveau** : `STRETCH` et `FORMANT` gardent l'énergie du son, pour
   qu'un spectre déplacé ne sonne pas plus fort. La crête, elle, peut
-  monter ou descendre : `FORMANT` vers le haut vide le grave.
+  monter ou descendre : `FORMANT` vers le haut vide le grave. Comme un
+  son plus aigu paraît plus fort à énergie égale, `FORMANT` baisse en
+  plus le niveau quand `amount` est positif, de 3 dB à 1.
 - **Coût** : nul tant qu'`amount` ne bouge pas. Modulé, l'opérateur
   recalcule son cycle à chaque bloc : 16 voix x 4 opérateurs avec deux
   traitements modulés prennent 16 % d'un bloc en `--os 2` sur le Mac,

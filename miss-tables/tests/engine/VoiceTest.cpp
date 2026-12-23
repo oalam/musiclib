@@ -311,7 +311,9 @@ TEST_CASE("un traitement spectral s'entend sur une table d'un cycle et se module
     const auto plain = render(0.0f, 0.0f);
     const auto shifted = render(1.0f, 1.0f);
     CHECK(testing::tone(shifted, 220.0, sampleRate, 4800) > 0.5f * testing::tone(plain, 110.0, sampleRate, 4800));
-    CHECK(testing::rms(shifted, 4800) == Approx(testing::rms(plain, 4800)).epsilon(0.1)); // energie gardee
+    // energie gardee, moins le rattrapage de FORMANT vers le haut
+    CHECK(testing::rms(shifted, 4800)
+          == Approx(testing::rms(plain, 4800) * std::pow(10.0f, -proc::formantTrimDb / 20.0f)).epsilon(0.1));
     CHECK(testing::tone(shifted, 110.0, sampleRate, 4800) < 0.02f * testing::tone(plain, 110.0, sampleRate, 4800));
 
     const auto jump = [](const std::vector<float>& x) {

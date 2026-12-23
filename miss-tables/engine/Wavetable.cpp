@@ -381,6 +381,12 @@ namespace misstables
                     out.im[j] = in.im[own ? j : from];
                 }
                 keepEnergy(in, out, count);
+                if (amount > 0.0f)
+                {
+                    const float trim = std::pow(10.0f, -proc::formantTrimDb * amount / 20.0f);
+                    for (int j = 1; j <= count; ++j)
+                        out.m[j] *= trim;
+                }
                 return true;
             }
             return false;

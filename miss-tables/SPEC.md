@@ -942,6 +942,15 @@ l'utilisateur, à confirmer ou retirer.**
   tour à l'harmonique 17 de `SMEAR`, une octave de `FORMANT`), la phase
   prise au plus fort des deux voisins quand un niveau est lu entre deux
   harmoniques.
+- **Écoute du 2026-12-23 (rendus à réglage fixe sur une scie, x2)** :
+  `FORMANT` à +1 sonne plus fort que la scie nue et que `FORMANT` à -1
+  (l'énergie est la même, mais elle monte là où l'oreille est plus
+  sensible ; crête 0,360 contre 0,250) : rattrapage codé le même jour
+  (v0.15.1, `proc::formantTrimDb`), 3 dB de moins à `amount` = 1, au
+  prorata entre 0 et 1, rien en dessous de 0 ; crête ramenée à 0,255.
+  3 dB confirmé à l'écoute par l'utilisateur (contre 2 et 4 dB). `SMEAR`
+  fixe à 0,5 donne une différence de timbre jugée plutôt plaisante : il
+  garde sa place.
 - **`SMEAR` ne change pas les niveaux** : seul, sur un opérateur
   entendu directement, il s'entend surtout quand il bouge ; il change
   davantage le son d'un opérateur qui en module un autre ou qui entre

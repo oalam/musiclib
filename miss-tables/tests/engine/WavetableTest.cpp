@@ -190,7 +190,8 @@ TEST_CASE("FORMANT decale l'enveloppe du spectre d'une octave")
             e += v * v;
         return e;
     };
-    CHECK(energy(up) == Approx(energy(plain)).epsilon(0.02));
+    // vers le haut, 3 dB de moins a amount = 1 : 10^(-3 / 10) = 0,501 en energie
+    CHECK(energy(up) == Approx(energy(plain) * std::pow(10.0f, -proc::formantTrimDb / 10.0f)).epsilon(0.02));
     CHECK(energy(down) == Approx(energy(plain)).epsilon(0.02));
 }
 
