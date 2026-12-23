@@ -893,7 +893,7 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
 | 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
 | 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
-| 6.H et suivantes | Autres modèles de Rings : à cadrer |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : cadrée, à coder |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1539,6 +1539,109 @@ Réécoute des `-v3` : « c'est mieux ». Les deux patchs restent ainsi.
 
 Niveaux bas comme en 6.E (crêtes de 0,07 à 0,24), sans remarque.
 
+#### Slice 6.H : autres modèles de Rings (cadrée le 2026-12-23)
+
+Exemple : patch `corde` de la 6.D, `resonator.type` passé de `MODAL` à
+`STRING` : la même impulsion de scie de 30 ms excite une ligne à retard
+au lieu de 64 passe-bandes ; `resonator.structure` désaccorde les
+partiels de la corde vers ceux d'une barre.
+
+**Arbitré par l'utilisateur le 2026-12-23** : les quatre modèles
+proposés sont retenus, `STRING`, cordes sympathiques, voix FM, corde
+plus réverbe. Écarté : l'ensemble de cordes caché de Rings, doublon du
+`STRING MACHINE` de la 6.G.
+
+| Sous-slice | `resonator.type` | Modèle de Rings | Ce que c'est |
+|---|---|---|---|
+| 6.H.1 | `STRING` | `rings::String` | une corde à retard par voix, inharmonicité réglable |
+| 6.H.2 | `SYMPA`, `SYMPA Q` | plusieurs `rings::String` | cordes sympathiques accordées autour de la note ; `SYMPA Q` : accordées en accords |
+| 6.H.3 | `FM` | `rings::FMVoice` | oscillateur FM à 2 opérateurs dont le niveau suit l'enveloppe du son entrant |
+| 6.H.4 | `STRING REV` | `rings::String` + `rings::Reverb` | la corde de `STRING` dans la réverbe de Rings |
+
+Ce qui ne change pas : l'emplacement de la 6.D (après les filtres, par
+voix, entrée mono, sortie stéréo, queue après la note, `resonator.mix`)
+et l'interface de la 6.F.2 (une classe par type, en fin de table de
+`engine/blocks/Resonators.cpp`). Pas de réglage nouveau.
+
+**Proposé, à confirmer ou retirer.**
+
+- **Libellés** (ordre : `structure`, `brightness`, `damping`,
+  `position`) :
+
+| Type | `structure` | `brightness` | `damping` | `position` |
+|---|---|---|---|---|
+| `STRING`, `STRING REV` | `INHARM` | `BRIGHT` | `DAMPING` | `POSITION` |
+| `SYMPA` | `INTERVAL` | `BRIGHT` | `DAMPING` | `POSITION` |
+| `SYMPA Q` | `CHORD` | `BRIGHT` | `DAMPING` | `POSITION` |
+| `FM` | `RATIO` | `BRIGHT` | `DAMPING` | `FEEDBACK` |
+
+- **Excitation par le son de la voix seulement**, comme en 6.D : le
+  pinceur interne de Rings (salve de bruit à chaque note) n'est pas
+  repris. Dans ce cas Rings fait vibrer toutes les cordes sympathiques
+  par le son entrant, sans corde principale.
+- **Code repris, pas réécrit, pour les classes** : `rings/dsp/string`,
+  `fm_voice`, `follower.h`, `fx/reverb.h`, `fx/fx_engine.h`, copiés
+  sans modification au même commit ; les en-têtes de `stmlib` dont ils
+  ont besoin sont déjà là.
+- **Réglages des cordes réécrits d'après `rings/dsp/part.cc`.** Le
+  passage des quatre réglages aux cordes (courbe d'inharmonicité,
+  accordage et désaccord des cordes sympathiques, table des 11 accords,
+  réglages de la réverbe) vit dans la classe `Part` de Rings, qui porte
+  aussi sa polyphonie, son pinceur et son limiteur. `Part` n'est pas
+  reprise : ces quelques dizaines de lignes sont recopiées dans les
+  classes de `Resonators.cpp`, avec la mention de leur origine.
+- **`SYMPA` : 8 cordes par voix**, comme Rings en monophonie. Mémoire :
+  une corde = (2 048 + 1 024) échantillons x 4 octets = 12 288 octets ;
+  8 cordes x 16 voix x 12 288 = 1 573 Ko. Le coût est celui de
+  8 cordes : à mesurer au banc avant de garder 8 ; repli à 4 cordes.
+- **`SYMPA Q`** : `structure` choisit un des 11 accords de Rings (dans
+  le module c'est une entrée à part, absente de l'emplacement) ;
+  l'inharmonicité, que `structure` règle dans les autres types à
+  cordes, y reste nulle.
+- **`STRING REV` : une réverbe par voix**, puisque le bloc est par voix.
+  Mémoire : 32 768 échantillons x 2 octets = 64 Ko par voix, 1 024 Ko
+  pour 16 voix. Dans Rings la réverbe est commune aux voix ; une
+  réverbe commune ici sortirait du modèle « bloc par voix » et
+  reviendrait aux effets de `miss-track` dans le synthé, cadrés à part.
+  Coût à mesurer ; si la réverbe par voix coûte trop, `STRING REV` est
+  retiré plutôt que bricolé.
+- **Cadence.** Le bloc tourne à la cadence suréchantillonnée (6.D). Les
+  durées de Rings (amortissement des cordes, retards de la réverbe,
+  suiveur d'enveloppe de `FM`) sont écrites en échantillons à 48 kHz :
+  en x2 une corde s'éteindrait deux fois plus vite, la salle de la
+  réverbe serait deux fois plus petite. Proposé : corriger
+  l'amortissement dans la classe pour que la durée ne dépende pas du
+  suréchantillonnage (le temps d'extinction double tous les 1 / 8 de
+  course : + 1 / 8 en x2, + 2 / 8 en x4), et calculer la réverbe à
+  48 kHz. À vérifier par des rendus x1 / x2 / x4 de chaque type. Le
+  `MODAL` de la 6.D n'est pas touché.
+- **Notes graves.** Une corde tient 2 048 échantillons : sous
+  48 000 / 2 048 = 23 Hz en x1 (47 Hz en x2, 94 Hz en x4) le code de
+  Rings fait tourner la corde à cadence réduite plutôt que de la
+  raccourcir. Rien à écrire, à vérifier à l'écoute sur une note grave
+  en x4.
+- **Niveaux** : gains de Rings par modèle (1,4 pour `STRING` et
+  `STRING REV`, 1,0 pour les cordes sympathiques, 0,7 pour `FM`),
+  rapportés au `wetGain` de 1,5 du `MODAL` (1,4 dans Rings), puis
+  recalés sur la crête des rendus.
+- **Un patch et un rendu par type**, `6H-*.wav` dans
+  `~/Desktop/miss-tables-slice6/` ; une situation au banc par type.
+
+**Critère de fin, pour chaque sous-slice** : les rendus de référence
+d'avant la slice (52 patchs en x1, x2, x4 et `--acid` en x2, soit
+52 x 4 = 208 rendus) sortent identiques à l'octet ; tests verts ; coût
+mesuré au banc et noté ici.
+
+**Questions ouvertes de la slice.**
+
+- `FM` : le module sort la porteuse et une seconde sortie ; laquelle va
+  à gauche, laquelle à droite, à voir en lisant `fm_voice.cc`.
+- Mémoire totale du bloc si tout est gardé : `STRING` 16 x 12 288 =
+  197 Ko, `SYMPA` et `SYMPA Q` 1 573 Ko chacun (une instance par type
+  et par voix), `STRING REV` 197 + 1 024 = 1 221 Ko, soit
+  197 + 2 x 1 573 + 1 221 = 4 564 Ko créés au lancement. Sans objet sur
+  le Mac ; à regarder sur le Pi 5 avec le reste.
+
 ### Banc de charge (arbitré le 2026-12-23)
 
 Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
@@ -1949,7 +2052,7 @@ même temps que son code, la partie correspondante de
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
-| 6.H et suivantes | Autres modèles de Rings | 6.F | à cadrer |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | cadrée, à coder |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
