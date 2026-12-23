@@ -68,6 +68,11 @@ namespace
                 p.params[static_cast<std::size_t>(param::ofLfo(r, lfo::mult))] = static_cast<float>(lfo::multCount - 1); // FIX2K
             }
         }
+        else if (c.cells == 400) // STACK FB dans le resonateur de Rings, 64 modes par voix
+        {
+            matrixPreset("STACK FB", s);
+            p.params[static_cast<std::size_t>(param::resoType)] = static_cast<float>(reso::modal);
+        }
         else if (c.cells >= 300) // STACK FB, les 4 operateurs entre deux cycles d'une table de 64
         {
             // 300 : melange simple ; 301 : morphing spectral, position fixe ;
@@ -163,7 +168,7 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 38> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
+    constexpr std::array<Case, 39> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
                                          {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16},
                                          {"F Ldr24", 100 + flt::ldr24}, {"F Fat12", 100 + flt::fat12}, {"F Fat24", 100 + flt::fat24},
                                          {"F MS20 LP", 100 + flt::ms20lp}, {"F MS20 HP", 100 + flt::ms20hp},
@@ -175,7 +180,7 @@ int main(int argc, char** argv)
                                          {"F LP Gate", 100 + flt::lpGate}, {"F Vowel", 100 + flt::vowel},
                                          {"F Diode24", 100 + flt::diode24}, {"F Comb +", 100 + flt::combPos}, {"F S&H", 100 + flt::snh},
                                          {"F LP CWarp", 100 + flt::lpCWarp}, {"F LP RWarp", 100 + flt::lpRWarp},
-                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}}};
+                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}, {"Resonateur", 400}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

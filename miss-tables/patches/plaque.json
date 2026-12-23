@@ -1,0 +1,10 @@
+{
+  "name": "plaque",
+  "params": {
+    "op1.table": "saw",
+    "op2.level": 0.0, "op3.level": 0.0, "op4.level": 0.0,
+    "amp.attack": 0.0, "amp.decay": 0.02, "amp.sustain": 0.0, "amp.release": 0.02,
+    "resonator.type": "MODAL", "resonator.structure": 0.7, "resonator.brightness": 0.6,
+    "resonator.damping": 0.75, "resonator.position": 0.4, "resonator.mix": 1.0
+  }
+}

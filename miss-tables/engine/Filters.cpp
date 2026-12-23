@@ -473,7 +473,7 @@ namespace misstables
     FilterBank::~FilterBank() = default;
 
     void FilterBank::process(std::array<VoiceBus, numVoices>& buses, const std::array<int, numFilters>& types, bool parallel,
-                             double rate, int n, float* left, float* right)
+                             double rate, int n, float* left, float* right, bool split)
     {
         Impl& impl = *impl_;
         n = std::clamp(n, 0, VoiceBus::size);
@@ -514,14 +514,24 @@ namespace misstables
             {
                 for (int lane = 0; lane < voicesPerGroup; ++lane)
                 {
-                    const VoiceBus& b = *bus[lane];
+                    VoiceBus& b = *bus[lane];
                     if (!b.active)
                         continue;
                     for (int s = 0; s < n; ++s)
                     {
                         const auto i = static_cast<std::size_t>(s);
-                        left[s] += (b.left[0][i] + b.left[1][i]) * b.amp[i];
-                        right[s] += (b.right[0][i] + b.right[1][i]) * b.amp[i];
+                        const float l = (b.left[0][i] + b.left[1][i]) * b.amp[i];
+                        const float r = (b.right[0][i] + b.right[1][i]) * b.amp[i];
+                        if (split)
+                        {
+                            b.outLeft[i] = l;
+                            b.outRight[i] = r;
+                        }
+                        else
+                        {
+                            left[s] += l;
+                            right[s] += r;
+                        }
                     }
                 }
                 continue;
@@ -614,8 +624,24 @@ namespace misstables
                         y = Impl::pass(second, side, Impl::pass(first, side, SIMD_MM(add_ps)(in1, in2)));
                     out[side] = SIMD_MM(and_ps)(SIMD_MM(mul_ps)(y, a), live);
                 }
-                left[s] += sum(out[0]);
-                right[s] += sum(out[1]);
+                if (split)
+                {
+                    alignas(16) float l[4];
+                    alignas(16) float r[4];
+                    SIMD_MM(store_ps)(l, out[0]);
+                    SIMD_MM(store_ps)(r, out[1]);
+                    for (int lane = 0; lane < voicesPerGroup; ++lane)
+                        if (bus[lane]->active)
+                        {
+                            bus[lane]->outLeft[static_cast<std::size_t>(s)] = l[lane];
+                            bus[lane]->outRight[static_cast<std::size_t>(s)] = r[lane];
+                        }
+                }
+                else
+                {
+                    left[s] += sum(out[0]);
+                    right[s] += sum(out[1]);
+                }
                 for (std::size_t f = 0; f < numFilters; ++f)
                 {
                     group.units[f].gain = SIMD_MM(add_ps)(group.units[f].gain, gainStep[f]);

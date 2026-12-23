@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.17.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.18.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,6 +44,13 @@ target_include_directories(miss-tables-sst SYSTEM INTERFACE
     ${sst_basic_blocks_SOURCE_DIR}/include
     ${simde_SOURCE_DIR})
 
+# Resonateur de Rings (Mutable Instruments, MIT), copie dans third_party/mutable.
+add_library(miss-tables-mutable STATIC
+    third_party/mutable/rings/dsp/resonator.cc
+    third_party/mutable/rings/resources.cc)
+target_include_directories(miss-tables-mutable SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/mutable)
+target_compile_definitions(miss-tables-mutable PUBLIC TEST)
+
 set(MISSTABLES_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Moteur : C++ sans JUCE ni acces au materiel, le meme code pour le Mac et le Pi 5.
@@ -54,12 +61,13 @@ add_library(miss-tables-engine STATIC
     engine/Mod.cpp
     engine/Params.cpp
     engine/Patch.cpp
+    engine/Resonator.cpp
     engine/Synth.cpp
     engine/TableBank.cpp
     engine/Voice.cpp
     engine/Wavetable.cpp)
 target_include_directories(miss-tables-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(miss-tables-engine PRIVATE nlohmann_json::nlohmann_json miss-tables-sst)
+target_link_libraries(miss-tables-engine PRIVATE nlohmann_json::nlohmann_json miss-tables-sst miss-tables-mutable)
 target_compile_options(miss-tables-engine PRIVATE ${MISSTABLES_WARNINGS})
 
 # Banc de charge hors ligne (x1, x2, x4).
@@ -123,6 +131,7 @@ add_executable(miss-tables-tests
     tests/engine/ModTest.cpp
     tests/engine/ParamsTest.cpp
     tests/engine/PatchTest.cpp
+    tests/engine/ResonatorTest.cpp
     tests/engine/SynthTest.cpp
     tests/engine/TableBankTest.cpp
     tests/engine/VoiceTest.cpp

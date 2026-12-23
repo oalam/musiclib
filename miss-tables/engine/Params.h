@@ -123,6 +123,12 @@ namespace misstables
         enum Mode { poly, mono, legato, modeCount };
     }
 
+    // Resonateur par voix, apres les filtres (SPEC.md, slice 6.D).
+    namespace reso
+    {
+        enum Type { off, modal, typeCount }; // modal : le resonateur de Rings
+    }
+
     // Accent : une note dont la velocite atteint accent.threshold est
     // accentuee. accent.amount regle ensemble les trois effets ci-dessous.
     namespace accent
@@ -154,7 +160,15 @@ namespace misstables
         inline constexpr int voiceGlide = voiceMode + 1;
         inline constexpr int accentThreshold = voiceMode + 2;
         inline constexpr int accentAmount = voiceMode + 3;
-        inline constexpr int count = accentAmount + 1;
+        // Resonateur par voix (SPEC.md, slice 6.D).
+        inline constexpr int resoType = accentAmount + 1;
+        inline constexpr int resoPitch = resoType + 1;
+        inline constexpr int resoStructure = resoType + 2;
+        inline constexpr int resoBrightness = resoType + 3;
+        inline constexpr int resoDamping = resoType + 4;
+        inline constexpr int resoPosition = resoType + 5;
+        inline constexpr int resoMix = resoType + 6;
+        inline constexpr int count = resoMix + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

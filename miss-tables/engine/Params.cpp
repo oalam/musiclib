@@ -116,6 +116,18 @@ namespace misstables
             t.push_back({"accent.amount", 0.0f, 1.0f, 0.0f, true});                        // lu a la note
         }
 
+        // Resonateur par voix (SPEC.md, slice 6.D).
+        void declareResonator(std::vector<ParamInfo>& t)
+        {
+            t.push_back({"resonator.type", 0.0f, static_cast<float>(reso::typeCount - 1), 0.0f, false, {"OFF", "MODAL"}});
+            t.push_back({"resonator.pitch", -24.0f, 24.0f, 0.0f, true});    // demi-tons par rapport a la note
+            t.push_back({"resonator.structure", 0.0f, 1.0f, 0.25f, true});  // rapport entre les partiels
+            t.push_back({"resonator.brightness", 0.0f, 1.0f, 0.5f, true});
+            t.push_back({"resonator.damping", 0.0f, 1.0f, 0.3f, true});     // 0 : s'eteint vite, 1 : sonne longtemps
+            t.push_back({"resonator.position", 0.0f, 1.0f, 0.25f, true});   // point d'excitation
+            t.push_back({"resonator.mix", 0.0f, 1.0f, 0.5f, true});         // 0 : son direct, 1 : resonne seul
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -126,6 +138,7 @@ namespace misstables
             declareModulation(t);
             declareFilters(t);
             declarePlay(t);
+            declareResonator(t);
             return t;
         }
     }

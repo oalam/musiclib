@@ -158,6 +158,9 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 - **Filtres à caractère** : voyelles promenées par un LFO (`voyelles`),
   porte frappée à la manière d'un LP Gate (`porte`), peigne accordé qui
   suit la note (`peigne`), Steiner qui chante seul à résonance pleine.
+- **Cordes, barres et plaques** : une impulsion courte dans le
+  résonateur de Rings, qui sonne à la hauteur de la note. Patchs
+  `corde`, `plaque`, `caisse`.
 - **Lignes acides** : une seule voix, notes liées qui glissent, accent
   sur les notes jouées fort, dans un diode ladder. Patch `slide`.
 - **Jeu expressif** : vélocité, pression par note, molettes et 8 macros
@@ -165,8 +168,8 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 
 ### Ce qu'il n'a pas encore
 
-Pas d'effets (delay, reverb, chorus), pas de modèles Mutable
-(Plaits, Rings), une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+Pas d'effets (delay, reverb, chorus), pas d'oscillateurs de Plaits,
+une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
 dans son fichier de patch (partie 3). La cible est décrite dans SPEC.md.
 
 ## Comprendre le moteur : de la table d'onde aux 16 voix
@@ -693,6 +696,42 @@ granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
 chute-t-il trop aux extrêmes de `FORMANT` ; `SMEAR` s'entend-il assez
 pour mériter sa place.
 
+### Résonateur (slice 6.D)
+
+Après ses filtres, chaque voix peut passer dans un résonateur : celui
+du module Rings de Mutable Instruments, 64 passe-bandes accordés sur la
+note. Il transforme ce qu'on lui envoie en corde, barre ou plaque.
+Exemple, patch `corde` : une impulsion de scie de 30 ms, résonateur
+seul.
+
+```json
+"params": { "resonator.type": "MODAL", "resonator.damping": 0.6, "resonator.mix": 1.0 }
+```
+
+| Réglage | Ce qu'on entend |
+|---|---|
+| `resonator.structure` | 0,25 : corde (partiels harmoniques). Plus haut : barre, plaque, cloche (partiels écartés). Plus bas : partiels resserrés |
+| `resonator.brightness` | plus ou moins de partiels aigus |
+| `resonator.damping` | durée de la résonance, de la percussion sèche à la corde qui tient |
+| `resonator.position` | point où l'on frappe : creuse certains partiels, comme pincer une corde près du chevalet ou au milieu |
+| `resonator.pitch` | désaccorde le résonateur par rapport à la note, en demi-tons |
+| `resonator.mix` | du son direct (0) au son résonné seul (1) |
+
+- **Ce qu'on lui envoie compte** : une impulsion courte et riche (scie,
+  bruit de FM, enveloppe d'ampli de 20 à 50 ms) donne un son frappé ou
+  pincé ; un son tenu le fait chanter en continu, et fort.
+- **La résonance continue après la note** : la voix est libérée, sa
+  queue sonne jusqu'à s'éteindre. Changer de patch la coupe.
+- **Sortie stéréo** : partiels impairs à gauche, pairs à droite.
+- **Coût** : 16 voix résonnées prennent 11 % d'un bloc en `--os 2` sur
+  le Mac, 22 % en `--os 4`. `OFF` ne coûte rien.
+
+Quoi écouter (rendus `6D-*.wav`) : `corde` sonne-t-elle comme une corde
+pincée, juste ; `plaque` a-t-elle le timbre métallique attendu ;
+`caisse` (pile FM tenue, résonateur à l'octave, mélange 0,4) gagne-t-elle
+un corps ou devient-elle confuse ; le niveau est-il cohérent avec les
+autres patchs.
+
 ### Jeu à une voix, glissement et accent (slice 6.B)
 
 Exemple, patch `slide` : une scie dans `LP Diode24`, `voice.mode` =
@@ -1113,6 +1152,13 @@ garde sa valeur par défaut.
 | `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
 | `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
 | `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |
+| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL` | `OFF` |
+| `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
+| `resonator.structure` | rapport entre les partiels (corde, barre, plaque) | 0 à 1 | 0.25 |
+| `resonator.brightness` | part des partiels aigus | 0 à 1 | 0.5 |
+| `resonator.damping` | durée de la résonance | 0 à 1 | 0.3 |
+| `resonator.position` | point d'excitation | 0 à 1 | 0.25 |
+| `resonator.mix` | son direct (0) ou résonné (1) | 0 à 1 | 0.5 |
 | `voice.mode` | `POLY` : 16 voix. `MONO` : une voix, chaque note relance les enveloppes. `LEGATO` : une voix, une note liée glisse sans relancer les enveloppes | `POLY`, `MONO`, `LEGATO` | `POLY` |
 | `voice.glide` | temps du glissement d'une note liée, en secondes (`LEGATO`) | 0 à 2 | 0 |
 | `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 0.787 |

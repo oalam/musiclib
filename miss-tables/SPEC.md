@@ -889,7 +889,8 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.A | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT` |
 | 6.B | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
 | 6.C | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE` |
-| 6.D et suivantes | Famille suivante dans l'ordre arbitré (Mutable) : à cadrer |
+| 6.D | Famille Mutable, premier bloc : résonateur de Rings par voix, après les filtres |
+| 6.E et suivantes | Oscillateurs de Plaits, autres modèles de Rings : à cadrer |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1065,6 +1066,68 @@ l'enveloppe 1 ; à chaque note le son part en scie puis revient au sinus.
   `DRIVE` durcit : le patch `grain` promenait `amount` de -0,4 à 0,4 et
   passait donc la moitié du temps en écrêtage dur ; patch corrigé (dose
   de 0,1 à 0,4, tanh seul), rendus à dose fixe faits, en attente.
+
+#### Slice 6.D : résonateur de Rings (arbitrée et codée le 2026-12-23)
+
+Exemple : patch `corde`, une impulsion de scie de 30 ms dans le
+résonateur seul (`resonator.mix` = 1) ; on n'entend plus la scie mais
+une corde pincée à la hauteur de la note, qui sonne après la fin de la
+voix.
+
+**Arbitré par l'utilisateur le 2026-12-23.**
+
+- **Rings seul** pour commencer ; les oscillateurs de Plaits attendent.
+- **Un bloc à part après les filtres**, par voix, avec ses propres
+  réglages (ni un type de filtre, ni un effet de partie).
+
+**Posé en codant, à confirmer ou retirer.**
+
+| Réglage | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `resonator.type` | `OFF` : bloc absent, aucun coût. `MODAL` : résonateur modal de Rings | `OFF`, `MODAL` | `OFF` |
+| `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
+| `resonator.structure` | rapport entre les partiels : corde, barre, plaque, cloche | 0 à 1 | 0,25 |
+| `resonator.brightness` | part des partiels aigus | 0 à 1 | 0,5 |
+| `resonator.damping` | durée : 0 s'éteint vite, 1 sonne longtemps | 0 à 1 | 0,3 |
+| `resonator.position` | point d'excitation : creuse certains partiels | 0 à 1 | 0,25 |
+| `resonator.mix` | 0 : son direct, 1 : son résonné seul | 0 à 1 | 0,5 |
+
+- **Code repris, pas réécrit** : `rings/dsp/resonator.cc` et ce dont il
+  a besoin (`rings/resources.cc`, 6 en-têtes de `stmlib`), copiés sans
+  modification dans `third_party/mutable/`, commits notés dans son
+  README. Copie plutôt que téléchargement au build : le dépôt
+  `eurorack` est lourd (plans des modules) pour 180 Ko utiles. Aucune
+  conséquence de licence : MIT, compatible avec la GPL-3.0 déjà imposée
+  par `sst-filters`.
+- **`engine/Resonator`** : seul fichier du moteur à inclure ce code ;
+  un résonateur de 64 modes par voix. La banque de filtres rend chaque
+  voix à part (`VoiceBus::outLeft` / `outRight`) quand le bloc est en
+  service.
+- **Entrée mono** (demi-somme des deux côtés de la voix, après filtres
+  et ampli), **sortie stéréo** : modes impairs à gauche, pairs à droite,
+  comme la sortie stéréo de Rings.
+- **Queue** : le résonateur d'une voix continue après la fin de sa
+  note, jusqu'à passer sous 1e-4 de crête sur un bloc. Une voix reprise
+  par une nouvelle note garde son résonateur en l'état (la corde est
+  refrappée, pas étouffée). `Synth::activeVoices` ne compte pas les
+  queues, `ringingVoices` si.
+- **Réglages modulables par voix** (destinations de routes), relus par
+  bloc ; seule la position est glissée par le code de Rings.
+- **Calculé à la cadence suréchantillonnée**, comme les filtres : le
+  coût double en x2.
+- **Niveau** : son résonné multiplié par 1,5 (`Resonators::wetGain`),
+  réglé sur la crête des rendus (4 saturait), pas à l'oreille.
+- **L'interface enfichable par classe** n'est toujours pas écrite : le
+  résonateur est un bloc à part, branché à la main dans `Synth`.
+- **Coût mesuré** (Mac M4 Pro, `STACK FB`, 16 voix dans le résonateur,
+  moyenne par bloc de 1 333 µs) : 74,0 µs en x1 (5,6 %), 146,6 µs en x2
+  (11,0 %), 291,2 µs en x4 (21,8 %, pire bloc 369,5 µs, 27,7 %). Contre
+  25,3, 51,1 et 104,0 µs sans résonateur. À mesurer sur le Pi 5 ; le
+  nombre de modes (64) peut se réduire (`set_resolution`).
+- **Écoute du 2026-12-23 (rendus `6D-*.wav`)** : `corde` sonne presque
+  comme une corde, `plaque` est métallique, `caisse` gagne un corps.
+  Le bloc est gardé tel quel. Niveau et valeurs par défaut sans
+  remarque ; seuil de fin de queue non jugé.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1472,7 +1535,8 @@ même temps que son code, la partie correspondante de
 | 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
 | 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
-| 6.D et suivantes | Famille Mutable (oscillateurs de Plaits, résonateur de Rings) | 6.C | à cadrer |
+| 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
+| 6.E et suivantes | Oscillateurs de Plaits, autres modèles de Rings | 6.D | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

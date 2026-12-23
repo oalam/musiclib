@@ -187,6 +187,7 @@ namespace misstables
         float accent_ = 0.0f;     // accent.amount si la note est accentuee, sinon 0
         float accentGain_ = 1.0f;
         std::array<VoiceBus::Setting, numFilters> filters_{};
+        VoiceBus::Resonance resonance_{};
         bool fresh_ = false;
         int note_ = -1;
         std::uint64_t age_ = 0;

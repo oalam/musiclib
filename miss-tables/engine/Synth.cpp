@@ -24,6 +24,7 @@ namespace misstables
         for (auto& v : voices_)
             v.kill();
         stackCount_ = 0;
+        resonators_.clear();
         patch_ = patch;
     }
 
@@ -172,8 +173,12 @@ namespace misstables
         }
         const std::array<int, numFilters> types{static_cast<int>(patch_.params[param::ofFilter(0, flt::type)]),
                                                 static_cast<int>(patch_.params[param::ofFilter(1, flt::type)])};
+        // Resonateur en service : la banque rend chaque voix a part, le
+        // resonateur de la voix la melange a sa version resonnee.
+        const bool resonant = static_cast<int>(patch_.params[param::resoType]) != reso::off;
         filters_.process(buses_, types, patch_.params[param::filterRouting] > 0.5f, rate_, n, bufferLeft_.data(),
-                         bufferRight_.data());
+                         bufferRight_.data(), resonant);
+        resonators_.process(buses_, resonant, rate_, n, bufferLeft_.data(), bufferRight_.data());
 
         left_.process(bufferLeft_.data(), left, frames);
         right_.process(bufferRight_.data(), right, frames);

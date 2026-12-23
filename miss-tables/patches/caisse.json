@@ -1,0 +1,11 @@
+{
+  "name": "caisse",
+  "params": {
+    "op2.ratio": 2.0, "op2.env.decay": 0.4, "op2.env.sustain": 0.3,
+    "op3.ratio": 3.0, "op3.env.decay": 0.2, "op3.env.sustain": 0.1,
+    "amp.release": 0.3,
+    "resonator.type": "MODAL", "resonator.pitch": 12, "resonator.structure": 0.4, "resonator.brightness": 0.4,
+    "resonator.damping": 0.35, "resonator.mix": 0.4
+  },
+  "matrices": [ { "preset": "STACK" } ]
+}

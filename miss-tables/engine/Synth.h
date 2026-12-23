@@ -4,6 +4,7 @@
 #include "engine/Decimator.h"
 #include "engine/Filters.h"
 #include "engine/Patch.h"
+#include "engine/Resonator.h"
 #include "engine/Voice.h"
 
 #include <array>
@@ -54,6 +55,8 @@ namespace misstables
         void process(float* left, float* right, int frames);
 
         int activeVoices() const;
+        // Voix dont le resonateur sonne encore, note finie ou non.
+        int ringingVoices() const { return resonators_.ringing(); }
         int oversampling() const { return factor_; }
 
     private:
@@ -72,6 +75,7 @@ namespace misstables
         std::array<Voice, numVoices> voices_;
         std::array<VoiceBus, numVoices> buses_;
         FilterBank filters_;
+        Resonators resonators_;
         std::uint64_t clock_ = 0;
         Decimator left_;
         Decimator right_;

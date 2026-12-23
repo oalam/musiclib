@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.18.0] - 2026-12-23
+
+### Ajouté
+
+- [6.D] Résonateur par voix, après les filtres : le résonateur modal de
+  Rings (Mutable Instruments, licence MIT), repris tel quel dans
+  `third_party/mutable/`. Réglages `resonator.type` (`OFF`, `MODAL`),
+  `.pitch`, `.structure`, `.brightness`, `.damping`, `.position`, `.mix`.
+  La queue d'une voix sonne après la fin de sa note.
+- [6.D] Patchs `corde`, `plaque`, `caisse` ; cas `Resonateur` du banc.
+
 ## [0.17.0] - 2026-12-23
 
 ### Ajouté

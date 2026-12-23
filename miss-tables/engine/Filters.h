@@ -29,6 +29,20 @@ namespace misstables
         std::array<std::array<float, size>, numFilters> right{};
         std::array<float, size> amp{};
         std::array<Setting, numFilters> filter{};
+        // Resonateur (slice 6.D) : ses reglages, et la sortie filtree de la
+        // voix quand la banque la rend a part (split).
+        struct Resonance
+        {
+            float pitch = 0.0f; // demi-tons autour de 440 Hz
+            float structure = 0.25f;
+            float brightness = 0.5f;
+            float damping = 0.3f;
+            float position = 0.25f;
+            float mix = 0.5f;
+        };
+        Resonance resonance{};
+        std::array<float, size> outLeft{};
+        std::array<float, size> outRight{};
         bool active = false;
         bool fresh = false; // premier bloc d'une note : l'etat des filtres repart de zero
     };
@@ -48,9 +62,10 @@ namespace misstables
         // puis multiplies par leur gain d'ampli. types : filterN.type des deux
         // filtres. En serie, les deux entrees d'une voix passent ensemble dans
         // le filtre 1 puis le filtre 2 ; en parallele, chacune dans le sien.
-        // n <= VoiceBus::size.
+        // n <= VoiceBus::size. split : rien n'est ajoute a left et right, la
+        // sortie de chaque voix active va dans son outLeft / outRight.
         void process(std::array<VoiceBus, numVoices>& buses, const std::array<int, numFilters>& types, bool parallel,
-                     double rate, int n, float* left, float* right);
+                     double rate, int n, float* left, float* right, bool split = false);
 
     private:
         struct Impl;

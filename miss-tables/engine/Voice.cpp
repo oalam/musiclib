@@ -369,6 +369,9 @@ namespace misstables
             op.share = params[param::ofOp(o, op::toFilter2)];
         }
         gain_ = velocity_ * params[param::ampLevel] * accentGain_;
+        resonance_ = {static_cast<float>(note_) + glide_ - 69.0f + params[param::voicePitch] + params[param::resoPitch],
+                      params[param::resoStructure], params[param::resoBrightness], params[param::resoDamping],
+                      params[param::resoPosition], params[param::resoMix]};
 
         // Filtres : cutoff en demi-tons autour de 440 Hz, plus l'enveloppe 1
         // et le suivi de clavier, cables sans route.
@@ -401,6 +404,7 @@ namespace misstables
         renderInto(l, r, bus.amp.data(), n, heard_, target);
         heard_ = target;
         bus.filter = filters_;
+        bus.resonance = resonance_;
         bus.fresh = fresh_;
         fresh_ = false;
     }
