@@ -1,0 +1,31 @@
+#include "engine/Block.h"
+
+#include "engine/Params.h"
+#include "engine/Resonator.h"
+#include "engine/Source.h"
+
+namespace misstables
+{
+    namespace
+    {
+        template <class Table>
+        std::string_view labelIn(const Table& table, int type, int index)
+        {
+            if (type < 1 || type > static_cast<int>(table.size()))
+                return {};
+            const auto& labels = table[static_cast<std::size_t>(type - 1)].info.labels;
+            return index < static_cast<int>(labels.size()) ? labels[static_cast<std::size_t>(index)] : std::string_view{};
+        }
+    }
+
+    std::string_view blockLabel(int id, int type)
+    {
+        // Source : harmonics, timbre, morph, aux.
+        if (id >= param::srcHarmonics && id <= param::srcAux)
+            return labelIn(sourceTable(), type, id - param::srcHarmonics);
+        // Resonateur : structure, brightness, damping, position.
+        if (id >= param::resoStructure && id <= param::resoPosition)
+            return labelIn(resonatorTable(), type, id - param::resoStructure);
+        return {};
+    }
+}

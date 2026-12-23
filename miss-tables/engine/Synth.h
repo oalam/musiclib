@@ -4,8 +4,8 @@
 #include "engine/Decimator.h"
 #include "engine/Filters.h"
 #include "engine/Patch.h"
-#include "engine/Plaits.h"
 #include "engine/Resonator.h"
+#include "engine/Source.h"
 #include "engine/Voice.h"
 
 #include <array>
@@ -75,7 +75,7 @@ namespace misstables
         Controls controls_;
         std::array<Voice, numVoices> voices_;
         std::array<VoiceBus, numVoices> buses_;
-        PlaitsBank sources_;
+        Sources sources_;
         FilterBank filters_;
         Resonators resonators_;
         std::uint64_t clock_ = 0;

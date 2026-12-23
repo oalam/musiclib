@@ -101,3 +101,34 @@ TEST_CASE("une percussion de la source frappe a chaque note")
     CHECK(quiet < 0.1f * first);
     CHECK(second == Approx(first).epsilon(0.2));
 }
+
+TEST_CASE("table des sources : source.model en tire ses valeurs, dans l'ordre de l'enumeration")
+{
+    const auto& table = sourceTable();
+    REQUIRE(static_cast<int>(table.size()) == src::modelCount - 1);
+    const ParamInfo& model = paramTable()[static_cast<std::size_t>(param::srcModel)];
+    CHECK(model.max == static_cast<float>(table.size()));
+    REQUIRE(model.values.size() == table.size() + 1);
+    CHECK(model.values[0] == "OFF");
+    const char* names[]{"KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE"};
+    for (int m = src::kick; m < src::modelCount; ++m)
+    {
+        CHECK(table[static_cast<std::size_t>(m - 1)].info.name == names[m - 1]);
+        CHECK(model.values[static_cast<std::size_t>(m)] == names[m - 1]);
+    }
+}
+
+TEST_CASE("libelles de la source : un par reglage du modele en service, rien ailleurs")
+{
+    CHECK(blockLabel(param::srcHarmonics, src::kick) == "ATTACK");
+    CHECK(blockLabel(param::srcMorph, src::kick) == "DECAY");
+    CHECK(blockLabel(param::srcTimbre, src::swarm) == "DENSITY");
+    CHECK(blockLabel(param::srcAux, src::particle) == "RAW");
+    for (int m = src::kick; m < src::modelCount; ++m)
+        for (int id = param::srcHarmonics; id <= param::srcAux; ++id)
+            CHECK(!blockLabel(id, m).empty());
+    CHECK(blockLabel(param::srcHarmonics, src::off).empty());
+    CHECK(blockLabel(param::srcHarmonics, src::modelCount).empty());
+    CHECK(blockLabel(param::srcPitch, src::kick).empty()); // commun a tous les modeles
+    CHECK(blockLabel(param::ampLevel, src::kick).empty());
+}

@@ -1,18 +1,48 @@
 #pragma once
 
+#include "engine/Block.h"
 #include "engine/Config.h"
 #include "engine/Filters.h"
 
 #include <array>
 #include <memory>
+#include <vector>
 
-// Resonateur par voix, apres les filtres (SPEC.md, slice 6.D) : le resonateur
-// modal de Rings (Mutable Instruments, licence MIT, third_party/mutable),
-// repris tel quel. 64 passe-bandes accordes sur la note font sonner la voix
-// comme une corde, une barre ou une plaque. La queue d'une voix continue de
-// sonner apres la fin de sa note.
+// Resonateur par voix, apres les filtres (SPEC.md, slices 6.D et 6.F.2). La
+// queue d'une voix continue de sonner apres la fin de sa note.
 namespace misstables
 {
+    // Un type de resonateur : une classe enfichable de la famille. Une
+    // instance par voix, creee au lancement.
+    class ResonatorModel
+    {
+    public:
+        struct Setting
+        {
+            double frequency; // hauteur en cycles par echantillon
+            float structure;  // les quatre reglages de l'emplacement, de 0 a 1
+            float brightness;
+            float damping;
+            float position;
+        };
+
+        virtual ~ResonatorModel() = default;
+        // Remet l'etat a zero : la queue est coupee.
+        virtual void reset() = 0;
+        // Fait resonner n echantillons de in (mono) dans left et right.
+        virtual void process(const Setting& setting, const float* in, float* left, float* right, int n) = 0;
+    };
+
+    struct ResonatorEntry
+    {
+        BlockInfo info; // libelles : structure, brightness, damping, position
+        std::unique_ptr<ResonatorModel> (*make)();
+    };
+
+    // La table de la famille (engine/blocks/Resonators.cpp) : resonator.type
+    // vaut 0 pour OFF, puis le rang dans la table plus 1.
+    const std::vector<ResonatorEntry>& resonatorTable();
+
     class Resonators
     {
     public:
@@ -28,9 +58,10 @@ namespace misstables
         Resonators& operator=(const Resonators&) = delete;
 
         // Lit la sortie filtree de chaque voix (VoiceBus::outLeft / outRight),
-        // ajoute a left et right le melange direct / resonne. on faux : rien
-        // n'est lu ni ajoute, les queues sont coupees. n <= VoiceBus::size.
-        void process(const std::array<VoiceBus, numVoices>& buses, bool on, double rate, int n, float* left, float* right);
+        // ajoute a left et right le melange direct / resonne. type :
+        // resonator.type ; OFF : rien n'est lu ni ajoute, les queues sont
+        // coupees. n <= VoiceBus::size.
+        void process(const std::array<VoiceBus, numVoices>& buses, int type, double rate, int n, float* left, float* right);
         // Coupe toutes les queues (changement de patch).
         void clear();
         // Voix dont le resonateur sonne encore.

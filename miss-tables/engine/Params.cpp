@@ -1,5 +1,8 @@
 #include "engine/Params.h"
 
+#include "engine/Block.h"
+#include "engine/Resonator.h"
+#include "engine/Source.h"
 #include "engine/TableBank.h"
 
 namespace misstables
@@ -119,7 +122,7 @@ namespace misstables
         // Resonateur par voix (SPEC.md, slice 6.D).
         void declareResonator(std::vector<ParamInfo>& t)
         {
-            t.push_back({"resonator.type", 0.0f, static_cast<float>(reso::typeCount - 1), 0.0f, false, {"OFF", "MODAL"}});
+            t.push_back({"resonator.type", 0.0f, static_cast<float>(resonatorTable().size()), 0.0f, false, blockNames(resonatorTable())});
             t.push_back({"resonator.pitch", -24.0f, 24.0f, 0.0f, true});    // demi-tons par rapport a la note
             t.push_back({"resonator.structure", 0.0f, 1.0f, 0.25f, true});  // rapport entre les partiels
             t.push_back({"resonator.brightness", 0.0f, 1.0f, 0.5f, true});
@@ -131,8 +134,8 @@ namespace misstables
         // Source Plaits par voix (SPEC.md, slice 6.E).
         void declareSource(std::vector<ParamInfo>& t)
         {
-            t.push_back({"source.model", 0.0f, static_cast<float>(src::modelCount - 1), 0.0f, false,
-                         {"OFF", "KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE"}});
+            // Les valeurs viennent de la table des sources (slice 6.F.1).
+            t.push_back({"source.model", 0.0f, static_cast<float>(sourceTable().size()), 0.0f, false, blockNames(sourceTable())});
             t.push_back({"source.pitch", -48.0f, 48.0f, 0.0f, true}); // demi-tons par rapport a la note
             t.push_back({"source.harmonics", 0.0f, 1.0f, 0.5f, true});
             t.push_back({"source.timbre", 0.0f, 1.0f, 0.5f, true});

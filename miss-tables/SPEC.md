@@ -891,7 +891,8 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.C | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE` |
 | 6.D | Famille Mutable, premier bloc : résonateur de Rings par voix, après les filtres |
 | 6.E | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules |
-| 6.F et suivantes | Autres modèles de Plaits et de Rings, interface enfichable par classe : à cadrer |
+| 6.F | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4) |
+| 6.G et suivantes | Modèles de Plaits restants (cochés le 2026-12-23), autres modèles de Rings : à cadrer |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1193,6 +1194,130 @@ hauteur de la note.
 - **Posé avant écoute** : tout (niveaux, tanh, interpolation, les
   8 patchs, sens des trois réglages par modèle non documenté ici : voir
   le manuel de Plaits).
+
+#### Slice 6.F : interface enfichable par classe (cadrée le 2026-12-23)
+
+Exemple : ajouter le modèle `CHORD` de Plaits = écrire une classe
+`ChordModel` dans `engine/blocks/` et l'ajouter à la table des sources.
+`source.model` gagne la valeur `CHORD`, le patch peut la citer, l'écran
+d'édition lit ses libellés. Rien d'autre ne bouge : ni `Synth`, ni
+`Params`, ni le format de patch, ni la table NRPN.
+
+**Arbitré par l'utilisateur le 2026-12-23.**
+
+- **Contenu** : l'interface enfichable, choisie contre les autres
+  modèles de Rings et de Plaits. Aucun son nouveau.
+- **Emplacement fixe et libellés.** Les réglages restent ceux de
+  l'emplacement (`source.harmonics`, `opN.proc1.amount`,
+  `resonator.structure`, `filterN.morph`...). Une classe donne son nom,
+  qui devient une valeur du réglage `type` ou `model` de l'emplacement,
+  et un libellé par réglage de l'emplacement. Écarté : des réglages
+  propres à chaque classe.
+- **Quatre familles** passent sur l'interface : sources (8 modèles de
+  Plaits), résonateur (`MODAL`), traitements d'opérateur (`STRETCH`,
+  `SMEAR`, `FORMANT`, `FOLD`, `PD`, `RESO`, `DRIVE`), filtres
+  (29 types).
+- **Suite voulue** : les modèles de Plaits restants (`CHORD`,
+  `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING
+  MACHINE`), cochés le 2026-12-23, viendront en 6.G sur cette interface.
+
+**Critère de fin, pour chaque sous-slice** : les 180 rendus de référence
+(45 patchs en x1, x2, x4 et phrase `--acid` en x2, pris sur v0.19.0)
+sortent identiques à l'octet ; le banc ne montre pas de surcoût.
+
+| Sous-slice | Contenu |
+|---|---|
+| 6.F.1 | Socle (`engine/Block.h` : nom, libellés, table par famille) et famille des sources : une classe par modèle de Plaits |
+| 6.F.2 | Famille du résonateur : une classe par type |
+| 6.F.3 | Famille des traitements d'opérateur : une classe par traitement, spectral ou par échantillon |
+| 6.F.4 | Famille des filtres : une classe par type |
+
+**Proposé, à confirmer ou retirer.**
+
+- **Une table par famille**, tenue à la main dans un seul fichier par
+  famille ; l'ordre de la table est l'ordre des valeurs du réglage
+  `type`. Une classe s'ajoute en fin de table : les valeurs déjà
+  écrites dans les patchs (par nom) et dans les NRPN (par rang) ne
+  bougent pas. Pas d'inscription automatique au chargement (ordre non
+  garanti d'une unité de compilation à l'autre).
+- **Libellés** : `blockLabel(réglage, valeur de type)` rend le libellé
+  d'un réglage pour la classe en service, chaîne vide si la classe ne
+  s'en sert pas. Les libellés ne sont lus que par l'écran d'édition
+  (slice 7 et suivantes) ; le moteur et les patchs gardent les noms de
+  réglage.
+- **Appel par bloc** (sources, résonateur, filtres) : fonction
+  virtuelle, une fois par voix et par bloc.
+- **Appel par échantillon** (traitements d'opérateur) : pas de fonction
+  virtuelle dans la boucle des voix. La classe expose des fonctions
+  statiques, la table garde leurs adresses ; si le banc montre un
+  surcoût face au branchement actuel, le branchement reste et la classe
+  ne porte que nom, libellés et calcul appelé par le branchement.
+- **Les énumérations** `src::Model`, `reso::Type`, `proc::Type`,
+  `flt::Type` restent pour les essais ; un test vérifie qu'elles
+  suivent l'ordre des tables.
+
+**6.F.1, faite le 2026-12-23 (v0.20.0).**
+
+- **`engine/Block.h`** : `BlockInfo` (nom, libellés), `blockLabel`,
+  `blockNames` (les valeurs d'un réglage `type` : `OFF` puis les noms
+  de la table).
+- **`engine/Source`** : interface `SourceModel` (`reset`, `render` par
+  tranche de 16 échantillons à 48 kHz, deux sorties), table
+  `sourceTable()`, banque `Sources` (ex `PlaitsBank` de
+  `engine/Plaits`, fichiers renommés). La banque ne connaît plus
+  Plaits : elle crée un modèle par ligne de la table pour chacune des
+  16 voix.
+- **`engine/blocks/Sources.cpp`** : la table et les 8 modèles. Un
+  moteur de Plaits passe derrière l'interface par un gabarit
+  (`PlaitsModel`), qui porte aussi le gain de sortie du module et
+  l'écrêteur doux ; ajouter un moteur de Plaits = un `#include`, une
+  ligne de nom de classe, une ligne de table.
+- **`source.model`** tire ses valeurs et sa borne de la table.
+- **Libellés posés de mémoire d'après le manuel de Plaits, à
+  vérifier** (ordre : `harmonics`, `timbre`, `morph`, `aux`) :
+
+| Modèle | `harmonics` | `timbre` | `morph` | `aux` |
+|---|---|---|---|---|
+| `KICK` | `ATTACK` | `TONE` | `DECAY` | `VARIANT` |
+| `SNARE` | `NOISE` | `MODES` | `DECAY` | `VARIANT` |
+| `HAT` | `NOISE` | `HPF` | `DECAY` | `VARIANT` |
+| `GRAIN` | `RATIO` | `FORMANT` | `WIDTH` | `FILTERED` |
+| `SWARM` | `SPREAD` | `DENSITY` | `LENGTH` | `SINES` |
+| `SPEECH` | `VOICE` | `SPECIES` | `PHONEME` | `RAW` |
+| `NOISE` | `FILTER` | `CLOCK` | `RES` | `2 BANDS` |
+| `PARTICLE` | `SPREAD` | `DENSITY` | `FILTER` | `RAW` |
+
+- **Vérifié** : 139 tests verts ; les 180 rendus de référence sortent
+  identiques à l'octet (empreintes MD5 avant / après).
+- **Banc** (Mac M4 Pro, 16 voix, x2, moyenne par bloc ; entre
+  parenthèses la mesure de la 6.E) : `STACK FB` 53,5 µs (52,2),
+  `P. KICK` 89,9 (84,9), `P. GRAIN` 76,9 (73,9), `P. SWARM` 72,4
+  (68,9), `P. SPEECH` 63,0 (58,8), `P. PARTICLE` 83,6 (80,4),
+  `Resonateur` 151,4 (146,6). Écarts de 1,3 à 5,0 µs, du même ordre
+  sur le résonateur, que la 6.F.1 ne touche pas : pas de surcoût
+  distinguable du bruit de mesure.
+
+**6.F.2, faite le 2026-12-23 (v0.21.0).**
+
+- **`engine/Resonator`** : interface `ResonatorModel` (`reset`,
+  `process` d'un bloc mono vers deux côtés), table
+  `resonatorTable()` ; la banque `Resonators` reçoit `resonator.type`
+  au lieu d'un « en service » et garde ce qui est commun à tous les
+  types : entrée mono, mélange, `wetGain`, queue, garde-fou.
+- **`engine/blocks/Resonators.cpp`** : la table et `ModalResonator`,
+  qui porte le code de Rings et ses bornes (0,9995).
+- **`resonator.type`** tire ses valeurs et sa borne de la table.
+- **Libellés** de `MODAL` pour `structure`, `brightness`, `damping`,
+  `position` : `STRUCT`, `BRIGHT`, `DAMPING`, `POSITION`.
+- **Posé sans arbitrage** : un changement de type en cours de son
+  coupe la queue de l'ancien type et fait partir le nouveau du silence
+  (sans objet tant que `MODAL` est seul).
+- **Vérifié** : 140 tests verts ; 180 rendus identiques à l'octet.
+- **Banc** (16 voix, moyenne par bloc ; entre parenthèses la mesure de
+  la 6.D) : `Resonateur` 76,0 µs en x1 (74,0), 150,4 en x2 (146,6),
+  301,9 en x4 (291,2) ; `STACK FB` 25,6 / 53,3 / 106,9 (25,3 / 51,1 /
+  104,0). Écart de 2 à 4 %, du même ordre sur `STACK FB` que la 6.F.2
+  ne touche pas.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1602,7 +1727,8 @@ même temps que son code, la partie correspondante de
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
 | 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
-| 6.F et suivantes | Autres modèles de Plaits et de Rings, interface enfichable par classe | 6.E | à cadrer |
+| 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; 6.F.1 et 6.F.2 faites le 2026-12-23 (v0.21.0, 140 tests verts, 180 rendus identiques à l'octet) ; 6.F.3 et 6.F.4 à faire |
+| 6.G et suivantes | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`), autres modèles de Rings | 6.F | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

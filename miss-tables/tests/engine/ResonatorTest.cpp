@@ -116,3 +116,19 @@ TEST_CASE("16 voix dans le resonateur, avec filtre, restent finies")
         REQUIRE(std::isfinite(s));
     CHECK(synth.ringingVoices() == numVoices);
 }
+
+TEST_CASE("table des resonateurs : resonator.type en tire ses valeurs, libelles par type")
+{
+    const auto& table = resonatorTable();
+    REQUIRE(static_cast<int>(table.size()) == reso::typeCount - 1);
+    const ParamInfo& type = paramTable()[static_cast<std::size_t>(param::resoType)];
+    CHECK(type.max == static_cast<float>(table.size()));
+    REQUIRE(type.values.size() == table.size() + 1);
+    CHECK(type.values[0] == "OFF");
+    CHECK(type.values[reso::modal] == "MODAL");
+    CHECK(table[reso::modal - 1].info.name == "MODAL");
+    CHECK(blockLabel(param::resoStructure, reso::modal) == "STRUCT");
+    CHECK(blockLabel(param::resoPosition, reso::modal) == "POSITION");
+    CHECK(blockLabel(param::resoStructure, reso::off).empty());
+    CHECK(blockLabel(param::resoMix, reso::modal).empty()); // commun a tous les types
+}

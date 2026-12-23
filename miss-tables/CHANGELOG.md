@@ -4,6 +4,38 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.21.0] - 2026-12-23
+
+### Modifié
+
+- [6.F.2] Interface enfichable, famille du résonateur : chaque type est
+  une classe (`ResonatorModel`) inscrite dans `resonatorTable()` de
+  `engine/blocks/Resonators.cpp` ; `resonator.type` tire ses valeurs de
+  la table. Le son ne change pas : 180 rendus de référence identiques à
+  l'octet.
+
+### Ajouté
+
+- [6.F.2] Libellés de `MODAL` pour `resonator.structure`,
+  `.brightness`, `.damping`, `.position`.
+
+## [0.20.0] - 2026-12-23
+
+### Modifié
+
+- [6.F.1] Interface enfichable, socle et famille des sources : chaque
+  modèle de la source est une classe (`SourceModel`) inscrite dans la
+  table `sourceTable()` de `engine/blocks/Sources.cpp` ; `source.model`
+  tire ses valeurs de la table. `engine/Plaits` devient `engine/Source`
+  (`PlaitsBank` devient `Sources`). Le son ne change pas : 180 rendus
+  de référence identiques à l'octet.
+
+### Ajouté
+
+- [6.F.1] `engine/Block.h` : nom et libellés d'une classe enfichable,
+  `blockLabel(réglage, modèle)` pour l'écran d'édition. Libellés des
+  8 modèles pour `source.harmonics`, `.timbre`, `.morph`, `.aux`.
+
 ## [0.19.0] - 2026-12-23
 
 ### Ajouté

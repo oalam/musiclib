@@ -11,4 +11,4 @@ fichier garde son en-tête de licence.
 
 Seuls les fichiers dont `rings/dsp/resonator.cc` et les 8 moteurs repris
 de `plaits/dsp/engine/` ont besoin sont présents. Le moteur ne les inclut
-que depuis `engine/Resonator.cpp` et `engine/Plaits.cpp`.
+que depuis `engine/blocks/Resonators.cpp` et `engine/blocks/Sources.cpp`.

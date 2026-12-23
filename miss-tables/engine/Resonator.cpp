@@ -1,9 +1,5 @@
 #include "engine/Resonator.h"
 
-#include "engine/Params.h"
-
-#include "rings/dsp/resonator.h"
-
 #include <algorithm>
 #include <cmath>
 
@@ -13,7 +9,8 @@ namespace misstables
     {
         struct Unit
         {
-            rings::Resonator resonator;
+            std::vector<std::unique_ptr<ResonatorModel>> models; // un par classe de la table
+            int type = 0; // type qui sonne ; 0 : aucun
             VoiceBus::Resonance setting;
             float mix = 0.0f; // melange a la fin du bloc precedent
             bool ringing = false;
@@ -27,7 +24,8 @@ namespace misstables
         Impl()
         {
             for (auto& u : units)
-                u.resonator.Init();
+                for (const ResonatorEntry& entry : resonatorTable())
+                    u.models.push_back(entry.make());
         }
     };
 
@@ -38,7 +36,9 @@ namespace misstables
     {
         for (auto& u : impl_->units)
         {
-            u.resonator.Init();
+            for (auto& model : u.models)
+                model->reset();
+            u.type = 0;
             u.ringing = false;
         }
     }
@@ -48,11 +48,12 @@ namespace misstables
         return static_cast<int>(std::count_if(impl_->units.begin(), impl_->units.end(), [](const Impl::Unit& u) { return u.ringing; }));
     }
 
-    void Resonators::process(const std::array<VoiceBus, numVoices>& buses, bool on, double rate, int n, float* left, float* right)
+    void Resonators::process(const std::array<VoiceBus, numVoices>& buses, int type, double rate, int n, float* left, float* right)
     {
         Impl& impl = *impl_;
         n = std::clamp(n, 0, VoiceBus::size);
-        if (!on)
+        type = std::clamp(type, 0, static_cast<int>(resonatorTable().size()));
+        if (type == 0)
         {
             if (ringing() > 0)
                 clear();
@@ -68,6 +69,15 @@ namespace misstables
             Impl::Unit& u = impl.units[v];
             if (!bus.active && !u.ringing)
                 continue;
+            ResonatorModel& model = *u.models[static_cast<std::size_t>(type - 1)];
+            if (type != u.type) // autre type : il part du silence
+            {
+                model.reset();
+                u.type = type;
+                u.ringing = false;
+                if (!bus.active)
+                    continue;
+            }
             if (bus.active)
             {
                 if (!u.ringing) // reprise : le melange est pose d'un coup
@@ -80,14 +90,9 @@ namespace misstables
                 std::fill_n(impl.in.begin(), count, 0.0f);
 
             const double hz = 440.0 * std::pow(2.0, static_cast<double>(u.setting.pitch) / 12.0);
-            u.resonator.set_frequency(static_cast<float>(std::clamp(hz / rate, 1.0e-4, 0.25)));
-            u.resonator.set_structure(std::clamp(u.setting.structure, 0.0f, 0.9995f));
-            u.resonator.set_brightness(std::clamp(u.setting.brightness, 0.0f, 1.0f));
-            u.resonator.set_damping(std::clamp(u.setting.damping, 0.0f, 0.9995f));
-            u.resonator.set_position(std::clamp(u.setting.position, 0.0f, 0.9995f));
-            u.resonator.Process(impl.in.data(), impl.odd.data(), impl.even.data(), count);
+            model.process({hz / rate, u.setting.structure, u.setting.brightness, u.setting.damping, u.setting.position},
+                          impl.in.data(), impl.odd.data(), impl.even.data(), n);
 
-            // Modes impairs a gauche, pairs a droite, comme la sortie stereo de Rings.
             const float mixStep = (u.setting.mix - u.mix) * inv;
             float peak = 0.0f;
             for (std::size_t s = 0; s < count; ++s)
@@ -102,7 +107,7 @@ namespace misstables
             }
             u.ringing = bus.active || (peak > silence && std::isfinite(peak));
             if (!std::isfinite(peak)) // garde-fou : un etat parti a l'infini repart de zero
-                u.resonator.Init();
+                model.reset();
         }
     }
 }

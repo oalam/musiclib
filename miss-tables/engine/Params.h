@@ -123,13 +123,17 @@ namespace misstables
         enum Mode { poly, mono, legato, modeCount };
     }
 
-    // Resonateur par voix, apres les filtres (SPEC.md, slice 6.D).
+    // Resonateur par voix, apres les filtres (SPEC.md, slice 6.D). Les valeurs
+    // de resonator.type viennent de resonatorTable() (slice 6.F.2) ; cette
+    // enumeration les nomme pour les essais et suit l'ordre de la table.
     namespace reso
     {
         enum Type { off, modal, typeCount }; // modal : le resonateur de Rings
     }
 
-    // Source Plaits par voix, a cote des operateurs (SPEC.md, slice 6.E).
+    // Source par voix, a cote des operateurs (SPEC.md, slice 6.E). Les valeurs
+    // de source.model viennent de sourceTable() (slice 6.F.1) ; cette
+    // enumeration les nomme pour les essais et suit l'ordre de la table.
     namespace src
     {
         enum Model { off, kick, snare, hat, grain, swarm, speech, noise, particle, modelCount };

@@ -171,7 +171,7 @@ namespace misstables
             if (buses_[v].active)
                 voices_[v].process(buses_[v], n, patch_, controls_);
         }
-        // Source Plaits de chaque voix, ajoutee a l'entree de son filtre 1.
+        // Source de chaque voix, ajoutee a l'entree de son filtre 1.
         if (static_cast<int>(patch_.params[param::srcModel]) != src::off)
             sources_.process(buses_, n, factor_);
         const std::array<int, numFilters> types{static_cast<int>(patch_.params[param::ofFilter(0, flt::type)]),
@@ -181,7 +181,7 @@ namespace misstables
         const bool resonant = static_cast<int>(patch_.params[param::resoType]) != reso::off;
         filters_.process(buses_, types, patch_.params[param::filterRouting] > 0.5f, rate_, n, bufferLeft_.data(),
                          bufferRight_.data(), resonant);
-        resonators_.process(buses_, resonant, rate_, n, bufferLeft_.data(), bufferRight_.data());
+        resonators_.process(buses_, static_cast<int>(patch_.params[param::resoType]), rate_, n, bufferLeft_.data(), bufferRight_.data());
 
         left_.process(bufferLeft_.data(), left, frames);
         right_.process(bufferRight_.data(), right, frames);
