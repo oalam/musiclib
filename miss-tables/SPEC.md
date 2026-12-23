@@ -884,15 +884,16 @@ Conséquence : le format de table garde le spectre de chaque cycle
 Slice 6 choisie par l'utilisateur le 2026-12-23, première famille :
 spectral, à la Vital (ordre des familles arbitré plus haut).
 
-| Sous-slice | Contenu |
-|---|---|
-| 6.A | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT` |
-| 6.B | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
-| 6.C | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE` |
-| 6.D | Famille Mutable, premier bloc : résonateur de Rings par voix, après les filtres |
-| 6.E | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules |
-| 6.F | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4) |
-| 6.G et suivantes | Modèles de Plaits restants (cochés le 2026-12-23), autres modèles de Rings : à cadrer |
+| Sous-slice       | Contenu                                                                                                                                                                       |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 6.A              | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT`                                                               |
+| 6.B              | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
+| 6.C              | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE`                                                                                    |
+| 6.D              | Famille Mutable, premier bloc : résonateur de Rings par voix, après les filtres                                                                                               |
+| 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
+| 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
+| 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
+| 6.H et suivantes | Autres modèles de Rings : à cadrer |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1342,7 +1343,7 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
   cadrage tenue) : la voix relève par bloc les adresses `phase` et
   `wave` de chaque emplacement et les appelle à chaque échantillon. Le
   repli prévu (garder le branchement) n'a pas servi.
-- **Libellés de `amount`, posés sans arbitrage** :
+- **Libellés de `amount`**, confirmés par l'utilisateur le 2026-12-23 :
 
 | Traitement | `amount` |
 |---|---|
@@ -1396,7 +1397,7 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
   plus aucun type.
 - **`filter1.type` et `filter2.type`** tirent leurs valeurs et leur
   borne de la table.
-- **Libellés posés sans arbitrage** (ordre : `cutoff`, `res`, `morph` ;
+- **Libellés**, confirmés par l'utilisateur le 2026-12-23 (ordre : `cutoff`, `res`, `morph` ;
   `drive`, `env`, `key` sont communs à tous les types). Par défaut
   `CUTOFF`, `RES`, rien pour `morph`. Exceptions :
 
@@ -1423,6 +1424,120 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
   -4,7 à +2,0 %, moyenne -0,8 %. En x2 : `F Ldr24` 223,0 µs (221,8),
   `F SVF LBH` 62,5 (63,2), `F 8 Pole` 68,3 (68,7), `F Vowel` 65,6
   (66,0), `F Comb +` 69,4 (70,0). Pas de surcoût.
+
+#### Slice 6.G : modèles de Plaits restants (codée et écoutée le 2026-12-23)
+
+Exemple : patch `fm6`, `source.model` = `FM6 A`, opérateurs muets ;
+chaque note frappe un des 32 patchs DX7 de la première banque du
+module, choisi par `source.harmonics`.
+
+**Arbitré par l'utilisateur le 2026-12-23** : les sept modèles cochés
+(`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`,
+`STRING MACHINE`), sur l'interface de la 6.F.
+
+**Fait.** Neuf classes ajoutées en fin de table des sources
+(`engine/blocks/Sources.cpp`), rien d'autre ne bouge dans le moteur :
+ni `Synth`, ni `Params`, ni le format de patch. Les valeurs déjà
+écrites (par nom dans les patchs, par rang dans les NRPN) ne changent
+pas.
+
+| `source.model` | Moteur de Plaits | `harmonics` | `timbre` | `morph` | `aux` | Patch |
+|---|---|---|---|---|---|---|
+| `CHORD` | `chord_engine` | `CHORD` | `INVERSION` | `WAVE` | `ROOT` | `accord` |
+| `ADDITIVE` | `additive_engine` | `BUMPS` | `HARMONIC` | `SHAPE` | `ORGAN` | `orgue` |
+| `STRING` | `string_engine` | `MATERIAL` | `BRIGHT` | `DECAY` | `EXCITER` | `pincee` |
+| `MODAL` | `modal_engine` | `MATERIAL` | `BRIGHT` | `DECAY` | `EXCITER` | `lame` |
+| `FM6 A`, `FM6 B`, `FM6 C` | `six_op_engine` | `PATCH` | `BRIGHT` | `ENV` | (sans effet) | `fm6` |
+| `CHIPTUNE` | `chiptune_engine` | `CHORD` | `INVERSION` | `SHAPE` | `BASS` | `puce` |
+| `STRING MACHINE` | `string_machine_engine` | `CHORD` | `CHORUS` | `REGISTER` | `RIGHT` | `nappe` |
+
+**Posé en codant, à confirmer ou retirer.**
+
+- **FM 6 opérateurs en trois valeurs**, `FM6 A`, `FM6 B`, `FM6 C` :
+  une par banque de 32 patchs DX7 du module (3 x 32 = 96 patchs),
+  comme les trois emplacements du module. `source.harmonics` choisit le
+  patch dans la banque. Autre choix possible : une seule valeur `FM6`
+  et une seule banque.
+- **Noms à espace** (`FM6 A`, `STRING MACHINE`), comme ceux des filtres
+  (`LP Ldr24`).
+- **`CHIPTUNE` tient un accord** (prise TRIG du module débranchée) :
+  `source.harmonics` choisit l'accord, `source.timbre` son
+  renversement. L'arpège du module, qui avance d'une note à chaque
+  frappe, n'est pas repris : chaque voix a son propre modèle, l'arpège
+  n'avancerait que voix par voix. Son enveloppe interne n'est pas
+  reprise non plus (celle de l'ampli de la voix sert).
+- **`STRING` et `MODAL` sont frappés à chaque note** (corde pincée,
+  coup de mailloche) ; l'excitation continue du module (prise TRIG
+  débranchée) n'est pas reprise. Comme une percussion, ils passent par
+  l'ampli de la voix : allonger `amp.release` pour garder la queue.
+- **FM 6 opérateurs** : la porte du moteur reste ouverte tant que la
+  voix sonne ; au relâchement c'est l'ampli de la voix qui ferme, le
+  relâchement du patch DX7 ne s'entend pas. Le moteur calcule ses deux
+  voix internes une tranche sur deux et veut des tranches de taille
+  fixe : il est rendu par tranches entières de 16 échantillons, lues au
+  fil de la demande (retard d'au plus 16 échantillons à 48 kHz, soit
+  0,33 ms, quand un bloc n'est pas multiple de 16). `source.aux` est
+  sans effet (les deux sorties du moteur sont les mêmes), libellé vide.
+- **Niveaux de sortie** : ceux du module ; écrêteur doux sur la sortie
+  principale de `STRING` et `MODAL`, là où le module met un limiteur.
+- **Libellés** posés d'après le code des moteurs et de mémoire du
+  manuel de Plaits, à vérifier dans le manuel comme ceux de la 6.F.1.
+- **Noms dans l'énumération des essais** : `src::pluckedString` pour
+  `STRING`, `src::stringMachine` pour `STRING MACHINE`.
+
+**Code repris, pas réécrit** : 41 fichiers de plus dans
+`third_party/mutable/plaits/` (177 Ko, soit 1 188 Ko avec le reste),
+copiés sans modification au même commit que la 6.E. Un avertissement de
+compilation dans `chiptune_engine.cc` (comparaison d'un flottant à une
+énumération), laissé puisque le fichier n'est pas modifié.
+
+**Mémoire** : 17 modèles x 16 voix x 16 Ko = 4 352 Ko, soit 4,3 Mo de
+mémoire de travail créée au lancement (2 Mo avant).
+
+**Coût mesuré** (Mac M4 Pro, `STACK FB` plus la source, 16 voix, x2,
+moyenne par bloc de 1 333 µs, 54,9 µs sans source) :
+
+| Modèle | Moyenne | Part du bloc | De plus que sans source |
+|---|---|---|---|
+| `CHORD` | 75,6 µs | 5,7 % | 75,6 - 54,9 = 20,7 µs |
+| `ADDITIVE` | 76,0 µs | 5,7 % | 76,0 - 54,9 = 21,1 µs |
+| `STRING` | 82,2 µs | 6,2 % | 82,2 - 54,9 = 27,3 µs |
+| `MODAL` | 75,6 µs | 5,7 % | 75,6 - 54,9 = 20,7 µs |
+| `FM6 A` | 73,2 µs | 5,5 % | 73,2 - 54,9 = 18,3 µs |
+| `CHIPTUNE` | 73,7 µs | 5,5 % | 73,7 - 54,9 = 18,8 µs |
+| `STRING MACHINE` | 76,0 µs | 5,7 % | 76,0 - 54,9 = 21,1 µs |
+
+Même ordre de grandeur que les modèles de la 6.E (`KICK` 90,5 µs dans
+la même mesure).
+
+**Vérifié** : 147 tests verts ; les 180 rendus de référence (45 patchs
+d'avant la slice en x1, x2, x4 et `--acid` en x2) sortent identiques à
+l'octet avant et après.
+
+**Écoute du 2026-12-23 (rendus `6G-*.wav`)** : `accord` un peu sale,
+`puce` pas très agréable, les `fm6-patch` aimés, le reste (`orgue`,
+`pincee`, `lame`, `fm6`, `nappe`) bien. Rien de changé dans le moteur.
+Patchs retouchés, rendus `-v2` à réécouter :
+
+- `accord` : accord mineur à trois sons (`harmonics` 0,3, était entre
+  mineur et mineur 7), registre plus creux, proche du carré (`morph`
+  0,42, était 0,3 : deux scies superposées), LFO sur `morph` retiré.
+- `puce` : quinte au lieu d'un accord mineur (`harmonics` 0,1), carré
+  franc (`morph` 0,5, était 0,3 : carré synchronisé, nasal), accord non
+  renversé (`timbre` 0), basse un peu moins forte (`aux` 0,2).
+
+Réécoute des `-v2` : « très noisy les deux encore ». Cause probable,
+mesurée sur les rendus, pas dans le moteur : la phrase de l'outil de
+rendu est une ligne de basse (notes 31 à 45, soit 49 à 110 Hz) suivie
+d'un accord de 4 notes, et ces deux modèles jouent déjà un accord par
+note, avec des voix une octave sous la note. Raies les plus fortes du
+rendu de `puce` entre 15 et 31 Hz, de `accord` entre 40 et 66 Hz.
+`source.pitch` passé à + 24 dans les deux patchs, rendus `-v3` à
+réécouter. Si le bruit reste, chercher dans le moteur.
+
+Réécoute des `-v3` : « c'est mieux ». Les deux patchs restent ainsi.
+
+Niveaux bas comme en 6.E (crêtes de 0,07 à 0,24), sans remarque.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1833,7 +1948,8 @@ même temps que son code, la partie correspondante de
 | 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
-| 6.G et suivantes | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`), autres modèles de Rings | 6.F | à cadrer |
+| 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
+| 6.H et suivantes | Autres modèles de Rings | 6.F | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

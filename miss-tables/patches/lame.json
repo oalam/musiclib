@@ -1,0 +1,20 @@
+{
+  "name": "lame",
+  "params": {
+    "amp.release": 1.5,
+    "source.model": "MODAL",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.5,
+    "source.morph": 0.7
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -102,6 +102,48 @@ TEST_CASE("une percussion de la source frappe a chaque note")
     CHECK(second == Approx(first).epsilon(0.2));
 }
 
+TEST_CASE("FM6 : chaque note frappe, les trois banques different")
+{
+    const auto strike = [](src::Model model, float patch) {
+        Synth synth;
+        Patch p = sourceOnly(model);
+        p.params[static_cast<std::size_t>(param::srcHarmonics)] = patch;
+        synth.loadPatch(p);
+        synth.noteOn(48, 1.0f);
+        auto x = testing::run(synth, 60);
+        synth.noteOff(48);
+        testing::run(synth, 200);
+        synth.noteOn(48, 1.0f);
+        const auto y = testing::run(synth, 60);
+        x.insert(x.end(), y.begin(), y.end());
+        return x;
+    };
+    const auto a = strike(src::fm6a, 0.0f);
+    const std::vector<float> first(a.begin(), a.begin() + static_cast<std::ptrdiff_t>(a.size() / 2));
+    const std::vector<float> second(a.begin() + static_cast<std::ptrdiff_t>(a.size() / 2), a.end());
+    CHECK(testing::rms(first) > 0.01f);
+    CHECK(testing::rms(second) == Approx(testing::rms(first)).epsilon(0.3));
+    CHECK(a != strike(src::fm6b, 0.0f));
+    CHECK(a != strike(src::fm6c, 0.0f));
+    CHECK(a != strike(src::fm6a, 1.0f)); // source.harmonics choisit le patch
+}
+
+TEST_CASE("CHIPTUNE tient son accord sans frappe, STRING s'eteint seule")
+{
+    const auto tail = [](src::Model model) {
+        Synth synth;
+        Patch p = sourceOnly(model);
+        p.params[static_cast<std::size_t>(param::srcMorph)] = 0.2f;
+        synth.loadPatch(p);
+        synth.noteOn(60, 1.0f);
+        const float head = testing::rms(testing::run(synth, 40));
+        testing::run(synth, 3000); // 4 s
+        return testing::rms(testing::run(synth, 40)) / head;
+    };
+    CHECK(tail(src::chiptune) > 0.5f);
+    CHECK(tail(src::pluckedString) < 0.1f);
+}
+
 TEST_CASE("table des sources : source.model en tire ses valeurs, dans l'ordre de l'enumeration")
 {
     const auto& table = sourceTable();
@@ -110,7 +152,8 @@ TEST_CASE("table des sources : source.model en tire ses valeurs, dans l'ordre de
     CHECK(model.max == static_cast<float>(table.size()));
     REQUIRE(model.values.size() == table.size() + 1);
     CHECK(model.values[0] == "OFF");
-    const char* names[]{"KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE"};
+    const char* names[]{"KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE",
+                         "CHORD", "ADDITIVE", "STRING", "MODAL", "FM6 A", "FM6 B", "FM6 C", "CHIPTUNE", "STRING MACHINE"};
     for (int m = src::kick; m < src::modelCount; ++m)
     {
         CHECK(table[static_cast<std::size_t>(m - 1)].info.name == names[m - 1]);
@@ -126,7 +169,15 @@ TEST_CASE("libelles de la source : un par reglage du modele en service, rien ail
     CHECK(blockLabel(param::srcAux, src::particle) == "RAW");
     for (int m = src::kick; m < src::modelCount; ++m)
         for (int id = param::srcHarmonics; id <= param::srcAux; ++id)
-            CHECK(!blockLabel(id, m).empty());
+        {
+            // FM6 : les deux sorties sont les memes, source.aux ne sert pas.
+            const bool unused = id == param::srcAux && m >= src::fm6a && m <= src::fm6c;
+            CHECK(blockLabel(id, m).empty() == unused);
+        }
+    CHECK(blockLabel(param::srcHarmonics, src::chord) == "CHORD");
+    CHECK(blockLabel(param::srcMorph, src::pluckedString) == "DECAY");
+    CHECK(blockLabel(param::srcHarmonics, src::fm6b) == "PATCH");
+    CHECK(blockLabel(param::srcAux, src::chiptune) == "BASS");
     CHECK(blockLabel(param::srcHarmonics, src::off).empty());
     CHECK(blockLabel(param::srcHarmonics, src::modelCount).empty());
     CHECK(blockLabel(param::srcPitch, src::kick).empty()); // commun a tous les modeles

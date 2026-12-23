@@ -1,0 +1,20 @@
+{
+  "name": "pincee",
+  "params": {
+    "amp.release": 1.5,
+    "source.model": "STRING",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.6,
+    "source.morph": 0.7
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

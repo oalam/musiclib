@@ -136,7 +136,8 @@ namespace misstables
     // enumeration les nomme pour les essais et suit l'ordre de la table.
     namespace src
     {
-        enum Model { off, kick, snare, hat, grain, swarm, speech, noise, particle, modelCount };
+        enum Model { off, kick, snare, hat, grain, swarm, speech, noise, particle,
+                     chord, additive, pluckedString, modal, fm6a, fm6b, fm6c, chiptune, stringMachine, modelCount };
     }
 
     // Accent : une note dont la velocite atteint accent.threshold est

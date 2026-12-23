@@ -1,0 +1,22 @@
+{
+  "name": "nappe",
+  "params": {
+    "amp.attack": 0.3,
+    "amp.release": 1.2,
+    "source.model": "STRING MACHINE",
+    "source.harmonics": 0.35,
+    "source.timbre": 0.7,
+    "source.morph": 0.5,
+    "source.aux": 0.5
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

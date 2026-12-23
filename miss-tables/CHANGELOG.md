@@ -4,6 +4,21 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.24.0] - 2026-12-23
+
+### Ajouté
+
+- [6.G] Sept modèles de Plaits de plus pour la source de la voix, en
+  neuf valeurs de `source.model` ajoutées en fin de table : `CHORD`,
+  `ADDITIVE`, `STRING`, `MODAL`, `FM6 A`, `FM6 B`, `FM6 C` (FM à
+  6 opérateurs, une valeur par banque de 32 patchs DX7 du module),
+  `CHIPTUNE` (accord tenu, sans l'arpège du module), `STRING MACHINE`.
+  41 fichiers de Plaits copiés sans modification dans
+  `third_party/mutable/plaits/`. Patchs `accord`, `orgue`, `pincee`,
+  `lame`, `fm6`, `puce`, `nappe`. Sept situations de plus au banc. Les
+  180 rendus de référence d'avant la slice sortent identiques à
+  l'octet.
+
 ## [0.23.0] - 2026-12-23
 
 ### Modifié

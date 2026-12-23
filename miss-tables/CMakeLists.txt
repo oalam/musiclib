@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.23.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.24.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,18 +44,32 @@ target_include_directories(miss-tables-sst SYSTEM INTERFACE
     ${sst_basic_blocks_SOURCE_DIR}/include
     ${simde_SOURCE_DIR})
 
-# Resonateur de Rings et 8 moteurs de Plaits (Mutable Instruments, MIT), copies dans third_party/mutable.
+# Resonateur de Rings et 17 moteurs de Plaits (Mutable Instruments, MIT), copies dans third_party/mutable.
 add_library(miss-tables-mutable STATIC
     third_party/mutable/rings/dsp/resonator.cc
     third_party/mutable/rings/resources.cc
+    third_party/mutable/plaits/dsp/chords/chord_bank.cc
+    third_party/mutable/plaits/dsp/engine/additive_engine.cc
     third_party/mutable/plaits/dsp/engine/bass_drum_engine.cc
+    third_party/mutable/plaits/dsp/engine/chord_engine.cc
     third_party/mutable/plaits/dsp/engine/grain_engine.cc
     third_party/mutable/plaits/dsp/engine/hi_hat_engine.cc
+    third_party/mutable/plaits/dsp/engine/modal_engine.cc
     third_party/mutable/plaits/dsp/engine/noise_engine.cc
     third_party/mutable/plaits/dsp/engine/particle_engine.cc
     third_party/mutable/plaits/dsp/engine/snare_drum_engine.cc
     third_party/mutable/plaits/dsp/engine/speech_engine.cc
+    third_party/mutable/plaits/dsp/engine/string_engine.cc
     third_party/mutable/plaits/dsp/engine/swarm_engine.cc
+    third_party/mutable/plaits/dsp/engine2/chiptune_engine.cc
+    third_party/mutable/plaits/dsp/engine2/six_op_engine.cc
+    third_party/mutable/plaits/dsp/engine2/string_machine_engine.cc
+    third_party/mutable/plaits/dsp/fm/algorithms.cc
+    third_party/mutable/plaits/dsp/fm/dx_units.cc
+    third_party/mutable/plaits/dsp/physical_modelling/modal_voice.cc
+    third_party/mutable/plaits/dsp/physical_modelling/resonator.cc
+    third_party/mutable/plaits/dsp/physical_modelling/string.cc
+    third_party/mutable/plaits/dsp/physical_modelling/string_voice.cc
     third_party/mutable/plaits/dsp/speech/lpc_speech_synth.cc
     third_party/mutable/plaits/dsp/speech/lpc_speech_synth_controller.cc
     third_party/mutable/plaits/dsp/speech/lpc_speech_synth_phonemes.cc

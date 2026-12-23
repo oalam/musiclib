@@ -162,6 +162,9 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
   comme source de plus dans la voix. Patchs `grosse-caisse`,
   `caisse-claire`, `charley`, `grains`, `essaim`, `parole`, `souffle`,
   `poussiere`.
+- **Accords, additif, corde, lame, FM à 6 opérateurs, console, ensemble
+  de cordes** : 7 autres modèles de Plaits à la même place. Patchs
+  `accord`, `orgue`, `pincee`, `lame`, `fm6`, `puce`, `nappe`.
 - **Cordes, barres et plaques** : une impulsion courte dans le
   résonateur de Rings, qui sonne à la hauteur de la note. Patchs
   `corde`, `plaque`, `caisse`.
@@ -699,7 +702,7 @@ granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
 chute-t-il trop aux extrêmes de `FORMANT` ; `SMEAR` s'entend-il assez
 pour mériter sa place.
 
-### Source Plaits (slice 6.E)
+### Source Plaits (slices 6.E et 6.G)
 
 À côté de ses 4 opérateurs, chaque voix peut jouer un modèle du module
 Plaits de Mutable Instruments. Il entre dans le filtre 1 avec les
@@ -719,6 +722,13 @@ opérateurs. Exemple, patch `grosse-caisse` : opérateurs muets, modèle
 | `SPEECH` | voyelles et mots de synthèse | `parole` |
 | `NOISE` | bruit filtré accordé sur la note | `souffle` |
 | `PARTICLE` | poussière d'impulsions filtrées | `poussiere` |
+| `CHORD` | accord, orgue ou tables d'onde ; `source.harmonics` choisit l'accord | `accord` |
+| `ADDITIVE` | harmoniques dosés par bosses ; en `source.aux`, les tirettes d'un orgue | `orgue` |
+| `STRING` | corde pincée à chaque note | `pincee` |
+| `MODAL` | lame ou cloche frappée à chaque note | `lame` |
+| `FM6 A`, `FM6 B`, `FM6 C` | FM à 6 opérateurs, 3 banques de 32 patchs DX7 ; `source.harmonics` choisit le patch | `fm6` |
+| `CHIPTUNE` | accord d'ondes carrées de console, basse en triangle en `source.aux` | `puce` |
+| `STRING MACHINE` | accord d'ensemble de cordes avec chorus | `nappe` |
 
 - **`source.harmonics`, `source.timbre`, `source.morph`** sont les trois
   boutons de Plaits ; leur sens change avec le modèle (pour `KICK` :
@@ -727,7 +737,10 @@ opérateurs. Exemple, patch `grosse-caisse` : opérateurs muets, modèle
   du même son.
 - **`source.pitch`** décale la source par rapport à la note.
 - **Une percussion passe par l'ampli de la voix** : garder
-  `amp.sustain` à 1 et tenir la note, ou allonger `amp.release`.
+  `amp.sustain` à 1 et tenir la note, ou allonger `amp.release`. Même
+  chose pour `STRING`, `MODAL` et les patchs percussifs de `FM6`.
+- **`CHORD`, `CHIPTUNE` et `STRING MACHINE` jouent un accord par
+  note** : une seule touche suffit, la note donne la fondamentale.
 - **La source ne fait pas de FM** avec les opérateurs : elle est
   calculée à part, par bloc.
 - **Coût** : de 0,5 à 2,5 % d'un bloc de plus pour 16 voix en `--os 2`
@@ -1194,7 +1207,7 @@ garde sa valeur par défaut.
 | `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
 | `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
 | `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |
-| `source.model` | modèle Plaits joué à côté des opérateurs | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE` | `OFF` |
+| `source.model` | modèle Plaits joué à côté des opérateurs | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE`, `CHORD`, `ADDITIVE`, `STRING`, `MODAL`, `FM6 A`, `FM6 B`, `FM6 C`, `CHIPTUNE`, `STRING MACHINE` | `OFF` |
 | `source.pitch` | hauteur de la source par rapport à la note, en demi-tons | -48 à 48 | 0 |
 | `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages du modèle | 0 à 1 | 0.5 |
 | `source.aux` | de la sortie principale du modèle (0) à sa sortie auxiliaire (1) | 0 à 1 | 0 |
