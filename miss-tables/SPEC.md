@@ -7,7 +7,8 @@ cree: 2026-12-23
 # SPEC — miss-tables : synthé à tables d'onde joué par mr-brain
 
 Références : [HYDRASYNTH.md](HYDRASYNTH.md) (la machine dont on part),
-[VEILLE.md](VEILLE.md) (formats, algorithmes, sources ouvertes).
+[VEILLE.md](VEILLE.md) (formats, algorithmes, sources ouvertes),
+[DUAL-VCO.md](DUAL-VCO.md) (machine du Syntakt, usage d'EZBOT).
 
 ## En une phrase
 
@@ -20,8 +21,8 @@ Mac (app) et dans une boîte autonome (Pi 5).
 MK2 --HID--> mr-brain (Python) --MIDI--> DT2
              façade, séquenceur   |
                                   +--MIDI (port virtuel)--> miss-tables (C++)
-                                     notes, pression,        moteur de synthé
-                                     NRPN                         |
+                                     notes, pression, NRPN,  moteur de synthé
+                                     clock, SysEx                 |
                                                                   v
                                               une paire stéréo (2 parties mêlées)
                                                                   |
@@ -29,6 +30,15 @@ MK2 --HID--> mr-brain (Python) --MIDI--> DT2
 DT2 MAIN OUT --> miss-track (C++) --> sono
                  boucle, transitions, effets
 ```
+
+**Liaison `mr-brain` ↔ `miss-tables` : tout en MIDI (arbitré le
+2026-12-23).** Sur le port virtuel passent les notes, la pression, les
+NRPN, la clock et le Start / Stop relayés par `mr-brain` (pour les LFO
+calés sur le tempo), et des SysEx pour ce qui n'est pas un paramètre :
+charger un patch, créer une route, copier un emplacement de matrice,
+décrire la liste des paramètres, renvoyer les écrans. Modèle : les
+tables de `miss-track` (sa slice 1 pour les commandes, sa 4.D pour les
+écrans). La table des SysEx est à écrire à la slice d'édition.
 
 ## D'où on part
 
@@ -59,13 +69,18 @@ DT2 MAIN OUT --> miss-track (C++) --> sono
    envisagé le matin : l'utilisateur ne veut pas de contrainte pour ça).
    Le moteur reste sans JUCE ni accès au matériel, comme celui de
    `miss-track`, parce qu'il a deux hôtes (Mac et Pi).
-6. **Deux processus audio dans la boîte** : `miss-tables` et `miss-track`
-   séparés, reliés par JACK.
+6. **Dans la boîte, `miss-track` tourne sur la Daisy et `miss-tables`
+   sur le Pi 5** (confirmé le 2026-12-23 ; remplace « deux processus
+   audio sur le Pi, reliés par JACK »). La Daisy est celle de la boîte
+   réduite de `miss-track` (sa slice 9) : entrée depuis la DT2, sortie
+   vers la sono. Le Pi 5 porte `mr-brain` et `miss-tables`, avec une
+   seule carte son en sortie : le DAC Sabre I2S de l'utilisateur, vers
+   les entrées de la DT2. Une carte, une horloge, pas de pont.
 
-## Orientations données le 2026-12-23 (à préciser avant de coder)
+## Orientations et arbitrages du 2026-12-23
 
-Trois demandes de l'utilisateur. Le « quoi » est acquis, le détail est
-en propositions et en questions.
+Chaque sous-section dit ce qui est arbitré. Ce qui reste en proposition
+ou à préciser est repris en fin de document (« Questions ouvertes »).
 
 ### « Plus évolué » : vers le Leviasynth, et ouvert aux traitements d'autres synthés
 
@@ -86,22 +101,37 @@ la page se contredit sur certains chiffres de modulation) :
 | Effets | 4 blocs communs | 4 blocs par partie |
 | Séquenceur | arpégiateur | 3 pistes de 128 pas, plus l'arpégiateur |
 
-Conséquence d'architecture (proposition) : la voix n'est pas une chaîne
-figée mais un assemblage de blocs interchangeables.
+Conséquence d'architecture (confirmée le 2026-12-23) : la voix n'est pas
+une chaîne figée mais un assemblage de blocs interchangeables.
 
 - **Opérateurs et algorithme.** Une voix = N opérateurs (un oscillateur à
-  table, son traitement, son enveloppe de niveau) et un algorithme qui
+  table, 2 emplacements de traitement en série, son enveloppe de niveau ;
+  2 x 4 = 8 traitements par voix, arbitré le 2026-12-23) et un algorithme qui
   dit qui module qui et qui sort au mixeur. La structure de l'Hydrasynth
   (3 oscillateurs, 2 Mutants en chaîne sur deux d'entre eux) devient un
   algorithme parmi d'autres.
 - **Traitements enfichables.** Chaque traitement (Mutant, mode de phase,
-  filtre, effet) suit la même interface : il déclare ses paramètres et
-  traite un bloc. Ajouter un traitement venu d'un autre synthé = ajouter
+  filtre, effet) déclare ses paramètres de la même manière. Deux
+  interfaces de calcul (arbitré le 2026-12-23) : **par échantillon**
+  pour les traitements d'opérateur, **par bloc** pour les filtres et les
+  effets. Ajouter un traitement venu d'un autre synthé = ajouter
   une classe et l'inscrire dans une table, sans toucher au moteur ni au
   format de patch.
 - **Paramètres déclarés, pas câblés.** Pages d'édition de `mr-brain`,
   matrice de modulation, NRPN et patch se construisent sur la liste
   déclarée par les blocs.
+- **Identité des paramètres (arbitré le 2026-12-23).** Chaque paramètre
+  a un identifiant stable, son nom. Patchs et patterns figés du LIVE REC
+  du Pi citent ce nom. Les numéros NRPN viennent d'une table fixe tenue
+  à la main, pas de l'ordre de déclaration : ajouter un traitement
+  n'en décale aucun.
+- **Calcul de la matrice (arbitré le 2026-12-23).** Une matrice libre
+  admet les cycles (1 > 2 et 2 > 1) et la réinjection. Les 4 opérateurs
+  d'une voix se calculent donc ensemble, échantillon par échantillon ;
+  chaque case lit la sortie de l'échantillon précédent de son opérateur
+  source.
+- **Format audio (arbitré le 2026-12-23)** : 48 kHz, blocs de 64
+  échantillons, soit 64 / 48 000 = 1,33 ms par bloc.
 
 ### Algorithme : matrice libre 4 x 4, préréglages, glissement (arbitré le 2026-12-23)
 
@@ -122,6 +152,12 @@ Demande de l'utilisateur : une matrice libre avec préréglages, en grille
 - **Une case = une profondeur et un type (arbitré le 2026-12-23)** :
   modulation de phase, sync ou anneau. Le pad montre le type par sa
   couleur et la profondeur par sa luminosité.
+- **Sync progressif (arbitré le 2026-12-23).** La profondeur dose le
+  sync : à 0 rien, à fond un hard sync ; entre les deux, à chaque cycle
+  de la source, la phase de la cible n'est ramenée que d'une fraction
+  vers zéro. Le glissement reste continu, comme pour la phase et
+  l'anneau. Sur la diagonale, le type sync est sans effet
+  (proposition).
 
 ### Liste de matrices et glissement (arbitré le 2026-12-23)
 
@@ -200,19 +236,28 @@ paramètre touché ». Une route peut en moduler une autre.
 **8 macros (arbitré le 2026-12-23).** Une macro est une source de plus
 dans les 32 routes, pas un second système de modulation : elle n'a pas
 de destinations à elle. Les 8 macros sont les 8 encodeurs d'une page du
-module `PERF`.
+module `PERF`. **En mode jeu, les 8 encodeurs de la MK2 sont les
+8 macros du patch** de la track du synthé choisie (arbitré le
+2026-12-23) : une seule page, chaque patch décide de ce qu'ils règlent.
 
 ### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
 
-Deux parties, chacune avec son patch et ses voix, jouées en même temps
-par `mr-brain` sur deux canaux MIDI. Une seule paire de sorties
+Deux parties, chacune avec son patch, jouées en même temps par
+`mr-brain` sur deux canaux MIDI. **16 voix partagées (arbitré le
+2026-12-23)** : un réservoir commun réparti à la demande entre les deux
+parties, comme le Leviasynth. **Vol de voix (arbitré le 2026-12-23)** :
+quand le réservoir est plein, la voix relâchée la plus ancienne cède
+d'abord, puis la plus ancienne tenue ; chaque partie garde un plancher
+de 4 voix que l'autre ne peut pas lui prendre (4 + 4 = 8 voix
+réservées, 16 - 8 = 8 voix libres). À préciser : le coût de l'unisson
+dans ce réservoir. Une seule paire de sorties
 physiques pour l'instant (« peut-être », dit l'utilisateur) : les deux
 parties y sont mêlées et la paire entre dans les entrées audio de la DT2.
 
 **Jeu depuis la MK2 (arbitré le 2026-12-23)** : parties empilées ou en
 split de notes, comme les modes du Leviasynth. Empilées : un pad joue les
-deux parties. Split : la partie dépend de la hauteur de la note. À
-préciser : le point de split sur 16 pads.
+deux parties. Split : la partie dépend du pad joué (détail plus bas,
+« Split »).
 
 **Tracks 17 et 18 dans `mr-brain` (arbitré le 2026-12-23).** Les deux
 parties sont deux tracks de plus dans la sélection de `mr-brain` :
@@ -248,12 +293,14 @@ plus bas ; les 12 pads du haut jouent un lead en direct sur la partie 2.
 - **L'arpège, le maintien et les encodeurs agissent sur la zone de la
   track choisie** ; l'autre zone se joue en direct.
 
-À préciser : où se règlent la limite et les deux octaves (proposition :
-dans le module `PART`, avec `LINK`) ; la couleur des pads de chaque zone.
+La limite et les deux octaves se règlent dans le module `PART`, avec
+`LINK` (arbitré le 2026-12-23). À préciser : la couleur des pads de
+chaque zone.
 
-**Choisir les tracks 17 et 18 (à cadrer).** Dans `mr-brain`, une track
-se choisit par SELECT + pad n, et les 16 pads sont pris par les 16 tracks
-de la DT2. Il faut un geste pour atteindre 17 et 18 (question 1).
+**Choisir les tracks 17 et 18.** Dans `mr-brain`, une track se choisit
+par SELECT + pad n, et les 16 pads sont pris par les 16 tracks de la
+DT2. Les tracks 17 et 18 ont chacune leur bouton, `SYN 1` et `SYN 2`
+(voir « Gestes sur la MK2 »).
 
 **Pression (arbitré le 2026-12-23)** : pression polyphonique simple, une
 valeur par note sur le canal de la partie. Pas de MPE.
@@ -265,16 +312,19 @@ Conséquences :
   entre `miss-tables` et `miss-track`.
 - Chaque partie a son niveau et son panoramique dans le synthé, puisque
   la DT2 ne reçoit qu'un mélange.
-- Les deux processus restent séparés (décision 6) ; le lien JACK entre
-  eux n'est plus nécessaire tant que le chemin passe par la DT2.
+- `miss-tables` et `miss-track` ne sont pas sur la même carte dans la
+  boîte (décision 6) : aucun lien audio direct entre eux.
 
 ### Scènes sur les paramètres du synthé (voulu sur le principe, 2026-12-23)
 
 « Pourquoi pas, ça peut être très créatif. » Le principe des scènes et
 verrous de `miss-track` (fondu entre deux jeux de valeurs) s'applique
 aux paramètres d'une partie. À cadrer plus tard, hors des premières
-slices. Conséquence dès maintenant : les paramètres déclarés par les
-blocs doivent pouvoir être interpolés entre deux valeurs.
+slices. Conséquence dès maintenant : chaque paramètre déclare s'il est
+continu ou non. **Seuls les paramètres continus entrent dans une scène
+(arbitré le 2026-12-23)** ; les autres (type de filtre, table, mode de
+LFO) gardent la valeur du patch, pour qu'un fondu ne fasse pas sauter
+le timbre.
 
 ### Traitements venus d'autres synthés (familles arbitrées le 2026-12-23)
 
@@ -392,7 +442,7 @@ propositions.
 ## Conséquences à noter
 
 - **Le séquenceur est celui de `mr-brain`.** Pas d'arpégiateur dans le
-  moteur (proposition) : celui de l'Hydrasynth ferait doublon. Le LFO à
+  moteur (confirmé le 2026-12-23) : celui de l'Hydrasynth ferait doublon. Le LFO à
   pas reste dans le moteur, il module par voix.
 - **`miss-track` dans la boîte passe par `mr-brain`.** Depuis sa slice
   7.C, l'app `miss-track` tient la MK2 directement, avec `mr-brain trackz`
@@ -441,9 +491,9 @@ Confirmé par l'utilisateur le 2026-12-23 :
 - Fichier d'état par projet, à côté de ceux de `mr-brain`
   (`state/...json`), écrit à chaque figement.
 
-À préciser : le geste qui fige et celui qui efface ; ce que la track fait
-quand le transport s'arrête ; si la boucle de gestes continue bien de
-jouer une track quand on en choisit une autre (non vérifié dans le code).
+Le geste qui fige, celui qui efface et le comportement à l'arrêt du
+transport sont arbitrés dans « Gestes sur la MK2 », qui porte aussi les
+constats faits dans le code de `mr-brain`.
 
 C'est une slice de `mr-brain`, pas de `miss-tables` : à numéroter et à
 résumer dans `mr-brain/SPEC.md` au moment de la cadrer en détail.
@@ -553,7 +603,7 @@ haut en bas dans l'ordre du signal.
 |---|---|---|
 | 13 à 16 | `OP 1` à `OP 4` | table et position, liste de formes, accord, phase à la note, traitements, enveloppe de niveau |
 | 9 | `MATRIX` | les 16 pads deviennent les 16 cases ; encodeurs : profondeur et type de la case tenue, position dans la liste de matrices, lecture `GLIDE` / `NOTE` |
-| 10 | `MIXER` | niveau et panoramique de chaque opérateur, bruit, part filtre 1 / filtre 2 |
+| 10 | `MIXER` | panoramique de chaque opérateur, niveau général, bruit, part filtre 1 / filtre 2 (les niveaux de sortie des opérateurs sont dans `MATRIX`) |
 | 11 | `FILTER` | type, cutoff, résonance, drive, enveloppe, suivi de clavier |
 | 12 | `AMP` | niveau, vélocité, enveloppe d'ampli |
 | 5 | `ENV` | segments, courbes, boucle, déclenchement |
@@ -587,6 +637,14 @@ baisse, pas à la hausse.
 
 ## Patchs (arbitré le 2026-12-23)
 
+**Patch et projet (arbitré le 2026-12-23).** Le patch porte le son
+d'une partie : opérateurs, matrices, filtres, modulation, macros,
+gabarit d'inserts et niveaux d'envoi. Le projet porte ce qui est commun
+ou relève du jeu : réglages du delay et de la reverb du bus, `LINK`,
+split, choix du patch de chaque partie. `LINK` et le split sont des
+comportements de `mr-brain` : ils vivent dans son état de projet, pas
+dans le moteur.
+
 Un fichier JSON par patch, dans le dépôt (`miss-tables/patches/`),
 versionné par git. Les paramètres y sont écrits par leur nom déclaré
 par les blocs, pas par leur position : ajouter un traitement ne casse
@@ -601,7 +659,7 @@ music/
     mk2/      HID, LED, écrans de la MK2          (miss-track/mk2/)
     host/     files, hôtes audio et MIDI           (parties génériques de
               (JUCE, JACK), clock                   miss-track/host/, pi/, app/)
-    fx/       effets                               (extraits de engine/LoopFx)
+    fx/       effets, à la slice des effets        (extraits de engine/LoopFx)
     screen/   dessin d'un écran en mémoire         (engine/Screen)
   miss-track/   moteur, façade, app, pi
   miss-tables/  moteur, app, pi
@@ -631,19 +689,35 @@ opérations dans un commit.
 
 - **Pi 5**, 4 ou 8 Go, alimentation officielle, refroidisseur. Prix non
   vérifiés (de mémoire : 90 à 115 € hors carte SD).
-- **Audio** (proposition) : DT2 en carte son USB pour l'entrée, comme
-  mesuré sur le 3B ; sortie par le DAC I2S de l'utilisateur (slice 8.C de
-  `miss-track`, pas encore faite).
-- **Daisy** : hors de ce projet. Il reste la carte de la boîte
-  `miss-track` (voie sèche, relais, crossfader) si cette boîte reprend.
+- **Audio (arbitré le 2026-12-23)** : le DAC Sabre I2S de l'utilisateur
+  est la sortie du synthé, câblée aux entrées de la DT2. `miss-tables`
+  n'a pas d'entrée audio. Aucun DAC à ajouter.
+- **Daisy** : elle porte `miss-track` dans la boîte (décision 6), pas
+  `miss-tables`. Elle dépend de la slice 9 de `miss-track`, pas encore
+  codée.
+- **Sur le Mac (arbitré le 2026-12-23)** : pour la slice 1.B, le synthé
+  sort sur la sortie audio courante du Mac, sans passer par la DT2. Le
+  câblage vers les entrées de la DT2 se règle plus tard.
 
-## Phases (proposition, à confirmer)
+## Phases
 
-| Slice | Contenu | Statut |
-|---|---|---|
-| 0 | `music/libs/` : déplacement depuis `miss-track`, sans changement de comportement | à venir |
-| 1 | Une partie, 8 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase, enveloppe d'ampli ; app Mac jouée en MIDI ; banc de charge. Sans filtres ni effets. (arbitré le 2026-12-23) | à venir |
-| 2 et suivantes | Opérateurs et algorithmes, traitements, filtres, modulation, deux parties, effets, mode d'édition dans `mr-brain`, hôte Pi 5 | à cadrer |
+Découpage des slices 0 et 1 arbitré le 2026-12-23.
+
+| Slice | Contenu | Dépend de | Statut |
+|---|---|---|---|
+| 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | à venir |
+| 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | à venir |
+| 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | à venir |
+| 2 et suivantes | Opérateurs et algorithmes, traitements, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+
+**Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
+le Mac, le banc compare les variantes entre elles (coût par voix,
+x1 / x2 / x4) ; le seuil se fixe quand le Pi 5 est mesuré.
+
+Critère de fin de la 1.A (proposition) : tests verts ; le banc sort la
+charge par voix pour x1, x2 et x4 ; un rendu hors ligne en fichier WAV
+permet d'écouter les préréglages `PARA` et `STACK` avant que l'app
+existe.
 
 L'ordre des slices suivantes n'est pas arbitré.
 
@@ -667,3 +741,29 @@ familles, format des patchs.
 6. **Apports DUAL-VCO** : position de matrice par voix en lecture
    `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai
    « Duck ».
+
+### Points soulevés par la revue du 2026-12-23 (non arbitrés)
+
+Tranchés le 2026-12-23 et reportés plus haut : calcul de la matrice
+par échantillon (7), format audio et absence de seuil avant le Pi 5
+(8), identité des paramètres (9), découpage des slices 0 et 1 (10),
+patch JSON dès la slice 1 (11), architecture en blocs et absence
+d'arpégiateur (12), câblage audio de la boîte (13), clock et commandes
+en MIDI (14, 15), encodeurs en mode jeu (16), sync progressif (17),
+16 voix partagées et vol de voix (18), patch et projet (19),
+2 traitements par opérateur (20), paramètres non continus hors des
+scènes (21), sortie du Mac pour la 1.B (24).
+
+Restent ouverts, aucun ne bloque la slice 1.A :
+
+18. **Coût de l'unisson** dans le réservoir de 16 voix.
+22. **Latence du synthé** par rapport aux tracks de la DT2 (tampon du
+    synthé, conversion, entrée de la DT2) : à mesurer à l'essai.
+23. **Couleur des pads par zone de split**, clignotement des LED
+    `SYN 1` / `SYN 2`.
+25. **Effets partagés avec une Daisy** : `miss-track` sur la Daisy et
+    `miss-tables` sur le Pi compilent les mêmes effets de `libs/fx/`
+    pour deux cibles.
+26. **Table des SysEx** et **table des numéros NRPN** : à écrire à la
+    slice d'édition.
+27. **Câblage du Mac vers les entrées de la DT2**, après la 1.B.
