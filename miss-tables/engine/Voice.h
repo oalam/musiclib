@@ -87,6 +87,7 @@ namespace misstables
             // la duree d'une mise a jour.
             const Wavetable* morphTable = nullptr; // nul : rien de calcule
             float morphPosition = 0.0f;
+            MorphOptions morphOptions;
             int morphLevel = 0;
             int morphSize = 0;
             int morphSizeBefore = 0;
@@ -144,7 +145,7 @@ namespace misstables
         // Deux cycles par operateur, et l'espace de travail de la transformee.
         float* morphCycle(int o, int half) { return morphCycles_.data() + static_cast<std::size_t>(o * 2 + half) * (Wavetable::size + 1); }
         std::vector<float> morphCycles_;
-        std::vector<std::complex<float>> morphScratch_;
+        MorphWork morphWork_;
 
         std::array<Operator, numOps> ops_;
         std::array<Adsr, numEnvs> envs_;

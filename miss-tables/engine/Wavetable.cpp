@@ -233,8 +233,6 @@ namespace misstables
                 d[size] = d[0];
             }
         }
-        if (frames_ < 2)
-            return;
         magnitude_.assign(spectrum_.size(), 0.0f);
         unit_.assign(spectrum_.size(), std::complex<float>{});
         for (std::size_t i = 0; i < spectrum_.size(); ++i)
@@ -282,7 +280,114 @@ namespace misstables
 
     void Wavetable::prepareMorph() { morphTables(); }
 
-    void Wavetable::morph(float position, int level, float* out, std::complex<float>* a) const
+    MorphWork::MorphWork() : fft(Wavetable::size), values(6 * (Wavetable::size / 2), 0.0f) {}
+
+    namespace
+    {
+        constexpr int half = Wavetable::size / 2; // harmoniques 1 a 1 023, indice = rang
+
+        // Un jeu de spectre : amplitude et phase (vecteur unite) par harmonique.
+        struct Bins
+        {
+            float* m;
+            float* re;
+            float* im;
+        };
+
+        // Amplitude lue entre deux harmoniques de `in`, a la position q ; la
+        // phase est celle du plus fort des deux voisins.
+        inline void pull(const Bins& in, float q, int limit, float& m, int& from)
+        {
+            if (q < 1.0f || q >= static_cast<float>(limit))
+            {
+                m = 0.0f;
+                from = 0;
+                return;
+            }
+            const int k = static_cast<int>(q);
+            const float f = q - static_cast<float>(k);
+            m = in.m[k] + (in.m[k + 1] - in.m[k]) * f;
+            from = in.m[k] >= in.m[k + 1] ? k : k + 1;
+        }
+
+        // Applique un traitement aux harmoniques 1 a count de `in`, resultat
+        // dans `out` (ou sur place pour SMEAR). Rend vrai si `out` est ecrit.
+        // Ramene l'energie des harmoniques 1 a count de `out` a celle de `in` :
+        // un spectre deplace ne doit pas sonner plus fort (gain borne a 4).
+        void keepEnergy(const Bins& in, const Bins& out, int count)
+        {
+            float before = 0.0f;
+            float after = 0.0f;
+            for (int k = 1; k <= count; ++k)
+            {
+                before += in.m[k] * in.m[k];
+                after += out.m[k] * out.m[k];
+            }
+            if (after <= 0.0f)
+                return;
+            const float gain = std::min(4.0f, std::sqrt(before / after));
+            for (int k = 1; k <= count; ++k)
+                out.m[k] *= gain;
+        }
+
+        // `limit` : rang du dernier harmonique valide de `in`.
+        bool applyStage(const MorphOptions::Stage& stage, const Bins& in, const Bins& out, int count, int limit)
+        {
+            const float amount = std::clamp(stage.amount, -1.0f, 1.0f);
+            if (amount == 0.0f)
+                return false;
+            if (stage.type == proc::smear)
+            {
+                // Rotation de c (k - 1)^2 : differences secondes constantes,
+                // donc deux produits complexes par harmonique.
+                const float c = amount * 2.0f * pi / 256.0f;
+                std::complex<float> rotation(1.0f, 0.0f);
+                std::complex<float> step = std::polar(1.0f, c);
+                const std::complex<float> stepStep = std::polar(1.0f, 2.0f * c);
+                for (int k = 2; k <= count; ++k)
+                {
+                    rotation *= step;
+                    step *= stepStep;
+                    const float re = in.re[k] * rotation.real() - in.im[k] * rotation.imag();
+                    in.im[k] = in.re[k] * rotation.imag() + in.im[k] * rotation.real();
+                    in.re[k] = re;
+                }
+                return false;
+            }
+            if (stage.type == proc::stretch)
+            {
+                // L'harmonique k va en k^e : la cible j lit la source j^(1 / e).
+                const float inverse = std::exp2(-amount);
+                for (int j = 1; j <= count; ++j)
+                {
+                    int from = 0;
+                    pull(in, std::pow(static_cast<float>(j), inverse), limit, out.m[j], from);
+                    out.re[j] = in.re[from];
+                    out.im[j] = in.im[from];
+                }
+                keepEnergy(in, out, count);
+                return true;
+            }
+            if (stage.type == proc::formant)
+            {
+                // L'enveloppe glisse de 2^amount ; chaque harmonique garde sa phase.
+                const float inverse = std::exp2(-amount);
+                for (int j = 1; j <= count; ++j)
+                {
+                    int from = 0;
+                    pull(in, static_cast<float>(j) * inverse, limit, out.m[j], from);
+                    const bool own = in.m[j] > 0.0f;
+                    out.re[j] = in.re[own ? j : from];
+                    out.im[j] = in.im[own ? j : from];
+                }
+                keepEnergy(in, out, count);
+                return true;
+            }
+            return false;
+        }
+    }
+
+    void Wavetable::morph(float position, int level, float* out, MorphWork& work, const MorphOptions& options) const
     {
         const auto& tables = morphTables();
         const int n = morphSize(level);
@@ -290,6 +395,24 @@ namespace misstables
         while ((n << shift) < size)
             ++shift;
         const int harmonics = std::min(harmonicsAt(level), n / 2 - 1);
+        const bool staged = options.anyStage();
+        // Un traitement peut lire plus haut que la bande gardee : en remontant
+        // la chaine, le nombre d'harmoniques que chaque etage doit recevoir.
+        int needed[proc::perOp + 1];
+        needed[proc::perOp] = harmonics;
+        for (int s = proc::perOp - 1; s >= 0; --s)
+        {
+            const auto& stage = options.stages[s];
+            const float amount = std::clamp(stage.amount, -1.0f, 1.0f);
+            const auto wanted = static_cast<float>(needed[s + 1]);
+            float highest = wanted;
+            if (stage.type == proc::stretch)
+                highest = std::pow(wanted, std::exp2(-amount));
+            else if (stage.type == proc::formant)
+                highest = wanted * std::exp2(-amount);
+            needed[s] = std::max(needed[s + 1], std::min(half - 1, static_cast<int>(highest) + 2));
+        }
+        const int sources = staged ? needed[0] : harmonics;
 
         const float p = std::clamp(position, 0.0f, 1.0f) * static_cast<float>(frames_ - 1);
         const int first = std::min(static_cast<int>(p), frames_ - 1);
@@ -300,42 +423,79 @@ namespace misstables
         const std::complex<float>* ua = unit_.data() + static_cast<std::size_t>(first * bins);
         const std::complex<float>* ub = unit_.data() + static_cast<std::size_t>(second * bins);
 
-        std::fill(a, a + n, std::complex<float>{});
-        for (int k = 1; k <= harmonics; ++k)
+        float* v = work.values.data();
+        Bins now{v, v + half, v + 2 * half};
+        Bins other{v + 3 * half, v + 4 * half, v + 5 * half};
+        if (staged)
         {
-            const float m = ma[k] + (mb[k] - ma[k]) * t;
-            float re = ua[k].real() + (ub[k].real() - ua[k].real()) * t;
-            float im = ua[k].imag() + (ub[k].imag() - ua[k].imag()) * t;
-            const float norm = re * re + im * im;
-            if (norm < 1.0e-9f) // phases opposees a mi-chemin : celle du cycle le plus proche
+            now.m[half - 1] = 0.0f;
+            other.m[0] = 0.0f;
+        }
+        for (int k = 1; k <= sources; ++k)
+        {
+            float m;
+            float re;
+            float im;
+            if (options.mix) // melange simple : fondu des deux spectres complexes
             {
-                const auto& u = t < 0.5f ? ua[k] : ub[k];
-                re = u.real();
-                im = u.imag();
-            }
-            else
-            {
-                const float scale = 1.0f / std::sqrt(norm);
+                re = ma[k] * ua[k].real() + (mb[k] * ub[k].real() - ma[k] * ua[k].real()) * t;
+                im = ma[k] * ua[k].imag() + (mb[k] * ub[k].imag() - ma[k] * ua[k].imag()) * t;
+                m = std::sqrt(re * re + im * im);
+                const float scale = m > 1.0e-12f ? 1.0f / m : 0.0f;
                 re *= scale;
                 im *= scale;
             }
+            else
+            {
+                m = ma[k] + (mb[k] - ma[k]) * t;
+                re = ua[k].real() + (ub[k].real() - ua[k].real()) * t;
+                im = ua[k].imag() + (ub[k].imag() - ua[k].imag()) * t;
+                const float norm = re * re + im * im;
+                if (norm < 1.0e-9f) // phases opposees a mi-chemin : celle du cycle le plus proche
+                {
+                    const auto& u = t < 0.5f ? ua[k] : ub[k];
+                    re = u.real();
+                    im = u.imag();
+                }
+                else
+                {
+                    const float scale = 1.0f / std::sqrt(norm);
+                    re *= scale;
+                    im *= scale;
+                }
+            }
+            now.m[k] = m;
+            now.re[k] = re;
+            now.im[k] = im;
+        }
+        if (staged)
+            for (int s = 0; s < proc::perOp; ++s)
+                if (options.stages[s].type != proc::off && applyStage(options.stages[s], now, other, needed[s + 1], needed[s]))
+                    std::swap(now, other);
+
+        std::complex<float>* a = work.fft.data();
+        std::fill(a, a + n, std::complex<float>{});
+        for (int k = 1; k <= harmonics; ++k)
+        {
             // Places aux indices retournes : la transformee part de la.
-            a[tables.reversed[static_cast<std::size_t>(k)] >> shift] = {m * re, m * im};
-            a[tables.reversed[static_cast<std::size_t>(n - k)] >> shift] = {m * re, -m * im};
+            const float re = now.m[k] * now.re[k];
+            const float im = now.m[k] * now.im[k];
+            a[tables.reversed[static_cast<std::size_t>(k)] >> shift] = {re, im};
+            a[tables.reversed[static_cast<std::size_t>(n - k)] >> shift] = {re, -im};
         }
         for (int len = 2; len <= n; len <<= 1)
         {
-            const int half = len / 2;
+            const int halfLen = len / 2;
             const int stride = size / len;
             for (int i = 0; i < n; i += len)
-                for (int j = 0; j < half; ++j)
+                for (int j = 0; j < halfLen; ++j)
                 {
                     const auto w = tables.twiddle[static_cast<std::size_t>(j * stride)];
                     const auto u = a[i + j];
-                    const auto& x = a[i + j + half];
-                    const std::complex<float> v(x.real() * w.real() - x.imag() * w.imag(), x.real() * w.imag() + x.imag() * w.real());
-                    a[i + j] = u + v;
-                    a[i + j + half] = u - v;
+                    const auto& x = a[i + j + halfLen];
+                    const std::complex<float> y(x.real() * w.real() - x.imag() * w.imag(), x.real() * w.imag() + x.imag() * w.real());
+                    a[i + j] = u + y;
+                    a[i + j + halfLen] = u - y;
                 }
         }
         for (int i = 0; i < n; ++i)

@@ -4,6 +4,36 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.15.0] - 2026-12-23
+
+### Ajouté
+
+- [6.A] Traitements d'opérateur : 2 emplacements en série par opérateur
+  (`opN.proc1.type`, `opN.proc1.amount`, `opN.proc2.type`,
+  `opN.proc2.amount`), `amount` de -1 à 1, modulable.
+- [6.A] Famille spectrale : `STRETCH` (l'harmonique k va en k^e, e de
+  0,5 à 2), `SMEAR` (phases tournées en (k - 1)², niveaux inchangés),
+  `FORMANT` (enveloppe du spectre décalée d'une octave au plus). Ils
+  agissent sur le spectre du cycle calculé par voix, aussi sur une
+  table d'un seul cycle. `STRETCH` et `FORMANT` gardent l'énergie des
+  harmoniques entendus.
+- [6.A] Patchs `etirement`, `brouillage`, `decalage`. Banc : situation
+  `2 trait.`. 6 tests de plus, 116 au total.
+
+### Modifié
+
+- [6.A] `Wavetable::morph` reçoit un espace de travail (`MorphWork`) et
+  des options (`MorphOptions`) ; avec `opN.morph` en `MIX` et un
+  traitement, le mélange des deux cycles se fait sur les spectres.
+
+### Limites connues
+
+- Écoute partielle (rendus hors ligne, x2) : mouvement pas trop
+  granuleux, sauf peut-être `brouillage` ; note juste sous `STRETCH`.
+- 4 opérateurs x 16 voix avec deux traitements modulés : 16,2 % du bloc
+  en x2 et 33,7 % en x4 sur le Mac ; non mesuré sur le Pi 5.
+- Avec un traitement, `opN.position` est relue par bloc, même en `MIX`.
+
 ## [0.14.0] - 2026-12-23
 
 ### Ajouté

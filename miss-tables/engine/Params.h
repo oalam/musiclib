@@ -26,7 +26,7 @@ namespace misstables
 
     namespace op
     {
-        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, toFilter2, morph, count };
+        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, toFilter2, morph, proc1Type, proc1Amount, proc2Type, proc2Amount, count };
         enum Morph { morphMix, morphSpec }; // opN.morph (SPEC.md, slice 5.B)
     }
 

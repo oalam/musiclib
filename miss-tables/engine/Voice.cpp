@@ -22,7 +22,7 @@ namespace misstables
     }
 
     Voice::Voice()
-        : morphCycles_(static_cast<std::size_t>(numOps * 2) * (Wavetable::size + 1), 0.0f), morphScratch_(Wavetable::size)
+        : morphCycles_(static_cast<std::size_t>(numOps * 2) * (Wavetable::size + 1), 0.0f)
     {
     }
 
@@ -464,7 +464,16 @@ namespace misstables
         {
             const auto i = static_cast<std::size_t>(o);
             auto& op = ops_[i];
-            spectral[i] = op.table->frames() > 1 && mod_[static_cast<std::size_t>(param::ofOp(o, op::morph))] >= 0.5f;
+            // Un traitement spectral impose le cycle calcule, meme sur une
+            // table d'un cycle ou en melange simple.
+            MorphOptions options;
+            options.mix = mod_[static_cast<std::size_t>(param::ofOp(o, op::morph))] < 0.5f;
+            options.stages[0] = {static_cast<int>(mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Type))]),
+                                 mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Amount))]};
+            options.stages[1] = {static_cast<int>(mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Type))]),
+                                 mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Amount))]};
+            const bool staged = options.anyStage();
+            spectral[i] = staged || (op.table->frames() > 1 && !options.mix);
             if (!spectral[i])
             {
                 op.morphTable = nullptr;
@@ -479,7 +488,11 @@ namespace misstables
                 position = clampTo(param::ofOp(o, op::position), position);
             }
             const bool first = op.morphTable == nullptr;
-            const bool moved = op.morphTable != op.table || op.morphLevel != mip[i] || std::abs(position - op.morphPosition) > 1.0e-4f;
+            bool moved = op.morphTable != op.table || op.morphLevel != mip[i] || std::abs(position - op.morphPosition) > 1.0e-4f
+                         || options.mix != op.morphOptions.mix;
+            for (int s = 0; s < proc::perOp; ++s)
+                moved = moved || options.stages[s].type != op.morphOptions.stages[s].type
+                        || std::abs(options.stages[s].amount - op.morphOptions.stages[s].amount) > 1.0e-4f;
             if (!first && (op.morphRemaining > 0 || !moved))
                 continue;
             if (!first)
@@ -492,7 +505,8 @@ namespace misstables
             }
             else
                 op.morphRemaining = 0;
-            op.table->morph(position, mip[i], morphCycle(o, op.morphHalf), morphScratch_.data());
+            op.table->morph(position, mip[i], morphCycle(o, op.morphHalf), morphWork_, options);
+            op.morphOptions = options;
             op.morphTable = op.table;
             op.morphLevel = mip[i];
             op.morphSize = Wavetable::morphSize(mip[i]);

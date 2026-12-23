@@ -92,6 +92,10 @@ morphing spectral, position fixe 52,7 µs en x2 (rien à recalculer) ;
 position promenée par un LFO sur les 4 opérateurs 78,4 µs en x1, 165,8 µs
 en x2 (12,4 % du bloc), 321,1 µs en x4 (24,1 %). Détail dans SPEC.md.
 
+Mesure du 2026-12-23 (slice 6.A, mêmes conditions, table `saw`, `STRETCH`
+puis `SMEAR` modulés sur les 4 opérateurs) : 104,2 µs en x1, 216,2 µs en
+x2 (16,2 %), 449,3 µs en x4 (33,7 %).
+
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
 
@@ -173,6 +177,9 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/repli.json /tmp/repli.wav --os 2          # table fold frappee par l'enveloppe 1
 ~/.cache/miss-tables/build/miss-tables-render patches/formant.json /tmp/formant.wav --os 2      # table formant promenee par un LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/formes.json /tmp/formes.wav --os 2        # liste de 8 formes parcourue par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/etirement.json /tmp/etirement.wav --os 2  # STRETCH frappe par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/brouillage.json /tmp/brouillage.wav --os 2 # SMEAR promene par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/decalage.json /tmp/decalage.wav --os 2    # FORMANT, deux operateurs en sens contraires
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

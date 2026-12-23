@@ -284,3 +284,41 @@ TEST_CASE("la position parcourt la liste de formes d'un operateur")
         CHECK(third(0.5f, morph) < 0.25f);
     }
 }
+
+TEST_CASE("un traitement spectral s'entend sur une table d'un cycle et se module sans marche")
+{
+    // Scie, la 110 Hz, FORMANT + 1 octave : l'harmonique 2 (220 Hz) prend la
+    // place du fondamental de la scie, le fondamental s'eteint.
+    const auto render = [](float from, float to) {
+        Synth synth;
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::table))] = static_cast<float>(findFactoryTable("saw"));
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::proc1Type))] = static_cast<float>(proc::formant);
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::proc1Amount))] = from;
+        synth.loadPatch(p);
+        synth.noteOn(45, 1.0f);
+        std::vector<float> out;
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        for (int b = 0; b < 300; ++b)
+        {
+            synth.setParam(param::ofOp(0, op::proc1Amount), from + (to - from) * static_cast<float>(b) / 300.0f);
+            synth.process(l.data(), r.data(), blockSize);
+            out.insert(out.end(), l.begin(), l.end());
+        }
+        return out;
+    };
+    const auto plain = render(0.0f, 0.0f);
+    const auto shifted = render(1.0f, 1.0f);
+    CHECK(testing::tone(shifted, 220.0, sampleRate, 4800) > 0.5f * testing::tone(plain, 110.0, sampleRate, 4800));
+    CHECK(testing::rms(shifted, 4800) == Approx(testing::rms(plain, 4800)).epsilon(0.1)); // energie gardee
+    CHECK(testing::tone(shifted, 110.0, sampleRate, 4800) < 0.02f * testing::tone(plain, 110.0, sampleRate, 4800));
+
+    const auto jump = [](const std::vector<float>& x) {
+        float j = 0.0f;
+        for (std::size_t i = 4801; i < x.size(); ++i)
+            j = std::max(j, std::abs(x[i] - x[i - 1]));
+        return j;
+    };
+    CHECK(jump(render(0.0f, 1.0f)) < 1.5f * std::max(jump(plain), jump(shifted)));
+}

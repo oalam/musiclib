@@ -1,0 +1,14 @@
+{
+  "name": "decalage",
+  "params": {
+    "op1.table": "square", "op2.table": "saw", "op2.detune": 7.0,
+    "op1.proc1.type": "FORMANT", "op2.proc1.type": "FORMANT",
+    "lfo1.speed": 16, "lfo1.mult": "BPM4", "lfo1.shape": "triangle",
+    "amp.release": 0.3, "amp.level": 0.5
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "op1.proc1.amount", "depth": 0.25 },
+    { "source": "lfo1", "dest": "op2.proc1.amount", "depth": -0.25 }
+  ],
+  "matrices": [ { "out": [0.7, 0.7, 0.0, 0.0] } ]
+}

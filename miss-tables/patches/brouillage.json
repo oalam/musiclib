@@ -1,0 +1,13 @@
+{
+  "name": "brouillage",
+  "params": {
+    "op1.table": "saw",
+    "op1.proc1.type": "SMEAR", "op1.proc1.amount": 0.0,
+    "lfo1.speed": 16, "lfo1.mult": "BPM4",
+    "amp.release": 0.3
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "op1.proc1.amount", "depth": 0.3 }
+  ],
+  "matrices": [ { "out": [1.0, 0.0, 0.0, 0.0] } ]
+}

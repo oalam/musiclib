@@ -228,6 +228,7 @@ Je n'ai pas regardé de photo de la façade.
 - Forum Vital, modes de warp : https://forum.vital.audio/t/achieving-serums-remap-warp-mode/12239
 - Format de table, fil KVR : https://www.kvraudio.com/forum/viewtopic.php?p=7265444
 - Guide MusicRadar : https://musicradar.com/news/ultimate-guide-wavetable-synthesis
+- Tables d'onde libres, liste de banques (donné par l'utilisateur le 2026-12-23, pas encore lu ; à essayer dans `tables/tiers/`) : https://wavestack.app/learn/free-wavetables/
 - Format Serum, notes : https://gist.github.com/0xdevalias/135a18e979ac8e302ebbc700a50a8d74
 - Differentiable Wavetable Synthesis : https://arxiv.org/abs/2111.10003
 - Brevet US 12198673 : https://patents.google.com/patent/US12198673

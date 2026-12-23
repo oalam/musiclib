@@ -76,11 +76,11 @@ TEST_CASE("les tables d'usine se trouvent par leur nom")
 
 namespace
 {
-    std::vector<float> morphed(const Wavetable& table, float position, int level)
+    std::vector<float> morphed(const Wavetable& table, float position, int level, const MorphOptions& options = {})
     {
         std::vector<float> out(static_cast<std::size_t>(Wavetable::morphSize(level)) + 1);
-        std::vector<std::complex<float>> scratch(Wavetable::size);
-        table.morph(position, level, out.data(), scratch.data());
+        MorphWork work;
+        table.morph(position, level, out.data(), work, options);
         return out;
     }
 }
@@ -137,4 +137,94 @@ TEST_CASE("le morphing interpole l'amplitude de chaque harmonique")
     const float full = amplitude(10.0f / 63.0f);
     CHECK(amplitude(9.0f / 63.0f) < 0.01f * full);
     CHECK(amplitude(9.5f / 63.0f) == Approx(0.5f * full).epsilon(0.02));
+}
+
+namespace
+{
+    // Amplitude des harmoniques d'un cycle calcule (niveau 0 : tout le spectre).
+    std::vector<float> harmonicsOf(const std::vector<float>& cycle)
+    {
+        std::vector<std::complex<float>> x(cycle.begin(), cycle.end() - 1);
+        fft(x, false);
+        std::vector<float> m(x.size() / 2);
+        for (std::size_t k = 0; k < m.size(); ++k)
+            m[k] = std::abs(x[k]) * 2.0f / static_cast<float>(x.size());
+        return m;
+    }
+
+    MorphOptions with(int type, float amount, int type2 = proc::off, float amount2 = 0.0f)
+    {
+        MorphOptions o;
+        o.stages[0] = {type, amount};
+        o.stages[1] = {type2, amount2};
+        return o;
+    }
+}
+
+TEST_CASE("un traitement a zero ou eteint ne change pas le cycle")
+{
+    const auto& saw = factoryTable(findFactoryTable("saw"));
+    const auto plain = morphed(saw, 0.0f, 0);
+    for (const int type : {proc::off, proc::stretch, proc::smear, proc::formant})
+        CHECK(morphed(saw, 0.0f, 0, with(type, 0.0f)) == plain);
+    CHECK(morphed(saw, 0.0f, 0, with(proc::off, 0.7f)) == plain);
+    // une table d'un cycle se calcule comme elle se lit
+    for (int i = 0; i < Wavetable::size; i += 13)
+        REQUIRE(plain[static_cast<std::size_t>(i)] == Approx(saw.read(0, 0.0f, static_cast<float>(i) / Wavetable::size)).margin(5.0e-3));
+}
+
+TEST_CASE("FORMANT decale l'enveloppe du spectre d'une octave")
+{
+    const auto& saw = factoryTable(findFactoryTable("saw"));
+    const auto plain = harmonicsOf(morphed(saw, 0.0f, 0));
+    const auto up = harmonicsOf(morphed(saw, 0.0f, 0, with(proc::formant, 1.0f)));
+    const auto down = harmonicsOf(morphed(saw, 0.0f, 0, with(proc::formant, -1.0f)));
+    // L'energie est gardee : les niveaux se comparent entre eux.
+    CHECK(up[20] / up[10] == Approx(plain[10] / plain[5]).epsilon(0.01)); // le 20 prend la place du 10
+    CHECK(up[7] / up[10] == Approx(0.5f * (plain[3] + plain[4]) / plain[5]).epsilon(0.01));
+    CHECK(up[1] < 1.0e-4f); // sous le fondamental de la source : rien
+    CHECK(down[10] / down[5] == Approx(plain[20] / plain[10]).epsilon(0.01));
+    const auto energy = [](const std::vector<float>& m) {
+        float e = 0.0f;
+        for (const float v : m)
+            e += v * v;
+        return e;
+    };
+    CHECK(energy(up) == Approx(energy(plain)).epsilon(0.02));
+    CHECK(energy(down) == Approx(energy(plain)).epsilon(0.02));
+}
+
+TEST_CASE("STRETCH envoie l'harmonique k en k puissance e, le fondamental reste")
+{
+    const auto& saw = factoryTable(findFactoryTable("saw"));
+    const auto plain = harmonicsOf(morphed(saw, 0.0f, 0));
+    const auto wide = harmonicsOf(morphed(saw, 0.0f, 0, with(proc::stretch, 1.0f))); // e = 2
+    CHECK(wide[9] / wide[1] == Approx(plain[3] / plain[1]).epsilon(0.01));
+    CHECK(wide[100] / wide[1] == Approx(plain[10] / plain[1]).epsilon(0.01));
+    const auto tight = harmonicsOf(morphed(saw, 0.0f, 0, with(proc::stretch, -1.0f))); // e = 1 / 2
+    CHECK(tight[3] / tight[1] == Approx(plain[9] / plain[1]).epsilon(0.01));
+}
+
+TEST_CASE("SMEAR tourne les phases sans toucher aux niveaux")
+{
+    const auto& saw = factoryTable(findFactoryTable("saw"));
+    const auto plain = morphed(saw, 0.0f, 0);
+    const auto smeared = morphed(saw, 0.0f, 0, with(proc::smear, 0.5f));
+    const auto a = harmonicsOf(plain);
+    const auto b = harmonicsOf(smeared);
+    for (const std::size_t k : {1u, 2u, 17u, 200u, 900u})
+        CHECK(b[k] == Approx(a[k]).epsilon(0.01));
+    float difference = 0.0f;
+    for (std::size_t i = 0; i < plain.size(); ++i)
+        difference = std::max(difference, std::abs(plain[i] - smeared[i]));
+    CHECK(difference > 0.2f); // la forme, elle, a change
+}
+
+TEST_CASE("deux traitements passent l'un apres l'autre")
+{
+    const auto& saw = factoryTable(findFactoryTable("saw"));
+    const auto plain = harmonicsOf(morphed(saw, 0.0f, 0));
+    // deux octaves de formants : 1 + 1
+    const auto twice = harmonicsOf(morphed(saw, 0.0f, 0, with(proc::formant, 1.0f, proc::formant, 1.0f)));
+    CHECK(twice[40] / twice[20] == Approx(plain[10] / plain[5]).epsilon(0.02));
 }

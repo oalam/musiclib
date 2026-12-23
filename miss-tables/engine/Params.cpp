@@ -28,6 +28,13 @@ namespace misstables
             t.push_back({p + "filter2", 0.0f, 1.0f, 0.0f, true}); // part envoyee au filtre 2 (en parallele)
             // Fondu entre deux cycles d'une table : melange simple ou morphing spectral.
             t.push_back({p + "morph", 0.0f, 1.0f, static_cast<float>(op::morphSpec), false, {"MIX", "SPEC"}});
+            // Deux traitements en serie (SPEC.md, slice 6.A).
+            for (int s = 1; s <= proc::perOp; ++s)
+            {
+                const std::string q = p + "proc" + std::to_string(s) + ".";
+                t.push_back({q + "type", 0.0f, static_cast<float>(proc::typeCount - 1), 0.0f, false, {"OFF", "STRETCH", "SMEAR", "FORMANT"}});
+                t.push_back({q + "amount", -1.0f, 1.0f, 0.0f, true});
+            }
         }
 
         void declareAmp(std::vector<ParamInfo>& t)

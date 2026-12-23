@@ -879,6 +879,74 @@ l'ordre du tableau (ordre arbitré le 2026-12-23).
 Conséquence : le format de table garde le spectre de chaque cycle
 (proposition de VEILLE.md, point 1), sauf mesure contraire sur le banc.
 
+### Traitements d'opérateur : slice 6 (cadrage du 2026-12-23)
+
+Slice 6 choisie par l'utilisateur le 2026-12-23, première famille :
+spectral, à la Vital (ordre des familles arbitré plus haut).
+
+| Sous-slice | Contenu |
+|---|---|
+| 6.A | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT` |
+| 6.B et suivantes | Familles suivantes dans l'ordre arbitré (acide, repli et distorsion de phase, Mutable) : à cadrer |
+
+**6.A, posé en codant sur le « tout dans cette session » de
+l'utilisateur, à confirmer ou retirer.**
+
+- **Réglages** : `opN.proc1.type`, `opN.proc1.amount`, `opN.proc2.type`,
+  `opN.proc2.amount`. `type` : `OFF`, `STRETCH`, `SMEAR`, `FORMANT`.
+  `amount` de -1 à 1, 0 = sans effet, destination de modulation.
+  `proc1` passe avant `proc2`.
+- **Les traitements spectraux agissent sur le spectre du cycle**, là où
+  la 5.B le recalcule : un opérateur qui en porte un passe par le cycle
+  calculé, même sur une table d'un seul cycle. Ce n'est pas l'interface
+  « par échantillon » prévue pour les traitements d'opérateur : elle
+  viendra avec la famille repli / distorsion de phase.
+
+  | Type | Ce qu'il fait | `amount` |
+  |---|---|---|
+  | `STRETCH` | étire ou resserre le spectre : l'harmonique k va en k^e, le fondamental ne bouge pas | e = 2^amount, de 0,5 à 2 |
+  | `SMEAR` | brouille les phases : l'harmonique k tourne de amount x 2 pi x (k - 1)² / 256, les niveaux ne changent pas | à 1, l'harmonique 17 fait un tour |
+  | `FORMANT` | décale l'enveloppe du spectre sans toucher à la note | 2^amount : une octave vers le bas ou vers le haut |
+
+- **Le son reste périodique** : `STRETCH` range les niveaux sur d'autres
+  harmoniques, il ne crée pas de partiels inharmoniques (un cycle ne
+  peut pas en contenir).
+- **Avec `opN.morph` en `MIX`** et un traitement : le fondu entre deux
+  cycles reste un mélange simple, calculé sur les spectres ; la position
+  est alors relue par bloc, comme en `SPEC`.
+- **Énergie gardée** : après `STRETCH` ou `FORMANT`, les harmoniques
+  entendus sont ramenés à l'énergie qu'ils avaient avant (gain borné
+  à 4). Sans cela le patch `etirement` écrêtait (crête à +0,7 dBFS).
+- **Coût** : nul tant que rien ne bouge ; à mesurer quand `amount` est
+  modulé.
+
+**Fait en 6.A, à savoir pour la suite.**
+
+- **Dans `Wavetable::morph`** (`MorphOptions`, `MorphWork`) : les
+  traitements passent sur les amplitudes et les phases des harmoniques,
+  entre le fondu des deux cycles et la transformée inverse. Toute table
+  garde maintenant amplitudes et phases, même à un cycle.
+- **Coût mesuré** (Mac M4 Pro, `STACK FB`, 16 voix, les 4 opérateurs
+  sur `saw` avec `STRETCH` puis `SMEAR`, les deux modulés par un LFO,
+  moyenne par bloc de 1 333 µs) : 104,2 µs en x1 (7,8 %), 216,2 µs en
+  x2 (16,2 %), 449,3 µs en x4 (33,7 %, pire bloc 647 µs, 48,5 %).
+  Contre 24,5, 49,7 et 100,8 µs sans traitement. Avant de limiter le
+  calcul aux harmoniques utiles, la même situation coûtait 489,8 µs en
+  x1.
+- **Le x4 avec 64 traitements modulés est lourd** : à surveiller sur le
+  Pi 5 (`Voice::morphBlocks`, ou `STRETCH` sans puissance par
+  harmonique).
+- **Anciens patchs** : `stack` et `formes` rendent à l'identique, à
+  l'octet près.
+- **Posé sans écoute** : les trois courbes (exposant de `STRETCH`,
+  tour à l'harmonique 17 de `SMEAR`, une octave de `FORMANT`), la phase
+  prise au plus fort des deux voisins quand un niveau est lu entre deux
+  harmoniques.
+- **`SMEAR` ne change pas les niveaux** : seul, sur un opérateur
+  entendu directement, il s'entend surtout quand il bouge ; il change
+  davantage le son d'un opérateur qui en module un autre ou qui entre
+  dans un filtre poussé.
+
 ### Banc de charge (arbitré le 2026-12-23)
 
 Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
@@ -1282,7 +1350,9 @@ même temps que son code, la partie correspondante de
 | 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts), non écoutée ; propositions de détail à confirmer |
 | 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
 | 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
-| 6 et suivantes | Traitements d'opérateur, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
+| 6.B et suivantes | Autres familles de traitements (acide, repli et distorsion de phase, Mutable) | 6.A | à cadrer |
+| 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,
@@ -1382,7 +1452,7 @@ Fait en 3.C, à savoir pour la suite :
   de la bibliothèque standard, par échantillon. À reprendre si le Pi 5
   le demande.
 
-Slice 4 = filtres, slice 5 = tables à plusieurs cycles (choix utilisateur du 2026-12-23). L'ordre des slices 6 et suivantes n'est pas arbitré.
+Slice 4 = filtres, slice 5 = tables à plusieurs cycles, slice 6 = traitements d'opérateur (choix utilisateur du 2026-12-23). L'ordre des slices 7 et suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
@@ -1401,7 +1471,7 @@ familles, format des patchs.
    préréglages).
 4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
    avec le module `PERF`, hors des premières slices.
-5. **Ordre des slices 6 et suivantes**, et numéro de la slice « LIVE REC
+5. **Ordre des slices 7 et suivantes**, et numéro de la slice « LIVE REC
    du Pi » dans `mr-brain`.
 6. **Apports DUAL-VCO** : position de matrice par voix en lecture
    `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai

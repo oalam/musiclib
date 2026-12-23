@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4 et 5)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5 et 6.A)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
@@ -629,6 +629,48 @@ des marches d'un cycle au suivant ; le niveau reste-t-il stable le long
 de la table ; les positions hautes de `pwm` et de `fold` grésillent-elles
 dans l'aigu en `--os 1` par rapport à `--os 2`.
 
+### Traitements d'opérateur (slice 6.A)
+
+Chaque opérateur a deux emplacements de traitement, `proc1` puis
+`proc2`, qui retravaillent sa forme d'onde avant qu'elle ne sorte ou ne
+module un autre opérateur. Exemple : une scie dont les formants montent
+d'une demi-octave.
+
+```json
+"params": { "op1.table": "saw", "op1.proc1.type": "FORMANT", "op1.proc1.amount": 0.5 }
+```
+
+| Type | Ce qu'on entend | `amount` | Patch d'écoute |
+|---|---|---|---|
+| `STRETCH` | le spectre s'étire (son plus creux et métallique, harmoniques écartés) ou se resserre (son plus dense dans le bas) ; la note ne bouge pas | de -1 (resserré) à 1 (étiré) | `etirement` |
+| `SMEAR` | les phases des harmoniques tournent, de plus en plus vers l'aigu : même timbre à l'arrêt, mouvement de balayage quand `amount` bouge | de -1 à 1 | `brouillage` |
+| `FORMANT` | la couleur du son monte ou descend comme une voyelle qui change, sans changer la note | de -1 (une octave plus bas) à 1 (une octave plus haut) | `decalage` |
+| `OFF` | rien | | |
+
+- **`amount` à 0 ne fait rien**, quel que soit le type.
+- **`amount` se module** comme un autre réglage : c'est le geste
+  principal (enveloppe, LFO, pression, macro).
+- **Les trois agissent aussi sur une table d'un seul cycle** (`saw`,
+  `square`...), et après le fondu entre deux cycles sur une table à
+  balayer ou une liste de formes.
+- **Le son reste une note** : `STRETCH` déplace les niveaux d'un
+  harmonique vers un autre, il ne désaccorde pas les partiels.
+- **`SMEAR` seul et immobile s'entend peu** sur un opérateur écouté
+  directement. Il compte davantage sur un opérateur qui en module un
+  autre, ou devant un filtre poussé (`drive`).
+- **Niveau** : `STRETCH` et `FORMANT` gardent l'énergie du son, pour
+  qu'un spectre déplacé ne sonne pas plus fort. La crête, elle, peut
+  monter ou descendre : `FORMANT` vers le haut vide le grave.
+- **Coût** : nul tant qu'`amount` ne bouge pas. Modulé, l'opérateur
+  recalcule son cycle à chaque bloc : 16 voix x 4 opérateurs avec deux
+  traitements modulés prennent 16 % d'un bloc en `--os 2` sur le Mac,
+  34 % en `--os 4`.
+
+Quoi écouter (rendus `6A-*.wav`) : le mouvement est-il lisse ou
+granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
+chute-t-il trop aux extrêmes de `FORMANT` ; `SMEAR` s'entend-il assez
+pour mériter sa place.
+
 ### La matrice
 
 Une matrice a 16 cases, une par couple « opérateur source vers opérateur
@@ -985,6 +1027,8 @@ garde sa valeur par défaut.
 | `opN.pan` | panoramique, gauche à droite | -1 à 1 | 0 |
 | `opN.table` | table d'onde, par son nom : table d'usine ou fichier de `tables/` | voir plus haut | `sine` |
 | `opN.morph` | fondu entre deux cycles d'une table : morphing spectral ou mélange simple | `SPEC`, `MIX` | `SPEC` |
+| `opN.proc1.type`, `opN.proc2.type` | traitement de l'opérateur, deux en série | `OFF`, `STRETCH`, `SMEAR`, `FORMANT` | `OFF` |
+| `opN.proc1.amount`, `opN.proc2.amount` | dose du traitement, 0 = sans effet | -1 à 1 | 0 |
 | `opN.position` | position dans une table à plusieurs cycles, du premier au dernier (sans effet sur une table d'un seul cycle) | 0 à 1 | 0 |
 | `opN.phase` | phase à la note. `RESET` : chaque note repart du début du cycle, attaque identique. `FREE` : l'oscillateur de la voix continue d'où il s'était arrêté, l'attaque varie d'une note à l'autre | `RESET`, `FREE` | `RESET` |
 | `opN.env.attack` | attaque de l'enveloppe de niveau, en secondes | 0 à 10 | 0.001 |

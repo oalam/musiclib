@@ -10,6 +10,36 @@
 // une par octave, pour que la note ne replie pas.
 namespace misstables
 {
+    // Traitements spectraux d'un operateur (SPEC.md, slice 6.A).
+    namespace proc
+    {
+        enum Type { off, stretch, smear, formant, typeCount };
+        inline constexpr int perOp = 2; // emplacements en serie
+    }
+
+    // Ce que demande un calcul de cycle, en plus de la position.
+    struct MorphOptions
+    {
+        bool mix = false; // fondu entre deux cycles : melange simple au lieu du morphing spectral
+        struct Stage { int type = proc::off; float amount = 0.0f; };
+        Stage stages[proc::perOp]{};
+        bool anyStage() const
+        {
+            for (const auto& s : stages)
+                if (s.type != proc::off && s.amount != 0.0f)
+                    return true;
+            return false;
+        }
+    };
+
+    // Espace de travail d'un calcul de cycle ; alloue a la construction.
+    struct MorphWork
+    {
+        MorphWork();
+        std::vector<std::complex<float>> fft; // 2 048
+        std::vector<float> values;            // 6 x 1 024 : amplitude et phase, deux jeux
+    };
+
     class Wavetable
     {
     public:
@@ -42,9 +72,10 @@ namespace misstables
         // Le cycle entendu a cette position, limite aux harmoniques du niveau :
         // amplitude de chaque harmonique interpolee en ligne droite entre les
         // deux cycles voisins, phase par le plus court chemin. Ecrit
-        // morphSize(level) + 1 valeurs dans out (la derniere = la premiere) ;
-        // scratch : `size` valeurs. Sans allocation, pour le fil audio.
-        void morph(float position, int level, float* out, std::complex<float>* scratch) const;
+        // morphSize(level) + 1 valeurs dans out (la derniere = la premiere).
+        // Les traitements spectraux des options passent sur le spectre avant
+        // la transformee. Sans allocation, pour le fil audio.
+        void morph(float position, int level, float* out, MorphWork& work, const MorphOptions& options = {}) const;
 
         // Calcule les tables de la transformee ; a appeler hors du fil audio.
         static void prepareMorph();
@@ -80,7 +111,7 @@ namespace misstables
         int frames_ = 0;
         std::vector<std::complex<float>> spectrum_; // frames * bins
         std::vector<float> data_; // frames * levels * (size + 1), dernier = premier
-        // Pour le morphing, tables a plusieurs cycles seulement : amplitude de
+        // Pour le calcul de cycle : amplitude de
         // chaque harmonique (x[n] = 2 Re somme m_k u_k e^(i 2 pi k n / N)) et
         // sa phase en vecteur unite (nul si l'amplitude est nulle).
         std::vector<float> magnitude_;          // frames * bins
