@@ -59,6 +59,15 @@ bool save (int number, const ProjectData& data)
         scenes.add (locks);
     }
 
+    juce::Array<juce::var> starts; // une scene : le depart de chaque verrou, null sans depart (SPEC.md, « Slice 14 »)
+    for (const auto& scene : data.bank)
+    {
+        juce::Array<juce::var> values;
+        for (std::size_t i = 0; i < scene.start.size(); ++i)
+            values.add (scene.locked[i] && scene.started[i] ? juce::var (scene.start[i]) : juce::var());
+        starts.add (values);
+    }
+
     juce::Array<juce::var> templates; // une scene : ses 8 cases, par nom de parametre, "--" pour une case vide
     for (const auto& scene : data.bank)
     {
@@ -74,6 +83,7 @@ bool save (int number, const ProjectData& data)
     root->setProperty ("settings", list (data.settings));
     root->setProperty ("current", list (data.current));
     root->setProperty ("scenes", scenes);
+    root->setProperty ("starts", starts);
     root->setProperty ("cases", templates);
 
     const auto target = file (number);
@@ -110,6 +120,25 @@ bool load (int number, ProjectData& data)
             const auto& value = (*locks)[(int) i];
             read_.bank[s].locked[i] = ! value.isVoid();
             read_.bank[s].raw[i] = value.isVoid() ? 0 : (int) value;
+        }
+    }
+    // Departs : absents d'un projet d'avant la slice 14, qui joue alors sans depart.
+    // Un depart n'existe jamais sans son arrivee : sans verrou, il est ignore.
+    if (const auto* starts = root.getProperty ("starts", {}).getArray())
+    {
+        if (starts->size() > scenes->size())
+            return false;
+        for (std::size_t s = 0; s < (std::size_t) starts->size(); ++s)
+        {
+            const auto* values = (*starts)[(int) s].getArray();
+            if (values == nullptr || values->size() > (int) read_.bank[s].start.size())
+                return false;
+            for (std::size_t i = 0; i < (std::size_t) values->size(); ++i)
+            {
+                const auto& value = (*values)[(int) i];
+                read_.bank[s].started[i] = ! value.isVoid() && read_.bank[s].locked[i];
+                read_.bank[s].start[i] = read_.bank[s].started[i] ? (int) value : 0;
+            }
         }
     }
     // Gabarits : absents d'un projet d'avant la slice 10, qui garde alors le gabarit par defaut.

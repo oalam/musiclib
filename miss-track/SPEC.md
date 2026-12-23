@@ -1097,8 +1097,8 @@ question 16 les retient.
 | 10 | Gabarit d'effets par scène : chaque scène choisit ses 8 paramètres, ordre de la chaîne par les cases, poids et quota par effet | cadrée le 2026-12-09 (cf. « Slice 10 »), découpée en 10.A à 10.H ; confirmée le même jour, 9 effets retenus en 3 lots, plus le `LFO` ; 10.A codée (v0.19.0, 178 tests verts) ; 10.B codée (v0.20.0, 186 tests verts) ; 10.D codée le 2026-12-10 (v0.21.0, 195 tests verts) ; 10.H (`LFO`) cadrée, confirmée et codée le 2026-12-10 (v0.22.0, 203 tests verts) ; 10.E (lot 2) cadrée, confirmée et codée le 2026-12-10 (v0.23.0, 211 tests verts) ; essai du 2026-12-10 sur la MK2 (§ « Essai du 2026-12-10 ») : `DROP`, `COMB` et `LFO` validés, `GATE` corrigé, seconds liés à leur principal, 10.I (`GAIN`, vu-mètres) codée (v0.25.0, 218 tests verts) ; restent à essayer : `GATE` corrigé, `DUCK` sur un autre pattern, 10.E, 10.I, reset général, projets ; 10.C close le 2026-12-13 sur la mesure du Mac, sans quota ni refus (v0.32.0) ; 10.F cadrée le 2026-12-13, `RISE` codé (v0.33.0) et `GRAIN` codé (v0.34.0, 268 tests verts), jamais écoutés ; 10.G définitive à coder |
 | 11 | Vignettes d'effet en pixels sur les écrans de la MK2, une par case du gabarit, nom dessous ; la fenêtre du Mac affiche ces deux écrans (question 26) | cadrée, confirmée et codée le 2026-12-10 (v0.27.0, cf. « Slice 11 », 226 tests verts) ; validée par l'utilisateur dans la fenêtre du Mac le 2026-12-10 ; à essayer sur la MK2 (fluidité non mesurée) |
 | 12 | Clock tirée de l'audio quand aucune clock MIDI n'arrive : tempo, temps et barre de mesure devinés sur l'entrée, pour capturer un lecteur du Mac routé dans BlackHole | demandée, arbitrée et codée le 2026-12-19 (v0.35.0, cf. « Slice 12 », 281 tests verts) ; essayée dans l'app le même jour sur un lecteur routé dans BlackHole, jugée bonne par l'utilisateur ; la grille repart encore trop souvent sur le morceau rejoué hors ligne, à régler sur des morceaux à tempo connu |
-| 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 13.A à 13.D codées le 2026-12-19 (v0.40.0), validées à l'essai sur la MK2 le 2026-12-21 ; proposition 6 révisée (la scène suit la banque) et réglage local à la scène ajouté le même jour ; restent 13.E, 13.F (proposition 4 à confirmer) |
-| 14 | Valeur de départ d'un verrou : bouton de scène tenu + encodeur écrit le départ fader côté A, l'arrivée côté B ; le fondu va de l'un à l'autre | demandée et cadrée le 2026-12-19 (cf. « Slice 14 ») ; modèle, geste et les 3 questions arbitrés par l'utilisateur ; 14.A codée le 2026-12-19 (v0.41.0), validée à l'essai sur la MK2 le 2026-12-21 ; restent 14.B (projets) et 14.C (écrans, README) |
+| 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 13.A à 13.D codées le 2026-12-19 (v0.40.0), validées à l'essai sur la MK2 le 2026-12-21 ; proposition 6 révisée (la scène suit la banque) et réglage local à la scène ajouté le même jour ; 13.F faite le 2026-12-21 (`project-5.json` rangé par type, 52 scènes, à écouter) ; reste 13.E |
+| 14 | Valeur de départ d'un verrou : bouton de scène tenu + encodeur écrit le départ fader côté A, l'arrivée côté B ; le fondu va de l'un à l'autre | demandée et cadrée le 2026-12-19 (cf. « Slice 14 ») ; modèle, geste et les 3 questions arbitrés par l'utilisateur ; 14.A codée le 2026-12-19 (v0.41.0), validée à l'essai sur la MK2 le 2026-12-21 ; 14.B (projets) et 14.C (écrans, README) codées le 2026-12-21 (v0.42.0), `SAVE` puis `LOAD` des départs à essayer |
 
 Critère de fin du projet :
 
@@ -4423,7 +4423,7 @@ Limites connues :
   l'audio peut accrocher. Le Start de la DT2 reprend la main.
 - **Coût** non mesuré au banc, ni sur le Mac ni sur le Pi.
 
-## Slice 13 : 8 types de scène aux boutons d'écran, 8 variations par banque (demandée et cadrée le 2026-12-19 ; 13.A à 13.D codées, v0.40.0, validées à l'essai sur la MK2 le 2026-12-21 ; 13.E et 13.F à coder)
+## Slice 13 : 8 types de scène aux boutons d'écran, 8 variations par banque (demandée et cadrée le 2026-12-19 ; 13.A à 13.D codées, v0.40.0, validées à l'essai sur la MK2 le 2026-12-21 ; 13.F faite le 2026-12-21, à écouter ; 13.E à coder)
 
 Exemple : le 3e bouton au-dessus des écrans est toujours `RISER`.
 Banque C allumée, un appui : la montée de la banque C est posée,
@@ -4502,7 +4502,154 @@ Propositions. Confirmées par l'utilisateur le 2026-12-19, telles
 qu'écrites : 2, 3, 5, 6, 8 et 11 (celles de la 13.A), puis 7 et 9
 (celles de la 13.B), le bouton GROUP de la banque courante en blanc,
 puis 1 (13.C), le repère à droite du fondu, puis 10 (13.D).
-Reste à confirmer avant la 13.F : 4.
+Proposition 4 confirmée le 2026-12-21 pour `PROJ 5` ; `PROJ 6`, `PROJ 7` et
+`PROJ 8` laissés rangés par page, sans demande.
+
+13.F, premier pas fait le 2026-12-21 à la demande de l'utilisateur :
+dans `project-5.json`, les 6 doublons exacts de `HIGH PASS` et
+`LOW PASS` (scènes 25, 26, 41, 42, 57, 58) sont vidés ; restent la 09
+et la 10. Sauvegarde : `project-5.avant-13F.json` (le fichier d'avant
+toute la 13.F). Rangement par type appliqué ensuite, le même jour, par
+un script jetable : 52 scènes déplacées, les 12 autres rangs vierges
+(`FILT` seul), `FILTER A` en B. Relu après écriture : 51 scènes avec
+verrous + le `LOOPER` nu = 52.
+
+#### 13.F, table de rangement (validée par l'utilisateur et appliquée le 2026-12-21, à écouter)
+
+Les 64 scènes de `project-5.json` moins 8 doublons exacts (6 `HIGH PASS`
+/ `LOW PASS` déjà vidés, 2 `LOOPER` vides, scènes 48 et 64) et moins 4
+scènes trop proches d'une autre, écartées à la demande de l'utilisateur
+le 2026-12-21 : 64 - 8 - 4 = 52 scènes à ranger, 8 + 5 + 7 + 8 + 7 + 8 +
+7 + 2 = 52. Rang visé : banque x 8 + bouton (proposition 3). Les plus
+simples en banque A. Cases, verrous et description repris des tables de
+`PROJ 5` (« Slice 10 ») ; `NOISE` en tête ajouté d'après le fichier
+(10.J). Les retouches faites à la main par l'utilisateur depuis ne sont
+pas dans ces colonnes : le script déplace les scènes telles qu'elles
+sont dans le fichier.
+
+Écartées comme trop proches (valeurs lues dans le fichier, en % de la
+course ; choix de l'assistant, validé par l'utilisateur) :
+
+| Écartée | Gardée | Écart |
+|---|---|---|
+| 03 `HALF LOOPER` (`FILT` 30, `DLY` 70, `FRZ` 100) | 49 `ECHO FREEZE` (`DLY` 80, `FRZ` 100) | le même gel du delay, un passe-bas en plus |
+| 50 `ECHO BREEZE` (`FILT` 65, `DLY` 60, `FRZ` 60, `REV` 50) | 02 `SPACE RETURN` (`FILT` 65, `DLY` 60, `REV` 50) | mêmes valeurs, `FRZ` 60 en plus |
+| 14 `HIGH PASS +` (`NOISE` 67, `FILT` 75, `LFO` 24, `LFO2` 6, `DLY` 30, `REV` 60) | 18 `BIG RISER` et 29 `BIG RISER +` (mêmes `FILT`, `LFO`, `LFO2`, `REV`) | la 18 avec le souffle et un peu de delay ; la 29 porte déjà le souffle |
+| 30 `COMB RISE +` (la 21 + `REV` 50, `GAIN` 60) | 21 `COMB RISE` | mêmes valeurs, reverb et 2 dB en plus |
+
+Gardées bien que parentes : les paires « base / + » dont la version +
+ajoute le souffle `NOISE` et un autre effet (06 / 13, 08 / 12 / 44,
+17 / 28, 36 / 47, 37 / 46, 40 / 45, 52 / 61, 56 / 63), et 05 / 19
+(division du roulement différente, `RTRG` 50 contre 17).
+
+Placements discutables : 29 `BIG RISER +` en `RISER` malgré son
+roulement (`ROLL` plein) ; 35 `DEATH PUNK FILTER` en `FREEZE` (`DLY` +
+`FRZ`, `CRUSH` plein) ; 17 et 28 `GATE RISER` en `CHOP` (des hachages
+qui accélèrent) ; 43 `DREAMY HIGHPASS` en `SPACE` (`FILTER` plein).
+
+**Bouton 1, `FILTER`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 01 | 09 | `HIGH PASS` | `FILT` + 100 % | passe-haut plein, le fader balaie |
+| B | 09 | 10 | `LOW PASS` | `FILT` - 85 % | passe-bas presque fermé, le fader balaie |
+| C | 17 | 11 | `RESONANT HP` | `FILT` + 80 %, `COMB` 40 %, `COMB2` `F3` | passe-haut avec une résonance accordée |
+| D | 25 | 22 | `OFF WORLD FILTER` | `FILT` 0, `LFO` - 100 %, `LFO2` `8B`, `COMB` 40 % | filtre qui traverse toute sa course sur 8 mesures, résonance |
+| E | 33 | 24 | `SMILE PASS` | `FILT` + 40 %, `KILL` 80 %, `REV` 30 %, `CHOR` 80 %, `CHOR2` `0.6HZ` | boucle creusée, un peu de reverb, chorus |
+| F | 41 | 51 | `DAFT PUNK` | `FILT` - 50 %, `LFO` - 50 %, `LFO2` `1B` | passe-bas qui s'ouvre à chaque mesure |
+| G | 49 | 39 | `WALK LIGHTLY` | `KILL` 100 %, `FILT` + 30 %, `GAIN` - 25 % | boucle sans grave, amincie, en retrait |
+| H | 57 | 53 | `LFO TWIST` | `GAIN` 0, `LFO` - 60 %, `LFO2` `1/4` | volume qui remonte à chaque temps, ± 7 dB (12 x 0,6 = 7,2) |
+
+**Bouton 2, `SPACE`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 02 | 02 | `SPACE RETURN` | `FILT` + 30 %, `DLY` 60 %, `REV` 50 % | boucle amincie, delay et reverb |
+| B | 10 | 06 | `ACID DELAY` | `FILT` 0, `LFO` - 60 %, `LFO2` `4B`, `DLY` 60 % | filtre résonant qui traverse du passe-bas au passe-haut sur 4 mesures, delay |
+| C | 18 | 13 | `ACID DELAY +` | `NOISE`, `FILT` 0, `LFO` - 60 %, `LFO2` `4B`, `DLY` 60 %, `FRZ` 60 %, `REV` 40 % | comme `ACID DELAY` (scène 06), delay qui s'emballe, reverb |
+| D | 26 | 43 | `DREAMY HIGHPASS` | `FILT` + 60 %, `DLY` 30 %, `REV` 70 % | passe-haut noyé |
+| E | 34 | 59 | `SPACE BREAKER` | `DROP` 50 %, `DLY` 30 %, `REV` 60 % | des trous dans la boucle, comblés par la reverb |
+| F | 42 | - | vide | - | - |
+| G | 50 | - | vide | - | - |
+| H | 58 | - | vide | - | - |
+
+**Bouton 3, `RISER`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 03 | 01 | `HALLWAY RISER` | `KILL` 30 %, `REV` 50 %, `LFO` - 100 %, `LFO2` `8B` | la reverb monte de 0 au plein sur 8 mesures |
+| B | 11 | 04 | `SUPER RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 50 %, `REV` 40 %, `RISE` `+7` | passe-haut qui monte sur 8 mesures, dans le delay et la reverb ; chaque écho une quinte au-dessus du précédent |
+| C | 19 | 07 | `DELAY RISER` | `KILL` 60 %, `DLY` 50 %, `LFO` - 100 %, `LFO2` `4B`, `REV` 20 %, `RISE` `+12` | l'envoi dans le delay monte sur 4 mesures ; chaque écho une octave au-dessus du précédent |
+| D | 27 | 18 | `BIG RISER` | `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 60 %, `GAIN` + 17 % | passe-haut qui monte, grande reverb, 2 dB de plus |
+| E | 35 | 29 | `BIG RISER +` | `NOISE`, `RTRG` `4B`, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `REV` 60 % | comme `BIG RISER` (scène 18) avec un roulement |
+| F | 43 | 21 | `COMB RISE` | `KILL` 40 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B`, `CHOR` 80 %, `CHOR2` `0.6HZ` | résonance qui monte de fa 2 à fa 3 sur 8 mesures, brassée par le chorus |
+| G | 51 | 15 | `PUMP RISER` | `NOISE`, `DUCK` 80 %, `DUCK2` 30 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B` | pompe sous le kick, passe-haut qui monte |
+| H | 59 | - | vide | - | - |
+
+**Bouton 4, `ROLL`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 04 | 08 | `EZ DRUMMER` | `RTRG` `4B`, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B` | roulement qui se resserre, passe-haut qui s'ouvre |
+| B | 12 | 12 | `EZ DRUMMER +` | `NOISE`, `RTRG` `4B`, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B`, `REV` 40 %, `GAIN` + 17 % | comme `EZ DRUMMER` (scène 08), reverb et 2 dB de plus |
+| C | 20 | 05 | `SPACE DRUMMER` | `RTRG` `2B`, `KILL` 40 %, `REV` 50 % | roulement sur 2 mesures dans la reverb |
+| D | 28 | 19 | `DRUM RISER` | `RTRG` `4B`, `KILL` 50 %, `REV` 40 % | roulement sur 4 mesures, grave retiré |
+| E | 36 | 20 | `DRUM HIGH FILTER` | `RTRG` `2B`, `FILT` + 60 % | roulement sur 2 mesures, aminci |
+| F | 44 | 31 | `DRUM RISER +` | `RTRG` `4B`, `RTRG2` 25 %, `KILL` 50 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `4B`, `REV` 35 %, `CHOR` 80 % | roulement, passe-haut et reverb ensemble sur 4 mesures, chorus à 0,6 Hz ; sans les 2 dB de plus |
+| G | 52 | 56 | `ROLL DROP` | `RTRG` `1B`, `RTRG2` 100 % | roulement d'une mesure qui tombe de 2 octaves |
+| H | 60 | 63 | `ROLL DROP COMB` | `NOISE`, `RTRG` `1B`, `RTRG2` 100 %, `COMB` 60 %, `REV` 40 % | comme `ROLL DROP` (scène 56) avec une résonance, reverb |
+
+**Bouton 5, `CHOP`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 05 | 27 | `RHYTHMIC STUTTER` | `GATE` 100 %, `GATE2` `3/16`, `DROP` 30 % | hachage en 3/16 avec des trous |
+| B | 13 | 17 | `GATE RISER` | `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B`, `CHOR` 80 %, `CHOR2` `0.6HZ` | hachage de `1/4` à `1/16` sur 8 mesures, brassé par le chorus |
+| C | 21 | 28 | `GATE RISER +` | `NOISE`, `KILL` 50 %, `GATE` 80 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `8B`, `REV` 40 %, `CHOR` 80 % | comme `GATE RISER` (scène 17), sans grave, dans la reverb, chorus à 0,6 Hz (`CHOR2` hors gabarit, au neutre) |
+| D | 29 | 52 | `RHYTHM RIPPER` | `GATE` 100 %, `GATE2` `1/16`, `LOFI` 30 % | hachage à la double croche, sali |
+| E | 37 | 61 | `RHYTHM RIPPER +` | `NOISE`, `GATE` 100 %, `GATE2` `1/8`, `LFO` - 100 %, `LFO2` `4B`, `LOFI` 30 %, `REV` 30 % | hachage qui accélère sur 4 mesures, sali |
+| F | 45 | 54 | `SYNTH TWISTER` | `KILL` 100 %, `FILT` + 50 %, `SCAT` 50 %, `SCAT2` 50 % | sans grave, tranches mélangées |
+| G | 53 | 60 | `SCATTER COMB +` | `NOISE`, `SCAT` 50 %, `SCAT2` 30 %, `COMB` 60 %, `COMB2` `F2`, `REV` 30 % | tranches mélangées, résonance en fa |
+| H | 61 | - | vide | - | - |
+
+**Bouton 6, `CRUSH`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 06 | 33 | `CRUSH FILTER` | `LOFI` 70 %, `FILT` - 50 %, `LFO` - 50 %, `LFO2` `4B` | boucle écrasée, passe-bas qui s'ouvre sur 4 mesures |
+| B | 14 | 34 | `BURNING FILTER` | `LOFI` 90 %, `FILT` + 40 %, `LFO` - 40 %, `LFO2` `2B` | très écrasée, passe-haut qui monte toutes les 2 mesures |
+| C | 22 | 38 | `BOILER ROOM` | `LOFI` 30 %, `FILT` - 70 %, `REV` 30 % | le son derrière une porte |
+| D | 30 | 40 | `CRUSH BUILD` | `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `COMB` 30 %, `FLNG` 70 %, `FLNG2` `8B` | l'écrasement monte de 0 au plein sur 8 mesures ; le flanger monte 4 mesures puis redescend 4 |
+| E | 38 | 45 | `CRUSH BUILD +` | `NOISE` 67 %, `LOFI` 50 %, `LFO` - 100 %, `LFO2` `8B`, `DUCK` 70 %, `REV` 40 %, `FLNG` 70 %, `FLNG2` `8B` | comme `CRUSH BUILD` (scène 40) avec la pompe et le souffle, flangés ensemble (8 cases, pleine) |
+| F | 46 | 44 | `CRUSH ROLL +` | `NOISE`, `RTRG` `4B`, `LOFI` 60 %, `FILT` + 50 %, `LFO` + 50 %, `LFO2` `4B`, `REV` 30 % | roulement écrasé, passe-haut qui s'ouvre |
+| G | 54 | 55 | `LO-FI BUILD` | `KILL` 30 %, `LOFI` 50 %, `LFO` - 100 %, `LFO2` `4B` | l'écrasement monte sur 4 mesures |
+| H | 62 | 62 | `DIRTY COMB` | `NOISE`, `LOFI` 50 %, `COMB` 70 %, `COMB2` `B2`, `LFO` - 33 %, `LFO2` `8B` | résonance sale qui monte de fa 2 à fa 3 |
+
+**Bouton 7, `FREEZE`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 07 | 49 | `ECHO FREEZE` | `DLY` 80 %, `FRZ` 100 % | queue du delay gelée |
+| B | 15 | 23 | `SMILE LOOPER` | `FILT` + 40 %, `KILL` 60 %, `DLY` 60 %, `FRZ` 100 %, `CHOR` 80 %, `CHOR2` `0.6HZ` | boucle creusée, queue gelée, chorus |
+| C | 23 | 35 | `DEATH PUNK FILTER` | `LOFI` 80 %, `FILT` - 60 %, `DLY` 50 %, `FRZ` 100 % | écrasée, sombre, queue gelée |
+| D | 31 | 36 | `GHOST` | `KILL` 100 %, `DLY` 70 %, `FRZ` 100 %, `REV` 70 %, `GAIN` - 25 % | il ne reste que la queue gelée dans la reverb, 3 dB en retrait |
+| E | 39 | 47 | `GHOST +` | `NOISE`, `KILL` 100 %, `FILT` + 50 %, `LFO` - 50 %, `LFO2` `8B`, `DLY` 70 %, `FRZ` 100 %, `REV` 90 % | comme `GHOST` (scène 36) avec un passe-haut qui monte |
+| F | 47 | 37 | `POLTERGEIST` | `SCAT` 60 %, `SCAT2` 80 %, `LOFI` 40 %, `DLY` 50 %, `FRZ` 100 % | tranches déplacées et retournées, salies, queue gelée |
+| G | 55 | 46 | `POLTERGEIST +` | `NOISE`, `SCAT` 60 %, `SCAT2` 80 %, `LOFI` 40 %, `DLY` 50 %, `FRZ` 100 %, `REV` 50 %, `GAIN` + 17 % | comme `POLTERGEIST` (scène 37), reverb et 2 dB de plus |
+| H | 63 | - | vide | - | - |
+
+**Bouton 8, `LOOPER`**
+
+| Banque | Rang visé | Scène actuelle | Nom | Cases et verrous, dans l'ordre | Ce qu'on entend, fader en B |
+|---|---|---|---|---|---|
+| A | 08 | 32 | `LOOPER` | `FILT` seul, aucun verrou | la boucle telle quelle |
+| B | 16 | 16 | `GRAIN PAD` | `GRAIN` 100 %, `GRAIN2` `80MS` | la boucle se dissout en une nappe figée au point joué au départ du fader ; en butée B, la nappe seule |
+| C | 24 | - | vide | - | - |
+| D | 32 | - | vide | - | - |
+| E | 40 | - | vide | - | - |
+| F | 48 | - | vide | - | - |
+| G | 56 | - | vide | - | - |
+| H | 64 | - | vide | - | - |
 
 1. **Repère de la scène à l'écran** : le nom du type et la lettre de la
    banque, `RISER C`, à la place de `SCN 19` demandé d'abord
@@ -4687,7 +4834,7 @@ Tests de la 13.A : 2 retirés (page des pads, pose au pad), 11 ajoutés, soit
 (1 réécrit, 1 ajouté). Les essais qui chargent un projet avec une
 scène en A la reposent par le bouton A et l'encodeur maître.
 
-## Slice 14 : valeur de départ d'un verrou (demandée et cadrée le 2026-12-19 ; 14.A codée, v0.41.0, validée à l'essai sur la MK2 le 2026-12-21 ; 14.B et 14.C à coder)
+## Slice 14 : valeur de départ d'un verrou (demandée et cadrée le 2026-12-19 ; 14.A codée, v0.41.0, validée à l'essai sur la MK2 le 2026-12-21 ; 14.B et 14.C codées le 2026-12-21, v0.42.0, lecture et écriture des départs à essayer)
 
 Exemple : `RISER C` en place, fader en butée B. Bouton `RISER` tenu,
 encodeur de `FILT` tourné : l'arrivée est sauvée à +80 %, comme
@@ -4784,8 +4931,8 @@ Questions, tranchées par l'utilisateur le 2026-12-19 :
   l'emplacement A est vide : les deux repères sous la vignette montrent
   déjà départ et arrivée, sans toucher au dessin.
 - Écrire l'arrivée ne touche pas la retouche du départ, et l'inverse.
-- **Tant que la 14.B n'est pas faite, les départs ne sont pas dans les
-  fichiers** : `SAVE` puis `LOAD` les perd.
+- ~~Tant que la 14.B n'est pas faite, les départs ne sont pas dans les
+  fichiers : `SAVE` puis `LOAD` les perd.~~ Fait en 14.B (v0.42.0).
 - ~~Tant que la 14.C n'est pas faite, bouton tenu, la case montre
   toujours l'arrivée, même fader côté A.~~ Corrigé le 2026-12-19
   (v0.41.1) après le premier essai de l'utilisateur, qui n'arrivait pas
@@ -4803,6 +4950,27 @@ Découpage proposé :
 | 14.A | Moteur : départ par paramètre dans `Scenes` (valeur, présence, retouche), geste selon le fader, retrait, `Status` ; tests |
 | 14.B | Projets : liste `starts` lue et écrite (`app/ProjectStore`), projet d'avant relu sans départ ; essai de lecture et d'écriture |
 | 14.C | Écrans : case de la scène tenue selon le côté du fader ; README, CHANGELOG |
+
+### 14.B, projets (codée le 2026-12-21, v0.42.0, à essayer)
+
+- `app/ProjectStore` écrit la liste `starts` à côté de `scenes` : une
+  liste par scène, une valeur en pas bruts par paramètre, `null` sans
+  départ (proposition 10). Numéro de format inchangé.
+- À la lecture : liste absente (projet d'avant), aucun départ ; liste
+  plus courte, ce qui manque reste sans départ ; un départ sur un
+  paramètre sans verrou est ignoré (proposition 4).
+- `ProjectStore` n'a pas de test (il dépend de JUCE, comme depuis la
+  4.C) : l'app compile, 301 tests verts côté moteur, **`SAVE` puis
+  `LOAD` jamais exécutés avec des départs**. Essai : poser un départ,
+  `SAVE`, relancer l'app, vérifier que le fondu repart du départ.
+- Hôte du Pi : pas de projets tant que la 8.B n'est pas faite.
+
+### 14.C, écrans et README (faite le 2026-12-21)
+
+- Case de la scène tenue selon le côté du fader : faite en v0.41.1
+  (`Status::heldStart`), validée à l'essai.
+- README : geste du départ, retrait par ERASE selon le côté, clavier,
+  liste `starts`.
 
 Hors périmètre : une courbe autre que la droite, plus de deux points
 par paramètre, la remise en service de l'emplacement A, un départ commun
@@ -5136,6 +5304,43 @@ noyau 6.18, alimentation non officielle.
     réserve ou la boucle gardée à un changement de tempo ou de banque ;
     la dérogation à la règle de la matière fraîche. À reprendre après
     l'essai de la 10.F.
+31. **LFO sans saut quand son cycle reboucle** (idée de l'utilisateur
+    du 2026-12-21 ; arbitrée le même jour : retour adouci, codé en
+    v0.43.0, jamais écouté). Exemple : `HALLWAY RISER`,
+    `LFO2` `8B`, `LFO WAVE` `SAW` (le réglage de `PROJ 5`) : la reverb
+    monte sur 8 mesures, puis retombe d'un coup au début de la 9e et
+    remonte. Vérifié dans le code (`param::lfoShape`) : `SAW` passe de
+    -1 à 1 en un échantillon à la fin de la période, `SQR` saute deux
+    fois par période, `RND` à chaque période ; seule `TRI` est continue.
+    `LFO WAVE` est un réglage du menu `FX`, commun à toutes les scènes
+    du projet. Pistes à comparer :
+    - **Rampe tenue** : une forme de plus qui monte une fois puis reste
+      à sa valeur de fin, tant que le fader ne repasse pas par la butée
+      A (qui relance déjà le cycle, v0.28.0). Répond aux montées ; plus
+      un LFO au sens propre.
+    - **Retour adouci** : `SAW` garde sa rampe, mais revient au départ
+      sur une fraction de la période (par exemple le dernier 1/8) au
+      lieu d'un échantillon.
+    - **`TRI`**, déjà là : sans saut, mais la descente dure autant que
+      la montée (une montée de 8 mesures demande `16B`, absent des
+      durées si elles s'arrêtent à `8B` : à vérifier).
+    Points à trancher : ce que « sans saut » doit donner à l'oreille
+    (rester en haut, redescendre vite, redescendre lentement) ; une
+    forme de plus au menu ou le changement de `SAW` ; forme par scène
+    plutôt que par projet (un verrou de plus, hors de cette idée).
+    **Retenu par l'utilisateur le 2026-12-21 : le retour adouci.** Codé
+    dans `param::lfoShape`, forme `SAW` seule (`SQR` et `RND` sautent
+    toujours) ; posé par l'assistant sans confirmation, à juger à
+    l'écoute :
+    - retour sur 1/8 de la période (`param::lfoSawReturn`) : 1 mesure
+      pour `8B`, une croche pour `1B` ;
+    - la première période après le départ de la butée A est une rampe
+      entière, comme avant ; les suivantes font le retour sur leur
+      premier huitième puis la rampe sur les 7/8 restants : le bout de
+      la rampe tombe toujours sur la fin de la période, donc sur la
+      barre de mesure ;
+    - les vignettes des écrans suivent (même fonction) ;
+    - 301 tests verts (cas `SAW` étendus, test du moteur adapté).
 
 ## Constats du banc sur le Pi (2026-12-09, mesuré, sans audio)
 

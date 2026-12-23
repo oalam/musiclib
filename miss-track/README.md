@@ -78,23 +78,27 @@ sous l'écran disent ce qui est branché (clock, MK2, audio).
 | Bouton de scène (les 8 au-dessus des écrans) | pose en B la scène de son type dans la banque courante : `FILTER`, `SPACE`, `RISER`, `ROLL`, `CHOP`, `CRUSH`, `FREEZE`, `LOOPER`, toujours à la même place ; LED pleine pour la scène en place, faible pour une scène utilisée, éteinte pour une vierge |
 | Bouton de la scène en place, appuyé puis relâché seul (reclic) | banque suivante qui porte une variation utilisée de ce type, pour les 8 boutons ; les vierges sont sautées, retour à la première après la dernière |
 | GROUP A à H | banque A à H (8 variations de chaque type, 8 x 8 = 64 scènes) ; le bouton de la banque courante est allumé en blanc ; la scène en place laisse la place à celle du même bouton dans la banque choisie ; banque A à chaque lancement |
-| Bouton de scène tenu + encodeur | sauve le paramètre dans la scène (verrou) ; avec ERASE tenu : le verrou est retiré |
+| Bouton de scène tenu + encodeur | sauve le paramètre dans la scène : l'arrivée (verrou) si le fader est dans la moitié B de sa course, le départ s'il est dans la moitié A ; avec ERASE tenu : côté A le départ seul est retiré, côté B tout le verrou |
 | Bouton de scène tenu + SHIFT tenu + encodeur | change le paramètre que cet encodeur tient dans la scène : la liste défile (`--`, puis les paramètres), le choix est rangé au relâchement de SHIFT ; un paramètre déjà présent échange sa case |
 | Bouton de scène tenu + ERASE appuyé puis relâché | la scène est libérée (`--` à l'écran) ; elle garde ses verrous |
 | ERASE tenu + appui de l'encodeur maître | tout revient au neutre : les valeurs courantes, et la scène 01 (`FILTER A`) revient en B ; les 64 scènes gardent leurs verrous |
 
 Scènes (SPEC.md, « Slice 13 ») : la scène va toujours en B ; le fader mène
 chaque paramètre de sa valeur réglée à l'encodeur (côté A) à son verrou dans
-la scène (côté B). Exemple : banque C, 3e bouton, `RISER C` est posée ; un
+la scène (côté B). Un verrou peut porter un départ (SPEC.md, « Slice 14 ») :
+le fader mène alors le paramètre du départ sauvé à l'arrivée, par exemple
+`FILT` de -30 % à +80 % ; un départ écrit sur un paramètre sans verrou crée
+l'arrivée à la valeur courante. Exemple : banque C, 3e bouton, `RISER C` est posée ; un
 second appui passe à `RISER D`. Un réglage bougé à l'encodeur sans bouton tenu
 reste local à la scène : dès qu'on en change, il est oublié, la nouvelle scène
 joue ses verrous et le reste au neutre. Les pads ne servent pas. À l'écran, le
 repère de la scène à droite du fondu, un repère sous la vignette de l'effet
-pour son verrou. Les scènes se sauvent avec le projet (menu `PROJECT`).
+pour son verrou. Les scènes se sauvent avec le projet (menu `PROJECT`),
+départs compris (liste `starts` de `project-N.json`).
 
 Menu : `BACK`, `FX` et `SCENE` à la racine. Rubrique `FX` : `DLY TIME` (1/16, 1/8,
 3/16, 1/4), `DLY FBK` et `FILT RES` (0 à 100 %), `RTRG DIV` (1/4, 1/8, 1/16,
-1/32), `FX LOCUT` (coupe-bas à l'entrée du delay et de la reverb : `OFF`, 100, 200, 400 Hz), `LFO WAVE` (forme du LFO : `TRI`, `SAW`, `SQR`, `RND`), `RTRG MODE` (`STEP` : le retrig par divisions ; `ROLL` : chaque noire répétée 1, 2, 4 puis 8 fois sur un cycle de 4, 2 ou 1 mesures réglé à l'encodeur de `RTRG`), `NOISE LVL` (niveau du souffle de `NOISE`, en %), `NOISE RES` (résonance de ses formes filtrées : `HI`, `LO`), `NOISE TIME` (durée minimum de la montée du souffle sur toute sa course, fader poussé d'un coup : `OFF`, `1B`, `2B`, `4B`, `8B`), `FLNG FBK` (réinjection du flanger quand `FLNG` est à fond, de 0 à 90 %). Les réglages reviennent à leur valeur par défaut à chaque lancement.
+1/32), `FX LOCUT` (coupe-bas à l'entrée du delay et de la reverb : `OFF`, 100, 200, 400 Hz), `LFO WAVE` (forme du LFO : `TRI`, `SAW`, `SQR`, `RND` ; `SAW` revient à son départ sans saut, sur un huitième de la période), `RTRG MODE` (`STEP` : le retrig par divisions ; `ROLL` : chaque noire répétée 1, 2, 4 puis 8 fois sur un cycle de 4, 2 ou 1 mesures réglé à l'encodeur de `RTRG`), `NOISE LVL` (niveau du souffle de `NOISE`, en %), `NOISE RES` (résonance de ses formes filtrées : `HI`, `LO`), `NOISE TIME` (durée minimum de la montée du souffle sur toute sa course, fader poussé d'un coup : `OFF`, `1B`, `2B`, `4B`, `8B`), `FLNG FBK` (réinjection du flanger quand `FLNG` est à fond, de 0 à 90 %). Les réglages reviennent à leur valeur par défaut à chaque lancement.
 Rubrique `SCENE` : `CLR B` (affichée avec la scène, `CLR RISER C`) vide la scène en place
 (tous ses verrous) ; un premier appui affiche `OK ?`, le second vide, la
 molette annule.
@@ -103,7 +107,7 @@ molette annule.
 gauche, tempo, état de la boucle et longueur, puis `FILT`, `DLY`, `FRZ`, `RTRG`
 au-dessus des encodeurs 1 à 4 (le menu ouvert prend leur place). À droite, le
 fondu puis le repère de la scène (`RISER C`, `--` sans scène), puis `SPD`, `KILL`, `LOFI`, `REV` au-dessus des
-encodeurs 5 à 8. Bouton de scène tenu : les cases montrent la scène, son repère passe en vidéo inverse. Chaque case
+encodeurs 5 à 8. Bouton de scène tenu : les cases montrent la scène (le départ si le fader est dans la moitié A, l'arrivée sinon), son repère passe en vidéo inverse. Chaque case
 porte la vignette de son effet, animée par la valeur jouée et la clock (courbe
 de `FILT`, porte de `GATE`, trous de `DROP`, point du `LFO`... ; SPEC.md,
 « Slice 11 »), et son nom dessous ; un second paramètre (`GATE2`, `LFO2`...)
@@ -158,7 +162,7 @@ d'origine sur les 8 encodeurs. Les scènes 02 à 64 partent de `FILT` seul, les
 autres cases vides. Exemple : Maj tenu + `Z` tenu fait défiler le paramètre de
 la case 2 (`DLY`, `FRZ`, `RTRG`...), sans ceux déjà pris par une autre case ;
 relâcher Maj le range. `X` tenu + encodeur sauve un verrou dans la scène en
-place. Pas de boutons de scène ni de banques au clavier : `X` tenu + flèches
+place, ou son départ si le fader est dans la moitié A. Pas de boutons de scène ni de banques au clavier : `X` tenu + flèches
 parcourt les 64 scènes (vide, puis `FILTER A`, `SPACE A`... jusqu'à
 `LOOPER H`).
 

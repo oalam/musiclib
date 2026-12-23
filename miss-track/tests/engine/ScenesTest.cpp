@@ -331,6 +331,15 @@ TEST_CASE ("LFO : les quatre formes sur une periode, et RND tenue puis retiree",
     REQUIRE (lfoShape (param::lfoSaw, 24.0, 96) == 0.5f);
     REQUIRE (lfoShape (param::lfoSaw, 48.0, 96) == 0.0f);
     REQUIRE (lfoShape (param::lfoSaw, 72.0, 96) == -0.5f);
+    // Retour adouci : apres la premiere periode, pas de saut ; la rampe remonte sur un huitieme
+    // de la periode (12 tics sur 96), puis redescend jusqu'a la fin de la periode.
+    REQUIRE (lfoShape (param::lfoSaw, 96.0, 96) == -1.0f);
+    REQUIRE (lfoShape (param::lfoSaw, 96.0 + 6.0, 96) == 0.0f);
+    REQUIRE (lfoShape (param::lfoSaw, 96.0 + 12.0, 96) == 1.0f);
+    REQUIRE (lfoShape (param::lfoSaw, 96.0 + 54.0, 96) == 0.0f);
+    REQUIRE (lfoShape (param::lfoSaw, 2 * 96.0, 96) == -1.0f);
+    for (double t = 0.0; t < 3 * 96.0; t += 0.25) // un quart de tic : jamais plus de 2 / 12 / 4 d'ecart
+        REQUIRE (std::abs (lfoShape (param::lfoSaw, t + 0.25, 96) - lfoShape (param::lfoSaw, t, 96)) < 0.05f);
 
     REQUIRE (lfoShape (param::lfoSqr, 0.0, 96) == 1.0f);
     REQUIRE (lfoShape (param::lfoSqr, 47.0, 96) == 1.0f);

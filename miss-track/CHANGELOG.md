@@ -4,6 +4,34 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.43.0] - 2026-12-21
+
+### Modifié
+
+- **`LFO WAVE` `SAW` : retour adouci** (SPEC.md, question ouverte 31,
+  demande de l'utilisateur). La rampe ne retombe plus d'un coup à la fin
+  de sa période : après la première période, elle revient à son départ
+  sur le premier huitième de la période suivante (1 mesure pour `8B`),
+  puis repart ; son bout tombe toujours sur la fin de la période.
+  `SQR` et `RND` inchangés. 301 tests verts. Jamais écouté.
+
+## [0.42.0] - 2026-12-21
+
+### Ajouté
+
+- **[14.B] Départs des verrous dans les projets** : liste `starts` de
+  `project-N.json`, à côté de `scenes` (une valeur en pas bruts par
+  paramètre, `null` sans départ). Projet d'avant : relu sans départ.
+  Un départ sans verrou est ignoré à la lecture. Format inchangé (1).
+  L'app compile ; `SAVE` puis `LOAD` non essayés (`ProjectStore` sans
+  test). 301 tests verts côté moteur, inchangés.
+- **[13.F] `project-5.json` rangé par type et par banque** (donnée de
+  l'utilisateur, hors dépôt) : 64 - 8 doublons exacts - 4 scènes trop
+  proches = 52 scènes, table dans SPEC.md, « Slice 13 ». Sauvegarde
+  `project-5.avant-13F.json`. À écouter.
+- **[14.C] README** : geste du départ (bouton de scène tenu + encodeur,
+  fader dans la moitié A), retrait par ERASE selon le côté, clavier.
+
 ## [0.41.1] - 2026-12-19
 
 ### Corrigé

@@ -157,9 +157,11 @@ namespace param
     inline constexpr std::array<const char*, lfoRates> lfoNames { "8B", "4B", "2B", "1B", "1/2", "1/4", "1/8", "1/16" };
     inline constexpr int lfoReach = course / 2; // profondeur a fond : la cible bouge de la moitie de sa course de chaque cote
     enum LfoWave { lfoTri = 0, lfoSaw, lfoSqr, lfoRnd, lfoWaves };
+    inline constexpr double lfoSawReturn = 0.125; // part de la periode que `SAW` prend pour revenir a son depart
 
     /** Forme du LFO, de -1 a 1, a la position `tick` de la clock pour une periode de `period` tics.
-        `TRI` part de 0 et monte ; `SAW` descend de 1 a -1 ; `SQR` : 1 puis -1 ; `RND` : une
+        `TRI` part de 0 et monte ; `SAW` descend de 1 a -1, puis
+        revient sans saut (retour adouci) ; `SQR` : 1 puis -1 ; `RND` : une
         valeur par periode, tenue, la meme pour une meme periode du pattern. */
     inline float lfoShape (int wave, double tick, int period) noexcept
     {
@@ -168,7 +170,17 @@ namespace param
         const double p = turns - whole;
         switch (wave)
         {
-            case lfoSaw: return (float) (1.0 - 2.0 * p);
+            case lfoSaw:
+            {
+                // Retour adouci (SPEC.md, question 31) : la rampe ne revient pas a son depart en
+                // un echantillon. La premiere periode descend de 1 a -1 sur toute sa duree ; les
+                // suivantes remontent de -1 a 1 sur leur premier huitieme, puis redescendent sur
+                // le reste : le bout de la rampe tombe toujours sur la fin de la periode.
+                if (whole < 1.0)
+                    return (float) (1.0 - 2.0 * p);
+                return p < lfoSawReturn ? (float) (-1.0 + 2.0 * p / lfoSawReturn)
+                                        : (float) (1.0 - 2.0 * (p - lfoSawReturn) / (1.0 - lfoSawReturn));
+            }
             case lfoSqr: return p < 0.5 ? 1.0f : -1.0f;
             case lfoRnd:
             {

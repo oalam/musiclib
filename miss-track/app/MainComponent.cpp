@@ -83,7 +83,7 @@ void MainComponent::timerCallback()
                                   : juce::String ("MK2: missing (plug it in, or run \"mr-brain trackz\")");
     audioLine = "audio: " + host.audioSummary();
     keysLine = ! keysOn ? juce::String ("keys: off (MK2 connected)")
-             : keyboardActive() ? juce::String ("keys: AZERTYUI / QSDFGHJK turn 1-8 | W X = A B | shift")
+             : keyboardActive() ? juce::String ("keys: AZERTYUI / QSDFGHJK turn 1-8 | X = B | shift")
                                 : juce::String ("keys: click the window to use the keyboard");
     keysLine2 = keyboardActive() ? juce::String ("keys: arrows, enter = master | space = capture | backspace = erase") : juce::String();
     repaint();

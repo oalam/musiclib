@@ -1960,12 +1960,14 @@ TEST_CASE ("LFO : cale sur la clock, forme du menu, inversee en profondeur negat
         Rig rig;
         lfoInB (rig, param::lfoSaw, depth, 3); // SAW, une periode par mesure
         fade (rig, 16);
-        rig.run (4 * bar + block); // le dernier bloc commence sur une barre : debut de la rampe
+        rig.run (4 * bar + block); // le dernier bloc commence sur une barre : fin de la rampe, debut du retour adouci
         const float sign = depth == 0 ? -1.0f : 1.0f;
+        REQUIRE (rig.engine.status().params[param::filt] == Approx (-sign).margin (0.03));
+        rig.run (bar / 8); // un huitieme de periode plus loin : le retour est fini, debut de la rampe
         REQUIRE (rig.engine.status().params[param::filt] == Approx (sign).margin (0.03));
-        rig.run (bar / 4); // un quart de periode plus loin : a mi-hauteur, (0,5 - 0,04) / 0,96 = 0,479
+        rig.run (7 * bar / 32); // un quart de la rampe (7/8 de periode) : a mi-hauteur, (0,5 - 0,04) / 0,96 = 0,479
         REQUIRE (rig.engine.status().params[param::filt] == Approx (sign * 0.479f).margin (0.03));
-        rig.run (bar / 2); // trois quarts : de l'autre cote
+        rig.run (7 * bar / 16); // trois quarts de la rampe : de l'autre cote
         REQUIRE (rig.engine.status().params[param::filt] == Approx (-sign * 0.479f).margin (0.03));
     }
 }
