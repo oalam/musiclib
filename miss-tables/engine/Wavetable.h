@@ -13,7 +13,12 @@ namespace misstables
     // Traitements spectraux d'un operateur (SPEC.md, slice 6.A).
     namespace proc
     {
-        enum Type { off, stretch, smear, formant, typeCount };
+        // stretch, smear, formant : sur le spectre du cycle (slice 6.A).
+        // fold, pd, reso, drive : par echantillon, dans la voix (slice 6.C).
+        enum Type { off, stretch, smear, formant, fold, pd, reso, drive, typeCount };
+        constexpr bool spectral(int type) { return type == stretch || type == smear || type == formant; }
+        constexpr bool perSample(int type) { return type == fold || type == pd || type == reso || type == drive; }
+        constexpr bool onPhase(int type) { return type == pd || type == reso; } // avant la lecture de la table
         inline constexpr int perOp = 2; // emplacements en serie
         // FORMANT vers le haut sonne plus fort a energie egale (ecoute du
         // 2026-12-23) : baisse en dB a amount = 1, au prorata entre 0 et 1.

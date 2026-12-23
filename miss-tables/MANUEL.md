@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5, 6.A et 6.B)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5 et 6)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
@@ -165,8 +165,8 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 
 ### Ce qu'il n'a pas encore
 
-Pas d'effets (delay, reverb, chorus), pas de traitement par opérateur à
-la manière des Mutants de l'Hydrasynth, une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+Pas d'effets (delay, reverb, chorus), pas de modèles Mutable
+(Plaits, Rings), une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
 dans son fichier de patch (partie 3). La cible est décrite dans SPEC.md.
 
 ## Comprendre le moteur : de la table d'onde aux 16 voix
@@ -632,7 +632,7 @@ des marches d'un cycle au suivant ; le niveau reste-t-il stable le long
 de la table ; les positions hautes de `pwm` et de `fold` grésillent-elles
 dans l'aigu en `--os 1` par rapport à `--os 2`.
 
-### Traitements d'opérateur (slice 6.A)
+### Traitements d'opérateur (slices 6.A et 6.C)
 
 Chaque opérateur a deux emplacements de traitement, `proc1` puis
 `proc2`, qui retravaillent sa forme d'onde avant qu'elle ne sorte ou ne
@@ -648,6 +648,18 @@ d'une demi-octave.
 | `STRETCH` | le spectre s'étire (son plus creux et métallique, harmoniques écartés) ou se resserre (son plus dense dans le bas) ; la note ne bouge pas | de -1 (resserré) à 1 (étiré) | `etirement` |
 | `SMEAR` | les phases des harmoniques tournent, de plus en plus vers l'aigu : même timbre à l'arrêt, mouvement de balayage quand `amount` bouge | de -1 à 1 | `brouillage` |
 | `FORMANT` | la couleur du son monte ou descend comme une voyelle qui change, sans changer la note | de -1 (une octave plus bas) à 1 (une octave plus haut) | `decalage` |
+| `FOLD` | l'onde est amplifiée puis repliée sur elle-même : des harmoniques apparaissent et se déplacent quand `amount` bouge | positif : repli en triangle, mordant ; négatif : repli en sinus, plus rond | `pli` |
+| `PD` | la phase est tordue autour d'une cassure : un sinus penche vers la scie, toute table se déforme | de -1 à 1, sens de la pente | `cassure` |
+| `RESO` | la table est relue plusieurs fois par cycle sous une fenêtre : son de filtre résonant sans filtre, dont la hauteur suit `amount` | jusqu'à 16 relectures ; positif : fenêtre en dent de scie, négatif : en triangle | `resonance` |
+| `DRIVE` | saturation de l'opérateur seul : épaissit un son, durcit un modulateur | positif : douce (tanh) ; négatif : écrêtage dur | `grain` |
+
+Les trois premiers travaillent sur le spectre du cycle ; les quatre
+derniers se calculent à chaque échantillon. Dans un opérateur, les
+spectraux passent d'abord, puis `PD` et `RESO`, puis `FOLD` et `DRIVE` :
+l'ordre `proc1` / `proc2` ne compte qu'entre deux traitements de la même
+sorte. `FOLD` et `DRIVE` agissent avant l'enveloppe et le niveau de
+l'opérateur, leur dose ne dépend donc que d'`amount`. Ces quatre types
+créent des aigus : préférer `--os 2`.
 | `OFF` | rien | | |
 
 - **`amount` à 0 ne fait rien**, quel que soit le type.
@@ -670,6 +682,11 @@ d'une demi-octave.
   recalcule son cycle à chaque bloc : 16 voix x 4 opérateurs avec deux
   traitements modulés prennent 16 % d'un bloc en `--os 2` sur le Mac,
   34 % en `--os 4`.
+
+Quoi écouter des quatre types par échantillon (rendus `6C-*.wav`) : le
+repli de `pli` chante-t-il ou grésille-t-il ; la cassure de `cassure`
+va-t-elle assez loin ; la résonance de `resonance` rappelle-t-elle un
+filtre ; `grain` épaissit-il sans durcir.
 
 Quoi écouter (rendus `6A-*.wav`) : le mouvement est-il lisse ou
 granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
@@ -1066,7 +1083,7 @@ garde sa valeur par défaut.
 | `opN.pan` | panoramique, gauche à droite | -1 à 1 | 0 |
 | `opN.table` | table d'onde, par son nom : table d'usine ou fichier de `tables/` | voir plus haut | `sine` |
 | `opN.morph` | fondu entre deux cycles d'une table : morphing spectral ou mélange simple | `SPEC`, `MIX` | `SPEC` |
-| `opN.proc1.type`, `opN.proc2.type` | traitement de l'opérateur, deux en série | `OFF`, `STRETCH`, `SMEAR`, `FORMANT` | `OFF` |
+| `opN.proc1.type`, `opN.proc2.type` | traitement de l'opérateur, deux en série | `OFF`, `STRETCH`, `SMEAR`, `FORMANT`, `FOLD`, `PD`, `RESO`, `DRIVE` | `OFF` |
 | `opN.proc1.amount`, `opN.proc2.amount` | dose du traitement, 0 = sans effet | -1 à 1 | 0 |
 | `opN.position` | position dans une table à plusieurs cycles, du premier au dernier (sans effet sur une table d'un seul cycle) | 0 à 1 | 0 |
 | `opN.phase` | phase à la note. `RESET` : chaque note repart du début du cycle, attaque identique. `FREE` : l'oscillateur de la voix continue d'où il s'était arrêté, l'attaque varie d'une note à l'autre | `RESET`, `FREE` | `RESET` |

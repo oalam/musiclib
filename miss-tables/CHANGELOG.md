@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.17.0] - 2026-12-23
+
+### Ajouté
+
+- [6.C] Traitements d'opérateur calculés par échantillon, dans les deux
+  emplacements `proc1` / `proc2` : `FOLD` (repli en triangle, en sinus si
+  `amount` est négatif), `PD` (distorsion de phase à cassure), `RESO`
+  (table relue jusqu'à 16 fois par cycle sous une fenêtre), `DRIVE`
+  (tanh, écrêtage si `amount` est négatif). La dose glisse sur le bloc.
+- [6.C] Patchs `pli`, `cassure`, `resonance`, `grain` ; cas `FOLD + RESO`
+  du banc.
+
 ## [0.16.0] - 2026-12-23
 
 ### Ajouté

@@ -1,0 +1,31 @@
+{
+  "name": "pli",
+  "params": {
+    "op1.table": "sine",
+    "amp.release": 0.3,
+    "amp.level": 0.5,
+    "env1.attack": 0.002,
+    "env1.decay": 0.6,
+    "env1.sustain": 0.0,
+    "env1.release": 0.3,
+    "op1.proc1.type": "FOLD",
+    "op1.proc1.amount": 0.05
+  },
+  "routes": [
+    {
+      "source": "env1",
+      "dest": "op1.proc1.amount",
+      "depth": 0.3
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

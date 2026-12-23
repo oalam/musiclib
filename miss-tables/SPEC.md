@@ -888,7 +888,8 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 |---|---|
 | 6.A | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT` |
 | 6.B | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
-| 6.C et suivantes | Familles suivantes dans l'ordre arbitré (repli et distorsion de phase, Mutable) : à cadrer |
+| 6.C | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE` |
+| 6.D et suivantes | Famille suivante dans l'ordre arbitré (Mutable) : à cadrer |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1010,6 +1011,60 @@ jusqu'après le départ de la suivante glissent.
   au suivant) n'est pas reproduit.
 - **Anciens patchs** : aucun réglage neuf n'agit à sa valeur par défaut.
   Non vérifié par comparaison de rendus avant / après.
+
+#### Slice 6.C : repli et distorsion de phase (arbitrée et codée le 2026-12-23)
+
+Exemple : patch `cassure`, un sinus dont `PD` est poussé par
+l'enveloppe 1 ; à chaque note le son part en scie puis revient au sinus.
+
+**Arbitré par l'utilisateur le 2026-12-23.**
+
+- **Quatre types** ajoutés à `opN.proc1.type` / `opN.proc2.type` :
+  `FOLD`, `PD`, `RESO`, et `DRIVE` (hors du tableau des familles, en
+  plus).
+- **Repliement laissé au suréchantillonnage**, comme le sync de la
+  slice 2 : aucune correction dans le traitement.
+
+**Posé en codant, à confirmer ou retirer.**
+
+| Type | Où | `amount` positif | `amount` négatif |
+|---|---|---|---|
+| `FOLD` | sur l'onde lue | repli en triangle, gain 1 + 7 x amount (8 à 1) | même gain, repli en sinus |
+| `PD` | sur la phase | cassure avancée, de 0,5 à 0,5 - 0,49 = 0,01 : le sinus va vers la scie | cassure reculée, jusqu'à 0,99 : scie dans l'autre sens |
+| `RESO` | sur la phase, plus une fenêtre | table relue 1 + 15 x amount fois par cycle (16 à 1), fenêtre en dent de scie | mêmes relectures, fenêtre en triangle |
+| `DRIVE` | sur l'onde lue | tanh, gain 8 x amount, crête gardée à 1 | écrêtage dur, gain 1 + 7 x amount |
+
+- **C'est l'interface « par échantillon »** prévue pour les traitements
+  d'opérateur : deux fonctions de `Voice` (`procPhase`, `procWave`),
+  appelées dans la boucle de la voix. Pas encore de classe par
+  traitement ni de table d'inscription : à faire avec la famille
+  Mutable, qui apportera du code repris.
+- **Ordre dans un opérateur** : traitements spectraux (cycle calculé),
+  puis traitements de phase à la lecture, puis traitements d'onde ;
+  `proc1` avant `proc2` à l'intérieur de chaque sorte. L'ordre des deux
+  emplacements ne compte donc qu'entre deux traitements de même sorte.
+- **Avant l'enveloppe et le niveau de l'opérateur** : la dose de `FOLD`
+  ou de `DRIVE` ne dépend pas de `opN.level`. Sur un vrai repli côte
+  Ouest, le niveau d'entrée règle le repli ; ici c'est `amount` seul.
+- **Neutres à 0**, exactement. Les formes qui ne le sont pas d'elles-mêmes
+  (repli en sinus, fenêtre de `RESO`) arrivent sur le premier huitième de
+  la course d'`amount`.
+- **Dose** : relue par bloc et glissée sur le bloc ; pas de route rapide
+  (LFO en bande audio) vers `amount`.
+- **Coût mesuré** (Mac M4 Pro, `STACK FB`, 16 voix, les 4 opérateurs sur
+  `saw` avec `FOLD` en sinus puis `RESO`, moyenne par bloc de 1 333 µs) :
+  90,0 µs en x1 (6,8 %), 181,9 µs en x2 (13,6 %), 369,9 µs en x4
+  (27,7 %, pire bloc 487,7 µs, 36,6 %). Contre 25,0, 52,8 et 104,0 µs
+  sans traitement. Sinus et tanh de la bibliothèque standard, non
+  optimisés.
+- **Posé sans écoute** : gains (8), 16 relectures, bornes de la cassure,
+  premier huitième.
+- **Écoute du 2026-12-23 (rendus `6C-*.wav`)** : `FOLD` chante, `RESO`
+  rappelle bien un filtre résonant : gardés tels quels. `PD` non jugé
+  sur le patch `cassure` (rendus à dose fixe faits, en attente).
+  `DRIVE` durcit : le patch `grain` promenait `amount` de -0,4 à 0,4 et
+  passait donc la moitié du temps en écrêtage dur ; patch corrigé (dose
+  de 0,1 à 0,4, tanh seul), rendus à dose fixe faits, en attente.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1416,7 +1471,8 @@ même temps que son code, la partie correspondante de
 | 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
 | 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
 | 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
-| 6.C et suivantes | Autres familles de traitements (repli et distorsion de phase, Mutable) | 6.A | à cadrer |
+| 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
+| 6.D et suivantes | Famille Mutable (oscillateurs de Plaits, résonateur de Rings) | 6.C | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

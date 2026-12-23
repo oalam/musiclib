@@ -21,6 +21,51 @@ namespace misstables
         }
     }
 
+    float Voice::procPhase(int type, float amount, float phase, float& window)
+    {
+        if (type == proc::pd)
+        {
+            // La premiere moitie du cycle est lue jusqu'a la cassure, la
+            // seconde apres : un sinus penche vers la scie.
+            const float knee = 0.5f - pdReach * amount;
+            return phase < knee ? 0.5f * phase / knee : 0.5f + 0.5f * (phase - knee) / (1.0f - knee);
+        }
+        if (type == proc::reso)
+        {
+            const float size = std::abs(amount);
+            // Fenetre : en dent de scie (positif) ou en triangle (negatif).
+            const float shape = amount > 0.0f ? 1.0f - phase : 1.0f - std::abs(2.0f * phase - 1.0f);
+            window *= 1.0f + (shape - 1.0f) * std::min(1.0f, size * blendIn);
+            const float fast = phase * (1.0f + resoRatio * size);
+            return fast - std::floor(fast);
+        }
+        return phase;
+    }
+
+    float Voice::procWave(int type, float amount, float x)
+    {
+        const float size = std::abs(amount);
+        if (type == proc::fold)
+        {
+            const float driven = x * (1.0f + foldGain * size);
+            // Repli en triangle : neutre tant que le signal reste dans [-1, 1].
+            const float t = 0.25f * driven + 0.25f;
+            const float folded = 1.0f - 4.0f * std::abs(t - std::floor(t) - 0.5f);
+            if (amount > 0.0f)
+                return folded;
+            const float sine = std::sin(0.5f * std::numbers::pi_v<float> * driven);
+            return folded + (sine - folded) * std::min(1.0f, size * blendIn);
+        }
+        if (type == proc::drive)
+        {
+            if (amount < 0.0f)
+                return std::clamp(x * (1.0f + clipGain * size), -1.0f, 1.0f);
+            const float g = driveGain * size;
+            return g < 1.0e-3f ? x : std::tanh(g * x) / std::tanh(g); // crete gardee a 1
+        }
+        return x;
+    }
+
     Voice::Voice()
         : morphCycles_(static_cast<std::size_t>(numOps * 2) * (Wavetable::size + 1), 0.0f)
     {
@@ -92,8 +137,11 @@ namespace misstables
         // Premieres valeurs : posees d'un coup, sans glissement.
         modulate(patch, controls, 0);
         update(patch);
-        for (auto& op : ops_)
+        for (int o = 0; o < numOps; ++o)
         {
+            auto& op = ops_[static_cast<std::size_t>(o)];
+            op.procAmount = {mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Amount))],
+                             mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Amount))]};
             op.curLevel = op.level;
             op.curLeft = op.left;
             op.curRight = op.right;
@@ -499,6 +547,9 @@ namespace misstables
                                  mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Amount))]};
             options.stages[1] = {static_cast<int>(mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Type))]),
                                  mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Amount))]};
+            for (auto& stage : options.stages) // les types par echantillon ne passent pas par le cycle calcule
+                if (!proc::spectral(stage.type))
+                    stage = {};
             const bool staged = options.anyStage();
             spectral[i] = staged || (op.table->frames() > 1 && !options.mix);
             if (!spectral[i])
@@ -538,6 +589,27 @@ namespace misstables
             op.morphLevel = mip[i];
             op.morphSize = Wavetable::morphSize(mip[i]);
             op.morphPosition = position;
+        }
+
+        // Traitements par echantillon : la dose glisse sur le bloc.
+        struct Stage { int type; float amount; float step; };
+        std::array<std::array<Stage, proc::perOp>, numOps> stages;
+        std::array<bool, numOps> staged{};
+        for (int o = 0; o < numOps; ++o)
+        {
+            const auto i = static_cast<std::size_t>(o);
+            const int types[proc::perOp]{static_cast<int>(mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Type))]),
+                                         static_cast<int>(mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Type))])};
+            const float amounts[proc::perOp]{mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Amount))],
+                                             mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Amount))]};
+            for (std::size_t k = 0; k < proc::perOp; ++k)
+            {
+                float& current = ops_[i].procAmount[k];
+                const bool active = proc::perSample(types[k]) && (amounts[k] != 0.0f || current != 0.0f);
+                stages[i][k] = {active ? types[k] : proc::off, current, (amounts[k] - current) * inv};
+                staged[i] = staged[i] || active;
+                current = amounts[k];
+            }
         }
 
         for (int s = 0; s < n; ++s)
@@ -595,6 +667,15 @@ namespace misstables
                 phase -= std::floor(phase);
                 if (phase >= 1.0f) // arrondi : 1 - epsilon + epsilon
                     phase = 0.0f;
+                float window = 1.0f;
+                if (staged[o])
+                {
+                    for (const Stage& stage : stages[o])
+                        if (proc::onPhase(stage.type))
+                            phase = procPhase(stage.type, stage.amount, phase, window);
+                    if (phase >= 1.0f || phase < 0.0f)
+                        phase = 0.0f;
+                }
                 float wave;
                 if (spectral[o])
                 {
@@ -609,6 +690,16 @@ namespace misstables
                 }
                 else
                     wave = op.table->read(mip[o], position[o], phase);
+                if (staged[o])
+                {
+                    wave *= window;
+                    for (Stage& stage : stages[o])
+                    {
+                        if (stage.type != proc::off && !proc::onPhase(stage.type))
+                            wave = procWave(stage.type, stage.amount, wave);
+                        stage.amount += stage.step;
+                    }
+                }
                 now[o] = wave * op.env.next() * level[o];
                 op.curLevel += levelStep[o];
                 op.phase += step[o];

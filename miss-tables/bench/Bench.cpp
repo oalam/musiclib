@@ -90,6 +90,14 @@ namespace
                     p.params[static_cast<std::size_t>(param::ofRoute(2 * o))] = 0.1f;
                     p.params[static_cast<std::size_t>(param::ofRoute(2 * o + 1))] = 0.1f;
                 }
+                if (c.cells == 304) // deux traitements par echantillon (FOLD puis RESO) sur une table d'un cycle
+                {
+                    p.params[static_cast<std::size_t>(param::ofOp(o, op::table))] = static_cast<float>(findFactoryTable("saw"));
+                    p.params[static_cast<std::size_t>(param::ofOp(o, op::proc1Type))] = static_cast<float>(proc::fold);
+                    p.params[static_cast<std::size_t>(param::ofOp(o, op::proc2Type))] = static_cast<float>(proc::reso);
+                    p.params[static_cast<std::size_t>(param::ofOp(o, op::proc1Amount))] = -0.4f; // repli en sinus
+                    p.params[static_cast<std::size_t>(param::ofOp(o, op::proc2Amount))] = 0.3f;
+                }
                 if (c.cells == 302)
                 {
                     p.routes[static_cast<std::size_t>(o)] = {source::lfo1, param::ofOp(o, op::position)};
@@ -155,7 +163,7 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 37> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
+    constexpr std::array<Case, 38> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
                                          {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16},
                                          {"F Ldr24", 100 + flt::ldr24}, {"F Fat12", 100 + flt::fat12}, {"F Fat24", 100 + flt::fat24},
                                          {"F MS20 LP", 100 + flt::ms20lp}, {"F MS20 HP", 100 + flt::ms20hp},
@@ -167,7 +175,7 @@ int main(int argc, char** argv)
                                          {"F LP Gate", 100 + flt::lpGate}, {"F Vowel", 100 + flt::vowel},
                                          {"F Diode24", 100 + flt::diode24}, {"F Comb +", 100 + flt::combPos}, {"F S&H", 100 + flt::snh},
                                          {"F LP CWarp", 100 + flt::lpCWarp}, {"F LP RWarp", 100 + flt::lpRWarp},
-                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}}};
+                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

@@ -96,6 +96,10 @@ Mesure du 2026-12-23 (slice 6.A, mêmes conditions, table `saw`, `STRETCH`
 puis `SMEAR` modulés sur les 4 opérateurs) : 104,2 µs en x1, 216,2 µs en
 x2 (16,2 %), 449,3 µs en x4 (33,7 %).
 
+Mesure du 2026-12-23 (slice 6.C, mêmes conditions, `FOLD` en sinus puis
+`RESO` sur les 4 opérateurs) : 90,0 µs en x1, 181,9 µs en x2 (13,6 %),
+369,9 µs en x4 (27,7 %).
+
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
 
@@ -181,6 +185,10 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/brouillage.json /tmp/brouillage.wav --os 2 # SMEAR promene par un LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/decalage.json /tmp/decalage.wav --os 2    # FORMANT, deux operateurs en sens contraires
 ~/.cache/miss-tables/build/miss-tables-render patches/slide.json /tmp/slide.wav --os 2 --acid   # une voix, notes liees et accents
+~/.cache/miss-tables/build/miss-tables-render patches/pli.json /tmp/pli.wav --os 2              # FOLD frappe par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/cassure.json /tmp/cassure.wav --os 2      # PD : du sinus vers la scie
+~/.cache/miss-tables/build/miss-tables-render patches/resonance.json /tmp/resonance.wav --os 2  # RESO : resonance sans filtre
+~/.cache/miss-tables/build/miss-tables-render patches/grain.json /tmp/grain.wav --os 2          # DRIVE promene par un LFO
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

@@ -1,0 +1,29 @@
+{
+  "name": "grain",
+  "params": {
+    "op1.table": "saw",
+    "amp.release": 0.3,
+    "amp.level": 0.5,
+    "op1.proc1.type": "DRIVE",
+    "op1.proc1.amount": 0.25,
+    "lfo1.speed": 16,
+    "lfo1.mult": "BPM4"
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.proc1.amount",
+      "depth": 0.075
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}
