@@ -7,7 +7,7 @@ cible).
 ## 1. Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C et 4)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
-Il a deux filtres par voix (slice 4.A), mais ni effets ni page d'édition : un son se règle dans son
+Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
 fichier de patch (partie 3). On peut aussi lui faire rendre un fichier son
 sans l'app, ce qui sert à comparer deux réglages à l'identique et à
 mesurer la charge.
@@ -28,6 +28,119 @@ soit 7 s. L'outil affiche la crête du rendu.
 |---|---|
 | `--os 1`, `--os 2`, `--os 4` | suréchantillonnage du calcul ; x1 par défaut. Plus haut = moins de repliement dans l'aigu, plus de calcul |
 | `--sweep` | la position de matrice glisse du premier au dernier emplacement utilisé sur la durée du rendu |
+
+## Vue d'ensemble : architecture, inspirations, possibilités
+
+### En deux phrases
+
+`miss-tables` est un synthé polyphonique à 4 opérateurs par voix : chaque
+opérateur lit une table d'onde, et une matrice 4 x 4 dit qui module qui.
+Le son passe ensuite dans deux filtres puis un ampli, et presque tout se
+module.
+
+Exemple : le patch `filtre` joue deux scies légèrement désaccordées
+(`OP 1` et `OP 2`), les envoie dans un filtre `LP MS20`, et laisse une
+enveloppe ouvrir ce filtre à chaque note.
+
+### Le trajet du son dans une voix
+
+```
+          matrice 4 x 4 (phase, anneau, sync, réinjection)
+              |  ^
+              v  |
+  OP 1 ..... table d'onde, hauteur, enveloppe de niveau --+
+  OP 2 ..... idem ----------------------------------------+   niveau de sortie,
+  OP 3 ..... idem ----------------------------------------+-> panoramique,
+  OP 4 ..... idem ----------------------------------------+   part filtre 1 / filtre 2
+                                                                    |
+                                    +-------------------------------+
+                                    v
+                    FILTRE 1 et FILTRE 2 (série ou parallèle, stéréo)
+                                    |
+                                    v
+                    ampli (enveloppe, vélocité) --> mélange des 16 voix --> sortie
+
+  modulation, par voix : 3 enveloppes libres, 4 LFO, vélocité, pression,
+  clavier, molettes, 8 macros --> 32 routes --> presque tous les réglages
+```
+
+- **16 voix**, chacune avec ses propres opérateurs, filtres, enveloppes
+  et LFO. Deux notes d'un accord ne partagent rien.
+- **La matrice est calculée à chaque échantillon**, les 4 opérateurs
+  ensemble : elle admet donc les boucles (1 module 2 qui module 1) et la
+  réinjection d'un opérateur sur lui-même.
+- **Un patch garde 8 matrices**, et un réglage, la position, glisse de
+  l'une à l'autre. Ce réglage se module comme les autres.
+- **Les filtres sont calculés par groupes de 4 voix**, avec des
+  coefficients refaits toutes les 1,33 ms (un bloc de 64 échantillons à
+  48 kHz) et glissés entre deux blocs.
+- **Suréchantillonnage x1, x2 ou x4** de tout le calcul, pour repousser
+  le repliement que créent la modulation de phase et l'anneau.
+
+### Comment le programme est découpé
+
+| Couche | Rôle |
+|---|---|
+| moteur (`engine/`) | tout le son, en C++, sans interface ni accès au matériel : le même code pour le Mac et, plus tard, le Pi 5 |
+| hôte (`host/`) | reçoit le MIDI, pose chaque note à sa place dans le bloc, appelle le moteur |
+| app (`app/`) | sur le Mac : sortie audio, entrées MIDI, fenêtre |
+| outils | `miss-tables-render` (un patch vers un fichier son), `miss-tables-bench` (charge de calcul) |
+
+Le synthé est un instrument MIDI : il ne lit ni clavier ni contrôleur
+lui-même. À terme c'est `mr-brain` qui le joue et l'édite depuis la MK2,
+comme il joue la DT2 ; aujourd'hui tout port MIDI fait l'affaire
+(partie 5). Chaque réglage a un nom stable (`op2.ratio`,
+`filter1.cutoff`) : c'est ce nom qu'un patch écrit.
+
+### De quoi il s'inspire
+
+| Source | Ce qui en vient |
+|---|---|
+| Hydrasynth (ASM) | la machine de départ : deux filtres en série ou en parallèle avec une part par source, l'enveloppe 1 et le clavier câblés sur les filtres, 32 routes de modulation, 8 macros, et la liste des types de filtre (ladders, MS20, 3-Ler, Steiner, LP Gate, Vowel, 1 et 8 pôles) |
+| Leviasynth (ASM) | l'idée « en plus évolué » : des opérateurs reliés par un algorithme au lieu d'une chaîne figée, un algorithme libre gardé dans le patch, et le fondu entre 8 algorithmes, devenu ici la liste de 8 matrices et sa position |
+| synthés FM à opérateurs | la modulation de phase d'un opérateur par un autre, les piles et la réinjection ; ici sans liste fermée d'algorithmes, puisque la matrice est libre |
+| Elektron (Syntakt, Digitakt) | les LFO réglés en vitesse x multiplicateur, calés sur le tempo, avec les modes `FRE`, `TRG`, `HLD`, `ONE`, `HLF` et le fondu ; les tables `sinesaw` et `skewsine` ; les LFO poussés jusqu'en bande audio |
+| Surge (logiciel libre) | le calcul des filtres : la bibliothèque `sst-filters`, d'où viennent aussi les types hors Hydrasynth (diode ladder, peignes, warps, échantillonneur-bloqueur) |
+| `miss-track` (même atelier) | la découpe moteur / hôte / app, et la file qui porte le MIDI jusqu'au fil audio |
+
+Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
+
+### Ce qu'on peut en faire aujourd'hui
+
+- **Sons additifs et d'orgue** : 4 opérateurs en parallèle à des
+  hauteurs multiples (préréglage de matrice `PARA`).
+- **FM** : cloches, basses métalliques, pianos électriques, par piles
+  d'opérateurs (`STACK`), avec réinjection pour aller vers la scie ou le
+  bruit (`STACK FB`). Patchs `stack`, `pluck`.
+- **Anneau et sync** entre opérateurs, case par case, et mêlés à la FM
+  dans la même matrice (`RING`, `HYDRA`). Patchs `ring`, `sync`, `hydra`.
+- **Timbres qui évoluent** : la position de matrice glisse d'un
+  algorithme à l'autre sous une enveloppe, un LFO, la pression ou une
+  macro. Patch `glide`.
+- **Modulation en bande audio** : un LFO à plusieurs centaines de Hz
+  vers une hauteur ou un niveau fait une source FM ou AM de plus. Patchs
+  `cloche`, `grogne`, `montee`.
+- **Rythme dans le son** : LFO calés sur le tempo reçu par la clock
+  MIDI. Patch `gate`.
+- **Soustractif classique** : scies ou carrés dans un ladder, un MS20,
+  un Steiner ou un diode ladder, ouverts par l'enveloppe 1. Patchs
+  `filtre`, `steiner`, `acide`.
+- **Deux chemins dans une voix** : en parallèle, chaque opérateur choisit
+  son filtre, par exemple une basse filtrée bas et une harmonique en
+  passe-bande. Patchs `deux-filtres`, `poles`.
+- **Filtres à caractère** : voyelles promenées par un LFO (`voyelles`),
+  porte frappée à la manière d'un LP Gate (`porte`), peigne accordé qui
+  suit la note (`peigne`), Steiner qui chante seul à résonance pleine.
+- **Jeu expressif** : vélocité, pression par note, molettes et 8 macros
+  sont des sources de modulation comme les autres.
+
+### Ce qu'il n'a pas encore
+
+Pas d'effets (delay, reverb, chorus), pas de traitement par opérateur à
+la manière des Mutants de l'Hydrasynth, une seule partie, des tables
+d'usine à un seul cycle (la position dans la table est donc sans effet),
+pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+dans son fichier de patch (partie 3). La cible est décrite dans SPEC.md.
 
 ## 2. Ce qu'est un son
 
@@ -123,8 +236,9 @@ fine :
    trop dure ? Monter une case à 1 dans le patch : si c'est du bruit, la
    plage est trop large ; si ça reste timide, trop étroite.
 
-Le goût (« ce son me plaît ») ne se juge pas encore : sans filtres ni
-modulation, tout sonne brut.
+Depuis la slice 4, le goût se juge aussi : filtres et modulation sont
+là. Pour les filtres, une sixième question : la résonance et le drive
+sont-ils utilisables sur toute leur course, ou seulement sur un bout ?
 
 ### Modulation (slices 3.A, 3.B et 3.C)
 
@@ -270,6 +384,97 @@ brillance.
 ou la position grésille-t-il (bruit de fond qui suit le LFO) ? La chute
 de hauteur de `pluck` est-elle lisse ou en escalier ?
 
+### Filtres (slice 4)
+
+Exemple : `patches/filtre.json` passe deux scies dans un `LP MS20` fermé
+à 180 Hz. `filter1.env` à 0.45 laisse l'enveloppe 1 l'ouvrir de
+4,5 octaves à chaque note, et la vélocité l'ouvre d'une octave de plus
+par une route.
+
+```bash
+~/.cache/miss-tables/build/miss-tables-render patches/filtre.json ~/Desktop/filtre.wav --os 2
+```
+
+#### Chemin du signal
+
+```
+OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
+                                   +--> FILTRE 2 --+
+```
+
+- Les filtres sont en stéréo : le panoramique de chaque opérateur est
+  avant eux. L'ampli (`amp.*`) est après.
+- **`filter.routing` sur `SER`** (défaut) : tout passe dans le filtre 1,
+  puis dans le filtre 2. `opN.filter2` est sans effet.
+- **Sur `PAR`** : chaque opérateur se partage entre les deux filtres par
+  `opN.filter2` (0 = tout au filtre 1, 1 = tout au filtre 2), et les deux
+  sorties s'additionnent. Exemple : `patches/deux-filtres.json`.
+- Un filtre sur `OFF` (défaut) laisse passer le signal tel quel : un
+  patch qui ne cite aucun filtre sonne comme avant la slice 4.
+
+#### Réglages communs
+
+| Réglage | Effet |
+|---|---|
+| `filterN.cutoff` | fréquence de coupure, en Hz |
+| `filterN.res` | résonance : bosse au cutoff |
+| `filterN.drive` | avant le filtre : gain jusqu'à 24 dB puis écrêtage doux. À 0, rien |
+| `filterN.env` | l'enveloppe 1 (`env1`) ouvre le cutoff, sans route. 1 = 10 octaves ; négatif = elle le ferme |
+| `filterN.key` | le cutoff suit la note, sans route. 1 = un demi-ton par demi-ton, autour du do 4 |
+| `filterN.morph` | propre à quelques types, voir plus bas |
+
+Tout le reste passe par les routes (LFO, vélocité, pression, macros).
+**Une route vers un cutoff compte en octaves** : profondeur 0.1 = une
+octave, soit un dixième des 10 octaves de la plage. Enveloppe 1 et
+clavier sont lus une fois par bloc ; une route d'un LFO vers un cutoff
+reste calculée par bloc, même en bande audio.
+
+#### Les types
+
+Les deux filtres choisissent dans la même liste.
+
+| Type | Ce que c'est | À savoir |
+|---|---|---|
+| `LP Ldr24` | ladder 24 dB | le grave baisse quand la résonance monte ; le plus cher à calculer |
+| `LP Ldr12` | ladder 12 dB | idem, plus ouvert |
+| `LP Fat12`, `LP Fat24` | ladder 12 et 24 dB, grave compensé | cutoff plafonné à 9 kHz en x1, 18 kHz en x2 |
+| `LP MS20`, `HP MS20` | passe-bas et passe-haut 12 dB | une saturation légère est dans le filtre, en plus du `drive` |
+| `LP 3-Ler` | passe-bas 18 dB | un ladder à 3 pôles, pas le circuit Threeler |
+| `BP 3-Ler`, `HP 3-Ler` | passe-bande et passe-haut du Tri-Pole | la résonance déplace la bosse du passe-bande vers l'aigu |
+| `LP Stn12`, `BP Stn12`, `HP Stn12` | Steiner 12 dB | résonance écrêtée ; à 1, le filtre chante seul |
+| `LP 1 Pole` | passe-bas 6 dB | `res` sans effet |
+| `LP 8 Pole` | passe-bas 48 dB | coupe très raide |
+| `LP Gate` | passe-bas dont le cutoff ouvre aussi le niveau | 20 Hz = silence, 20 kHz = direct ; avec `env` haut et une enveloppe 1 courte, chaque note est frappée (`patches/porte.json`) |
+| `Vowel` | 3 formants | `morph` : voyelle, de A (0) à U (1) par E, I, O. Cutoff au maximum : formants à leur place ; plus bas, ils descendent (2 octaves à 20 Hz). `res` les resserre. Niveau de sortie bas |
+| `SVF LBH` | état variable 12 dB | `morph` : 0 passe-bas, 0.5 passe-bande, 1 passe-haut |
+| `SVF LNH` | état variable 12 dB | `morph` : 0 passe-bas, 0.5 notch, 1 passe-haut |
+| `LP Diode24`, `LP Diode12` | diode ladder (famille acide) | coupe plus bas que le cutoff affiché : le régler plus haut qu'ailleurs |
+| `Comb +`, `Comb -` | peigne | cutoff = hauteur du peigne, `res` = réinjection, `morph` : 0 direct et retardé à parts égales, 1 retardé seul. `key` à 1 : il suit la note. Note la plus grave : 23 Hz en x1, 47 Hz en x2, 94 Hz en x4 |
+| `S&H` | échantillonneur-bloqueur | cutoff = cadence ; bas, le son s'écrase en marches |
+| `LP CWarp`, `BP CWarp` | cutoff warp, saturation dans le filtre | niveau très variable avec la résonance |
+| `LP RWarp`, `BP RWarp` | resonance warp | idem |
+| `AP` | passe-tout | ne change que la phase : s'entend en parallèle avec l'autre filtre |
+
+Changer `filterN.type` pendant une note remet les filtres à zéro : un
+clic est possible.
+
+#### Patchs d'écoute
+
+| Patch | Ce qu'il montre |
+|---|---|
+| `filtre` | `LP MS20` ouvert par l'enveloppe 1 et la vélocité |
+| `deux-filtres` | `LP Fat24` et `SVF LBH` en parallèle, un opérateur chacun |
+| `poles` | `LP Ldr12` à gauche, `LP 8 Pole` à droite |
+| `steiner` | `LP Stn12`, résonance forte |
+| `porte` | `LP Gate` frappé par l'enveloppe 1 |
+| `voyelles` | `Vowel`, voyelle promenée par un LFO |
+| `acide` | `LP Diode24` |
+| `peigne` | `Comb +` qui suit la note |
+
+Écoutés et jugés bons : `filtre` et `deux-filtres`. Les six autres n'ont
+pas encore été écoutés. Sans patch d'écoute : les 3-Ler, `LP Ldr24`,
+`HP MS20`, `SVF LNH`, `LP 1 Pole`, les warps, `S&H`, `AP`.
+
 ## 3. Écrire un patch
 
 Un patch est un fichier JSON dans `patches/`. Tout ce qui n'est pas écrit
@@ -340,26 +545,7 @@ garde sa valeur par défaut.
 | `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
 | `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |
 
-Filtres, exemple : `patches/filtre.json` passe deux scies dans un
-`LP MS20` fermé à 180 Hz ; `filter1.env` à 0.45 laisse l'enveloppe 1
-l'ouvrir de 4,5 octaves à chaque note, et la vélocité l'ouvre d'une
-octave de plus par une route. Une route vers un cutoff compte en
-octaves : profondeur 0.1 = une octave (un dixième des 10 octaves de la
-plage). Un filtre sur `OFF` laisse passer le signal tel quel.
-
-Deux types lisent le cutoff autrement. `LP Gate` : le cutoff ouvre
-aussi le niveau, 20 Hz donne le silence ; avec `filter1.env` haut et une
-enveloppe 1 courte, chaque note est frappée (`patches/porte.json`).
-`Vowel` : au cutoff maximal les formants sont à leur place, plus bas ils
-descendent (`patches/voyelles.json`, un LFO y promène la voyelle).
-`LP Stn12`, `BP Stn12` et `HP Stn12` chantent seuls à résonance 1.
-
-Peignes (`Comb +`, `Comb -`) : le cutoff est la hauteur du peigne, la
-résonance sa réinjection, `filterN.morph` va du mélange à parts égales
-(0) au signal retardé seul (1). Avec `filterN.key` à 1, le peigne suit
-la note (`patches/peigne.json`). `S&H` : le cutoff est la cadence de
-l'échantillonnage. `AP` ne change que la phase : il s'entend en
-parallèle avec l'autre filtre.
+Le détail des filtres, type par type, est en partie 2, « Filtres ».
 
 Astuce : l'enveloppe d'un opérateur modulateur règle la durée de la
 brillance. Une chute courte sur `OP 2` dans `STACK` donne une attaque
@@ -371,8 +557,10 @@ métallique et une queue propre.
 ~/.cache/miss-tables/build/miss-tables-bench 5
 ```
 
-Le banc tient 16 notes et mesure chaque bloc, pour x1, x2 et x4 et trois
-matrices (`PARA`, `STACK FB`, 16 cases actives). Une ligne donne la
+Le banc tient 16 notes et mesure chaque bloc, pour x1, x2 et x4, sur
+33 situations : matrices (`PARA`, `STACK FB`, `HYDRA`, 16 cases
+actives), modulation (routes, LFO en bande audio) et filtres (« F type »
+= `STACK FB` dans ce filtre, cutoff 1,2 kHz, résonance 0,5). Une ligne donne la
 moyenne, le pire bloc et la charge : temps de calcul rapporté aux
 1 333 µs d'un bloc. C'est le pire bloc qui compte.
 
