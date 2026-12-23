@@ -56,10 +56,18 @@ namespace misstables
             for (int l = 0; l < numLfos; ++l)
             {
                 const std::string p = "lfo" + std::to_string(l + 1) + ".";
-                t.push_back({p + "rate", 0.02f, 150.0f, 2.0f, true}); // Hz
+                t.push_back({p + "speed", -64.0f, 63.0f, 32.0f, true});
+                std::vector<std::string> mults;
+                for (const char* base : {"BPM", "FIX"})
+                    for (const char* x : {"1", "2", "4", "8", "16", "32", "64", "128", "256", "512", "1K", "2K"})
+                        mults.push_back(std::string(base) + x);
+                t.push_back({p + "mult", 0.0f, static_cast<float>(lfo::multCount - 1), 4.0f, false, mults}); // BPM16
                 t.push_back({p + "shape", 0.0f, static_cast<float>(lfo::shapeCount - 1), 0.0f, false,
                              {"sine", "triangle", "ramp", "saw", "square", "random"}});
-                t.push_back({p + "mode", 0.0f, static_cast<float>(lfo::modeCount - 1), 0.0f, false, {"FRE", "TRG"}});
+                t.push_back({p + "mode", 0.0f, static_cast<float>(lfo::modeCount - 1), 0.0f, false,
+                             {"FRE", "TRG", "HLD", "ONE", "HLF"}});
+                t.push_back({p + "fade", -1.0f, 1.0f, 0.0f, true});  // positif : fondu sortant ; negatif : entrant
+                t.push_back({p + "phase", 0.0f, 1.0f, 0.0f, true}); // phase de depart, en fraction de cycle
             }
             for (int m = 0; m < numMacros; ++m)
                 t.push_back({"macro" + std::to_string(m + 1), 0.0f, 1.0f, 0.0f, true});

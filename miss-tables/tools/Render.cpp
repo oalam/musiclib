@@ -71,6 +71,7 @@ int main(int argc, char** argv)
     }
 
     Synth synth(os);
+    synth.setTempo(160.0); // la phrase est a 160 BPM : les LFO cales la suivent
     int slots = 1;
     try
     {

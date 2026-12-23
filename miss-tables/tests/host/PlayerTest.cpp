@@ -1,5 +1,6 @@
 #include "host/Player.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
@@ -76,7 +77,7 @@ TEST_CASE("MIDI : note on, note off, velocite 0, tout relacher, le reste ignore"
     REQUIRE(e.velocity == 1.0f);
 
     REQUIRE_FALSE(mh::fromMidi(0xb0, 7, 64, 9.0, e));  // autre CC
-    REQUIRE_FALSE(mh::fromMidi(0xf8, 0, 0, 9.0, e));   // clock
+    REQUIRE_FALSE(mh::fromMidi(0xfa, 0, 0, 9.0, e));   // start
     REQUIRE(e.timeMs == before.timeMs);
 }
 
@@ -144,4 +145,23 @@ TEST_CASE("rendu : un bloc de l'hote plus long que 64 donne le meme son que des 
 
     REQUIRE(whole.left == left);
     REQUIRE(whole.right == right);
+}
+
+TEST_CASE("clock MIDI : le tempo est mesure, puis revient a 120 sans clock", "[host][player]")
+{
+    Rig rig;
+    Event e;
+    REQUIRE(mh::fromMidi(0xf8, 0, 0, 0.0, e));
+    REQUIRE(e.kind == Event::Kind::clock);
+
+    // 160 BPM : 60 000 / (24 x 160) = 15,625 ms par top. 48 tops = 750 ms.
+    for (int i = 0; i < 48; ++i)
+        rig.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0 + 15.625 * i});
+    rig.render(256, 1000.0 + 15.625 * 48);
+    CHECK(rig.synth.tempo() == Catch::Approx(160.0).margin(0.01));
+
+    rig.render(256, 1000.0 + 15.625 * 48 + 1000.0); // 1 s sans top : tempo garde
+    CHECK(rig.synth.tempo() == Catch::Approx(160.0).margin(0.01));
+    rig.render(256, 1000.0 + 15.625 * 48 + 2500.0);
+    CHECK(rig.synth.tempo() == Catch::Approx(120.0));
 }

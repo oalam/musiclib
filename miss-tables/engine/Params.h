@@ -37,9 +37,27 @@ namespace misstables
 
     namespace lfo
     {
-        enum Param { rate, shape, mode, count };
+        enum Param { speed, mult, shape, mode, fade, phase, count };
         enum Shape { sine, triangle, ramp, saw, square, random, shapeCount };
-        enum Mode { fre, trg, modeCount };
+        enum Mode { fre, trg, hld, one, hlf, modeCount };
+
+        // lfoN.mult : 12 multiplicateurs cales sur le tempo (BPM1 a BPM2K),
+        // puis les 12 memes sur la base fixe de 120 BPM (FIX1 a FIX2K).
+        inline constexpr int multSteps = 12; // x1, x2, x4 ... x2048
+        inline constexpr int multCount = 2 * multSteps;
+        inline constexpr double fixedTempo = 120.0;
+
+        // Vitesse en Hz, a la maniere d'Elektron : speed x mult = 128 donne
+        // un cycle par mesure de 4 temps ; speed negatif = a l'envers.
+        constexpr double hertz(float speed, int mult, double tempo)
+        {
+            const bool synced = mult < multSteps;
+            const double factor = static_cast<double>(1 << (mult % multSteps));
+            return static_cast<double>(speed) * factor / 128.0 * (synced ? tempo : fixedTempo) / 240.0;
+        }
+
+        // Duree du fondu pour une valeur de lfoN.fade : fade au carre x 10 s.
+        constexpr double fadeSeconds(float fade) { return static_cast<double>(fade) * static_cast<double>(fade) * 10.0; }
     }
 
     namespace param

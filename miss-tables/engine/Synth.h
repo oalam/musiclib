@@ -40,6 +40,9 @@ namespace misstables
         // de modulation, sans effet tant qu'aucune route ne les lit.
         void setWheel(float value) { controls_.wheel = value; }
         void setBend(float value) { controls_.bend = value; }
+        // Tempo des LFO cales, en BPM (120 sans clock).
+        void setTempo(double bpm) { controls_.tempo = bpm < 30.0 ? 30.0 : (bpm > 300.0 ? 300.0 : bpm); }
+        double tempo() const { return controls_.tempo; }
 
         // frames <= blockSize (borne sinon). Ecrit left et right.
         void process(float* left, float* right, int frames);

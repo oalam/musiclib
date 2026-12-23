@@ -4,6 +4,39 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.5.0] - 2026-12-23
+
+### Ajouté
+
+- [3.B] Modes de LFO `HLD` (valeur prise à la note et tenue), `ONE` (un
+  cycle puis l'arrêt), `HLF` (un demi-cycle), en plus de `FRE` et `TRG`.
+- [3.B] `lfoN.fade` : fondu bipolaire (positif sortant, négatif entrant),
+  durée de fade² x 10 s. `lfoN.phase` : phase de départ.
+- [3.B] Tempo : `Synth::setTempo`, mesuré par `host/Player` sur la clock
+  MIDI (24 tops par noire), retour à 120 BPM après 2 s sans top.
+  L'outil de rendu joue à 160 BPM.
+- [3.B] Patchs `gate` et `rampe`. 7 tests de plus, 65 au total.
+
+### Modifié
+
+- [3.B] **Vitesse des LFO à la manière d'Elektron** : `lfoN.speed`
+  (-64 à 63) x `lfoN.mult` (`BPM1` à `BPM2K` calés sur le tempo, `FIX1` à
+  `FIX2K` sur la base fixe de 120 BPM) remplacent `lfoN.rate` en Hz.
+  speed x mult = 128 donne un cycle par mesure. Le patch `breathe` est
+  réécrit.
+
+### Limites connues
+
+- Écoutés en rendu hors ligne : `gate` (en place, sans clic), `rampe`
+  (glissement par note et vibrato retardé conformes), `breathe` (difficile
+  à juger). Clock MIDI jamais essayée avec un vrai
+  émetteur. La règle « 128 = une mesure » est celle du manuel Elektron
+  de mémoire : à vérifier sur la DT2.
+- Au-dessus de quelques dizaines de Hz (multiplicateurs élevés), le LFO
+  est calculé une fois par bloc et sonne en escalier : c'est l'objet de
+  la 3.C.
+- Pas de `SLEW` pour la forme `random`.
+
 ## [0.4.0] - 2026-12-23
 
 ### Ajouté

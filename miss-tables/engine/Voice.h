@@ -72,6 +72,9 @@ namespace misstables
         struct Lfo
         {
             double phase = 0.0;
+            double travelled = 0.0; // cycles parcourus depuis la note (ONE, HLF)
+            double seconds = 0.0;   // temps depuis la note (fondu)
+            float sampled = 0.0f;   // valeur prise a la note (HLD)
             float held = 0.0f; // valeur tenue de la forme random
             std::uint32_t seed = 0x9e3779b9u;
         };
@@ -81,7 +84,8 @@ namespace misstables
         void modulate(const Patch& patch, const Controls& controls, int advance);
         // Relit les parametres continus dans mod_.
         void update();
-        float lfoValue(int l);
+        float lfoShape(int l, float phase) const;
+        float lfoValue(int l) const;
 
         std::array<Operator, numOps> ops_;
         std::array<Adsr, numEnvs> envs_;

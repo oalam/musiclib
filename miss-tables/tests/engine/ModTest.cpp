@@ -30,6 +30,38 @@ namespace
         return l;
     }
 
+    // LFO sur la base fixe de 120 BPM, multiplicateur x32 : speed / 8 Hz.
+    void setHz(Patch& p, int l, float speed)
+    {
+        p.params[static_cast<std::size_t>(param::ofLfo(l, lfo::speed))] = speed;
+        p.params[static_cast<std::size_t>(param::ofLfo(l, lfo::mult))] = static_cast<float>(lfo::multSteps + 5);
+    }
+
+    void set(Patch& p, int l, lfo::Param which, float value)
+    {
+        p.params[static_cast<std::size_t>(param::ofLfo(l, which))] = value;
+    }
+
+    // Niveau de OP 1 (un sinus) pilote par lfo1 : niveau = 0,5 + 0,5 x LFO.
+    // Rend la crete par tranche de 10 ms, soit le LFO ramene de 0 a 1.
+    std::vector<float> lfoTrace(Patch p, int blocks, const Controls& controls = {})
+    {
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
+        p.routes[0] = {source::lfo1, param::ofOp(0, op::level)};
+        p.params[static_cast<std::size_t>(param::ofRoute(0))] = 0.5f;
+        const auto x = play(p, blocks, controls);
+        const float full = 0.8f * 0.7071f; // amp.level x panoramique au centre
+        std::vector<float> trace;
+        for (std::size_t from = 0; from + 480 <= x.size(); from += 480)
+        {
+            float peak = 0.0f;
+            for (std::size_t i = from; i < from + 480; ++i)
+                peak = std::max(peak, std::abs(x[i]));
+            trace.push_back(peak / full);
+        }
+        return trace;
+    }
+
     void route(Patch& p, int index, int source, int dest, float depth)
     {
         p.routes[static_cast<std::size_t>(index)] = {source, dest};
@@ -96,7 +128,7 @@ TEST_CASE("un LFO fait bouger le niveau, sans marche d'un bloc a l'autre")
 {
     Patch p = testing::singleSine();
     p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
-    p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::rate))] = 5.0f;
+    setHz(p, 0, 40.0f); // 40 x 32 / 256 = 5 Hz
     p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::mode))] = static_cast<float>(lfo::trg);
     route(p, 0, source::lfo1, param::ofOp(0, op::level), 0.5f);
     const auto x = play(p, 750); // 1 s : 5 cycles du LFO
@@ -151,7 +183,7 @@ TEST_CASE("une route regle la profondeur d'une autre")
 TEST_CASE("un LFO en TRG repart a chaque note, en FRE il continue")
 {
     Patch p = testing::singleSine();
-    p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::rate))] = 3.0f;
+    setHz(p, 0, 24.0f); // 24 x 32 / 256 = 3 Hz
     p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::shape))] = static_cast<float>(lfo::ramp);
     route(p, 0, source::lfo1, param::ofOp(0, op::level), 0.5f);
     p.params[static_cast<std::size_t>(param::ofOp(0, op::level))] = 0.5f;
@@ -174,4 +206,86 @@ TEST_CASE("un LFO en TRG repart a chaque note, en FRE il continue")
     CHECK(trg.first == trg.second);
     const auto fre = twice(lfo::fre);
     CHECK(fre.first != fre.second);
+}
+
+TEST_CASE("la vitesse d'un LFO : speed x mult = 128 fait un cycle par mesure")
+{
+    CHECK(lfo::hertz(32.0f, 2, 120.0) == Approx(0.5));  // 32 x 4 = 128, mesure de 2 s a 120 BPM
+    CHECK(lfo::hertz(32.0f, 2, 160.0) == Approx(160.0 / 240.0));
+    CHECK(lfo::hertz(32.0f, lfo::multSteps + 2, 160.0) == Approx(0.5)); // base fixe : le tempo ne compte pas
+    CHECK(lfo::hertz(-16.0f, 3, 120.0) == Approx(-0.5));
+    CHECK(lfo::hertz(63.0f, 11, 120.0) == Approx(63.0 * 2048.0 / 256.0));
+}
+
+TEST_CASE("un LFO cale suit le tempo")
+{
+    // Rampe, 16 x BPM32 = 512 : 4 cycles par mesure. A 120 BPM, 2 Hz ; a 240, 4 Hz.
+    Patch p = testing::singleSine();
+    set(p, 0, lfo::speed, 16.0f);
+    set(p, 0, lfo::mult, 5.0f);
+    set(p, 0, lfo::shape, static_cast<float>(lfo::ramp));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::trg));
+    const auto slow = lfoTrace(p, 150);                              // 200 ms
+    const auto fast = lfoTrace(p, 150, Controls{0.0f, 0.0f, 240.0}); // 200 ms
+    // A 200 ms : 0,4 cycle a 2 Hz (rampe a 0,4), 0,8 cycle a 4 Hz (rampe a 0,8).
+    CHECK(slow.back() == Approx(0.4f).margin(0.06));
+    CHECK(fast.back() == Approx(0.8f).margin(0.06));
+}
+
+TEST_CASE("ONE fait un cycle puis s'arrete, HLF un demi-cycle")
+{
+    Patch p = testing::singleSine();
+    setHz(p, 0, 40.0f); // 5 Hz : un cycle en 200 ms
+    set(p, 0, lfo::shape, static_cast<float>(lfo::ramp));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::one));
+    const auto one = lfoTrace(p, 450); // 600 ms
+    CHECK(one[10] == Approx(0.5f).margin(0.08)); // 100 ms : mi-course
+    CHECK(one[30] == Approx(1.0f).margin(0.03)); // arrete en haut de la rampe
+    CHECK(one[55] == Approx(1.0f).margin(0.03));
+
+    set(p, 0, lfo::mode, static_cast<float>(lfo::hlf));
+    const auto half = lfoTrace(p, 450);
+    CHECK(half[30] == Approx(0.5f).margin(0.03)); // arrete a mi-rampe
+    CHECK(half[55] == Approx(0.5f).margin(0.03));
+}
+
+TEST_CASE("HLD prend la valeur du LFO a la note et la tient")
+{
+    Patch p = testing::singleSine();
+    setHz(p, 0, 40.0f);
+    set(p, 0, lfo::shape, static_cast<float>(lfo::ramp));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::hld));
+    const auto held = lfoTrace(p, 450);
+    for (std::size_t i = 2; i < held.size(); ++i)
+        CHECK(held[i] == Approx(held[2]).margin(0.02));
+}
+
+TEST_CASE("la phase de depart decale un LFO relance")
+{
+    Patch p = testing::singleSine();
+    setHz(p, 0, 8.0f); // 1 Hz
+    set(p, 0, lfo::shape, static_cast<float>(lfo::ramp));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::trg));
+    set(p, 0, lfo::phase, 0.75f);
+    const auto x = lfoTrace(p, 75); // 100 ms : rampe de 0,75 a 0,85
+    CHECK(x[3] == Approx(0.79f).margin(0.03));
+}
+
+TEST_CASE("le fondu : negatif le LFO arrive, positif il s'eteint")
+{
+    Patch p = testing::singleSine();
+    setHz(p, 0, 0.0f); // carre a l'arret : le LFO vaut 1, le fondu seul s'entend
+    set(p, 0, lfo::shape, static_cast<float>(lfo::square));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::trg));
+    set(p, 0, lfo::fade, -0.2f); // 0,2 x 0,2 x 10 = 0,4 s
+    const auto in = lfoTrace(p, 600); // 800 ms
+    CHECK(in[1] < 0.56f);                         // niveau 0,5 + 0,5 x presque 0
+    CHECK(in[20] == Approx(0.75f).margin(0.03));  // 200 ms : mi-fondu
+    CHECK(in[60] == Approx(1.0f).margin(0.03));
+
+    set(p, 0, lfo::fade, 0.2f);
+    const auto out = lfoTrace(p, 600);
+    CHECK(out[1] > 0.94f);
+    CHECK(out[20] == Approx(0.75f).margin(0.03));
+    CHECK(out[60] == Approx(0.5f).margin(0.03));
 }

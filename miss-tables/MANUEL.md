@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B, 2 et 3.A)
+## 1. Où on en est (slices 1.A, 1.B, 2, 3.A et 3.B)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il n'a ni filtres, ni effets, ni page d'édition : un son se règle dans son
@@ -126,7 +126,7 @@ fine :
 Le goût (« ce son me plaît ») ne se juge pas encore : sans filtres ni
 modulation, tout sonne brut.
 
-### Modulation (slice 3.A)
+### Modulation (slices 3.A et 3.B)
 
 Une route relie une source à un paramètre. Un patch en porte 32 au plus.
 
@@ -135,7 +135,7 @@ mi-chemin entre `PARA` et `STACK`, et un LFO lent la fait aller et
 venir.
 
 ```json
-"params": { "matrix.position": 1.5, "lfo1.rate": 1.5 },
+"params": { "matrix.position": 1.5, "lfo1.speed": 16, "lfo1.mult": "BPM4" },
 "routes": [ { "source": "lfo1", "dest": "matrix.position", "depth": 0.07 } ]
 ```
 
@@ -149,7 +149,7 @@ repère : `voice.pitch` a une plage de 48 demi-tons, une profondeur de
 | Source | Valeur | Remarque |
 |---|---|---|
 | `env1`, `env2`, `env3` | 0 à 1 | enveloppes libres, réglées par `envN.attack`, `.decay`, `.sustain`, `.release` (niveau tenu à 0 par défaut : une simple chute) |
-| `lfo1` à `lfo4` | -1 à 1 | `lfoN.rate` en Hz (0,02 à 150), `lfoN.shape` (`sine`, `triangle`, `ramp` qui monte, `saw` qui descend, `square`, `random` par paliers), `lfoN.mode` |
+| `lfo1` à `lfo4` | -1 à 1 | voir « Régler un LFO » ci-dessous |
 | `op1.env` à `op4.env`, `amp.env` | 0 à 1 | les enveloppes déjà là |
 | `velocity` | 0 à 1 | force de la note |
 | `pressure` | 0 à 1 | pression sur la note tenue |
@@ -160,8 +160,6 @@ repère : `voice.pitch` a une plage de 48 demi-tons, une profondeur de
 
 - **Chaque note a ses propres enveloppes et LFO.** Dans un accord, les
   LFO ne bougent pas forcément ensemble.
-- **`lfoN.mode`** : `TRG`, le LFO repart du début à chaque note ; `FRE`
-  (défaut), il continue d'où la voix l'avait laissé.
 - **Destinations** : tout paramètre continu, donc pas les tables, ni
   les formes et modes. La position de matrice se module par note.
 - **Une route sur une route.** La profondeur d'une route s'appelle
@@ -172,6 +170,50 @@ repère : `voice.pitch` a une plage de 48 demi-tons, une profondeur de
   en régler une troisième avec sa valeur modulée.
 - La modulation est calculée une fois par bloc (1,33 ms) ; niveaux et
   panoramiques glissent entre deux blocs.
+
+#### Régler un LFO
+
+La vitesse se règle comme sur la DT2 : `lfoN.speed` multiplié par
+`lfoN.mult`. **Quand le produit vaut 128, le LFO fait un cycle par
+mesure.**
+
+| speed x mult | Un cycle dure |
+|---|---|
+| 16 x `BPM4` = 64 | 2 mesures |
+| 32 x `BPM4` = 128 | 1 mesure |
+| 32 x `BPM16` = 512 | 1 temps (une noire) |
+| 32 x `BPM64` = 2 048 | 1 double croche |
+
+- **`BPM1` à `BPM2K`** (x1, x2, x4 ... x2 048) suivent le tempo : celui
+  de la clock MIDI reçue, sinon 120 BPM. **`FIX1` à `FIX2K`** restent sur
+  120 BPM quoi qu'il arrive ; la vitesse vaut alors
+  speed x mult / 256 Hz (44 x `FIX32` = 5,5 Hz, un vibrato).
+- **`lfoN.speed` négatif** : le LFO tourne à l'envers.
+- **`lfoN.shape`** : `sine`, `triangle`, `ramp` (monte), `saw`
+  (descend), `square`, `random` (une valeur par cycle).
+
+| `lfoN.mode` | À chaque note |
+|---|---|
+| `FRE` (défaut) | rien : le LFO de la voix continue d'où il était |
+| `TRG` | le LFO repart de sa phase de départ |
+| `HLD` | la valeur du LFO est prise et tenue jusqu'à la note suivante : un timbre différent par note |
+| `ONE` | repart, fait un cycle, s'arrête : une enveloppe de la forme qu'on veut |
+| `HLF` | repart, fait un demi-cycle, s'arrête |
+
+- **`lfoN.phase`** (0 à 1) : phase de départ des modes `TRG`, `ONE` et
+  `HLF`. 0,25 = un quart de cycle.
+- **`lfoN.fade`** (-1 à 1) : négatif, le LFO arrive peu à peu après la
+  note (vibrato retardé) ; positif, il s'éteint. La durée vaut
+  fade x fade x 10 s : -0,3 donne 0,9 s, 1 donne 10 s.
+
+Patch `gate` : un carré calé à la double croche hache le niveau, en
+place sur le tempo. Patch `rampe` : une rampe en `ONE` d'un temps fait
+glisser le timbre de la FM vers l'orgue à chaque note, et un vibrato
+arrive en 0,9 s sur les notes tenues.
+
+Au-delà de quelques dizaines de Hz, un LFO sonne en escalier (calcul
+une fois par bloc) : les multiplicateurs les plus hauts attendent la
+slice 3.C.
 
 Patch `pluck` : une enveloppe courte fait tomber la hauteur d'une octave
 sur l'attaque, une autre ferme le modulateur FM, la vélocité règle la
@@ -233,9 +275,12 @@ garde sa valeur par défaut.
 | `matrix.position` | position dans la liste de matrices | 1 à 8 | 1 |
 | `voice.pitch` | hauteur des 4 opérateurs, en demi-tons | -24 à 24 | 0 |
 | `envN.attack`, `.decay`, `.sustain`, `.release` (N de 1 à 3) | enveloppes libres | comme ci-dessus | 0.001, 0.2, 0, 0.05 |
-| `lfoN.rate` (N de 1 à 4) | vitesse du LFO, en Hz | 0.02 à 150 | 2 |
+| `lfoN.speed` (N de 1 à 4) | vitesse du LFO, multipliée par `mult` | -64 à 63 | 32 |
+| `lfoN.mult` | multiplicateur, calé (`BPM`) ou fixe (`FIX`) | `BPM1` à `BPM2K`, `FIX1` à `FIX2K` | `BPM16` |
 | `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random` | `sine` |
-| `lfoN.mode` | `FRE` libre, `TRG` relancé à la note | `FRE`, `TRG` | `FRE` |
+| `lfoN.mode` | comportement à la note | `FRE`, `TRG`, `HLD`, `ONE`, `HLF` | `FRE` |
+| `lfoN.fade` | fondu, entrant si négatif | -1 à 1 | 0 |
+| `lfoN.phase` | phase de départ | 0 à 1 | 0 |
 | `macro1` à `macro8` | valeur d'une macro | 0 à 1 | 0 |
 | `routeN.depth` (N de 1 à 32) | profondeur d'une route | -1 à 1 | 0 |
 

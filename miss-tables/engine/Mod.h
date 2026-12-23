@@ -43,5 +43,6 @@ namespace misstables
     {
         float wheel = 0.0f;
         float bend = 0.0f;
+        double tempo = 120.0; // BPM, pour les LFO cales (lfoN.mult en BPM)
     };
 }

@@ -1,0 +1,13 @@
+{
+  "name": "gate",
+  "params": {
+    "op1.table": "saw", "op2.table": "saw", "op2.detune": 9,
+    "op3.level": 0.0, "op4.level": 0.0,
+    "amp.level": 0.4, "amp.release": 0.3,
+    "lfo1.shape": "square", "lfo1.mode": "TRG", "lfo1.speed": 32, "lfo1.mult": "BPM64"
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "amp.level", "depth": 0.4 }
+  ],
+  "matrices": [ { "preset": "PARA" } ]
+}

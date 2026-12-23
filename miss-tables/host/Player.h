@@ -12,7 +12,7 @@ namespace misstables::host
 {
     struct Event
     {
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -28,6 +28,7 @@ namespace misstables::host
     // (une seule partie en slice 1.B). Note on de velocite 0 = note off ;
     // CC 120 et 123 = tout relacher. Pression par note et de canal, molette de
     // modulation (CC 1) et de hauteur : sources de modulation du patch.
+    // Clock MIDI (0xF8) : mesure du tempo par le Player.
     // Faux : message ignore, out inchange.
     bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, double timeMs, Event& out) noexcept;
 
@@ -43,7 +44,15 @@ namespace misstables::host
         // de l'hote, toutes du meme retard.
         void render(Synth& synth, EventQueue& queue, float* left, float* right, int frames, double fromMs) noexcept;
 
+        // Tempo mesure sur la clock MIDI : 24 tops par noire, intervalle lisse.
+        // Sans top depuis 2 s, retour a 120 BPM.
+        static constexpr double clockTimeoutMs = 2000.0;
+
     private:
+        void onClock(Synth& synth, double timeMs) noexcept;
+
+        double lastClockMs_ = -1.0;
+        double tickMs_ = 0.0;
         Event pending_{};
         bool hasPending_ = false;
     };

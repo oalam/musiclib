@@ -12,6 +12,7 @@ namespace misstables
                       const Controls& controls)
     {
         const float* params = patch.params.data();
+        mod_ = patch.params;
         note_ = note;
         velocity_ = velocity;
         pressure_ = 0.0f;
@@ -44,12 +45,16 @@ namespace misstables
         for (int l = 0; l < numLfos; ++l)
         {
             auto& lfo = lfos_[static_cast<std::size_t>(l)];
-            // TRG : relance a la note. FRE : le LFO de la voix repart d'ou il
-            // s'etait arrete.
-            if (static_cast<int>(params[param::ofLfo(l, lfo::mode)]) == lfo::trg)
-                lfo.phase = 0.0;
+            // FRE et HLD : le LFO de la voix continue d'ou il s'etait arrete.
+            // TRG, ONE, HLF : il repart de sa phase de depart.
+            const int mode = static_cast<int>(params[param::ofLfo(l, lfo::mode)]);
+            if (mode == lfo::trg || mode == lfo::one || mode == lfo::hlf)
+                lfo.phase = static_cast<double>(params[param::ofLfo(l, lfo::phase)]);
+            lfo.travelled = 0.0;
+            lfo.seconds = 0.0;
             lfo.seed = lfo.seed * 1664525u + 1013904223u + static_cast<std::uint32_t>(age * 7919u + static_cast<std::uint64_t>(l));
             lfo.held = static_cast<float>(lfo.seed >> 8) / 8388608.0f - 1.0f;
+            lfo.sampled = lfoShape(l, static_cast<float>(lfo.phase - std::floor(lfo.phase))); // HLD
         }
         amp_.reset();
         amp_.set(params[param::ampAttack], params[param::ampDecay], params[param::ampSustain],
@@ -58,7 +63,6 @@ namespace misstables
         dcCoef_ = static_cast<float>(1.0 - 2.0 * std::numbers::pi * dcCutoff / rate);
 
         // Premieres valeurs : posees d'un coup, sans glissement.
-        mod_ = patch.params;
         modulate(patch, controls, 0);
         update();
         for (auto& op : ops_)
@@ -86,19 +90,42 @@ namespace misstables
         note_ = -1;
     }
 
-    float Voice::lfoValue(int l)
+    float Voice::lfoShape(int l, float p) const
     {
-        const auto& lfo = lfos_[static_cast<std::size_t>(l)];
-        const auto p = static_cast<float>(lfo.phase);
         switch (static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::shape))]))
         {
             case lfo::triangle: return p < 0.25f ? 4.0f * p : (p < 0.75f ? 2.0f - 4.0f * p : 4.0f * p - 4.0f);
             case lfo::ramp:     return 2.0f * p - 1.0f;
             case lfo::saw:      return 1.0f - 2.0f * p;
             case lfo::square:   return p < 0.5f ? 1.0f : -1.0f;
-            case lfo::random:   return lfo.held;
+            case lfo::random:   return lfos_[static_cast<std::size_t>(l)].held;
             default:            return std::sin(2.0f * std::numbers::pi_v<float> * p);
         }
+    }
+
+    float Voice::lfoValue(int l) const
+    {
+        const auto& lfo = lfos_[static_cast<std::size_t>(l)];
+        const int mode = static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::mode))]);
+        float value = lfo.sampled;
+        if (mode != lfo::hld)
+        {
+            double p = lfo.phase - std::floor(lfo.phase);
+            // ONE et HLF arretes au bout de leur course : la fin du cycle, pas
+            // son retour au debut.
+            const double limit = mode == lfo::one ? 1.0 : 0.5;
+            if ((mode == lfo::one || mode == lfo::hlf) && lfo.travelled >= limit && p == 0.0)
+                p = 0.999999;
+            value = lfoShape(l, static_cast<float>(p));
+        }
+        // Fondu : positif, le LFO s'eteint apres la note ; negatif, il arrive.
+        const float fade = mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::fade))];
+        if (fade != 0.0f)
+        {
+            const auto t = static_cast<float>(std::min(1.0, lfo.seconds / lfo::fadeSeconds(fade)));
+            value *= fade > 0.0f ? 1.0f - t : t;
+        }
+        return value;
     }
 
     void Voice::modulate(const Patch& patch, const Controls& controls, int advance)
@@ -116,8 +143,20 @@ namespace misstables
         for (int l = 0; l < numLfos; ++l)
         {
             auto& lfo = lfos_[static_cast<std::size_t>(l)];
-            lfo.phase += static_cast<double>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::rate))]) * advance / rate_;
-            if (lfo.phase >= 1.0)
+            const int mode = static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::mode))]);
+            const double hz = lfo::hertz(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::speed))],
+                                         static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::mult))]), controls.tempo);
+            double move = hz * advance / rate_;
+            if (mode == lfo::one || mode == lfo::hlf) // un cycle ou un demi-cycle, puis l'arret
+            {
+                const double left = (mode == lfo::one ? 1.0 : 0.5) - lfo.travelled;
+                if (std::abs(move) > left)
+                    move = left <= 0.0 ? 0.0 : std::copysign(left, move);
+                lfo.travelled += std::abs(move);
+            }
+            lfo.phase += move;
+            lfo.seconds += advance / rate_;
+            if (lfo.phase >= 1.0 || lfo.phase < 0.0)
             {
                 lfo.phase -= std::floor(lfo.phase);
                 lfo.seed = lfo.seed * 1664525u + 1013904223u;

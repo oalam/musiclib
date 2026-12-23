@@ -19,6 +19,7 @@ namespace misstables::host
                 case Event::Kind::channelPressure: synth.channelPressure(e.velocity); break;
                 case Event::Kind::wheel:       synth.setWheel(e.velocity); break;
                 case Event::Kind::bend:        synth.setBend(e.velocity); break;
+                case Event::Kind::clock:       break; // traite par le Player
             }
         }
 
@@ -54,13 +55,38 @@ namespace misstables::host
             out = {Event::Kind::wheel, 0, static_cast<float>(d2) / 127.0f, timeMs};
         else if (kind == 0xe0)
             out = {Event::Kind::bend, 0, std::clamp(static_cast<float>((d2 << 7 | d1) - 8192) / 8191.0f, -1.0f, 1.0f), timeMs};
+        else if (status == 0xf8)
+            out = {Event::Kind::clock, 0, 0.0f, timeMs};
         else
             return false;
         return true;
     }
 
+    void Player::onClock(Synth& synth, double timeMs) noexcept
+    {
+        if (lastClockMs_ >= 0.0)
+        {
+            // Entre 30 et 300 BPM : de 83,3 a 8,3 ms par top. Hors de la : reprise.
+            const double dt = timeMs - lastClockMs_;
+            if (dt > 60000.0 / (24.0 * 300.0) * 0.5 && dt < 60000.0 / (24.0 * 30.0) * 1.5)
+            {
+                tickMs_ = tickMs_ == 0.0 ? dt : tickMs_ + 0.1 * (dt - tickMs_);
+                synth.setTempo(60000.0 / (24.0 * tickMs_));
+            }
+            else
+                tickMs_ = 0.0;
+        }
+        lastClockMs_ = timeMs;
+    }
+
     void Player::render(Synth& synth, EventQueue& queue, float* left, float* right, int frames, double fromMs) noexcept
     {
+        if (lastClockMs_ >= 0.0 && fromMs - lastClockMs_ > clockTimeoutMs)
+        {
+            lastClockMs_ = -1.0;
+            tickMs_ = 0.0;
+            synth.setTempo(lfo::fixedTempo);
+        }
         int pos = 0;
         for (;;)
         {
@@ -74,6 +100,8 @@ namespace misstables::host
                 {
                     if (at <= pos)
                     {
+                        if (pending_.kind == Event::Kind::clock)
+                            onClock(synth, pending_.timeMs);
                         apply(synth, pending_);
                         hasPending_ = false;
                         continue;

@@ -103,6 +103,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ```bash
 ~/.cache/miss-tables/build/miss-tables-render patches/stack.json /tmp/stack.wav --os 2
 ~/.cache/miss-tables/build/miss-tables-render patches/glide.json /tmp/glide.wav --os 2 --sweep
+~/.cache/miss-tables/build/miss-tables-render patches/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu
 ~/.cache/miss-tables/build/miss-tables-render patches/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync
 ```
 

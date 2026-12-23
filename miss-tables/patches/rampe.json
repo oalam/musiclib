@@ -1,0 +1,16 @@
+{
+  "name": "rampe",
+  "params": {
+    "op2.ratio": 2.0, "op3.ratio": 3.0, "op4.ratio": 4.0,
+    "op2.level": 0.6, "op3.level": 0.4, "op4.level": 0.3,
+    "matrix.position": 1.5,
+    "lfo1.shape": "saw", "lfo1.mode": "ONE", "lfo1.speed": 32, "lfo1.mult": "BPM16",
+    "lfo2.speed": 44, "lfo2.mult": "FIX32", "lfo2.mode": "TRG", "lfo2.fade": -0.3,
+    "amp.release": 0.3
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "matrix.position", "depth": 0.07 },
+    { "source": "lfo2", "dest": "voice.pitch", "depth": 0.006 }
+  ],
+  "matrices": [ { "preset": "PARA" }, { "preset": "STACK" } ]
+}

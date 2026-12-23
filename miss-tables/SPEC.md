@@ -266,11 +266,36 @@ Posé en codant la 3.A, à confirmer :
 - **Calcul une fois par bloc** (1,33 ms), par voix ; niveaux,
   panoramiques, gain et matrice glissent sur le bloc. Position de
   matrice par voix (répond en partie à la question ouverte 6).
-- **LFO** : 0,02 à 150 Hz en Hz seulement, 6 formes ; `random` tire une
-  valeur à chaque cycle.
+- **LFO** : 6 formes ; `random` tire une valeur à chaque cycle. (La
+  vitesse en Hz de la 3.A a été remplacée en 3.B.)
 - **Suivi de clavier** : 0 à la note 60, plus ou moins 1 à 4 octaves.
 - **Molette de hauteur** : source seulement, aucun câblage d'office.
 - **Macros sans commande MIDI** en attendant la table NRPN (question 26).
+
+**Arbitré le 2026-12-23 pour la 3.B :**
+
+- **Le calage sur le tempo entre dans la 3.B**, avec la clock MIDI :
+  l'hôte mesure le tempo (24 tops par noire) et retombe sur 120 BPM
+  sans clock.
+- **Vitesse en SPD x MULT, comme Elektron** : `lfoN.speed` (-64 à 63)
+  x `lfoN.mult` (x1 à x2k, calé sur le tempo ou sur la base fixe de
+  120 BPM). Remplace la vitesse en Hz de la 3.A.
+
+Posé en codant la 3.B, à confirmer :
+
+- **speed x mult = 128 = un cycle par mesure de 4 temps** (règle du
+  manuel Elektron, citée de mémoire : à vérifier sur la DT2). Vitesse en
+  Hz = speed x mult / 128 x tempo / 240.
+- **Noms** `BPM1` à `BPM2K` et `FIX1` à `FIX2K` ; défaut 32 x `BPM16`
+  (un cycle par temps).
+- **`HLD`** : le LFO de la voix tourne, sa valeur est prise à la note.
+  **`ONE` / `HLF`** : arrêt sur la valeur de fin de course.
+- **Fondu** : durée de fade² x 10 s, linéaire, compté depuis la note
+  dans tous les modes.
+- **Phase de départ** de 0 à 1, pour `TRG`, `ONE`, `HLF`. Pas de `SLEW`
+  pour `random`.
+- **Clock** : intervalle lissé (un dixième par top), tempos de 30 à
+  300 BPM, retour à 120 après 2 s sans top. Start / Stop ignorés.
 
 **8 macros (arbitré le 2026-12-23).** Une macro est une source de plus
 dans les 32 routes, pas un second système de modulation : elle n'a pas
@@ -775,7 +800,7 @@ même temps que son code, la partie correspondante de
 | 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | faite le 2026-12-23 (v0.2.0, 41 tests verts) ; app lancée, aucune note jouée ni écoutée |
 | 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts), non écoutée |
 | 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
-| 3.B | LFO : modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, calage sur le tempo | 3.A | à cadrer |
+| 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
 | 3.C | LFO en bande audio (x2k, par échantillon), coût au banc | 3.B | à cadrer |
 | 4 et suivantes | Traitements d'opérateur, filtres, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
