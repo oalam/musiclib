@@ -21,6 +21,7 @@ namespace misstables
             t.push_back({p + "env.decay", 0.0f, 10.0f, 0.2f, true});
             t.push_back({p + "env.sustain", 0.0f, 1.0f, 1.0f, true});
             t.push_back({p + "env.release", 0.0f, 10.0f, 0.05f, true});
+            t.push_back({p + "phase", phaseReset, phaseFree, phaseReset, false}); // RESET ou FREE
         }
 
         void declareAmp(std::vector<ParamInfo>& t)

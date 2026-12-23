@@ -11,6 +11,9 @@
 // Une voix : 4 operateurs a table calcules ensemble, echantillon par
 // echantillon ; chaque case de la matrice lit la sortie de l'echantillon
 // precedent de son operateur source (SPEC.md, « Calcul de la matrice »).
+// Trois types de case : phase, anneau (fondu du direct vers cible x source)
+// et sync (a chaque cycle de la source, la phase de la cible est ramenee
+// vers zero d'une fraction egale a la profondeur).
 namespace misstables
 {
     class Voice
@@ -18,6 +21,10 @@ namespace misstables
     public:
         // Indice de modulation a profondeur 1, en cycles (2 cycles = 12,6 rad).
         static constexpr float maxIndex = 2.0f;
+
+        // Coupure du passe-haut qui retire la tension continue d'un operateur
+        // multiplie par lui-meme (anneau sur la diagonale).
+        static constexpr double dcCutoff = 20.0;
 
         // params : la table des valeurs du patch (param::count valeurs).
         void start(int note, float velocity, const float* params, double rate, std::uint64_t age);
@@ -42,6 +49,8 @@ namespace misstables
             double step = 0.0;
             float last = 0.0f;
             float before = 0.0f;
+            float dcIn = 0.0f; // passe-haut de l'anneau sur la diagonale
+            float dcOut = 0.0f;
             float level = 1.0f;
             float left = 0.7071f;
             float right = 0.7071f;
@@ -54,6 +63,7 @@ namespace misstables
         std::array<Operator, numOps> ops_;
         Adsr amp_;
         double rate_ = sampleRate;
+        float dcCoef_ = 0.0f;
         float gain_ = 0.0f;
         float velocity_ = 0.0f;
         int note_ = -1;

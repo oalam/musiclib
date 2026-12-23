@@ -156,8 +156,12 @@ Demande de l'utilisateur : une matrice libre avec préréglages, en grille
   sync : à 0 rien, à fond un hard sync ; entre les deux, à chaque cycle
   de la source, la phase de la cible n'est ramenée que d'une fraction
   vers zéro. Le glissement reste continu, comme pour la phase et
-  l'anneau. Sur la diagonale, le type sync est sans effet
-  (proposition).
+  l'anneau. Sur la diagonale, le type sync est sans effet.
+- **Anneau (arbitré le 2026-12-23).** Fondu du direct vers l'anneau :
+  sortie de la cible = cible x ((1 - d) + d x source). À d = 0,5, moitié
+  direct, moitié anneau ; à 1, anneau pur. Sur la diagonale, l'anneau
+  est calculé : l'opérateur est multiplié par lui-même (octave
+  au-dessus) et un passe-haut retire la tension continue.
 
 ### Liste de matrices et glissement (arbitré le 2026-12-23)
 
@@ -224,7 +228,7 @@ sont des propositions, à régler à l'écoute.
 | 5 | `3 > 1` | 2 > 1, 3 > 1, 4 > 1 en phase | 1 |
 | 6 | `2 > 1 + 1` | 2 > 1, 3 > 1 en phase | 1, 4 |
 | 7 | `RING` | 2 > 1, 4 > 3 en anneau | 1, 3 |
-| 8 | `HYDRA` | schéma de l'Hydrasynth, cases à tirer de HYDRASYNTH.md au moment de coder | à écrire |
+| 8 | `HYDRA` | 4 > 1 en phase (Mutant FM-Lin), 1 > 2 en sync à fond (Mutant OSC Sync), 2 > 3 en anneau à 0,5 (ring mod mêlé au direct) ; arbitré le 2026-12-23 | 1, 2, 3 |
 
 ### Modulation : 32 routes (arbitré le 2026-12-23)
 
@@ -415,7 +419,9 @@ propositions.
   voix ou réglable par opérateur (proposition : commune).
 - **Phase à la note.** Un réglage par opérateur : phase libre ou remise
   à zéro à chaque note. Ce n'est pas un hard sync, qui reste un type de
-  case de la matrice.
+  case de la matrice. Arbitré le 2026-12-23 : paramètre `opN.phase`,
+  `RESET` (défaut) ou `FREE` (l'oscillateur de la voix continue d'où il
+  s'était arrêté), sans phase de départ réglable.
 - **Tables d'usine `sinesaw` et sinus asymétrique**, selon les
   définitions proposées au §3.1 de DUAL-VCO.md (formes exactes du
   Syntakt non relevées).
@@ -732,7 +738,8 @@ même temps que son code, la partie correspondante de
 | 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | fait le 2026-12-23 (v0.1.0, 35 tests verts), non écouté |
 | 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | fait le 2026-12-23 (`libs/` v0.1.0, 301 tests verts côté `miss-track`), hôte du Pi non reconstruit |
 | 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | faite le 2026-12-23 (v0.2.0, 41 tests verts) ; app lancée, aucune note jouée ni écoutée |
-| 2 et suivantes | Opérateurs et algorithmes, traitements, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts), non écoutée |
+| 3 et suivantes | Traitements d'opérateur, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,
@@ -749,16 +756,16 @@ Fait en 1.A, à savoir pour la suite :
   x1 de 20 à 26 µs, x2 de 18 à 50 µs, x4 de 36 à 101 µs selon la
   matrice ; pire bloc 183 µs (13,8 %) en x4 avec 16 cases actives. Le
   détail est dans README.md.
-- **Cases sync et anneau** : lues dans les patchs, muettes. `RING` et
-  `HYDRA` attendent la slice qui les calcule.
+- **Cases sync et anneau** : muettes en 1.A, calculées depuis la
+  slice 2.
 - **Posé sans écoute** : profondeurs d'usine 0,5 (réinjection 0,4),
   indice maximal de 2 cycles à profondeur 1, réinjection lissée sur deux
   échantillons, marge de sortie de 0,25, glissement de la matrice étalé
   sur un bloc.
 - **Dépendance ajoutée** : nlohmann/json (licence MIT), pour lire les
   patchs.
-- **Phase des opérateurs** remise à zéro à chaque note, en attendant le
-  réglage « phase à la note ».
+- **Phase des opérateurs** remise à zéro à chaque note en 1.A ; réglage
+  `opN.phase` depuis la slice 2.
 
 Fait en 1.B, à savoir pour la suite :
 
@@ -776,7 +783,31 @@ Fait en 1.B, à savoir pour la suite :
 - **Changement de patch** : sous un verrou que le fil audio essaie sans
   attendre ; un bloc de silence au plus, notes coupées.
 
-L'ordre des slices suivantes n'est pas arbitré.
+Fait en 2, à savoir pour la suite :
+
+- **Sync sans limitation de bande.** Le retour de phase est placé à la
+  fraction d'échantillon près, mais la cassure n'est pas adoucie : le
+  repliement est laissé au suréchantillonnage. À juger à l'écoute en x1
+  et x2 ; une correction (polyBLEP ou fenêtre, comme le `Window` de
+  l'Hydrasynth) reste possible.
+- **Le sync suit le cycle nu de la source**, pas sa phase modulée ; un
+  retour de phase imposé par un sync ne compte pas comme un cycle pour
+  une autre case sync.
+- **Anneau sur la diagonale** : carré de l'échantillon courant (et non
+  produit avec l'échantillon précédent, comme les autres cases),
+  passe-haut à 20 Hz, un par opérateur.
+- **Écoute du 2026-12-23 (rendus hors ligne)** : `RING` à profondeur 1
+  jugé utilisable ; glissement du sync sans marche ; x1 grésille
+  légèrement plus que x2 sur le sync ; le patch `hydra` saturait un peu
+  sur l'accord, son `amp.level` est passé de 0,8 à 0,5 (à réécouter).
+- **Encore posé sans écoute** : coupure du passe-haut, anneau sur la
+  diagonale, `opN.phase` en `FREE`.
+- **Coût** : nul à l'échelle du banc (`HYDRA`, une case de chaque type,
+  16 voix : 22 µs par bloc en x2, contre 40 µs pour `STACK FB`).
+- **Patch d'essai « Drone RM »** de DUAL-VCO.md non écrit : il demande
+  l'équivalent du `BAL` du Syntakt, à faire correspondre.
+
+L'ordre des slices 3 et suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
@@ -790,10 +821,11 @@ familles, format des patchs.
    seule pour l'instant ; ne bloque rien.
 2. **Licence** : `sst-filters` et Vital sont en GPL-3.0. Sans diffusion
    prévue, sans effet pour l'instant.
-3. **Préréglage `HYDRA`** : cases exactes à écrire d'après HYDRASYNTH.md.
+3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
+   préréglages).
 4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
    avec le module `PERF`, hors des premières slices.
-5. **Ordre des slices 2 et suivantes**, et numéro de la slice « LIVE REC
+5. **Ordre des slices 3 et suivantes**, et numéro de la slice « LIVE REC
    du Pi » dans `mr-brain`.
 6. **Apports DUAL-VCO** : position de matrice par voix en lecture
    `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai

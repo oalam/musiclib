@@ -81,20 +81,23 @@ temps de calcul rapporté à cette durée. Pas de seuil avant la mesure du Pi 5
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
 
-| Suréchantillonnage | `PARA` | `STACK FB` | 16 cases actives |
-|---|---|---|---|
-| x1 | 20 µs (1,5 %) | 22 µs (1,7 %) | 26 µs (1,9 %) |
-| x2 | 18 µs (1,4 %) | 39 µs (2,9 %) | 50 µs (3,8 %) |
-| x4 | 36 µs (2,7 %) | 78 µs (5,8 %) | 101 µs (7,6 %) |
+| Suréchantillonnage | `PARA` | `STACK FB` | `HYDRA` | 16 cases actives |
+|---|---|---|---|---|
+| x1 | 15 µs (1,1 %) | 23 µs (1,7 %) | 11 µs (0,8 %) | 25 µs (1,9 %) |
+| x2 | 17 µs (1,3 %) | 40 µs (3,0 %) | 22 µs (1,7 %) | 51 µs (3,8 %) |
+| x4 | 34 µs (2,6 %) | 77 µs (5,8 %) | 45 µs (3,4 %) | 102 µs (7,6 %) |
 
-Pire bloc relevé : 183 µs (13,8 %), en x4 avec 16 cases. Les chiffres x1
-sont bruités (blocs de 20 µs).
+Mesure refaite après la slice 2 (v0.3.0) : `HYDRA` porte une case de
+chaque type (phase, sync, anneau) ; anneau et sync ne coûtent pas plus
+qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
+16 cases. Les chiffres x1 sont bruités (blocs de 20 µs).
 
 ## Écouter un patch
 
 ```bash
 ~/.cache/miss-tables/build/miss-tables-render patches/stack.json /tmp/stack.wav --os 2
 ~/.cache/miss-tables/build/miss-tables-render patches/glide.json /tmp/glide.wav --os 2 --sweep
+~/.cache/miss-tables/build/miss-tables-render patches/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync
 ```
 
 Détail dans [MANUEL.md](MANUEL.md).

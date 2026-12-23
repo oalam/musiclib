@@ -1,6 +1,7 @@
 #include "engine/Matrix.h"
 
 #include <catch2/catch_approx.hpp>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 
 using Catch::Approx;
@@ -104,4 +105,20 @@ TEST_CASE("une case a zero prend le type de sa voisine, sans creux")
     list.slots[1].state.type[cell(2, 1)] = CellType::ring;
     CHECK(list.at(1.25f).depth[cell(2, 1)] == Approx(0.15f));
     CHECK(list.at(1.25f).type[cell(2, 1)] == CellType::ring);
+}
+
+TEST_CASE("RING et HYDRA portent leurs types de case")
+{
+    MatrixState s;
+    REQUIRE(matrixPreset("RING", s));
+    CHECK(s.type[static_cast<std::size_t>(cellIndex(1, 0))] == CellType::ring);
+    CHECK(s.type[static_cast<std::size_t>(cellIndex(3, 2))] == CellType::ring);
+    CHECK(s.out == std::array<float, numOps>{1.0f, 0.0f, 1.0f, 0.0f});
+
+    REQUIRE(matrixPreset("HYDRA", s));
+    CHECK(s.type[static_cast<std::size_t>(cellIndex(3, 0))] == CellType::phase);
+    CHECK(s.depth[static_cast<std::size_t>(cellIndex(3, 0))] > 0.0f);
+    CHECK(s.type[static_cast<std::size_t>(cellIndex(0, 1))] == CellType::sync);
+    CHECK(s.type[static_cast<std::size_t>(cellIndex(1, 2))] == CellType::ring);
+    CHECK(s.out == std::array<float, numOps>{1.0f, 1.0f, 1.0f, 0.0f});
 }

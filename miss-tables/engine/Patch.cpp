@@ -75,12 +75,20 @@ namespace misstables
                     throw PatchError("parametre inconnu : " + name);
                 const auto& info = paramTable()[static_cast<std::size_t>(id)];
                 float v = 0.0f;
-                if (value.is_string()) // une table se cite par son nom
+                if (value.is_string()) // une table ou un mode de phase se cite par son nom
                 {
-                    const int table = findFactoryTable(value.get<std::string>());
-                    if (table < 0 || name.find(".table") == std::string::npos)
-                        throw PatchError("valeur inconnue pour " + name + " : " + value.get<std::string>());
-                    v = static_cast<float>(table);
+                    const auto text = value.get<std::string>();
+                    const bool isTable = name.ends_with(".table");
+                    const bool isPhase = name.ends_with(".phase");
+                    const int table = isTable ? findFactoryTable(text) : -1;
+                    if (isTable && table >= 0)
+                        v = static_cast<float>(table);
+                    else if (isPhase && text == "RESET")
+                        v = phaseReset;
+                    else if (isPhase && text == "FREE")
+                        v = phaseFree;
+                    else
+                        throw PatchError("valeur inconnue pour " + name + " : " + text);
                 }
                 else
                     v = value.get<float>();

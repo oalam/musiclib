@@ -4,6 +4,34 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.3.0] - 2026-12-23
+
+### Ajouté
+
+- [2] Cases **anneau** calculées : fondu du direct vers « cible x source »
+  (`cible x ((1 - d) + d x source)`). Sur la diagonale, l'opérateur est
+  multiplié par lui-même et un passe-haut à 20 Hz retire la tension
+  continue.
+- [2] Cases **sync** calculées : à chaque cycle de la source, la phase de
+  la cible est ramenée vers zéro d'une fraction égale à la profondeur
+  (1 = hard sync), à la fraction d'échantillon près. Sans effet sur la
+  diagonale.
+- [2] Préréglages de matrice `RING` et `HYDRA` : les 8 préréglages
+  d'usine existent.
+- [2] Paramètre `opN.phase` : `RESET` (défaut) ou `FREE`.
+- [2] Patchs `ring`, `sync` et `hydra` ; situation `HYDRA` au banc.
+- [2] MANUEL.md : types de case, phase à la note, « Quoi écouter ».
+  7 tests de plus, 48 au total.
+
+### Limites connues
+
+- Écoutés en rendu hors ligne : `ring` (utilisable), `sync` (glissement
+  sans marche), `hydra` (saturait un peu sur l'accord, `amp.level` baissé
+  à 0,5, à réécouter). Jamais écoutés : anneau sur la diagonale,
+  `opN.phase` en `FREE`.
+- Le sync n'est pas limité en bande : son repliement est laissé au
+  suréchantillonnage (x2 ou x4).
+
 ## [0.2.0] - 2026-12-23
 
 ### Ajouté

@@ -42,7 +42,7 @@ namespace misstables
         MatrixState at(float position) const;
     };
 
-    // Prereglages d'usine en modulation de phase : PARA, STACK, STACK FB,
-    // 2 X 2, 3 > 1, 2 > 1 + 1. Faux si le nom est inconnu.
+    // Les 8 prereglages d'usine : PARA, STACK, STACK FB, 2 X 2, 3 > 1,
+    // 2 > 1 + 1, RING, HYDRA. Faux si le nom est inconnu.
     bool matrixPreset(std::string_view name, MatrixState& state);
 }

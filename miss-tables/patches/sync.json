@@ -1,0 +1,12 @@
+{
+  "name": "sync",
+  "params": {
+    "op1.table": "saw", "op1.ratio": 2.7,
+    "amp.release": 0.3
+  },
+  "matrices": [
+    { "out": [1, 0, 0, 0] },
+    { "cells": [ { "from": 2, "to": 1, "depth": 1.0, "type": "sync" } ],
+      "out": [1, 0, 0, 0] }
+  ]
+}

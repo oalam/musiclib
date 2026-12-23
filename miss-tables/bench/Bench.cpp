@@ -40,6 +40,8 @@ namespace
         }
         else if (c.cells == 4)
             matrixPreset("STACK FB", s);
+        else if (c.cells == 3) // une case de chaque type : phase, sync, anneau
+            matrixPreset("HYDRA", s);
         return p;
     }
 
@@ -79,7 +81,7 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 3> cases{{{"PARA", 0}, {"STACK FB", 4}, {"16 cases", 16}}};
+    constexpr std::array<Case, 4> cases{{{"PARA", 0}, {"STACK FB", 4}, {"HYDRA", 3}, {"16 cases", 16}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

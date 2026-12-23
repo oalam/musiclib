@@ -22,8 +22,12 @@ namespace misstables
 
     namespace op
     {
-        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, count };
+        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, count };
     }
+
+    // Valeurs de opN.phase (SPEC.md, « Phase a la note »).
+    inline constexpr float phaseReset = 0.0f;
+    inline constexpr float phaseFree = 1.0f;
 
     namespace param
     {

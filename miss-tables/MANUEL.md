@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A et 1.B)
+## 1. Où on en est (slices 1.A, 1.B et 2)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il n'a ni filtres, ni effets, ni page d'édition : un son se règle dans son
@@ -58,8 +58,15 @@ cible », et 4 niveaux de sortie. Une case a une profondeur de 0 à 1 :
 2 cycles au plus. La case d'un opérateur vers lui-même est sa
 réinjection.
 
-Aujourd'hui seule la modulation de phase sonne. Une case de type `sync`
-ou `ring` est acceptée dans un patch mais reste muette.
+Une case a aussi un type (slice 2). Exemples avec la case 2 > 1 :
+
+| Type | Ce que fait la profondeur | Sur la diagonale |
+|---|---|---|
+| `phase` | `OP 2` déplace la phase de `OP 1` : timbre FM, de plus en plus brillant | réinjection |
+| `ring` | fondu du son direct de `OP 1` vers `OP 1 x OP 2`. À 0,5 : moitié direct, moitié anneau. À 1 : anneau pur, la note de `OP 1` disparaît au profit de la somme et de la différence des deux hauteurs | `OP 1 x OP 1` : l'octave au-dessus |
+| `sync` | à chaque cycle de `OP 2`, la phase de `OP 1` est ramenée vers zéro. À 1 : hard sync, `OP 1` prend la hauteur de `OP 2` et son propre `ratio` ne règle plus que le timbre. Entre les deux : la hauteur de `OP 1` s'accroche de plus en plus à celle de `OP 2` | sans effet |
+
+Le sync replie dans l'aigu en x1 : l'écouter en x2 ou x4.
 
 Préréglages (« 2 > 1 » se lit « OP 2 module OP 1 ») :
 
@@ -71,6 +78,13 @@ Préréglages (« 2 > 1 » se lit « OP 2 module OP 1 ») :
 | `2 X 2` | 2 > 1, 4 > 3 | 1, 3 |
 | `3 > 1` | 2 > 1, 3 > 1, 4 > 1 | 1 |
 | `2 > 1 + 1` | 2 > 1, 3 > 1 | 1, 4 |
+| `RING` | 2 > 1, 4 > 3 en anneau, à fond | 1, 3 |
+| `HYDRA` | 4 > 1 en phase, 1 > 2 en sync à fond, 2 > 3 en anneau à 0,5 | 1, 2, 3 |
+
+`HYDRA` reprend le schéma de l'Hydrasynth : trois oscillateurs entendus,
+`OP 4` en modulateur FM du premier, le deuxième synchronisé sur le
+premier, le troisième passé à moitié en anneau avec le deuxième. Le sync
+ne s'entend que si `op2.ratio` diffère de `op1.ratio`.
 
 ### La liste de matrices et la position
 
@@ -83,6 +97,34 @@ Exemple, patch `glide` : emplacement 1 `PARA`, emplacement 2 `STACK`,
 emplacement 3 vide, emplacement 4 `STACK FB` avec une réinjection plus
 forte. La position va donc de 1.0 à 3.0. Avec `--sweep`, le rendu passe
 de quatre opérateurs en parallèle à un timbre FM de plus en plus dur.
+
+Autre exemple, patch `sync` : emplacement 1 `OP 1` seul (une scie à
+2,7 fois la note), emplacement 2 le même avec la case 2 > 1 en sync à
+fond. Avec `--sweep`, la scie part de sa propre hauteur et se cale peu à
+peu sur la note jouée.
+
+### Quoi écouter
+
+Pour juger un rendu ou l'app, cinq questions, de la plus grave à la plus
+fine :
+
+1. **Clics.** Un « toc » au début ou à la fin d'une note, ou pendant un
+   glissement de position : défaut à signaler, avec le patch et la note.
+2. **Repliement.** Dans l'aigu, des sons parasites qui descendent quand
+   la note monte, ou un grésillement métallique sans rapport avec la
+   note. Comparer le même patch en x1 et en x2 : si x2 nettoie, c'est du
+   repliement, et il faudra jouer en x2.
+3. **Niveau.** Un patch nettement plus fort ou plus faible que les
+   autres, un accord de 4 notes qui sature : les marges d'usine sont à
+   revoir.
+4. **Glissement.** Avec `--sweep` (patchs `glide` et `sync`), le timbre
+   doit changer sans marche ni trou de volume.
+5. **Plage utile.** La profondeur d'usine (0,5) sonne-t-elle trop sage ou
+   trop dure ? Monter une case à 1 dans le patch : si c'est du bruit, la
+   plage est trop large ; si ça reste timide, trop étroite.
+
+Le goût (« ce son me plaît ») ne se juge pas encore : sans filtres ni
+modulation, tout sonne brut.
 
 ## 3. Écrire un patch
 
@@ -107,7 +149,8 @@ garde sa valeur par défaut.
 ```
 
 - `matrices` : au plus 8 entrées. `null` laisse l'emplacement vide.
-  `preset` part d'un préréglage ; `cells` ajoute ou remplace des cases ;
+  `preset` part d'un préréglage ; `cells` ajoute ou remplace des cases
+  (`type` : `phase` par défaut, `ring` ou `sync`) ;
   `out` donne les 4 niveaux de sortie, de `OP 1` à `OP 4`.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
@@ -124,6 +167,7 @@ garde sa valeur par défaut.
 | `opN.pan` | panoramique, gauche à droite | -1 à 1 | 0 |
 | `opN.table` | table d'onde, par son nom | voir plus haut | `sine` |
 | `opN.position` | position dans une table à plusieurs cycles (sans effet sur les tables d'usine, qui n'ont qu'un cycle) | 0 à 1 | 0 |
+| `opN.phase` | phase à la note. `RESET` : chaque note repart du début du cycle, attaque identique. `FREE` : l'oscillateur de la voix continue d'où il s'était arrêté, l'attaque varie d'une note à l'autre | `RESET`, `FREE` | `RESET` |
 | `opN.env.attack` | attaque de l'enveloppe de niveau, en secondes | 0 à 10 | 0.001 |
 | `opN.env.decay` | chute, en secondes | 0 à 10 | 0.2 |
 | `opN.env.sustain` | niveau tenu | 0 à 1 | 1 |

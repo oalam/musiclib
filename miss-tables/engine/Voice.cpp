@@ -16,9 +16,12 @@ namespace misstables
         for (int o = 0; o < numOps; ++o)
         {
             auto& op = ops_[static_cast<std::size_t>(o)];
-            // Phase remise a zero a la note ; le reglage « phase libre » viendra
-            // avec les apports DUAL-VCO.
-            op.phase = 0.0;
+            // RESET : phase a zero a chaque note. FREE : l'oscillateur de la
+            // voix repart d'ou il s'etait arrete.
+            if (params[param::ofOp(o, op::phase)] < 0.5f)
+                op.phase = 0.0;
+            op.dcIn = 0.0f;
+            op.dcOut = 0.0f;
             op.last = 0.0f;
             op.before = 0.0f;
             op.env.reset();
@@ -30,6 +33,7 @@ namespace misstables
         amp_.set(params[param::ampAttack], params[param::ampDecay], params[param::ampSustain],
                  params[param::ampRelease], rate);
         amp_.gate(true);
+        dcCoef_ = static_cast<float>(1.0 - 2.0 * std::numbers::pi * dcCutoff / rate);
         update(params);
     }
 
@@ -68,19 +72,33 @@ namespace misstables
 
     void Voice::render(float* left, float* right, int n, const MatrixState& from, const MatrixState& to)
     {
-        // Cases actives. Seule la modulation de phase est calculee dans la
-        // slice 1.A : une case sync ou anneau vaut zero.
+        // Cases actives, rangees par type. Le type d'une case est celui de
+        // l'arrivee du bloc ; si le depart en a un autre (saut de position plus
+        // large que le passage par zero), la profondeur repart de zero.
         struct Cell { int source; int target; float depth; float step; };
-        std::array<Cell, numCells> cells;
-        int count = 0;
+        std::array<Cell, numCells> phases;
+        std::array<Cell, numCells> rings;
+        std::array<Cell, numCells> syncs;
+        int phaseCount = 0;
+        int ringCount = 0;
+        int syncCount = 0;
         const float inv = 1.0f / static_cast<float>(n);
         for (int c = 0; c < numCells; ++c)
         {
             const auto i = static_cast<std::size_t>(c);
-            const float d0 = from.type[i] == CellType::phase ? from.depth[i] : 0.0f;
-            const float d1 = to.type[i] == CellType::phase ? to.depth[i] : 0.0f;
-            if (d0 != 0.0f || d1 != 0.0f)
-                cells[static_cast<std::size_t>(count++)] = {c / numOps, c % numOps, d0 * maxIndex, (d1 - d0) * maxIndex * inv};
+            const CellType type = to.depth[i] != 0.0f ? to.type[i] : from.type[i];
+            const float d0 = from.type[i] == type ? from.depth[i] : 0.0f;
+            const float d1 = to.type[i] == type ? to.depth[i] : 0.0f;
+            if (d0 == 0.0f && d1 == 0.0f)
+                continue;
+            const int source = c / numOps;
+            const int target = c % numOps;
+            if (type == CellType::phase)
+                phases[static_cast<std::size_t>(phaseCount++)] = {source, target, d0 * maxIndex, (d1 - d0) * maxIndex * inv};
+            else if (type == CellType::ring)
+                rings[static_cast<std::size_t>(ringCount++)] = {source, target, d0, (d1 - d0) * inv};
+            else if (source != target) // le sync d'un operateur sur lui-meme est sans effet
+                syncs[static_cast<std::size_t>(syncCount++)] = {source, target, d0, (d1 - d0) * inv};
         }
         std::array<float, numOps> out = from.out;
         std::array<float, numOps> outStep;
@@ -90,9 +108,9 @@ namespace misstables
         for (int s = 0; s < n; ++s)
         {
             std::array<float, numOps> pm{};
-            for (int c = 0; c < count; ++c)
+            for (int c = 0; c < phaseCount; ++c)
             {
-                auto& cell = cells[static_cast<std::size_t>(c)];
+                auto& cell = phases[static_cast<std::size_t>(c)];
                 const auto& src = ops_[static_cast<std::size_t>(cell.source)];
                 // Reinjection : moyenne des deux dernieres sorties, pour qu'elle
                 // ne parte pas en bruit a forte profondeur.
@@ -102,8 +120,9 @@ namespace misstables
             }
 
             std::array<float, numOps> now;
-            float l = 0.0f;
-            float r = 0.0f;
+            // Temps ecoule depuis le retour a zero de la phase, en fraction
+            // d'echantillon ; negatif si l'operateur n'a pas boucle.
+            std::array<float, numOps> wrapped;
             for (std::size_t o = 0; o < numOps; ++o)
             {
                 auto& op = ops_[o];
@@ -113,17 +132,66 @@ namespace misstables
                     phase = 0.0f;
                 now[o] = op.table->read(op.mip, op.position, phase) * op.env.next() * op.level;
                 op.phase += op.step;
+                wrapped[o] = -1.0f;
                 if (op.phase >= 1.0)
-                    op.phase -= 1.0;
+                {
+                    op.phase -= std::floor(op.phase);
+                    wrapped[o] = static_cast<float>(op.phase / op.step);
+                }
+            }
+
+            // Anneau : fondu du direct vers cible x source. Sur la diagonale,
+            // l'operateur est multiplie par lui-meme, au meme echantillon (sa
+            // sortie precedente, deja passee par l'anneau, resterait a zero), et
+            // la tension continue du carre est retiree par un passe-haut.
+            for (int c = 0; c < ringCount; ++c)
+            {
+                auto& cell = rings[static_cast<std::size_t>(c)];
+                auto& tgt = ops_[static_cast<std::size_t>(cell.target)];
+                float& v = now[static_cast<std::size_t>(cell.target)];
+                if (cell.source == cell.target)
+                {
+                    const float product = cell.depth * v * v;
+                    tgt.dcOut = product - tgt.dcIn + dcCoef_ * tgt.dcOut;
+                    tgt.dcIn = product;
+                    v = v * (1.0f - cell.depth) + tgt.dcOut;
+                }
+                else
+                    v *= 1.0f - cell.depth + cell.depth * ops_[static_cast<std::size_t>(cell.source)].last;
+                cell.depth += cell.step;
+            }
+
+            // Sync : la phase de la cible, a l'instant ou la source a boucle,
+            // est ramenee vers zero d'une fraction egale a la profondeur (1 :
+            // hard sync), puis avance du temps ecoule depuis.
+            for (int c = 0; c < syncCount; ++c)
+            {
+                auto& cell = syncs[static_cast<std::size_t>(c)];
+                const float since = wrapped[static_cast<std::size_t>(cell.source)];
+                if (since >= 0.0f)
+                {
+                    auto& tgt = ops_[static_cast<std::size_t>(cell.target)];
+                    const double travelled = static_cast<double>(since) * tgt.step;
+                    double atWrap = tgt.phase - travelled;
+                    if (atWrap < 0.0)
+                        atWrap += 1.0;
+                    tgt.phase = atWrap * (1.0 - static_cast<double>(cell.depth)) + travelled;
+                    tgt.phase -= std::floor(tgt.phase);
+                }
+                cell.depth += cell.step;
+            }
+
+            float l = 0.0f;
+            float r = 0.0f;
+            for (std::size_t o = 0; o < numOps; ++o)
+            {
+                auto& op = ops_[o];
                 const float heard = now[o] * out[o];
                 l += heard * op.left;
                 r += heard * op.right;
                 out[o] += outStep[o];
-            }
-            for (std::size_t o = 0; o < numOps; ++o)
-            {
-                ops_[o].before = ops_[o].last;
-                ops_[o].last = now[o];
+                op.before = op.last;
+                op.last = now[o];
             }
 
             const float amp = amp_.next() * gain_;

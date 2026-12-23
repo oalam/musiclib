@@ -1,0 +1,12 @@
+{
+  "name": "hydra",
+  "params": {
+    "op1.table": "saw",
+    "op2.table": "saw", "op2.ratio": 1.5,
+    "op3.table": "square", "op3.ratio": 0.5, "op3.level": 0.7,
+    "op4.ratio": 2.0, "op4.env.decay": 0.4, "op4.env.sustain": 0.3,
+    "op1.pan": -0.3, "op2.pan": 0.3,
+    "amp.level": 0.5, "amp.release": 0.3
+  },
+  "matrices": [ { "preset": "HYDRA" } ]
+}

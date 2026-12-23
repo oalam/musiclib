@@ -11,9 +11,11 @@ namespace misstables
         constexpr float usine = 0.5f;
         constexpr float reinjection = 0.4f;
 
-        void link(MatrixState& s, int source, int target, float depth)
+        void link(MatrixState& s, int source, int target, float depth, CellType type = CellType::phase)
         {
-            s.depth[static_cast<std::size_t>(cellIndex(source - 1, target - 1))] = depth;
+            const auto c = static_cast<std::size_t>(cellIndex(source - 1, target - 1));
+            s.depth[c] = depth;
+            s.type[c] = type;
         }
     }
 
@@ -97,6 +99,22 @@ namespace misstables
             link(s, 2, 1, usine);
             link(s, 3, 1, usine);
             s.out = {1.0f, 0.0f, 0.0f, 1.0f};
+        }
+        else if (name == "RING")
+        {
+            link(s, 2, 1, 1.0f, CellType::ring);
+            link(s, 4, 3, 1.0f, CellType::ring);
+            s.out = {1.0f, 0.0f, 1.0f, 0.0f};
+        }
+        else if (name == "HYDRA")
+        {
+            // Les 3 oscillateurs de l'Hydrasynth sortent ; OP 4 tient lieu de
+            // Mutant FM-Lin sur OP 1, 1 > 2 de Mutant OSC Sync, 2 > 3 de ring
+            // mod mele au direct (arbitre le 2026-12-23).
+            link(s, 4, 1, usine);
+            link(s, 1, 2, 1.0f, CellType::sync);
+            link(s, 2, 3, 0.5f, CellType::ring);
+            s.out = {1.0f, 1.0f, 1.0f, 0.0f};
         }
         else
             return false;

@@ -1,4 +1,5 @@
 #include "engine/Patch.h"
+#include "engine/Params.h"
 
 #include "engine/Wavetable.h"
 
@@ -59,4 +60,13 @@ TEST_CASE("les patchs du depot se lisent")
     CHECK(loadPatchFile(dir / "para.json").name == "para");
     CHECK(loadPatchFile(dir / "stack.json").name == "stack");
     CHECK(loadPatchFile(dir / "glide.json").matrices.usedCount() == 3);
+}
+
+TEST_CASE("le mode de phase d'un operateur se cite par son nom")
+{
+    const Patch p = parsePatch(R"({ "params": { "op2.phase": "FREE", "op3.phase": "RESET" } })");
+    CHECK(p.params[static_cast<std::size_t>(param::ofOp(1, op::phase))] == phaseFree);
+    CHECK(p.params[static_cast<std::size_t>(param::ofOp(2, op::phase))] == phaseReset);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.phase": "LIBRE" } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.ratio": "FREE" } })"), PatchError);
 }

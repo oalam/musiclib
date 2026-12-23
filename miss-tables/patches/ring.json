@@ -1,0 +1,11 @@
+{
+  "name": "ring",
+  "params": {
+    "op2.ratio": 3.5, "op2.env.decay": 0.6, "op2.env.sustain": 0.4,
+    "op3.table": "saw", "op3.ratio": 0.5,
+    "op4.ratio": 2.0, "op4.detune": 9,
+    "op1.pan": -0.3, "op3.pan": 0.3,
+    "amp.release": 0.3
+  },
+  "matrices": [ { "preset": "RING" } ]
+}
