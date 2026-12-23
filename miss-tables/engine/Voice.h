@@ -188,6 +188,7 @@ namespace misstables
         float accentGain_ = 1.0f;
         std::array<VoiceBus::Setting, numFilters> filters_{};
         VoiceBus::Resonance resonance_{};
+        VoiceBus::Source source_{};
         bool fresh_ = false;
         int note_ = -1;
         std::uint64_t age_ = 0;

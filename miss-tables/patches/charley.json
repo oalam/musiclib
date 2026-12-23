@@ -1,0 +1,21 @@
+{
+  "name": "charley",
+  "params": {
+    "amp.release": 0.3,
+    "source.model": "HAT",
+    "source.pitch": 24,
+    "source.harmonics": 0.5,
+    "source.timbre": 0.7,
+    "source.morph": 0.3
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

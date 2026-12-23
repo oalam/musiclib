@@ -41,6 +41,19 @@ namespace misstables
             float mix = 0.5f;
         };
         Resonance resonance{};
+        // Source Plaits (slice 6.E), ajoutee a l'entree du filtre 1.
+        struct Source
+        {
+            int model = 0;      // 0 : OFF
+            float note = 60.0f; // note MIDI, glissement et voice.pitch compris
+            float harmonics = 0.5f;
+            float timbre = 0.5f;
+            float morph = 0.5f;
+            float aux = 0.0f;   // 0 : sortie principale du modele, 1 : sortie auxiliaire
+            float level = 0.0f;
+            float accent = 0.0f; // velocite
+        };
+        Source source{};
         std::array<float, size> outLeft{};
         std::array<float, size> outRight{};
         bool active = false;

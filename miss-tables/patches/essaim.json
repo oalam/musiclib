@@ -1,0 +1,20 @@
+{
+  "name": "essaim",
+  "params": {
+    "amp.release": 0.3,
+    "source.model": "SWARM",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.5,
+    "source.morph": 1.0
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

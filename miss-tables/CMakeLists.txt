@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.18.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.19.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,10 +44,27 @@ target_include_directories(miss-tables-sst SYSTEM INTERFACE
     ${sst_basic_blocks_SOURCE_DIR}/include
     ${simde_SOURCE_DIR})
 
-# Resonateur de Rings (Mutable Instruments, MIT), copie dans third_party/mutable.
+# Resonateur de Rings et 8 moteurs de Plaits (Mutable Instruments, MIT), copies dans third_party/mutable.
 add_library(miss-tables-mutable STATIC
     third_party/mutable/rings/dsp/resonator.cc
-    third_party/mutable/rings/resources.cc)
+    third_party/mutable/rings/resources.cc
+    third_party/mutable/plaits/dsp/engine/bass_drum_engine.cc
+    third_party/mutable/plaits/dsp/engine/grain_engine.cc
+    third_party/mutable/plaits/dsp/engine/hi_hat_engine.cc
+    third_party/mutable/plaits/dsp/engine/noise_engine.cc
+    third_party/mutable/plaits/dsp/engine/particle_engine.cc
+    third_party/mutable/plaits/dsp/engine/snare_drum_engine.cc
+    third_party/mutable/plaits/dsp/engine/speech_engine.cc
+    third_party/mutable/plaits/dsp/engine/swarm_engine.cc
+    third_party/mutable/plaits/dsp/speech/lpc_speech_synth.cc
+    third_party/mutable/plaits/dsp/speech/lpc_speech_synth_controller.cc
+    third_party/mutable/plaits/dsp/speech/lpc_speech_synth_phonemes.cc
+    third_party/mutable/plaits/dsp/speech/lpc_speech_synth_words.cc
+    third_party/mutable/plaits/dsp/speech/naive_speech_synth.cc
+    third_party/mutable/plaits/dsp/speech/sam_speech_synth.cc
+    third_party/mutable/plaits/resources.cc
+    third_party/mutable/stmlib/dsp/units.cc
+    third_party/mutable/stmlib/utils/random.cc)
 target_include_directories(miss-tables-mutable SYSTEM PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/third_party/mutable)
 target_compile_definitions(miss-tables-mutable PUBLIC TEST)
 
@@ -61,6 +78,7 @@ add_library(miss-tables-engine STATIC
     engine/Mod.cpp
     engine/Params.cpp
     engine/Patch.cpp
+    engine/Plaits.cpp
     engine/Resonator.cpp
     engine/Synth.cpp
     engine/TableBank.cpp
@@ -131,6 +149,7 @@ add_executable(miss-tables-tests
     tests/engine/ModTest.cpp
     tests/engine/ParamsTest.cpp
     tests/engine/PatchTest.cpp
+    tests/engine/PlaitsTest.cpp
     tests/engine/ResonatorTest.cpp
     tests/engine/SynthTest.cpp
     tests/engine/TableBankTest.cpp

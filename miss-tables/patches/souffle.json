@@ -1,0 +1,21 @@
+{
+  "name": "souffle",
+  "params": {
+    "amp.release": 0.3,
+    "source.model": "NOISE",
+    "source.pitch": 24,
+    "source.harmonics": 0.3,
+    "source.timbre": 0.7,
+    "source.morph": 0.8
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

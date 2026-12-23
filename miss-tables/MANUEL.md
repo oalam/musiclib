@@ -158,6 +158,10 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 - **Filtres à caractère** : voyelles promenées par un LFO (`voyelles`),
   porte frappée à la manière d'un LP Gate (`porte`), peigne accordé qui
   suit la note (`peigne`), Steiner qui chante seul à résonance pleine.
+- **Percussions, grains, parole, bruit** : 8 modèles du module Plaits
+  comme source de plus dans la voix. Patchs `grosse-caisse`,
+  `caisse-claire`, `charley`, `grains`, `essaim`, `parole`, `souffle`,
+  `poussiere`.
 - **Cordes, barres et plaques** : une impulsion courte dans le
   résonateur de Rings, qui sonne à la hauteur de la note. Patchs
   `corde`, `plaque`, `caisse`.
@@ -168,8 +172,7 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 
 ### Ce qu'il n'a pas encore
 
-Pas d'effets (delay, reverb, chorus), pas d'oscillateurs de Plaits,
-une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+Pas d'effets (delay, reverb, chorus), une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
 dans son fichier de patch (partie 3). La cible est décrite dans SPEC.md.
 
 ## Comprendre le moteur : de la table d'onde aux 16 voix
@@ -696,6 +699,45 @@ granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
 chute-t-il trop aux extrêmes de `FORMANT` ; `SMEAR` s'entend-il assez
 pour mériter sa place.
 
+### Source Plaits (slice 6.E)
+
+À côté de ses 4 opérateurs, chaque voix peut jouer un modèle du module
+Plaits de Mutable Instruments. Il entre dans le filtre 1 avec les
+opérateurs. Exemple, patch `grosse-caisse` : opérateurs muets, modèle
+`KICK`.
+
+```json
+"params": { "source.model": "KICK", "source.harmonics": 0.4 },
+"matrices": [ { "out": [0.0, 0.0, 0.0, 0.0] } ]
+```
+
+| `source.model` | Ce que c'est | Patch |
+|---|---|---|
+| `KICK`, `SNARE`, `HAT` | grosse caisse, caisse claire, charleston analogiques modélisés ; frappés à chaque note | `grosse-caisse`, `caisse-claire`, `charley` |
+| `GRAIN` | grains de formants accordés | `grains` |
+| `SWARM` | essaim de 8 scies désaccordées, en nuage de grains | `essaim` |
+| `SPEECH` | voyelles et mots de synthèse | `parole` |
+| `NOISE` | bruit filtré accordé sur la note | `souffle` |
+| `PARTICLE` | poussière d'impulsions filtrées | `poussiere` |
+
+- **`source.harmonics`, `source.timbre`, `source.morph`** sont les trois
+  boutons de Plaits ; leur sens change avec le modèle (pour `KICK` :
+  attaque, brillance, durée). Le manuel de Plaits les détaille.
+- **`source.aux`** glisse vers la seconde sortie du modèle, une variante
+  du même son.
+- **`source.pitch`** décale la source par rapport à la note.
+- **Une percussion passe par l'ampli de la voix** : garder
+  `amp.sustain` à 1 et tenir la note, ou allonger `amp.release`.
+- **La source ne fait pas de FM** avec les opérateurs : elle est
+  calculée à part, par bloc.
+- **Coût** : de 0,5 à 2,5 % d'un bloc de plus pour 16 voix en `--os 2`
+  sur le Mac. `OFF` ne coûte rien.
+
+Quoi écouter (rendus `6E-*.wav`) : chaque modèle sonne-t-il comme
+attendu ; les niveaux sont-ils cohérents entre eux et avec les autres
+patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
+`grains` bougent-ils sous leur LFO.
+
 ### Résonateur (slice 6.D)
 
 Après ses filtres, chaque voix peut passer dans un résonateur : celui
@@ -1152,6 +1194,11 @@ garde sa valeur par défaut.
 | `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
 | `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
 | `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |
+| `source.model` | modèle Plaits joué à côté des opérateurs | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE` | `OFF` |
+| `source.pitch` | hauteur de la source par rapport à la note, en demi-tons | -48 à 48 | 0 |
+| `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages du modèle | 0 à 1 | 0.5 |
+| `source.aux` | de la sortie principale du modèle (0) à sa sortie auxiliaire (1) | 0 à 1 | 0 |
+| `source.level` | niveau de la source | 0 à 1 | 0.8 |
 | `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL` | `OFF` |
 | `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
 | `resonator.structure` | rapport entre les partiels (corde, barre, plaque) | 0 à 1 | 0.25 |

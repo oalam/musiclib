@@ -4,6 +4,19 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.19.0] - 2026-12-23
+
+### Ajouté
+
+- [6.E] Source Plaits par voix, ajoutée aux opérateurs à l'entrée du
+  filtre 1 : 8 modèles du module Plaits (Mutable Instruments, licence
+  MIT) repris tels quels dans `third_party/mutable/`. Réglages
+  `source.model` (`OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`,
+  `SPEECH`, `NOISE`, `PARTICLE`), `.pitch`, `.harmonics`, `.timbre`,
+  `.morph`, `.aux`, `.level`.
+- [6.E] Patchs `grosse-caisse`, `caisse-claire`, `charley`, `grains`,
+  `essaim`, `parole`, `souffle`, `poussiere` ; cas `P. *` du banc.
+
 ## [0.18.0] - 2026-12-23
 
 ### Ajouté

@@ -1,0 +1,20 @@
+{
+  "name": "grosse-caisse",
+  "params": {
+    "amp.release": 0.5,
+    "source.model": "KICK",
+    "source.harmonics": 0.4,
+    "source.timbre": 0.5,
+    "source.morph": 0.5
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

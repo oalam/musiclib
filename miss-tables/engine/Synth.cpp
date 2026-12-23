@@ -171,6 +171,9 @@ namespace misstables
             if (buses_[v].active)
                 voices_[v].process(buses_[v], n, patch_, controls_);
         }
+        // Source Plaits de chaque voix, ajoutee a l'entree de son filtre 1.
+        if (static_cast<int>(patch_.params[param::srcModel]) != src::off)
+            sources_.process(buses_, n, factor_);
         const std::array<int, numFilters> types{static_cast<int>(patch_.params[param::ofFilter(0, flt::type)]),
                                                 static_cast<int>(patch_.params[param::ofFilter(1, flt::type)])};
         // Resonateur en service : la banque rend chaque voix a part, le

@@ -1,0 +1,21 @@
+{
+  "name": "caisse-claire",
+  "params": {
+    "amp.release": 0.3,
+    "source.model": "SNARE",
+    "source.pitch": 12,
+    "source.harmonics": 0.5,
+    "source.timbre": 0.5,
+    "source.morph": 0.4
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

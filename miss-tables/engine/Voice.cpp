@@ -372,6 +372,10 @@ namespace misstables
         resonance_ = {static_cast<float>(note_) + glide_ - 69.0f + params[param::voicePitch] + params[param::resoPitch],
                       params[param::resoStructure], params[param::resoBrightness], params[param::resoDamping],
                       params[param::resoPosition], params[param::resoMix]};
+        source_ = {static_cast<int>(params[param::srcModel]),
+                   static_cast<float>(note_) + glide_ + params[param::voicePitch] + params[param::srcPitch],
+                   params[param::srcHarmonics], params[param::srcTimbre], params[param::srcMorph], params[param::srcAux],
+                   params[param::srcLevel], velocity_};
 
         // Filtres : cutoff en demi-tons autour de 440 Hz, plus l'enveloppe 1
         // et le suivi de clavier, cables sans route.
@@ -405,6 +409,7 @@ namespace misstables
         heard_ = target;
         bus.filter = filters_;
         bus.resonance = resonance_;
+        bus.source = source_;
         bus.fresh = fresh_;
         fresh_ = false;
     }

@@ -890,7 +890,8 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.B | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
 | 6.C | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE` |
 | 6.D | Famille Mutable, premier bloc : résonateur de Rings par voix, après les filtres |
-| 6.E et suivantes | Oscillateurs de Plaits, autres modèles de Rings : à cadrer |
+| 6.E | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules |
+| 6.F et suivantes | Autres modèles de Plaits et de Rings, interface enfichable par classe : à cadrer |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1128,6 +1129,70 @@ voix.
   comme une corde, `plaque` est métallique, `caisse` gagne un corps.
   Le bloc est gardé tel quel. Niveau et valeurs par défaut sans
   remarque ; seuil de fin de queue non jugé.
+
+#### Slice 6.E : source Plaits (arbitrée et codée le 2026-12-23)
+
+Exemple : patch `grosse-caisse`, `source.model` = `KICK`, opérateurs
+muets ; chaque note frappe la grosse caisse modélisée de Plaits, à la
+hauteur de la note.
+
+**Arbitré par l'utilisateur le 2026-12-23.**
+
+- **Oscillateurs de Plaits**, choisis contre les autres modèles de
+  Rings et contre l'interface enfichable.
+- **Quatre groupes de modèles** : percussions (`KICK`, `SNARE`, `HAT`),
+  grains et essaim (`GRAIN`, `SWARM`), parole (`SPEECH`), bruit et
+  particules (`NOISE`, `PARTICLE`).
+- **Une source par voix, mélangée aux opérateurs avant les filtres**,
+  calculée par bloc : elle ne module pas les opérateurs et n'est pas
+  modulée par eux.
+
+**Posé en codant, à confirmer ou retirer.**
+
+| Réglage | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `source.model` | modèle ; `OFF` : aucun coût | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE` | `OFF` |
+| `source.pitch` | hauteur par rapport à la note, en demi-tons | -48 à 48 | 0 |
+| `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages de Plaits, au sens propre à chaque modèle | 0 à 1 | 0,5 |
+| `source.aux` | fondu de la sortie principale du modèle vers sa sortie auxiliaire | 0 à 1 | 0 |
+| `source.level` | niveau de la source | 0 à 1 | 0,8 |
+
+- **Code repris, pas réécrit** : 8 moteurs de `plaits/dsp/engine/` et
+  ce dont ils ont besoin (56 fichiers de plus, 936 Ko avec Rings),
+  copiés sans modification, mêmes commits que la 6.D. La voix complète
+  de Plaits (porte passe-bas, enveloppe, limiteur) n'est pas reprise.
+- **`engine/Plaits`** : les 8 moteurs existent pour chacune des
+  16 voix (16 Ko de mémoire de travail par moteur, soit
+  16 x 8 x 16 Ko = 2 Mo), créés au lancement.
+- **Calculée à 48 kHz** (cadence fixée dans le code de Plaits), par
+  tranches de 16 échantillons, puis ramenée à la cadence du moteur par
+  interpolation linéaire : en x2 et x4 la source ne gagne rien au
+  suréchantillonnage, les filtres si.
+- **Entrée du filtre 1**, au centre ; pas de part vers le filtre 2.
+- **Frappe** : chaque note frappe le modèle (percussions, mots de
+  `SPEECH`). Une note liée en `LEGATO` ne refrappe pas. L'accent du
+  modèle reçoit la vélocité.
+- **Enveloppe** : la source passe par l'ampli de la voix comme les
+  opérateurs ; une percussion demande donc `amp.sustain` à 1 et un
+  relâchement assez long pour ne pas être coupée.
+- **Niveaux de sortie** : ceux du module ; là où le module met un
+  limiteur (`SWARM`, `SPEECH`, `NOISE`, `PARTICLE`), un tanh.
+- **Réglages modulables par voix**, relus par bloc.
+- **Coût mesuré** (Mac M4 Pro, `STACK FB` plus la source, 16 voix, x2,
+  moyenne par bloc de 1 333 µs, 52,2 µs sans source) : `KICK` 84,9 µs
+  (6,4 %), `GRAIN` 73,9 µs (5,5 %), `SWARM` 68,9 µs (5,2 %), `SPEECH`
+  58,8 µs (4,4 %), `PARTICLE` 80,4 µs (6,0 %). Soit de 6,6 à 32,7 µs de
+  plus pour 16 voix.
+- **Écoute du 2026-12-23 (rendus `6E-*.wav`)** : `grosse-caisse`,
+  `caisse-claire` et `parole` pas mal ; `grains` (riche) et `souffle`
+  aimés ; `charley` à affiner (précision attendue) ; `essaim` beaucoup
+  trop bruité ; `poussiere` sonne comme des bulles. Patchs `essaim`
+  (grains longs qui se recouvrent, `morph` à 1, désaccord réduit) et
+  `poussiere` (`morph` à 0,15, plus dense) retouchés ; rendus `-v2`
+  réécoutés : « ça va dans le bon sens ». Rien de changé dans le moteur.
+- **Posé avant écoute** : tout (niveaux, tanh, interpolation, les
+  8 patchs, sens des trois réglages par modèle non documenté ici : voir
+  le manuel de Plaits).
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -1536,7 +1601,8 @@ même temps que son code, la partie correspondante de
 | 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
 | 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
-| 6.E et suivantes | Oscillateurs de Plaits, autres modèles de Rings | 6.D | à cadrer |
+| 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
+| 6.F et suivantes | Autres modèles de Plaits et de Rings, interface enfichable par classe | 6.E | à cadrer |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

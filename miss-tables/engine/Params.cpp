@@ -128,6 +128,19 @@ namespace misstables
             t.push_back({"resonator.mix", 0.0f, 1.0f, 0.5f, true});         // 0 : son direct, 1 : resonne seul
         }
 
+        // Source Plaits par voix (SPEC.md, slice 6.E).
+        void declareSource(std::vector<ParamInfo>& t)
+        {
+            t.push_back({"source.model", 0.0f, static_cast<float>(src::modelCount - 1), 0.0f, false,
+                         {"OFF", "KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE"}});
+            t.push_back({"source.pitch", -48.0f, 48.0f, 0.0f, true}); // demi-tons par rapport a la note
+            t.push_back({"source.harmonics", 0.0f, 1.0f, 0.5f, true});
+            t.push_back({"source.timbre", 0.0f, 1.0f, 0.5f, true});
+            t.push_back({"source.morph", 0.0f, 1.0f, 0.5f, true});
+            t.push_back({"source.aux", 0.0f, 1.0f, 0.0f, true});   // 0 : sortie principale, 1 : auxiliaire
+            t.push_back({"source.level", 0.0f, 1.0f, 0.8f, true});
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -139,6 +152,7 @@ namespace misstables
             declareFilters(t);
             declarePlay(t);
             declareResonator(t);
+            declareSource(t);
             return t;
         }
     }

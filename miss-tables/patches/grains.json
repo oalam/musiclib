@@ -1,0 +1,29 @@
+{
+  "name": "grains",
+  "params": {
+    "amp.release": 0.3,
+    "source.model": "GRAIN",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.5,
+    "source.morph": 0.5,
+    "lfo1.speed": 8,
+    "lfo1.mult": "BPM4"
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.timbre",
+      "depth": 0.3
+    }
+  ]
+}

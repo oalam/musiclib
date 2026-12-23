@@ -129,6 +129,12 @@ namespace misstables
         enum Type { off, modal, typeCount }; // modal : le resonateur de Rings
     }
 
+    // Source Plaits par voix, a cote des operateurs (SPEC.md, slice 6.E).
+    namespace src
+    {
+        enum Model { off, kick, snare, hat, grain, swarm, speech, noise, particle, modelCount };
+    }
+
     // Accent : une note dont la velocite atteint accent.threshold est
     // accentuee. accent.amount regle ensemble les trois effets ci-dessous.
     namespace accent
@@ -168,7 +174,15 @@ namespace misstables
         inline constexpr int resoDamping = resoType + 4;
         inline constexpr int resoPosition = resoType + 5;
         inline constexpr int resoMix = resoType + 6;
-        inline constexpr int count = resoMix + 1;
+        // Source Plaits par voix (SPEC.md, slice 6.E).
+        inline constexpr int srcModel = resoMix + 1;
+        inline constexpr int srcPitch = srcModel + 1;
+        inline constexpr int srcHarmonics = srcModel + 2;
+        inline constexpr int srcTimbre = srcModel + 3;
+        inline constexpr int srcMorph = srcModel + 4;
+        inline constexpr int srcAux = srcModel + 5;
+        inline constexpr int srcLevel = srcModel + 6;
+        inline constexpr int count = srcLevel + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

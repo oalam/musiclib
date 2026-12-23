@@ -1,0 +1,21 @@
+{
+  "name": "poussiere",
+  "params": {
+    "amp.release": 0.3,
+    "source.model": "PARTICLE",
+    "source.pitch": 24,
+    "source.harmonics": 0.5,
+    "source.timbre": 0.8,
+    "source.morph": 0.15
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}
