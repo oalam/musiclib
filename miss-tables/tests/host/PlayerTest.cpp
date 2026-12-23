@@ -59,8 +59,23 @@ TEST_CASE("MIDI : note on, note off, velocite 0, tout relacher, le reste ignore"
     REQUIRE(mh::fromMidi(0xb0, 120, 0, 0.0, e));
 
     const Event before = e;
-    REQUIRE_FALSE(mh::fromMidi(0xb0, 1, 64, 9.0, e));  // molette
-    REQUIRE_FALSE(mh::fromMidi(0xe0, 0, 64, 9.0, e));  // pitch bend
+    REQUIRE(mh::fromMidi(0xa0, 60, 127, 0.0, e)); // pression de la note
+    REQUIRE(e.kind == Event::Kind::pressure);
+    REQUIRE(e.note == 60);
+    REQUIRE(e.velocity == 1.0f);
+    REQUIRE(mh::fromMidi(0xd0, 127, 0, 0.0, e)); // pression de canal
+    REQUIRE(e.kind == Event::Kind::channelPressure);
+    REQUIRE(e.velocity == 1.0f);
+    REQUIRE(mh::fromMidi(0xb0, 1, 127, 0.0, e)); // molette de modulation
+    REQUIRE(e.kind == Event::Kind::wheel);
+    REQUIRE(e.velocity == 1.0f);
+    REQUIRE(mh::fromMidi(0xe0, 0, 64, 0.0, e)); // molette de hauteur au centre
+    REQUIRE(e.kind == Event::Kind::bend);
+    REQUIRE(e.velocity == 0.0f);
+    REQUIRE(mh::fromMidi(0xe0, 127, 127, 0.0, e));
+    REQUIRE(e.velocity == 1.0f);
+
+    REQUIRE_FALSE(mh::fromMidi(0xb0, 7, 64, 9.0, e));  // autre CC
     REQUIRE_FALSE(mh::fromMidi(0xf8, 0, 0, 9.0, e));   // clock
     REQUIRE(e.timeMs == before.timeMs);
 }

@@ -237,6 +237,41 @@ comme l'Hydrasynth (sources et destinations de référence dans
 HYDRASYNTH.md). Une route se crée par le geste « pad source tenu +
 paramètre touché ». Une route peut en moduler une autre.
 
+**Arbitré le 2026-12-23 pour la slice 3 :**
+
+- **Découpage.** 3.A : routes, enveloppes libres, LFO simples (`FRE`,
+  `TRG`), vélocité, pression, suivi de clavier, molettes, macros.
+  3.B : modes `HLD` / `ONE` / `HLF`, fondu, phase de départ, calage sur
+  le tempo. 3.C : LFO en bande audio.
+- **LFO toujours par voix**, même en `FRE` : chaque note a le sien, qui
+  repart d'où la voix l'avait laissé. Pas de LFO commun à la partie.
+- **Enveloppes libres en ADSR**, comme celles des opérateurs et de
+  l'ampli. Retard, tenue, courbes et boucle de l'Hydrasynth : plus tard,
+  sans casser les patchs.
+- **`voice.pitch`**, de -24 à +24 demi-tons, commun aux 4 opérateurs :
+  la destination d'un vibrato ou d'une chute de hauteur.
+
+Posé en codant la 3.A, à confirmer :
+
+- **Règle d'une route** : valeur = base + profondeur x source x plage du
+  paramètre, bornée à la plage. Profondeur de -1 à 1.
+- **Profondeur = paramètre `routeN.depth`**, donc destination possible ;
+  un seul niveau de route sur route.
+- **Sources** : `env1`-`3`, `lfo1`-`4`, `op1.env`-`op4.env`, `amp.env`,
+  `velocity`, `pressure`, `key`, `wheel`, `bend`, `macro1`-`8` (25 ; ni
+  LFO unipolaires, ni vélocité de relâchement, ni CC libres).
+- **Destinations** : tout paramètre continu. Durées des enveloppes : la
+  valeur de base est lue à la note, une route dessus est sans effet
+  aujourd'hui.
+- **Calcul une fois par bloc** (1,33 ms), par voix ; niveaux,
+  panoramiques, gain et matrice glissent sur le bloc. Position de
+  matrice par voix (répond en partie à la question ouverte 6).
+- **LFO** : 0,02 à 150 Hz en Hz seulement, 6 formes ; `random` tire une
+  valeur à chaque cycle.
+- **Suivi de clavier** : 0 à la note 60, plus ou moins 1 à 4 octaves.
+- **Molette de hauteur** : source seulement, aucun câblage d'office.
+- **Macros sans commande MIDI** en attendant la table NRPN (question 26).
+
 **8 macros (arbitré le 2026-12-23).** Une macro est une source de plus
 dans les 32 routes, pas un second système de modulation : elle n'a pas
 de destinations à elle. Les 8 macros sont les 8 encodeurs d'une page du
@@ -739,7 +774,10 @@ même temps que son code, la partie correspondante de
 | 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | fait le 2026-12-23 (`libs/` v0.1.0, 301 tests verts côté `miss-track`), hôte du Pi non reconstruit |
 | 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | faite le 2026-12-23 (v0.2.0, 41 tests verts) ; app lancée, aucune note jouée ni écoutée |
 | 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts), non écoutée |
-| 3 et suivantes | Traitements d'opérateur, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
+| 3.B | LFO : modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, calage sur le tempo | 3.A | à cadrer |
+| 3.C | LFO en bande audio (x2k, par échantillon), coût au banc | 3.B | à cadrer |
+| 4 et suivantes | Traitements d'opérateur, filtres, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,
@@ -807,7 +845,24 @@ Fait en 2, à savoir pour la suite :
 - **Patch d'essai « Drone RM »** de DUAL-VCO.md non écrit : il demande
   l'équivalent du `BAL` du Syntakt, à faire correspondre.
 
-L'ordre des slices 3 et suivantes n'est pas arbitré.
+Fait en 3.A, à savoir pour la suite :
+
+- **Charge de base en hausse d'environ un quart** : `STACK FB`, 16 voix,
+  40 µs avant et 51 µs après en x2 (77 et 105 µs en x4, soit 7,8 % du
+  bloc). Cause : glissements par échantillon des niveaux, panoramiques
+  et gain, et matrice calculée par voix. 8 routes actives n'ajoutent
+  rien de mesurable (52 µs en x2).
+- **Écoute du 2026-12-23 (rendus hors ligne)** : `breathe` respire sans
+  grésillement ; chute de hauteur de `pluck` plutôt lisse, sans
+  certitude. Sans route, le rendu de `stack` est identique à celui
+  d'avant la 3.A, échantillon par échantillon (écart maximal 0 sur
+  672 000 valeurs). Molette et pression jamais essayées au contrôleur.
+- **`Voice::process`** fait un bloc complet ; `Voice::render` reste pour
+  les tests. Le synthé ne tient plus de matrice commune.
+- **Paramètres à choix** : leurs valeurs sont nommées dans la table des
+  paramètres (`values`), le patch les cite par leur nom.
+
+L'ordre des slices 4 et suivantes n'est pas arbitré.
 
 ## Questions ouvertes
 
@@ -825,7 +880,7 @@ familles, format des patchs.
    préréglages).
 4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
    avec le module `PERF`, hors des premières slices.
-5. **Ordre des slices 3 et suivantes**, et numéro de la slice « LIVE REC
+5. **Ordre des slices 4 et suivantes**, et numéro de la slice « LIVE REC
    du Pi » dans `mr-brain`.
 6. **Apports DUAL-VCO** : position de matrice par voix en lecture
    `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai

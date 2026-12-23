@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/Matrix.h"
+#include "engine/Mod.h"
 #include "engine/Params.h"
 
 #include <array>
@@ -24,13 +25,14 @@ namespace misstables
         std::string name;
         std::array<float, param::count> params{};
         MatrixList matrices;
+        std::array<Route, numRoutes> routes{}; // profondeurs dans params (routeN.depth)
     };
 
     // Valeurs par defaut de la table, emplacement 1 = PARA.
     Patch defaultPatch();
 
     // Leve PatchError : JSON invalide, parametre inconnu, valeur hors plage,
-    // table ou prereglage inconnu, plus de 8 matrices.
+    // table ou prereglage inconnu, plus de 8 matrices, route mal formee.
     Patch parsePatch(std::string_view json);
     Patch loadPatchFile(const std::filesystem::path& path);
 }

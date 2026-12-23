@@ -4,7 +4,7 @@ Chaque slice livrée ajoute ici la partie qui la concerne. Ce manuel décrit
 ce qui marche aujourd'hui, pas ce qui est prévu (voir SPEC.md pour la
 cible).
 
-## 1. Où on en est (slices 1.A, 1.B et 2)
+## 1. Où on en est (slices 1.A, 1.B, 2 et 3.A)
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (partie 5).
 Il n'a ni filtres, ni effets, ni page d'édition : un son se règle dans son
@@ -126,6 +126,61 @@ fine :
 Le goût (« ce son me plaît ») ne se juge pas encore : sans filtres ni
 modulation, tout sonne brut.
 
+### Modulation (slice 3.A)
+
+Une route relie une source à un paramètre. Un patch en porte 32 au plus.
+
+Exemple, patch `breathe` : la position de matrice est posée à 1,5, à
+mi-chemin entre `PARA` et `STACK`, et un LFO lent la fait aller et
+venir.
+
+```json
+"params": { "matrix.position": 1.5, "lfo1.rate": 1.5 },
+"routes": [ { "source": "lfo1", "dest": "matrix.position", "depth": 0.07 } ]
+```
+
+**La profondeur se compte en fraction de la plage du paramètre.**
+`matrix.position` va de 1 à 8, soit une plage de 7 : une profondeur de
+0,07 déplace la position de 0,07 x 7 = 0,5 quand la source vaut 1. Le
+LFO va de -1 à 1 : la position oscille donc entre 1,0 et 2,0. Autre
+repère : `voice.pitch` a une plage de 48 demi-tons, une profondeur de
+0,25 donne 12 demi-tons.
+
+| Source | Valeur | Remarque |
+|---|---|---|
+| `env1`, `env2`, `env3` | 0 à 1 | enveloppes libres, réglées par `envN.attack`, `.decay`, `.sustain`, `.release` (niveau tenu à 0 par défaut : une simple chute) |
+| `lfo1` à `lfo4` | -1 à 1 | `lfoN.rate` en Hz (0,02 à 150), `lfoN.shape` (`sine`, `triangle`, `ramp` qui monte, `saw` qui descend, `square`, `random` par paliers), `lfoN.mode` |
+| `op1.env` à `op4.env`, `amp.env` | 0 à 1 | les enveloppes déjà là |
+| `velocity` | 0 à 1 | force de la note |
+| `pressure` | 0 à 1 | pression sur la note tenue |
+| `key` | -1 à 1 | suivi de clavier : 0 au do central (note 60), 1 quatre octaves plus haut |
+| `wheel` | 0 à 1 | molette de modulation (CC 1) |
+| `bend` | -1 à 1 | molette de hauteur ; sans route, elle ne fait rien |
+| `macro1` à `macro8` | 0 à 1 | valeur écrite dans le patch (`"macro1": 0.5`) ; pas encore de commande MIDI |
+
+- **Chaque note a ses propres enveloppes et LFO.** Dans un accord, les
+  LFO ne bougent pas forcément ensemble.
+- **`lfoN.mode`** : `TRG`, le LFO repart du début à chaque note ; `FRE`
+  (défaut), il continue d'où la voix l'avait laissé.
+- **Destinations** : tout paramètre continu, donc pas les tables, ni
+  les formes et modes. La position de matrice se module par note.
+- **Une route sur une route.** La profondeur d'une route s'appelle
+  `routeN.depth` (N = son rang dans la liste, à partir de 1) et sa plage
+  est de 2. Dans `breathe`, la route 2 est un vibrato de profondeur
+  nulle, et la route 3 (`wheel` vers `route2.depth`) l'ouvre avec la
+  molette. Un seul niveau : une route réglée par une autre ne peut pas
+  en régler une troisième avec sa valeur modulée.
+- La modulation est calculée une fois par bloc (1,33 ms) ; niveaux et
+  panoramiques glissent entre deux blocs.
+
+Patch `pluck` : une enveloppe courte fait tomber la hauteur d'une octave
+sur l'attaque, une autre ferme le modulateur FM, la vélocité règle la
+brillance.
+
+À écouter en plus des cinq questions ci-dessus : un LFO sur un niveau
+ou la position grésille-t-il (bruit de fond qui suit le LFO) ? La chute
+de hauteur de `pluck` est-elle lisse ou en escalier ?
+
 ## 3. Écrire un patch
 
 Un patch est un fichier JSON dans `patches/`. Tout ce qui n'est pas écrit
@@ -152,6 +207,7 @@ garde sa valeur par défaut.
   `preset` part d'un préréglage ; `cells` ajoute ou remplace des cases
   (`type` : `phase` par défaut, `ring` ou `sync`) ;
   `out` donne les 4 niveaux de sortie, de `OP 1` à `OP 4`.
+- `routes` : au plus 32 entrées, `null` laisse une route libre.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
 
@@ -175,6 +231,13 @@ garde sa valeur par défaut.
 | `amp.attack`, `amp.decay`, `amp.sustain`, `amp.release` | enveloppe d'ampli de la voix | comme ci-dessus | 0.002, 0.2, 1, 0.05 |
 | `amp.level` | niveau de la voix | 0 à 1 | 0.8 |
 | `matrix.position` | position dans la liste de matrices | 1 à 8 | 1 |
+| `voice.pitch` | hauteur des 4 opérateurs, en demi-tons | -24 à 24 | 0 |
+| `envN.attack`, `.decay`, `.sustain`, `.release` (N de 1 à 3) | enveloppes libres | comme ci-dessus | 0.001, 0.2, 0, 0.05 |
+| `lfoN.rate` (N de 1 à 4) | vitesse du LFO, en Hz | 0.02 à 150 | 2 |
+| `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random` | `sine` |
+| `lfoN.mode` | `FRE` libre, `TRG` relancé à la note | `FRE`, `TRG` | `FRE` |
+| `macro1` à `macro8` | valeur d'une macro | 0 à 1 | 0 |
+| `routeN.depth` (N de 1 à 32) | profondeur d'une route | -1 à 1 | 0 |
 
 Astuce : l'enveloppe d'un opérateur modulateur règle la durée de la
 brillance. Une chute courte sur `OP 2` dans `STACK` donne une attaque

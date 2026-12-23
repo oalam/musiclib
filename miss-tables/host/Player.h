@@ -12,10 +12,10 @@ namespace misstables::host
 {
     struct Event
     {
-        enum class Kind { noteOn, noteOff, allNotesOff };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend };
         Kind kind = Kind::allNotesOff;
         int note = 0;
-        float velocity = 0.0f; // de 0 a 1
+        float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
         double timeMs = 0.0;   // instant d'arrivee, sur l'horloge de nowMs
     };
 
@@ -26,7 +26,9 @@ namespace misstables::host
 
     // Un message MIDI de canal vers un evenement. Tous les canaux sont ecoutes
     // (une seule partie en slice 1.B). Note on de velocite 0 = note off ;
-    // CC 120 et 123 = tout relacher. Faux : message ignore, out inchange.
+    // CC 120 et 123 = tout relacher. Pression par note et de canal, molette de
+    // modulation (CC 1) et de hauteur : sources de modulation du patch.
+    // Faux : message ignore, out inchange.
     bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, double timeMs, Event& out) noexcept;
 
     // Rendu d'un bloc de l'hote, de taille quelconque, par tranches de

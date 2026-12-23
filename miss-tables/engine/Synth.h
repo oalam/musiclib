@@ -8,8 +8,8 @@
 #include <array>
 #include <cstdint>
 
-// Le moteur de la slice 1.A : une partie, un reservoir de 16 voix, sans
-// filtres ni effets. Sans JUCE ni acces au materiel.
+// Le moteur : une partie, un reservoir de 16 voix, modulation par voix,
+// sans filtres ni effets. Sans JUCE ni acces au materiel.
 namespace misstables
 {
     class Synth
@@ -33,6 +33,14 @@ namespace misstables
         void noteOff(int note);
         void allNotesOff();
 
+        // Pression d'une note tenue, ou de toutes (pression de canal), de 0 a 1.
+        void pressure(int note, float value);
+        void channelPressure(float value);
+        // Molette de modulation (0 a 1) et de hauteur (-1 a 1) : des sources
+        // de modulation, sans effet tant qu'aucune route ne les lit.
+        void setWheel(float value) { controls_.wheel = value; }
+        void setBend(float value) { controls_.bend = value; }
+
         // frames <= blockSize (borne sinon). Ecrit left et right.
         void process(float* left, float* right, int frames);
 
@@ -43,7 +51,7 @@ namespace misstables
         int factor_;
         double rate_;
         Patch patch_;
-        MatrixState heard_; // matrice a la fin du bloc precedent
+        Controls controls_;
         std::array<Voice, numVoices> voices_;
         std::uint64_t clock_ = 0;
         Decimator left_;

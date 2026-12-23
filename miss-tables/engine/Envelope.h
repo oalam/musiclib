@@ -50,6 +50,7 @@ namespace misstables
             return value_;
         }
 
+        float value() const { return value_; }
         bool idle() const { return stage_ == Stage::idle; }
         bool releasing() const { return stage_ == Stage::release; }
 

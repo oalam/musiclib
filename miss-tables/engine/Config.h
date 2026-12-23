@@ -10,4 +10,8 @@ namespace misstables
     inline constexpr int numVoices = 16;
     inline constexpr int numSlots = 8; // emplacements de matrice par patch
     inline constexpr int maxOversampling = 4;
+    inline constexpr int numEnvs = 3;   // enveloppes libres par voix
+    inline constexpr int numLfos = 4;   // LFO par voix
+    inline constexpr int numMacros = 8;
+    inline constexpr int numRoutes = 32; // routes de modulation par patch
 }

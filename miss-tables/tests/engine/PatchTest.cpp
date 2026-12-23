@@ -70,3 +70,23 @@ TEST_CASE("le mode de phase d'un operateur se cite par son nom")
     CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.phase": "LIBRE" } })"), PatchError);
     CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.ratio": "FREE" } })"), PatchError);
 }
+
+TEST_CASE("un patch porte ses routes de modulation")
+{
+    const Patch p = parsePatch(R"({
+        "params": { "lfo1.shape": "ramp", "lfo1.mode": "TRG", "lfo1.rate": 4, "env2.decay": 0.5, "macro3": 0.5 },
+        "routes": [ { "source": "lfo1", "dest": "matrix.position", "depth": 0.25 },
+                    null,
+                    { "source": "macro3", "dest": "route1.depth", "depth": -0.5 } ] })");
+    CHECK(p.routes[0].source == source::lfo1);
+    CHECK(p.routes[0].dest == param::matrixPosition);
+    CHECK(p.params[static_cast<std::size_t>(param::ofRoute(0))] == 0.25f);
+    CHECK(p.routes[1].source == source::none);
+    CHECK(p.routes[2].dest == param::ofRoute(0));
+    CHECK(p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::shape))] == static_cast<float>(lfo::ramp));
+    CHECK(p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::mode))] == static_cast<float>(lfo::trg));
+
+    CHECK_THROWS_AS(parsePatch(R"({ "routes": [ { "source": "lfo9", "dest": "amp.level", "depth": 0.1 } ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "routes": [ { "source": "lfo1", "dest": "op1.table", "depth": 0.1 } ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "routes": [ { "source": "lfo1", "dest": "amp.level", "depth": 2 } ] })"), PatchError);
+}

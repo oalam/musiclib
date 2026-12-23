@@ -12,7 +12,7 @@ patch se règle dans son fichier JSON).
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni accès au matériel : tables d'onde (`Wavetable`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
+| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), tables d'onde (`Wavetable`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`) |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; seule `host/Queue.h` (file sans verrou) sert ici |
@@ -86,6 +86,12 @@ tenues, 3 s par situation :
 | x1 | 15 µs (1,1 %) | 23 µs (1,7 %) | 11 µs (0,8 %) | 25 µs (1,9 %) |
 | x2 | 17 µs (1,3 %) | 40 µs (3,0 %) | 22 µs (1,7 %) | 51 µs (3,8 %) |
 | x4 | 34 µs (2,6 %) | 77 µs (5,8 %) | 45 µs (3,4 %) | 102 µs (7,6 %) |
+
+Après la slice 3.A (v0.4.0), la charge de base a monté d'environ un
+quart (glissements par échantillon, matrice par voix) : `STACK FB` à
+16 voix prend 26 µs en x1, 51 µs en x2, 105 µs en x4 (7,8 %). Avec
+8 routes actives en plus : 25, 52 et 106 µs, soit rien de mesurable.
+Le tableau ci-dessus date d'avant.
 
 Mesure refaite après la slice 2 (v0.3.0) : `HYDRA` porte une case de
 chaque type (phase, sync, anneau) ; anneau et sync ne coûtent pas plus

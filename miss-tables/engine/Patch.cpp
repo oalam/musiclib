@@ -4,6 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -75,26 +76,48 @@ namespace misstables
                     throw PatchError("parametre inconnu : " + name);
                 const auto& info = paramTable()[static_cast<std::size_t>(id)];
                 float v = 0.0f;
-                if (value.is_string()) // une table ou un mode de phase se cite par son nom
+                if (value.is_string()) // parametre a choix : la valeur se cite par son nom
                 {
                     const auto text = value.get<std::string>();
-                    const bool isTable = name.ends_with(".table");
-                    const bool isPhase = name.ends_with(".phase");
-                    const int table = isTable ? findFactoryTable(text) : -1;
-                    if (isTable && table >= 0)
-                        v = static_cast<float>(table);
-                    else if (isPhase && text == "RESET")
-                        v = phaseReset;
-                    else if (isPhase && text == "FREE")
-                        v = phaseFree;
-                    else
+                    const auto it = std::find(info.values.begin(), info.values.end(), text);
+                    if (it == info.values.end())
                         throw PatchError("valeur inconnue pour " + name + " : " + text);
+                    v = static_cast<float>(it - info.values.begin());
                 }
                 else
                     v = value.get<float>();
                 if (v < info.min || v > info.max)
                     throw PatchError("valeur hors plage pour " + name);
                 patch.params[static_cast<std::size_t>(id)] = v;
+            }
+        }
+    }
+
+    namespace
+    {
+        void parseRoutes(const nlohmann::json& list, Patch& patch)
+        {
+            if (!list.is_array() || list.size() > numRoutes)
+                throw PatchError("« routes » attend au plus 32 routes");
+            for (std::size_t i = 0; i < list.size(); ++i)
+            {
+                if (list[i].is_null()) // route libre
+                    continue;
+                const auto sourceText = list[i].at("source").get<std::string>();
+                const auto destText = list[i].at("dest").get<std::string>();
+                const int src = findSource(sourceText);
+                if (src == source::none)
+                    throw PatchError("source de modulation inconnue : " + sourceText);
+                const int dest = findParam(destText);
+                if (dest < 0)
+                    throw PatchError("destination de modulation inconnue : " + destText);
+                if (!paramTable()[static_cast<std::size_t>(dest)].continuous)
+                    throw PatchError("destination non continue : " + destText);
+                const float depth = list[i].at("depth").get<float>();
+                if (depth < -1.0f || depth > 1.0f)
+                    throw PatchError("profondeur de route hors de -1 a 1");
+                patch.routes[i] = {src, dest};
+                patch.params[static_cast<std::size_t>(param::ofRoute(static_cast<int>(i)))] = depth;
             }
         }
     }
@@ -120,6 +143,8 @@ namespace misstables
             patch.name = root.value("name", std::string("sans nom"));
             if (root.contains("params"))
                 parseParams(root.at("params"), patch);
+            if (root.contains("routes"))
+                parseRoutes(root.at("routes"), patch);
             if (root.contains("matrices"))
             {
                 const auto& list = root.at("matrices");

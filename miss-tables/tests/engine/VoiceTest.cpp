@@ -30,7 +30,7 @@ TEST_CASE("une voix joue sa note puis se libere")
     const MatrixState m = p.matrices.at(1.0f);
     Voice v;
     CHECK_FALSE(v.active());
-    v.start(69, 1.0f, p.params.data(), sampleRate, 1);
+    v.start(69, 1.0f, p, sampleRate, 1);
     CHECK(v.held());
     const auto x = render(v, m, m, 9600);
     CHECK(testing::tone(x, 440.0, sampleRate, 960) > 0.3f);
@@ -52,10 +52,10 @@ TEST_CASE("une case de phase ajoute des harmoniques au porteur")
     modulated.depth[static_cast<std::size_t>(cellIndex(1, 0))] = 0.5f; // 2 > 1
 
     Voice a;
-    a.start(57, 1.0f, p.params.data(), sampleRate, 1);
+    a.start(57, 1.0f, p, sampleRate, 1);
     const auto clean = render(a, plain, plain, 9600);
     Voice b;
-    b.start(57, 1.0f, p.params.data(), sampleRate, 1);
+    b.start(57, 1.0f, p, sampleRate, 1);
     const auto fm = render(b, modulated, modulated, 9600);
 
     CHECK(testing::tone(clean, 660.0, sampleRate, 960) < 0.01f);
@@ -70,7 +70,7 @@ TEST_CASE("le glissement de la matrice est continu dans le bloc")
     modulated.depth[static_cast<std::size_t>(cellIndex(1, 0))] = 1.0f;
 
     Voice a;
-    a.start(57, 1.0f, p.params.data(), sampleRate, 1);
+    a.start(57, 1.0f, p, sampleRate, 1);
     render(a, plain, plain, 4800);
     const auto ramp = render(a, plain, modulated, 64);
     for (std::size_t i = 1; i < ramp.size(); ++i)
@@ -84,7 +84,7 @@ TEST_CASE("cycles et reinjection restent bornes")
     m.depth.fill(1.0f); // toutes les cases a fond, diagonale comprise
     m.out = {1.0f, 1.0f, 1.0f, 1.0f};
     Voice v;
-    v.start(40, 1.0f, p.params.data(), sampleRate, 1);
+    v.start(40, 1.0f, p, sampleRate, 1);
     const auto x = render(v, m, m, 48000);
     for (const float s : x)
     {
@@ -105,7 +105,7 @@ namespace
         m.depth[static_cast<std::size_t>(cellIndex(source, target))] = depth;
         m.type[static_cast<std::size_t>(cellIndex(source, target))] = type;
         Voice v;
-        v.start(57, 1.0f, p.params.data(), sampleRate, 1);
+        v.start(57, 1.0f, p, sampleRate, 1);
         return render(v, m, m, n);
     }
 }
@@ -152,13 +152,13 @@ TEST_CASE("un sync a fond cale la cible sur le cycle de la source")
     partial.depth[static_cast<std::size_t>(cellIndex(1, 0))] = 0.5f;
 
     Voice a;
-    a.start(57, 1.0f, p.params.data(), sampleRate, 1);
+    a.start(57, 1.0f, p, sampleRate, 1);
     const auto free = render(a, plain, plain, 48000);
     Voice b;
-    b.start(57, 1.0f, p.params.data(), sampleRate, 1);
+    b.start(57, 1.0f, p, sampleRate, 1);
     const auto hard = render(b, synced, synced, 48000);
     Voice c;
-    c.start(57, 1.0f, p.params.data(), sampleRate, 1);
+    c.start(57, 1.0f, p, sampleRate, 1);
     const auto soft = render(c, partial, partial, 48000);
 
     CHECK(testing::tone(free, 330.0, sampleRate, 4800) > 0.3f);
@@ -184,10 +184,10 @@ TEST_CASE("la phase a la note : RESET rejoue la meme attaque, FREE continue")
     const auto twice = [&](float mode) {
         p.params[static_cast<std::size_t>(param::ofOp(0, op::phase))] = mode;
         Voice v;
-        v.start(57, 1.0f, p.params.data(), sampleRate, 1);
+        v.start(57, 1.0f, p, sampleRate, 1);
         const auto first = render(v, m, m, 1000); // 1000 echantillons : pas un nombre entier de cycles
         v.kill();
-        v.start(57, 1.0f, p.params.data(), sampleRate, 2);
+        v.start(57, 1.0f, p, sampleRate, 2);
         return std::pair{first, render(v, m, m, 1000)};
     };
     const auto reset = twice(phaseReset);

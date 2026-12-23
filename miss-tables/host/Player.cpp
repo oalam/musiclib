@@ -15,6 +15,10 @@ namespace misstables::host
                 case Event::Kind::noteOn:      synth.noteOn(e.note, e.velocity); break;
                 case Event::Kind::noteOff:     synth.noteOff(e.note); break;
                 case Event::Kind::allNotesOff: synth.allNotesOff(); break;
+                case Event::Kind::pressure:    synth.pressure(e.note, e.velocity); break;
+                case Event::Kind::channelPressure: synth.channelPressure(e.velocity); break;
+                case Event::Kind::wheel:       synth.setWheel(e.velocity); break;
+                case Event::Kind::bend:        synth.setBend(e.velocity); break;
             }
         }
 
@@ -42,6 +46,14 @@ namespace misstables::host
             out = {Event::Kind::noteOff, d1, 0.0f, timeMs};
         else if (kind == 0xb0 && (d1 == 120 || d1 == 123))
             out = {Event::Kind::allNotesOff, 0, 0.0f, timeMs};
+        else if (kind == 0xa0)
+            out = {Event::Kind::pressure, d1, static_cast<float>(d2) / 127.0f, timeMs};
+        else if (kind == 0xd0)
+            out = {Event::Kind::channelPressure, 0, static_cast<float>(d1) / 127.0f, timeMs};
+        else if (kind == 0xb0 && d1 == 1)
+            out = {Event::Kind::wheel, 0, static_cast<float>(d2) / 127.0f, timeMs};
+        else if (kind == 0xe0)
+            out = {Event::Kind::bend, 0, std::clamp(static_cast<float>((d2 << 7 | d1) - 8192) / 8191.0f, -1.0f, 1.0f), timeMs};
         else
             return false;
         return true;

@@ -1,0 +1,16 @@
+{
+  "name": "pluck",
+  "params": {
+    "op2.ratio": 2.0, "op3.ratio": 3.0,
+    "op2.level": 0.0, "op3.level": 0.0,
+    "env1.decay": 0.06,
+    "env2.decay": 0.5,
+    "amp.decay": 0.8, "amp.sustain": 0.0, "amp.release": 0.3
+  },
+  "routes": [
+    { "source": "env1", "dest": "voice.pitch", "depth": 0.25 },
+    { "source": "env2", "dest": "op2.level", "depth": 1.0 },
+    { "source": "velocity", "dest": "op3.level", "depth": 0.8 }
+  ],
+  "matrices": [ { "preset": "STACK" } ]
+}

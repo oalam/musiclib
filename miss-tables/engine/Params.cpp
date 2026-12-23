@@ -15,13 +15,16 @@ namespace misstables
             t.push_back({p + "detune", -100.0f, 100.0f, 0.0f, true}); // cents
             t.push_back({p + "level", 0.0f, 1.0f, 1.0f, true});
             t.push_back({p + "pan", -1.0f, 1.0f, 0.0f, true});
-            t.push_back({p + "table", 0.0f, lastTable, 0.0f, false});
+            std::vector<std::string> tables;
+            for (int i = 0; i < factoryTableCount(); ++i)
+                tables.emplace_back(factoryTableName(i));
+            t.push_back({p + "table", 0.0f, lastTable, 0.0f, false, tables});
             t.push_back({p + "position", 0.0f, 1.0f, 0.0f, true});
             t.push_back({p + "env.attack", 0.0f, 10.0f, 0.001f, true}); // secondes
             t.push_back({p + "env.decay", 0.0f, 10.0f, 0.2f, true});
             t.push_back({p + "env.sustain", 0.0f, 1.0f, 1.0f, true});
             t.push_back({p + "env.release", 0.0f, 10.0f, 0.05f, true});
-            t.push_back({p + "phase", phaseReset, phaseFree, phaseReset, false}); // RESET ou FREE
+            t.push_back({p + "phase", phaseReset, phaseFree, phaseReset, false, {"RESET", "FREE"}});
         }
 
         void declareAmp(std::vector<ParamInfo>& t)
@@ -38,6 +41,32 @@ namespace misstables
             t.push_back({"matrix.position", 1.0f, static_cast<float>(numSlots), 1.0f, true});
         }
 
+        // Modulation (SPEC.md, « Modulation : 32 routes »).
+        void declareModulation(std::vector<ParamInfo>& t)
+        {
+            t.push_back({"voice.pitch", -24.0f, 24.0f, 0.0f, true}); // demi-tons
+            for (int e = 0; e < numEnvs; ++e)
+            {
+                const std::string p = "env" + std::to_string(e + 1) + ".";
+                t.push_back({p + "attack", 0.0f, 10.0f, 0.001f, true});
+                t.push_back({p + "decay", 0.0f, 10.0f, 0.2f, true});
+                t.push_back({p + "sustain", 0.0f, 1.0f, 0.0f, true});
+                t.push_back({p + "release", 0.0f, 10.0f, 0.05f, true});
+            }
+            for (int l = 0; l < numLfos; ++l)
+            {
+                const std::string p = "lfo" + std::to_string(l + 1) + ".";
+                t.push_back({p + "rate", 0.02f, 150.0f, 2.0f, true}); // Hz
+                t.push_back({p + "shape", 0.0f, static_cast<float>(lfo::shapeCount - 1), 0.0f, false,
+                             {"sine", "triangle", "ramp", "saw", "square", "random"}});
+                t.push_back({p + "mode", 0.0f, static_cast<float>(lfo::modeCount - 1), 0.0f, false, {"FRE", "TRG"}});
+            }
+            for (int m = 0; m < numMacros; ++m)
+                t.push_back({"macro" + std::to_string(m + 1), 0.0f, 1.0f, 0.0f, true});
+            for (int r = 0; r < numRoutes; ++r)
+                t.push_back({"route" + std::to_string(r + 1) + ".depth", -1.0f, 1.0f, 0.0f, true});
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -45,6 +74,7 @@ namespace misstables
                 declareOperator(t, o);
             declareAmp(t);
             declareMatrix(t);
+            declareModulation(t);
             return t;
         }
     }

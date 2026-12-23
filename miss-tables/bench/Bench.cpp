@@ -42,6 +42,18 @@ namespace
             matrixPreset("STACK FB", s);
         else if (c.cells == 3) // une case de chaque type : phase, sync, anneau
             matrixPreset("HYDRA", s);
+        else if (c.cells == -8) // STACK FB et 8 routes actives : cout de la modulation
+        {
+            matrixPreset("STACK FB", s);
+            constexpr std::array<int, 8> dests{param::matrixPosition, param::voicePitch, param::ofOp(0, op::level),
+                                               param::ofOp(1, op::level), param::ofOp(2, op::pan), param::ofOp(3, op::detune),
+                                               param::ofOp(1, op::position), param::ampLevel};
+            for (int r = 0; r < 8; ++r)
+            {
+                p.routes[static_cast<std::size_t>(r)] = {r < 4 ? source::lfo1 + r : source::env1 + r % 3, dests[static_cast<std::size_t>(r)]};
+                p.params[static_cast<std::size_t>(param::ofRoute(r))] = 0.05f;
+            }
+        }
         return p;
     }
 
@@ -81,7 +93,7 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 4> cases{{{"PARA", 0}, {"STACK FB", 4}, {"HYDRA", 3}, {"16 cases", 16}}};
+    constexpr std::array<Case, 5> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"HYDRA", 3}, {"16 cases", 16}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

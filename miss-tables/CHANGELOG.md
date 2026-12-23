@@ -4,6 +4,46 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.4.0] - 2026-12-23
+
+### Ajouté
+
+- [3.A] **32 routes de modulation** par patch (`routes` dans le JSON) :
+  source, destination, profondeur de -1 à 1. Une route ajoute
+  profondeur x source x plage du paramètre. La profondeur est un
+  paramètre (`routeN.depth`) : une route peut régler celle d'une autre.
+- [3.A] Sources, toutes par voix : 3 enveloppes libres ADSR (`env1` à
+  `env3`), 4 LFO (`lfo1` à `lfo4` ; formes sine, triangle, ramp, saw,
+  square, random ; modes `FRE` et `TRG`), enveloppes des opérateurs et de
+  l'ampli, vélocité, pression, suivi de clavier, molettes, 8 macros.
+- [3.A] Paramètre `voice.pitch` (-24 à +24 demi-tons).
+- [3.A] La position de matrice est lue par voix ; niveaux, panoramiques
+  et gain glissent sur le bloc.
+- [3.A] MIDI : pression par note et de canal, molette de modulation
+  (CC 1), molette de hauteur.
+- [3.A] Patchs `breathe` et `pluck` ; situation « 8 routes » au banc.
+- [3.A] MANUEL.md, partie « Modulation ». 10 tests de plus, 58 au total.
+
+### Modifié
+
+- [3.A] `Voice::start` prend le patch ; `Voice::process` fait un bloc
+  complet (modulation, puis rendu). Un paramètre à choix cite ses valeurs
+  par leur nom dans la table des paramètres.
+- [3.A] Charge de base en hausse d'environ un quart (16 voix, `STACK FB`,
+  x2 : 40 µs avant, 51 µs après), due aux glissements par échantillon et
+  à la matrice par voix. Les routes elles-mêmes ne se mesurent pas.
+
+### Limites connues
+
+- Écoutés en rendu hors ligne : `breathe` (bon), `pluck` (chute plutôt
+  lisse). Molette et pression jamais essayées au contrôleur. Posé sans
+  arbitrage : calcul une
+  fois par bloc (1,33 ms), plage du LFO 0,02 à 150 Hz, suivi de clavier
+  centré sur la note 60 et plein à 4 octaves, noms des sources.
+- Les macros n'ont pas encore de commande MIDI (table NRPN à écrire) :
+  elles se règlent dans le patch.
+- La molette de hauteur ne fait rien sans route.
+
 ## [0.3.0] - 2026-12-23
 
 ### Ajouté

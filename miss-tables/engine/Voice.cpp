@@ -2,15 +2,19 @@
 
 #include "engine/Params.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
 namespace misstables
 {
-    void Voice::start(int note, float velocity, const float* params, double rate, std::uint64_t age)
+    void Voice::start(int note, float velocity, const Patch& patch, double rate, std::uint64_t age,
+                      const Controls& controls)
     {
+        const float* params = patch.params.data();
         note_ = note;
         velocity_ = velocity;
+        pressure_ = 0.0f;
         rate_ = rate;
         age_ = age;
         for (int o = 0; o < numOps; ++o)
@@ -29,12 +33,42 @@ namespace misstables
                        params[param::ofOp(o, op::sustain)], params[param::ofOp(o, op::release)], rate);
             op.env.gate(true);
         }
+        for (int e = 0; e < numEnvs; ++e)
+        {
+            auto& env = envs_[static_cast<std::size_t>(e)];
+            env.reset();
+            env.set(params[param::ofEnv(e, env::attack)], params[param::ofEnv(e, env::decay)],
+                    params[param::ofEnv(e, env::sustain)], params[param::ofEnv(e, env::release)], rate);
+            env.gate(true);
+        }
+        for (int l = 0; l < numLfos; ++l)
+        {
+            auto& lfo = lfos_[static_cast<std::size_t>(l)];
+            // TRG : relance a la note. FRE : le LFO de la voix repart d'ou il
+            // s'etait arrete.
+            if (static_cast<int>(params[param::ofLfo(l, lfo::mode)]) == lfo::trg)
+                lfo.phase = 0.0;
+            lfo.seed = lfo.seed * 1664525u + 1013904223u + static_cast<std::uint32_t>(age * 7919u + static_cast<std::uint64_t>(l));
+            lfo.held = static_cast<float>(lfo.seed >> 8) / 8388608.0f - 1.0f;
+        }
         amp_.reset();
         amp_.set(params[param::ampAttack], params[param::ampDecay], params[param::ampSustain],
                  params[param::ampRelease], rate);
         amp_.gate(true);
         dcCoef_ = static_cast<float>(1.0 - 2.0 * std::numbers::pi * dcCutoff / rate);
-        update(params);
+
+        // Premieres valeurs : posees d'un coup, sans glissement.
+        mod_ = patch.params;
+        modulate(patch, controls, 0);
+        update();
+        for (auto& op : ops_)
+        {
+            op.curLevel = op.level;
+            op.curLeft = op.left;
+            op.curRight = op.right;
+        }
+        curGain_ = gain_;
+        heard_ = patch.matrices.at(mod_[param::matrixPosition]);
     }
 
     void Voice::release()
@@ -42,6 +76,8 @@ namespace misstables
         amp_.gate(false);
         for (auto& op : ops_)
             op.env.gate(false);
+        for (auto& env : envs_)
+            env.gate(false);
     }
 
     void Voice::kill()
@@ -50,9 +86,84 @@ namespace misstables
         note_ = -1;
     }
 
-    void Voice::update(const float* params)
+    float Voice::lfoValue(int l)
     {
-        const double base = 440.0 * std::pow(2.0, (static_cast<double>(note_) - 69.0) / 12.0);
+        const auto& lfo = lfos_[static_cast<std::size_t>(l)];
+        const auto p = static_cast<float>(lfo.phase);
+        switch (static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::shape))]))
+        {
+            case lfo::triangle: return p < 0.25f ? 4.0f * p : (p < 0.75f ? 2.0f - 4.0f * p : 4.0f * p - 4.0f);
+            case lfo::ramp:     return 2.0f * p - 1.0f;
+            case lfo::saw:      return 1.0f - 2.0f * p;
+            case lfo::square:   return p < 0.5f ? 1.0f : -1.0f;
+            case lfo::random:   return lfo.held;
+            default:            return std::sin(2.0f * std::numbers::pi_v<float> * p);
+        }
+    }
+
+    void Voice::modulate(const Patch& patch, const Controls& controls, int advance)
+    {
+        // Les sources avancent avec les valeurs entendues au bloc precedent
+        // (un LFO peut donc regler la vitesse d'un autre).
+        std::array<float, source::count> src{};
+        for (int e = 0; e < numEnvs; ++e)
+        {
+            auto& env = envs_[static_cast<std::size_t>(e)];
+            for (int i = 0; i < advance; ++i)
+                env.next();
+            src[static_cast<std::size_t>(source::env1 + e)] = env.value();
+        }
+        for (int l = 0; l < numLfos; ++l)
+        {
+            auto& lfo = lfos_[static_cast<std::size_t>(l)];
+            lfo.phase += static_cast<double>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::rate))]) * advance / rate_;
+            if (lfo.phase >= 1.0)
+            {
+                lfo.phase -= std::floor(lfo.phase);
+                lfo.seed = lfo.seed * 1664525u + 1013904223u;
+                lfo.held = static_cast<float>(lfo.seed >> 8) / 8388608.0f - 1.0f;
+            }
+            src[static_cast<std::size_t>(source::lfo1 + l)] = lfoValue(l);
+        }
+        for (int o = 0; o < numOps; ++o)
+            src[static_cast<std::size_t>(source::opEnv1 + o)] = ops_[static_cast<std::size_t>(o)].env.value();
+        src[source::ampEnv] = amp_.value();
+        src[source::velocity] = velocity_;
+        src[source::pressure] = pressure_;
+        src[source::key] = std::clamp(static_cast<float>(note_ - 60) / 48.0f, -1.0f, 1.0f);
+        src[source::wheel] = controls.wheel;
+        src[source::bend] = controls.bend;
+        for (int m = 0; m < numMacros; ++m)
+            src[static_cast<std::size_t>(source::macro1 + m)] = patch.params[static_cast<std::size_t>(param::ofMacro(m))];
+
+        mod_ = patch.params;
+        const auto& table = paramTable();
+        // D'abord les routes qui reglent la profondeur d'une autre route, puis
+        // les autres : un seul niveau, une route moduleee ne module pas a son
+        // tour une profondeur avec sa valeur modulee.
+        for (int pass = 0; pass < 2; ++pass)
+            for (int r = 0; r < numRoutes; ++r)
+            {
+                const Route& route = patch.routes[static_cast<std::size_t>(r)];
+                if (route.source == source::none || route.dest < 0)
+                    continue;
+                const bool onRoute = route.dest >= param::routeFirst && route.dest < param::routeFirst + numRoutes;
+                if (onRoute != (pass == 0))
+                    continue;
+                const float depth = pass == 0 ? patch.params[static_cast<std::size_t>(param::ofRoute(r))]
+                                              : mod_[static_cast<std::size_t>(param::ofRoute(r))];
+                if (depth == 0.0f)
+                    continue;
+                const auto& info = table[static_cast<std::size_t>(route.dest)];
+                float& v = mod_[static_cast<std::size_t>(route.dest)];
+                v = std::clamp(v + depth * src[static_cast<std::size_t>(route.source)] * (info.max - info.min), info.min, info.max);
+            }
+    }
+
+    void Voice::update()
+    {
+        const float* params = mod_.data();
+        const double base = 440.0 * std::pow(2.0, (static_cast<double>(note_) - 69.0 + static_cast<double>(params[param::voicePitch])) / 12.0);
         for (int o = 0; o < numOps; ++o)
         {
             auto& op = ops_[static_cast<std::size_t>(o)];
@@ -68,6 +179,15 @@ namespace misstables
             op.right = std::sin(angle);
         }
         gain_ = velocity_ * params[param::ampLevel];
+    }
+
+    void Voice::process(float* left, float* right, int n, const Patch& patch, const Controls& controls)
+    {
+        modulate(patch, controls, n);
+        update();
+        const MatrixState target = patch.matrices.at(mod_[param::matrixPosition]);
+        render(left, right, n, heard_, target);
+        heard_ = target;
     }
 
     void Voice::render(float* left, float* right, int n, const MatrixState& from, const MatrixState& to)
@@ -102,8 +222,17 @@ namespace misstables
         }
         std::array<float, numOps> out = from.out;
         std::array<float, numOps> outStep;
+        std::array<float, numOps> levelStep;
+        std::array<float, numOps> leftStep;
+        std::array<float, numOps> rightStep;
         for (std::size_t o = 0; o < numOps; ++o)
+        {
             outStep[o] = (to.out[o] - from.out[o]) * inv;
+            levelStep[o] = (ops_[o].level - ops_[o].curLevel) * inv;
+            leftStep[o] = (ops_[o].left - ops_[o].curLeft) * inv;
+            rightStep[o] = (ops_[o].right - ops_[o].curRight) * inv;
+        }
+        const float gainStep = (gain_ - curGain_) * inv;
 
         for (int s = 0; s < n; ++s)
         {
@@ -130,7 +259,8 @@ namespace misstables
                 phase -= std::floor(phase);
                 if (phase >= 1.0f) // arrondi : 1 - epsilon + epsilon
                     phase = 0.0f;
-                now[o] = op.table->read(op.mip, op.position, phase) * op.env.next() * op.level;
+                now[o] = op.table->read(op.mip, op.position, phase) * op.env.next() * op.curLevel;
+                op.curLevel += levelStep[o];
                 op.phase += op.step;
                 wrapped[o] = -1.0f;
                 if (op.phase >= 1.0)
@@ -187,16 +317,26 @@ namespace misstables
             {
                 auto& op = ops_[o];
                 const float heard = now[o] * out[o];
-                l += heard * op.left;
-                r += heard * op.right;
+                l += heard * op.curLeft;
+                r += heard * op.curRight;
+                op.curLeft += leftStep[o];
+                op.curRight += rightStep[o];
                 out[o] += outStep[o];
                 op.before = op.last;
                 op.last = now[o];
             }
 
-            const float amp = amp_.next() * gain_;
+            const float amp = amp_.next() * curGain_;
+            curGain_ += gainStep;
             left[s] += l * amp;
             right[s] += r * amp;
         }
+        for (auto& op : ops_) // sans derive d'arrondi d'un bloc a l'autre
+        {
+            op.curLevel = op.level;
+            op.curLeft = op.left;
+            op.curRight = op.right;
+        }
+        curGain_ = gain_;
     }
 }
