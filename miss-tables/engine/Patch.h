@@ -1,0 +1,36 @@
+#pragma once
+
+#include "engine/Matrix.h"
+#include "engine/Params.h"
+
+#include <array>
+#include <filesystem>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+
+// Patch : le son d'une partie, lu d'un fichier JSON ou les parametres sont
+// ecrits par leur nom (SPEC.md, « Patchs »).
+namespace misstables
+{
+    class PatchError : public std::runtime_error
+    {
+    public:
+        using std::runtime_error::runtime_error;
+    };
+
+    struct Patch
+    {
+        std::string name;
+        std::array<float, param::count> params{};
+        MatrixList matrices;
+    };
+
+    // Valeurs par defaut de la table, emplacement 1 = PARA.
+    Patch defaultPatch();
+
+    // Leve PatchError : JSON invalide, parametre inconnu, valeur hors plage,
+    // table ou prereglage inconnu, plus de 8 matrices.
+    Patch parsePatch(std::string_view json);
+    Patch loadPatchFile(const std::filesystem::path& path);
+}

@@ -703,9 +703,13 @@ opérations dans un commit.
 
 Découpage des slices 0 et 1 arbitré le 2026-12-23.
 
+**Manuel utilisateur (demande du 2026-12-23).** Chaque slice livre, en
+même temps que son code, la partie correspondante de
+[MANUEL.md](MANUEL.md). Le manuel décrit ce qui marche, pas la cible.
+
 | Slice | Contenu | Dépend de | Statut |
 |---|---|---|---|
-| 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | à venir |
+| 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | fait le 2026-12-23 (v0.1.0, 35 tests verts), non écouté |
 | 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | à venir |
 | 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | à venir |
 | 2 et suivantes | Opérateurs et algorithmes, traitements, filtres, modulation, deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
@@ -718,6 +722,23 @@ Critère de fin de la 1.A (proposition) : tests verts ; le banc sort la
 charge par voix pour x1, x2 et x4 ; un rendu hors ligne en fichier WAV
 permet d'écouter les préréglages `PARA` et `STACK` avant que l'app
 existe.
+
+Fait en 1.A, à savoir pour la suite :
+
+- **Mesure du banc sur le Mac** (16 voix, moyenne par bloc de 1 333 µs) :
+  x1 de 20 à 26 µs, x2 de 18 à 50 µs, x4 de 36 à 101 µs selon la
+  matrice ; pire bloc 183 µs (13,8 %) en x4 avec 16 cases actives. Le
+  détail est dans README.md.
+- **Cases sync et anneau** : lues dans les patchs, muettes. `RING` et
+  `HYDRA` attendent la slice qui les calcule.
+- **Posé sans écoute** : profondeurs d'usine 0,5 (réinjection 0,4),
+  indice maximal de 2 cycles à profondeur 1, réinjection lissée sur deux
+  échantillons, marge de sortie de 0,25, glissement de la matrice étalé
+  sur un bloc.
+- **Dépendance ajoutée** : nlohmann/json (licence MIT), pour lire les
+  patchs.
+- **Phase des opérateurs** remise à zéro à chaque note, en attendant le
+  réglage « phase à la note ».
 
 L'ordre des slices suivantes n'est pas arbitré.
 

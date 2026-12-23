@@ -1,0 +1,13 @@
+#pragma once
+
+// Constantes du moteur (SPEC.md : format audio, voix, matrice).
+namespace misstables
+{
+    inline constexpr double sampleRate = 48000.0;
+    inline constexpr int blockSize = 64; // 64 / 48 000 = 1,33 ms
+    inline constexpr int numOps = 4;
+    inline constexpr int numCells = numOps * numOps;
+    inline constexpr int numVoices = 16;
+    inline constexpr int numSlots = 8; // emplacements de matrice par patch
+    inline constexpr int maxOversampling = 4;
+}

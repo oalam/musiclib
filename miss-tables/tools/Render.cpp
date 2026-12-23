@@ -1,0 +1,138 @@
+// miss-tables-render : rendu hors ligne d'un patch dans un fichier WAV, pour
+// ecouter le moteur avant que l'app existe (SPEC.md, critere de fin de la 1.A).
+//
+//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep]
+//
+// Joue une phrase fixe a 160 BPM : 16 croches sur une octave grave, puis un
+// accord tenu. --sweep fait glisser matrix.position du premier au dernier
+// emplacement utilise sur la duree du rendu.
+
+#include "engine/Synth.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace
+{
+    using namespace misstables;
+
+    void put(std::ofstream& f, std::uint32_t v, int bytes)
+    {
+        for (int i = 0; i < bytes; ++i)
+            f.put(static_cast<char>((v >> (8 * i)) & 0xffu));
+    }
+
+    bool writeWav(const std::string& path, const std::vector<float>& interleaved)
+    {
+        std::ofstream f(path, std::ios::binary);
+        if (!f)
+            return false;
+        const auto bytes = static_cast<std::uint32_t>(interleaved.size() * 2);
+        f.write("RIFF", 4);
+        put(f, 36 + bytes, 4);
+        f.write("WAVEfmt ", 8);
+        put(f, 16, 4);
+        put(f, 1, 2); // PCM
+        put(f, 2, 2); // stereo
+        put(f, static_cast<std::uint32_t>(sampleRate), 4);
+        put(f, static_cast<std::uint32_t>(sampleRate) * 4, 4);
+        put(f, 4, 2);
+        put(f, 16, 2);
+        f.write("data", 4);
+        put(f, bytes, 4);
+        for (const float x : interleaved)
+            put(f, static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(std::clamp(x, -1.0f, 1.0f) * 32767.0f))), 2);
+        return static_cast<bool>(f);
+    }
+}
+
+int main(int argc, char** argv)
+{
+    if (argc < 3)
+    {
+        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep]\n");
+        return 2;
+    }
+    int os = 1;
+    bool sweep = false;
+    for (int i = 3; i < argc; ++i)
+    {
+        if (std::strcmp(argv[i], "--sweep") == 0)
+            sweep = true;
+        else if (std::strcmp(argv[i], "--os") == 0 && i + 1 < argc)
+            os = std::atoi(argv[++i]);
+    }
+
+    Synth synth(os);
+    int slots = 1;
+    try
+    {
+        const Patch patch = loadPatchFile(argv[1]);
+        slots = std::max(1, patch.matrices.usedCount());
+        synth.loadPatch(patch);
+    }
+    catch (const PatchError& e)
+    {
+        std::fprintf(stderr, "%s\n", e.what());
+        return 1;
+    }
+
+    // 160 BPM : une croche = 48 000 * 60 / 160 / 2 = 9 000 echantillons.
+    constexpr int eighth = 9000;
+    constexpr std::array<int, 8> line{33, 33, 45, 33, 36, 33, 40, 31};
+    constexpr std::array<int, 4> chord{45, 52, 57, 60};
+    const int phrase = 16 * eighth;
+    const int total = phrase + 4 * static_cast<int>(sampleRate);
+
+    std::vector<float> out;
+    out.reserve(static_cast<std::size_t>(total) * 2);
+    std::array<float, blockSize> l{};
+    std::array<float, blockSize> r{};
+    float peak = 0.0f;
+    for (int at = 0; at < total; at += blockSize)
+    {
+        // Evenements cales au bloc : suffisant pour une ecoute.
+        const int step = at / eighth;
+        const int inStep = at % eighth;
+        if (at < phrase)
+        {
+            const int note = line[static_cast<std::size_t>(step % 8)];
+            if (inStep < blockSize)
+                synth.noteOn(note, 0.9f);
+            else if (inStep >= eighth * 3 / 4 && inStep < eighth * 3 / 4 + blockSize)
+                synth.noteOff(note);
+        }
+        else if (at - phrase < blockSize)
+            for (const int note : chord)
+                synth.noteOn(note, 0.7f);
+        else if (at - phrase >= 2 * static_cast<int>(sampleRate) && at - phrase < 2 * static_cast<int>(sampleRate) + blockSize)
+            synth.allNotesOff();
+
+        if (sweep)
+            synth.setParam(param::matrixPosition,
+                           1.0f + static_cast<float>(slots - 1) * static_cast<float>(at) / static_cast<float>(total));
+        synth.process(l.data(), r.data(), blockSize);
+        for (std::size_t i = 0; i < blockSize; ++i)
+        {
+            out.push_back(l[i]);
+            out.push_back(r[i]);
+            peak = std::max({peak, std::abs(l[i]), std::abs(r[i])});
+        }
+    }
+    if (!writeWav(argv[2], out))
+    {
+        std::fprintf(stderr, "ecriture impossible : %s\n", argv[2]);
+        return 1;
+    }
+    std::printf("%s : %.1f s, surechantillonnage x%d, crete %.3f (%.1f dBFS)\n", argv[2],
+                static_cast<double>(total) / sampleRate, synth.oversampling(), static_cast<double>(peak),
+                20.0 * std::log10(std::max(static_cast<double>(peak), 1.0e-9)));
+    return 0;
+}

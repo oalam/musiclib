@@ -1,0 +1,62 @@
+#include "engine/Patch.h"
+
+#include "engine/Wavetable.h"
+
+#include <catch2/catch_approx.hpp>
+#include <catch2/catch_test_macros.hpp>
+
+using Catch::Approx;
+using namespace misstables;
+
+TEST_CASE("un patch se lit par les noms de ses parametres")
+{
+    const auto p = parsePatch(R"({
+        "name": "essai",
+        "params": { "op2.ratio": 2.0, "op1.table": "saw", "amp.level": 0.5 },
+        "matrices": [ { "preset": "STACK" }, null,
+                      { "cells": [ { "from": 2, "to": 1, "depth": 0.3, "type": "ring" } ], "out": [1, 0, 0.5, 0] } ]
+    })");
+    CHECK(p.name == "essai");
+    CHECK(p.params[static_cast<std::size_t>(param::ofOp(1, op::ratio))] == 2.0f);
+    CHECK(p.params[static_cast<std::size_t>(param::ofOp(0, op::table))] == static_cast<float>(findFactoryTable("saw")));
+    CHECK(p.params[static_cast<std::size_t>(param::ampLevel)] == 0.5f);
+    // non cite : valeur par defaut
+    CHECK(p.params[static_cast<std::size_t>(param::ofOp(0, op::ratio))] == 1.0f);
+
+    CHECK(p.matrices.usedCount() == 2);
+    CHECK_FALSE(p.matrices.slots[1].used);
+    const auto& third = p.matrices.slots[2].state;
+    CHECK(third.depth[static_cast<std::size_t>(cellIndex(1, 0))] == Approx(0.3f));
+    CHECK(third.type[static_cast<std::size_t>(cellIndex(1, 0))] == CellType::ring);
+    CHECK(third.out[2] == 0.5f);
+}
+
+TEST_CASE("le patch par defaut joue PARA")
+{
+    const auto p = defaultPatch();
+    CHECK(p.matrices.usedCount() == 1);
+    CHECK(p.matrices.at(1.0f).out[3] == 1.0f);
+}
+
+TEST_CASE("un patch fautif leve PatchError")
+{
+    CHECK_THROWS_AS(parsePatch("{ pas du json"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "op9.ratio": 1 } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.ratio": 99 } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.table": "inconnue" } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "op1.ratio": "saw" } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "matrices": [ { "preset": "INCONNU" } ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "matrices": [ { "cells": [ { "from": 5, "to": 1, "depth": 0.1 } ] } ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "matrices": [ { "cells": [ { "from": 2, "to": 1, "depth": 2 } ] } ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "matrices": [ { "out": [1, 0] } ] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "matrices": [null,null,null,null,null,null,null,null,null] })"), PatchError);
+    CHECK_THROWS_AS(loadPatchFile("/nulle/part/patch.json"), PatchError);
+}
+
+TEST_CASE("les patchs du depot se lisent")
+{
+    const std::filesystem::path dir = MISSTABLES_PATCHES;
+    CHECK(loadPatchFile(dir / "para.json").name == "para");
+    CHECK(loadPatchFile(dir / "stack.json").name == "stack");
+    CHECK(loadPatchFile(dir / "glide.json").matrices.usedCount() == 3);
+}

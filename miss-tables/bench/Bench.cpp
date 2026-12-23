@@ -1,0 +1,91 @@
+// miss-tables-bench : cout du moteur hors ligne, sans materiel audio.
+// 48 kHz, blocs de 64 (1 333 microsecondes par bloc). Pour chaque facteur de
+// surechantillonnage (x1, x2, x4) et chaque matrice, tient N notes et mesure
+// le temps de calcul de chaque bloc.
+//
+//   miss-tables-bench [secondes par situation, 5 par defaut]
+//
+// Lecture : « charge » = temps de calcul / duree du bloc. Le pire bloc compte
+// plus que la moyenne. Pas de seuil avant la mesure du Pi 5 (SPEC.md) : sur le
+// Mac, le banc compare les variantes entre elles.
+
+#include "engine/Synth.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+namespace
+{
+    using namespace misstables;
+
+    struct Case { const char* name; int cells; };
+
+    Patch patchFor(const Case& c)
+    {
+        Patch p = defaultPatch();
+        for (int o = 0; o < numOps; ++o)
+        {
+            p.params[static_cast<std::size_t>(param::ofOp(o, op::table))] = 2.0f; // scie : lecture la plus chargee en harmoniques
+            p.params[static_cast<std::size_t>(param::ofOp(o, op::ratio))] = static_cast<float>(o + 1);
+        }
+        auto& s = p.matrices.slots[0].state;
+        if (c.cells == 16) // toutes les cases actives : pire cas de la matrice
+        {
+            s.depth.fill(0.1f);
+            s.out = {1.0f, 1.0f, 1.0f, 1.0f};
+        }
+        else if (c.cells == 4)
+            matrixPreset("STACK FB", s);
+        return p;
+    }
+
+    void run(int os, const Case& c, int voices, double seconds)
+    {
+        Synth synth(os);
+        synth.loadPatch(patchFor(c));
+        for (int v = 0; v < voices; ++v)
+            synth.noteOn(36 + 2 * v, 0.8f);
+
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        const int blocks = static_cast<int>(seconds * sampleRate / blockSize);
+        std::vector<double> micros;
+        micros.reserve(static_cast<std::size_t>(blocks));
+        for (int b = 0; b < blocks; ++b)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            synth.process(l.data(), r.data(), blockSize);
+            const auto t1 = std::chrono::steady_clock::now();
+            micros.push_back(std::chrono::duration<double, std::micro>(t1 - t0).count());
+        }
+        const double blockMicros = 1.0e6 * blockSize / sampleRate;
+        double mean = 0.0;
+        for (const double m : micros)
+            mean += m;
+        mean /= static_cast<double>(micros.size());
+        std::sort(micros.begin(), micros.end());
+        const double p99 = micros[micros.size() * 99 / 100];
+        const double worst = micros.back();
+        std::printf("x%d  %-9s %2d voix  moyenne %7.1f us (%5.1f %%)  99 %% %7.1f us  pire %7.1f us (%5.1f %%)  par voix %5.2f %%\n",
+                    os, c.name, voices, mean, 100.0 * mean / blockMicros, p99, worst, 100.0 * worst / blockMicros,
+                    100.0 * mean / blockMicros / voices);
+    }
+}
+
+int main(int argc, char** argv)
+{
+    const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
+    constexpr std::array<Case, 3> cases{{{"PARA", 0}, {"STACK FB", 4}, {"16 cases", 16}}};
+    std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
+    for (const int os : {1, 2, 4})
+    {
+        for (const auto& c : cases)
+            run(os, c, numVoices, seconds);
+        run(os, cases[1], 1, seconds);
+    }
+    return 0;
+}

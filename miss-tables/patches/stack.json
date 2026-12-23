@@ -1,0 +1,10 @@
+{
+  "name": "stack",
+  "params": {
+    "op2.ratio": 2.0, "op2.env.decay": 0.4, "op2.env.sustain": 0.3,
+    "op3.ratio": 3.0, "op3.env.decay": 0.2, "op3.env.sustain": 0.1,
+    "op4.ratio": 1.0, "op4.detune": 5,
+    "amp.release": 0.3
+  },
+  "matrices": [ { "preset": "STACK" } ]
+}

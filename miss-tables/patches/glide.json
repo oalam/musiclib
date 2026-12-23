@@ -1,0 +1,15 @@
+{
+  "name": "glide",
+  "params": {
+    "op2.ratio": 2.0, "op3.ratio": 3.0, "op4.ratio": 4.0,
+    "op2.level": 0.6, "op3.level": 0.4, "op4.level": 0.3,
+    "amp.release": 0.3
+  },
+  "matrices": [
+    { "preset": "PARA" },
+    { "preset": "STACK" },
+    null,
+    { "preset": "STACK FB",
+      "cells": [ { "from": 4, "to": 4, "depth": 0.7, "type": "phase" } ] }
+  ]
+}
