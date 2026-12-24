@@ -1,4 +1,4 @@
-#include "host/StatusCell.h"
+#include "host/EngineCell.h"
 
 #include "engine/Messages.h"
 
@@ -6,7 +6,7 @@
 
 using misstrack::Engine;
 using misstrack::Status;
-using misstrack::host::StatusCell;
+using misstrack::host::EngineCell;
 namespace cc = misstrack::cc;
 
 TEST_CASE ("case d'etat : rend ce que le moteur a publie", "[host][status]")
@@ -19,7 +19,7 @@ TEST_CASE ("case d'etat : rend ce que le moteur a publie", "[host][status]")
     engine.control (cc::master, cc::relativeCenter + 2);  // scene 03 en B (la scene 01 y est au lancement)
     engine.control (cc::encoderFirst, cc::relativeCenter + 20); // verrou sur le parametre 1
 
-    StatusCell cell;
+    EngineCell cell;
     cell.publish (engine);
     const Status want = engine.status();
     const Status got = cell.status();
@@ -61,7 +61,7 @@ TEST_CASE ("case d'etat : la position de la clock et le motif de SCAT arrivent a
         engine.process (in.data(), in.data(), outL.data(), outR.data(), 64);
     }
 
-    StatusCell cell;
+    EngineCell cell;
     cell.publish (engine);
     const Status want = engine.status();
     const Status got = cell.status();
@@ -83,7 +83,7 @@ TEST_CASE ("case d'etat : le menu ouvert se relit", "[host][status]")
     engine.control (cc::masterPush, 0);
     engine.control (cc::shift, 0);
 
-    StatusCell cell;
+    EngineCell cell;
     cell.publish (engine);
     CHECK (engine.status().menu.page != misstrack::menu::Page::closed);
     CHECK (cell.status().menu.page == engine.status().menu.page);
@@ -92,8 +92,8 @@ TEST_CASE ("case d'etat : le menu ouvert se relit", "[host][status]")
 
 TEST_CASE ("case d'etat : l'apercu suit la capture", "[host][status]")
 {
-    StatusCell cell;
-    StatusCell::Overview peaks;
+    EngineCell cell;
+    EngineCell::Overview peaks;
     peaks.fill (1.0f);
     cell.overview (peaks);
     for (const float p : peaks)
@@ -102,7 +102,7 @@ TEST_CASE ("case d'etat : l'apercu suit la capture", "[host][status]")
 
 TEST_CASE ("case d'etat : gabarit par defaut avant toute publication, puis gabarit et choix en cours du moteur", "[host][status][gabarit]")
 {
-    StatusCell cell;
+    EngineCell cell;
     CHECK (cell.status().cases == misstrack::param::defaultCases);
     CHECK (cell.status().pickCase == -1);
 

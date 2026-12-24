@@ -21,7 +21,7 @@ Interface en anglais.
 |---|---|
 | `engine/` | moteur C++ sans JUCE ni libDaisy, le même code ira sur la Seed3 ; `bench/` : outil `miss-track-bench` |
 | `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre, projets |
-| `host/` | code commun aux hôtes, sans JUCE : évènements vers le moteur (`Events`), case d'état (`StatusCell`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) ; la file sans verrou (`Queue`) est dans `../libs/host/` |
+| `host/` | code commun aux hôtes, sans JUCE : évènements vers le moteur (`Events`), case d'état du moteur (`EngineCell`, sur `StatusCell` de `../libs/host/`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) ; la file sans verrou (`Queue`) est dans `../libs/host/` |
 | `pi/` | hôte du Pi, sans fenêtre : `miss-track-pi` (client JACK `JackHost`, clock de la DT2 par le séquenceur ALSA `AlsaClock`) |
 | `../libs/` | bibliothèques partagées avec `miss-tables` (cf. `../libs/README.md`) : `mk2/` (Maschine MK2 en HID, outil `mk2-probe`), `host/` (file sans verrou), `screen/` (écran en mémoire et police), `fx/` (les effets, une classe par effet ; `engine/LoopFx` les assemble), et leurs tests |
 | `tools/` | `miss-track-fxref` : référence de rendus de `LoopFx` (une empreinte par cas) |
@@ -179,7 +179,7 @@ Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[limiter]` (limi
 (ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
 (ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest et bibliothèque `mk2` ; `[input]` InputTest, `[leds]` LedsTest,
 `[display]` DisplayTest, `[device]` DeviceTest), `[facade]` (Mk2FacadeTest), `[host]` (code commun ; `[queue]` QueueTest,
-`[events]` EventsTest, `[status]` StatusCellTest, `[mk2thread]` Mk2ThreadTest).
+`[events]` EventsTest, `[status]` EngineCellTest, `[mk2thread]` Mk2ThreadTest).
 
 Les tests de `../libs/` (`oalam-libs-tests` : bibliothèque `mk2`, file, écran en
 mémoire) se construisent et se lancent avec ceux de `miss-track` : `ctest` les

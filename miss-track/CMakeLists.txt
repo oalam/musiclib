@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTrack VERSION 0.45.3 LANGUAGES C CXX)
+project(MissTrack VERSION 0.45.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -64,7 +64,7 @@ add_library(miss-track-host STATIC
     host/Events.cpp
     host/Mk2Facade.cpp
     host/Mk2Thread.cpp
-    host/StatusCell.cpp)
+    host/EngineCell.cpp)
 target_link_libraries(miss-track-host PUBLIC miss-track-engine oalam-mk2 oalam-host Threads::Threads)
 target_compile_options(miss-track-host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
@@ -147,7 +147,7 @@ add_executable(miss-track-tests
     tests/host/KeyboardTest.cpp
     tests/host/Mk2FacadeTest.cpp
     tests/host/Mk2ThreadTest.cpp
-    tests/host/StatusCellTest.cpp)
+    tests/host/EngineCellTest.cpp)
 target_link_libraries(miss-track-tests PRIVATE miss-track-host Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)

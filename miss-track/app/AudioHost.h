@@ -3,7 +3,7 @@
 #include "engine/Engine.h"
 #include "host/Events.h"
 #include "host/Mk2Thread.h"
-#include "host/StatusCell.h"
+#include "host/EngineCell.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
@@ -21,7 +21,7 @@ namespace misstrack
     Les fils MIDI et le fil de la MK2 ne font que dater et empiler dans une
     file sans verrou chacun (host/Events.h) ; le callback audio depile, puis
     appelle le moteur. L'etat repart vers la fenetre par la case d'etat
-    (host/StatusCell.h). Ce qui ne tient pas a JUCE est dans `host/`, commun
+    (host/EngineCell.h). Ce qui ne tient pas a JUCE est dans `host/`, commun
     avec l'hote du Pi. */
 class AudioHost final : public juce::AudioIODeviceCallback,
                         public juce::MidiInputCallback,
@@ -54,7 +54,7 @@ public:
     juce::String audioSummary() const;
 
     /** Cretes de la boucle figee, pour la forme d'onde de la fenetre. */
-    using Overview = host::StatusCell::Overview;
+    using Overview = host::EngineCell::Overview;
     void overview (Overview& peaks) const noexcept { cell.overview (peaks); }
 
     void audioDeviceIOCallbackWithContext (const float* const* inputs, int numInputs,
@@ -94,7 +94,7 @@ private:
     host::EventQueue clockQueue, mk2Queue, directQueue, keyQueue;
     std::atomic<bool> mk2Direct { false };
 
-    host::StatusCell cell;
+    host::EngineCell cell;
 };
 
 } // namespace misstrack

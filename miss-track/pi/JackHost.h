@@ -3,7 +3,7 @@
 #include "engine/Engine.h"
 #include "host/Events.h"
 #include "host/Mk2Thread.h"
-#include "host/StatusCell.h"
+#include "host/EngineCell.h"
 
 #include <atomic>
 #include <stdexcept>
@@ -87,7 +87,7 @@ private:
     Engine engine;
     double rate = 48000.0;
     host::EventQueue clockQueue, mk2Queue;
-    host::StatusCell cell;
+    host::EngineCell cell;
     std::atomic<int> xrunCount { 0 };
     std::atomic<bool> running { true };
 };

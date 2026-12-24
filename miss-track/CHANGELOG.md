@@ -4,6 +4,27 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.45.4] - 2026-12-24
+
+### Modifié
+
+- **Case d'état déplacée dans `../libs/host/StatusCell.h`** (slice 8.D.1
+  de `miss-tables`), en patron sur le type de l'état. Ici, la classe
+  devient `host::EngineCell` (`host/EngineCell.h`, test
+  `tests/host/EngineCellTest.cpp`) : elle garde `publish (engine)`,
+  `status()` et `overview()`, et range l'état du moteur et l'aperçu de
+  la boucle dans deux cases de `libs/`. 274 tests verts, empreinte des
+  vignettes comprise.
+
+### Corrigé
+
+- `Status::audioSync` (clock tirée de l'audio, slice 12) n'était pas
+  recopié par la case : le repère de la clock audio ne s'allumait pas
+  sur les écrans de l'app ni du Pi. La case recopie maintenant tout
+  l'état. Non vérifié à l'écran.
+- Avant toute publication, la case rend l'état par défaut du moteur
+  (emplacements de scène vides) au lieu de scènes 01 en A et en B.
+
 ## [0.45.3] - 2026-12-24
 
 ### Modifié
