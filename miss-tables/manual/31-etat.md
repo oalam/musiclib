@@ -17,7 +17,7 @@ CHANGELOG.md.
 | 6.E, 6.G | source Plaits, 17 modèles | « Source Plaits » |
 | 7.B | effets de la partie sans clock (`FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`), limiteur de sortie | « Effets » |
 | 7.C | bus commun : delay et réverbe, envois `DLY` et `REV`, réglages `bus.*` | « Bus : delay et réverbe » |
-| 7.F | saturation à 12 types : `DIST`, `DIST2`, filtre avant ou après, biais, mélange (codée, à écouter) | « Effets », « La saturation `DIST` » |
+| 7.F | saturation à 12 types : `DIST`, `DIST2`, filtre avant ou après, biais, mélange | « Effets », « La saturation `DIST` » |
 
 Pas encore là : effets calés sur la clock (`GATE`, `DROP`, `FLNG`), modulation des effets, page d'édition à la MK2, seconde partie. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

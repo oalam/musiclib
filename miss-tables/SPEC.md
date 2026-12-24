@@ -2635,9 +2635,20 @@ sont pas faites, `DIST` et `DIST2` prennent donc les rangs 13 et 14 de
     -14 dB à fond (-29 dB avant). Seuils du test de `libs/` recalés.
 - **Troisième écoute, 2026-12-24** : « c'est mieux » pour `OVDR` et
   les deux replis ; les retouches sont gardées.
-- **Reste** : l'écoute des `7F-aigu-*` (repliement, calcul par
-  primitive ; `7F-aigu-05-LIN-FOLD.wav` re-rendu avec la nouvelle
-  course) et l'arbitrage des niveaux (replis +8 dB, `STOMP` +9,5 dB,
+- **Écoute de l'accord aigu, 2026-12-24** : `7F-aigu-05-LIN-FOLD`
+  (drive à fond) « très désagréable ». Mesure : le même repli refait
+  hors ligne à 64 fois la cadence, pris pour référence, s'écarte du
+  calcul à x4 de -54 dB seulement (-61 dB avec l'ancienne course de
+  +24 dB, -64 dB à drive 0,6 ; rééchantillonnage de scipy, ordre de
+  grandeur). Ce n'est donc pas du repliement : à fond la crête arrive
+  à 5,1 fois le seuil, chaque note est repliée plusieurs fois et les
+  notes de l'accord se modulent entre elles.
+  **Tranché par l'utilisateur** : pas de calcul par primitive ; la
+  course de +12 à +30 dB est gardée ; le manuel dit que les replis à
+  fond sont faits pour une note, pas pour un accord. Le même accord à
+  drive 0,25 et 0,5 lui plaît (`7F-aigu-05-LIN-FOLD-drive025`,
+  `-drive050`).
+- **Reste** : l'arbitrage des niveaux (replis +8 dB, `STOMP` +9,5 dB,
   `SIN SHP` +12 dB).
 
 Hors périmètre : distorsion par voix (elle existe : `drive` des
@@ -3170,7 +3181,7 @@ Restent ouverts, aucun ne bloque la slice 1.A :
 27. **Câblage du Mac vers les entrées de la DT2**, après la 1.B.
 28. **Saturation à types** : cadrée le 2026-12-24 en slice 7.F
     (« Slice 7.F : saturation à types »), propositions confirmées,
-    7.F.1 faite, 7.F.2 codée. Repliement des types à angles : à juger
-    à l'écoute des rendus `7F-aigu-*` (calcul par primitive seulement
-    si elle le demande). Niveau de `SIN SHP` et `STOMP` sur un son
-    réel (+12 et +9,5 dB) : à arbitrer à la même écoute.
+    7.F.1 faite, 7.F.2 codée et écoutée. Calcul par primitive écarté
+    le 2026-12-24 (le repliement mesuré sur un accord aigu est à
+    -54 dB). Reste le niveau des replis, de `SIN SHP` et de `STOMP`
+    sur un son réel (+8, +12 et +9,5 dB) : à arbitrer.

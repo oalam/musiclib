@@ -166,10 +166,18 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   de niveau est réglée sur un son de référence : un son plus faible
   sort plus fort qu'il n'entre (+1 à +6 dB sur une basse, +12 dB pour
   `SIN SHP`, +9,5 dB pour `STOMP`, +8 dB pour les replis). `GAIN` négatif après, si besoin.
-- **Les types à angles replient** (`HARD`, `LIN FOLD`, `ASYM`,
-  `STOMP`) : drive à fond sur un son aigu, des fréquences sans rapport
-  avec la note apparaissent. Un filtre `POST` en passe-bas ou un drive
-  plus bas les calme.
+- **Un repli à fond est fait pour une note, pas pour un accord.**
+  `LIN FOLD` ou `SIN FOLD` poussés à 1 replient chaque note plusieurs
+  fois, et les notes d'un accord se modulent entre elles : le résultat
+  est dense, aigre, sans rapport avec l'accord. Sur un accord, rester
+  entre 0.25 et 0.5 ; à fond, garder le repli pour une basse ou une
+  ligne à une voix. `SIN FOLD` est plus rond, un passe-bas `POST`
+  adoucit.
+- **Les types à angles replient au sens du signal** (`HARD`,
+  `LIN FOLD`, `ASYM`, `STOMP`) : sur une note très aiguë (plusieurs
+  kHz) drive à fond, des fréquences sans rapport avec la note
+  apparaissent. Sur un jeu courant, ce repliement reste inaudible
+  (mesuré à -54 dB sur un accord aigu).
 - **Rien ne module un effet pour l'instant** : une route ne peut pas
   viser `fxN.value`, les valeurs sont fixes dans le patch.
 - **Pas encore là** : porte, trous, flanger, `LFO` de case (voir
@@ -183,6 +191,7 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
 | son 8 bits | `LOFI` 0.8, puis `FILT` -0.35 (passe-bas à 2,9 kHz) pour ôter l'aigreur du repliement, `GAIN` -0.3 |
 | nappe large | `CHOR` 0.9, `CHOR2` 0.45 |
 | accord métallique | `COMB` 0.5, `COMB2` sur la tonique du morceau |
+| accord froissé | `DIST` 0.25 à 0.5, `DIST2` 0.46 (`LIN FOLD`) |
 | basse repliée, grave gardé | `DIST` 0.6, `DIST2` 0.54 (`SIN FOLD`), `fx.dist.filter` `POST`, `fx.dist.freq` 3000, `fx.dist.mix` 0.5 |
 | fuzz lisible | `DIST` 0.5, `DIST2` 0.96 (`STOMP`), `fx.dist.filter` `PRE`, `fx.dist.shape` `HP`, `fx.dist.freq` 150, `GAIN` -0.2 |
 | chaleur à harmoniques pairs | `DIST` 0.5, `DIST2` 0.13 (`SOFT`), `fx.dist.bias` 0.4 |
