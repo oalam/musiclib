@@ -40,7 +40,7 @@ suréchantillonnage.
 - Une valeur à 0 met l'effet hors circuit : le son le traverse intact,
   échantillon par échantillon.
 - Une valeur qui change glisse en 15 ms environ, sans clic. Les seconds
-  à crans (`COMB2`, `NOISE2`) sautent d'un cran à l'autre.
+  à crans (`COMB2`, `NOISE2`, `DIST2`) sautent d'un cran à l'autre.
 
 ## Les effets
 
@@ -55,6 +55,8 @@ suréchantillonnage.
 | `CHOR2` | vitesse du chorus | de 0.1 à 5 Hz |
 | `NOISE` | souffle ajouté au son | position de la variation (niveau, ou balayage du filtre) |
 | `NOISE2` | forme du souffle | 8 crans : `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST` |
+| `DIST` | saturation à 12 types (voir « La saturation `DIST` ») | drive : gain d'entrée de 0 à +36 dB |
+| `DIST2` | type de la saturation | 12 crans, de `TUBE` à `STOMP` |
 | `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB |
 | `DLY` | envoi au delay du bus | niveau de l'envoi |
 | `REV` | envoi à la réverbe du bus | niveau de l'envoi |
@@ -82,6 +84,58 @@ Les formes de `NOISE` :
 Pour une montée, il faut faire bouger `NOISE` : à valeur fixe, le
 souffle est immobile.
 
+## La saturation `DIST`
+
+`LOFI` salit d'une seule manière. `DIST` est une vraie boîte à
+saturations : 12 formes, un drive, un filtre placé avant ou après, un
+biais et un mélange avec le son direct. Exemple, une basse repliée en
+sinus, dont on retire l'aigu après coup, mêlée à moitié au son direct :
+
+```json
+"fx1.type": "DIST",  "fx1.value": 0.6,
+"fx2.type": "DIST2", "fx2.value": 0.54,
+"fx.dist.filter": "POST", "fx.dist.freq": 3000, "fx.dist.mix": 0.5
+```
+
+`DIST2` à 0.54 : cran 6 sur 12 (`SIN FOLD`), (6 + 0,5) / 12 = 0,54.
+
+Trajet dans l'insert : filtre s'il est `PRE`, drive et biais, forme du
+type, niveau compensé, mélange avec le son direct, filtre s'il est
+`POST`.
+
+| Cran | `DIST2` | Type | Ce qu'on entend |
+|---|---|---|---|
+| 0 | 0.04 | `TUBE` | chaud, harmoniques pairs : l'alternance négative est moins poussée |
+| 1 | 0.13 | `SOFT` | écrêtage doux, symétrique |
+| 2 | 0.21 | `HARD` | écrêtage dur, plus aigre |
+| 3 | 0.29 | `DIODE` | mordant, très asymétrique |
+| 4 | 0.38 | `OVDR` | pédale d'overdrive : le grave reste propre, l'aigu est adouci |
+| 5 | 0.46 | `LIN FOLD` | repli en triangle : ce qui dépasse est renvoyé vers 0, aigu riche |
+| 6 | 0.54 | `SIN FOLD` | repli en sinus, plus rond |
+| 7 | 0.63 | `ASYM` | doux en haut, dur en bas |
+| 8 | 0.71 | `RECT` | le drive fond vers le signal redressé : l'octave au-dessus apparaît |
+| 9 | 0.79 | `ZERO SQ` | le drive fond vers un carré au niveau du son : creux, nasal |
+| 10 | 0.88 | `SIN SHP` | les harmoniques tournent quand le drive monte |
+| 11 | 0.96 | `STOMP` | fuzz : gain fort, écrêtage asymétrique, médium creusé |
+
+- **Le drive** va de 0 à +36 dB en parts égales de dB (de +12 à +30 dB
+  pour les deux replis, qui ne font rien tant que le son ne dépasse
+  pas 1 ; jusqu'à +12 dB pour `RECT`). À 0, l'effet est hors circuit. Le
+  niveau de sortie est compensé : monter le drive change le timbre
+  plus que le volume.
+- **Le filtre** (`fx.dist.filter`) est un 12 dB, passe-bas, passe-bande
+  ou passe-haut (`fx.dist.shape`). `PRE` choisit ce qui est saturé : un
+  passe-haut à 150 Hz avant la forme garde un fuzz lisible, le grave ne
+  module plus le reste. `POST` retire ce que la saturation a créé : un
+  passe-bas à 3 kHz ôte l'aigreur. Le filtre n'est en circuit qu'avec
+  la saturation.
+- **Le biais** (`fx.dist.bias`) décale le signal avant la forme : les
+  deux alternances ne sont plus écrêtées de la même façon, des
+  harmoniques pairs apparaissent. Le continu ajouté est retiré en
+  sortie.
+- **Le mélange** (`fx.dist.mix`) rend une part du son direct. Les deux
+  sons sont alignés : pas de peigne à mi-course.
+
 ## Le limiteur de sortie
 
 Après les effets, un limiteur tient la sortie sous le plein niveau. Il
@@ -105,6 +159,17 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   note du peigne ne suit pas les notes jouées.
 - **`FILT` s'ajoute aux filtres de voix**, il ne les remplace pas : il
   n'a ni enveloppe ni suivi de clavier.
+- **`DIST` retarde la partie** de 35 échantillons (0,73 ms) quand il
+  est en circuit : c'est le prix du calcul à 192 kHz. Inaudible seul ;
+  à savoir si on aligne la partie sur une autre source.
+- **`DIST` dépend du niveau qui entre**, comme `LOFI`. La compensation
+  de niveau est réglée sur un son de référence : un son plus faible
+  sort plus fort qu'il n'entre (+1 à +6 dB sur une basse, +12 dB pour
+  `SIN SHP`, +9,5 dB pour `STOMP`, +8 dB pour les replis). `GAIN` négatif après, si besoin.
+- **Les types à angles replient** (`HARD`, `LIN FOLD`, `ASYM`,
+  `STOMP`) : drive à fond sur un son aigu, des fréquences sans rapport
+  avec la note apparaissent. Un filtre `POST` en passe-bas ou un drive
+  plus bas les calme.
 - **Rien ne module un effet pour l'instant** : une route ne peut pas
   viser `fxN.value`, les valeurs sont fixes dans le patch.
 - **Pas encore là** : porte, trous, flanger, `LFO` de case (voir
@@ -118,6 +183,9 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
 | son 8 bits | `LOFI` 0.8, puis `FILT` -0.35 (passe-bas à 2,9 kHz) pour ôter l'aigreur du repliement, `GAIN` -0.3 |
 | nappe large | `CHOR` 0.9, `CHOR2` 0.45 |
 | accord métallique | `COMB` 0.5, `COMB2` sur la tonique du morceau |
+| basse repliée, grave gardé | `DIST` 0.6, `DIST2` 0.54 (`SIN FOLD`), `fx.dist.filter` `POST`, `fx.dist.freq` 3000, `fx.dist.mix` 0.5 |
+| fuzz lisible | `DIST` 0.5, `DIST2` 0.96 (`STOMP`), `fx.dist.filter` `PRE`, `fx.dist.shape` `HP`, `fx.dist.freq` 150, `GAIN` -0.2 |
+| chaleur à harmoniques pairs | `DIST` 0.5, `DIST2` 0.13 (`SOFT`), `fx.dist.bias` 0.4 |
 | téléphone | `FILT` 0.5 (passe-haut), `fx.filt.res` 0.8, `LOFI` 0.3 avant |
 | vinyle | `NOISE` 0.4, `NOISE2` sur `DUST`, `fx.noise.level` 0.1 |
 | souffle derrière une nappe | `NOISE` 0.7, `NOISE2` sur `UP`, `fx.noise.level` 0.07 |
@@ -128,12 +196,23 @@ basse garde-t-elle sa note sous `LOFI` ; le chorus élargit-il sans
 faire flotter la hauteur ; le peigne sonne-t-il à sa note ; le souffle
 couvre-t-il le son ou reste-t-il derrière.
 
+Pour `DIST` (patchs `fx-dist`, `fx-dist-fuzz`, `fx-dist-biais`, et la
+même basse rendue dans les 12 types) : chaque type a-t-il un caractère
+qu'on reconnaît ; le niveau tient-il d'un type à l'autre ; sur un son
+aigu poussé à fond, les types à angles sifflent-ils.
+
 ## Réglages
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV` | `OFF` |
+| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV`, `DIST`, `DIST2` | `OFF` |
 | `fxN.value` | valeur de la case `N` | 0 à 1 ; -1 à 1 pour `FILT` et `GAIN` | 0 |
 | `fx.filt.res` | résonance de `FILT` | 0 à 1 | 0.2 |
 | `fx.noise.level` | niveau du souffle de `NOISE` (1 : -6 dBFS en crête) | 0 à 1 | 0.25 |
 | `fx.noise.res` | résonance des filtres de `NOISE` (Q) | 0.5 à 16 | 4 |
+| `fx.dist.mix` | part du son saturé (0 : direct seul) | 0 à 1 | 1 |
+| `fx.dist.filter` | place du filtre de `DIST` | `OFF`, `PRE`, `POST` | `OFF` |
+| `fx.dist.freq` | coupure du filtre, en Hz | 20 à 20 000 | 2 000 |
+| `fx.dist.res` | résonance du filtre | 0 à 1 | 0.2 |
+| `fx.dist.shape` | forme du filtre | `LP`, `BP`, `HP` | `LP` |
+| `fx.dist.bias` | continu ajouté avant la forme | -1 à 1 | 0 |

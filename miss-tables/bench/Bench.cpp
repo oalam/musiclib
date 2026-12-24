@@ -69,7 +69,7 @@ namespace
                 p.params[static_cast<std::size_t>(param::ofLfo(r, lfo::mult))] = static_cast<float>(lfo::multCount - 1); // FIX2K
             }
         }
-        else if (c.cells >= 500) // STACK FB plus la source Plaits : 500 + modele
+        else if (c.cells >= 500 && c.cells < 600) // STACK FB plus la source Plaits : 500 + modele
         {
             matrixPreset("STACK FB", s);
             p.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(c.cells - 500);
@@ -164,6 +164,15 @@ namespace
             b[bus::lowCut] = 200.0f;
             p.bus = b;
         }
+        if (c.cells == 602) // STACK FB et DIST seul (slice 7.F.2) : SIN FOLD, filtre apres la forme
+        {
+            matrixPreset("STACK FB", s);
+            p.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::dist);
+            p.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] = 0.6f;
+            p.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::dist2);
+            p.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = 6.5f / 12.0f;
+            p.params[param::fxDistFilter] = static_cast<float>(efx::filterPost);
+        }
         return p;
     }
 
@@ -207,7 +216,7 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 58> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
+    constexpr std::array<Case, 59> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
                                          {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16},
                                          {"F Ldr24", 100 + flt::ldr24}, {"F Fat12", 100 + flt::fat12}, {"F Fat24", 100 + flt::fat24},
                                          {"F MS20 LP", 100 + flt::ms20lp}, {"F MS20 HP", 100 + flt::ms20hp},
@@ -219,7 +228,7 @@ int main(int argc, char** argv)
                                          {"F LP Gate", 100 + flt::lpGate}, {"F Vowel", 100 + flt::vowel},
                                          {"F Diode24", 100 + flt::diode24}, {"F Comb +", 100 + flt::combPos}, {"F S&H", 100 + flt::snh},
                                          {"F LP CWarp", 100 + flt::lpCWarp}, {"F LP RWarp", 100 + flt::lpRWarp},
-                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}, {"Resonateur", 400}, {"R. STRING", 400 + reso::string}, {"R. SYMPA", 400 + reso::sympa}, {"R. SYMPA Q", 400 + reso::sympaQ}, {"R. FM", 400 + reso::fm}, {"R. STR REV", 400 + reso::stringRev}, {"P. KICK", 500 + src::kick}, {"P. GRAIN", 500 + src::grain}, {"P. SWARM", 500 + src::swarm}, {"P. SPEECH", 500 + src::speech}, {"P. PARTICLE", 500 + src::particle}, {"P. CHORD", 500 + src::chord}, {"P. ADDITIVE", 500 + src::additive}, {"P. STRING", 500 + src::pluckedString}, {"P. MODAL", 500 + src::modal}, {"P. FM6", 500 + src::fm6a}, {"P. CHIPTUNE", 500 + src::chiptune}, {"P. STR MACH", 500 + src::stringMachine}, {"FX plein", 600}, {"FX + bus", 601}}};
+                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}, {"Resonateur", 400}, {"R. STRING", 400 + reso::string}, {"R. SYMPA", 400 + reso::sympa}, {"R. SYMPA Q", 400 + reso::sympaQ}, {"R. FM", 400 + reso::fm}, {"R. STR REV", 400 + reso::stringRev}, {"P. KICK", 500 + src::kick}, {"P. GRAIN", 500 + src::grain}, {"P. SWARM", 500 + src::swarm}, {"P. SPEECH", 500 + src::speech}, {"P. PARTICLE", 500 + src::particle}, {"P. CHORD", 500 + src::chord}, {"P. ADDITIVE", 500 + src::additive}, {"P. STRING", 500 + src::pluckedString}, {"P. MODAL", 500 + src::modal}, {"P. FM6", 500 + src::fm6a}, {"P. CHIPTUNE", 500 + src::chiptune}, {"P. STR MACH", 500 + src::stringMachine}, {"FX plein", 600}, {"FX + bus", 601}, {"FX DIST", 602}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

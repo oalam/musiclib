@@ -1,0 +1,12 @@
+{
+  "name": "fx-dist-biais",
+  "params": {
+    "op1.table": "saw", "op2.table": "saw", "op2.detune": 9.0,
+    "op3.level": 0.0, "op4.level": 0.0, "filter1.type": "LP MS20",
+    "filter1.cutoff": 400, "filter1.res": 0.3, "filter1.env": 0.4,
+    "env1.decay": 0.3, "env1.sustain": 0.2, "amp.decay": 0.6,
+    "amp.sustain": 0.5, "amp.release": 0.2, "fx1.type": "DIST",
+    "fx1.value": 0.5, "fx2.type": "DIST2", "fx2.value": 0.125,
+    "fx.dist.bias": 0.4
+  }
+}

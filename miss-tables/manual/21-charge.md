@@ -22,33 +22,34 @@ moyenne, le pire bloc et la charge : temps de calcul rapporté aux
 
 La ligne `FX plein` du banc joue `STACK FB` avec les 8 cases prises
 (`LOFI`, `FILT`, `KILL`, `COMB`, `COMB2`, `CHOR`, `NOISE`, `GAIN`).
-Mesure du 2026-12-24 sur le Mac, 16 voix, moyenne par bloc de
-1 333 µs :
-
-| | `STACK FB` | `FX plein` | Écart |
-|---|---|---|---|
-| x1 | 26,1 µs | 46,8 µs | 20,7 µs |
-| x2 | 55,1 µs | 76,0 µs | 20,9 µs |
-| x4 | 105,9 µs | 131,3 µs | 25,4 µs |
-
-Un gabarit plein coûte donc environ 21 µs par bloc (1,6 %), quel que
-soit le suréchantillonnage : les effets tournent à 48 kHz, une fois
-pour toutes les voix.
-
 La ligne `FX + bus` joue le même gabarit où `NOISE` et `GAIN` cèdent
 leur case à `DLY` et `REV` (envois à 0.5), avec le bus au plus cher :
-`delay.rise` à 7 et `lowcut` à 200. Mesure du 2026-12-24 (2 s par
-situation, même Mac, autre passe que la table ci-dessus) :
+`delay.rise` à 7 et `lowcut` à 200. La ligne `FX DIST` joue `STACK FB`
+avec `DIST` seul (`SIN FOLD` à 0.6, filtre `POST`).
 
-| | `STACK FB` | `FX plein` | `FX + bus` | Écart `FX + bus` |
+Mesure du 2026-12-24 sur le Mac, 16 voix, 5 s par situation, moyenne
+par bloc de 1 333 µs, écart avec `STACK FB` entre parenthèses :
+
+| | `STACK FB` | `FX plein` | `FX + bus` | `FX DIST` |
 |---|---|---|---|---|
-| x1 | 27,0 µs | 50,0 µs | 50,9 µs | 50,9 - 27,0 = 23,9 µs |
-| x2 | 54,5 µs | 78,9 µs | 81,9 µs | 81,9 - 54,5 = 27,4 µs |
-| x4 | 108,2 µs | 136,7 µs | 141,8 µs | 141,8 - 108,2 = 33,6 µs |
+| x1 | 26,8 µs | 31,4 µs (4,6) | 32,6 µs (5,8) | 35,6 µs (8,8) |
+| x2 | 54,7 µs | 61,9 µs (7,2) | 65,0 µs (10,3) | 64,8 µs (10,1) |
+| x4 | 108,5 µs | 119,4 µs (10,9) | 121,0 µs (12,5) | 122,3 µs (13,8) |
 
-Six inserts et le bus coûtent donc 24 à 34 µs par bloc (1,8 à 2,5 %).
-Deux gabarits pleins et le bus, la formule la plus lourde prévue :
-la seconde partie n'existe pas encore, l'estimation est la somme d'un
-gabarit plein et de `FX + bus`, soit en x1 (50,0 - 27,0) + 23,9 =
-46,9 µs (3,5 % du bloc) et en x4 (136,7 - 108,2) + 33,6 = 62,1 µs
-(4,7 %). Bus éteint (envois à 0, queues finies), il ne coûte rien.
+Un gabarit plein coûte donc 5 à 11 µs par bloc (0,3 à 0,8 %), six
+inserts et le bus 6 à 13 µs. `DIST` seul coûte plus qu'un gabarit
+plein, 9 à 14 µs (0,7 à 1 %) : sa forme est calculée à 192 kHz. Les
+effets tournent à 48 kHz, une fois pour toutes les voix ; l'écart qui
+monte avec le suréchantillonnage n'est pas expliqué (le calcul des
+effets est le même dans les trois cas).
+
+Deux gabarits pleins et le bus, la formule la plus lourde prévue : la
+seconde partie n'existe pas encore, l'estimation est la somme d'un
+gabarit plein et de `FX + bus`, soit 4,6 + 5,8 = 10,4 µs en x1 (0,8 %
+du bloc) et 10,9 + 12,5 = 23,4 µs en x4 (1,8 %). Bus éteint (envois à
+0, queues finies), il ne coûte rien.
+
+Les chiffres publiés avant le 2026-12-24 au soir (21 µs pour un
+gabarit plein, 24 à 34 µs avec le bus) étaient faux : le banc ajoutait
+par erreur une source Plaits à ces deux situations.
+

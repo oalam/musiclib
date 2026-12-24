@@ -5,9 +5,11 @@
 
 #include "fx/Chorus.h"
 #include "fx/Comb.h"
+#include "fx/Dist.h"
 #include "fx/DjFilter.h"
 #include "fx/Lofi.h"
 #include "fx/Noise.h"
+#include "fx/Svf.h"
 
 #include <array>
 #include <vector>
@@ -51,6 +53,7 @@ namespace misstables
 
     private:
         void update(const std::array<float, param::count>& params);
+        void distFilter(float& left, float& right);
 
         float smoothing_ = 1.0f;
         int countdown_ = 0;
@@ -63,6 +66,13 @@ namespace misstables
         fx::Comb comb_;
         fx::Chorus chorus_;
         fx::Noise noise_;
+        // DIST et son filtre 12 dB, place avant ou apres la forme (slice 7.F.2).
+        fx::Dist dist_;
+        std::array<fx::Svf, 2> distSvf_;
+        double rate_ = 48000.0;
+        int distPlace_ = efx::filterOff;
+        int distShape_ = efx::shapeLow;
+        std::array<float, 4> distSet_{0.0f, 0.0f, 1.0f, 0.0f}; // drive, type, melange, biais du dernier reglage
         bool gainOn_ = false;
         float gain_ = 1.0f;
     };

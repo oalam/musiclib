@@ -23,6 +23,9 @@ namespace misstables
             // change rien au son.
             {{"DLY", {"SEND"}}, efx::off, false, 0.0f},
             {{"REV", {"SEND"}}, efx::off, false, 0.0f},
+            // Saturation a types (slice 7.F.2) : un insert, 12 crans de type.
+            {{"DIST", {"DRIVE"}}, efx::off, false, 0.0f},
+            {{"DIST2", {"TYPE"}}, efx::dist, false, 0.0f}, // TUBE
         };
         return table;
     }

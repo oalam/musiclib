@@ -26,6 +26,8 @@ namespace misstables
         comb_.prepare(rate);
         chorus_.prepare(rate);
         noise_.prepare(rate);
+        dist_.prepare(rate);
+        rate_ = rate;
         const auto& table = effectTable();
         for (int t = 1; t < efx::typeCount; ++t)
             targets_[static_cast<std::size_t>(t)] = values_[static_cast<std::size_t>(t)] = table[static_cast<std::size_t>(t - 1)].neutral;
@@ -71,9 +73,55 @@ namespace misstables
         noise_.setQ(static_cast<double>(params[param::fxNoiseRes]));
         noise_.update(values_[efx::noise], notch(targets_[efx::noise2], fx::noise::types), false, 0.0, controlInterval);
 
+        // DIST : le filtre n'est en circuit qu'avec la saturation. Il repart
+        // d'un etat vide quand il entre dans le circuit ou change de forme.
+        const bool distWasIdle = !dist_.on() && dist_.presence() <= 0.0f;
+        // La compensation de niveau est recalculee a chaque reglage (64 points
+        // de la forme) : on ne regle que ce qui a change.
+        const std::array<float, 4> distSet{values_[efx::dist], static_cast<float>(notch(targets_[efx::dist2], fx::dist::types)),
+                                           params[param::fxDistMix], params[param::fxDistBias]};
+        if (distSet != distSet_)
+        {
+            distSet_ = distSet;
+            dist_.update(distSet[0], static_cast<int>(distSet[1]), distSet[2], distSet[3]);
+        }
+        const int place = std::clamp(static_cast<int>(params[param::fxDistFilter]), 0, efx::distFilterCount - 1);
+        const int shape = std::clamp(static_cast<int>(params[param::fxDistShape]), 0, efx::distShapeCount - 1);
+        if (distWasIdle || (place != efx::filterOff && (distPlace_ == efx::filterOff || shape != distShape_)))
+            for (auto& f : distSvf_)
+                f.reset();
+        distPlace_ = place;
+        distShape_ = shape;
+        if (place != efx::filterOff && dist_.on())
+        {
+            const double cutoff = std::clamp(static_cast<double>(params[param::fxDistFreq]), 20.0, 20000.0);
+            const double q = 0.707 * std::pow(4.0, static_cast<double>(params[param::fxDistRes])); // comme FILT
+            for (auto& f : distSvf_)
+                f.set(cutoff, q, rate_);
+        }
+
         const float gain = values_[efx::gain];
         gainOn_ = gain != 0.0f;
         gain_ = static_cast<float>(std::pow(10.0, gainDb * static_cast<double>(gain) / 20.0));
+    }
+
+    // Filtre de DIST, fondu avec la saturation a l'entree et a la sortie du
+    // circuit : drive a 0, le son le traverse intact.
+    void PartFx::distFilter(float& left, float& right)
+    {
+        const float presence = dist_.presence();
+        if (presence <= 0.0f)
+            return;
+        const auto run = [this](fx::Svf& f, float x) {
+            switch (distShape_)
+            {
+                case efx::shapeBand: return f.bandPass(x);
+                case efx::shapeHigh: return f.highPass(x);
+                default: return f.lowPass(x);
+            }
+        };
+        left += presence * (run(distSvf_[0], left) - left);
+        right += presence * (run(distSvf_[1], right) - right);
     }
 
     void PartFx::process(float* left, float* right, int frames, const std::array<float, param::count>& params,
@@ -98,6 +146,13 @@ namespace misstables
                     case efx::comb: comb_.process(l, r); break;
                     case efx::chor: chorus_.process(l, r); break;
                     case efx::noise: noise_.process(l, r); break;
+                    case efx::dist:
+                        if (distPlace_ == efx::filterPre)
+                            distFilter(l, r);
+                        dist_.process(l, r);
+                        if (distPlace_ == efx::filterPost)
+                            distFilter(l, r);
+                        break;
                     default: break; // GAIN, DLY, REV : apres les inserts, quelle que soit leur case
                 }
             }

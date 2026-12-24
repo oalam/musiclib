@@ -155,6 +155,13 @@ namespace misstables
             t.push_back({"fx.filt.res", 0.0f, 1.0f, 0.2f, true});    // resonance de FILT
             t.push_back({"fx.noise.level", 0.0f, 1.0f, 0.25f, true}); // 1 : -6 dBFS en crete ; 0,25 : au niveau de la marge de sortie
             t.push_back({"fx.noise.res", 0.5f, 16.0f, 4.0f, true});  // Q des filtres de NOISE (4 : bosse de 12 dB)
+            // DIST (slice 7.F.2) : melange, filtre avant ou apres la forme, biais.
+            t.push_back({"fx.dist.mix", 0.0f, 1.0f, 1.0f, true});    // part du son traite
+            t.push_back({"fx.dist.filter", 0.0f, static_cast<float>(efx::distFilterCount - 1), 0.0f, false, {"OFF", "PRE", "POST"}});
+            t.push_back({"fx.dist.freq", 20.0f, 20000.0f, 2000.0f, true, {}, true}); // Hz
+            t.push_back({"fx.dist.res", 0.0f, 1.0f, 0.2f, true});
+            t.push_back({"fx.dist.shape", 0.0f, static_cast<float>(efx::distShapeCount - 1), 0.0f, false, {"LP", "BP", "HP"}});
+            t.push_back({"fx.dist.bias", -1.0f, 1.0f, 0.0f, true});  // continu ajoute avant la forme
         }
 
         std::vector<ParamInfo> build()

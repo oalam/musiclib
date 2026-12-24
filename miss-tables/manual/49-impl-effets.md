@@ -9,7 +9,8 @@ ce que fait chaque dixième de sa course ; le mode d'emploi est dans
 ## Où est le code
 
 - `libs/fx/` : une classe par effet, partagée avec `miss-track`
-  (`Lofi`, `DjFilter`, `Kill`, `Comb`, `Chorus`, `Noise`, `Limiter`). Le
+  (`Lofi`, `DjFilter`, `Kill`, `Comb`, `Chorus`, `Noise`, `Dist`,
+  `Limiter`). Le
   son d'un effet est donc le même dans les deux projets.
 - `engine/Effects` : `PartFx` lit les 8 cases, lisse les valeurs, range
   les effets dans l'ordre des cases et applique `GAIN`.
@@ -42,10 +43,39 @@ valeur rejoint sa cible par un lissage de 15 ms de constante de temps.
 | `CHOR` | deux voix par canal autour de 12 ms, profondeur 4 ms x a, part des voix 0,5 x a ; seul ce qui passe 150 Hz est échangé contre les voix |
 | `CHOR2` | vitesse = 0,1 x 50^valeur Hz |
 | `NOISE` | niveau = 0,5 x `fx.noise.level` x une rampe de -18 dB à 0 dB sur la course (formes filtrées) ; coupure de 200 Hz à 12 kHz en parts égales d'octave |
+| `DIST` | gain d'entrée = 10^(36 x a / 20) ; 10^((12 + 18 x a) / 20) pour `LIN FOLD` et `SIN FOLD` ; 10^(12 x a / 20) pour `RECT`. Biais ajouté, montée à 192 kHz par deux filtres demi-bande (59 et 23 coefficients, 80 dB), forme du type, descente, coupe-bas à 10 Hz, gain de compensation, mélange avec le son direct retardé de 35 échantillons |
+| `DIST2` | type = cran, 12 crans |
+| filtre de `DIST` | état variable 12 dB à 48 kHz, hors de la partie suréchantillonnée, coupure `fx.dist.freq`, Q = 0,707 x 4^`fx.dist.res` ; passe-bande à gain 1 à la coupure |
 | `GAIN` | gain = 10^(12 x valeur / 20) |
 
 Repères : `FILT` à -0,5 coupe à 1 265 Hz, à -0,8 à 241 Hz ; `KILL` à
 0,5 coupe à 71 Hz ; `LOFI` à 0,35 pousse le gain d'entrée à 6,1.
+
+Formes de `DIST`, avec `d` le signal après le gain et le biais :
+
+| Type | Forme |
+|---|---|
+| `TUBE` | tanh(d) en haut, tanh(0,7 d) / 0,7 en bas |
+| `SOFT` | tanh(d) |
+| `HARD` | d borné à -1 / +1 |
+| `DIODE` | 1 - e^(-d) en haut, -0,3 x (1 - e^d) en bas |
+| `OVDR` | le grave sous 250 Hz reçoit les trois quarts des dB du drive, puis tanh, puis passe-bas à 5 kHz |
+| `LIN FOLD` | triangle de période 4 : d de 1 à 3 redescend de 1 à -1 |
+| `SIN FOLD` | sin(pi / 2 x d) |
+| `ASYM` | tanh(d) en haut, d borné à -1 en bas |
+| `RECT` | s = tanh(d), sortie = s + a x (valeur absolue de s - s) |
+| `ZERO SQ` | s = tanh(d), sortie = s + a x (carré au niveau suivi - s) ; le niveau suivi retombe en 20 ms |
+| `SIN SHP` | sin(pi / 2 x (1 + 2 a) x tanh(d)) |
+| `STOMP` | 4 d borné à -0,6 / +1, puis passe-bande à 800 Hz retiré à moitié |
+
+Compensation : à chaque réglage, la forme est calculée sur une période
+d'un sinus à 0,25 (64 points) et le gain de sortie ramène son niveau
+efficace à celui du sinus. Un son plus faible que 0,25 sort donc plus
+fort qu'il n'entre, un son plus fort sort plus bas.
+
+Repères : drive 0,5 = +18 dB (gain 7,9), +21 dB pour un repli (gain
+11,2) ; `SIN SHP` parcourt un quart de tour de sinus à drive 0, trois
+quarts à drive 1.
 
 ## Bus
 
@@ -84,6 +114,13 @@ gain vaut 1 et la multiplication ne change aucun bit.
 - `COMB` ne s'accorde pas sur la note jouée : c'est un résonateur fixe,
   à poser sur la tonique. Pour un peigne qui suit la note, voir les
   types `Comb +` et `Comb -` des filtres de voix.
+- `DIST` avec un filtre `PRE` en passe-haut sature le médium et
+  l'aigu sans que le grave les module ; avec `fx.dist.mix` à 0.5, le
+  grave revient par le son direct, lui aussi filtré : pour un grave
+  intact, préférer `POST`.
+- Un repli (`LIN FOLD`, `SIN FOLD`) ne monte pas en niveau avec le
+  drive : il ajoute des tours. Le geste utile est le drive, pas le
+  volume.
 - Le lissage de 15 ms rend un saut de valeur inaudible mais arrondit un
   geste très rapide.
 
@@ -96,5 +133,12 @@ gain vaut 1 et la multiplication ne change aucun bit.
 - Les valeurs sont lues dans le patch : aucune route ne les module.
 - Changer `fxN.type` en cours de jeu fait glisser l'ancien effet vers
   son neutre en 15 ms ; l'effet repart de zéro quand il revient.
+- `DIST` retarde la partie de 35 échantillons en circuit ; il entre et
+  sort du circuit par un fondu de 5 ms, que son filtre suit.
+- Les types à angles de `DIST` replient malgré le calcul à 192 kHz :
+  un sinus de 5 kHz à plein niveau, drive à fond, laisse du repliement
+  à -12 dB dans `LIN FOLD`, -27 dB dans `HARD`, -53 dB dans `SIN FOLD`.
+- `fx.dist.freq`, `fx.dist.res`, `fx.dist.mix` et `fx.dist.bias` ne
+  sont pas lissés : un saut dans le patch s'entend comme un saut.
 - Le limiteur n'a pas d'avance : il ne remplace pas un niveau bien
   réglé dans le patch.

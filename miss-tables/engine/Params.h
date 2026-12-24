@@ -147,7 +147,10 @@ namespace misstables
     namespace efx
     {
         enum Param { type, value, count };
-        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, dly, rev, typeCount };
+        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, dly, rev, dist, dist2, typeCount };
+        // Filtre de DIST (slice 7.F.2) : sa place (fx.dist.filter) et sa forme (fx.dist.shape).
+        enum DistFilter { filterOff, filterPre, filterPost, distFilterCount };
+        enum DistShape { shapeLow, shapeBand, shapeHigh, distShapeCount };
         inline constexpr int cases = 8;
     }
 
@@ -203,7 +206,14 @@ namespace misstables
         inline constexpr int fxFiltRes = fxFirst + efx::cases * efx::count;
         inline constexpr int fxNoiseLevel = fxFiltRes + 1;
         inline constexpr int fxNoiseRes = fxFiltRes + 2;
-        inline constexpr int count = fxNoiseRes + 1;
+        // Reglages hors case de DIST (SPEC.md, slice 7.F.2).
+        inline constexpr int fxDistMix = fxNoiseRes + 1;
+        inline constexpr int fxDistFilter = fxDistMix + 1;
+        inline constexpr int fxDistFreq = fxDistMix + 2;
+        inline constexpr int fxDistRes = fxDistMix + 3;
+        inline constexpr int fxDistShape = fxDistMix + 4;
+        inline constexpr int fxDistBias = fxDistMix + 5;
+        inline constexpr int count = fxDistBias + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

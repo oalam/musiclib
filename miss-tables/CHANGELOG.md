@@ -56,6 +56,37 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.31.0] - 2026-12-24
+
+### Ajouté
+
+- [7.F.2] Saturation à types dans une partie : deux nouvelles valeurs
+  de `fxN.type`, `DIST` (drive, 0 : hors circuit) et `DIST2` (12 crans :
+  `TUBE`, `SOFT`, `HARD`, `DIODE`, `OVDR`, `LIN FOLD`, `SIN FOLD`,
+  `ASYM`, `RECT`, `ZERO SQ`, `SIN SHP`, `STOMP`), sur `fx::Dist` de
+  `libs/fx/` (`libs/` v0.4.1). `DIST` est un insert : sa case compte.
+  En circuit, il retarde la partie de 35 échantillons (0,73 ms).
+- [7.F.2] Réglages hors case `fx.dist.mix`, `fx.dist.bias`,
+  `fx.dist.filter` (`OFF`, `PRE`, `POST`), `fx.dist.freq`,
+  `fx.dist.res`, `fx.dist.shape` (`LP`, `BP`, `HP`) : un filtre 12 dB
+  placé avant ou après la forme, fondu avec la saturation à l'entrée
+  et à la sortie du circuit.
+- [7.F.2] Après deux écoutes : replis poussés de +12 à +30 dB et
+  `OVDR` retouché dans `libs/fx/` (voir le CHANGELOG de `libs/`).
+- [7.F.2] Patchs `fx-dist`, `fx-dist-fuzz`, `fx-dist-biais`. Banc :
+  situation `FX DIST` (8,8 µs par bloc en x1 pour 16 voix, 0,7 % du
+  bloc). 6 tests (197 en tout). Manuel : « Effets », section « La
+  saturation `DIST` », et « Implémentation : effets ».
+
+### Corrigé
+
+- Banc : les situations `FX plein` et `FX + bus` ajoutaient par erreur
+  une source Plaits à chaque voix (leur numéro de cas, 600 et 601,
+  tombait dans la plage « 500 + modèle »). Les coûts publiés en 7.B et
+  7.C étaient donc trop hauts : un gabarit plein coûte 4,6 µs par bloc
+  en x1 (annoncé : 20,7 µs), six inserts et le bus 5,8 µs (annoncé :
+  23,9 µs). « Charge du processeur » et SPEC.md corrigés.
+
 ## [0.30.0] - 2026-12-24
 
 ### Ajouté

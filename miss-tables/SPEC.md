@@ -2223,6 +2223,8 @@ comme cadrée :
   plein niveau, donc aucun ne change.
 - **Banc** (Mac, 16 voix, `STACK FB`) : un gabarit plein ajoute 20,7 µs
   en x1, 20,9 µs en x2, 25,4 µs en x4, soit 1,6 % du bloc.
+  **Chiffres faux, corrigés en 7.F.2** : le cas du banc ajoutait une
+  source Plaits ; un gabarit plein coûte 4,6 µs en x1.
 - **Constat sur le limiteur** : 16 voix tenues au niveau par défaut
   dépassent le plein niveau. Le limiteur les baisse d'environ 15 dB
   (mesuré dans le test « réservoir plein » : 0,45 par note avant,
@@ -2284,7 +2286,9 @@ comme cadrée :
   partie n'existe pas. Estimation par somme d'un gabarit plein et de
   `FX + bus` : (50,0 - 27,0) + 23,9 = 46,9 µs en x1 (3,5 % du bloc),
   (136,7 - 108,2) + 33,6 = 62,1 µs en x4 (4,7 %). À refaire quand les
-  deux parties existent.
+  deux parties existent. **Chiffres faux, corrigés en 7.F.2** (même
+  erreur du banc) : `FX + bus` coûte 5,8 µs en x1, deux gabarits et le
+  bus 10,4 µs estimés.
 - **Posé en codant la 7.C**, à confirmer :
   - dans l'objet `"bus"`, les noms s'écrivent sans préfixe
     (`"delay.time"`, `"lowcut"`, `"reverb.time"`) ;
@@ -2514,6 +2518,127 @@ pour `Dist`, jamais écoutée : aucun insert ne la branche encore) :
     et le son retardé (drive à 0 : hors circuit, sans retard, intact au
     bit près) ;
   - coupe-bas de sortie à 10 Hz toujours en service sur le son traité.
+
+**7.F.2 codée le 2026-12-24** (`miss-tables` v0.31.0, `libs/` v0.4.1,
+197 tests verts dont 6 pour `DIST`, rendus faits, **pas encore
+écoutée**). La version est 0.31.0 et non 0.33.0 : les 7.D et 7.E ne
+sont pas faites, `DIST` et `DIST2` prennent donc les rangs 13 et 14 de
+`fxN.type` (14 valeurs après `OFF`).
+
+- `PartFx` tient un `fx::Dist` et deux `fx::Svf` (un par canal).
+  `DIST` est un insert, `DIST2` son second à 12 crans (neutre :
+  `TUBE`). Réglages `fx.dist.mix`, `fx.dist.filter`, `fx.dist.freq`
+  (Hz, déclaré en octaves), `fx.dist.res`, `fx.dist.shape`,
+  `fx.dist.bias`, en fin de table des paramètres.
+- **Critère « rendus identiques » tenu** : les 264 rendus de référence
+  (66 patchs en x1, x2, x4 et `--acid`) sont identiques à l'octet avant
+  et après. Tests de `libs/` (42) et de `miss-track` (273) verts sans
+  retouche ; `miss-track-fxref` n'a pas été relancé (seul un accesseur
+  s'ajoute à `fx::Dist`, que `miss-track` ne branche pas).
+- **Banc** (Mac, 16 voix, 5 s par situation, `SIN FOLD` à 0,6, filtre
+  `POST`) : `FX DIST` coûte 35,6 - 26,8 = 8,8 µs de plus que
+  `STACK FB` en x1 (0,7 % du bloc de 1 333 µs), 64,8 - 54,7 = 10,1 µs
+  en x2, 122,3 - 108,5 = 13,8 µs en x4. `fx::Dist` seul, hors du
+  synthé : de 5,5 à 7,3 µs par bloc selon le type, 13,4 µs pour `SOFT`
+  (tangente hyperbolique).
+- **Erreur du banc trouvée et corrigée** : les cas 600 (`FX plein`) et
+  601 (`FX + bus`) passaient dans la branche « 500 + modèle » et
+  recevaient une source Plaits. Les coûts des 7.B et 7.C étaient faux.
+  Mesure corrigée, même passe : `FX plein` 31,4 - 26,8 = 4,6 µs en x1,
+  61,9 - 54,7 = 7,2 µs en x2, 119,4 - 108,5 = 10,9 µs en x4 ;
+  `FX + bus` 32,6 - 26,8 = 5,8 µs en x1, 65,0 - 54,7 = 10,3 µs en x2,
+  121,0 - 108,5 = 12,5 µs en x4. Deux gabarits pleins et le bus,
+  estimés par somme : 4,6 + 5,8 = 10,4 µs en x1 (0,8 % du bloc),
+  10,9 + 12,5 = 23,4 µs en x4 (1,8 %).
+- **Niveau sur un son réel** (basse du patch `fx-lofi` sans ses
+  effets, `--acid`, drive 0,6, niveau efficace du rendu contre
+  -24,5 dBFS sans effet) : la tenue à 2 dB près n'est pas atteinte.
+  `TUBE` +3,8 dB, `SOFT` +4,5, `HARD` +5,5, `DIODE` +4,1, `OVDR` -2,5,
+  `LIN FOLD` +2,3, `SIN FOLD` +3,5, `ASYM` +5,0, `RECT` +1,3,
+  `ZERO SQ` +4,7, `SIN SHP` +11,9, `STOMP` +9,5. Cause connue (7.F.1) :
+  la compensation est calculée sur un sinus à 0,25, la basse entre plus
+  bas. Crête la plus haute : -5,5 dBFS (`SIN SHP`), le limiteur ne
+  travaille pas. **À arbitrer après l'écoute** : laisser, ou revoir la
+  compensation de `SIN SHP` et `STOMP` dans `libs/fx/`.
+- **Posé en codant la 7.F.2**, à confirmer :
+  - le filtre n'est en circuit qu'avec la saturation : drive à 0, le
+    son sort intact au bit près, filtre compris ; il suit le fondu de
+    5 ms de `fx::Dist` (accesseur `presence()` ajouté à la classe) ;
+  - résonance : Q = 0,707 x 4^`fx.dist.res`, comme `FILT` ; le
+    passe-bande a un gain de 1 à sa coupure ;
+  - `fx.dist.freq`, `fx.dist.res`, `fx.dist.mix` et `fx.dist.bias` sont
+    lus tous les 16 échantillons sans lissage (comme `fx.filt.res`) ;
+    seul le drive est lissé sur 15 ms ;
+  - changer `fx.dist.shape`, ou passer le filtre de `OFF` à `PRE` ou
+    `POST`, vide l'état du filtre ; passer de `PRE` à `POST` saute sans
+    fondu ;
+  - `fx::Dist` n'est réglé que quand drive, type, mélange ou biais
+    changent (sa compensation recalcule 64 points de la forme) ;
+  - libellés : `DRIVE` et `TYPE` ;
+  - le filtre agit sur tout ce qui traverse l'insert, son direct
+    compris : avec `fx.dist.mix` à 0 et un filtre en circuit, le son
+    direct sort filtré ;
+  - test de niveau des 12 types à 8 dB près sur deux sinus (110 Hz et
+    5 kHz) : `OVDR` y sort à -6,2 dB.
+- Patchs `fx-dist` (l'exemple du cadrage), `fx-dist-fuzz` (`STOMP`,
+  passe-haut 150 Hz avant la forme), `fx-dist-biais` (`SOFT`, biais
+  0,4). Rendus dans `~/Desktop/miss-tables-slice7/`, en x2 :
+  `7F-fx-dist*.wav` par paires avec et sans effet (`--acid`) ;
+  `7F-type-00-TUBE.wav` à `7F-type-11-STOMP.wav` et `7F-type-sans.wav`,
+  la même basse dans les 12 types à drive 0,6 ; `7F-aigu-*.wav`, un
+  accord tenu deux octaves plus haut, drive à fond, dans les quatre
+  types à angles (`HARD`, `LIN FOLD`, `ASYM`, `STOMP`), pour juger le
+  repliement.
+- **Première écoute, 2026-12-24** (`7F-type-*`, basse en dents de scie
+  filtrée, drive 0,6) : `RECT`, `ZERO SQ`, `SIN SHP` et `STOMP` ont du
+  caractère ; `TUBE`, `SOFT` et `HARD` sont à peine perceptibles ;
+  `DIODE` à `ASYM` légers et difficiles à distinguer. Mesures faites
+  après coup :
+  - la basse entre dans l'insert à 0,22 en crête (0,06 efficace). Les
+    replis ne poussent que de 24 x 0,6 = 14,4 dB à drive 0,6, soit
+    0,22 x 5,25 = 1,17 en crête : `LIN FOLD` ne replie presque rien
+    (sur un sinus à 0,18 : 0,95, rien du tout). **Défaut de
+    calibrage**, à arbitrer : donner aux replis les +36 dB des autres
+    types, ou décaler toute la course du drive ;
+  - `TUBE`, `SOFT`, `HARD`, `ASYM` saturent bien (crête à 2,7 avant
+    la forme) mais une dent de scie écrêtée reste proche d'une dent de
+    scie, et la compensation retire l'indice du volume : part du
+    spectre de 1,5 à 6 kHz à -24,1 dB contre -24,3 dB sans effet.
+    Drive à fond : -22 dB.
+  Rendus ajoutés pour rejuger : `7F-fond-*` (même basse, drive à 1),
+  `7F-sinus-*` (basse en sinus, drive 0,6), `7F-accord-*` (accord de
+  sinus tenu, drive 0,6, où l'intermodulation s'entend).
+- **Seconde écoute, 2026-12-24** (rendus `7F-fond-*`, `7F-sinus-*`,
+  `7F-accord-*`) : seuls `OVDR`, `SIN FOLD` et `LIN FOLD` « n'amènent
+  rien ». Retouches dans `libs/fx/Dist` (`libs/` v0.4.1), posées sans
+  confirmation point par point, **à réécouter** :
+  - **replis** : course du drive de +12 à +30 dB (`dist::foldMinDb`,
+    `foldMaxDb`) au lieu de 0 à +24 dB. Rien ne se replie sous 1 et
+    une note entre vers 0,2 : le bas de l'ancienne course ne faisait
+    rien. À drive 0,6 : 12 + 18 x 0,6 = 22,8 dB, crête à 0,22 x 13,8 =
+    3,0. Conséquence : dès que le drive quitte 0, le gain vaut déjà
+    +12 dB (un accord fort replie tout de suite) ;
+  - **`OVDR`** : le grave reçoit les trois quarts des dB du drive (la
+    moitié avant) et la séparation descend de 700 à 250 Hz : les
+    harmoniques d'une basse reçoivent le plein gain ;
+  - mesure sur l'accord de sinus, part du spectre de 300 Hz à 1,5 kHz
+    (-32,4 dB sans effet) : `LIN FOLD` de -24,8 à -9,3 dB, `SIN FOLD`
+    de -23,1 à -9,5 dB, `OVDR` de -26,4 à -21,3 dB. `OVDR` reste le
+    type le plus doux ;
+  - **niveau des replis** : ils sortent maintenant 8 dB au-dessus du
+    son sans effet sur la basse (-16,7 dBFS efficace contre -24,5),
+    comme `STOMP` : la compensation ramène tout son saturé au niveau du
+    sinus de référence (0,25), plus fort qu'une note seule. À arbitrer
+    avec `SIN SHP` et `STOMP` ;
+  - **repliement des replis**, sinus de 5 kHz à 0,25 : `SIN FOLD` à
+    fond -69 dB ; `LIN FOLD` -19 dB à drive 0,75 (-40 dB avant) et
+    -14 dB à fond (-29 dB avant). Seuils du test de `libs/` recalés.
+- **Troisième écoute, 2026-12-24** : « c'est mieux » pour `OVDR` et
+  les deux replis ; les retouches sont gardées.
+- **Reste** : l'écoute des `7F-aigu-*` (repliement, calcul par
+  primitive ; `7F-aigu-05-LIN-FOLD.wav` re-rendu avec la nouvelle
+  course) et l'arbitrage des niveaux (replis +8 dB, `STOMP` +9,5 dB,
+  `SIN SHP` +12 dB).
 
 Hors périmètre : distorsion par voix (elle existe : `drive` des
 filtres, mutants `FOLD` et `DRIVE`), plusieurs `DIST` dans une partie
@@ -2889,7 +3014,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D et 7.E à coder ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 à coder |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D et 7.E à coder ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 codée le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, à écouter) |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | choisie le 2026-12-24, à cadrer |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
@@ -3045,5 +3170,7 @@ Restent ouverts, aucun ne bloque la slice 1.A :
 27. **Câblage du Mac vers les entrées de la DT2**, après la 1.B.
 28. **Saturation à types** : cadrée le 2026-12-24 en slice 7.F
     (« Slice 7.F : saturation à types »), propositions confirmées,
-    7.F.1 faite. Repliement des types à angles : à juger à l'écoute en
-    7.F.2 (calcul par primitive seulement si elle le demande).
+    7.F.1 faite, 7.F.2 codée. Repliement des types à angles : à juger
+    à l'écoute des rendus `7F-aigu-*` (calcul par primitive seulement
+    si elle le demande). Niveau de `SIN SHP` et `STOMP` sur un son
+    réel (+12 et +9,5 dB) : à arbitrer à la même écoute.

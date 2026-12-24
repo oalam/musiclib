@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <string>
 #include <vector>
 
 using Catch::Approx;
@@ -174,6 +175,126 @@ TEST_CASE("CHOR elargit : gauche et droite different", "[fx]")
     put(p, 0, efx::chor, 1.0f);
     const auto wide = through(p);
     CHECK(wide.left != wide.right);
+}
+
+TEST_CASE("DIST et DIST2 sont dans la table, avec les reglages fx.dist", "[fx][dist]")
+{
+    const auto& table = effectTable();
+    CHECK(table[efx::dist - 1].info.name == "DIST");
+    CHECK(table[efx::dist2 - 1].info.name == "DIST2");
+    CHECK(table[efx::dist2 - 1].principal == efx::dist);
+    CHECK(blockLabel(param::ofFx(0, efx::value), efx::dist2) == "TYPE");
+    CHECK(findParam("fx.dist.mix") == param::fxDistMix);
+    CHECK(findParam("fx.dist.filter") == param::fxDistFilter);
+    CHECK(findParam("fx.dist.freq") == param::fxDistFreq);
+    CHECK(findParam("fx.dist.res") == param::fxDistRes);
+    CHECK(findParam("fx.dist.shape") == param::fxDistShape);
+    CHECK(findParam("fx.dist.bias") == param::fxDistBias);
+    const auto& place = paramTable()[static_cast<std::size_t>(param::fxDistFilter)];
+    CHECK(place.values == std::vector<std::string>{"OFF", "PRE", "POST"});
+    CHECK(paramTable()[static_cast<std::size_t>(param::fxDistFreq)].octaves);
+    CHECK(defaultPatch().params[param::fxDistMix] == 1.0f);
+}
+
+TEST_CASE("DIST a 0 laisse le son intact, filtre compris", "[fx][dist]")
+{
+    auto p = params();
+    put(p, 0, efx::dist, 0.0f);
+    put(p, 1, efx::dist2, 0.54f);
+    p[param::fxDistFilter] = static_cast<float>(efx::filterPre);
+    p[param::fxDistFreq] = 300.0f;
+    p[param::fxDistBias] = 0.5f;
+    CHECK(through(p).left == dryTone());
+}
+
+TEST_CASE("DIST sature, et son melange a 0 rend le son direct retarde", "[fx][dist]")
+{
+    const auto dry = dryTone();
+    auto p = params();
+    put(p, 0, efx::dist, 0.6f);
+    put(p, 1, efx::dist2, 2.5f / 12.0f); // HARD
+    const auto wet = through(p).left;
+    // Harmonique 3 du 110 Hz, absent du son direct.
+    CHECK(testing::tone(dry, 330.0, sampleRate, 4800) < 0.002f);
+    CHECK(testing::tone(wet, 330.0, sampleRate, 4800) > 0.005f);
+
+    p[param::fxDistMix] = 0.0f;
+    const auto direct = through(p).left;
+    const int latency = fx::Dist::latency();
+    float gap = 0.0f;
+    for (std::size_t n = 4800; n < direct.size(); ++n)
+        gap = std::max(gap, std::abs(direct[n] - dry[n - static_cast<std::size_t>(latency)]));
+    CHECK(gap < 1.0e-6f);
+}
+
+TEST_CASE("les 12 types de DIST2 different et tiennent le niveau", "[fx][dist]")
+{
+    const float reference = testing::rms(dryTone(), 4800);
+    std::vector<std::vector<float>> outs;
+    for (int type = 0; type < fx::dist::types; ++type)
+    {
+        auto p = params();
+        put(p, 0, efx::dist, 0.6f);
+        put(p, 1, efx::dist2, (static_cast<float>(type) + 0.5f) / static_cast<float>(fx::dist::types));
+        outs.push_back(through(p).left);
+        const float db = 20.0f * std::log10(testing::rms(outs.back(), 4800) / reference);
+        INFO("type " << type << " : " << db << " dB");
+        // Deux sinus et non le sinus de reference de la compensation : OVDR, qui adoucit
+        // l'aigu et pousse moins le grave, sort 6 dB plus bas.
+        CHECK(std::abs(db) < 8.0f);
+    }
+    for (std::size_t a = 0; a < outs.size(); ++a)
+        for (std::size_t b = a + 1; b < outs.size(); ++b)
+            CHECK(outs[a] != outs[b]);
+}
+
+TEST_CASE("le filtre de DIST agit avant ou apres la forme", "[fx][dist]")
+{
+    auto p = params();
+    put(p, 0, efx::dist, 0.6f);
+    put(p, 1, efx::dist2, 2.5f / 12.0f); // HARD
+    p[param::fxDistFreq] = 400.0f;
+    const auto open = through(p).left;
+
+    // POST : les harmoniques crees par la forme sont retires (990 Hz = harmonique 9 du 110 Hz).
+    p[param::fxDistFilter] = static_cast<float>(efx::filterPost);
+    const auto post = through(p).left;
+    CHECK(testing::tone(post, 990.0, sampleRate, 4800) < 0.3f * testing::tone(open, 990.0, sampleRate, 4800));
+
+    // PRE : le 5 kHz est retire avant la forme, qui recree des harmoniques du 110 Hz.
+    p[param::fxDistFilter] = static_cast<float>(efx::filterPre);
+    const auto pre = through(p).left;
+    CHECK(pre != post);
+    CHECK(testing::tone(pre, 990.0, sampleRate, 4800) > 2.0f * testing::tone(post, 990.0, sampleRate, 4800));
+
+    // Passe-haut POST : le 110 Hz tombe.
+    p[param::fxDistFilter] = static_cast<float>(efx::filterPost);
+    p[param::fxDistShape] = static_cast<float>(efx::shapeHigh);
+    p[param::fxDistFreq] = 2000.0f;
+    const auto high = through(p).left;
+    CHECK(testing::tone(high, 110.0, sampleRate, 4800) < 0.1f * testing::tone(open, 110.0, sampleRate, 4800));
+}
+
+TEST_CASE("DIST entre dans le circuit sans saut", "[fx][dist]")
+{
+    // Drive pose d'un coup sur un son etabli : le fondu de 5 ms et le lissage evitent le clic.
+    PartFx fx;
+    fx.prepare(sampleRate);
+    auto p = params();
+    auto x = dryTone();
+    auto y = x;
+    fx.process(x.data(), y.data(), frames / 2, p);
+    put(p, 0, efx::dist, 0.8f);
+    p[param::fxDistFilter] = static_cast<float>(efx::filterPost);
+    fx.process(x.data() + frames / 2, y.data() + frames / 2, frames / 2, p);
+    const auto dry = dryTone();
+    float step = 0.0f, dryStep = 0.0f;
+    for (std::size_t n = 1; n < x.size(); ++n)
+    {
+        step = std::max(step, std::abs(x[n] - x[n - 1]));
+        dryStep = std::max(dryStep, std::abs(dry[n] - dry[n - 1]));
+    }
+    CHECK(step < 2.0f * dryStep);
 }
 
 TEST_CASE("le limiteur de sortie tient le plein niveau et ne touche pas ce qui est dessous", "[fx][synth]")
