@@ -166,6 +166,20 @@ TEST_CASE("clock MIDI : le tempo est mesure, puis revient a 120 sans clock", "[h
     CHECK(rig.synth.tempo() == Catch::Approx(120.0));
 }
 
+TEST_CASE("un reglage change en jeu arrive au moteur a sa place dans le bloc", "[host]")
+{
+    Rig rig;
+    const int id = misstables::param::ampLevel;
+    REQUIRE(rig.synth.param(id) != 0.25f);
+    rig.queue.push({Event::Kind::param, id, 0.25f, 1000.0});
+    rig.render(256, 1000.0);
+    CHECK(rig.synth.param(id) == 0.25f);
+
+    rig.queue.push({Event::Kind::param, id, 7.0f, 2000.0}); // hors plage : borne par le moteur
+    rig.render(256, 2000.0);
+    CHECK(rig.synth.param(id) == 1.0f);
+}
+
 // --- Slice 7.D : position de la clock --------------------------------------
 
 namespace

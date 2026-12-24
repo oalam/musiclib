@@ -55,6 +55,11 @@ attendu ; les niveaux sont-ils cohérents entre eux et avec les autres
 patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 `grains` bougent-ils sous leur LFO.
 
+Sur les écrans, la page `SRC` : le nom du modèle en gros, sa hauteur en
+demi-tons, puis ses réglages en barres. Ici le patch `grain` :
+
+![Page SRC du patch grain](img/15-icone-page-source.svg)
+
 ## Les réglages, modèle par modèle
 
 Le sens des trois réglages et de la seconde sortie change avec le

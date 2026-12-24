@@ -12,7 +12,10 @@ namespace misstables::host
 {
     struct Event
     {
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, start };
+        // param : un reglage change en jeu (slice 8.C), `note` = rang du
+        // parametre, `velocity` = sa valeur. bus : de meme pour un reglage du
+        // bus delay / reverbe (bus::Param, slice 8.E.2).
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)

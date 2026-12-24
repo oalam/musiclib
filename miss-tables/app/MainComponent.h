@@ -1,13 +1,22 @@
 #pragma once
 
 #include "app/SynthHost.h"
+#include "host/Facade.h"
+#include "screen/Screen.h"
+
+#include <array>
 
 namespace misstables
 {
 
-/** Fenetre de l'app : etat du synthe, choix du patch et du surechantillonnage,
-    clavier a l'ecran. Pas de page d'edition (SPEC.md, slice 1.B) : le patch se
-    regle dans son fichier JSON, puis `Reload`. */
+/** Fenetre de l'app (SPEC.md, « 8.C : fenetre du Mac et clavier ») : les deux
+    ecrans de la MK2 agrandis sur la page d'un module, l'etat du synthe, le
+    choix du patch et du surechantillonnage, le clavier a l'ecran.
+
+    Le clavier du Mac a deux modes, bascule par Tab : PLAY joue les notes,
+    EDIT tourne les 8 encodeurs de la page (touches de libs/host/Keys.h) et
+    tient une note d'essai a la barre d'espace. Fleches : module et page.
+    Cmd + S : ecrit le patch. */
 class MainComponent final : public juce::Component,
                             private juce::Timer
 {
@@ -18,23 +27,39 @@ public:
 
     void paint (juce::Graphics& g) override;
     void resized() override;
+    bool keyPressed (const juce::KeyPress& key) override;
+    bool keyStateChanged (bool isKeyDown) override;
+    void focusLost (FocusChangeType cause) override;
 
 private:
+    static constexpr int scale = 2;    // agrandissement des ecrans : 512 x 128 chacun
+    static constexpr int screenWidth = 256;
+    static constexpr int timerHz = 30; // lecture des touches tenues ; les lignes d'etat a 10 Hz
+
     void timerCallback() override;
+    void updateLabels();
+    void pollKeyboard();
+    void setEditing (bool shouldEdit);
     void load (const juce::File& file);
     void choosePatch();
+    void save();
     void openAudioSettings();
 
     static juce::File lastPatchFile();
 
     SynthHost host;
-    juce::TextButton audioButton { "Audio / MIDI..." }, patchButton { "Patch..." }, reloadButton { "Reload" };
+    misstables::host::Facade facade;
+    std::array<screen::Screen, 2> screens { screen::Screen (screenWidth), screen::Screen (screenWidth) };
+    bool screensStale = true; // la page ou une valeur a change : a redessiner
+    bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
+    juce::TextButton audioButton { "Audio / MIDI..." }, patchButton { "Patch..." }, reloadButton { "Reload" }, saveButton { "Save" };
     juce::ComboBox oversampling;
-    juce::Label patchLabel, audioLabel, midiLabel, loadLabel, errorLabel;
+    juce::Label patchLabel, audioLabel, midiLabel, loadLabel, keysLabel, errorLabel;
     juce::MidiKeyboardComponent keyboard;
     std::unique_ptr<juce::FileChooser> chooser;
     float peakShown = 0.0f;
     int peakAge = 0;
+    int ticks = 0;
 };
 
 } // namespace misstables

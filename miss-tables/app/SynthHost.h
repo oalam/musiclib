@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/Icons.h"
 #include "engine/Synth.h"
 #include "host/Player.h"
 
@@ -7,6 +8,7 @@
 
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace misstables
@@ -39,6 +41,21 @@ public:
     juce::String loadPatch (const juce::File& file);
     juce::String patchName() const { return juce::String (patch.name); }
     juce::File patchFile() const { return file; }
+
+    /** Le patch en place, reglages faits en jeu compris : ce que lisent les dessins. */
+    const Patch& currentPatch() const noexcept { return patch; }
+    /** Regle un parametre en jeu (SPEC.md, slice 8.C) : la copie du patch change
+        aussitot, le moteur recoit la valeur par la file, sans verrou. */
+    void setParam (int id, float value);
+    /** Vrai : des reglages faits en jeu ne sont pas dans le fichier. */
+    bool modified() const noexcept { return dirty; }
+    /** Ecrit les reglages changes dans `target` (le fichier du patch, ou un
+        nouveau fichier qui devient celui du patch). Chaine vide si tout va
+        bien, sinon l'erreur : rien n'est ecrit. */
+    juce::String savePatch (const juce::File& target);
+    /** Note d'essai du mode de reglage : la derniere note jouee (do 3 a
+        defaut), tenue tant que `down`. */
+    void testNote (bool down);
 
     /** 1, 2 ou 4. Coupe les notes en cours. */
     void setOversampling (int factor);
@@ -80,6 +97,11 @@ private:
     Patch patch = defaultPatch();
     juce::File file;
     int factor = 2;
+    bool dirty = false;
+    bool busDirty = false;            // un reglage du bus a change depuis la lecture du fichier
+    std::optional<BusParams> fileBus; // l'objet "bus" du fichier, s'il en a un
+    int heldTestNote = -1; // note d'essai en cours, -1 : aucune
+    std::atomic<int> lastNote { 48 }; // derniere note jouee, tous fils confondus
 
     // Partage : `synth` change sous `swapLock`.
     juce::SpinLock swapLock;

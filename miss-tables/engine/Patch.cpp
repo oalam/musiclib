@@ -5,6 +5,8 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <sstream>
 
@@ -255,6 +257,85 @@ namespace misstables
                     }
             }
             return patch;
+        }
+        catch (const json::exception& e)
+        {
+            throw PatchError(std::string("patch illisible : ") + e.what());
+        }
+    }
+
+    namespace
+    {
+        // Le nombre decimal le plus court qui redonne v a la lecture.
+        double shortest(float v)
+        {
+            char text[32];
+            for (int digits = 1; digits <= 9; ++digits)
+            {
+                std::snprintf(text, sizeof text, "%.*g", digits, static_cast<double>(v));
+                if (std::strtof(text, nullptr) == v)
+                    break;
+            }
+            return std::strtod(text, nullptr);
+        }
+    }
+
+    std::string updatePatchJson(std::string_view text, const Patch& edited, const std::filesystem::path& tableFolder)
+    {
+        const Patch base = parsePatch(text, tableFolder);
+        try
+        {
+            auto root = nlohmann::ordered_json::parse(text);
+            if (!root.contains("name"))
+                root["name"] = edited.name;
+            const auto& table = paramTable();
+            for (std::size_t i = 0; i < table.size(); ++i)
+            {
+                const float v = edited.params[i];
+                if (v == base.params[i])
+                    continue;
+                const int id = static_cast<int>(i);
+                if (id >= param::routeFirst && id < param::routeFirst + numRoutes)
+                {
+                    // La profondeur d'une route vit dans sa route, qui l'emporte a la lecture.
+                    const auto r = static_cast<std::size_t>(id - param::routeFirst);
+                    if (root.contains("routes") && r < root["routes"].size() && root["routes"][r].is_object())
+                    {
+                        root["routes"][r]["depth"] = shortest(v);
+                        continue;
+                    }
+                }
+                const auto& info = table[i];
+                const auto index = static_cast<std::size_t>(v);
+                const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
+                auto& slot = root["params"][info.name];
+                if (isTable)
+                    slot = std::string(tableBank().name(static_cast<int>(index)));
+                else if (!info.continuous && index < info.values.size())
+                    slot = info.values[index];
+                else
+                    slot = shortest(v);
+            }
+            // Reglages du bus : ceux qui different de ce que le texte donne
+            // (ses valeurs, ou celles par defaut s'il n'a pas d'objet "bus").
+            if (edited.bus)
+            {
+                const BusParams reference = base.bus.value_or(defaultBus());
+                for (std::size_t b = 0; b < reference.size(); ++b)
+                {
+                    const float v = (*edited.bus)[b];
+                    if (v == reference[b])
+                        continue;
+                    const auto& info = busTable()[b];
+                    const auto index = static_cast<std::size_t>(v);
+                    auto& slot = root["bus"][info.name];
+                    if (index < info.values.size())
+                        slot = info.values[index];
+                    else
+                        slot = shortest(v);
+                }
+            }
+            return root.dump(2) + "\n";
         }
         catch (const json::exception& e)
         {

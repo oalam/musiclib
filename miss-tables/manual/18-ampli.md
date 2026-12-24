@@ -31,6 +31,8 @@ seul en 0,8 s :
 
 ## L'enveloppe
 
+![Page de l'ampli du patch stack](img/18-icone-page-ampli.svg)
+
 Attaque en ligne droite, chute et relâchement en courbe qui ralentit.
 Pour une chute ou un relâchement réglé à `T` secondes :
 

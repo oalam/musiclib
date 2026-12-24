@@ -20,9 +20,9 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `third_party/mutable/` | résonateur modal et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
-| `../libs/` | bibliothèques partagées avec `miss-track` ; seule `host/Queue.h` (file sans verrou) sert ici |
+| `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
-| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV |
+| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) |
 | `patches/` | un fichier JSON par patch |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
@@ -59,6 +59,12 @@ fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
 (`audio.xml`, `last-patch.txt`). Mode d'emploi : [manual/](manual/_index.md),
 partie 5.
 
+La fenêtre montre les deux écrans de la MK2 sur la page d'un module.
+Flèches : module (haut, bas) et page (gauche, droite). `Tab` : le
+clavier passe des notes (`PLAY`) au réglage des 8 encodeurs (`EDIT` :
+`A Z E R T Y U I` monte, `Q S D F G H J K` descend, `Maj` affine, barre
+d'espace = note d'essai). `Cmd` + `S` écrit le patch dans son fichier.
+
 ## Tests
 
 ```bash
@@ -72,7 +78,8 @@ ctest --preset default -R "prereglages"                   # les tests dont le no
 Les tests d'un fichier portent sur une classe (`tests/engine/MatrixTest.cpp`
 pour `engine/Matrix`) ; ceux de `engine/` se lancent par leurs noms, ceux
 de `tests/host/PlayerTest.cpp` portent les tags `[host]`, `[midi]` et
-`[player]`. L'app (`app/`) n'a pas de test.
+`[player]`, ceux des vignettes (`tests/engine/IconsTest.cpp`) le tag
+`[icons]`. L'app (`app/`) n'a pas de test.
 
 ## Banc de charge
 
@@ -182,6 +189,26 @@ Mesure refaite après la slice 2 (v0.3.0) : `HYDRA` porte une case de
 chaque type (phase, sync, anneau) ; anneau et sync ne coûtent pas plus
 qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 16 cases. Les chiffres x1 sont bruités (blocs de 20 µs).
+
+## Vignettes et images du manuel
+
+`engine/Icons` dessine la vignette de chaque réglage (58 x 28 pixels, un
+bit par pixel) à partir d'un patch : forme d'onde, accord, enveloppe,
+LFO, filtre, matrice, niveau et panoramique. Le code est dans sa propre
+cible (`miss-tables-icons-draw`), à part du moteur. Les images du manuel
+en sortent, par la liste `manual/img/icones.txt` :
+
+```bash
+cmake --build --preset default --target miss-tables-icons
+manual/icones.sh        # refait toutes les images de la liste
+```
+
+Une ligne de la liste : `<sortie.svg> <patch.json> <cible> [réglage=valeur ...]`,
+chemins depuis le dossier de la liste. `cible` est un réglage
+(`op2.ratio`, une case seule) ou `page:<MODULE>` (planche de 8 cases :
+`OP1` à `OP4`, `OP1ENV` à `OP4ENV`, `MATRIX`, `FILTER1`, `FILTER2`,
+`AMP`, `ENV1` à `ENV3`, `LFO1` à `LFO4`). Rejouer la liste réécrit les
+mêmes fichiers à l'octet près.
 
 ## Écouter un patch
 

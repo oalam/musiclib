@@ -56,6 +56,38 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.36.0] - 2026-12-24
+
+### Ajouté
+
+- [8.E.3] **Pages `SRC` et `RESO`** dans la fenêtre (`SRC` après
+  `OP 4`, `RESO` après `FILTER`). Source Plaits : nom du modèle en gros,
+  `HARM`, `TIMB`, `MRPH`, `AUX` et `LVL` en barres. Résonateur : nom du
+  modèle en gros, `DAMP` en courbe d'extinction, `BRT` en pente de
+  spectre, `POS` en point sur une corde, `STRC` et `MIX` en barres.
+- [8.E.3] Manuel : planches des notes « Source Plaits » et
+  « Résonateur ». 1 test (227 en tout).
+
+## [0.35.0] - 2026-12-24
+
+### Ajouté
+
+- [8.E.2] **Pages `FX`, `FX2`, `FXDIST` et `BUS`** dans la fenêtre
+  (modules `FX` et `BUS`, à la suite de `LFO`). Page `FX` : les 8 cases
+  de la partie, chacune avec le dessin et le nom de l'effet qu'elle
+  porte (dessins communs de `libs/screen/FxIcons.h`) ; `DIST` montre sa
+  courbe de transfert, mesurée sur `fx::Dist`, et son type en clair.
+  `FX2` et `FXDIST` : les réglages hors case. `BUS` : temps, réinjection
+  et montée du delay, coupe-bas, durée de la réverbe.
+- [8.E.2] **Changer l'effet d'une case** : en mode `EDIT`, `Maj` + `Ctrl`
+  tenues, l'encodeur de la case parcourt les effets ; sans elles, il
+  règle la valeur.
+- [8.E.2] **Bus réglé en jeu et sauvé** : événement `bus` dans
+  `host::Event`, objet `"bus"` écrit par `updatePatchJson` quand un de
+  ses réglages a changé.
+- [8.E.2] Manuel : 4 planches (`FX` de deux patchs, `FXDIST`, `BUS`)
+  dans les notes « Effets » et « Bus ». 5 tests.
+
 ## [0.34.0] - 2026-12-24
 
 ### Ajouté
@@ -83,6 +115,64 @@ entrée balise sa slice de SPEC.md entre crochets.
 - [7.D] `fromMidi` rend un événement pour le Start (0xFA), ignoré
   jusque-là. `PartFx::process` reçoit la position et son avancée par
   échantillon (0 par défaut : effets calés hors circuit).
+
+## [0.33.0] - 2026-12-24
+
+### Ajouté
+
+- [8.C] **Fenêtre à deux écrans** : l'app montre les deux écrans de la
+  MK2 agrandis 2 fois, sur la page d'un module (`icon::drawPage`).
+  Flèches haut et bas : module suivant ou précédent, dans l'ordre des
+  pads (`OP 1` à `OP 4`, `MATRIX`, `MIXER`, `FILTER`, `AMP`, `ENV`,
+  `LFO`) ; flèches gauche et droite : page ou exemplaire du module.
+- [8.C] **Réglage au clavier du Mac** : `Tab` bascule entre `PLAY` (les
+  notes, comme avant) et `EDIT` (`A Z E R T Y U I` et `Q S D F G H J K`
+  tournent les 8 encodeurs de la page, `Maj` pour un réglage 8 fois plus
+  fin, barre d'espace pour une note d'essai : la dernière note jouée).
+  Le son change pendant qu'on tourne, sans recharger le patch.
+- [8.C] **Sauver** : `Cmd` + `S` ou le bouton `Save` écrivent dans le
+  fichier du patch les réglages qui ont changé (`updatePatchJson` dans
+  `engine/Patch`) ; un patch sans fichier demande un nom. La ligne
+  `patch` et le titre de la fenêtre marquent un patch non sauvé.
+- [8.C] `host/Facade` (cible `miss-tables-facade`, sans JUCE) : page
+  affichée et course des encodeurs (octaves pour une fréquence, cube
+  pour une durée d'enveloppe, un cran tous les 64 pas pour un choix).
+- [8.C] Événement `param` dans `host::Event` : un réglage arrive au
+  moteur par la file, à sa place dans le bloc.
+- [8.C] Page `MIXER` : panoramique et part filtre 2 des 4 opérateurs.
+- 7 tests (`tests/host/FacadeTest.cpp`, `PatchTest`, `PlayerTest`), dont
+  l'aller-retour de sauvegarde sur tous les patchs de `patches/`.
+
+### Modifié
+
+- [8.C] Sauver un patch refait la mise en page de son fichier (une clé
+  par ligne) ; l'ordre des clés et tout ce qui n'est pas un réglage
+  changé sont gardés.
+
+## [0.32.0] - 2026-12-24
+
+### Ajouté
+
+- [8.B] **Vignettes des réglages** (`engine/Icons`, cible
+  `miss-tables-icons-draw`, à part du moteur) : un dessin de 58 x 28
+  pixels par réglage, lu dans le patch, avec la boîte à dessin
+  `screen::Pen` de `../libs`. Lot 1, sept familles : forme d'onde (le
+  cycle lu, traitements du spectre et par échantillon appliqués comme
+  dans la voix), accord (la forme répétée selon le `ratio`), enveloppe
+  (tracé entier, segment du réglage en trait épais), LFO (un cycle, ou
+  ce qu'il parcourt en une mesure pour `speed` et `mult`), filtre
+  (courbe dessinée par famille de type), matrice (grille 4 x 4 et
+  niveaux de sortie), niveau et panoramique. `drawCase` (vignette, nom,
+  valeur en clair) et `drawPage` (8 cases sur deux écrans de 256 x 64) ;
+  20 pages de module déclarées.
+- [8.B] Outil `miss-tables-icons` (`tools/Icons.cpp`) : sort en SVG une
+  case ou une planche de 8 cases, d'après la liste
+  `manual/img/icones.txt` ; `manual/icones.sh` rejoue la liste, mêmes
+  fichiers à l'octet près.
+- [8.B] Manuel : 9 images tirées des vignettes dans les notes
+  Opérateurs, Matrice, Filtres, Ampli et Modulation ; règle ajoutée à
+  `manual/_index.md`.
+- 10 tests (`tests/engine/IconsTest.cpp`, tag `[icons]`).
 
 ## [0.31.1] - 2026-12-24
 

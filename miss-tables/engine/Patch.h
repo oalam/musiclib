@@ -50,4 +50,15 @@ namespace misstables
     Patch parsePatch(std::string_view json, const std::filesystem::path& tableFolder = {});
     // Les tables de fichier sont lues dans « tables », a cote du dossier du patch.
     Patch loadPatchFile(const std::filesystem::path& path);
+
+    // Sauver un patch regle en jeu (SPEC.md, slice 8.C) : rend le texte JSON
+    // `json` ou chaque parametre de `edited` qui differe de ce que ce texte
+    // donne a la lecture est ecrit par son nom (table et valeur a choix par
+    // leur nom, profondeur d'une route dans sa route ; reglages du bus dans
+    // l'objet "bus" quand `edited` en porte). Le reste du texte
+    // (matrices, listes de formes, routes, bus, ordre des cles) est garde ; la
+    // mise en page est refaite, une cle par ligne. Relu par parsePatch, le
+    // resultat rend les parametres de `edited`. Leve PatchError si `json` ne
+    // se lit pas.
+    std::string updatePatchJson(std::string_view json, const Patch& edited, const std::filesystem::path& tableFolder = {});
 }

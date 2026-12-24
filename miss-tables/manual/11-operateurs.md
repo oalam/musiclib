@@ -26,6 +26,17 @@ l'octave et la quinte avec une enveloppe plus courte encore.
 "matrices": [ { "preset": "STACK" } ]
 ```
 
+## Les réglages à l'écran
+
+![Première page de l'opérateur 2 du patch stack](img/11-icone-page-op.svg)
+
+Une page de 8 cases, une par encodeur : la vignette, le nom dessous, la
+valeur à droite quand elle en dit plus que le dessin. `TBL` et `POS`
+montrent un cycle de la forme lue, traitements compris ; `RAT` et `DET`
+la répètent selon le `ratio` ; `LVL` est une barre, `PAN` un trait qui
+se déplace. Ces vignettes sont celles des écrans de la façade, qui ne
+sont pas encore branchés : le manuel les tire du même code de dessin.
+
 ## Trajet du signal
 
 ```
@@ -69,6 +80,11 @@ Dans `stack`, baisser `op1.level` baisse le volume ; baisser
 
 La fréquence de l'opérateur est celle de la note x `ratio`, décalée de
 `detune` centièmes de demi-ton.
+
+![Vignette de op2.ratio à 3 : trois cycles dans la case](img/11-icone-ratio.svg)
+
+La vignette du `ratio` répète la forme de l'opérateur : à 3, trois
+cycles tiennent dans la case, là où la note seule en montre un.
 
 | `ratio` | Intervalle au-dessus de la note | Sur un la 4 (440 Hz) |
 |---|---|---|
@@ -154,6 +170,13 @@ Une enveloppe par opérateur : attaque en ligne droite, chute et
 relâchement en courbe qui ralentit. Une chute réglée à `T` secondes a
 fait la moitié du chemin à 0,15 x T et 90 % à 0,5 x T (voir
 « Implémentation : enveloppes, LFO et routes »).
+
+![Page d'enveloppe de l'opérateur 2 du patch stack](img/11-icone-page-op-env.svg)
+
+Les quatre cases `ATK`, `DEC`, `SUS`, `REL` montrent la même enveloppe ;
+le segment que règle la case est en trait épais. La tenue occupe
+toujours un quart de la largeur ; les trois durées se partagent le
+reste, une durée très courte gardant 3 colonnes pour rester visible.
 
 | Forme voulue | Réglage |
 |---|---|

@@ -45,6 +45,15 @@ ne s'entend que si `op2.ratio` diffère de `op1.ratio`.
 
 ## Lire et écrire une matrice
 
+![Vignette de la matrice du patch stack](img/14-icone-matrice.svg)
+
+La vignette de la matrice reprend ce tableau en petit. À gauche, la
+grille : un point pour une case vide, un carré d'autant plus grand que
+la profondeur est forte, plein pour `PHASE`, en cadre pour `SYNC`, en
+damier pour `RING`. À droite, les quatre niveaux de sortie en barres.
+Ci-dessus `STACK` : 2 module 1, 3 module 2, 4 module 3, seul
+l'opérateur 1 sort.
+
 Une matrice se lit comme un tableau : la ligne est l'opérateur qui
 agit, la colonne celui qui subit. Voici `2 X 2`, deux paires
 indépendantes :

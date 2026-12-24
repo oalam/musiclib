@@ -35,6 +35,21 @@ OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
 - Un filtre sur `OFF` (défaut) laisse passer le signal tel quel : un
   patch qui ne cite aucun filtre sonne comme s'il n'y avait pas de filtre.
 
+## Les réglages à l'écran
+
+![Page du filtre 1 du patch filtre](img/16-icone-page-filtre.svg)
+
+Toutes les cases du filtre montrent la même courbe de réponse : les
+graves à gauche, les aigus à droite, de 20 Hz à 20 kHz. La coupure
+déplace la courbe, le type en change la forme et la pente. C'est une
+courbe **dessinée par famille de type** (passe-bas, passe-bande,
+passe-haut, notch, peigne, voyelle), pas la réponse mesurée de chaque
+type : deux passe-bas de même pente ont la même vignette.
+
+![Vignette de filter1.res à 0,9](img/16-icone-resonance.svg)
+
+La résonance lève une bosse à la coupure.
+
 ## Réglages communs
 
 | Réglage | Effet |

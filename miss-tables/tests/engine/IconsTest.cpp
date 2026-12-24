@@ -1,0 +1,385 @@
+#include "engine/Icons.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <string>
+
+using namespace misstables;
+using screen::Screen;
+
+namespace
+{
+    constexpr int X = 3; // coin de la vignette dans l'ecran des essais
+    constexpr int Y = 5;
+
+    int lit(const Screen& s, int x, int y, int w, int h)
+    {
+        int n = 0;
+        for (int j = 0; j < h; ++j)
+            for (int i = 0; i < w; ++i)
+                n += s.get(x + i, y + j) ? 1 : 0;
+        return n;
+    }
+    int litAll(const Screen& s) { return lit(s, 0, 0, Screen::width, Screen::height); }
+    int inZone(const Screen& s) { return lit(s, X, Y, icon::width, icon::height); }
+    bool at(const Screen& s, int x, int y) { return s.get(X + x, Y + y); }
+
+    Screen drawn(int id, const Patch& patch)
+    {
+        Screen s;
+        icon::draw(s, X, Y, id, patch);
+        return s;
+    }
+    bool same(const Screen& a, const Screen& b)
+    {
+        for (int i = 0; i < Screen::width * Screen::height / 8; ++i)
+            if (a.data()[i] != b.data()[i])
+                return false;
+        return true;
+    }
+    float& set(Patch& patch, int id) { return patch.params[static_cast<std::size_t>(id)]; }
+    // Rang allume le plus haut d'une colonne, ou -1.
+    int top(const Screen& s, int x)
+    {
+        for (int y = 0; y < icon::height; ++y)
+            if (at(s, x, y))
+                return y;
+        return -1;
+    }
+}
+
+TEST_CASE("vignettes : chaque reglage a sa famille, rien ne sort de la zone", "[icons]")
+{
+    REQUIRE(icon::kindOf(param::ofOp(0, op::position)) == icon::Kind::wave);
+    REQUIRE(icon::kindOf(param::ofOp(2, op::ratio)) == icon::Kind::tuning);
+    REQUIRE(icon::kindOf(param::ofOp(3, op::decay)) == icon::Kind::envelope);
+    REQUIRE(icon::kindOf(param::ampRelease) == icon::Kind::envelope);
+    REQUIRE(icon::kindOf(param::ofEnv(1, env::sustain)) == icon::Kind::envelope);
+    REQUIRE(icon::kindOf(param::ofLfo(0, lfo::shape)) == icon::Kind::lfo);
+    REQUIRE(icon::kindOf(param::ofLfo(0, lfo::mode)) == icon::Kind::none);
+    REQUIRE(icon::kindOf(param::ofFilter(1, flt::cutoff)) == icon::Kind::filter);
+    REQUIRE(icon::kindOf(param::matrixPosition) == icon::Kind::matrix);
+    REQUIRE(icon::kindOf(param::ampLevel) == icon::Kind::level);
+    REQUIRE(icon::kindOf(param::ofOp(0, op::pan)) == icon::Kind::pan);
+    REQUIRE(icon::kindOf(param::voiceMode) == icon::Kind::none);
+    REQUIRE(icon::kindOf(-1) == icon::Kind::none);
+    REQUIRE(icon::kindOf(icon::idCount) == icon::Kind::none);
+
+    const Patch patch = defaultPatch();
+    for (int id = -1; id <= icon::idCount; ++id) // reglages du patch, puis du bus
+    {
+        const Screen s = drawn(id, patch);
+        REQUIRE(litAll(s) == inZone(s));
+        if (id >= 0 && id < icon::idCount && icon::kindOf(id) != icon::Kind::none)
+            REQUIRE(inZone(s) > 0);
+        else
+            REQUIRE(litAll(s) == 0);
+    }
+}
+
+TEST_CASE("forme d'onde : le cycle lu, qui suit la position et les traitements", "[icons]")
+{
+    Patch patch = defaultPatch(); // sinus
+    const Screen sine = drawn(param::ofOp(0, op::position), patch);
+    for (int x = 0; x < icon::width; ++x)
+        REQUIRE(top(sine, x) >= 0); // trait continu
+    REQUIRE(top(sine, icon::width / 4) <= 2);                   // crete au quart du cycle
+    REQUIRE(top(sine, 3 * icon::width / 4) >= icon::height - 4); // creux aux trois quarts
+
+    // Liste de 8 formes : la position change la forme.
+    Patch list = loadPatchFile(std::string(MISSTABLES_PATCHES) + "/formes.json");
+    set(list, param::ofOp(0, op::position)) = 0.0f;
+    const Screen first = drawn(param::ofOp(0, op::position), list);
+    set(list, param::ofOp(0, op::position)) = 3.0f / 7.0f; // quatrieme forme : la dent de scie
+    REQUIRE_FALSE(same(first, drawn(param::ofOp(0, op::position), list)));
+    REQUIRE(same(first, sine)); // premiere forme de la liste : le sinus
+
+    // Un traitement par echantillon (FOLD) se voit dans le dessin.
+    set(patch, param::ofOp(0, op::proc1Type)) = static_cast<float>(proc::fold);
+    set(patch, param::ofOp(0, op::proc1Amount)) = 0.8f;
+    REQUIRE_FALSE(same(sine, drawn(param::ofOp(0, op::proc1Amount), patch)));
+}
+
+TEST_CASE("accord : la forme repetee selon le ratio", "[icons]")
+{
+    Patch patch = defaultPatch();
+    const int id = param::ofOp(0, op::ratio);
+    const auto crests = [&]
+    {
+        const Screen s = drawn(id, patch);
+        int n = 0;
+        for (int x = 1; x < icon::width; ++x)
+            n += top(s, x) <= 1 && top(s, x - 1) > 1 ? 1 : 0;
+        return n;
+    };
+    REQUIRE(crests() == 1);
+    set(patch, id) = 3.0f;
+    REQUIRE(crests() == 3);
+    REQUIRE(icon::label(id, patch) == "X3.00");
+}
+
+TEST_CASE("enveloppe : trace entier, segment du reglage en trait epais, tenue a la hauteur du sustain", "[icons]")
+{
+    Patch patch = defaultPatch();
+    set(patch, param::ampAttack) = 0.5f;
+    set(patch, param::ampDecay) = 0.5f;
+    set(patch, param::ampSustain) = 0.5f;
+    set(patch, param::ampRelease) = 0.5f;
+    const Screen attack = drawn(param::ampAttack, patch);
+    const Screen release = drawn(param::ampRelease, patch);
+    REQUIRE(at(attack, 0, icon::height - 2)); // depart en bas
+    REQUIRE(top(attack, 14) == 0);            // sommet a la fin de la montee (3 + 34 / 3 = 14 colonnes)
+    REQUIRE(top(attack, 36) == 13);           // tenue : la moitie de 26 rangs
+    REQUIRE(lit(attack, X + 36, Y, 1, icon::height) == 1);
+    REQUIRE(lit(release, X + 36, Y, 1, icon::height) == 1);
+    // Le trait epais double les colonnes de son segment seulement.
+    REQUIRE(lit(attack, X, Y, 14, icon::height) > lit(release, X, Y, 14, icon::height));
+    REQUIRE(lit(release, X + 44, Y, 14, icon::height) > lit(attack, X + 44, Y, 14, icon::height));
+    // Les enveloppes d'operateur et les enveloppes libres passent par le meme dessin.
+    for (const int first : {param::ofOp(1, op::attack), param::ofEnv(2, env::attack)})
+    {
+        for (int k = 0; k < 4; ++k)
+            set(patch, first + k) = 0.5f;
+        REQUIRE(same(drawn(first, patch), attack));
+        REQUIRE(same(drawn(first + 3, patch), release));
+    }
+    REQUIRE(icon::label(param::ampAttack, patch) == "500MS");
+    REQUIRE(icon::label(param::ampSustain, patch).empty());
+}
+
+TEST_CASE("LFO : la forme sur un cycle, la vitesse en cycles par mesure", "[icons]")
+{
+    Patch patch = defaultPatch();
+    set(patch, param::ofLfo(0, lfo::shape)) = static_cast<float>(lfo::square);
+    const Screen square = drawn(param::ofLfo(0, lfo::shape), patch);
+    REQUIRE(top(square, 5) <= 1);
+    REQUIRE(top(square, icon::width - 5) >= icon::height - 3);
+
+    // speed 32 x BPM16 = 512 : 4 cycles par mesure.
+    const Screen speed = drawn(param::ofLfo(0, lfo::speed), patch);
+    int rises = 0;
+    for (int x = 1; x < icon::width; ++x)
+        rises += top(speed, x) <= 1 && top(speed, x - 1) > 1 ? 1 : 0;
+    REQUIRE(rises == 3); // 4 creneaux : 3 montants apres le premier
+    REQUIRE(icon::label(param::ofLfo(0, lfo::speed), patch) == "32");
+    REQUIRE(icon::label(param::ofLfo(0, lfo::mult), patch) == "BPM16");
+
+    set(patch, param::ofLfo(0, lfo::speed)) = 0.0f; // a l'arret : pointille
+    REQUIRE(inZone(drawn(param::ofLfo(0, lfo::speed), patch)) == icon::width / 2);
+
+    // Fondu entrant : rien au depart, plein niveau a la fin.
+    set(patch, param::ofLfo(0, lfo::fade)) = -1.0f;
+    const Screen fade = drawn(param::ofLfo(0, lfo::fade), patch);
+    REQUIRE(top(fade, 1) >= icon::height / 2 - 2);
+    REQUIRE(top(fade, icon::width - 8) <= 3);
+}
+
+TEST_CASE("filtre : une courbe par famille de type, coupure en abscisse, bosse selon res", "[icons]")
+{
+    Patch patch = defaultPatch();
+    const int cutoff = param::ofFilter(0, flt::cutoff);
+    REQUIRE(inZone(drawn(cutoff, patch)) == icon::width / 2); // OFF : pointille
+
+    set(patch, param::ofFilter(0, flt::type)) = static_cast<float>(flt::ldr24);
+    set(patch, cutoff) = 632.0f; // milieu de la plage en octaves
+    const Screen low = drawn(cutoff, patch);
+    REQUIRE(top(low, 2) == top(low, 10));                 // plat a gauche
+    REQUIRE(top(low, icon::width - 1) == icon::height - 1); // au plancher a droite
+    REQUIRE(icon::label(cutoff, patch) == "632");
+    REQUIRE(icon::label(param::ofFilter(0, flt::type), patch) == "LP LDR24");
+
+    set(patch, param::ofFilter(0, flt::res)) = 1.0f;
+    const Screen peak = drawn(cutoff, patch);
+    REQUIRE(top(peak, icon::width / 2) < top(low, icon::width / 2)); // la bosse a la coupure
+
+    set(patch, param::ofFilter(0, flt::res)) = 0.0f;
+    set(patch, param::ofFilter(0, flt::type)) = static_cast<float>(flt::ms20hp);
+    const Screen high = drawn(cutoff, patch);
+    REQUIRE(top(high, 0) == icon::height - 1);
+    REQUIRE(top(high, icon::width - 3) == top(high, icon::width - 10));
+
+    set(patch, cutoff) = 5000.0f;
+    REQUIRE_FALSE(same(high, drawn(cutoff, patch)));
+    REQUIRE(icon::label(cutoff, patch) == "5.0K");
+}
+
+TEST_CASE("matrice : un point par case vide, un carre selon la profondeur et le type, les sorties en barres", "[icons]")
+{
+    Patch patch = defaultPatch();
+    MatrixState state{};
+    state.out = {1.0f, 0.0f, 0.5f, 0.0f};
+    patch.matrices.slots[0] = {true, state};
+    const Screen empty = drawn(param::matrixPosition, patch);
+    REQUIRE(lit(empty, X, Y, 28, 28) == 16);
+    REQUIRE(lit(empty, X + 34, Y, 4, icon::height) == 4 * icon::height); // sortie 1 a fond
+    REQUIRE(lit(empty, X + 40, Y, 4, icon::height) == 2);                // sortie 2 a zero : le pied
+    REQUIRE(lit(empty, X + 46, Y, 4, icon::height) == 4 * icon::height / 2);
+
+    state.depth[static_cast<std::size_t>(cellIndex(1, 0))] = 1.0f; // 2 module 1, a fond
+    state.depth[static_cast<std::size_t>(cellIndex(2, 3))] = 0.3f;
+    state.type[static_cast<std::size_t>(cellIndex(2, 3))] = CellType::sync;
+    patch.matrices.slots[0] = {true, state};
+    const Screen cells = drawn(param::matrixPosition, patch);
+    REQUIRE(lit(cells, X, Y + 7, 7, 7) == 49);       // PHASE a fond : carre plein de 7
+    REQUIRE(lit(cells, X + 21, Y + 14, 7, 7) == 8);  // SYNC a 0,3 : cadre de 3
+}
+
+TEST_CASE("niveau en barre, panoramique en trait", "[icons]")
+{
+    Patch patch = defaultPatch();
+    set(patch, param::ampLevel) = 0.5f;
+    REQUIRE(lit(drawn(param::ampLevel, patch), X + icon::width / 2 - 8, Y, 16, icon::height - 1) == 16 * 13);
+    const int pan = param::ofOp(0, op::pan);
+    REQUIRE(top(drawn(pan, patch), icon::width / 2) == 2); // au centre
+    set(patch, pan) = -1.0f;
+    REQUIRE(top(drawn(pan, patch), 0) == 2);
+    set(patch, pan) = 1.0f;
+    REQUIRE(top(drawn(pan, patch), icon::width - 1) == 2);
+}
+
+TEST_CASE("pages : 8 cases par module, reglages valides, bandeau et noms ecrits", "[icons]")
+{
+    REQUIRE(icon::findPage("OP1") != nullptr);
+    REQUIRE(icon::findPage("FILTER2") != nullptr);
+    REQUIRE(icon::findPage("LFO4") != nullptr);
+    REQUIRE(icon::findPage("NOPE") == nullptr);
+    const Patch patch = defaultPatch();
+    for (const icon::Page& page : icon::pages())
+    {
+        for (std::size_t i = 0; i < page.ids.size(); ++i)
+        {
+            REQUIRE(page.ids[i] >= -1);
+            REQUIRE(page.ids[i] < icon::idCount); // reglages du patch, puis du bus
+            REQUIRE(Screen::textWidth(page.names[i]) <= 24); // 4 signes : la valeur tient a cote
+        }
+        Screen left(Screen::maxWidth);
+        Screen right(Screen::maxWidth);
+        icon::drawPage(left, right, page, patch);
+        REQUIRE(lit(left, 0, 0, 80, 12) > 0);                       // nom du module
+        REQUIRE(lit(left, 0, 18, icon::caseWidth, 46) > 0);         // premiere case
+        REQUIRE(lit(left, 0, 12, Screen::maxWidth, 5) == 0);        // rien entre le bandeau et les cases
+    }
+}
+
+TEST_CASE("case : une famille sans dessin ecrit sa valeur en gros", "[icons]")
+{
+    Patch patch = defaultPatch();
+    Screen s;
+    icon::drawCase(s, 3, 0, param::voiceMode, "MODE", patch);
+    REQUIRE(lit(s, 3, 0, icon::width, icon::height) > 0);     // POLY
+    REQUIRE(lit(s, 3, icon::nameY, icon::width, 7) > 0);      // le nom
+    Screen empty;
+    icon::drawCase(empty, 3, 0, -1, "", patch);
+    REQUIRE(lit(empty, 3, 0, icon::width, icon::height) == 0);
+}
+
+TEST_CASE("effets : chaque case dessine l'effet qu'elle porte, la courbe de DIST suit le type", "[icons]")
+{
+    Patch patch = defaultPatch();
+    const int type = param::ofFx(0, efx::type), val = param::ofFx(0, efx::value);
+    REQUIRE(icon::kindOf(val) == icon::Kind::effect);
+    REQUIRE(icon::effectTypeOf(val) == type);
+    REQUIRE(icon::effectTypeOf(type) == -1);
+
+    // Chaque effet de la table laisse un dessin dans la zone, et rien dehors.
+    const int types = static_cast<int>(paramTable()[static_cast<std::size_t>(type)].max);
+    for (int t = 0; t <= types; ++t)
+    {
+        INFO("effet " << t);
+        patch.params[static_cast<std::size_t>(type)] = static_cast<float>(t);
+        patch.params[static_cast<std::size_t>(val)] = 0.6f;
+        const Screen s = drawn(val, patch);
+        CHECK(inZone(s) > 0);
+        CHECK(litAll(s) == inZone(s));
+    }
+
+    // DIST : la courbe change avec le type de DIST2 et avec le drive.
+    patch.params[static_cast<std::size_t>(type)] = static_cast<float>(efx::dist);
+    patch.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::dist2);
+    const auto curve = [&](float drive, float kind)
+    {
+        patch.params[static_cast<std::size_t>(val)] = drive;
+        patch.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = kind;
+        return drawn(val, patch);
+    };
+    const Screen tube = curve(0.6f, 0.0f), hard = curve(0.6f, 2.5f / 12.0f), rect = curve(0.6f, 8.5f / 12.0f), soft = curve(0.1f, 0.0f);
+    int tubeHard = 0, tubeRect = 0, tubeSoft = 0;
+    for (int y = 0; y < icon::height; ++y)
+        for (int x = 0; x < icon::width; ++x)
+        {
+            tubeHard += at(tube, x, y) != at(hard, x, y);
+            tubeRect += at(tube, x, y) != at(rect, x, y);
+            tubeSoft += at(tube, x, y) != at(soft, x, y);
+        }
+    CHECK(tubeHard > 0);
+    CHECK(tubeRect > 10);
+    CHECK(tubeSoft > 0);
+    CHECK(icon::label(val, patch) == "TUBE");
+
+    // Le nom de l'effet s'ecrit sous la case, a la place du nom de la page.
+    Screen named;
+    icon::drawCase(named, X, Y, val, "FX1", patch);
+    Screen expected;
+    expected.text(X, Y + icon::nameY, "DIST");
+    CHECK(lit(named, X, Y + icon::nameY, 24, Screen::glyphHeight) == lit(expected, X, Y + icon::nameY, 24, Screen::glyphHeight));
+
+    // Bus : valeurs par defaut sans objet "bus", puis celles du patch.
+    const int feedback = icon::busFirst + bus::delayFeedback;
+    REQUIRE(icon::isBus(feedback));
+    CHECK(icon::valueOf(patch, feedback) == 0.5f);
+    const int few = inZone(drawn(feedback, patch));
+    patch.bus = defaultBus();
+    (*patch.bus)[bus::delayFeedback] = 0.9f;
+    CHECK(inZone(drawn(feedback, patch)) > few); // plus d'echos visibles
+    CHECK(icon::label(icon::busFirst + bus::reverbTime, patch) == "3.0S");
+}
+
+TEST_CASE("source en barres, resonateur : extinction, pente du spectre, point sur la corde", "[icons]")
+{
+    Patch patch = defaultPatch();
+    const auto set = [&patch](int id, float v) { patch.params[static_cast<std::size_t>(id)] = v; };
+    REQUIRE(icon::findPage("SRC") != nullptr);
+    REQUIRE(icon::findPage("RESO") != nullptr);
+    REQUIRE(icon::kindOf(param::srcTimbre) == icon::Kind::level);
+    REQUIRE(icon::kindOf(param::srcModel) == icon::Kind::none);
+    REQUIRE(icon::kindOf(param::resoDamping) == icon::Kind::resonator);
+
+    // Barre de la source : plus haute avec la valeur.
+    set(param::srcTimbre, 0.2f);
+    const int low = inZone(drawn(param::srcTimbre, patch));
+    set(param::srcTimbre, 0.9f);
+    CHECK(inZone(drawn(param::srcTimbre, patch)) > low);
+
+    // Extinction : la courbe tombe plus tard quand le resonateur sonne longtemps.
+    const auto fallColumn = [&](float damping)
+    {
+        set(param::resoDamping, damping);
+        const Screen s = drawn(param::resoDamping, patch);
+        for (int x = 0; x < icon::width; ++x)
+            for (int y = icon::height / 2; y < icon::height - 1; ++y)
+                if (at(s, x, y))
+                    return x; // premiere colonne ou la courbe passe sous la mi-hauteur
+        return icon::width;
+    };
+    CHECK(fallColumn(0.9f) > fallColumn(0.1f));
+
+    // Pente du spectre : plus de partiels hauts quand le son est brillant.
+    set(param::resoBrightness, 0.1f);
+    const int dark = inZone(drawn(param::resoBrightness, patch));
+    set(param::resoBrightness, 0.9f);
+    CHECK(inZone(drawn(param::resoBrightness, patch)) > dark);
+
+    // Point sur la corde : le sommet suit la position.
+    const auto peak = [&](float position)
+    {
+        set(param::resoPosition, position);
+        const Screen s = drawn(param::resoPosition, patch);
+        for (int x = 0; x < icon::width; ++x)
+            if (at(s, x, 2))
+                return x;
+        return -1;
+    };
+    CHECK(peak(0.1f) < peak(0.5f));
+    CHECK(peak(0.5f) < peak(0.9f));
+    CHECK(icon::label(param::srcPitch, patch) == "+0");
+}

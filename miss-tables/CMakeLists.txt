@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.34.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.36.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -127,11 +127,28 @@ target_compile_options(miss-tables-render PRIVATE ${MISSTABLES_WARNINGS})
 set(OALAM_LIBS_BUILD_MK2_HID OFF CACHE BOOL "" FORCE)
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../libs ${CMAKE_CURRENT_BINARY_DIR}/libs)
 
+# Vignettes des reglages (SPEC.md, « Slice 8 ») : le dessin, a part du moteur
+# pour que le calcul du son ne depende pas de l'ecran, et l'outil qui sort les
+# images du manuel.
+add_library(miss-tables-icons-draw STATIC engine/Icons.cpp)
+target_link_libraries(miss-tables-icons-draw PUBLIC miss-tables-engine oalam-screen)
+target_compile_options(miss-tables-icons-draw PRIVATE ${MISSTABLES_WARNINGS})
+
+add_executable(miss-tables-icons tools/Icons.cpp)
+target_link_libraries(miss-tables-icons PRIVATE miss-tables-icons-draw)
+target_compile_options(miss-tables-icons PRIVATE ${MISSTABLES_WARNINGS})
+
 # Entre un hote et le moteur, sans JUCE : evenements de jeu, file, rendu par
 # tranches. Commun a l'app Mac et, plus tard, a l'hote du Pi 5.
 add_library(miss-tables-host STATIC host/Player.cpp)
 target_link_libraries(miss-tables-host PUBLIC miss-tables-engine oalam-host)
 target_compile_options(miss-tables-host PRIVATE ${MISSTABLES_WARNINGS})
+
+# Facade d'edition sans JUCE (SPEC.md, slice 8.C) : page affichee, course des
+# encodeurs. A part de l'hote de jeu : elle depend du dessin des pages.
+add_library(miss-tables-facade STATIC host/Facade.cpp)
+target_link_libraries(miss-tables-facade PUBLIC miss-tables-icons-draw)
+target_compile_options(miss-tables-facade PRIVATE ${MISSTABLES_WARNINGS})
 
 # App Mac : sortie audio, entrees MIDI, fenetre.
 if(MISSTABLES_BUILD_APP)
@@ -158,6 +175,7 @@ if(MISSTABLES_BUILD_APP)
     target_link_libraries(MissTables
         PRIVATE
             miss-tables-host
+            miss-tables-facade
             juce::juce_audio_utils
         PUBLIC
             juce::juce_recommended_config_flags
@@ -171,6 +189,7 @@ add_executable(miss-tables-tests
     tests/engine/EffectsTest.cpp
     tests/engine/EnvelopeTest.cpp
     tests/engine/FiltersTest.cpp
+    tests/engine/IconsTest.cpp
     tests/engine/MatrixTest.cpp
     tests/engine/ModTest.cpp
     tests/engine/ParamsTest.cpp
@@ -182,8 +201,9 @@ add_executable(miss-tables-tests
     tests/engine/TableBankTest.cpp
     tests/engine/VoiceTest.cpp
     tests/engine/WavetableTest.cpp
+    tests/host/FacadeTest.cpp
     tests/host/PlayerTest.cpp)
-target_link_libraries(miss-tables-tests PRIVATE miss-tables-host Catch2::Catch2WithMain)
+target_link_libraries(miss-tables-tests PRIVATE miss-tables-host miss-tables-facade miss-tables-icons-draw Catch2::Catch2WithMain)
 target_compile_definitions(miss-tables-tests PRIVATE MISSTABLES_PATCHES="${CMAKE_CURRENT_SOURCE_DIR}/patches")
 target_compile_options(miss-tables-tests PRIVATE ${MISSTABLES_WARNINGS})
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)

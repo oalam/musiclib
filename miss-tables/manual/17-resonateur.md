@@ -42,6 +42,12 @@ pincée, juste ; `plaque` a-t-elle le timbre métallique attendu ;
 un corps ou devient-elle confuse ; le niveau est-il cohérent avec les
 autres patchs.
 
+Sur les écrans, la page `RESO` : le modèle, sa hauteur, puis `BRT` (la
+pente du spectre), `DAMP` (la courbe d'extinction) et `POS` (le point où
+la corde est tirée). Ici le patch `corde` :
+
+![Page RESO du patch corde](img/17-icone-page-resonateur.svg)
+
 ## `STRING` : corde à retard
 
 Deuxième type du résonateur : une corde de Rings à la place des 64

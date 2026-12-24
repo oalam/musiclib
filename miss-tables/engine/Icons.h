@@ -1,0 +1,84 @@
+#pragma once
+
+#include "engine/Patch.h"
+#include "screen/Screen.h"
+
+#include <array>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Vignettes des reglages en pixels (SPEC.md, « Slice 8 ») : un dessin par
+// reglage, lu dans le patch, pour les cases des ecrans et pour le manuel
+// (outil miss-tables-icons). Memes regles que les vignettes de miss-track :
+// 58 x 28, un bit par pixel, pointille au neutre, nom sous le dessin.
+// Hors du fil audio : les dessins allouent.
+namespace misstables::icon
+{
+    inline constexpr int width = 58;
+    inline constexpr int height = 28;
+
+    // Une case : la vignette, puis le nom et la valeur en clair dessous.
+    inline constexpr int caseWidth = 64;
+    inline constexpr int caseHeight = 38;
+    inline constexpr int nameY = height + 3; // ligne du nom, depuis le haut de la case
+
+    // Rangs de reglage que les pages citent : ceux du patch (0 a param::count),
+    // puis ceux du bus delay / reverbe (slice 8.E.2), qui vivent hors de la
+    // table des parametres : busFirst + bus::Param.
+    inline constexpr int busFirst = param::count;
+    inline constexpr int idCount = busFirst + bus::count;
+    constexpr bool isBus(int id) { return id >= busFirst && id < idCount; }
+    // Declaration et valeur d'un reglage, du patch ou du bus (un patch sans
+    // objet "bus" : les valeurs par defaut). id de 0 a idCount.
+    const ParamInfo& infoOf(int id);
+    float valueOf(const Patch& patch, int id);
+    // Pour la case d'effet fxN.value : le rang de fxN.type, l'effet que la
+    // case porte. -1 pour tout autre reglage.
+    int effectTypeOf(int id);
+
+    // Famille de dessin d'un reglage (SPEC.md, « Les dessins, par famille »).
+    enum class Kind
+    {
+        none,     // pas de dessin : la valeur s'ecrit en gros
+        wave,     // un cycle de la forme lue par l'operateur, traitements appliques
+        tuning,   // la forme repetee selon le ratio
+        envelope, // trace ADSR entier, segment du reglage en trait epais
+        lfo,      // la forme du LFO
+        filter,   // courbe de reponse par famille de type
+        matrix,   // grille 4 x 4 et niveaux de sortie
+        level,    // barre posee en bas
+        pan,      // trait de position
+        effect,   // case d'effet ou reglage du bus : le dessin de l'effet (libs/screen/FxIcons.h)
+        resonator // resonateur : courbe d'extinction, pente du spectre, point sur la corde
+    };
+    Kind kindOf(int id);
+
+    // Dessine la vignette du reglage id avec les valeurs du patch, coin haut
+    // gauche en (x, y). Famille none ou id hors table : rien.
+    void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch);
+
+    // Valeur ecrite en clair a cote du nom, dans les signes de l'ecran ; vide
+    // quand le dessin suffit. 9 signes au plus.
+    std::string label(int id, const Patch& patch);
+
+    // La case entiere : vignette (ou valeur en gros pour la famille none),
+    // nom a gauche, valeur en clair a droite. Une valeur trop longue pour
+    // tenir a cote du nom (un type de filtre) s'ecrit seule. Une case d'effet
+    // (fxN.value) porte le nom de son effet a la place de `name`.
+    void drawCase(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch);
+
+    // Une page de module : 8 cases, une par encodeur. id -1 : case vide.
+    struct Page
+    {
+        std::string module; // nom ecrit par les listes et dans le bandeau : OP1, AMP, ENV2, LFO1, FILTER1, MATRIX, SRC, RESO, FX, BUS...
+        std::array<int, 8> ids{};
+        std::array<std::string_view, 8> names{};
+    };
+    const std::vector<Page>& pages();
+    const Page* findPage(std::string_view module); // nullptr si inconnue
+
+    // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
+    // nom du module a gauche, nom du patch a droite.
+    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch);
+}

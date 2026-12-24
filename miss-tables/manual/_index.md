@@ -66,6 +66,10 @@ Règles pour une note :
 - un schéma est un fichier SVG dans `manual/img/`, préfixé du numéro
   de sa note, appelé par `![légende](img/NN-nom.svg)` ; `assemble.sh`
   copie le dossier à côté du manuel assemblé ;
+- une image de vignette (`NN-icone-<nom>.svg`) n'est jamais dessinée à la
+  main : elle a sa ligne dans `manual/img/icones.txt` (fichier, patch,
+  réglage ou `page:<MODULE>`, valeurs forcées) et `manual/icones.sh` la
+  refait avec le code de dessin des écrans ;
 - elle commence par un paragraphe d'introduction qui situe le sujet
   dans le trajet du son et l'explique sans prérequis, avant tout
   exemple ou réglage ;

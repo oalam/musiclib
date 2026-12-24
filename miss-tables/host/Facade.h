@@ -1,0 +1,75 @@
+#pragma once
+
+#include "engine/Icons.h"
+#include "engine/Patch.h"
+
+#include <array>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// Facade d'edition sans JUCE ni materiel (SPEC.md, « 8.C : fenetre du Mac et
+// clavier ») : la page de module affichee, le passage d'un module et d'une
+// page a l'autre, et la course des 8 encodeurs. Elle ne touche ni au patch ni
+// au moteur : elle rend le reglage a ecrire, l'hote l'applique. Commune a
+// l'app Mac et, plus tard, a mr-brain et a l'hote du Pi 5.
+namespace misstables::host
+{
+    class Facade
+    {
+    public:
+        // Pas bruts d'encodeur pour toute la plage d'un reglage continu
+        // (4,3 s a 240 pas par seconde), et par cran d'un reglage a choix.
+        static constexpr int course = 1024;
+        static constexpr int notch = 64;
+        // Reglage fin (Maj tenue) : la course d'un reglage continu 8 fois plus longue.
+        static constexpr int fineDivider = 8;
+
+        Facade();
+
+        // Modules dans l'ordre du signal puis de la modulation : OP 1 a OP 4,
+        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, FX, BUS. SRC et RESO
+        // n'ont pas de pad sur la MK2 (SPEC.md, repartition des 16 pads) : leur
+        // place y reste a choisir.
+        int moduleCount() const { return static_cast<int>(modules_.size()); }
+        std::string_view moduleName() const { return modules_[static_cast<std::size_t>(module_)].name; }
+        // La page affichee : celle du module courant, a son exemplaire courant.
+        const icon::Page& page() const;
+
+        // Module suivant (+1) ou precedent (-1), en boucle. Chaque module
+        // garde la page qu'il montrait.
+        void stepModule(int direction);
+        // Page ou exemplaire suivant du module (OP1 puis OP1ENV, LFO1 a LFO4), en boucle.
+        void stepPage(int direction);
+
+        struct Change
+        {
+            int id;
+            float value;
+        };
+        // Encodeur `encoder` (0 a 7) tourne de `steps` pas bruts, valeurs lues
+        // dans `patch`. Rend le reglage et sa nouvelle valeur, bornee a sa
+        // plage ; rien si la case est vide ou si la valeur ne bouge pas.
+        //  - reglage continu : toute la plage en `course` pas ; une frequence
+        //    en octaves, une duree d'enveloppe au cube (le debut de la course
+        //    est fin : 1 ms et 2 s tiennent sur le meme encodeur) ;
+        //  - reglage a choix : un cran tous les `notch` pas, `fine` sans effet.
+        //  - `alt` (Maj + Ctrl tenues) sur une case d'effet : l'encodeur change
+        //    l'effet que la case porte (fxN.type) au lieu de sa valeur.
+        // `id` suit les rangs des pages (engine/Icons.h) : un reglage du bus
+        // vaut icon::busFirst + bus::Param.
+        std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);
+
+    private:
+        struct Module
+        {
+            std::string name;
+            std::vector<const icon::Page*> pages;
+            int shown = 0;
+        };
+        std::vector<Module> modules_;
+        int module_ = 0;
+        std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
+    };
+}

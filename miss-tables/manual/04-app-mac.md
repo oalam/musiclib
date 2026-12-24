@@ -1,10 +1,10 @@
 # Jouer le synthé sur le Mac
 
-Le synthé n'a pas encore de façade : sur le Mac, c'est une petite app
-qui reçoit des notes MIDI et sort le son sur la carte son, comme un
-instrument virtuel sans ses boutons. Le son, lui, vient d'un fichier de
-patch. Cette note dit comment la lancer, lui envoyer des notes et
-changer de patch.
+Sur le Mac, le synthé est une app qui reçoit des notes MIDI et sort le
+son sur la carte son. Sa fenêtre montre les deux écrans de la MK2, et le
+clavier de l'ordinateur tient lieu des 8 encodeurs. Le son vient d'un
+fichier de patch. Cette note dit comment lancer l'app, lui envoyer des
+notes, régler un son et le sauver.
 
 ```bash
 cd miss-tables
@@ -22,7 +22,7 @@ par défaut du moteur (`PARA`).
 |---|---|
 | Port MIDI virtuel `miss-tables` | créé par l'app tant qu'elle tourne ; un séquenceur, un DAW ou `mr-brain` y envoient leurs notes |
 | Un clavier ou une interface MIDI | à cocher une fois dans `Audio / MIDI...`, liste « Active MIDI inputs » ; le choix est gardé |
-| Le clavier dessiné dans la fenêtre | clic sur une touche, ou les touches du Mac (`A W S E D F T G Y H U J K`, rangée de do 2 à do 3) quand la fenêtre a le focus |
+| Le clavier dessiné dans la fenêtre | clic sur une touche, ou les touches du Mac (`A W S E D F T G Y H U J K`, rangée de do 2 à do 3) quand la fenêtre a le focus et que le clavier est en mode `PLAY` |
 
 Aucune entrée matérielle n'est cochée au départ : la DT2 ou la MK2
 branchées ne font donc rien sonner tant qu'on ne les a pas choisies.
@@ -37,11 +37,14 @@ tempo des LFO calés et, avec le Start, la position des effets calés
 
 | Élément | Rôle |
 |---|---|
+| Les deux écrans | la page du module affiché : 8 cases, une par encodeur, comme sur la MK2 |
 | `Audio / MIDI...` | carte de sortie, taille de bloc, entrées MIDI |
 | `Patch...` | choisir un fichier de patch |
-| `Reload` | relire le fichier du patch en place |
+| `Reload` | relire le fichier du patch en place ; les réglages non sauvés sont perdus |
+| `Save` | écrire les réglages dans le fichier du patch (`Cmd` + `S`) |
 | `x1` / `x2` / `x4` | suréchantillonnage du calcul (x2 au lancement) ; en changer coupe les notes |
-| `patch` | nom du patch et de son fichier |
+| `patch` | nom du patch et de son fichier ; `modified` tant que des réglages ne sont pas sauvés |
+| `keys` | mode du clavier (`PLAY` ou `EDIT`) et rappel de ses touches |
 | `audio` | carte, fréquence, taille de bloc ; en rouge si la carte n'est pas à 48 kHz |
 | `midi in` | les entrées écoutées |
 | `voices` / `load` / `worst` | voix qui sonnent sur 16, charge moyenne, pire bloc des 2 dernières secondes |
@@ -50,7 +53,53 @@ Le synthé calcule à 48 kHz. Si la carte tourne à une autre fréquence, la
 ligne `audio` passe en rouge et tout sonne trop haut ou trop bas : régler
 48000 Hz dans `Audio / MIDI...`.
 
-## Régler un son
+## Régler un son au clavier
+
+Exemple : fermer le filtre du patch `fx-dist`.
+
+1. Flèche bas jusqu'à la page `FILTER1` (les écrans la montrent).
+2. `Tab` : la ligne `keys` passe à `EDIT`.
+3. Tenir la barre d'espace (une note sonne) et tenir `S` : la coupure
+   descend, la courbe de la case `CUT` glisse vers la gauche.
+4. `Cmd` + `S` : le réglage est écrit dans `patches/fx-dist.json`.
+
+| Touche | Rôle |
+|---|---|
+| Flèches haut, bas | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `FX`, `BUS` |
+| Flèches gauche, droite | page ou exemplaire du module (`OP1` et `OP1ENV`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `FX`, `FX2` et `FXDIST`) |
+| `Tab` | mode du clavier : `PLAY` (notes) ou `EDIT` (encodeurs) |
+| `A Z E R T Y U I` | en `EDIT` : monter les encodeurs 1 à 8, tant que la touche est tenue |
+| `Q S D F G H J K` | en `EDIT` : les descendre |
+| `Maj` tenue | réglage 8 fois plus fin |
+| `Maj` + `Ctrl` tenues | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur |
+| Barre d'espace | en `EDIT` : note d'essai, la dernière note jouée (do 3 à défaut) |
+| `Cmd` + `S` | sauver |
+
+Les touches sont celles d'un clavier AZERTY ; sur un autre clavier, ce
+sont les mêmes places (les 8 premières touches des rangées du haut et du
+milieu).
+
+Une touche tenue parcourt toute la plage d'un réglage en 4 secondes
+environ. Une fréquence avance en octaves ; une durée d'enveloppe avance
+finement au début de sa course (le premier quart couvre de 0 à 156 ms).
+Un réglage à choix (table, type de filtre, forme de LFO) avance d'un
+cran tous les quarts de seconde.
+
+Un clavier MIDI branché joue dans les deux modes. Sur la page `MATRIX`,
+seule la position dans la liste de matrices se règle ; les cases d'une
+matrice, les routes de modulation et les macros se règlent encore dans
+le fichier.
+
+Les réglages de la page `BUS` sont ceux du delay et de la réverbe
+communs : ils ne s'écrivent dans le patch (objet `"bus"`) que si on les
+a touchés.
+
+Sauver n'écrit que les réglages qui ont changé ; la première sauvegarde
+remet le fichier en page, une clé par ligne. Un patch sans fichier (celui
+par défaut) demande un nom. `Reload`, `Patch...` et la fermeture de l'app
+jettent les réglages non sauvés sans demander.
+
+## Régler un son dans le fichier
 
 Exemple : raccourcir la brillance du patch `stack`.
 

@@ -2988,6 +2988,371 @@ opérateurs et l'enveloppe d'ampli, une voix compte 3 + 4 + 1 =
 8 enveloppes. Le banc de charge peut faire revoir ces nombres à la
 baisse, pas à la hausse.
 
+## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.C et 8.E faites ; 8.D cadrée et confirmée le 2026-12-24, à coder)
+
+Exemple : module `OP 1` affiché. Sur les deux écrans, 8 cases, une par
+encodeur. Dans la case `POS`, un cycle de la forme d'onde lue à cette
+position de la table ; encodeur tourné, la forme se déforme. Dans la
+case `ATK`, l'enveloppe de niveau de l'opérateur, sa montée en trait
+épais. Le manuel montre la même case, au pixel près : l'image de la
+note « Opérateurs » est sortie par un outil qui appelle le même dessin.
+
+Origine : slice 8 choisie le 2026-12-24 ; demande de l'utilisateur du
+même jour : travailler les vignettes comme dans `miss-track`, et
+alimenter le manuel par leur export.
+
+### Arbitré par l'utilisateur le 2026-12-24
+
+- Les vignettes servent à deux endroits : l'interface (fenêtre du Mac,
+  puis écrans de la MK2 par `mr-brain`) et le manuel.
+- **Le manuel est alimenté par l'export** : une vignette du manuel n'est
+  pas redessinée à la main, elle sort du code de dessin.
+
+### Ce qui existe
+
+- `miss-track/engine/Mk2Icons.cpp` : 21 dessins de 58 x 28, un bit par
+  pixel, et une boîte à dessin interne (`Pen` : `fill`, `bar`, `frame`,
+  `flip`, `curve`). Règles dans `miss-track/SPEC.md`, « Slice 11 ».
+- `libs/screen/` : la classe `Screen` et sa police 5 x 7. Les dessins de
+  `miss-track` n'y sont pas, ils lisent son `Status`.
+- `miss-tables/manual/img/` : 7 schémas SVG écrits à la main, tous dans
+  la note 02.
+- `miss-tables/app/` : une fenêtre sans façade (boutons, lignes d'état,
+  clavier dessiné).
+
+### Règles
+
+Reprises de la slice 11 de `miss-track`, pour que les deux instruments
+se lisent pareil :
+
+- **Case** de 64 px par encodeur : vignette de 58 x 28, nom dessous en
+  5 x 7, valeur en clair à droite du nom quand elle parle plus que le
+  dessin. Une page de module = 8 cases = les deux écrans de 256 x 64.
+- **Un bit par pixel** : pointillé ou cadre vide au neutre, colonne
+  inversée pour un curseur.
+- Pas de barre de valeur : la valeur se lit dans le dessin.
+- Un paramètre à choix (`type`, `mode`, `model`, `shape`) : le nom de la
+  valeur en gros, sans dessin, sauf quand le choix est une forme (forme
+  du LFO, type de case de la matrice).
+- Les vignettes ne renvoient rien au moteur.
+
+Propres à `miss-tables` :
+
+- Plusieurs cases d'une page peuvent montrer **le même objet** (les 4
+  cases `ATK` `DEC` `SUS` `REL` montrent l'enveloppe entière) ; la part
+  que règle la case est en trait épais, le reste en trait fin.
+- Les valeurs dessinées sont d'abord **celles du patch** (8.B). Les
+  valeurs jouées, après modulation, viennent en 8.D.
+
+### Les dessins, par famille (lot 1)
+
+| Famille | Paramètres | Dessin |
+|---|---|---|
+| Forme d'onde | `opN.table`, `position`, `morph`, traitements `proc1`, `proc2` | un cycle de la forme réellement lue (tirée de `TableBank`, traitements appliqués) |
+| Accord | `opN.ratio`, `detune` | la forme répétée selon le ratio (ratio 2 : deux cycles), valeur en clair |
+| Enveloppe | `opN.attack` à `release`, `amp.*`, `envN.*` | tracé ADSR entier, segment de la case en trait épais |
+| LFO | `lfoN.shape`, `speed`, `mult`, `fade`, `phase` | la forme sur un cycle ; `fade` : la rampe d'entrée ; `speed` et `mult` : valeur en clair |
+| Filtre | `filterN.cutoff`, `res`, `morph`, `env`, `key` | courbe de réponse par famille de type (passe-bas, passe-bande, passe-haut, notch, peigne, voyelle), coupure en abscisse, bosse selon `res` |
+| Matrice | les 16 cases, `matrix.position` | grille 4 x 4, un carré par case, taille selon la profondeur, motif selon le type de case |
+| Niveau et place | `level`, `pan`, `toFilter2`, envois | barre posée en bas ; trait de position pour un panoramique |
+
+Lots suivants : source Plaits et résonateur Rings (lot 2), effets et bus
+(lot 3 ; `DIST` : la courbe de transfert de `fx::Dist` pour le type choisi).
+
+### Export vers le manuel
+
+- Outil `miss-tables-icons` (`tools/Icons.cpp`) : rend une vignette, ou
+  une page de 8 cases, pour un patch donné, et l'écrit en SVG.
+- Une **liste** versionnée, `manual/img/icones.txt` : une ligne par image
+  (fichier de sortie, patch, paramètre ou module, valeurs forcées).
+  Un script relit la liste et réécrit toutes les images ; le rejouer ne
+  change rien si le code de dessin n'a pas bougé.
+- SVG : un rectangle par suite de pixels allumés d'une ligne, pixel
+  agrandi 4 fois, aux couleurs du manuel (fond `#fbfaf7`, trait `#222`).
+  Image fixe : pas de curseur.
+- Dans le manuel : une planche par note de module (la page de 8 cases),
+  et une vignette seule là où le texte explique un paramètre. Fichiers
+  `NN-icone-<nom>.svg`, selon la règle de `manual/_index.md`.
+- Les 7 schémas de la note 02 restent écrits à la main.
+
+### Découpage
+
+| Slice | Contenu | Critère de fin |
+|---|---|---|
+| 8.A | `Pen` monte de `miss-track/engine/Mk2Icons.cpp` vers `libs/screen/` (taille de zone en argument, sans `Status`) ; `miss-track` s'en sert | **faite le 2026-12-24** (`libs/` v0.5.0, `miss-track` v0.45.1) : `screen::Pen` dans `libs/screen/Pen.h`, 5 tests (47 dans `libs/`) ; 274 tests de `miss-track` verts, dont une empreinte des 30 vignettes relevée avant le déplacement et identique après |
+| 8.B | Dessins du lot 1 dans `miss-tables`, outil d'export, liste, premières planches dans le manuel | **faite le 2026-12-24** (v0.32.0) : `engine/Icons`, outil `miss-tables-icons`, liste et `manual/icones.sh`, 9 images dans 5 notes du manuel, 10 tests de dessin ; vue en images par le codeur, pas encore par l'utilisateur |
+| 8.C | Fenêtre du Mac : les deux écrans agrandis, page d'un module ; jeu et réglage au clavier de l'ordinateur | **codée le 2026-12-24** (v0.33.0, `libs/` v0.6.0, `miss-track` v0.45.2) : `host/Facade`, `updatePatchJson`, événement `param`, fenêtre à deux écrans ; 4 tests de façade, 2 de sauvegarde (aller-retour sur les 69 patchs), 1 d'hôte, verts ; app lancée 5 s sans plantage, **ni jouée ni réglée à la main** : essai par l'utilisateur à faire |
+| 8.D | Valeurs jouées : état sorti du fil audio sans verrou (modèle `StatusCell` de `miss-track`), curseurs d'enveloppe et de LFO, cible de modulation qui bouge | cadrée le 2026-12-24 en 8.D.1 à 8.D.3, propositions 8 à 10 confirmées le 2026-12-24, à coder |
+| 8.E | Lots 2 et 3 | cadrée le 2026-12-24 en 8.E.1 à 8.E.3, propositions 11 à 13 confirmées le 2026-12-24 ; **8.E.1 codée le 2026-12-24** (`libs/` v0.7.0, `miss-track` v0.45.3 : `screen/FxIcons.h`, 2 tests, 274 tests de `miss-track` verts dont l'empreinte des vignettes, identique) ; **8.E.2 codée le 2026-12-24** (v0.35.0 : pages `FX`, `FX2`, `FXDIST`, `BUS`, réglage du bus en jeu, 3 tests, 226 verts ; planches regardées par le codeur, rien d'écouté) ; **8.E.3 codée le 2026-12-24** (v0.36.0 : pages `SRC` et `RESO`, 1 test, 227 verts, planche du résonateur regardée par le codeur) |
+
+**Posé en codant la 8.B, à valider en regardant les images** :
+
+- Enveloppe : la tenue prend un quart de la largeur ; les trois durées
+  se partagent le reste au prorata de leur racine carrée, 3 colonnes au
+  moins chacune (une attaque de 1 ms reste visible à côté d'une chute
+  de 2 s). L'axe du temps n'est donc pas à l'échelle.
+- LFO : `SHP`, `PHS` montrent un cycle depuis la phase de départ ; `SPD`
+  et `MULT` ce que le LFO parcourt en une mesure (8 cycles au plus) ;
+  `FADE` quatre cycles sous une rampe ; `random` : 8 paliers fixes, pour
+  que l'image ne change pas d'un rendu à l'autre ; `MODE` sans dessin.
+- Filtre : 60 dB sur la hauteur, bosse de 18 dB à `res` = 1 ; `SnH` en
+  paliers ; passe-tout et `OFF` en trait plat (pointillé pour `OFF`).
+  `drive`, `env` et `key` ne changent pas la courbe : valeur en clair,
+  en centièmes.
+- Matrice : carré de 3, 5 ou 7 pixels selon la profondeur ; `PHASE`
+  plein, `SYNC` en cadre, `RING` en damier ; niveaux de sortie en 4
+  barres à droite. Une seule case (`POS`), pas une case par cellule.
+- Valeur en clair de 9 signes au plus ; trop longue pour tenir à côté du
+  nom (type de filtre `LP LDR24`), elle s'écrit seule.
+- Planche du manuel : les deux écrans côte à côte (512 x 64), affichée à
+  la moitié de la taille d'une case seule.
+- Pages déclarées pour l'export : `OPn`, `OPnENV`, `MATRIX`, `FILTERn`,
+  `AMP`, `ENVn`, `LFOn`. Ce ne sont pas encore les pages de la façade
+  (8.C) : contenu et noms courts à revoir à ce moment-là.
+- Le dessin est dans une cible à part (`miss-tables-icons-draw`) : le
+  moteur ne dépend pas de l'écran.
+
+L'affichage sur la MK2 n'est pas dans la slice 8 : il vient avec le mode
+d'édition de `mr-brain` (slices 9 et suivantes).
+
+### Confirmé par l'utilisateur le 2026-12-24
+
+Les 11 propositions du cadrage, telles quelles :
+
+1. Taille et règles de case identiques à `miss-track` (58 x 28, nom
+   dessous).
+2. `Pen` dans `libs/screen/Pen.h` (8.A).
+3. Dessins dans `miss-tables/engine/Icons.{h,cpp}`, comme `Mk2Icons`
+   dans `miss-track`.
+4. Ordre : 8.A, puis 8.B (le manuel reçoit ses images avant que la
+   fenêtre existe), puis 8.C.
+5. Filtre : courbe dessinée par famille de type, pas la réponse mesurée
+   de chacun des 29 types.
+6. Forme d'onde : la vraie forme, traitements appliqués.
+7. Enveloppe : même tracé dans les 4 cases, segment réglé en trait épais.
+8. SVG aux couleurs claires du manuel, pixel agrandi 4 fois.
+9. Liste `manual/img/icones.txt` et script qui la rejoue.
+10. Dans le manuel : une planche par note de module, vignettes seules au
+    fil du texte.
+11. Effets communs aux deux instruments (`FILT`, `KILL`, `LOFI`, `COMB`,
+    `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`) : en 8.E, déplacer leurs
+    dessins de `miss-track` vers `libs/` plutôt que les redessiner.
+
+### 8.C : fenêtre du Mac et clavier (cadrée et confirmée le 2026-12-24, codée, à essayer)
+
+Exemple : l'app est lancée sur `patches/fx-dist.json`. La fenêtre montre
+les deux écrans de la MK2 agrandis 2 fois, sur la page `OP1`. `Tab`
+passe le clavier en réglage : la touche `Z` tenue tourne l'encodeur 2,
+la case `POS` se redessine et le son change pendant que la barre
+d'espace tient une note. Flèche bas : page `OP2`. `Cmd` + `S` écrit le
+patch dans son fichier.
+
+**Ce qui manque aujourd'hui** (relevé du 2026-12-24) :
+
+- `host::Event` ne porte que des notes, la pression, les molettes et la
+  clock : rien pour changer un réglage en jeu. `Synth::setParam` existe.
+- `engine/Patch.h` lit un patch (`parsePatch`, `loadPatchFile`) et ne
+  sait pas en écrire un.
+- Le clavier du Mac joue déjà les notes par le clavier dessiné de JUCE
+  (`A W S E D F T G Y H U J K`) : ce sont les touches que `miss-track`
+  donne aux encodeurs (`A Z E R T Y U I` à droite, `Q S D F G H J K` à
+  gauche). Les deux usages ne tiennent pas ensemble sans bascule.
+
+**Contenu** :
+
+- **Fenêtre** : les deux écrans (512 x 128 chacun, côte à côte), dessinés
+  par `icon::drawPage` ; dessous, les lignes d'état actuelles (patch,
+  audio, MIDI, charge), une ligne qui dit le mode du clavier et rappelle
+  ses touches, puis le clavier dessiné. Les boutons `Audio / MIDI...`,
+  `Patch...`, `Reload` et le choix du suréchantillonnage restent.
+- **Deux modes du clavier**, bascule par `Tab` :
+  - `PLAY` : les notes, comme aujourd'hui ;
+  - `EDIT` : les 16 touches de `miss-track` tournent les 8 encodeurs de
+    la page (`libs` reprend la table de `miss-track/host/Keyboard.h`,
+    lue par la place des touches). La barre d'espace tient une **note
+    d'essai** : la dernière note jouée, do 3 à défaut. Un clavier MIDI
+    branché joue dans les deux modes.
+- **Changer de page** (dans les deux modes) : flèches haut et bas, d'un
+  module au suivant dans l'ordre des pads de la MK2 (`OP 1` à `OP 4`,
+  `MATRIX`, `MIXER`, `FILTER`, `AMP`, `ENV`, `LFO`) ; flèches gauche et
+  droite, page ou exemplaire suivant du module (`OP1` puis `OP1ENV` ;
+  `LFO1` à `LFO4`).
+- **Pages de la 8.C** : celles que la 8.B déclare (`OPn`, `OPnENV`,
+  `MATRIX`, `FILTERn`, `AMP`, `ENVn`, `LFOn`), plus `MIXER` (niveau de
+  la source, panoramiques, part filtre 2 : dessins du lot 1). `FX`,
+  `BUS`, source et résonateur viennent en 8.E. `MOD` (les 32 routes),
+  `PERF`, `VOICE` et `PART` restent hors de la slice 8 : réglés dans le
+  fichier JSON, ils viennent avec le mode d'édition de `mr-brain`.
+- **Course d'un encodeur** : touche tenue, la valeur parcourt toute sa
+  plage en 4 s environ (comme `miss-track`) ; `Maj` tenue, 8 fois plus
+  fin. Un réglage à choix avance d'un cran toutes les 0,27 s.
+- **Chemin d'un réglage** : la fenêtre change sa copie du patch (celle
+  que lisent les dessins) et empile un événement `param` (rang, valeur)
+  dans la file de l'hôte ; le fil audio appelle `Synth::setParam`. Pas
+  de verrou, pas de rechargement du patch.
+- **Sauver** : `Cmd` + `S` écrit le patch dans son fichier (`writePatch`
+  dans `engine/Patch`, réglages par leur nom, relisible par
+  `parsePatch` à l'identique) ; `Reload` rend le fichier. Le titre de la
+  fenêtre marque un patch modifié non sauvé.
+- **Logique hors de JUCE** : la page courante, le passage d'une page à
+  l'autre et « encodeur n tourné de k pas » vers (rang, valeur) vivent
+  dans une classe sans JUCE (`miss-tables/host/Facade`), testée seule ;
+  `mr-brain` et l'hôte du Pi s'en serviront en slice 9.
+- **Manuel** : la note `04-app-mac.md` reçoit la fenêtre, les deux modes
+  et la table des touches ; README à jour.
+
+**Critère de fin** : tests de la façade (pages, course, bornes, choix),
+aller-retour `writePatch` / `parsePatch` sur tous les patchs de
+`patches/`, rendus de référence identiques ; puis essai par
+l'utilisateur : régler `POS`, `CUT`, `ATK` à l'oreille et sauver.
+
+**Propositions, confirmées par l'utilisateur le 2026-12-24** :
+
+1. Bascule `PLAY` / `EDIT` par `Tab`, plutôt que de déplacer les notes
+   ou les encodeurs sur d'autres touches.
+2. Note d'essai à la barre d'espace en mode `EDIT`.
+3. Flèches haut / bas = module, gauche / droite = page ou exemplaire.
+4. `MIXER` ajouté en 8.C ; `MOD`, `PERF`, `VOICE`, `PART` hors slice 8.
+5. `Cmd` + `S` écrit dans le fichier du patch, sans « enregistrer
+   sous » ; un patch par défaut (sans fichier) demande un nom.
+6. Façade sans JUCE dans `miss-tables/host/Facade`.
+7. Page `MATRIX` : en 8.C, seule `POS` se règle ; les 16 cases restent
+   dans le fichier JSON (sur la MK2, ce sont les 16 pads).
+
+**Posé en codant la 8.C, à confirmer ou retirer** :
+
+- Page `MIXER` : `PAN1` à `PAN4` et la part filtre 2 de chaque opérateur
+  (`F2 1` à `F2 4`), soit 8 cases. Le niveau de la source attend la page
+  `SRC` (8.E.3) : il n'a pas encore de dessin.
+- Course d'un réglage continu : en octaves pour une fréquence (`CUT` :
+  la moitié de la course = 632 Hz), **au cube pour une durée
+  d'enveloppe** (`ATK`, `DEC`, `REL` : un quart de la course = 156 ms,
+  pour que 1 ms et 2 s tiennent sur le même encodeur), linéaire pour le
+  reste. `Maj` ne ralentit pas un réglage à choix. Le choix d'une table
+  s'arrête à la dernière table de la banque.
+- Sauver ne réécrit pas tout le patch : `updatePatchJson` reprend le
+  texte du fichier et n'y écrit que les réglages qui ont changé (une
+  liste de formes ou un préréglage de matrice ne se reconstituent pas
+  depuis le patch en mémoire). La mise en page du fichier est refaite,
+  une clé par ligne ; l'ordre des clés est gardé. La profondeur d'une
+  route s'écrit dans sa route.
+- Un bouton `Save` à côté de `Reload`, en plus de `Cmd` + `S`.
+- `Reload`, `Patch...` et la fermeture de l'app jettent les réglages non
+  sauvés sans demander.
+- Changer de mode du clavier relâche les notes tenues.
+- La table des touches des encodeurs monte dans `libs/host/Keys.h`
+  (`miss-track/host/Keyboard.h` s'en sert) ; la façade a sa cible CMake
+  (`miss-tables-facade`), à part de l'hôte de jeu.
+
+### 8.D : valeurs jouées (cadrée et confirmée le 2026-12-24)
+
+Exemple : page `LFO1`, une note tenue. Dans la case `SHP`, une colonne
+inversée parcourt la forme à la vitesse du LFO. Page `FILTER1`, ce LFO
+routé sur la coupure : la courbe de la case `CUT` va et vient, la valeur
+en clair reste celle du patch.
+
+- **8.D.1** : `StatusCell` monte de `miss-track/host/` vers `libs/host/`,
+  en patron sur le type de l'état, sans changement de comportement
+  (tests de `miss-track` verts).
+- **8.D.2, moteur** : une fois par bloc, le fil audio publie l'état de
+  la **dernière voix déclenchée** : pour ses 8 enveloppes (3 + 4 + 1),
+  l'étape et le niveau ; pour ses 4 LFO, la phase ; et la valeur après
+  modulation des 8 réglages de la page affichée (la fenêtre dit au fil
+  audio quelle page elle montre, par un événement). Taille fixe, pas
+  d'allocation ; coût relevé au banc.
+- **8.D.3, dessins** : `icon::draw` reçoit cet état en option.
+  - Enveloppe : colonne inversée à la place courante du tracé ; rien
+    quand la voix est au repos.
+  - LFO : colonne inversée à la phase courante (`SHP`, `PHS`).
+  - Réglage modulé (forme d'onde, courbe de filtre, barre de niveau,
+    panoramique) : le dessin suit la valeur jouée ; la valeur en clair
+    reste celle du patch.
+  - La fenêtre redessine 30 fois par seconde tant qu'une voix sonne.
+- L'export du manuel n'envoie pas d'état : images fixes, sans curseur,
+  inchangées (empreinte des images de `icones.txt` identique).
+
+**Propositions, confirmées par l'utilisateur le 2026-12-24** :
+
+8. État de la dernière voix déclenchée, pas une moyenne des voix.
+9. Réglage modulé : le dessin montre la valeur jouée seule, sans
+   repère de la valeur du patch.
+10. Curseur d'enveloppe sur les 4 cases `ATK` `DEC` `SUS` `REL`, puisque
+    elles montrent le même tracé.
+
+### 8.E : lots 2 et 3 (cadrée et confirmée le 2026-12-24)
+
+Exemple : page `FX` du patch `fx-dist`. Case 1, la courbe de transfert
+de `DIST` pour le type choisi, qui se plie quand la valeur monte ;
+case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
+
+- **8.E.1** : les dessins des effets communs (`FILT`, `KILL`, `LOFI`,
+  `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`) montent de
+  `miss-track/engine/Mk2Icons.cpp` vers `libs/screen/FxIcons`, valeurs
+  en arguments au lieu de `Status` (proposition 11, confirmée).
+  Empreinte des 30 vignettes de `miss-track` identique.
+- **8.E.2, lot 3** : page `FX` (les 8 cases du gabarit : chaque case
+  montre l'effet qu'elle porte, son nom dessous ; `DIST` : courbe de
+  transfert de `fx::Dist`), page `FX2` (réglages hors case : `fx.filt`,
+  `fx.noise`, `fx.dist.*`), page `BUS` (delay et réverbe communs,
+  envois `DLY` et `REV`).
+- **8.E.3, lot 2** : page `SRC` (source Plaits : nom du modèle en gros,
+  `HARM` `TIMB` `MORPH` `AUX` en barres, niveau) et page `RESO`
+  (résonateur Rings : nom du modèle en gros ; `DAMP` en courbe
+  d'extinction, `BRT` en pente de spectre, `POS` en point sur une corde,
+  `STRUCT` et `MIX` en barres).
+- Chaque sous-slice ajoute ses pages à la fenêtre (8.C), ses planches au
+  manuel (notes 15, 17, 18b, 18c) et ses lignes à `icones.txt`.
+
+**Propositions, confirmées par l'utilisateur le 2026-12-24** :
+
+11. Source Plaits en barres, sans dessin par modèle (17 modèles).
+12. Dessins du résonateur tels que ci-dessus.
+13. Type d'une case `FX` changé par l'encodeur avec `Maj` + `Ctrl`
+    tenues, pour ne pas le changer en réglant la valeur ; sans ces
+    touches l'encodeur règle la valeur de la case.
+
+**Posé en codant les 8.E.1 et 8.E.2, à confirmer ou retirer** :
+
+- `libs/screen/FxIcons.h` est en en-tête seul et lit les constantes de
+  `fx/Noise.h` et `fx/Comb.h` (formes du souffle, nombre de notes).
+- Les réglages hors case tiennent sur deux pages : `FX2` (`fx.filt.res`,
+  `fx.noise.level`, `fx.noise.res`, `fx.flng.feedback`) et `FXDIST` (les six `fx.dist.*`),
+  au lieu d'une seule : ils sont 10.
+- **Courbe de `DIST`** : mesurée sur `fx::Dist` lui-même (un sinus de
+  100 Hz à 0,2 traverse l'effet, entrée en abscisse, sortie en ordonnée
+  ramenée à sa crête), faute d'une fonction de transfert publique. Un
+  type à mémoire (`OVDR`, `ZERO SQ`, `STOMP`) trace une boucle fine. La
+  case `DIST2` montre la courbe au drive de `DIST`, ou à mi-course s'il
+  est à zéro. Le type s'écrit en clair sous les deux cases ; sous
+  `DIST2`, il prend la place du nom de l'effet (pas la place pour deux).
+- Une case d'effet porte le nom de son effet, pas `FX1` à `FX8`. Un
+  second montre le dessin de ce qu'il règle (`COMB2` : la réglette des
+  notes, `NOISE2` : celle des formes). `CHOR` ne défile pas avant la
+  8.D. Les effets calés sur la clock (`GATE`, `DROP`, `FLNG`, arrivés
+  avec la 7.D) n'ont pas de dessin commun : leur valeur en barre.
+- **Bus** : ses 5 réglages ne sont pas dans la table des paramètres ; les
+  pages les citent par des rangs au-delà (`icon::busFirst`). L'hôte les
+  envoie au moteur par un événement `bus`. Sauver n'écrit l'objet
+  `"bus"` que si un réglage du bus a été touché depuis la lecture du
+  fichier. Un patch sans objet `"bus"` montre le bus qui sonne (celui
+  que le patch précédent a laissé), pas les valeurs par défaut.
+- Page `BUS` : `TIME` et `FBK` montrent les mêmes échos ; `RISE` et
+  `LCUT` en clair ; `REV` la queue, plus haute quand elle dure.
+- Modules `FX` et `BUS` ajoutés à la suite de `LFO` dans la fenêtre.
+
+**Posé en codant la 8.E.3, à confirmer ou retirer** :
+
+- Dans la fenêtre, `SRC` vient après `OP 4` et `RESO` après `FILTER`
+  (ordre du signal). Ces deux modules n'ont pas de pad dans la
+  répartition des 16 pads de la MK2 : leur place y reste à choisir.
+- `PIT` (source et résonateur) : demi-tons en clair, sans dessin.
+- `DAMP` : exponentielle dont la pente va de 14 (s'éteint vite) à 1 ;
+  `BRT` : 12 partiels en barres ; `POS` : corde tirée entre deux
+  chevalets, un point au sommet.
+
+Ordre confirmé le 2026-12-24 : 8.C, 8.E.1, 8.E.2, 8.E.3, puis 8.D (les valeurs jouées
+arrivent sur toutes les pages d'un coup).
+
 ## Patchs (arbitré le 2026-12-23)
 
 **Patch et projet (arbitré le 2026-12-23).** Le patch porte le son
@@ -3027,7 +3392,7 @@ fichier par fichier donne moins de générique que le schéma ci-dessus :
 |---|---|---|
 | `mk2/` | tout `miss-track/mk2/` (entrées, LED, écrans, `Device`, `Hidapi`, `mk2-probe`) et ses tests | rien |
 | `host/` | `Queue.h` seul (file sans verrou, espace de noms `host`) | `Events`, `StatusCell`, `Mk2Facade`, `Mk2Thread`, `Mk2Hidapi` : tous incluent le moteur de `miss-track` (`Engine`, `Status`, table des commandes) ; `app/` (JUCE) et `pi/` (JACK, ALSA) aussi |
-| `screen/` | classe `Screen` et sa police 5 x 7 (espace de noms `screen`) | le dessin de l'état (`drawStatus`, `drawMenuLines`...), `Mk2Screens`, `Mk2Icons` |
+| `screen/` | classe `Screen` et sa police 5 x 7 (espace de noms `screen`) ; `Pen`, boîte à dessin des vignettes, depuis la slice 8.A | le dessin de l'état (`drawStatus`, `drawMenuLines`...), `Mk2Screens`, `Mk2Icons` |
 
 Conséquence pour la 1.B : `libs/host/` n'apporte que la file ; l'hôte
 audio et MIDI de `miss-tables` (JUCE) est écrit dans `miss-tables/app/`.
@@ -3105,7 +3470,7 @@ même temps que son code, la partie correspondante de
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
 | 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D codée le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, à écouter et à essayer sur une clock MIDI) ; 7.E à coder ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 codée le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, à écouter) |
-| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | choisie le 2026-12-24, à cadrer |
+| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D à coder |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

@@ -1,0 +1,35 @@
+# Images du manuel tirees des vignettes des ecrans (SPEC.md, « Slice 8 »).
+# Une image par ligne : <sortie.svg> <patch.json> <cible> [reglage=valeur ...]
+# cible : un reglage (case seule) ou page:<MODULE> (planche de 8 cases).
+# Refaire toutes les images : manual/icones.sh
+
+# 11 Operateurs
+11-icone-page-op.svg        ../../patches/stack.json   page:OP2
+11-icone-page-op-env.svg    ../../patches/stack.json   page:OP2ENV
+11-icone-ratio.svg          ../../patches/stack.json   op2.ratio  op2.ratio=3
+
+# 14 Matrice
+14-icone-matrice.svg        ../../patches/stack.json   matrix.position
+
+# 16 Filtres
+16-icone-page-filtre.svg    ../../patches/filtre.json  page:FILTER1
+16-icone-resonance.svg      ../../patches/filtre.json  filter1.res  filter1.res=0.9
+
+# 18 Ampli
+18-icone-page-ampli.svg     ../../patches/stack.json   page:AMP
+
+# 19 Modulation
+19-icone-page-lfo.svg       ../../patches/formes.json  page:LFO1
+19-icone-lfo-fondu.svg      ../../patches/formes.json  lfo1.fade  lfo1.fade=-0.6
+
+# 18b Effets
+18b-icone-page-fx.svg       ../../patches/fx-dist.json   page:FX
+18b-icone-page-fx-souffle.svg ../../patches/fx-souffle.json page:FX
+18b-icone-page-dist.svg     ../../patches/fx-dist.json   page:FXDIST
+
+# 18c Bus
+18c-icone-page-bus.svg      ../../patches/fx-delay.json  page:BUS
+
+# 15 Source, 17 Resonateur
+15-icone-page-source.svg    ../../patches/grain.json     page:SRC
+17-icone-page-resonateur.svg ../../patches/corde.json    page:RESO

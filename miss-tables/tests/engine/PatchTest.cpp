@@ -6,6 +6,11 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <string>
+
 using Catch::Approx;
 using namespace misstables;
 
@@ -121,4 +126,102 @@ TEST_CASE("une liste de formes fautive leve PatchError")
     CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [ { "table": "harmo", "cycle": 0 } ] } })"), PatchError);
     CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [ { "cycle": 1 } ] } })"), PatchError);
     CHECK_THROWS_AS(parsePatch(R"({ "wavelists": { "op1": [null,null,null,null,null,null,null,null,null] } })"), PatchError);
+}
+
+TEST_CASE("sauver : seuls les reglages changes s'ecrivent, par leur nom, le reste du texte est garde")
+{
+    const std::string text = R"({
+        "name": "essai",
+        "params": { "op2.ratio": 2.0, "op1.table": "saw", "filter1.cutoff": 400 },
+        "routes": [ { "source": "lfo1", "dest": "op1.position", "depth": 0.25 } ],
+        "matrices": [ { "preset": "STACK" } ]
+    })";
+    Patch edited = parsePatch(text);
+    const auto set = [&edited](int id, float v) { edited.params[static_cast<std::size_t>(id)] = v; };
+    set(param::ofOp(1, op::ratio), 3.5f);
+    set(param::ofOp(0, op::table), static_cast<float>(findFactoryTable("sine")));
+    set(param::ofLfo(0, lfo::shape), static_cast<float>(lfo::square));
+    set(param::ampAttack, 0.1f);
+    set(param::ofRoute(0), -0.5f);
+
+    const std::string out = updatePatchJson(text, edited);
+    CHECK(out.find("\"op2.ratio\": 3.5") != std::string::npos);
+    CHECK(out.find("\"op1.table\": \"sine\"") != std::string::npos);
+    CHECK(out.find("\"lfo1.shape\": \"square\"") != std::string::npos);
+    CHECK(out.find("\"amp.attack\": 0.1,") != std::string::npos); // le nombre le plus court, pas 0.10000000149
+    CHECK(out.find("\"depth\": -0.5") != std::string::npos);      // la profondeur dans sa route
+    CHECK(out.find("route1.depth") == std::string::npos);
+    CHECK(out.find("\"filter1.cutoff\": 400") != std::string::npos); // non touche : garde
+    CHECK(out.find("amp.decay") == std::string::npos);               // non touche, absent : reste absent
+    CHECK(out.find("STACK") != std::string::npos);
+    CHECK(out.find("\"name\"") < out.find("\"params\""));            // ordre des cles garde
+
+    const Patch back = parsePatch(out);
+    CHECK(back.params == edited.params);
+    CHECK(back.name == "essai");
+
+    // Un patch sans fichier : texte vide d'objet, le nom et les reglages s'y ajoutent.
+    Patch fresh = defaultPatch();
+    fresh.name = "neuf";
+    fresh.params[static_cast<std::size_t>(param::ampLevel)] = 0.5f;
+    const Patch read = parsePatch(updatePatchJson("{}", fresh));
+    CHECK(read.name == "neuf");
+    CHECK(read.params == fresh.params);
+
+    CHECK_THROWS_AS(updatePatchJson("{ pas du json", edited), PatchError);
+}
+
+TEST_CASE("sauver : aller-retour sur tous les patchs du depot")
+{
+    const std::filesystem::path dir = MISSTABLES_PATCHES;
+    int seen = 0;
+    for (const auto& entry : std::filesystem::directory_iterator(dir))
+    {
+        if (entry.path().extension() != ".json")
+            continue;
+        INFO(entry.path().filename().string());
+        std::ifstream file(entry.path());
+        std::ostringstream text;
+        text << file.rdbuf();
+        const auto tables = dir.parent_path() / "tables";
+        const Patch read = parsePatch(text.str(), tables);
+
+        // Rien de change : les memes reglages a la relecture.
+        CHECK(parsePatch(updatePatchJson(text.str(), read, tables), tables).params == read.params);
+
+        // Tous les reglages continus deplaces, sauf les profondeurs de route
+        // (elles vivent dans les routes) : relus a l'identique.
+        Patch edited = read;
+        const auto& table = paramTable();
+        for (std::size_t i = 0; i < table.size(); ++i)
+            if (table[i].continuous)
+                edited.params[i] = table[i].min + 0.37f * (table[i].max - table[i].min);
+        const Patch back = parsePatch(updatePatchJson(text.str(), edited, tables), tables);
+        CHECK(back.params == edited.params);
+        CHECK(back.matrices.usedCount() == read.matrices.usedCount());
+        ++seen;
+    }
+    CHECK(seen >= 60);
+}
+
+TEST_CASE("sauver : les reglages du bus changes vont dans l'objet bus")
+{
+    Patch edited = parsePatch(R"({ "name": "b", "bus": { "delay.feedback": 0.6 } })");
+    REQUIRE(edited.bus.has_value());
+    (*edited.bus)[bus::delayTime] = 0.0f;
+    (*edited.bus)[bus::reverbTime] = 5.5f;
+    const std::string out = updatePatchJson(R"({ "name": "b", "bus": { "delay.feedback": 0.6 } })", edited);
+    CHECK(out.find("\"delay.time\": \"1/16\"") != std::string::npos);
+    CHECK(out.find("\"reverb.time\": 5.5") != std::string::npos);
+    CHECK(out.find("\"delay.feedback\": 0.6") != std::string::npos);
+    CHECK(parsePatch(out).bus == edited.bus);
+
+    // Un patch sans bus, non touche : toujours sans bus.
+    Patch plain = parsePatch(R"({ "name": "p" })");
+    CHECK(updatePatchJson(R"({ "name": "p" })", plain).find("bus") == std::string::npos);
+    plain.bus = defaultBus();
+    (*plain.bus)[bus::lowCut] = 120.0f;
+    const Patch back = parsePatch(updatePatchJson(R"({ "name": "p" })", plain));
+    REQUIRE(back.bus.has_value());
+    CHECK((*back.bus)[bus::lowCut] == 120.0f);
 }

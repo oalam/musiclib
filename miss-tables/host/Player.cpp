@@ -21,6 +21,8 @@ namespace misstables::host
                 case Event::Kind::bend:        synth.setBend(e.velocity); break;
                 case Event::Kind::clock:       break; // traite par le Player
                 case Event::Kind::start:       break; // idem
+                case Event::Kind::param:       synth.setParam(e.note, e.velocity); break;
+                case Event::Kind::bus:         synth.setBus(e.note, e.velocity); break;
             }
         }
 

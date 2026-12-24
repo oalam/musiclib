@@ -58,6 +58,17 @@ La vitesse se règle comme sur la DT2 : `lfoN.speed` multiplié par
 `lfoN.mult`. **Quand le produit vaut 128, le LFO fait un cycle par
 mesure.**
 
+![Page du LFO 1 du patch formes](img/19-icone-page-lfo.svg)
+
+Les cases `SPD` et `MULT` montrent ce que le LFO parcourt en une
+mesure : ici 8 x 4 = 32, un quart de cycle, soit la première montée du
+triangle. `SHP` et `PHS` montrent un cycle entier, à partir de la phase
+de départ.
+
+![Vignette de lfo1.fade à -0,6](img/19-icone-lfo-fondu.svg)
+
+Un fondu entrant : le LFO part de rien et atteint sa pleine course.
+
 | speed x mult | Un cycle dure |
 |---|---|
 | 16 x `BPM4` = 64 | 2 mesures |

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
 
 namespace misstables
 {
@@ -71,13 +72,88 @@ juce::String SynthHost::loadPatch (const juce::File& fileToLoad)
     {
         return e.what();
     }
+    fileBus = read.bus;
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
         synth->loadPatch (read);
+        // Un patch sans objet "bus" laisse le bus du moteur tel quel : la copie
+        // montre ce qui sonne.
+        BusParams now {};
+        for (std::size_t b = 0; b < now.size(); ++b)
+            now[b] = synth->bus ((int) b);
+        read.bus = now;
     }
     patch = std::move (read);
     file = fileToLoad;
+    dirty = false;
+    busDirty = false;
     return {};
+}
+
+void SynthHost::setParam (int id, float value)
+{
+    if (id < 0 || id >= icon::idCount)
+        return;
+    dirty = true;
+    if (icon::isBus (id))
+    {
+        if (! patch.bus)
+            patch.bus = defaultBus();
+        (*patch.bus)[(std::size_t) (id - icon::busFirst)] = value;
+        busDirty = true;
+        push ({ host::Event::Kind::bus, id - icon::busFirst, value, host::nowMs() });
+        return;
+    }
+    patch.params[(std::size_t) id] = value;
+    push ({ host::Event::Kind::param, id, value, host::nowMs() });
+}
+
+juce::String SynthHost::savePatch (const juce::File& target)
+{
+    // Le texte de depart : le fichier du patch, relu a l'instant ; sans fichier, un objet vide.
+    const bool hasFile = file.existsAsFile();
+    const auto text = hasFile ? file.loadFileAsString().toStdString() : std::string ("{}");
+    Patch toWrite = patch;
+    if (! busDirty) // bus non touche : le fichier garde ce qu'il en disait
+        toWrite.bus = fileBus;
+    if (! hasFile)
+        toWrite.name = target.getFileNameWithoutExtension().toStdString();
+    const auto tables = std::filesystem::absolute ((hasFile ? file : target).getFullPathName().toStdString())
+                            .parent_path().parent_path() / "tables";
+    std::string out;
+    try
+    {
+        out = updatePatchJson (text, toWrite, tables);
+    }
+    catch (const PatchError& e)
+    {
+        return e.what();
+    }
+    if (! target.replaceWithText (juce::String::fromUTF8 (out.c_str()), false, false, "\n"))
+        return "cannot write " + target.getFullPathName();
+    patch.name = toWrite.name;
+    file = target;
+    dirty = false;
+    if (busDirty)
+        fileBus = patch.bus;
+    busDirty = false;
+    return {};
+}
+
+void SynthHost::testNote (bool down)
+{
+    if (down == (heldTestNote >= 0))
+        return;
+    if (down)
+    {
+        heldTestNote = lastNote.load();
+        push ({ host::Event::Kind::noteOn, heldTestNote, 0.8f, host::nowMs() });
+    }
+    else
+    {
+        push ({ host::Event::Kind::noteOff, heldTestNote, 0.0f, host::nowMs() });
+        heldTestNote = -1;
+    }
 }
 
 void SynthHost::setOversampling (int factorToUse)
@@ -124,11 +200,16 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
     const int size = message.getRawDataSize();
     host::Event event;
     if (size >= 1 && host::fromMidi (data[0], size > 1 ? data[1] : 0, size > 2 ? data[2] : 0, host::nowMs(), event))
+    {
+        if (event.kind == host::Event::Kind::noteOn)
+            lastNote.store (event.note);
         push (event);
+    }
 }
 
 void SynthHost::handleNoteOn (juce::MidiKeyboardState*, int, int note, float velocity)
 {
+    lastNote.store (note);
     push ({ host::Event::Kind::noteOn, note, velocity, host::nowMs() });
 }
 

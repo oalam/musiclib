@@ -19,6 +19,9 @@ CHANGELOG.md.
 | 7.C | bus commun : delay et réverbe, envois `DLY` et `REV`, réglages `bus.*` | « Bus : delay et réverbe » |
 | 7.D | effets calés sur la clock (`GATE`, `DROP`, `FLNG`), position comptée depuis le Start MIDI | « Effets », « Les effets calés sur la clock » |
 | 7.F | saturation à 12 types : `DIST`, `DIST2`, filtre avant ou après, biais, mélange | « Effets », « La saturation `DIST` » |
+| 8.C | fenêtre à deux écrans, réglage des pages au clavier du Mac, sauvegarde du patch | « Jouer le synthé sur le Mac » |
+| 8.E.3 | pages de la source et du résonateur sur les écrans | « Source Plaits », « Résonateur » |
+| 8.E.2 | pages des effets et du bus sur les écrans, effet d'une case changé au clavier | « Effets », « Bus : delay et réverbe », « Jouer le synthé sur le Mac » |
 
 Pas encore là : modulation des effets (routes vers `fxN.value`, case `LFO`), page d'édition à la MK2, seconde partie. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».
