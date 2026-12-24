@@ -679,8 +679,24 @@ position ne s'entend pas. La slice 5 apporte les tables.
   à 4 pi, bosse de formant large de 1 + centre / 8 harmoniques,
   fondamental tenu à 0,3 au moins).
 - **Aucun fichier de table dans le dépôt** : la lecture des WAV n'est
-  couverte que par les tests (fichiers écrits par le test), jamais
-  essayée sur une vraie table Serum ou Vital.
+  couverte que par les tests (fichiers écrits par le test).
+- **Essai sur de vraies tables le 2026-12-24** : 57 fichiers WAV du
+  dépôt de Surge XT (6 par dossier), 7 posés dans `tables/tiers/` et
+  rendus avec `balayage` (`~/Desktop/miss-tables-tables/`).
+  - Lus correctement : les tables à cycles de 2 048, qu'elles le
+    déclarent par un bloc `clm ` (Serum : Venus Theory, Qonundrai), par
+    un bloc `srge` (Surge : TNMG) ou pas du tout (Ocean Swift).
+  - Refusés : 20 fichiers sur 57, dont la longueur n'est pas un
+    multiple de 2 048 (cycles de 128 ou 256 des E-mu, 32 échantillons
+    en trop après 24 cycles chez Philippe Favre, tables `Generated` et
+    `Sampled` de Surge).
+  - **Lus de travers, sans erreur** : les tables à cycles de 4 096
+    (A.Liv, `srge` 4096) sont prises pour deux fois plus de cycles de
+    2 048 ; de même tout fichier à cycles de 128, 256, 512 ou 1 024
+    dont la longueur tombe sur un multiple de 2 048 (2 E-mu sur 6).
+  - Le lecteur ignore la taille de cycle écrite dans le fichier (`clm `,
+    `srge`, boucle du bloc `smpl`). À cadrer : la lire, et ramener un
+    cycle d'une autre taille à 2 048.
 
 **5.B, cadrage (à confirmer avant de coder).**
 
@@ -3449,6 +3465,28 @@ case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
 - Page `BUS` : `TIME` et `FBK` montrent les mêmes échos ; `RISE` et
   `LCUT` en clair ; `REV` la queue, plus haute quand elle dure.
 - Modules `FX` et `BUS` ajoutés à la suite de `LFO` dans la fenêtre.
+
+**Retouches demandées par l'utilisateur le 2026-12-24, après essai à l'écran** (v0.37.2) :
+
+- **`LVL` toujours en première case**, comme `LEV` sur la Digitakt II :
+  pages `OP1` à `OP4`, `AMP`, `SRC`. Les autres cases se décalent d'un
+  cran vers la droite.
+- **`PAN` en nœud papillon**, repris de l'écran de la Digitakt II
+  (capture fournie) : deux triangles en contour, pointes au centre.
+  Posé en codant : le côté vers lequel le son part se remplit depuis le
+  centre jusqu'à un trait de position ; la capture ne montrait que le
+  centre.
+- **Page `OPnMUT`** par opérateur (troisième page du module) : `MUT1`,
+  `AMT1`, `MUT2`, `AMT2`. Le type d'un mutant ne se choisissait que dans
+  le fichier ; `PR1` et `PR2` quittent la page `OPn`, qui garde 2 cases
+  libres.
+- **Enveloppes inspirées de la Digitakt II** : poignée carrée de 3 x 3 à
+  chaque point de cassure, pointillé qui descend des deux poignées du
+  segment que la case règle. Les courbes restent celles du moteur
+  (chute et relâchement exponentiels), pas des droites.
+- Posé en codant, non demandé : `POS`, `AMT1` et `AMT2` écrivent leur
+  valeur en centièmes, pour voir le réglage bouger quand le dessin ne
+  change pas (table à une forme, mutant à `OFF`).
 
 **Posé en codant la 8.E.3, à confirmer ou retirer** :
 
