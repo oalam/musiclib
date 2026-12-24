@@ -20,7 +20,9 @@ namespace dist
     inline constexpr double ovdrLowShare = 0.75; // OVDR : part des dB du drive donnee au grave
     inline constexpr double rectDriveDb = 12.0; // RECT : pousse plus fort, le signal redresse devient un continu
     inline constexpr int oversampling = 4;      // la forme est calculee a 4 fois la cadence
-    inline constexpr float reference = 0.25f;   // niveau du sinus sur lequel la sortie est compensee
+    // Niveau du sinus sur lequel la sortie est compensee : celui d'une note seule apres la marge
+    // de sortie de miss-tables (0,06 a 0,07 efficace). A 0,25, tout son sature sortait 8 dB trop fort.
+    inline constexpr float reference = 0.1f;
     /** Gain d'entree pour une valeur de drive de 0 a 1. */
     double driveGain (float drive, int type) noexcept;
 }

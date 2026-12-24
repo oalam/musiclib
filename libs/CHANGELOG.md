@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.5.1] - 2026-12-24
+
+### Corrigé
+
+- [7.F.2] `fx::Dist` : la sortie est compensée sur un sinus à 0,1
+  (`dist::reference`) au lieu de 0,25, le niveau d'une note seule dans
+  `miss-tables`. À 0,25, tout son saturé sortait 4 à 14 dB plus fort
+  qu'il n'entrait. `OVDR` reçoit +2 dB de retouche, `STOMP` perd la
+  sienne. Mesuré sur quatre sons réels à drive 0,3, 0,6 et 1 : les 12
+  types sortent à moins de 3,2 dB du son sans effet.
+
 ## [0.5.0] - 2026-12-24
 
 ### Ajouté

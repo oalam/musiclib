@@ -107,7 +107,9 @@ TEST_CASE ("dist : le niveau est tenu sur toute la course du drive, pour chaque 
             const auto y = run (type, drive, 1000.0, fx::dist::reference, 19200);
             INFO ("type " << type << ", drive " << drive);
             REQUIRE (std::all_of (y.begin(), y.end(), [] (float v) { return std::isfinite (v) && std::abs (v) < 4.0f; }));
-            REQUIRE (std::abs (gainDb (y, fx::dist::reference)) < 2.5);
+            // STOMP creuse le medium autour de 800 Hz : le sinus de 1 kHz y perd jusqu'a 5 dB,
+            // un son reel 1 dB (mesure de la slice 7.F.2).
+            REQUIRE (std::abs (gainDb (y, fx::dist::reference)) < (type == fx::dist::stomp ? 5.5 : 2.5));
         }
 }
 

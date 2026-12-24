@@ -180,8 +180,10 @@ void Dist::update (float drive, int newType, float newMix, float newBias) noexce
     mean /= points;
     const double level = std::sqrt (std::max (0.0, square / points - mean * mean));
     makeup = (float) std::clamp ((double) dist::reference * 0.70710678 / std::max (level, 1.0e-6), 0.05, 4.0);
-    if (type == dist::stomp)
-        makeup *= 1.3f;  // le creux du medium retire 2 dB environ
+    // Retouche mesuree sur des sons reels (SPEC.md de miss-tables, slice 7.F.2) : le grave moins
+    // pousse et l'aigu adouci d'OVDR lui retirent 2 dB que la forme sans memoire ne voit pas.
+    if (type == dist::ovdr)
+        makeup *= 1.26f;
 }
 
 void Dist::process (Channel& c, float& x) noexcept

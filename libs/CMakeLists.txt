@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 # Bibliotheques partagees par miss-track et miss-tables (SPEC.md de miss-tables,
 # « Bibliotheque partagee »). Se construit seule (tests) ou par add_subdirectory
 # depuis un projet. La version suit CHANGELOG.md.
-project(OalamLibs VERSION 0.5.0 LANGUAGES C CXX)
+project(OalamLibs VERSION 0.5.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
