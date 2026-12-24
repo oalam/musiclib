@@ -5,6 +5,8 @@ set -eu
 dir=$(cd "$(dirname "$0")" && pwd)
 out=${1:-"$HOME/.cache/miss-tables/MANUEL.md"}
 mkdir -p "$(dirname "$out")"
+# Les schemas suivent le manuel assemble.
+if [ -d "$dir/img" ]; then cp -R "$dir/img" "$(dirname "$out")/"; fi
 {
     # Titre et introduction : debut de _index.md, jusqu'au premier titre de niveau 2.
     awk '/^## /{exit} {print}' "$dir/_index.md"

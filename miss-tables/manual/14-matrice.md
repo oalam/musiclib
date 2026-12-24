@@ -99,7 +99,7 @@ Pour une case de phase lue par un opérateur à plein niveau :
 | `STACK FB` | la même, tête de chaîne réinjectée | plus de grain et de bruit dans l'attaque |
 | `2 X 2` | deux paires modulateur / porteur | deux timbres superposés : corps et attaque, deux notes d'un intervalle |
 | `3 > 1` | trois modulateurs sur un porteur | timbres riches et stables, cloches à plusieurs partiels |
-| `2 > 1 + 1` | une paire FM et un oscillateur libre | son FM avec sous-basse ou couche propre |
+| `2 > 1 + 1` | deux modulateurs sur un porteur, et un oscillateur libre | son FM avec sous-basse ou couche propre |
 | `RING` | deux anneaux | métal, cloches, sons désaccordés |
 | `HYDRA` | FM, sync et anneau ensemble | le schéma de l'Hydrasynth, point de départ à sculpter |
 

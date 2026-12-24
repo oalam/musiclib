@@ -30,6 +30,15 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Ajouté
 
+- Documentation : « Vue d'ensemble » revue : sept schémas SVG
+  (`manual/img/` : trajet du son dans une voix, préréglage `STACK` en
+  grille et en chaîne, trois types de case, 8 préréglages en chaînes,
+  deux montages des filtres, modulation, montage Mac et visé), la
+  matrice présentée comme un câblage libre gardé dans le patch,
+  sections « Deux filtres » et « La modulation », table des étapes, section « Trois sons, trois
+  trajets » sur les patchs `filtre`, `stack` et `corde`. Le schéma
+  montre désormais la source Plaits et le résonateur. `assemble.sh`
+  copie les schémas à côté du manuel assemblé.
 - Documentation : notes de modules étoffées (« Voix et jeu » à
   « Modulation ») : trajet du signal, repères chiffrés, choix d'un
   type ou d'un préréglage, recettes, pièges. « Opérateurs » et

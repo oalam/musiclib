@@ -60,6 +60,9 @@ défaut ne s'écrit donc qu'à un endroit, la fiche de son module.
 
 Règles pour une note :
 
+- un schéma est un fichier SVG dans `manual/img/`, préfixé du numéro
+  de sa note, appelé par `![légende](img/NN-nom.svg)` ; `assemble.sh`
+  copie le dossier à côté du manuel assemblé ;
 - elle commence par un paragraphe d'introduction qui situe le sujet
   dans le trajet du son et l'explique sans prérequis, avant tout
   exemple ou réglage ;

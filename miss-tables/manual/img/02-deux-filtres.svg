@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 345" width="960" height="345" font-family="Helvetica, Arial, sans-serif">
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b4541a"/></marker>
+<marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b3f8f"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3d7a34"/></marker>
+</defs>
+<rect width="960" height="345" rx="10" fill="#fbfaf7"/>
+<text x="30" y="30" text-anchor="start" font-size="16" fill="#222" font-weight="bold">Deux filtres, deux montages (filter.routing)</text>
+<text x="30" y="62" text-anchor="start" font-size="13" fill="#222" font-weight="bold">SER : l'un après l'autre</text>
+<rect x="30" y="80" width="150" height="44" rx="6" fill="#eaf1f8" stroke="#2f5f8f" stroke-width="1.5"/><text x="105.0" y="107.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">opérateurs</text>
+<rect x="30" y="134" width="150" height="44" rx="6" fill="#eef4ea" stroke="#4a7a3a" stroke-width="1.5"/><text x="105.0" y="161.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">source Plaits</text>
+<path d="M180,102 H238" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M180,156 H210 V118 H238" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="240" y="88" width="110" height="50" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="295.0" y="118.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">FILTRE 1</text>
+<path d="M350,113 H398" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="400" y="88" width="110" height="50" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="455.0" y="118.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">FILTRE 2</text>
+<path d="M510,113 H558" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="560" y="88" width="90" height="50" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="605.0" y="118.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">AMPLI</text>
+<text x="680" y="100" text-anchor="start" font-size="11" fill="#555">tout le son traverse les deux :</text>
+<text x="680" y="116" text-anchor="start" font-size="11" fill="#555">les pentes s'ajoutent, ou un passe-haut</text>
+<text x="680" y="132" text-anchor="start" font-size="11" fill="#555">puis un passe-bas font un passe-bande</text>
+<text x="30" y="212" text-anchor="start" font-size="13" fill="#222" font-weight="bold">PAR : côte à côte</text>
+<rect x="30" y="222" width="150" height="36" rx="6" fill="#eef4ea" stroke="#4a7a3a" stroke-width="1.5"/><text x="105.0" y="245.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">source Plaits</text>
+<rect x="30" y="272" width="150" height="44" rx="6" fill="#eaf1f8" stroke="#2f5f8f" stroke-width="1.5"/><text x="105.0" y="299.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">opérateurs</text>
+<rect x="300" y="222" width="110" height="40" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="355.0" y="247.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">FILTRE 1</text>
+<rect x="300" y="276" width="110" height="40" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="355.0" y="301.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">FILTRE 2</text>
+<path d="M180,236 H298" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M180,284 H230 V252 H298" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="236" y="270" text-anchor="start" font-size="11" fill="#555">1 - opN.filter2</text>
+<path d="M180,304 H298" fill="none" stroke="#b4541a" stroke-width="1.5" marker-end="url(#m)"/>
+<text x="240" y="320" text-anchor="middle" font-size="11" fill="#b4541a">opN.filter2</text>
+<path d="M410,242 H470 V262 H558" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M410,296 H470 V274 H558" fill="none" stroke="#333" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="560" y="244" width="90" height="50" rx="6" fill="#fff" stroke="#333" stroke-width="1.5"/><text x="605.0" y="274.0" text-anchor="middle" font-size="14" font-weight="bold" fill="#222">AMPLI</text>
+<text x="680" y="250" text-anchor="start" font-size="11" fill="#555">chaque opérateur choisit sa part de</text>
+<text x="680" y="266" text-anchor="start" font-size="11" fill="#555">chaque filtre : une basse ronde et un</text>
+<text x="680" y="282" text-anchor="start" font-size="11" fill="#555">aigu résonant dans la même voix</text>
+<text x="680" y="304" text-anchor="start" font-size="11" fill="#4a7a3a">la source ne va qu'au filtre 1</text>
+</svg>
