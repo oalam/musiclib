@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTrack VERSION 0.45.4 LANGUAGES C CXX)
+project(MissTrack VERSION 0.45.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -6,6 +6,7 @@
 #include "fx/Duck.h"
 #include "fx/Flanger.h"
 #include "fx/Gate.h"
+#include "fx/Lfo.h"
 #include "fx/Noise.h"
 
 #include <array>
@@ -159,47 +160,16 @@ namespace param
     inline double grainMs (double value) noexcept { return grainShortMs * std::pow (grainLongMs / grainShortMs, value); }
 
     // LFO (SPEC.md, « Slice 10 », 10.H) : il module le parametre de la case placee juste avant la sienne.
-    inline constexpr int lfoRates = 8; // LFO2 : periode de 8, 4, 2, 1 mesures, puis 1/2, 1/4, 1/8, 1/16 de mesure
-    inline constexpr std::array<int, lfoRates> lfoTicks { 768, 384, 192, 96, 48, 24, 12, 6 };
-    inline constexpr std::array<const char*, lfoRates> lfoNames { "8B", "4B", "2B", "1B", "1/2", "1/4", "1/8", "1/16" };
-    inline constexpr int lfoReach = course / 2; // profondeur a fond : la cible bouge de la moitie de sa course de chaque cote
-    enum LfoWave { lfoTri = 0, lfoSaw, lfoSqr, lfoRnd, lfoWaves };
-    inline constexpr double lfoSawReturn = 0.125; // part de la periode que `SAW` prend pour revenir a son depart
+    // Periodes, formes et calcul viennent de libs/fx/Lfo.h, partages avec miss-tables (slice 7.E de son SPEC.md).
+    inline constexpr int lfoRates = fx::lfo::rates; // LFO2 : periode de 8, 4, 2, 1 mesures, puis 1/2, 1/4, 1/8, 1/16 de mesure
+    inline constexpr auto& lfoTicks = fx::lfo::ticks;
+    inline constexpr auto& lfoNames = fx::lfo::names;
+    inline constexpr int lfoReach = course / 2; // profondeur a fond : la cible bouge de la moitie de sa course de chaque cote (fx::lfo::reach)
+    enum LfoWave { lfoTri = fx::lfo::tri, lfoSaw = fx::lfo::saw, lfoSqr = fx::lfo::sqr, lfoRnd = fx::lfo::rnd, lfoWaves = fx::lfo::waves };
+    inline constexpr double lfoSawReturn = fx::lfo::sawReturn; // part de la periode que `SAW` prend pour revenir a son depart
 
-    /** Forme du LFO, de -1 a 1, a la position `tick` de la clock pour une periode de `period` tics.
-        `TRI` part de 0 et monte ; `SAW` descend de 1 a -1, puis
-        revient sans saut (retour adouci) ; `SQR` : 1 puis -1 ; `RND` : une
-        valeur par periode, tenue, la meme pour une meme periode du pattern. */
-    inline float lfoShape (int wave, double tick, int period) noexcept
-    {
-        const double turns = tick / (double) period;
-        const double whole = std::floor (turns);
-        const double p = turns - whole;
-        switch (wave)
-        {
-            case lfoSaw:
-            {
-                // Retour adouci (SPEC.md, question 31) : la rampe ne revient pas a son depart en
-                // un echantillon. La premiere periode descend de 1 a -1 sur toute sa duree ; les
-                // suivantes remontent de -1 a 1 sur leur premier huitieme, puis redescendent sur
-                // le reste : le bout de la rampe tombe toujours sur la fin de la periode.
-                if (whole < 1.0)
-                    return (float) (1.0 - 2.0 * p);
-                return p < lfoSawReturn ? (float) (-1.0 + 2.0 * p / lfoSawReturn)
-                                        : (float) (1.0 - 2.0 * (p - lfoSawReturn) / (1.0 - lfoSawReturn));
-            }
-            case lfoSqr: return p < 0.5 ? 1.0f : -1.0f;
-            case lfoRnd:
-            {
-                auto h = (std::uint32_t) (std::int64_t) whole * 2654435761u + (std::uint32_t) period * 40503u;
-                h ^= h >> 15;
-                h *= 2246822519u;
-                h ^= h >> 13;
-                return (float) (h >> 8) / 8388607.5f - 1.0f; // 24 bits, de -1 a 1
-            }
-            default: return (float) (p < 0.25 ? 4.0 * p : (p < 0.75 ? 2.0 - 4.0 * p : 4.0 * p - 4.0));
-        }
-    }
+    /** Forme du LFO, de -1 a 1, a la position `tick` de la clock pour une periode de `period` tics (fx::lfo::shape). */
+    inline float lfoShape (int wave, double tick, int period) noexcept { return fx::lfo::shape (wave, tick, period); }
 
     // Lot 2 (SPEC.md, « Slice 10 », 10.E).
     inline constexpr double retrigDropSemitones = 24.0; // RTRG2 a fond : la derniere repetition 2 octaves sous la premiere

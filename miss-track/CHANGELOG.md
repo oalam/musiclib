@@ -4,6 +4,16 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.45.5] - 2026-12-24
+
+### Modifié
+
+- **Forme du LFO de case déplacée dans `../libs/fx/Lfo.h`** (slice 7.E
+  de `miss-tables`). `param::lfoShape`, `lfoTicks`, `lfoNames`,
+  `lfoRates`, `LfoWave` et `lfoSawReturn` gardent leur nom et renvoient
+  à `fx::lfo`. Aucun son ne change : 274 tests verts sans retouche,
+  `LoopFx` et `miss-track-fxref` ne sont pas touchés.
+
 ## [0.45.4] - 2026-12-24
 
 ### Modifié
