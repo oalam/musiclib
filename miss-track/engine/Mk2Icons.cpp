@@ -1,5 +1,6 @@
 #include "engine/Mk2Icons.h"
 
+#include "screen/FxIcons.h" // libs/screen/ : les dessins des effets communs a miss-tables
 #include "screen/Pen.h"
 
 #include <algorithm>
@@ -48,49 +49,17 @@ namespace
 
     void filt (const Pen& p) noexcept
     {
-        const float b = p.v (param::filt);
-        if (b == 0.0f)
-            return p.curve ([] (float) { return 0.65f; }, true);
-        const float cutoff = b < 0.0f ? 1.0f + 0.9f * b : 0.9f * b;
-        const float bump = 0.15f + 0.006f * (float) p.s.menu.values[menu::resonance]; // FILT RES, en %
-        p.curve ([=] (float f)
-                 {
-                     const float d = 9.0f * (b < 0.0f ? f - cutoff : cutoff - f);
-                     return 0.65f * (1.0f / (1.0f + std::exp (1.6f * d)) + bump * std::exp (-3.0f * d * d));
-                 });
+        screen::fxicon::filt (p, p.v (param::filt), (float) p.s.menu.values[menu::resonance]); // FILT RES, en %
     }
 
     void kill (const Pen& p) noexcept
     {
-        // Coupe-bas raide (24 dB), sans bosse, plein sous la courbe : ce qui reste de la boucle.
-        const float v = p.v (param::kill);
-        if (v <= 0.0f)
-            return p.curve ([] (float) { return 0.65f; }, true);
-        const float cutoff = 0.8f * v;
-        for (int i = 0; i < W; ++i)
-        {
-            const float f = (float) i / (float) (W - 1);
-            p.bar (i, 1, 1.0f + 0.65f * (float) (H - 1) / (1.0f + std::exp (-28.0f * (f - cutoff))));
-        }
+        screen::fxicon::kill (p, p.v (param::kill));
     }
 
     void lofi (const Pen& p) noexcept
     {
-        const float v = p.v (param::lofi);
-        const float drive = 1.0f + 8.0f * std::min (v, 0.5f);
-        const int steps = v > 0.5f ? (int) std::lround (16.0f - 24.0f * (v - 0.5f)) : 0; // de 16 a 4 marches
-        p.curve ([=] (float x)
-                 {
-                     if (steps > 0)
-                         x = std::floor (x * (float) steps) / (float) steps;
-                     float y = std::tanh (drive * std::sin (4.0f * pi * x)) / std::tanh (drive);
-                     if (steps > 0)
-                     {
-                         const float levels = std::max (2.0f, 0.5f * (float) steps);
-                         y = std::round (y * levels) / levels;
-                     }
-                     return 0.5f + 0.46f * y;
-                 }, v <= 0.0f);
+        screen::fxicon::lofi (p, p.v (param::lofi));
     }
 
     void gate (const Pen& p) noexcept
@@ -170,45 +139,20 @@ namespace
 
     void comb (const Pen& p) noexcept
     {
-        const float v = p.v (param::comb);
-        const int note = param::notch (p.v (param::comb2), param::combNotes);
-        const float spacing = (float) W / (4.0f + 0.25f * (float) note); // plus aigu : dents plus serrees
-        for (float x = 0.5f * spacing; x < (float) W; x += spacing)
-            p.bar ((int) std::lround (x) - 1, 2, 3.0f + v * (float) (H - 3));
-        p.fill (0, H - 1, W, 1);
+        screen::fxicon::comb (p, p.v (param::comb), param::notch (p.v (param::comb2), param::combNotes));
     }
 
     /** DLY et FRZ : le coup sec puis ses repetitions, ecartees du temps du delay. */
     void echoes (const Pen& p, bool frozen) noexcept
     {
-        const float v = p.v (frozen ? param::frz : param::dly);
         const float feedback = 0.01f * (float) p.s.menu.values[menu::delayFeedback];
         const int step = std::max (4, W * menu::delayTicks[(std::size_t) p.s.menu.values[menu::delayTime]] / 96);
-        p.bar (0, 3, (float) H * (frozen ? 1.0f - v : 1.0f));
-        p.dots (H - 1);
-        float level = v;
-        for (int x = step; x < W - 2; x += step)
-        {
-            if ((float) H * level >= 1.0f)
-                p.bar (x, 3, (float) H * level);
-            if (! frozen)
-                level *= feedback;
-        }
-        if (frozen && v >= 0.98f) // a fond : on n'entend plus que le fragment gele
-            p.frame (step - 3, 0, W - step + 3, H);
+        screen::fxicon::echoes (p, p.v (frozen ? param::frz : param::dly), feedback, step, frozen);
     }
 
     void rev (const Pen& p) noexcept
     {
-        const float v = p.v (param::rev);
-        p.bar (0, 2, (float) H);
-        p.dots (H - 1);
-        for (int x = 4; x < W; x += 2)
-        {
-            const float h = (float) H * v * std::exp (-2.6f * (float) x / (float) W) * (0.75f + 0.25f * std::sin (2.3f * (float) x));
-            if (h >= 1.0f)
-                p.bar (x, 1, h);
-        }
+        screen::fxicon::rev (p, p.v (param::rev));
     }
 
     void rtrg (const Pen& p) noexcept
@@ -309,47 +253,7 @@ namespace
 
     void gain (const Pen& p) noexcept
     {
-        const float b = p.v (param::gain);
-        const int mid = W / 2, reach = (int) std::lround (std::abs (b) * (float) mid);
-        for (int i = 0; i < W; ++i)
-        {
-            const int h = 1 + i * (H - 1) / (W - 1);
-            const bool lit = b > 0.0f ? (i >= mid && i < mid + reach) : (i < mid && i >= mid - reach);
-            if (lit)
-                p.fill (i, H - h, 1, h);
-            else
-                p.set (i, H - h); // le coin, en contour
-        }
-        for (int y = 0; y < H; y += 2) // 0 dB
-            p.set (mid, y);
-    }
-
-    /** Nuage de points du souffle dans la bande de `w` colonnes a partir de `x`, haut de `h` lignes au
-        bout droit : il s'epaissit de gauche a droite, comme la variation quand NOISE monte. Chaque
-        forme a son grain : WHT plein, PNK moins dense, UP colle au bas, DOWN et HP au haut, BP en bande
-        qui monte, CRSH en paves, DUST clairseme. Les points ne bougent pas. */
-    void noiseCloud (const Pen& p, int type, int x, int w, int h) noexcept
-    {
-        for (int i = 0; i < w; ++i)
-        {
-            const float part = w > 1 ? (float) i / (float) (w - 1) : 1.0f;
-            const int rows = std::max (1, (int) std::lround ((float) h * (0.15f + 0.85f * part)));
-            for (int j = 0; j < rows; ++j)
-            {
-                const int ci = type == param::noiseCrush ? i / 3 : i, cj = type == param::noiseCrush ? j / 3 : j;
-                auto hash = (unsigned) (ci * 73 + cj * 151 + ci * cj * 31 + 7) * 2654435761u;
-                hash ^= hash >> 15;
-                const unsigned density = type == param::noisePink ? 5u : (type == param::noiseDust ? 11u : 3u);
-                if (hash % density != 0)
-                    continue;
-                int y = H - 1 - j; // UP, WHT, PNK, CRSH, DUST : pose sur le bas
-                if (type == param::noiseDown || type == param::noiseHigh)
-                    y = H - h + j; // l'aigu d'abord : accroche en haut
-                else if (type == param::noiseBand)
-                    y = H - 1 - (int) std::lround (part * (float) (h - 1)) + (j % 5) - 2; // une bande qui monte
-                p.set (x + i, y);
-            }
-        }
+        screen::fxicon::gain (p, p.v (param::gain));
     }
 
     /** NOISE : le nuage de sa forme, dessine jusqu'a la position de la variation ; pointille au-dela.
@@ -360,15 +264,8 @@ namespace
         const float wanted = p.v (param::noise);
         const bool played = wanted == p.s.params[param::noise];
         const float position = played ? std::min (wanted, p.s.noisePos) : wanted;
-        if (played && position < wanted)
-            p.fill (std::min (W - 1, (int) std::lround (wanted * (float) W)), 0, 1, 4);
-        const int type = param::notch (p.v (param::noise2), param::noiseTypes);
-        for (int i = 0; i < W; i += 3)
-            p.set (i, H - 1);
-        if (position <= 0.0f)
-            return;
-        const int reach = std::max (2, (int) std::lround (position * (float) W));
-        noiseCloud (p, type, 0, reach, std::max (2, (int) std::lround (position * (float) H)));
+        screen::fxicon::noise (p, position, param::notch (p.v (param::noise2), param::noiseTypes),
+                               played && position < wanted ? wanted : -1.0f);
     }
 
     /** FLNG : les dents du peigne, hautes comme la quantite ; elles s'ecartent quand le retard
@@ -389,13 +286,8 @@ namespace
         au pas de la modulation jouee (Status::chorPhase). A 0 : deux traits plats, pointilles. */
     void chor (const Pen& p) noexcept
     {
-        const float v = p.v (param::chor);
         const float turn = p.v (param::chor) == p.s.params[param::chor] ? p.s.chorPhase : 0.0f;
-        for (int voice = 0; voice < 2; ++voice)
-        {
-            const float center = voice == 0 ? 0.7f : 0.3f, shift = voice == 0 ? 0.0f : 0.25f;
-            p.curve ([&] (float x) { return center + 0.25f * v * std::sin (2.0f * pi * (1.5f * x + turn + shift)); }, v == 0.0f);
-        }
+        screen::fxicon::chor (p, p.v (param::chor), turn);
     }
 
     // ---- Seconds parametres : chacun son dessin, celui de ce qu'il regle.
@@ -455,9 +347,7 @@ namespace
         (0,1 Hz) a 8 (5 Hz) sur la largeur. */
     void chor2 (const Pen& p) noexcept
     {
-        const float cycles = 1.0f + 7.0f * std::clamp (p.v (param::chor2), 0.0f, 1.0f);
-        p.dots (H / 2);
-        p.curve ([cycles] (float x) { return 0.5f + 0.42f * std::sin (2.0f * pi * cycles * x); });
+        screen::fxicon::chor2 (p, p.v (param::chor2));
     }
 
     /** FLNG2, la duree d'un balayage : une reglette de 6 crans, celui qui joue plein, et sous elle le
@@ -480,16 +370,7 @@ namespace
     /** NOISE2, la forme : son nuage en entier, et sous lui une reglette de 8 crans, celui qui joue plein. */
     void noise2 (const Pen& p) noexcept
     {
-        const int type = param::notch (p.v (param::noise2), param::noiseTypes);
-        const int cell = W / param::noiseTypes;
-        for (int t = 0; t < param::noiseTypes; ++t)
-        {
-            if (t == type)
-                p.fill (t * cell + 1, 0, cell - 2, 4);
-            else
-                p.frame (t * cell + 1, 0, cell - 2, 4);
-        }
-        noiseCloud (p, type, 0, W, H - 7);
+        screen::fxicon::noise2 (p, param::notch (p.v (param::noise2), param::noiseTypes));
     }
 
     /** GATE2, la division : un trait par ouverture de la porte, sur la grille des doubles croches. */
@@ -517,12 +398,7 @@ namespace
     /** COMB2, la note : une regle de do 2 a do 5, un grand trait par octave, un repere sur la note. */
     void comb2 (const Pen& p) noexcept
     {
-        const int note = param::notch (p.v (param::comb2), param::combNotes);
-        for (int n = 0; n < param::combNotes; ++n)
-            p.fill (n * (W - 1) / (param::combNotes - 1), n % 12 == 0 ? H - 8 : H - 2, 1, n % 12 == 0 ? 8 : 2);
-        const int x = note * (W - 1) / (param::combNotes - 1);
-        p.fill (x - 1, 0, 3, H - 10);
-        p.fill (x - 3, 0, 7, 3);
+        screen::fxicon::comb2 (p, param::notch (p.v (param::comb2), param::combNotes));
     }
 
     /** LFO2, la periode : des blocs d'une periode, pleins puis vides, sur une mesure (un trait

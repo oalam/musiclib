@@ -4,6 +4,25 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.45.3] - 2026-12-24
+
+### Modifié
+
+- **Dessins des effets communs déplacés dans `../libs/screen/FxIcons.h`**
+  (slice 8.E.1 de `miss-tables`) : `FILT`, `KILL`, `LOFI`, `COMB`,
+  `COMB2`, `DLY`, `FRZ`, `REV`, `GAIN`, `NOISE`, `NOISE2`, `CHOR`,
+  `CHOR2`. `engine/Mk2Icons.cpp` leur passe ses valeurs. Écrans
+  inchangés : l'empreinte des vignettes est identique, 274 tests verts.
+
+## [0.45.2] - 2026-12-24
+
+### Modifié
+
+- **Table des touches des encodeurs déplacée dans `../libs/host/Keys.h`**
+  (slice 8.C de `miss-tables`) : `host/Keyboard.h` la reprend par des
+  `using`, sans changement de touche ni de comportement. 274 tests
+  verts.
+
 ## [0.45.1] - 2026-12-24
 
 ### Modifié
