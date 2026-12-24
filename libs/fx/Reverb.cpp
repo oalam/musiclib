@@ -11,18 +11,25 @@ namespace fx
 void Reverb::prepare (double sampleRate, double seconds)
 {
     *this = Reverb();
+    rate = sampleRate;
     // Longueurs premieres entre elles, de 30 a 62 ms, pour une queue dense sans battement.
     constexpr std::array<int, lineCount> lengths { 1423, 1637, 1871, 2083, 2311, 2539, 2749, 2971 };
     for (std::size_t i = 0; i < lines.size(); ++i)
     {
         const auto n = (std::size_t) std::lround (lengths[i] * sampleRate / 48000.0);
         lines[i].buffer.assign (n, 0.0f);
-        lines[i].gain = (float) std::pow (10.0, -3.0 * (double) n / (seconds * sampleRate));
     }
+    setSeconds (seconds);
     constexpr std::array<int, 2> diffusion { 225, 341 };
     for (std::size_t i = 0; i < diffusers.size(); ++i)
         diffusers[i].buffer.assign ((std::size_t) std::lround (diffusion[i] * sampleRate / 48000.0), 0.0f);
     reverbDamp = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / sampleRate);
+}
+
+void Reverb::setSeconds (double seconds) noexcept
+{
+    for (auto& line : lines)
+        line.gain = (float) std::pow (10.0, -3.0 * (double) line.buffer.size() / (seconds * rate));
 }
 
 void Reverb::clear() noexcept

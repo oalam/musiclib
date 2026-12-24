@@ -35,6 +35,9 @@ pas d'allocation hors de `prepare`, aucune dépendance hors de la
 bibliothèque standard. Les crans et les plages d'un effet sont dans son
 en-tête (`fx::gate::ticks`, `fx::comb::notes`...).
 
+`fx::Reverb` fait exception pour sa durée : fixée par `prepare`, elle se
+change en jeu par `setSeconds` (slice 7.C de `miss-tables`).
+
 Le lissage des valeurs, l'ordre des effets et la règle du limiteur restent
 à l'appelant (`LoopFx` dans `miss-track`). Le son est couvert par les tests
 de `LoopFx` et par la référence `miss-track-fxref` (README de `miss-track`).

@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.3.0] - 2026-12-24
+
+### Ajouté
+
+- [7.C] `fx::Reverb::setSeconds` : la durée de la queue se règle en
+  jeu (le gain des 8 lignes est refait, sans allocation). `prepare`
+  passe par lui : la réverbe de `miss-track` (3 s) ne change pas d'un
+  bit, référence `miss-track-fxref` identique. Le niveau de la queue en
+  cours suit le gain d'un coup : à l'appelant de faire glisser la durée
+  (`FxBus` de `miss-tables` le fait en 50 ms). 1 test (34 en tout).
+
 ## [0.2.0] - 2026-12-24
 
 ### Ajouté

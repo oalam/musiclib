@@ -121,6 +121,48 @@ TEST_CASE ("fx : la duree de la reverbe se regle a la preparation", "[fx][reverb
     REQUIRE (tail (0.5) < 0.1f * tail (3.0));
 }
 
+TEST_CASE ("fx : la duree de la reverbe se regle en jeu, comme a la preparation", "[fx][reverb]")
+{
+    // Reglee en jeu avant le son : la meme queue, au bit pres, que reglee a la preparation.
+    auto render = [] (bool live)
+    {
+        fx::Reverb reverb;
+        reverb.prepare (rate, live ? 3.0 : 0.5);
+        if (live)
+            reverb.setSeconds (0.5);
+        reverb.start();
+        std::vector<float> out;
+        for (int n = 0; n < 24000; ++n)
+        {
+            float l = 0.0f, r = 0.0f;
+            reverb.process (n == 0 ? 1.0f : 0.0f, l, r);
+            out.push_back (l);
+        }
+        return out;
+    };
+    REQUIRE (render (true) == render (false));
+
+    // Raccourcie pendant la queue : elle s'eteint plus vite.
+    auto late = [] (bool shorten)
+    {
+        fx::Reverb reverb;
+        reverb.prepare (rate, 3.0);
+        reverb.start();
+        float level = 0.0f;
+        for (int n = 0; n < 48000; ++n)
+        {
+            if (shorten && n == 12000)
+                reverb.setSeconds (0.3);
+            float l = 0.0f, r = 0.0f;
+            reverb.process (n == 0 ? 1.0f : 0.0f, l, r);
+            if (n >= 43200)
+                level = std::max (level, std::abs (l));
+        }
+        return level;
+    };
+    REQUIRE (late (true) < 0.05f * late (false));
+}
+
 TEST_CASE ("fx : le limiteur tient le plafond et laisse passer ce qui est dessous", "[fx]")
 {
     fx::Limiter limiter;

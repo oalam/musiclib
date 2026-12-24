@@ -16,6 +16,10 @@ public:
     static constexpr float returnLevel = 0.27f;   // envoi a fond : retour au niveau du signal (mesure du 2026-12-08)
 
     void prepare (double sampleRate, double seconds = defaultSeconds);
+    /** Duree de la queue (- 60 dB), en jeu : refait le gain des 8 lignes, sans allocation. La
+        queue qui sonne deja prend la nouvelle pente, et son niveau suit le gain d'un coup : a
+        l'appelant de faire glisser la duree s'il la change de loin. */
+    void setSeconds (double seconds) noexcept;
     /** Vide la queue et met la reverbe hors circuit. */
     void clear() noexcept;
     bool on() const noexcept { return reverbOn; }
@@ -33,6 +37,7 @@ private:
     };
     std::array<Line, lineCount> lines;
     std::array<Line, 2> diffusers;
+    double rate = 48000.0;
     float reverbDamp = 0.0f, reverbLevel = 0.0f;
     bool reverbOn = false;
 };
