@@ -4,6 +4,29 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.7.0] - 2026-12-24
+
+### Ajouté
+
+- [8.E.1] `screen/FxIcons.h` (en-tête seul, espace de noms
+  `screen::fxicon`) : les vignettes des effets communs à `miss-track` et
+  à `miss-tables` (`filt`, `kill`, `lofi`, `comb`, `comb2`, `echoes`
+  pour DLY et FRZ, `rev`, `gain`, `noise`, `noise2`, `noiseCloud`,
+  `chor`, `chor2`), venues de `miss-track/engine/Mk2Icons.cpp`. Chaque
+  dessin reçoit ses valeurs en arguments et remplit la zone de sa
+  `Pen`. 2 tests (`tests/screen/FxIconsTest.cpp`, 49 en tout).
+
+## [0.6.0] - 2026-12-24
+
+### Ajouté
+
+- [8.C] `host/Keys.h` (en-tête seul, espace de noms `host::keys`) : la
+  table des touches du Mac qui tiennent lieu des 8 encodeurs de la MK2
+  (`A Z E R T Y U I` vers la droite, `Q S D F G H J K` vers la gauche,
+  codes de touche de macOS, 8 pas par passage de l'horloge,
+  `encoderOf`), venue de `miss-track/host/Keyboard.h` pour servir aussi
+  à `miss-tables`. Testée par `miss-track` (`KeyboardTest`).
+
 ## [0.5.1] - 2026-12-24
 
 ### Corrigé
