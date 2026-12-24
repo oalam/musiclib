@@ -4,6 +4,19 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.8.0] - 2026-12-24
+
+### Ajouté
+
+- [8.D.1] `host/StatusCell.h` (en-tête seul) : `host::StatusCell<T>`, la
+  case d'état sans verrou entre le fil audio et les autres, venue de
+  `miss-track/host/StatusCell` et mise en patron sur le type de l'état.
+  L'état est rangé par mots de 64 bits, un atomique par mot : `publish`
+  du fil audio, `read` des autres, `T {}` avant toute publication. Le
+  type doit se copier octet par octet. 3 tests
+  (`tests/host/StatusCellTest.cpp`, 52 en tout), dont une lecture
+  pendant que l'autre fil publie.
+
 ## [0.7.0] - 2026-12-24
 
 ### Ajouté

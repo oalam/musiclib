@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 # Bibliotheques partagees par miss-track et miss-tables (SPEC.md de miss-tables,
 # « Bibliotheque partagee »). Se construit seule (tests) ou par add_subdirectory
 # depuis un projet. La version suit CHANGELOG.md.
-project(OalamLibs VERSION 0.7.0 LANGUAGES C CXX)
+project(OalamLibs VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -45,7 +45,8 @@ if(OALAM_LIBS_BUILD_MK2_HID)
     target_compile_options(mk2-probe PRIVATE ${OALAM_LIBS_WARNINGS})
 endif()
 
-# host : file sans verrou entre un fil et le fil audio. En-tetes seuls.
+# host : file sans verrou entre un fil et le fil audio, case d'etat dans
+# l'autre sens, touches des encodeurs. En-tetes seuls.
 add_library(oalam-host INTERFACE)
 target_include_directories(oalam-host INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -88,6 +89,7 @@ if(OALAM_LIBS_BUILD_TESTS)
         tests/fx/DistTest.cpp
         tests/fx/FxTest.cpp
         tests/host/QueueTest.cpp
+        tests/host/StatusCellTest.cpp
         tests/mk2/DeviceTest.cpp
         tests/mk2/DisplayTest.cpp
         tests/mk2/InputTest.cpp
