@@ -10,7 +10,8 @@ foi pour le découpage).
 | `mk2/Hidapi`, `mk2/probe/` | `oalam-mk2-hid`, `mk2-probe` | la poignée par hidapi, et l'outil de vérification sur la machine |
 | `host/` | `oalam-host` | `Queue.h` : file sans verrou à un écrivain et un lecteur (en-tête seul) |
 | `screen/` | `oalam-screen` | `Screen` : écran monochrome en mémoire, police 5 x 7 |
-| `tests/` | `oalam-libs-tests` | tests, en miroir de `mk2/`, `host/` et `screen/` |
+| `fx/` | `oalam-fx` | les effets de `miss-track`, une classe par effet (espace de noms `fx`) : `Svf`, `Lofi`, `DjFilter`, `Kill`, `Gate`, `Drop`, `Duck`, `Comb`, `Noise`, `Flanger`, `Chorus`, `Delay`, `Reverb`, `Limiter` |
+| `tests/` | `oalam-libs-tests` | tests, en miroir de `fx/`, `mk2/`, `host/` et `screen/` |
 
 ## Utiliser depuis un projet
 
@@ -21,7 +22,22 @@ target_link_libraries(ma-cible PRIVATE oalam-host)
 ```
 
 Les inclusions partent de `libs/` : `#include "mk2/Device.h"`,
-`#include "host/Queue.h"`, `#include "screen/Screen.h"`.
+`#include "host/Queue.h"`, `#include "screen/Screen.h"`,
+`#include "fx/Delay.h"`.
+
+## Effets (`fx/`)
+
+Toutes les classes ont la même forme : `prepare (sampleRate)` alloue, hors
+fil audio ; `update (...)` reçoit les valeurs jouées (de 0 à 1, Hz, tics) et
+refait les coefficients, à la cadence de contrôle de l'appelant ;
+`process (left, right)` traite un échantillon. Pas de fonction virtuelle,
+pas d'allocation hors de `prepare`, aucune dépendance hors de la
+bibliothèque standard. Les crans et les plages d'un effet sont dans son
+en-tête (`fx::gate::ticks`, `fx::comb::notes`...).
+
+Le lissage des valeurs, l'ordre des effets et la règle du limiteur restent
+à l'appelant (`LoopFx` dans `miss-track`). Le son est couvert par les tests
+de `LoopFx` et par la référence `miss-track-fxref` (README de `miss-track`).
 
 Options : `OALAM_LIBS_BUILD_MK2_HID` (hidapi et `mk2-probe`, `ON` par
 défaut), `OALAM_LIBS_BUILD_TESTS` (`ON` quand `libs/` se construit seul,

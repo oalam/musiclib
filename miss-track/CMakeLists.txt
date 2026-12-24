@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTrack VERSION 0.44.0 LANGUAGES C CXX)
+project(MissTrack VERSION 0.45.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -21,7 +21,7 @@ FetchContent_Declare(Catch2
 FetchContent_MakeAvailable(Catch2)
 
 # Bibliotheques partagees avec miss-tables (../libs) : mk2 (MK2 en HID, mk2-probe),
-# host (file sans verrou), screen (ecran en memoire). Leurs tests se construisent
+# host (file sans verrou), screen (ecran en memoire), fx (effets). Leurs tests se construisent
 # et se lancent avec ceux de miss-track.
 set(OALAM_LIBS_BUILD_MK2_HID ${MISSTRACK_BUILD_MK2_HID} CACHE BOOL "" FORCE)
 set(OALAM_LIBS_BUILD_TESTS ON CACHE BOOL "" FORCE)
@@ -41,7 +41,7 @@ add_library(miss-track-engine STATIC
     engine/Screen.cpp
     engine/SlicePlayer.cpp)
 target_include_directories(miss-track-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(miss-track-engine PUBLIC oalam-screen)
+target_link_libraries(miss-track-engine PUBLIC oalam-screen oalam-fx)
 target_compile_options(miss-track-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Banc du moteur : temps de calcul par bloc, sans materiel audio. Se compile
@@ -49,6 +49,12 @@ target_compile_options(miss-track-engine PRIVATE -Wall -Wextra -Wpedantic -Wconv
 add_executable(miss-track-bench engine/bench/Bench.cpp)
 target_link_libraries(miss-track-bench PRIVATE miss-track-engine)
 target_compile_options(miss-track-bench PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+
+# Reference de rendus de LoopFx : une empreinte par cas, a comparer avant et
+# apres une retouche qui ne doit pas changer le son (cf. README).
+add_executable(miss-track-fxref tools/FxRef.cpp)
+target_link_libraries(miss-track-fxref PRIVATE miss-track-engine)
+target_compile_options(miss-track-fxref PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Code commun aux hotes (app Mac, hote du Pi), sans JUCE ni peripherique : file
 # sans verrou, case d'etat, facade MK2 (evenements -> commandes de la table,

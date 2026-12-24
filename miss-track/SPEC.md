@@ -1083,7 +1083,9 @@ question 16 les retient.
 
 > **Déplacement du 2026-12-23 (v0.44.0).** `mk2/`, `host/Queue.h` et la
 > classe `Screen` vivent dans `../libs/` (`libs/mk2/`, `libs/host/`,
-> `libs/screen/`), partagés avec `miss-tables`. Les sections plus bas
+> `libs/screen/`), partagés avec `miss-tables`. Depuis le 2026-12-24
+> (v0.45.0), les effets de `engine/LoopFx` vivent dans `libs/fx/`, une
+> classe par effet ; `LoopFx` les assemble, sans changement de son. Les sections plus bas
 > citent les chemins d'avant ; cibles CMake `oalam-mk2`, `oalam-mk2-hid`.
 > `miss-track-pi` n'a pas été reconstruit sur le Pi depuis.
 

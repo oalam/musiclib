@@ -23,7 +23,8 @@ Interface en anglais.
 | `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre, projets |
 | `host/` | code commun aux hôtes, sans JUCE : évènements vers le moteur (`Events`), case d'état (`StatusCell`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) ; la file sans verrou (`Queue`) est dans `../libs/host/` |
 | `pi/` | hôte du Pi, sans fenêtre : `miss-track-pi` (client JACK `JackHost`, clock de la DT2 par le séquenceur ALSA `AlsaClock`) |
-| `../libs/` | bibliothèques partagées avec `miss-tables` (cf. `../libs/README.md`) : `mk2/` (Maschine MK2 en HID, outil `mk2-probe`), `host/` (file sans verrou), `screen/` (écran en mémoire et police), et leurs tests |
+| `../libs/` | bibliothèques partagées avec `miss-tables` (cf. `../libs/README.md`) : `mk2/` (Maschine MK2 en HID, outil `mk2-probe`), `host/` (file sans verrou), `screen/` (écran en mémoire et police), `fx/` (les effets, une classe par effet ; `engine/LoopFx` les assemble), et leurs tests |
+| `tools/` | `miss-track-fxref` : référence de rendus de `LoopFx` (une empreinte par cas) |
 | `tests/engine/` | tests du moteur, en miroir de `engine/` |
 | `tests/host/` | tests du code commun, en miroir de `host/` : évènements, case d'état, façade (sur les cas des tests de `mr-brain trackz`), fil de la MK2 sur une fausse poignée HID |
 
@@ -232,6 +233,22 @@ le 2026-12-09 (4 en blocs de 128).
 ou `run` selon le transport. Les projets (`LOAD`, `SAVE`) n'ont pas d'effet
 sur le Pi avant la 8.B.
 
+## Référence de rendus des effets : `miss-track-fxref`
+
+Avant une retouche de `LoopFx` ou de `../libs/fx/` qui ne doit pas changer
+le son, garder la sortie de l'outil ; la comparer après.
+
+```bash
+cmake --build --preset default --target miss-track-fxref
+~/.cache/mr-trackz/build/miss-track-fxref > /tmp/fxref-avant.txt   # avant la retouche
+~/.cache/mr-trackz/build/miss-track-fxref | diff - /tmp/fxref-avant.txt   # après : rien ne doit sortir
+```
+
+106 cas, une empreinte par cas : chaque paramètre seul à trois valeurs puis
+ramené au neutre, les 8 formes de `NOISE`, le gabarit plein, les réglages du
+menu FX, avec et sans tempo. Les empreintes dépendent du compilateur et de
+la machine : comparer deux sorties de la même machine.
+
 ## Banc du moteur : `miss-track-bench`
 
 Temps de calcul du moteur par bloc, sans matériel audio : bruit en entrée,
@@ -249,7 +266,7 @@ cmake --build --preset default --target miss-track-bench
 Sur une machine sans CMake (le Pi), depuis une copie de `miss-track/` et de `libs/` côte à côte :
 
 ```bash
-g++ -O2 -std=c++20 -I. -I../libs engine/*.cpp ../libs/screen/Screen.cpp engine/bench/Bench.cpp -o miss-track-bench
+g++ -O2 -std=c++20 -I. -I../libs engine/*.cpp ../libs/screen/Screen.cpp ../libs/fx/*.cpp engine/bench/Bench.cpp -o miss-track-bench
 ```
 
 « Charge » = temps de calcul / durée du bloc, sur un seul cœur ; le bloc le

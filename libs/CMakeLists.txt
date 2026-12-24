@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 # Bibliotheques partagees par miss-track et miss-tables (SPEC.md de miss-tables,
 # « Bibliotheque partagee »). Se construit seule (tests) ou par add_subdirectory
 # depuis un projet. La version suit CHANGELOG.md.
-project(OalamLibs VERSION 0.1.0 LANGUAGES C CXX)
+project(OalamLibs VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -54,7 +54,24 @@ add_library(oalam-screen STATIC screen/Screen.cpp)
 target_include_directories(oalam-screen PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(oalam-screen PRIVATE ${OALAM_LIBS_WARNINGS})
 
-# Tests, en miroir de mk2/, host/ et screen/.
+# fx : les effets de miss-track, une classe par effet, repris par miss-tables
+# (SPEC.md de miss-tables, « Slice 7 : effets »).
+add_library(oalam-fx STATIC
+    fx/Chorus.cpp
+    fx/Comb.cpp
+    fx/Delay.cpp
+    fx/DjFilter.cpp
+    fx/Duck.cpp
+    fx/Flanger.cpp
+    fx/Gate.cpp
+    fx/Lofi.cpp
+    fx/Noise.cpp
+    fx/Reverb.cpp
+    fx/Svf.cpp)
+target_include_directories(oalam-fx PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(oalam-fx PRIVATE ${OALAM_LIBS_WARNINGS})
+
+# Tests, en miroir de fx/, mk2/, host/ et screen/.
 if(OALAM_LIBS_BUILD_TESTS)
     if(NOT TARGET Catch2::Catch2WithMain)
         FetchContent_Declare(Catch2
@@ -67,13 +84,14 @@ if(OALAM_LIBS_BUILD_TESTS)
 
     enable_testing()
     add_executable(oalam-libs-tests
+        tests/fx/FxTest.cpp
         tests/host/QueueTest.cpp
         tests/mk2/DeviceTest.cpp
         tests/mk2/DisplayTest.cpp
         tests/mk2/InputTest.cpp
         tests/mk2/LedsTest.cpp
         tests/screen/ScreenTest.cpp)
-    target_link_libraries(oalam-libs-tests PRIVATE oalam-mk2 oalam-host oalam-screen Threads::Threads Catch2::Catch2WithMain)
+    target_link_libraries(oalam-libs-tests PRIVATE oalam-fx oalam-mk2 oalam-host oalam-screen Threads::Threads Catch2::Catch2WithMain)
 
     list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
     include(Catch)

@@ -4,6 +4,29 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.45.0] - 2026-12-24
+
+### Modifié
+
+- **Effets déplacés dans `../libs/fx/`** (slice 7.A de `miss-tables`, cf.
+  `../miss-tables/SPEC.md`, « Slice 7 : effets »), sans changement de
+  son : une classe par effet, partagée avec le synthé. `LoopFx` garde
+  son interface et devient l'assembleur : lissage des valeurs, ordre des
+  inserts, réglages du menu FX, règle du limiteur. `misstrack::Svf` est
+  l'alias de `fx::Svf` ; les crans et plages de `engine/Params.h`
+  renvoient à ceux de `libs/fx`. Vérifié : les 273 tests passent sans
+  retouche, et les 106 empreintes de `miss-track-fxref` sont identiques
+  avant et après.
+
+### Ajouté
+
+- `miss-track-fxref` (`tools/FxRef.cpp`) : référence de rendus de
+  `LoopFx`. Un signal calculé passe dans `LoopFx` pour 106 cas (chaque
+  paramètre seul à trois valeurs, les 8 formes de `NOISE`, le gabarit
+  plein, les réglages du menu, avec et sans tempo) ; une empreinte par
+  cas, à comparer avant et après une retouche qui ne doit pas changer
+  le son.
+
 ## [0.44.0] - 2026-12-23
 
 ### Modifié

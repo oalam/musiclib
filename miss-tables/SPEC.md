@@ -2157,11 +2157,33 @@ Soit 17 valeurs de `fxN.type` après `OFF`.
 - Versions : `libs/` v0.2.0, `miss-track` v0.45.0. `miss-track-pi` n'est
   pas reconstruit sur le Pi.
 
+**7.A faite le 2026-12-24** (`libs/` v0.2.0, `miss-track` v0.45.0),
+comme cadrée :
+
+- `libs/fx/` : 14 classes en 11 paires de fichiers (`Kill` avec
+  `DjFilter`, `Drop` avec `Gate`, `Limiter` avec `Reverb`), cible
+  `oalam-fx`. Les crans et plages vivent dans l'en-tête de leur effet
+  (`fx::gate::ticks`, `fx::comb::notes`, `fx::noise::Type`...) ;
+  `misstrack::param` y renvoie sous ses anciens noms.
+- `LoopFx.cpp` passe de 839 à 170 lignes, interface publique inchangée.
+- **Critère tenu** : les 273 tests de `miss-track` passent sans
+  retouche ; les 106 empreintes de `miss-track-fxref`
+  (`miss-track/tools/FxRef.cpp`) sont identiques avant et après. Pas
+  d'écart d'un dernier bit à corriger.
+- Forme des classes : `prepare`, `update (valeurs jouées)` à la cadence
+  de l'appelant, `process` par échantillon. Le lissage des valeurs reste
+  à l'appelant : la 7.B l'écrit pour `miss-tables`.
+- `Reverb::prepare (sampleRate, seconds)` : la durée est fixée à la
+  préparation (elle alloue). `bus.reverb.time` ne pourra donc pas glisser
+  en jeu sans retouche de la classe : à voir en 7.C.
+- Non fait : `miss-track-pi` non reconstruit sur le Pi, app Mac
+  construite mais non écoutée (le critère est l'identité des rendus).
+
 **Découpage :**
 
 | Sous-slice | Contenu | Version | Critère |
 |---|---|---|---|
-| 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet  |
+| 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet  ; faite le 2026-12-24 |
 | 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur ; `fxN.type`, `fxN.value`, réglages hors case | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet ; banc avec un gabarit plein |
 | 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, réglages `bus.*`, temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) |
 | 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.31.0 | porte et trous calés sur le temps dans un rendu à clock simulée |
@@ -2462,7 +2484,8 @@ music/
     mk2/      HID, LED, écrans de la MK2          (miss-track/mk2/)
     host/     files, hôtes audio et MIDI           (parties génériques de
               (JUCE, JACK), clock                   miss-track/host/, pi/, app/)
-    fx/       effets, à la slice des effets        (extraits de engine/LoopFx)
+    fx/       effets, une classe par effet         (extraits de engine/LoopFx,
+                                                    slice 7.A, 2026-12-24)
     screen/   dessin d'un écran en mémoire         (engine/Screen)
   miss-track/   moteur, façade, app, pi
   miss-tables/  moteur, app, pi
@@ -2553,7 +2576,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.D (« Slice 7 : effets »), case `LFO` hors slice et objet `"bus"` du patch tranchés, 9 propositions de détail à confirmer, rien de codé |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.D (« Slice 7 : effets »), case `LFO` hors slice et objet `"bus"` du patch tranchés, 9 propositions de détail à confirmer ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B à 7.D à coder |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | choisie le 2026-12-24, à cadrer |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 

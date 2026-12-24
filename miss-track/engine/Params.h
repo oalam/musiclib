@@ -1,5 +1,13 @@
 #pragma once
 
+#include "fx/Chorus.h"
+#include "fx/Comb.h"
+#include "fx/Delay.h"
+#include "fx/Duck.h"
+#include "fx/Flanger.h"
+#include "fx/Gate.h"
+#include "fx/Noise.h"
+
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -85,65 +93,64 @@ namespace param
 
     inline constexpr float deadZone = 0.04f; // zone neutre au centre des bipolaires, en part de la course
 
+    // Les crans et les plages d'un effet vivent avec lui dans `libs/fx` (slice 7.A de miss-tables,
+    // effets partages avec le synthe) ; les noms ci-dessous y renvoient.
     // Crans des seconds parametres du lot 1.
-    inline constexpr int gateDivisions = 5;                                         // GATE2
-    inline constexpr std::array<int, gateDivisions> gateTicks { 24, 18, 12, 8, 6 }; // 1/4, 3/16, 1/8, 1/8 ternaire, 1/16 de mesure
-    inline constexpr std::array<const char*, gateDivisions> gateNames { "1/4", "3/16", "1/8", "1/8T", "1/16" };
-    inline constexpr double gateOpen = 0.25; // part de la division ou la porte est ouverte (essai du 2026-12-10 : la moitie ne coupait que des queues)
+    inline constexpr int gateDivisions = fx::gate::divisions; // GATE2
+    inline constexpr auto& gateTicks = fx::gate::ticks;       // 1/4, 3/16, 1/8, 1/8 ternaire, 1/16 de mesure
+    inline constexpr auto& gateNames = fx::gate::names;
+    inline constexpr double gateOpen = fx::gate::open; // part de la division ou la porte est ouverte (essai du 2026-12-10 : la moitie ne coupait que des queues)
     inline constexpr double gainDb = 12.0;   // GAIN : de - 12 a + 12 dB, avant le limiteur
-    inline constexpr int combNotes = 37;        // COMB2 : de do 2 a do 5 par demi-tons
-    inline constexpr double combLowHz = 65.406; // do 2
-    inline constexpr double duckFastMs = 60.0, duckSlowMs = 600.0; // DUCK2 : temps de retour
+    inline constexpr int combNotes = fx::comb::notes;   // COMB2 : de do 2 a do 5 par demi-tons
+    inline constexpr double combLowHz = fx::comb::lowHz; // do 2
+    inline constexpr double duckFastMs = fx::duck::fastMs, duckSlowMs = fx::duck::slowMs; // DUCK2 : temps de retour
 
     // NOISE (SPEC.md, « NOISE, FLNG, CHOR », 10.J) : souffle ajoute a la boucle, a la place de sa case.
     // NOISE est la position de la variation (0 : hors circuit), NOISE2 sa forme ; le mouvement vient
     // du fader, de la main ou d'un LFO place apres. Le niveau est au menu FX (NOISE LVL).
-    enum NoiseType { noiseWhite = 0, noisePink, noiseUp, noiseDown, noiseHigh, noiseBand, noiseCrush, noiseDust, noiseTypes }; // NOISE2
-    inline constexpr std::array<const char*, noiseTypes> noiseNames { "WHT", "PNK", "UP", "DOWN", "HP", "BP", "CRSH", "DUST" };
-    inline constexpr float noisePeak = 0.5f;                            // NOISE LVL a 100 % : - 6 dBFS en crete
-    inline constexpr double noiseLowHz = 200.0, noiseHighHz = 12000.0;  // course de la coupure (UP, DOWN, HP)
-    inline constexpr double noiseBandHighHz = 8000.0;                   // BP : de 200 Hz a 8 kHz
-    inline constexpr double noiseRiseDb = 18.0;                         // formes filtrees : le niveau monte de - 18 dB a 0 dB
-    inline constexpr float noiseFadeIn = 0.05f;                         // debut de course : le souffle entre sans saut
-    inline constexpr double noiseCrushLowHz = 200.0;                    // CRSH : cadence des paliers, de 200 Hz a celle des echantillons
-    inline constexpr double noiseDustLow = 0.0005;                      // DUST : part des echantillons qui claquent, de 0,05 % a tous
+    enum NoiseType { noiseWhite = fx::noise::white, noisePink = fx::noise::pink, noiseUp = fx::noise::up, noiseDown = fx::noise::down,
+                     noiseHigh = fx::noise::high, noiseBand = fx::noise::band, noiseCrush = fx::noise::crush, noiseDust = fx::noise::dust,
+                     noiseTypes = fx::noise::types }; // NOISE2
+    inline constexpr auto& noiseNames = fx::noise::names;
+    inline constexpr float noisePeak = fx::noise::peak;                                         // NOISE LVL a 100 % : - 6 dBFS en crete
+    inline constexpr double noiseLowHz = fx::noise::lowHz, noiseHighHz = fx::noise::highHz;     // course de la coupure (UP, DOWN, HP)
+    inline constexpr double noiseBandHighHz = fx::noise::bandHighHz;                            // BP : de 200 Hz a 8 kHz
+    inline constexpr double noiseRiseDb = fx::noise::riseDb;                                    // formes filtrees : le niveau monte de - 18 dB a 0 dB
+    inline constexpr float noiseFadeIn = fx::noise::fadeIn;                                     // debut de course : le souffle entre sans saut
+    inline constexpr double noiseCrushLowHz = fx::noise::crushLowHz;                            // CRSH : cadence des paliers, de 200 Hz a celle des echantillons
+    inline constexpr double noiseDustLow = fx::noise::dustLow;                                  // DUST : part des echantillons qui claquent, de 0,05 % a tous
 
     // FLNG (SPEC.md, « NOISE, FLNG, CHOR », 10.K) : flanger dont le retard balaie en triangle, cale sur
     // l'origine des rampes. FLNG dose le signal retarde et la reinjection, FLNG2 la duree d'un balayage.
-    inline constexpr int flngRates = 6; // FLNG2 : un aller-retour en 8, 4, 2, 1 mesures, puis 1/2, 1/4 de mesure
-    inline constexpr std::array<int, flngRates> flngTicks { 768, 384, 192, 96, 48, 24 };
-    inline constexpr std::array<const char*, flngRates> flngNames { "8B", "4B", "2B", "1B", "1/2", "1/4" };
-    inline constexpr double flngLongMs = 6.0, flngShortMs = 0.3; // retard a l'origine, et a la moitie du balayage
-    inline constexpr float flngMix = 0.5f;                       // FLNG a fond : moitie sec, moitie retarde
+    inline constexpr int flngRates = fx::flanger::rates; // FLNG2 : un aller-retour en 8, 4, 2, 1 mesures, puis 1/2, 1/4 de mesure
+    inline constexpr auto& flngTicks = fx::flanger::ticks;
+    inline constexpr auto& flngNames = fx::flanger::names;
+    inline constexpr double flngLongMs = fx::flanger::longMs, flngShortMs = fx::flanger::shortMs; // retard a l'origine, et a la moitie du balayage
+    inline constexpr float flngMix = fx::flanger::mix;                                            // FLNG a fond : moitie sec, moitie retarde
 
     /** Avancee du balayage de FLNG, de 0 (retard long, a l'origine et a la fin) a 1 (retard court, a
         la moitie), pour `tick` tics comptes depuis l'origine et un balayage de `period` tics. */
-    inline double flngSweep (double tick, int period) noexcept
-    {
-        const double turns = tick / (double) period;
-        const double p = turns - std::floor (turns);
-        return p < 0.5 ? 2.0 * p : 2.0 - 2.0 * p;
-    }
+    inline double flngSweep (double tick, int period) noexcept { return fx::flanger::sweep (tick, period); }
     /** Retard de FLNG, en ms, pour une avancee `x` du balayage : de 6 a 0,3 ms en parts egales d'octave. */
-    inline double flngDelayMs (double x) noexcept { return flngLongMs * std::pow (flngShortMs / flngLongMs, x); }
+    inline double flngDelayMs (double x) noexcept { return fx::flanger::delayMs (x); }
 
     // CHOR (SPEC.md, « NOISE, FLNG, CHOR », 10.L) : deux voix retardees autour de 12 ms, modulees en
     // quadrature, le canal droit decale d'un quart de tour ; au-dessus de 150 Hz seulement. CHOR dose
     // la part des voix et la profondeur, CHOR2 la vitesse, libre (pas de clock).
-    inline constexpr double chorCenterMs = 12.0, chorDepthMs = 4.0; // retard des voix : 12 ms, plus ou moins 4 ms a fond
-    inline constexpr float chorMix = 0.5f;                          // CHOR a fond : moitie sec, moitie voix
-    inline constexpr double chorSlowHz = 0.1, chorFastHz = 5.0;     // CHOR2
-    inline constexpr double chorLowHz = 150.0;                      // en dessous, le grave reste sec
+    inline constexpr double chorCenterMs = fx::chorus::centerMs, chorDepthMs = fx::chorus::depthMs; // retard des voix : 12 ms, plus ou moins 4 ms a fond
+    inline constexpr float chorMix = fx::chorus::mix;                                               // CHOR a fond : moitie sec, moitie voix
+    inline constexpr double chorSlowHz = fx::chorus::slowHz, chorFastHz = fx::chorus::fastHz;       // CHOR2
+    inline constexpr double chorLowHz = fx::chorus::lowHz;                                          // en dessous, le grave reste sec
     /** Vitesse de la modulation de CHOR, en Hz, pour la valeur de CHOR2 (de 0 a 1). */
-    inline double chorHz (double value) noexcept { return chorSlowHz * std::pow (chorFastHz / chorSlowHz, value); }
+    inline double chorHz (double value) noexcept { return fx::chorus::hz (value); }
 
     // RISE (SPEC.md, « Lot 3 », 10.F) : second de DLY. Hauteur ajoutee a chaque tour de la reinjection du
     // delay, par demi-tons, de - 12 a + 12 ; au centre, hors circuit. Le premier echo sort a la hauteur
     // de la boucle, le suivant un cran plus loin, et ainsi de suite ; un fragment gele par FRZ monte ou
     // descend sans fin.
-    inline constexpr int riseSemitones = 12;
+    inline constexpr int riseSemitones = fx::delay::riseSemitones;
     /** Demi-tons ajoutes par tour pour la valeur de RISE (de -1 a 1) ; 0 : hors circuit. */
-    inline int riseSteps (float value) noexcept { return (int) std::lround (value * (float) riseSemitones); }
+    inline int riseSteps (float value) noexcept { return fx::delay::riseSteps (value); }
 
     // GRAIN (SPEC.md, « Lot 3 », 10.F) : la boucle se dissout en une nappe de grains figee au point
     // qui jouait quand GRAIN a quitte 0 (cf. GrainCloud). GRAIN dose le fondu, GRAIN2 la taille des grains.

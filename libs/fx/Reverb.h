@@ -1,0 +1,61 @@
+#pragma once
+
+#include <array>
+#include <vector>
+
+namespace fx
+{
+
+/** Reverbe : 8 lignes a retard bouclees par une matrice de Householder, 2 diffuseurs en entree.
+    Entree mono, sortie stereo (le retour seul). */
+class Reverb final
+{
+public:
+    static constexpr int lineCount = 8;
+    static constexpr double defaultSeconds = 3.0; // duree de la queue (- 60 dB)
+    static constexpr float returnLevel = 0.27f;   // envoi a fond : retour au niveau du signal (mesure du 2026-12-08)
+
+    void prepare (double sampleRate, double seconds = defaultSeconds);
+    /** Vide la queue et met la reverbe hors circuit. */
+    void clear() noexcept;
+    bool on() const noexcept { return reverbOn; }
+    void start() noexcept { reverbOn = true; }
+    /** Crete recente de l'entree et de la sortie : sous un seuil, la queue est eteinte. */
+    float level() const noexcept { return reverbLevel; }
+    void process (float in, float& outL, float& outR) noexcept;
+
+private:
+    struct Line
+    {
+        std::vector<float> buffer;
+        int index = 0;
+        float gain = 0.0f, low = 0.0f;
+    };
+    std::array<Line, lineCount> lines;
+    std::array<Line, 2> diffusers;
+    float reverbDamp = 0.0f, reverbLevel = 0.0f;
+    bool reverbOn = false;
+};
+
+/** Limiteur : attaque immediate, les deux canaux lies, retour lisse. Sans avance sur le signal,
+    il baisse le gain a la premiere crete trop haute, qui sort aplatie, puis le laisse remonter
+    lentement : les cretes suivantes passent entieres. */
+class Limiter final
+{
+public:
+    static constexpr float ceiling = 1.0f;   // plein niveau
+    static constexpr double recovery = 10.0; // retour du gain : secondes pour remonter de 0 a 1 (1 dB en 1,1 s)
+
+    void prepare (double sampleRate) noexcept
+    {
+        limiterGain = 1.0f;
+        limiterStep = (float) (1.0 / (recovery * sampleRate));
+    }
+    /** `engaged` faux et gain revenu a 1 : le signal sort intact. */
+    void process (float& left, float& right, bool engaged) noexcept;
+
+private:
+    float limiterGain = 1.0f, limiterStep = 0.0f;
+};
+
+} // namespace fx
