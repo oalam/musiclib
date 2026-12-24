@@ -2317,9 +2317,10 @@ comme cadrée :
   paires dans `~/Desktop/miss-tables-slice7/` (`7C-*.wav`,
   `7C-*-sans.wav`).
 
-**7.D codée le 2026-12-24** (`miss-tables` v0.34.0, `libs/` inchangée,
-206 tests verts dont 9 nouveaux, rendus faits, **pas encore écoutée,
-pas encore essayée sur une vraie clock MIDI**). La version est 0.34.0 :
+**7.D faite le 2026-12-24** (`miss-tables` v0.34.0, `libs/` inchangée,
+206 tests verts dont 9 nouveaux, rendus faits, **écoutée et validée par
+l'utilisateur le même jour, pas encore essayée sur une vraie clock
+MIDI**). La version est 0.34.0 :
 les 0.31.0 à 0.33.0 ont été prises par la 7.F.2 et la slice 8.
 
 - Table de la famille : `GATE`, `GATE2`, `DROP`, `FLNG`, `FLNG2` en fin
@@ -2442,7 +2443,7 @@ versions suivantes ont été prises par les 7.F.2, 7.D et la slice 8.
 | 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet ; faite le 2026-12-24 |
 | 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur toujours en circuit ; `fxN.type`, `fxN.value`, réglages hors case, lissage des valeurs | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet quand ils restent sous le plein niveau, liste de ceux qui changent (limiteur) ; banc avec un gabarit plein ; faite le 2026-12-24 |
 | 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, échos envoyés à la réverbe, réglages `bus.*` (objet `"bus"` du patch), durée de la réverbe qui glisse en jeu (`libs/` 0.3.0), temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) ; faite le 2026-12-24 (banc : un gabarit et le bus mesurés, deux gabarits estimés) |
-| 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.34.0 (0.31.0 au cadrage) | porte et trous calés sur le temps dans un rendu à clock simulée ; codée le 2026-12-24, à écouter |
+| 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.34.0 (0.31.0 au cadrage) | porte et trous calés sur le temps dans un rendu à clock simulée ; faite le 2026-12-24, écoutée ; reste l'essai sur une vraie clock MIDI |
 | 7.E | Modulation des effets : routes vers `fxN.value` (sources de voix lues sur la dernière note), case `LFO` et `LFO2` tirée du moteur de `miss-track` | 0.38.0 (0.32.0 au cadrage) | un rendu où une macro et un LFO de case déplacent un effet ; référence `miss-track-fxref` et tests de `miss-track` inchangés ; faite le 2026-12-24, écoutée |
 
 Chaque sous-slice livre ses patchs d'essai, ses rendus par paires avec
@@ -2638,8 +2639,8 @@ pour `Dist`, jamais écoutée : aucun insert ne la branche encore) :
   - coupe-bas de sortie à 10 Hz toujours en service sur le son traité.
 
 **7.F.2 codée le 2026-12-24** (`miss-tables` v0.31.0, `libs/` v0.4.1,
-197 tests verts dont 6 pour `DIST`, rendus faits, **pas encore
-écoutée**). La version est 0.31.0 et non 0.33.0 : les 7.D et 7.E ne
+197 tests verts dont 6 pour `DIST`, rendus faits, **écoutée et validée
+par l'utilisateur le même jour**). La version est 0.31.0 et non 0.33.0 : les 7.D et 7.E ne
 sont pas faites, `DIST` et `DIST2` prennent donc les rangs 13 et 14 de
 `fxN.type` (14 valeurs après `OFF`).
 
@@ -3578,7 +3579,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D codée le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, à écouter et à essayer sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 codée le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, à écouter) |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D faite le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, écoutée et validée, reste l'essai sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 faite le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, écoutée et validée) ; **slice 7 close le 2026-12-24** : tout est écouté et validé par l'utilisateur, restent l'essai des effets calés sur une vraie clock MIDI et les vignettes de `LFO` / `LFO2` (slice 8) |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; reste l'essai complet de la slice |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
