@@ -237,7 +237,17 @@ namespace misstables
         if (const int known = find(name); known >= 0)
             return known;
         const std::string text(name);
-        if (text.empty() || text.find_first_of("/\\") != std::string::npos || text.find("..") != std::string::npos)
+        // Un nom peut porter des sous-dossiers (banque/nom), jamais sortir du
+        // dossier : pas de segment vide, ".", ".." ni de barre inverse.
+        bool valid = !text.empty() && text.find('\\') == std::string::npos;
+        for (std::size_t from = 0; valid && from <= text.size();)
+        {
+            const std::size_t to = std::min(text.find('/', from), text.size());
+            const std::string_view part = std::string_view(text).substr(from, to - from);
+            valid = !part.empty() && part != "." && part.find("..") == std::string_view::npos;
+            from = to + 1;
+        }
+        if (!valid)
             throw TableError("nom de table invalide : " + text);
         if (!folder.empty())
             for (const auto& file : {folder / (text + ".wav"), folder / "tiers" / (text + ".wav")})

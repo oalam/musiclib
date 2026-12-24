@@ -61,7 +61,8 @@ namespace misstables
 
         // Indice de la table `name` : deja dans la banque, sinon lue dans
         // folder/name.wav puis folder/tiers/name.wav (folder vide : aucune
-        // lecture). Leve TableError.
+        // lecture). name peut porter des sous-dossiers (banque/nom), sans
+        // sortir du dossier. Leve TableError.
         int resolve(std::string_view name, const std::filesystem::path& folder);
 
     private:

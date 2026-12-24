@@ -275,6 +275,15 @@ TEST_CASE("la banque lit une table dans le dossier, puis dans tiers, une seule f
     CHECK(bank.resolve("saw", folder) == findFactoryTable("saw"));
     CHECK_THROWS_AS(bank.resolve("essai-banque-absente", folder), TableError);
     CHECK_THROWS_AS(bank.resolve("../essai-banque-a", folder), TableError);
+
+    // Un sous-dossier par banque : le nom le porte.
+    fs::create_directories(folder / "tiers" / "essai-pack");
+    writeWav(folder / "tiers" / "essai-pack" / "forme.wav", twoCycles());
+    const int c = bank.resolve("essai-pack/forme", folder);
+    CHECK(bank.name(c) == "essai-pack/forme");
+    CHECK(bank.at(c).frames() == 2);
+    for (const char* bad : {"essai-pack/../forme", "/essai-pack/forme", "essai-pack//forme", "essai-pack/forme/", "essai-pack\\forme", "./forme"})
+        CHECK_THROWS_AS(bank.resolve(bad, folder), TableError);
     CHECK(&bank.at(-1) == &bank.at(0)); // hors de la banque : le sinus
     CHECK(&bank.at(100000) == &bank.at(0));
 }

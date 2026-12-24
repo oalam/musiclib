@@ -56,6 +56,16 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.39.1] - 2026-12-24
+
+### Modifié
+
+- [5.D] Un nom de table peut porter un sous-dossier : `"op1.table":
+  "venus-theory/acid-vt-acid-1"` lit
+  `tables/tiers/venus-theory/acid-vt-acid-1.wav`. Un nom ne sort jamais
+  du dossier (pas de `..`, de segment vide ni de barre inverse).
+  `tables/tiers/` est rangé par banque.
+
 ## [0.39.0] - 2026-12-24
 
 ### Ajouté

@@ -725,8 +725,12 @@ points », sans cadrage à part.
   redistribué) : les 468 de Surge XT (GPL-3.0, collections A.Liv, E-mu,
   Ocean Swift, Philippe Favre, Qonundrai, TNMG, Venus Theory) et les
   4 358 formes AKWF d'Adventure Kid (CC0, cycles isolés de 1 024 du
-  dossier `AKWF--Surge/AKWF-1024`, toutes lues), soit 4 826 fichiers. Nom du fichier : banque, dossier et nom en
-  minuscules, liés par des tirets (`venus-theory-acid-vt-acid-1`). Les
+  dossier `AKWF--Surge/AKWF-1024`, toutes lues), soit 4 826 fichiers. Un
+  sous-dossier par banque (demande de l'utilisateur, v0.39.1) : `a-liv`
+  44, `akwf` 4 358, `emu` 31, `emu-vsco` 117, `ocean-swift-synthesis`
+  50, `philippe-favre` 127, `qonundrai` 22, `surge` 10 (tables de base
+  de Surge), `tnmg` 17, `venus-theory` 50. La table se cite avec son
+  dossier : `venus-theory/acid-vt-acid-1`, `akwf/0001`. Les
   banques derrière Gumroad ou un e-mail (Devoted Cycles, KRC Mathwaves,
   kimura taro, Roikat) et les tables de Vital (format interne, compte)
   ne sont pas prises.
@@ -742,8 +746,11 @@ points », sans cadrage à part.
     dans le fichier ne permet de le savoir ;
   - les fichiers `.wt` de Surge et `.vitaltable` de Vital ne sont pas
     lus ;
-  - `tables/tiers/` reste à plat, sans sous-dossier : un nom de table ne
-    peut pas porter de `/`.
+  - un nom de table peut porter des sous-dossiers (`banque/nom`, tout
+    niveau), dans `tables/` comme dans `tables/tiers/` ; il ne sort
+    jamais du dossier (`..`, segment vide et barre inverse refusés) ;
+    le nom de la table dans la banque est le nom complet, dossier
+    compris.
 - Rendus d'écoute avec le patch `balayage` dans
   `~/Desktop/miss-tables-tables/` (7 tables, dont les 4 cas lus de
   travers ou refusés avant).

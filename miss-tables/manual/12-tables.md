@@ -123,6 +123,9 @@ devient une table, citée par le nom du fichier sans `.wav` :
   est lue comme 8 cycles de 2 048, de travers, sans erreur.
 - **Tables d'autrui** (banques Serum, packs) : les poser dans
   `tables/tiers/`, que git ignore. Le synthé y cherche après `tables/`.
+- **Un sous-dossier par banque** : le nom de la table le porte.
+  `tables/tiers/venus-theory/acid-vt-acid-1.wav` se lit par
+  `"op1.table": "venus-theory/acid-vt-acid-1"`.
 - **Où est `tables/`** : à côté du dossier du patch. Un patch de
   `patches/` lit `miss-tables/tables/`.
 - **Niveau** : le fichier est lu tel quel, sans mise à niveau.
