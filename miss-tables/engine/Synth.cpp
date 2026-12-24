@@ -28,6 +28,7 @@ namespace misstables
         fx_.prepare(sampleRate);
         bus_.prepare(sampleRate);
         limiter_.prepare(sampleRate);
+        fxSources_.fill(0.0f);
         patch_ = patch;
         if (patch.bus)
             busParams_ = *patch.bus;
@@ -211,11 +212,67 @@ namespace misstables
         // Effets de la partie, bus delay / reverbe, puis le limiteur de
         // sortie, a la cadence de sortie.
         const double ticksPerSample = controls_.tempo * 24.0 / (60.0 * sampleRate);
-        fx_.process(left, right, frames, patch_.params, delaySend_.data(), reverbSend_.data(), position_, ticksPerSample);
+        const bool routed = modulateFx();
+        fx_.process(left, right, frames, patch_.params, delaySend_.data(), reverbSend_.data(), position_, ticksPerSample,
+                    routed ? &fxShift_ : nullptr);
         position_ += static_cast<double>(frames) * ticksPerSample;
         bus_.process(left, right, delaySend_.data(), reverbSend_.data(), frames, busParams_, controls_.tempo);
         for (int i = 0; i < frames; ++i)
             limiter_.process(left[i], right[i], true);
+    }
+
+    bool Synth::modulateFx()
+    {
+        const auto isCase = [](int dest) {
+            return dest >= param::fxFirst && dest < param::fxFirst + efx::cases * efx::count
+                   && (dest - param::fxFirst) % efx::count == efx::value;
+        };
+        const auto live = [](const Route& route) { return route.source != source::none && route.dest >= 0; };
+        const auto& routes = patch_.routes;
+        if (std::none_of(routes.begin(), routes.end(), [&](const Route& route) { return live(route) && isCase(route.dest); }))
+            return false;
+
+        // Sources de voix : celles de la derniere note jouee tant qu'elle
+        // sonne, puis leur derniere valeur. Molettes et macros : en direct.
+        const Voice* last = nullptr;
+        for (const auto& v : voices_)
+            if (v.age() > 0 && (last == nullptr || v.age() > last->age()))
+                last = &v;
+        if (last != nullptr && last->active())
+            fxSources_ = last->sources();
+        fxSources_[source::wheel] = controls_.wheel;
+        fxSources_[source::bend] = controls_.bend;
+        for (int m = 0; m < numMacros; ++m)
+            fxSources_[static_cast<std::size_t>(source::macro1 + m)] = patch_.params[static_cast<std::size_t>(param::ofMacro(m))];
+
+        // Comme dans la voix : une route ajoute profondeur x source x plage,
+        // bornee a la plage ; sa profondeur peut etre reglee par une autre
+        // route, sur un seul niveau.
+        const auto& table = paramTable();
+        const auto apply = [&](float& v, int dest, float depth, int src) {
+            const auto& info = table[static_cast<std::size_t>(dest)];
+            v = std::clamp(v + depth * fxSources_[static_cast<std::size_t>(src)] * (info.max - info.min), info.min, info.max);
+        };
+        fxShift_.fill(0.0f);
+        for (int r = 0; r < numRoutes; ++r)
+        {
+            const Route& route = routes[static_cast<std::size_t>(r)];
+            if (!live(route) || !isCase(route.dest))
+                continue;
+            float depth = patch_.params[static_cast<std::size_t>(param::ofRoute(r))];
+            for (int q = 0; q < numRoutes; ++q)
+                if (live(routes[static_cast<std::size_t>(q)]) && routes[static_cast<std::size_t>(q)].dest == param::ofRoute(r))
+                    apply(depth, param::ofRoute(r), patch_.params[static_cast<std::size_t>(param::ofRoute(q))],
+                          routes[static_cast<std::size_t>(q)].source);
+            if (depth == 0.0f)
+                continue;
+            const auto c = static_cast<std::size_t>((route.dest - param::fxFirst) / efx::count);
+            const float base = patch_.params[static_cast<std::size_t>(route.dest)];
+            float v = base + fxShift_[c];
+            apply(v, route.dest, depth, route.source);
+            fxShift_[c] = v - base;
+        }
+        return true;
     }
 
     void Synth::watch(int slot, int id)

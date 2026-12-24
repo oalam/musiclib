@@ -71,6 +71,9 @@ namespace misstables
         bool held() const { return active() && !amp_.releasing(); }
         int note() const { return note_; }
         std::uint64_t age() const { return age_; }
+        // Sources de modulation lues au dernier bloc (source::Id) : les routes
+        // vers les effets de la partie les relisent (slice 7.E).
+        const std::array<float, source::count>& sources() const { return sources_; }
 
     private:
         struct Operator
@@ -165,6 +168,7 @@ namespace misstables
         std::array<Adsr, numEnvs> envs_;
         std::array<Lfo, numLfos> lfos_;
         std::array<float, param::count> mod_{};
+        std::array<float, source::count> sources_{};
         MatrixState heard_; // matrice de cette voix a la fin du bloc precedent
         float pressure_ = 0.0f;
         float curGain_ = 0.0f;

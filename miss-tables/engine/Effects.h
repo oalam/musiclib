@@ -9,6 +9,7 @@
 #include "fx/DjFilter.h"
 #include "fx/Flanger.h"
 #include "fx/Gate.h"
+#include "fx/Lfo.h"
 #include "fx/Lofi.h"
 #include "fx/Noise.h"
 #include "fx/Svf.h"
@@ -50,15 +51,18 @@ namespace misstables
         // tick : position de la clock au premier echantillon, en tics (24 par
         // noire) ; ticksPerSample : son avancee par echantillon. GATE, DROP et
         // FLNG s'y calent (slice 7.D) ; a 0, pas de tempo : ils sont hors
-        // circuit.
+        // circuit, la case LFO aussi (slice 7.E).
+        // shift (nul : ignore) : ce que les routes ajoutent a la valeur de
+        // chaque case (slice 7.E), avant la borne de la valeur.
         void process(float* left, float* right, int frames, const std::array<float, param::count>& params,
-                     float* delaySend = nullptr, float* reverbSend = nullptr, double tick = 0.0, double ticksPerSample = 0.0);
+                     float* delaySend = nullptr, float* reverbSend = nullptr, double tick = 0.0, double ticksPerSample = 0.0,
+                     const std::array<float, efx::cases>* shift = nullptr);
 
         // Valeur jouee a l'instant du parametre d'effet type (lissee).
         float value(int type) const { return values_[static_cast<std::size_t>(type)]; }
 
     private:
-        void update(const std::array<float, param::count>& params, bool timed);
+        void update(const std::array<float, param::count>& params, bool timed, double tick, const std::array<float, efx::cases>* shift);
         void distFilter(float& left, float& right);
 
         float smoothing_ = 1.0f;

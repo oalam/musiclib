@@ -36,13 +36,14 @@ namespace misstables
             targets_[static_cast<std::size_t>(t)] = values_[static_cast<std::size_t>(t)] = table[static_cast<std::size_t>(t - 1)].neutral;
     }
 
-    void PartFx::update(const std::array<float, param::count>& params, bool timed)
+    void PartFx::update(const std::array<float, param::count>& params, bool timed, double tick, const std::array<float, efx::cases>* shift)
     {
         // Cible de chaque parametre : la valeur de la premiere case qui le
         // tient, son neutre s'il n'est dans aucune. Un second sans son
         // principal regle un effet hors circuit : sans effet.
         const auto& table = effectTable();
         std::array<bool, efx::typeCount> seen{};
+        std::array<int, efx::cases> held{}; // parametre que la case regle, efx::off si elle est libre ou en double
         for (int t = 1; t < efx::typeCount; ++t)
             targets_[static_cast<std::size_t>(t)] = table[static_cast<std::size_t>(t - 1)].neutral;
         for (int c = 0; c < efx::cases; ++c)
@@ -53,10 +54,33 @@ namespace misstables
                 continue;
             seen[static_cast<std::size_t>(type)] = true;
             const auto& entry = table[static_cast<std::size_t>(type - 1)];
-            const float v = params[static_cast<std::size_t>(param::ofFx(c, efx::value))];
+            held[static_cast<std::size_t>(c)] = type;
+            const float v = params[static_cast<std::size_t>(param::ofFx(c, efx::value))]
+                            + (shift != nullptr ? (*shift)[static_cast<std::size_t>(c)] : 0.0f);
             targets_[static_cast<std::size_t>(type)] = std::clamp(v, entry.bipolar ? -1.0f : 0.0f, 1.0f);
             if (entry.principal == efx::off)
                 order_[static_cast<std::size_t>(c)] = type;
+        }
+        // Case LFO (slice 7.E) : elle deplace la cible de la case placee juste
+        // avant elle, de la moitie de sa course de chaque cote a fond, au fil
+        // de la position de la clock. Sans cible en case 1, apres une case
+        // libre, en double ou tenant LFO2. Le lissage des valeurs passe apres,
+        // comme dans miss-track.
+        for (int c = 1; c < efx::cases && timed; ++c)
+        {
+            const int target = held[static_cast<std::size_t>(c - 1)];
+            if (held[static_cast<std::size_t>(c)] != efx::lfo || target == efx::off || target == efx::lfo2)
+                continue;
+            const float depth = targets_[efx::lfo];
+            if (depth == 0.0f)
+                break;
+            const auto& entry = table[static_cast<std::size_t>(target - 1)];
+            const float low = entry.bipolar ? -1.0f : 0.0f;
+            const int period = fx::lfo::ticks[static_cast<std::size_t>(notch(targets_[efx::lfo2], fx::lfo::rates))];
+            const int wave = std::clamp(static_cast<int>(params[param::fxLfoWave]), 0, fx::lfo::waves - 1);
+            float& aimed = targets_[static_cast<std::size_t>(target)];
+            aimed = std::clamp(aimed + depth * fx::lfo::reach * (1.0f - low) * fx::lfo::shape(wave, tick, period), low, 1.0f);
+            break;
         }
         for (std::size_t i = 0; i < values_.size(); ++i)
         {
@@ -135,17 +159,18 @@ namespace misstables
     }
 
     void PartFx::process(float* left, float* right, int frames, const std::array<float, param::count>& params,
-                         float* delaySend, float* reverbSend, double tick, double ticksPerSample)
+                         float* delaySend, float* reverbSend, double tick, double ticksPerSample,
+                         const std::array<float, efx::cases>* shift)
     {
         const bool timed = ticksPerSample > 0.0;
         for (int i = 0; i < frames; ++i)
         {
+            const double at = tick + static_cast<double>(i) * ticksPerSample;
             if (--countdown_ <= 0)
             {
                 countdown_ = controlInterval;
-                update(params, timed);
+                update(params, timed, at, shift);
             }
-            const double at = tick + static_cast<double>(i) * ticksPerSample;
             float& l = left[i];
             float& r = right[i];
             for (const int insert : order_)

@@ -91,6 +91,9 @@ namespace misstables
 
         void noteOnMono(int note, float velocity, bool legato);
         bool noteOffMono(int note, bool legato); // faux : note inconnue de la pile
+        // Routes vers fxN.value (slice 7.E) : fxShift_ recoit ce qu'elles
+        // ajoutent a chaque case. Faux : aucune route ne vise une case.
+        bool modulateFx();
 
         // Notes tenues en MONO / LEGATO, de la plus ancienne a la derniere.
         std::array<Held, numVoices> stack_{};
@@ -110,6 +113,10 @@ namespace misstables
         Decimator left_;
         Decimator right_;
         PartFx fx_;
+        // Sources des routes vers les effets : celles de la derniere note
+        // jouee, tenues quand elle est finie ; molettes et macros en direct.
+        std::array<float, source::count> fxSources_{};
+        std::array<float, efx::cases> fxShift_{};
         FxBus bus_;
         BusParams busParams_ = defaultBus();
         std::array<float, blockSize> delaySend_{};

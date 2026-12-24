@@ -26,7 +26,7 @@ suréchantillonnage.
 
 - `fxN.type` choisit le paramètre que tient la case `N` (1 à 8), `OFF`
   par défaut. `fxN.value` est sa valeur : de 0 à 1, et de -1 à 1 pour
-  `FILT` et `GAIN`, dont le neutre est au centre.
+  `FILT`, `GAIN` et `LFO`, dont le neutre est au centre.
 - **Principal et second.** `COMB` met le peigne en circuit et dose sa
   résonance ; `COMB2` règle sa note. Le principal donne à l'effet sa
   place dans la chaîne ; le second ne fait que le régler. Un second sans
@@ -40,7 +40,7 @@ suréchantillonnage.
 - Une valeur à 0 met l'effet hors circuit : le son le traverse intact,
   échantillon par échantillon.
 - Une valeur qui change glisse en 15 ms environ, sans clic. Les seconds
-  à crans (`COMB2`, `NOISE2`, `DIST2`, `GATE2`, `FLNG2`) sautent d'un
+  à crans (`COMB2`, `NOISE2`, `DIST2`, `GATE2`, `FLNG2`, `LFO2`) sautent d'un
   cran à l'autre.
 
 Sur les écrans, la page `FX` montre les 8 cases, chacune avec le dessin
@@ -71,6 +71,8 @@ pointillé. Ici le patch `fx-souffle`, puis le patch `fx-dist` :
 | `DROP` | trous : des doubles croches entières sont coupées | part de trous, jusqu'à 90 % |
 | `FLNG` | flanger dont le balayage suit la clock | part du son retardé (jusqu'à 50 %) et réinjection |
 | `FLNG2` | durée d'un aller-retour du balayage | 6 crans : 8, 4, 2, 1 mesures, 1/2, 1/4 de mesure |
+| `LFO` | fait aller et venir la valeur de la case placée juste avant lui, sur la clock | profondeur, de -1 à 1 : à fond, la moitié de la course de la cible de chaque côté |
+| `LFO2` | période du LFO | 8 crans : 8, 4, 2, 1 mesures, 1/2, 1/4, 1/8, 1/16 de mesure |
 | `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB |
 | `DLY` | envoi au delay du bus | niveau de l'envoi |
 | `REV` | envoi à la réverbe du bus | niveau de l'envoi |
@@ -240,8 +242,9 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   kHz) drive à fond, des fréquences sans rapport avec la note
   apparaissent. Sur un jeu courant, ce repliement reste inaudible
   (mesuré à -54 dB sur un accord aigu).
-- **Rien ne module un effet pour l'instant** : une route ne peut pas
-  viser `fxN.value`, les valeurs sont fixes dans le patch.
+- **Une route vers un effet suit la dernière note jouée**, pas chaque
+  note : les effets traitent toute la partie. Un LFO libre peut sauter
+  de phase d'une note à l'autre (voir « Moduler un effet »).
 - **`GATE` et `DROP` coupent le son, pas les notes** : une note jouée
   dans un creux ne s'entend qu'à l'ouverture suivante, son attaque est
   perdue. Avec un son percussif, caler le jeu sur la division.
@@ -250,7 +253,57 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   `GATE` pour garder du son dans les creux.
 - **Arrêter la machine maître n'arrête pas les effets** : la position
   continue seule, au tempo mesuré puis à 120 BPM après 2 s sans top.
-- **Pas encore là** : `LFO` de case (voir « État d'avancement »).
+- **La case `LFO` en case 1 ne fait rien** : il lui faut une case
+  occupée juste avant elle. Après `LFO2` ou une case libre, rien non
+  plus.
+
+## Moduler un effet
+
+Deux moyens, qui s'ajoutent.
+
+**La case `LFO`.** Elle module la case placée juste avant elle, calée
+sur la clock, sans lien avec les notes :
+
+```json
+"fx1.type": "FILT", "fx1.value": 0.0,
+"fx2.type": "LFO",  "fx2.value": 0.7,
+"fx3.type": "LFO2", "fx3.value": 0.44,
+"fx.lfo.wave": "TRI"
+```
+
+`FILT` va de -1 à 1 : le LFO à 0.7 le promène de -0.7 à 0.7 (0.7 x la
+moitié de la course, 2 / 2 = 1), un aller-retour par mesure (`LFO2` à
+0.44 : cran 3 sur 8, `1B`). Sur une cible de 0 à 1, la même profondeur
+donne 0.35 de chaque côté. La valeur modulée reste dans sa plage.
+
+- `fx.lfo.wave` choisit la forme : `TRI` part du centre et monte ; `SAW`
+  descend de haut en bas ; `SQR` tient le haut puis le bas ; `RND` tire
+  une valeur par période.
+- Une profondeur négative retourne la forme.
+- La période part du Start de la clock. Sans clock, elle court à
+  120 BPM.
+- Un second visé (`COMB2`, `GATE2`) saute de cran en cran.
+
+**Une route vers `fxN.value`.** Comme vers tout réglage continu (voir
+« Modulation ») :
+
+```json
+"params": { "macro1": 0.7, "fx1.type": "LOFI", "fx2.type": "FILT", "fx2.value": -0.6 },
+"routes": [
+  { "source": "macro1", "dest": "fx1.value", "depth": 0.3 },
+  { "source": "env1",   "dest": "fx2.value", "depth": 0.3 }
+]
+```
+
+La plage de `fxN.value` vaut 2 : la macro à 0.7 ajoute 0.3 x 0.7 x 2 =
+0.42 à `LOFI` ; l'enveloppe 1 ouvre `FILT` de -0.6 à 0 à chaque note.
+
+- Molettes et macros sont lues en direct, même sans note.
+- Enveloppes, LFO, vélocité, pression et suivi de clavier sont lus sur
+  la dernière note jouée. Quand elle est finie, leur dernière valeur
+  est tenue jusqu'à la note suivante.
+- La route vise une case, pas un effet : changer `fxN.type` change ce
+  qu'elle module.
 
 ## Recettes
 
@@ -292,8 +345,8 @@ flanger balaie-t-il sans clic et sans gonfler le grave.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV`, `DIST`, `DIST2`, `GATE`, `GATE2`, `DROP`, `FLNG`, `FLNG2` | `OFF` |
-| `fxN.value` | valeur de la case `N` | 0 à 1 ; -1 à 1 pour `FILT` et `GAIN` | 0 |
+| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV`, `DIST`, `DIST2`, `GATE`, `GATE2`, `DROP`, `FLNG`, `FLNG2`, `LFO`, `LFO2` | `OFF` |
+| `fxN.value` | valeur de la case `N` ; destination de route | 0 à 1 ; -1 à 1 pour `FILT`, `GAIN` et `LFO` | 0 |
 | `fx.filt.res` | résonance de `FILT` | 0 à 1 | 0.2 |
 | `fx.noise.level` | niveau du souffle de `NOISE` (1 : -6 dBFS en crête) | 0 à 1 | 0.25 |
 | `fx.noise.res` | résonance des filtres de `NOISE` (Q) | 0.5 à 16 | 4 |
@@ -304,3 +357,4 @@ flanger balaie-t-il sans clic et sans gonfler le grave.
 | `fx.dist.shape` | forme du filtre | `LP`, `BP`, `HP` | `LP` |
 | `fx.dist.bias` | continu ajouté avant la forme | -1 à 1 | 0 |
 | `fx.flng.feedback` | réinjection de `FLNG` à fond | 0 à 0.9 | 0.6 |
+| `fx.lfo.wave` | forme du LFO de case | `TRI`, `SAW`, `SQR`, `RND` | `TRI` |

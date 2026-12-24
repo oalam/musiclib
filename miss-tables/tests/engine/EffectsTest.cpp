@@ -473,3 +473,200 @@ TEST_CASE("la position de la clock du moteur avance au tempo", "[fx][clock][synt
         synth.process(l.data(), r.data(), blockSize);
     CHECK(synth.position() == Approx(64.0).margin(1.0e-6));
 }
+
+// Slice 7.E : case LFO et routes vers la valeur d'une case.
+namespace
+{
+    // Un sinus de 440 Hz a -12 dBFS sur une mesure a 160 BPM, la clock partant de 0.
+    std::vector<float> barThrough(const std::array<float, param::count>& p, double ticksPerSample = ticksAt160)
+    {
+        constexpr int bar = 72000;
+        std::vector<float> l(bar), r(bar);
+        for (int n = 0; n < bar; ++n)
+            l[static_cast<std::size_t>(n)] = r[static_cast<std::size_t>(n)] =
+                0.25f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 440.0 * n / sampleRate));
+        PartFx fx;
+        fx.prepare(sampleRate);
+        fx.process(l.data(), r.data(), bar, p, nullptr, nullptr, 0.0, ticksPerSample);
+        return l;
+    }
+
+    float level(const std::vector<float>& x, std::size_t from, std::size_t to)
+    {
+        return testing::rms(std::vector<float>(x.begin() + static_cast<std::ptrdiff_t>(from), x.begin() + static_cast<std::ptrdiff_t>(to)));
+    }
+
+    constexpr float quarter = 5.5f / 8.0f; // LFO2, cran 5 : une periode par noire (24 tics, 18 000 echantillons)
+}
+
+TEST_CASE("LFO et LFO2 sont dans la table, avec fx.lfo.wave", "[fx][lfo]")
+{
+    const auto& table = effectTable();
+    CHECK(table[efx::lfo - 1].info.name == "LFO");
+    CHECK(table[efx::lfo - 1].bipolar);
+    CHECK(table[efx::lfo2 - 1].info.name == "LFO2");
+    CHECK(table[efx::lfo2 - 1].principal == efx::lfo);
+    // Neutre de miss-track : une periode par mesure.
+    CHECK(fx::lfo::ticks[static_cast<std::size_t>(table[efx::lfo2 - 1].neutral * fx::lfo::rates)] == 96);
+    const auto& info = paramTable()[param::fxLfoWave];
+    CHECK(info.name == "fx.lfo.wave");
+    CHECK_FALSE(info.continuous);
+    CHECK(info.values == std::vector<std::string>{"TRI", "SAW", "SQR", "RND"});
+    CHECK(findParam("fx.lfo.wave") == param::fxLfoWave);
+}
+
+TEST_CASE("la case LFO deplace la case placee juste avant elle, au fil de la clock", "[fx][lfo]")
+{
+    // GAIN au centre, LFO carre a fond : +12 dB sur la premiere moitie de
+    // chaque noire, -12 dB sur la seconde.
+    auto p = params();
+    put(p, 0, efx::gain, 0.0f);
+    put(p, 1, efx::lfo, 1.0f);
+    put(p, 2, efx::lfo2, quarter);
+    p[param::fxLfoWave] = static_cast<float>(fx::lfo::sqr);
+    const auto out = barThrough(p);
+    const float dry = 0.25f / std::sqrt(2.0f);
+    for (std::size_t beat = 0; beat < 4; ++beat)
+    {
+        const std::size_t at = beat * 18000;
+        CHECK(level(out, at + 4000, at + 9000) == Approx(dry * 3.981f).epsilon(0.02));
+        CHECK(level(out, at + 13000, at + 18000) == Approx(dry / 3.981f).epsilon(0.02));
+    }
+
+    // A mi-profondeur la course est de moitie : +6 dB, -6 dB.
+    put(p, 1, efx::lfo, 0.5f);
+    const auto half = barThrough(p);
+    CHECK(level(half, 4000, 9000) == Approx(dry * 1.995f).epsilon(0.02));
+    CHECK(level(half, 13000, 18000) == Approx(dry / 1.995f).epsilon(0.02));
+
+    // Profondeur negative : la forme est retournee.
+    put(p, 1, efx::lfo, -1.0f);
+    const auto turned = barThrough(p);
+    CHECK(level(turned, 4000, 9000) == Approx(dry / 3.981f).epsilon(0.02));
+
+    // Une cible de 0 a 1 bouge de la moitie de sa course et reste bornee :
+    // GATE a 0,5 monte a 1 puis tombe a 0 (porte hors circuit).
+    auto g = params();
+    put(g, 0, efx::gate, 0.5f);
+    put(g, 1, efx::lfo, 1.0f);
+    put(g, 2, efx::lfo2, 3.5f / 8.0f); // une periode par mesure : porte a fond sur la premiere moitie
+    g[param::fxLfoWave] = static_cast<float>(fx::lfo::sqr);
+    const auto gated = barThrough(g);
+    CHECK(level(gated, 18500, 26500) < 0.01f * dry);                 // premiere moitie, reste de la 2e division 3/16 (13 500 echantillons) : ferme
+    CHECK(level(gated, 54000, 72000) == Approx(dry).epsilon(0.02)); // seconde moitie : porte ouverte
+}
+
+TEST_CASE("la case LFO est sans effet sans cible, sans tempo ou a profondeur nulle", "[fx][lfo]")
+{
+    auto plain = params();
+    put(plain, 1, efx::gain, 0.0f);
+    const auto dry = barThrough(plain);
+
+    auto first = plain; // LFO en case 1 : rien avant lui
+    put(first, 0, efx::lfo, 1.0f);
+    CHECK(barThrough(first) == dry);
+
+    auto afterFree = plain; // apres une case libre
+    put(afterFree, 3, efx::lfo, 1.0f);
+    CHECK(barThrough(afterFree) == dry);
+
+    auto afterSecond = plain; // apres LFO2
+    put(afterSecond, 2, efx::lfo2, quarter);
+    put(afterSecond, 3, efx::lfo, 1.0f);
+    CHECK(barThrough(afterSecond) == dry);
+
+    auto aimed = plain;
+    put(aimed, 2, efx::lfo, 1.0f);
+    CHECK(barThrough(aimed) != dry);
+    CHECK(barThrough(aimed, 0.0) == dry); // sans tempo
+    put(aimed, 2, efx::lfo, 0.0f);
+    CHECK(barThrough(aimed) == dry);
+}
+
+TEST_CASE("la case LFO fait sauter un second d'un cran a l'autre", "[fx][lfo]")
+{
+    // COMB2 module : la note du peigne change au fil de la mesure.
+    auto p = params();
+    put(p, 0, efx::comb, 0.8f);
+    put(p, 1, efx::comb2, 0.5f);
+    const auto still = barThrough(p);
+    put(p, 2, efx::lfo, 0.6f);
+    CHECK(barThrough(p) != still);
+}
+
+namespace
+{
+    // Niveau de la note la 440 tenue, apres 0,2 s.
+    float heldLevel(const Patch& patch, float velocity = 0.25f)
+    {
+        Synth synth;
+        synth.loadPatch(patch);
+        synth.noteOn(69, velocity);
+        return testing::rms(testing::run(synth, 300), 9600);
+    }
+
+    void routeTo(Patch& p, int r, int source, int dest, float depth)
+    {
+        p.routes[static_cast<std::size_t>(r)] = {source, dest};
+        p.params[static_cast<std::size_t>(param::ofRoute(r))] = depth;
+    }
+
+    Patch gainPatch()
+    {
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::gain);
+        return p;
+    }
+}
+
+TEST_CASE("une macro regle la valeur d'une case par une route", "[fx][lfo][synth]")
+{
+    // Plage de fxN.value : 2. Profondeur 0,5 x macro 0,5 = +0,5, soit +6 dB.
+    Patch p = gainPatch();
+    const float flat = heldLevel(p);
+    routeTo(p, 0, source::macro1, param::ofFx(0, efx::value), 0.5f);
+    CHECK(heldLevel(p) == Approx(flat).epsilon(0.001));
+    p.params[static_cast<std::size_t>(param::ofMacro(0))] = 0.5f;
+    CHECK(heldLevel(p) == Approx(flat * 1.995f).epsilon(0.02));
+
+    // Une autre route regle la profondeur de la premiere : macro 2 a fond la ramene a 0.
+    routeTo(p, 1, source::macro2, param::ofRoute(0), -0.25f); // plage de la profondeur : 2
+    p.params[static_cast<std::size_t>(param::ofMacro(1))] = 1.0f;
+    CHECK(heldLevel(p) == Approx(flat).epsilon(0.01));
+}
+
+TEST_CASE("une source de voix vers une case est lue sur la derniere note jouee", "[fx][lfo][synth]")
+{
+    // Velocite vers GAIN : la seconde note, plus forte, monte le gain de
+    // toute la partie, premiere note comprise.
+    Patch p = gainPatch();
+    routeTo(p, 0, source::velocity, param::ofFx(0, efx::value), -0.5f); // -12 dB a velocite 1
+    Synth synth;
+    synth.loadPatch(p);
+    synth.noteOn(69, 0.1f);
+    const float soft = testing::tone(testing::run(synth, 300), 440.0, sampleRate, 9600);
+    synth.noteOn(81, 0.2f);
+    const float after = testing::tone(testing::run(synth, 300), 440.0, sampleRate, 9600);
+    // GAIN passe de -1,2 dB (velocite 0,1) a -2,4 dB (velocite 0,2).
+    CHECK(after == Approx(soft * std::pow(10.0f, -1.2f / 20.0f)).epsilon(0.02));
+}
+
+TEST_CASE("la derniere note finie, sa valeur est tenue", "[fx][lfo][synth]")
+{
+    // Velocite vers NOISE : le souffle reste apres la fin de la note.
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::noise);
+    p.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::noise2);
+    p.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = 0.05f; // WHT
+    p.params[param::ampRelease] = 0.01f;
+    routeTo(p, 0, source::velocity, param::ofFx(0, efx::value), 0.4f);
+    Synth synth;
+    synth.loadPatch(p);
+    CHECK(testing::rms(testing::run(synth, 100)) == 0.0f); // aucune note : la source vaut 0
+    synth.noteOn(69, 1.0f);
+    testing::run(synth, 100);
+    synth.noteOff(69);
+    testing::run(synth, 400);
+    REQUIRE(synth.activeVoices() == 0);
+    CHECK(testing::rms(testing::run(synth, 100)) > 1.0e-4f);
+}

@@ -24,5 +24,5 @@ CHANGELOG.md.
 | 8.E.3 | pages de la source et du résonateur sur les écrans | « Source Plaits », « Résonateur » |
 | 8.E.2 | pages des effets et du bus sur les écrans, effet d'une case changé au clavier | « Effets », « Bus : delay et réverbe », « Jouer le synthé sur le Mac » |
 
-Pas encore là : modulation des effets (routes vers `fxN.value`, case `LFO`), page d'édition à la MK2, seconde partie. Voir
+Pas encore là : page d'édition à la MK2, seconde partie. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

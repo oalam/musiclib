@@ -282,6 +282,7 @@ namespace misstables
         src[source::bend] = controls.bend;
         for (int m = 0; m < numMacros; ++m)
             src[static_cast<std::size_t>(source::macro1 + m)] = patch.params[static_cast<std::size_t>(param::ofMacro(m))];
+        sources_ = src;
 
         mod_ = patch.params;
         fastCount_ = 0;

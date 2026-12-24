@@ -32,6 +32,10 @@ namespace misstables
             {{"DROP", {"HOLES"}}, efx::off, false, 0.0f},
             {{"FLNG", {"AMOUNT"}}, efx::off, false, 0.0f},
             {{"FLNG2", {"SWEEP"}}, efx::flng, false, 256.0f / 1024.0f},    // 4 mesures
+            // LFO de case (slice 7.E) : pas un insert, il module la valeur de
+            // la case placee juste avant la sienne.
+            {{"LFO", {"DEPTH"}}, efx::off, true, 0.0f},
+            {{"LFO2", {"PERIOD"}}, efx::lfo, false, 448.0f / 1024.0f},     // 1 mesure
         };
         return table;
     }

@@ -56,6 +56,45 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.38.0] - 2026-12-24
+
+### Ajouté
+
+- [7.E] **Case `LFO` et son second `LFO2`** : deux nouvelles valeurs de
+  `fxN.type` (rangs 20 et 21, 21 valeurs après `OFF`). La case `LFO`
+  déplace la valeur de la case placée juste avant elle, calée sur la
+  position de la clock, indépendante des notes : à fond, de la moitié
+  de la course de la cible de chaque côté. `LFO2` règle la période en
+  8 crans (8, 4, 2, 1 mesures, 1/2, 1/4, 1/8, 1/16 de mesure ; 1 mesure
+  sans la case). Sans cible en case 1, après une case libre, en double
+  ou tenant `LFO2`.
+- [7.E] Réglage `fx.lfo.wave` : forme du LFO de case, `TRI` (défaut),
+  `SAW`, `SQR`, `RND`, celles de `miss-track`.
+- [7.E] **Routes vers `fxN.value`** : une route qui vise la valeur d'une
+  case agit (`Synth::modulateFx`). Molettes et macros sont lues en
+  direct ; enveloppes, LFO, vélocité, pression et suivi de clavier sur
+  la dernière note jouée, leur dernière valeur tenue quand elle est
+  finie. La profondeur d'une telle route peut être réglée par une autre
+  route.
+- [7.E] Patchs `fx-lfo`, `fx-route`. 7 tests (`EffectsTest`, étiquette
+  `[lfo]`), 243 en tout avec ceux de la 8.D.
+
+### Modifié
+
+- [7.E] `PartFx::process` reçoit le décalage des cases par les routes
+  (`shift`) ; `Voice::sources()` rend les sources lues au dernier bloc.
+  Les 288 rendus de référence (72 patchs en x1, x2, x4 et `--acid`)
+  sont identiques à l'octet.
+
+## [0.37.1] - 2026-12-24
+
+### Modifié
+
+- [8.E.2] Fenêtre du Mac : l'effet d'une case de la page `FX` se change
+  avec `Ctrl` tenue seule, au lieu de `Maj` + `Ctrl` (demande du
+  2026-12-24). `Maj` reste le réglage fin et ne compte pas quand `Ctrl`
+  est tenue.
+
 ## [0.37.0] - 2026-12-24
 
 ### Ajouté

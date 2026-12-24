@@ -2378,6 +2378,63 @@ les 0.31.0 à 0.33.0 ont été prises par la 7.F.2 et la slice 8.
 - Patchs `fx-porte`, `fx-trous`, `fx-flanger` ; rendus par paires dans
   `~/Desktop/miss-tables-slice7/` (`7D-*.wav`, `7D-*-sans.wav`).
 
+**7.E codée le 2026-12-24** (`miss-tables` v0.38.0, `libs/` v0.9.0,
+`miss-track` v0.45.5, 243 tests verts dont 7 nouveaux, rendus faits,
+**écoutée et validée par l'utilisateur le même jour**). La version est 0.38.0 et non 0.32.0 : les
+versions suivantes ont été prises par les 7.F.2, 7.D et la slice 8.
+
+- **`libs/fx/Lfo.h`** (en-tête seul, `fx::lfo`) : périodes, formes et
+  `shape` venus de `miss-track/engine/Params.h`, qui garde ses noms
+  (`param::lfoShape`...) et y renvoie. `miss-track` : 274 tests verts
+  sans retouche. `miss-track-fxref` n'a pas été rejoué : il rend
+  `LoopFx`, que la retouche ne touche pas (le LFO vit dans `Engine`).
+- **Case `LFO`** : `LFO` et `LFO2` en fin de table (rangs 20 et 21 de
+  `fxN.type`, 21 valeurs après `OFF`). `PartFx` ajoute à la cible de la
+  case d'avant `profondeur x 0,5 x course x forme`, tous les
+  16 échantillons, à la position de la clock, avant le lissage de 15 ms
+  (ordre de `miss-track`).
+- **Routes** : `Synth::modulateFx`, à chaque bloc, donne à `PartFx` ce
+  que les routes ajoutent à chaque case. `Voice::sources()` rend les
+  sources de la voix au dernier bloc.
+- **Critère tenu** : `7E-fx-lfo.wav` (`FILT` promené par un `LFO` en
+  triangle, une période par mesure) et `7E-fx-route.wav` (macro 1 vers
+  `LOFI`, enveloppe 1 vers `FILT`). Mesuré sur une première version de
+  `fx-lfo` (`FILT` -0,1, `LFO` 0,45) : l'écart au rendu sans LFO suit la
+  mesure, 0,070 / 0,060 / 0,009 / 0,012 efficace par quart de mesure,
+  les mêmes à la mesure suivante. Les 288 rendus de référence (72 patchs
+  en x1, x2, x4 et `--acid`) sont identiques à l'octet avant et après.
+- **Banc** : non refait, la 7.E n'en demandait pas. La case `LFO` coûte
+  un calcul de forme tous les 16 échantillons, les routes une passe sur
+  les 32 routes par bloc quand l'une vise une case.
+- **Posé en codant la 7.E**, à confirmer :
+  - forme du LFO : réglage hors case `fx.lfo.wave` (`TRI` par défaut,
+    `SAW`, `SQR`, `RND`), à crans, hors des scènes ;
+  - libellés de la valeur : `DEPTH`, `PERIOD` ; neutre de `LFO2` repris
+    de `miss-track` (1 mesure) ;
+  - la case `LFO` est sans cible en case 1, après une case libre, après
+    `LFO2`, et après une case en double (ignorée) ; elle peut viser un
+    second, qui saute alors de cran en cran ;
+  - l'origine du LFO est le Start de la clock (dans `miss-track` : le
+    départ de la butée A) ; sans tempo il est hors circuit, ce qui
+    n'arrive pas dans le moteur (120 BPM sans clock) ;
+  - dernière note jouée = la dernière voix déclenchée, même si une note
+    plus ancienne sonne encore ; quand elle est finie, ses valeurs sont
+    tenues (proposition du cadrage) ; charger un patch les remet à 0 ;
+  - la pression de canal passe par la source `pressure` de la dernière
+    note : il n'y a pas de source de canal à part ;
+  - une route vise la case, pas l'effet ; les routes s'ajoutent avant
+    la case `LFO`, qui peut elle-même être la destination d'une route
+    (sa profondeur) ;
+  - une route rapide (LFO en bande audio) vers une case est lue une
+    fois par bloc de 64 échantillons, puis lissée sur 15 ms ;
+  - pas de vignette propre à `LFO` et `LFO2` sur les écrans : la valeur
+    en barre, comme les autres effets sans dessin (à reprendre dans la
+    slice 8) ;
+  - note du manuel : section « Moduler un effet » de
+    `manual/18b-effets.md`.
+- Patchs `fx-lfo`, `fx-route` ; rendus par paires dans
+  `~/Desktop/miss-tables-slice7/` (`7E-*.wav`, `7E-*-sans.wav`).
+
 **Découpage :**
 
 | Sous-slice | Contenu | Version | Critère |
@@ -2386,7 +2443,7 @@ les 0.31.0 à 0.33.0 ont été prises par la 7.F.2 et la slice 8.
 | 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur toujours en circuit ; `fxN.type`, `fxN.value`, réglages hors case, lissage des valeurs | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet quand ils restent sous le plein niveau, liste de ceux qui changent (limiteur) ; banc avec un gabarit plein ; faite le 2026-12-24 |
 | 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, échos envoyés à la réverbe, réglages `bus.*` (objet `"bus"` du patch), durée de la réverbe qui glisse en jeu (`libs/` 0.3.0), temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) ; faite le 2026-12-24 (banc : un gabarit et le bus mesurés, deux gabarits estimés) |
 | 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.34.0 (0.31.0 au cadrage) | porte et trous calés sur le temps dans un rendu à clock simulée ; codée le 2026-12-24, à écouter |
-| 7.E | Modulation des effets : routes vers `fxN.value` (sources de voix lues sur la dernière note), case `LFO` et `LFO2` tirée du moteur de `miss-track` | 0.32.0 | un rendu où une macro et un LFO de case déplacent un effet ; référence `miss-track-fxref` et tests de `miss-track` inchangés |
+| 7.E | Modulation des effets : routes vers `fxN.value` (sources de voix lues sur la dernière note), case `LFO` et `LFO2` tirée du moteur de `miss-track` | 0.38.0 (0.32.0 au cadrage) | un rendu où une macro et un LFO de case déplacent un effet ; référence `miss-track-fxref` et tests de `miss-track` inchangés ; faite le 2026-12-24, écoutée |
 
 Chaque sous-slice livre ses patchs d'essai, ses rendus par paires avec
 et sans effet, et sa part du manuel : une note « Effets » et une note
@@ -3358,9 +3415,10 @@ case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
 
 11. Source Plaits en barres, sans dessin par modèle (17 modèles).
 12. Dessins du résonateur tels que ci-dessus.
-13. Type d'une case `FX` changé par l'encodeur avec `Maj` + `Ctrl`
-    tenues, pour ne pas le changer en réglant la valeur ; sans ces
-    touches l'encodeur règle la valeur de la case.
+13. Type d'une case `FX` changé par l'encodeur avec `Ctrl` tenue, pour
+    ne pas le changer en réglant la valeur ; sans cette touche
+    l'encodeur règle la valeur de la case. Révisé le 2026-12-24 par
+    l'utilisateur : `Ctrl` seule au lieu de `Maj` + `Ctrl` (v0.37.1).
 
 **Posé en codant les 8.E.1 et 8.E.2, à confirmer ou retirer** :
 
@@ -3520,7 +3578,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D codée le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, à écouter et à essayer sur une clock MIDI) ; 7.E à coder ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 codée le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, à écouter) |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D codée le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, à écouter et à essayer sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 codée le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, à écouter) |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; reste l'essai complet de la slice |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
