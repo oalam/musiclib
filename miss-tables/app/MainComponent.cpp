@@ -164,9 +164,9 @@ void MainComponent::setEditing (bool shouldEdit)
 void MainComponent::pollKeyboard()
 {
     const auto mods = juce::ModifierKeys::getCurrentModifiersRealtime();
-    // Maj + Ctrl tenues : l'encodeur change l'effet d'une case de la page FX. Ctrl seule : rien.
-    const bool alt = mods.isShiftDown() && mods.isCtrlDown();
-    const bool active = editing && hasKeyboardFocus (true) && ! mods.isCommandDown() && ! mods.isAltDown() && (alt || ! mods.isCtrlDown());
+    // Ctrl tenue : l'encodeur change l'effet d'une case de la page FX (Maj n'y compte pas).
+    const bool alt = mods.isCtrlDown();
+    const bool active = editing && hasKeyboardFocus (true) && ! mods.isCommandDown() && ! mods.isAltDown();
     host.testNote (active && keyDown (keys::mac::space, juce::KeyPress::spaceKey));
     if (! active)
         return;
@@ -271,7 +271,7 @@ void MainComponent::updateLabels()
                         juce::dontSendNotification);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified() ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Shift+Ctrl: FX type   Space: note   Tab: play   arrows: module, page"
+    keysLabel.setText (editing ? "keys: EDIT   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type   Space: note   Tab: play   arrows: module, page"
                                : "keys: PLAY   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),

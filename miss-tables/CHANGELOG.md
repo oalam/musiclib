@@ -56,6 +56,15 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.38.1] - 2026-12-24
+
+### Modifié
+
+- [8.E.2] Fenêtre du Mac : l'effet d'une case de la page `FX` se change
+  avec `Ctrl` tenue seule, au lieu de `Maj` + `Ctrl` (demande du
+  2026-12-24). `Maj` reste le réglage fin et ne compte pas quand `Ctrl`
+  est tenue.
+
 ## [0.38.0] - 2026-12-24
 
 ### Ajouté
@@ -85,15 +94,6 @@ entrée balise sa slice de SPEC.md entre crochets.
   (`shift`) ; `Voice::sources()` rend les sources lues au dernier bloc.
   Les 288 rendus de référence (72 patchs en x1, x2, x4 et `--acid`)
   sont identiques à l'octet.
-
-## [0.37.1] - 2026-12-24
-
-### Modifié
-
-- [8.E.2] Fenêtre du Mac : l'effet d'une case de la page `FX` se change
-  avec `Ctrl` tenue seule, au lieu de `Maj` + `Ctrl` (demande du
-  2026-12-24). `Maj` reste le réglage fin et ne compte pas quand `Ctrl`
-  est tenue.
 
 ## [0.37.0] - 2026-12-24
 

@@ -55,7 +55,7 @@ namespace misstables::host
         //    en octaves, une duree d'enveloppe au cube (le debut de la course
         //    est fin : 1 ms et 2 s tiennent sur le meme encodeur) ;
         //  - reglage a choix : un cran tous les `notch` pas, `fine` sans effet.
-        //  - `alt` (Maj + Ctrl tenues) sur une case d'effet : l'encodeur change
+        //  - `alt` (Ctrl tenue) sur une case d'effet : l'encodeur change
         //    l'effet que la case porte (fxN.type) au lieu de sa valeur.
         // `id` suit les rangs des pages (engine/Icons.h) : un reglage du bus
         // vaut icon::busFirst + bus::Param.

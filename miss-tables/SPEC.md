@@ -3435,7 +3435,7 @@ case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
 13. Type d'une case `FX` changé par l'encodeur avec `Ctrl` tenue, pour
     ne pas le changer en réglant la valeur ; sans cette touche
     l'encodeur règle la valeur de la case. Révisé le 2026-12-24 par
-    l'utilisateur : `Ctrl` seule au lieu de `Maj` + `Ctrl` (v0.37.1).
+    l'utilisateur : `Ctrl` seule au lieu de `Maj` + `Ctrl` (v0.38.1).
 
 **Posé en codant les 8.E.1 et 8.E.2, à confirmer ou retirer** :
 

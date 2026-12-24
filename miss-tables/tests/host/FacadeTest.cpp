@@ -142,7 +142,7 @@ TEST_CASE("facade : un reglage a choix avance d'un cran tous les 64 pas", "[faca
     CHECK(value(patch, table) == static_cast<float>(tableBank().count() - 1));
 }
 
-TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Maj + Ctrl ; reglages du bus", "[facade]")
+TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Ctrl ; reglages du bus", "[facade]")
 {
     Facade facade;
     Patch patch = defaultPatch();
@@ -150,7 +150,7 @@ TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Maj + Ctrl
     const int valueId = param::ofFx(0, efx::value), typeId = param::ofFx(0, efx::type);
     REQUIRE(facade.page().ids[0] == valueId);
 
-    for (int i = 0; i < 8; ++i) // 64 pas avec Maj + Ctrl : l'effet suivant
+    for (int i = 0; i < 8; ++i) // 64 pas avec Ctrl : l'effet suivant
         turn(facade, patch, 0, 8, false);
     CHECK(value(patch, typeId) == 0.0f); // sans les touches, le type ne bouge pas
     const float moved = value(patch, valueId);
@@ -164,7 +164,7 @@ TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Maj + Ctrl
     CHECK(value(patch, typeId) == static_cast<float>(efx::filt));
     CHECK(value(patch, valueId) == moved);
 
-    goTo(facade, "OP 1"); // hors d'une case d'effet, Maj + Ctrl ne fait rien
+    goTo(facade, "OP 1"); // hors d'une case d'effet, Ctrl ne fait rien
     CHECK_FALSE(facade.turn(1, 8, false, patch, true).has_value());
 
     // Bus : rangs au-dela de la table des parametres, valeurs par defaut sans objet "bus".
