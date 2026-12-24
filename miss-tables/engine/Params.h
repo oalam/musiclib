@@ -140,6 +140,17 @@ namespace misstables
                      chord, additive, pluckedString, modal, fm6a, fm6b, fm6c, chiptune, stringMachine, modelCount };
     }
 
+    // Effets de la partie (SPEC.md, slice 7.B) : 8 cases, une case = un
+    // parametre d'effet (fxN.type) et sa valeur (fxN.value). Les valeurs de
+    // fxN.type viennent de effectTable() ; cette enumeration les nomme et suit
+    // l'ordre de la table. Un second (COMB2) regle son principal (COMB).
+    namespace efx
+    {
+        enum Param { type, value, count };
+        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, typeCount };
+        inline constexpr int cases = 8;
+    }
+
     // Accent : une note dont la velocite atteint accent.threshold est
     // accentuee. accent.amount regle ensemble les trois effets ci-dessous.
     namespace accent
@@ -187,13 +198,19 @@ namespace misstables
         inline constexpr int srcMorph = srcModel + 4;
         inline constexpr int srcAux = srcModel + 5;
         inline constexpr int srcLevel = srcModel + 6;
-        inline constexpr int count = srcLevel + 1;
+        // Effets de la partie (SPEC.md, slice 7.B) : 8 cases, puis les reglages hors case.
+        inline constexpr int fxFirst = srcLevel + 1;
+        inline constexpr int fxFiltRes = fxFirst + efx::cases * efx::count;
+        inline constexpr int fxNoiseLevel = fxFiltRes + 1;
+        inline constexpr int fxNoiseRes = fxFiltRes + 2;
+        inline constexpr int count = fxNoiseRes + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }
         constexpr int ofLfo(int l, lfo::Param p) { return lfoFirst + l * lfo::count + static_cast<int>(p); }
         constexpr int ofMacro(int m) { return macroFirst + m; }
         constexpr int ofRoute(int r) { return routeFirst + r; }
+        constexpr int ofFx(int c, efx::Param p) { return fxFirst + c * efx::count + static_cast<int>(p); }
         constexpr int ofFilter(int f, flt::Param p) { return filterFirst + f * flt::count + static_cast<int>(p); }
     }
 

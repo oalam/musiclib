@@ -3,6 +3,7 @@
 #include "engine/Block.h"
 #include "engine/Filters.h"
 #include "engine/Processor.h"
+#include "engine/Effects.h"
 #include "engine/Resonator.h"
 #include "engine/Source.h"
 #include "engine/TableBank.h"
@@ -141,6 +142,21 @@ namespace misstables
             t.push_back({"source.level", 0.0f, 1.0f, 0.8f, true});
         }
 
+        // Effets de la partie (SPEC.md, slice 7.B).
+        void declareEffects(std::vector<ParamInfo>& t)
+        {
+            for (int c = 0; c < efx::cases; ++c)
+            {
+                const std::string prefix = "fx" + std::to_string(c + 1) + ".";
+                // Les valeurs viennent de la table des effets.
+                t.push_back({prefix + "type", 0.0f, static_cast<float>(effectTable().size()), 0.0f, false, blockNames(effectTable())});
+                t.push_back({prefix + "value", -1.0f, 1.0f, 0.0f, true}); // de 0 a 1 ; de -1 a 1 pour FILT et GAIN
+            }
+            t.push_back({"fx.filt.res", 0.0f, 1.0f, 0.2f, true});    // resonance de FILT
+            t.push_back({"fx.noise.level", 0.0f, 1.0f, 0.25f, true}); // 1 : -6 dBFS en crete ; 0,25 : au niveau de la marge de sortie
+            t.push_back({"fx.noise.res", 0.5f, 16.0f, 4.0f, true});  // Q des filtres de NOISE (4 : bosse de 12 dB)
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -153,6 +169,7 @@ namespace misstables
             declarePlay(t);
             declareResonator(t);
             declareSource(t);
+            declareEffects(t);
             return t;
         }
     }

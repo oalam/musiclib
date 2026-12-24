@@ -1,5 +1,6 @@
 #include "engine/Block.h"
 
+#include "engine/Effects.h"
 #include "engine/Filters.h"
 #include "engine/Params.h"
 #include "engine/Processor.h"
@@ -38,6 +39,10 @@ namespace misstables
             if (id == param::ofFilter(f, flt::morph))
                 return labelIn(filterTable(), type, 2);
         }
+        // Effet de partie : value, pour chacune des 8 cases.
+        for (int c = 0; c < efx::cases; ++c)
+            if (id == param::ofFx(c, efx::value))
+                return labelIn(effectTable(), type, 0);
         // Traitement d'operateur : amount, pour chaque emplacement de chaque operateur.
         if (id >= 0 && id < numOps * param::perOp)
         {

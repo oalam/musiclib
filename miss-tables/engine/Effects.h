@@ -1,0 +1,66 @@
+#pragma once
+
+#include "engine/Block.h"
+#include "engine/Params.h"
+
+#include "fx/Chorus.h"
+#include "fx/Comb.h"
+#include "fx/DjFilter.h"
+#include "fx/Lofi.h"
+#include "fx/Noise.h"
+
+#include <array>
+#include <vector>
+
+// Effets d'une partie (SPEC.md, « Slice 7 : effets », 7.B) : 8 cases, une
+// case = un parametre d'effet (fxN.type) et sa valeur (fxN.value), comme le
+// gabarit de miss-track. Les classes viennent de libs/fx.
+namespace misstables
+{
+    struct EffectEntry
+    {
+        BlockInfo info;      // libelle : value
+        int principal;       // efx::Type du principal d'un second, efx::off sinon
+        bool bipolar;        // value de -1 a 1 ; sinon de 0 a 1 (negatif : 0)
+        float neutral;       // valeur d'un parametre absent des cases
+    };
+
+    // La table de la famille (engine/blocks/Effects.cpp) : fxN.type vaut 0
+    // pour OFF, puis le rang dans la table plus 1.
+    const std::vector<EffectEntry>& effectTable();
+
+    class PartFx
+    {
+    public:
+        static constexpr int controlInterval = 16;      // echantillons entre deux calculs des coefficients
+        static constexpr double smoothingSeconds = 0.015; // lissage des valeurs, comme LoopFx de miss-track
+        static constexpr double gainDb = 12.0;           // GAIN : de -12 a +12 dB
+
+        // Hors fil audio : alloue les lignes a retard. Remet tout a zero.
+        void prepare(double rate);
+
+        // Traite la somme de la partie, a la cadence de sortie. Toutes cases
+        // a OFF, le signal sort intact, echantillon par echantillon.
+        void process(float* left, float* right, int frames, const std::array<float, param::count>& params);
+
+        // Valeur jouee a l'instant du parametre d'effet type (lissee).
+        float value(int type) const { return values_[static_cast<std::size_t>(type)]; }
+
+    private:
+        void update(const std::array<float, param::count>& params);
+
+        float smoothing_ = 1.0f;
+        int countdown_ = 0;
+        std::array<float, efx::typeCount> targets_{};
+        std::array<float, efx::typeCount> values_{};
+        std::array<int, efx::cases> order_{}; // principal de chaque case, efx::off sinon
+        fx::DjFilter filter_;
+        fx::Kill kill_;
+        fx::Lofi lofi_;
+        fx::Comb comb_;
+        fx::Chorus chorus_;
+        fx::Noise noise_;
+        bool gainOn_ = false;
+        float gain_ = 1.0f;
+    };
+}

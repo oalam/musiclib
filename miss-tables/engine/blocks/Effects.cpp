@@ -1,0 +1,25 @@
+#include "engine/Effects.h"
+
+// Famille des effets de partie (SPEC.md, slice 7.B). L'ordre de la table est
+// l'ordre des valeurs de fxN.type apres OFF et suit efx::Type : ajouter un
+// effet = l'ajouter en fin de table et d'enumeration. Les neutres des seconds
+// sont ceux de miss-track (engine/Params.h, `neutrals`).
+namespace misstables
+{
+    const std::vector<EffectEntry>& effectTable()
+    {
+        static const std::vector<EffectEntry> table{
+            {{"FILT", {"LP / HP"}}, efx::off, true, 0.0f},
+            {{"KILL", {"LOW CUT"}}, efx::off, false, 0.0f},
+            {{"LOFI", {"AMOUNT"}}, efx::off, false, 0.0f},
+            {{"COMB", {"AMOUNT"}}, efx::off, false, 0.0f},
+            {{"COMB2", {"NOTE"}}, efx::comb, false, 152.0f / 1024.0f},  // fa 2
+            {{"CHOR", {"AMOUNT"}}, efx::off, false, 0.0f},
+            {{"CHOR2", {"RATE"}}, efx::chor, false, 469.0f / 1024.0f},  // 0,6 Hz
+            {{"NOISE", {"SWEEP"}}, efx::off, false, 0.0f},
+            {{"NOISE2", {"TYPE"}}, efx::noise, false, 320.0f / 1024.0f}, // UP
+            {{"GAIN", {"GAIN"}}, efx::off, true, 0.0f},
+        };
+        return table;
+    }
+}

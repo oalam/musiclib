@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.28.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.29.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -89,11 +89,13 @@ set(MISSTABLES_WARNINGS -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 # Moteur : C++ sans JUCE ni acces au materiel, le meme code pour le Mac et le Pi 5.
 add_library(miss-tables-engine STATIC
     engine/Block.cpp
+    engine/blocks/Effects.cpp
     engine/blocks/Filters.cpp
     engine/blocks/Processors.cpp
     engine/blocks/Resonators.cpp
     engine/blocks/Sources.cpp
     engine/Decimator.cpp
+    engine/Effects.cpp
     engine/Filters.cpp
     engine/Matrix.cpp
     engine/Mod.cpp
@@ -106,7 +108,7 @@ add_library(miss-tables-engine STATIC
     engine/Voice.cpp
     engine/Wavetable.cpp)
 target_include_directories(miss-tables-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(miss-tables-engine PRIVATE nlohmann_json::nlohmann_json miss-tables-sst miss-tables-mutable)
+target_link_libraries(miss-tables-engine PUBLIC oalam-fx PRIVATE nlohmann_json::nlohmann_json miss-tables-sst miss-tables-mutable)
 target_compile_options(miss-tables-engine PRIVATE ${MISSTABLES_WARNINGS})
 
 # Banc de charge hors ligne (x1, x2, x4).
@@ -164,6 +166,7 @@ endif()
 enable_testing()
 add_executable(miss-tables-tests
     tests/engine/DecimatorTest.cpp
+    tests/engine/EffectsTest.cpp
     tests/engine/EnvelopeTest.cpp
     tests/engine/FiltersTest.cpp
     tests/engine/MatrixTest.cpp

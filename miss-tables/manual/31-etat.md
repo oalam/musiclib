@@ -15,6 +15,7 @@ CHANGELOG.md.
 | 6.B | jeu à une voix, glissement, accent | « Voix et jeu » |
 | 6.D, 6.H.1 à 6.H.4 | résonateur : `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV` | « Résonateur » |
 | 6.E, 6.G | source Plaits, 17 modèles | « Source Plaits » |
+| 7.B | effets de la partie sans clock (`FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`), limiteur de sortie | « Effets » |
 
-Pas encore là : effets, page d'édition à la MK2, seconde partie. Voir
+Pas encore là : delay et réverbe, effets calés sur la clock (`GATE`, `DROP`, `FLNG`), modulation des effets, page d'édition à la MK2, seconde partie. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

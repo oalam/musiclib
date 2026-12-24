@@ -25,6 +25,8 @@ namespace misstables
             v.kill();
         stackCount_ = 0;
         resonators_.clear();
+        fx_.prepare(sampleRate);
+        limiter_.prepare(sampleRate);
         patch_ = patch;
     }
 
@@ -190,6 +192,10 @@ namespace misstables
             left[i] *= headroom;
             right[i] *= headroom;
         }
+        // Effets de la partie, puis le limiteur de sortie, a la cadence de sortie.
+        fx_.process(left, right, frames, patch_.params);
+        for (int i = 0; i < frames; ++i)
+            limiter_.process(left[i], right[i], true);
     }
 
     int Synth::activeVoices() const

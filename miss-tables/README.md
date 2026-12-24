@@ -5,8 +5,9 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
 État : slices 0, 1.A, 1.B, 2, 3.A à 3.C, 4 et 5.A faites (v0.12.0). Le
-synthé se joue en MIDI dans une app Mac ; deux filtres par voix, pas
-d'effets, pas de page d'édition (le patch se règle dans son fichier
+synthé se joue en MIDI dans une app Mac ; deux filtres par voix, effets
+d'insert par partie depuis la slice 7.B (pas encore de delay ni de
+réverbe), pas de page d'édition (le patch se règle dans son fichier
 JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
 manual/40-moteur.md, « Comprendre le moteur ».

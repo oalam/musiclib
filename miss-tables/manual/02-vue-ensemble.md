@@ -214,9 +214,10 @@ opérateur ou par filtre.
 - **48 kHz**, par blocs de 64 échantillons. Le suréchantillonnage x2 ou
   x4 ne change que le calcul interne : la sortie reste à 48 kHz.
 - **Marge de sortie** : le mélange est multiplié par 0,25 (-12 dB), pour
-  que plusieurs voix à plein niveau n'écrêtent pas d'office. Il n'y a ni
-  limiteur ni compresseur : un patch poussé (résonance forte, drive,
-  16 voix) peut dépasser 0 dBFS, et c'est alors la carte son qui écrête.
+  que plusieurs voix à plein niveau n'écrêtent pas d'office. Un
+  limiteur tient ensuite la sortie sous 0 dBFS : un patch poussé
+  (résonance forte, drive, 16 voix) ne fait plus écrêter la carte son,
+  mais son volume plonge (« Effets », « Le limiteur de sortie »).
   `miss-tables-render` affiche la crête d'un rendu.
 - **Dans l'app Mac** : la paire sort sur les deux premiers canaux de la
   carte choisie dans `Audio / MIDI...` ; les autres canaux de la carte
@@ -299,5 +300,5 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
 
 ## Ce qu'il n'a pas encore
 
-Pas d'effets (delay, reverb, chorus), une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
+Pas de delay ni de réverbe (les effets d'insert sont là, voir « Effets »), une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
 dans son fichier de patch (« Écrire un patch »). La cible est décrite dans SPEC.md.

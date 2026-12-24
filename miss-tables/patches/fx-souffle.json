@@ -1,0 +1,11 @@
+{
+  "name": "fx-souffle",
+  "params": {
+    "op1.table": "saw", "op2.table": "saw", "op2.detune": 7.0,
+    "op3.level": 0.0, "op4.level": 0.0, "filter1.type": "LP Fat12",
+    "filter1.cutoff": 1800, "filter1.res": 0.1, "amp.attack": 0.08,
+    "amp.decay": 0.8, "amp.sustain": 0.7, "amp.release": 0.5,
+    "fx1.type": "NOISE", "fx1.value": 0.7, "fx2.type": "NOISE2",
+    "fx2.value": 0.31, "fx.noise.level": 0.07
+  }
+}

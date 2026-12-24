@@ -56,6 +56,9 @@ TEST_CASE("reservoir plein : la voix relachee la plus ancienne cede d'abord")
     Synth synth;
     Patch p = defaultPatch();
     p.params[static_cast<std::size_t>(param::ampRelease)] = 5.0f; // une relachee reste active
+    // 16 voix au niveau par defaut passent le plein niveau : le limiteur de
+    // sortie (slice 7.B) les baisserait. Au dixieme, il reste a 1.
+    p.params[static_cast<std::size_t>(param::ampLevel)] *= 0.1f;
     synth.loadPatch(p);
     for (int n = 0; n < numVoices; ++n)
         synth.noteOn(40 + n, 0.8f);
@@ -68,10 +71,10 @@ TEST_CASE("reservoir plein : la voix relachee la plus ancienne cede d'abord")
     const auto x = testing::run(synth, 300);
     const auto hz = [](int note) { return 440.0 * std::pow(2.0, (note - 69) / 12.0); };
     CHECK(synth.activeVoices() == numVoices);
-    // une note tenue sort a 0,45 ; les notes voisines debordent un peu sur la 45
-    CHECK(testing::tone(x, hz(40), sampleRate, 1920) > 0.3f);
-    CHECK(testing::tone(x, hz(80), sampleRate, 1920) > 0.3f);
-    CHECK(testing::tone(x, hz(45), sampleRate, 1920) < 0.15f);
+    // une note tenue sort a 0,045 ; les notes voisines debordent un peu sur la 45
+    CHECK(testing::tone(x, hz(40), sampleRate, 1920) > 0.03f);
+    CHECK(testing::tone(x, hz(80), sampleRate, 1920) > 0.03f);
+    CHECK(testing::tone(x, hz(45), sampleRate, 1920) < 0.015f);
 }
 
 TEST_CASE("reservoir plein de voix tenues : la plus ancienne cede")

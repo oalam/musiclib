@@ -56,6 +56,35 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.29.0] - 2026-12-24
+
+### Ajouté
+
+- [7.B] Effets de la partie, tirés de `miss-track` par `libs/fx/` :
+  8 cases, `fx1.type` à `fx8.type` (`OFF`, `FILT`, `KILL`, `LOFI`,
+  `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`) et
+  `fx1.value` à `fx8.value`. L'ordre des inserts est celui des cases,
+  un effet ne compte qu'une fois, un second règle son principal. Les
+  valeurs sont lissées sur 15 ms. Réglages hors case : `fx.filt.res`,
+  `fx.noise.level`, `fx.noise.res`. `engine/Effects` (`PartFx`),
+  cinquième famille enfichable (`engine/blocks/Effects.cpp`).
+- [7.B] Limiteur de sortie, toujours en circuit (`fx::Limiter`) : sans
+  effet au bit près sous le plein niveau.
+- Patchs `fx-lofi`, `fx-broyeur`, `fx-filtre`, `fx-chorus`, `fx-peigne`,
+  `fx-souffle`. Ligne `FX plein` du banc : un gabarit plein coûte
+  environ 21 µs par bloc pour 16 voix (1,6 %), en x1, x2 et x4.
+- Manuel : notes « Effets » (`manual/18b-effets.md`) et
+  « Implémentation : effets » (`manual/49-impl-effets.md`).
+
+### Modifié
+
+- Un son qui dépassait le plein niveau n'écrête plus à la carte son :
+  le limiteur le baisse, et le gain remonte en 1,1 s par dB. Aucun des
+  228 rendus de référence (57 patchs en x1, x2, x4 et `--acid`) ne
+  dépassait le plein niveau : tous restent identiques à l'octet.
+- Test « réservoir plein » : niveau du patch au dixième, pour que
+  16 voix tenues restent sous le plein niveau.
+
 ## [0.28.0] - 2026-12-24
 
 ### Ajouté

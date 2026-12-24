@@ -2,17 +2,21 @@
 
 #include "engine/Config.h"
 #include "engine/Decimator.h"
+#include "engine/Effects.h"
 #include "engine/Filters.h"
 #include "engine/Patch.h"
 #include "engine/Resonator.h"
 #include "engine/Source.h"
 #include "engine/Voice.h"
 
+#include "fx/Reverb.h"
+
 #include <array>
 #include <cstdint>
 
 // Le moteur : une partie, un reservoir de 16 voix, modulation par voix,
-// 2 filtres par voix calcules par groupes de 4 voix, sans effets. Sans JUCE
+// 2 filtres par voix calcules par groupes de 4 voix, effets de la partie et
+// limiteur de sortie (slice 7.B). Sans JUCE
 // ni acces au materiel.
 namespace misstables
 {
@@ -81,6 +85,8 @@ namespace misstables
         std::uint64_t clock_ = 0;
         Decimator left_;
         Decimator right_;
+        PartFx fx_;
+        fx::Limiter limiter_; // toujours en circuit : gain 1 sous le plein niveau
         std::array<float, blockSize * maxOversampling> bufferLeft_{};
         std::array<float, blockSize * maxOversampling> bufferRight_{};
     };
