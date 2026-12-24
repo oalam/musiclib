@@ -100,14 +100,27 @@ saute-t-il d'une forme à l'autre.
 devient une table, citée par le nom du fichier sans `.wav` :
 `tables/basse01.wav` se lit par `"op1.table": "basse01"`.
 
-- **Format** : des cycles de 2 048 échantillons mis bout à bout, de 1
-  à 256 cycles. C'est le format des tables de Serum et de Vital : une
-  table exportée de l'un ou de l'autre se lit telle quelle. PCM 16, 24
-  ou 32 bits, ou flottant 32 bits ; d'un fichier stéréo, seul le canal
-  gauche est lu.
+- **Format** : des cycles mis bout à bout, de 1 à 256 cycles. PCM 16,
+  24 ou 32 bits, ou flottant 32 bits ; d'un fichier stéréo, seul le
+  canal gauche est lu.
+- **Taille du cycle** : celle que le fichier écrit. Une table exportée
+  de Serum (bloc `clm `) ou de Surge (bloc `srge`, boucle du bloc
+  `smpl`) se lit telle quelle, que ses cycles fassent 256, 1 024, 2 048
+  ou 4 096 échantillons. Sans taille écrite, le synthé suppose 2 048
+  (le format de Serum et de Vital) ; un fichier court, de 16 à 4 096
+  échantillons, est pris pour un cycle isolé (les formes AKWF).
+- **Un cycle d'une autre taille est ramené à 2 048** sans changer de
+  forme : ses harmoniques sont gardés tels quels. Un cycle de 4 096
+  perd ses harmoniques au-delà du 1 023e. Quelques échantillons en trop
+  en fin de fichier sont ignorés quand la taille est écrite.
 - **Refusé, avec le motif** : une longueur qui n'est pas un multiple de
-  2 048 échantillons (cycles d'une autre taille), plus de 256 cycles,
-  un fichier qui n'est pas un WAV. Le patch n'est alors pas chargé.
+  2 048 sans taille écrite (un son d'un coup, pas une table), plus de
+  256 cycles, des cycles de moins de 16 ou de plus de 8 192
+  échantillons, un fichier qui n'est pas un WAV. Le patch n'est alors
+  pas chargé.
+- **Piège** : une banque au format WaveEdit (64 cycles de 256, sans
+  taille écrite) fait 16 384 échantillons, un multiple de 2 048. Elle
+  est lue comme 8 cycles de 2 048, de travers, sans erreur.
 - **Tables d'autrui** (banques Serum, packs) : les poser dans
   `tables/tiers/`, que git ignore. Le synthé y cherche après `tables/`.
 - **Où est `tables/`** : à côté du dossier du patch. Un patch de

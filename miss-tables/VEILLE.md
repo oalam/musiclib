@@ -382,7 +382,7 @@ Largeur de transition et rejet de la fenêtre de Blackman cités dans
 - Forum Vital, modes de warp : https://forum.vital.audio/t/achieving-serums-remap-warp-mode/12239
 - Format de table, fil KVR : https://www.kvraudio.com/forum/viewtopic.php?p=7265444
 - Guide MusicRadar : https://musicradar.com/news/ultimate-guide-wavetable-synthesis
-- Tables d'onde libres, liste de banques (donné par l'utilisateur le 2026-12-23, lu le 2026-12-24 : une seule banque en CC0, AKWF, en cycles de 600 échantillons ; cycles de 2 048 annoncés pour Devoted Cycles, KRC Mathwaves, kimura taro et Wavetable Designer Free Surf, licences non précisées, la plupart derrière Gumroad ; le dépôt de Surge XT, GPL-3.0, donne plus de 480 WAV en accès direct, essayés dans `tables/tiers/`, voir SPEC.md, slice 5.A) : https://wavestack.app/learn/free-wavetables/
+- Tables d'onde libres, liste de banques (donné par l'utilisateur le 2026-12-23, lu le 2026-12-24 : une seule banque en CC0, AKWF, en cycles de 600 échantillons ; cycles de 2 048 annoncés pour Devoted Cycles, KRC Mathwaves, kimura taro et Wavetable Designer Free Surf, licences non précisées, la plupart derrière Gumroad ; le dépôt de Surge XT, GPL-3.0, donne plus de 480 WAV en accès direct, essayés dans `tables/tiers/`, voir SPEC.md, slices 5.A et 5.D) : https://wavestack.app/learn/free-wavetables/
 - Format Serum, notes : https://gist.github.com/0xdevalias/135a18e979ac8e302ebbc700a50a8d74
 - Differentiable Wavetable Synthesis : https://arxiv.org/abs/2111.10003
 - Brevet US 12198673 : https://patents.google.com/patent/US12198673

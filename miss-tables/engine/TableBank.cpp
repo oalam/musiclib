@@ -1,5 +1,8 @@
 #include "engine/TableBank.h"
 
+#include <algorithm>
+#include <cmath>
+#include <complex>
 #include <cstdint>
 #include <cstring>
 #include <fstream>
@@ -41,6 +44,67 @@ namespace misstables
                 return static_cast<float>(static_cast<std::int32_t>(le(b, at, 3) << 8)) / 2147483648.0f;
             return static_cast<float>(static_cast<std::int32_t>(le(b, at, 4))) / 2147483648.0f;
         }
+
+        // Taille de cycle ecrite dans un bloc du fichier, 0 si le bloc n'en
+        // donne pas. clm (Serum) : le texte "<!>2048 ..." ; srge (Surge) : un
+        // entier de version puis la taille ; smpl : la premiere boucle, qui
+        // couvre un cycle (debut et fin inclus).
+        std::size_t declaredCycle(const Bytes& b, std::size_t at, std::size_t body, std::size_t length)
+        {
+            if (tagIs(b, at, "clm ") && length >= 4 && std::memcmp(b.data() + body, "<!>", 3) == 0)
+            {
+                std::size_t size = 0;
+                for (std::size_t i = body + 3; i < body + length && b[i] >= '0' && b[i] <= '9' && size < 100000; ++i)
+                    size = size * 10 + static_cast<std::size_t>(b[i] - '0');
+                return size;
+            }
+            if (tagIs(b, at, "srge") && length >= 8)
+                return le(b, body + 4, 4);
+            if (tagIs(b, at, "smpl") && length >= 60 && le(b, body + 28, 4) >= 1)
+            {
+                const std::size_t first = le(b, body + 44, 4);
+                const std::size_t last = le(b, body + 48, 4);
+                return last >= first ? last - first + 1 : 0;
+            }
+            return 0;
+        }
+
+        // Ramene des cycles de `cycle` echantillons a 2 048, par leur spectre :
+        // les harmoniques du cycle sont gardes tels quels jusqu'au 1 023e, la
+        // forme ne change pas. Un cycle plus long perd ce qui depasse.
+        std::vector<float> resampleCycles(const std::vector<float>& samples, std::size_t cycle, std::size_t frames)
+        {
+            const auto size = static_cast<std::size_t>(Wavetable::size);
+            const std::size_t harmonics = std::min((cycle - 1) / 2, size / 2 - 1);
+            std::vector<std::complex<double>> turn(cycle);
+            for (std::size_t m = 0; m < cycle; ++m)
+            {
+                const double angle = -2.0 * 3.14159265358979323846 * static_cast<double>(m) / static_cast<double>(cycle);
+                turn[m] = {std::cos(angle), std::sin(angle)};
+            }
+            std::vector<float> out(frames * size);
+            std::vector<std::complex<float>> work(size);
+            const double scale = static_cast<double>(size) / static_cast<double>(cycle);
+            for (std::size_t f = 0; f < frames; ++f)
+            {
+                const float* x = samples.data() + f * cycle;
+                std::fill(work.begin(), work.end(), std::complex<float>{});
+                for (std::size_t k = 0; k <= harmonics; ++k)
+                {
+                    std::complex<double> sum{};
+                    for (std::size_t m = 0, at = 0; m < cycle; ++m, at = (at + k) % cycle)
+                        sum += static_cast<double>(x[m]) * turn[at];
+                    const std::complex<float> v(static_cast<float>(sum.real() * scale), static_cast<float>(sum.imag() * scale));
+                    work[k] = v;
+                    if (k > 0)
+                        work[size - k] = std::conj(v);
+                }
+                fft(work, true);
+                for (std::size_t n = 0; n < size; ++n)
+                    out[f * size + n] = work[n].real();
+            }
+            return out;
+        }
     }
 
     Wavetable readWavetableFile(const std::filesystem::path& path)
@@ -58,6 +122,11 @@ namespace misstables
         int bits = 0;
         std::size_t data = 0;
         std::size_t dataBytes = 0;
+        // Taille de cycle ecrite dans le fichier : clm l'emporte sur srge,
+        // srge sur la boucle de smpl.
+        std::size_t fromClm = 0;
+        std::size_t fromSrge = 0;
+        std::size_t fromSmpl = 0;
         for (std::size_t at = 12; at + 8 <= b.size();)
         {
             const std::size_t length = le(b, at + 4, 4);
@@ -75,6 +144,15 @@ namespace misstables
                 data = body;
                 dataBytes = std::min(length, b.size() - body);
             }
+            else if (body + length <= b.size())
+            {
+                if (tagIs(b, at, "clm "))
+                    fromClm = declaredCycle(b, at, body, length);
+                else if (tagIs(b, at, "srge"))
+                    fromSrge = declaredCycle(b, at, body, length);
+                else if (tagIs(b, at, "smpl"))
+                    fromSmpl = declaredCycle(b, at, body, length);
+            }
             at = body + length + (length & 1u);
         }
         const bool pcm = format == formatPcm && (bits == 16 || bits == 24 || bits == 32);
@@ -85,16 +163,37 @@ namespace misstables
 
         const std::size_t step = static_cast<std::size_t>(bits / 8) * static_cast<std::size_t>(channels);
         const std::size_t length = dataBytes / step;
-        const auto cycle = static_cast<std::size_t>(Wavetable::size);
-        if (length == 0 || length % cycle != 0)
-            throw refuse(std::to_string(length) + " echantillons, pas un multiple de 2048");
-        if (length / cycle > static_cast<std::size_t>(TableBank::maxFrames))
+        const auto size = static_cast<std::size_t>(Wavetable::size);
+        if (length == 0)
+            throw refuse("pas de son");
+        // Taille du cycle : celle que le fichier ecrit. Sans elle, 2 048 si la
+        // longueur s'y prete ; sinon un fichier court est un cycle isole.
+        const std::size_t declared = fromClm != 0 ? fromClm : (fromSrge != 0 ? fromSrge : fromSmpl);
+        std::size_t cycle = declared;
+        if (declared == 0)
+        {
+            if (length % size == 0)
+                cycle = size;
+            else if (length >= TableBank::minCycle && length <= TableBank::maxLoneCycle)
+                cycle = length;
+            else
+                throw refuse(std::to_string(length) + " echantillons, pas un multiple de 2048, et aucune taille de cycle dans le fichier");
+        }
+        if (cycle < TableBank::minCycle || cycle > TableBank::maxCycle)
+            throw refuse("cycles de " + std::to_string(cycle) + " echantillons (lus : de 16 a 8192)");
+        // Avec une taille ecrite, un reste en fin de fichier est ignore.
+        const std::size_t frames = length / cycle;
+        if (frames == 0)
+            throw refuse(std::to_string(length) + " echantillons, moins d'un cycle de " + std::to_string(cycle));
+        if (frames > static_cast<std::size_t>(TableBank::maxFrames))
             throw refuse("plus de 256 cycles");
 
-        std::vector<float> samples(length);
-        for (std::size_t n = 0; n < length; ++n)
+        std::vector<float> samples(frames * cycle);
+        for (std::size_t n = 0; n < samples.size(); ++n)
             samples[n] = sampleAt(b, data + n * step, format, bits);
-        return Wavetable::fromCycles(samples, static_cast<int>(length / cycle));
+        if (cycle != size)
+            samples = resampleCycles(samples, cycle, frames);
+        return Wavetable::fromCycles(samples, static_cast<int>(frames));
     }
 
     TableBank::TableBank()

@@ -24,7 +24,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) |
 | `patches/` | un fichier JSON par patch |
-| `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons) ; `tables/tiers/` est ignoré par git |
+| `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
 
 ## Construire

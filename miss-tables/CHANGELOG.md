@@ -56,6 +56,30 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.39.0] - 2026-12-24
+
+### Ajouté
+
+- [5.D] **Le lecteur de tables lit la taille de cycle écrite dans le
+  fichier** : bloc `clm ` de Serum, bloc `srge` de Surge, boucle du bloc
+  `smpl` (dans cet ordre). Sans elle : 2 048 si la longueur en est un
+  multiple, sinon un fichier de 16 à 4 096 échantillons est un cycle
+  isolé (formes AKWF).
+- [5.D] **Un cycle d'une autre taille que 2 048 y est ramené par son
+  spectre** (de 16 à 8 192 échantillons) : ses harmoniques sont gardés
+  tels quels jusqu'au 1 023e, un cycle plus long perd ce qui dépasse,
+  sans repliement.
+- [5.D] Avec une taille écrite, un reste en fin de fichier est ignoré
+  (32 échantillons en trop dans certaines tables de Serum).
+- [5.D] 4 tests (`TableBankTest`), 247 en tout.
+
+### Corrigé
+
+- [5.D] Une table à cycles de 1 024 ou de 4 096 dont la longueur tombait
+  sur un multiple de 2 048 était lue de travers, sans erreur (prise pour
+  des cycles de 2 048). Les rendus de référence ne changent pas : aucun
+  patch du dépôt ne lit de fichier.
+
 ## [0.38.2] - 2026-12-24
 
 ### Modifié

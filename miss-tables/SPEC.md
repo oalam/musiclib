@@ -640,6 +640,7 @@ position ne s'entend pas. La slice 5 apporte les tables.
 | 5.A | Banque de tables : fichiers WAV de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom dans le patch. Lecture par le mélange simple qui existe. |
 | 5.B | Morphing spectral en direct : réglage par opérateur, calcul par voix, mesure au banc. |
 | 5.C | Liste de 8 formes par opérateur. |
+| 5.D | Lecture des vraies tables : taille de cycle écrite dans le fichier, cycle ramené à 2 048, reste ignoré (ajoutée le 2026-12-24). |
 
 **5.A, propositions (posées en codant, à confirmer ou retirer).**
 
@@ -684,8 +685,10 @@ position ne s'entend pas. La slice 5 apporte les tables.
   dépôt de Surge XT (6 par dossier), 7 posés dans `tables/tiers/` et
   rendus avec `balayage` (`~/Desktop/miss-tables-tables/`).
   - Lus correctement : les tables à cycles de 2 048, qu'elles le
-    déclarent par un bloc `clm ` (Serum : Venus Theory, Qonundrai), par
-    un bloc `srge` (Surge : TNMG) ou pas du tout (Ocean Swift).
+    déclarent par un bloc `clm ` (Serum : Venus Theory, Qonundrai) ou
+    par un bloc `srge` (Surge : TNMG). Ocean Swift, d'abord compté ici,
+    était lu de travers : ses cycles font 1 024, écrits dans la boucle
+    du bloc `smpl` (constat de la 5.D).
   - Refusés : 20 fichiers sur 57, dont la longueur n'est pas un
     multiple de 2 048 (cycles de 128 ou 256 des E-mu, 32 échantillons
     en trop après 24 cycles chez Philippe Favre, tables `Generated` et
@@ -694,9 +697,56 @@ position ne s'entend pas. La slice 5 apporte les tables.
     (A.Liv, `srge` 4096) sont prises pour deux fois plus de cycles de
     2 048 ; de même tout fichier à cycles de 128, 256, 512 ou 1 024
     dont la longueur tombe sur un multiple de 2 048 (2 E-mu sur 6).
-  - Le lecteur ignore la taille de cycle écrite dans le fichier (`clm `,
-    `srge`, boucle du bloc `smpl`). À cadrer : la lire, et ramener un
-    cycle d'une autre taille à 2 048.
+  - Le lecteur ignorait la taille de cycle écrite dans le fichier
+    (`clm `, `srge`, boucle du bloc `smpl`) : corrigé en 5.D.
+
+**5.D faite le 2026-12-24** (v0.39.0, 247 tests verts dont 4 nouveaux),
+demandée par l'utilisateur après l'essai ci-dessus : « code les 3
+points », sans cadrage à part.
+
+1. **Taille du cycle lue dans le fichier** : bloc `clm ` (texte
+   `<!>2048 ...`), sinon bloc `srge` (version puis taille), sinon
+   première boucle du bloc `smpl` (fin - début + 1).
+2. **Cycle ramené à 2 048 par son spectre** : transformée directe du
+   cycle sur ses `min((taille - 1) / 2, 1 023)` premiers harmoniques,
+   posés dans un spectre de 2 048 points, transformée inverse. La forme
+   ne change pas ; un cycle de plus de 2 048 perd ce qui dépasse, sans
+   repliement.
+3. **Reste en fin de fichier ignoré** quand la taille est écrite.
+
+- **Essai** : sur les 490 WAV du dépôt de Surge XT, 468 lus (avant
+  la 5.D, sur l'échantillon de 57 : 20 refusés, et une partie des 37
+  acceptés lus de travers). Les 22 refus sont justes : 21 sons d'un coup des dossiers
+  `Oneshot` des E-mu (pas des tables) et une table de plus de
+  256 cycles (A.Liv, `crust-wave-6`).
+- **Rendus de référence** : les 288 sont identiques à l'octet (aucun
+  patch du dépôt ne lit de fichier).
+- **Tables posées dans `tables/tiers/`** (ignoré par git, rien n'est
+  redistribué) : les 468 de Surge XT (GPL-3.0, collections A.Liv, E-mu,
+  Ocean Swift, Philippe Favre, Qonundrai, TNMG, Venus Theory) et les
+  4 358 formes AKWF d'Adventure Kid (CC0, cycles isolés de 1 024 du
+  dossier `AKWF--Surge/AKWF-1024`, toutes lues), soit 4 826 fichiers. Nom du fichier : banque, dossier et nom en
+  minuscules, liés par des tirets (`venus-theory-acid-vt-acid-1`). Les
+  banques derrière Gumroad ou un e-mail (Devoted Cycles, KRC Mathwaves,
+  kimura taro, Roikat) et les tables de Vital (format interne, compte)
+  ne sont pas prises.
+- **Posé en codant la 5.D**, à confirmer :
+  - sans taille écrite : 2 048 si la longueur en est un multiple, sinon
+    un fichier de 16 à 4 096 échantillons est un cycle isolé, sinon
+    refus ;
+  - tailles lues : de 16 à 8 192 échantillons par cycle ;
+  - `clm ` l'emporte sur `srge`, `srge` sur `smpl` ;
+  - plus de 256 cycles : toujours refusé, pas de table tronquée ;
+  - une banque WaveEdit (64 x 256 sans taille écrite, 16 384
+    échantillons) reste lue de travers comme 8 cycles de 2 048 : rien
+    dans le fichier ne permet de le savoir ;
+  - les fichiers `.wt` de Surge et `.vitaltable` de Vital ne sont pas
+    lus ;
+  - `tables/tiers/` reste à plat, sans sous-dossier : un nom de table ne
+    peut pas porter de `/`.
+- Rendus d'écoute avec le patch `balayage` dans
+  `~/Desktop/miss-tables-tables/` (7 tables, dont les 4 cas lus de
+  travers ou refusés avant).
 
 **5.B, cadrage (à confirmer avant de coder).**
 
@@ -3609,6 +3659,7 @@ même temps que son code, la partie correspondante de
 | 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts), non écoutée ; propositions de détail à confirmer |
 | 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
 | 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
+| 5.D | Lecture des vraies tables WAV (Serum, Surge, AKWF) : taille de cycle du fichier, cycle ramené à 2 048 par son spectre | 5.A | faite le 2026-12-24 (v0.39.0, 247 tests verts, 468 tables de Surge XT lues sur 490), rendus à écouter |
 | 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
 | 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |

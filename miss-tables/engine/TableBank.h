@@ -24,9 +24,13 @@ namespace misstables
         using std::runtime_error::runtime_error;
     };
 
-    // Fichier WAV de 1 a 256 cycles de 2 048 echantillons mis bout a bout :
-    // PCM 16, 24 ou 32 bits ou flottant 32 bits, premier canal. Leve
-    // TableError. Hors temps reel.
+    // Fichier WAV de 1 a 256 cycles mis bout a bout : PCM 16, 24 ou 32 bits
+    // ou flottant 32 bits, premier canal. La taille du cycle est celle que
+    // le fichier ecrit (bloc clm de Serum, srge de Surge, boucle de smpl) ;
+    // sans elle, 2 048 si la longueur en est un multiple, sinon un fichier de
+    // 4 096 echantillons au plus est un cycle isole. Un cycle d'une autre
+    // taille que 2 048 y est ramene par son spectre. Leve TableError. Hors
+    // temps reel.
     Wavetable readWavetableFile(const std::filesystem::path& path);
 
     class TableBank
@@ -34,6 +38,10 @@ namespace misstables
     public:
         static constexpr int capacity = 256;
         static constexpr int maxFrames = 256;
+        // Tailles de cycle lues dans un fichier, en echantillons.
+        static constexpr std::size_t minCycle = 16;
+        static constexpr std::size_t maxCycle = 8192;
+        static constexpr std::size_t maxLoneCycle = 4096; // cycle isole, sans taille ecrite
 
         TableBank(); // les tables d'usine, dans leur ordre
 

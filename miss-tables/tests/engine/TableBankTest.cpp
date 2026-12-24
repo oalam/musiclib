@@ -27,14 +27,15 @@ namespace
             f.put(static_cast<char>((v >> (8 * i)) & 0xffu));
     }
 
-    // WAV mono : PCM 16 bits, ou flottant 32 bits.
-    void writeWav(const fs::path& path, const std::vector<float>& samples, bool floating = false)
+    // WAV mono : PCM 16 bits, ou flottant 32 bits. extra : un bloc entier
+    // (nom, longueur, contenu) ecrit avant le son.
+    void writeWav(const fs::path& path, const std::vector<float>& samples, bool floating = false, const std::string& extra = {})
     {
         std::ofstream f(path, std::ios::binary);
         const std::uint32_t width = floating ? 4 : 2;
         const auto bytes = static_cast<std::uint32_t>(samples.size()) * width;
         f.write("RIFF", 4);
-        put(f, 36 + bytes, 4);
+        put(f, 36 + bytes + static_cast<std::uint32_t>(extra.size()), 4);
         f.write("WAVEfmt ", 8);
         put(f, 16, 4);
         put(f, floating ? 3 : 1, 2);
@@ -43,6 +44,7 @@ namespace
         put(f, 48000 * width, 4);
         put(f, width, 2);
         put(f, width * 8, 2);
+        f.write(extra.data(), static_cast<std::streamsize>(extra.size()));
         f.write("data", 4);
         put(f, bytes, 4);
         for (const float x : samples)
@@ -66,6 +68,47 @@ namespace
             x[static_cast<std::size_t>(n)] = 0.5f * std::sin(w);
             x[static_cast<std::size_t>(Wavetable::size + n)] = 0.5f * std::sin(2.0f * w);
         }
+        return x;
+    }
+
+    std::string word(std::uint32_t v)
+    {
+        std::string out(4, '\0');
+        for (int i = 0; i < 4; ++i)
+            out[static_cast<std::size_t>(i)] = static_cast<char>((v >> (8 * i)) & 0xffu);
+        return out;
+    }
+
+    // Blocs qui ecrivent la taille du cycle : clm de Serum, srge de Surge,
+    // smpl avec une boucle sur le premier cycle.
+    std::string clmBlock(int cycle)
+    {
+        std::string text = "<!>" + std::to_string(cycle) + " 00000000 wavetable (essai)";
+        if (text.size() % 2 != 0)
+            text += ' ';
+        return "clm " + word(static_cast<std::uint32_t>(text.size())) + text;
+    }
+
+    std::string srgeBlock(int cycle) { return "srge" + word(8) + word(1) + word(static_cast<std::uint32_t>(cycle)); }
+
+    std::string smplBlock(int cycle)
+    {
+        std::string body;
+        for (const std::uint32_t v : {0u, 0u, 0u, 60u, 0u, 0u, 0u, 1u, 0u})
+            body += word(v);
+        for (const std::uint32_t v : {0u, 0u, 0u, static_cast<std::uint32_t>(cycle - 1), 0u, 0u})
+            body += word(v);
+        return "smpl" + word(static_cast<std::uint32_t>(body.size())) + body;
+    }
+
+    // frames cycles de size echantillons : le cycle f porte l'harmonique f + 1, a 0,5.
+    std::vector<float> ladder(int size, int frames)
+    {
+        std::vector<float> x(static_cast<std::size_t>(size * frames));
+        for (int f = 0; f < frames; ++f)
+            for (int n = 0; n < size; ++n)
+                x[static_cast<std::size_t>(f * size + n)] =
+                    0.5f * std::sin(2.0f * std::numbers::pi_v<float> * static_cast<float>((f + 1) * n) / static_cast<float>(size));
         return x;
     }
 
@@ -126,12 +169,88 @@ TEST_CASE("un fichier WAV de cycles de 2048 echantillons devient une table")
     }
 }
 
+TEST_CASE("la taille du cycle est celle que le fichier ecrit : clm, srge ou boucle de smpl")
+{
+    // 4 cycles de 1 024 : 4 096 echantillons, un multiple de 2 048. Sans
+    // bloc, le fichier serait pris pour 2 cycles de 2 048.
+    const auto folder = freshFolder("cycle");
+    const float full = 0.5f * Wavetable::size * 0.5f;
+    for (const std::string& block : {clmBlock(1024), srgeBlock(1024), smplBlock(1024)})
+    {
+        writeWav(folder / "quatre.wav", ladder(1024, 4), false, block);
+        const Wavetable table = readWavetableFile(folder / "quatre.wav");
+        REQUIRE(table.frames() == 4);
+        for (int f = 0; f < 4; ++f)
+        {
+            CHECK(std::abs(bin(table, f, f + 1)) == Approx(full).epsilon(0.01));
+            CHECK(std::abs(bin(table, f, f + 2)) < 1.0f);
+        }
+    }
+    // clm l'emporte sur srge.
+    writeWav(folder / "deux-blocs.wav", ladder(1024, 4), false, srgeBlock(2048) + clmBlock(1024));
+    CHECK(readWavetableFile(folder / "deux-blocs.wav").frames() == 4);
+    // Sans bloc : 2 cycles de 2 048, comme avant.
+    writeWav(folder / "sans.wav", ladder(1024, 4));
+    CHECK(readWavetableFile(folder / "sans.wav").frames() == 2);
+}
+
+TEST_CASE("un cycle d'une autre taille est ramene a 2048 sans changer de forme")
+{
+    const auto folder = freshFolder("taille");
+    const float full = 0.5f * Wavetable::size * 0.5f;
+    for (const int size : {128, 256, 600, 4096})
+    {
+        writeWav(folder / "table.wav", ladder(size, 3), true, srgeBlock(size));
+        const Wavetable table = readWavetableFile(folder / "table.wav");
+        REQUIRE(table.frames() == 3);
+        for (int f = 0; f < 3; ++f)
+        {
+            CHECK(std::abs(bin(table, f, f + 1)) == Approx(full).epsilon(0.01));
+            CHECK(std::abs(bin(table, f, f + 5)) < 1.0f);
+        }
+    }
+    // Un cycle de 4 096 perd ses harmoniques au-dela du 1 023e, sans repli.
+    std::vector<float> high(4096);
+    for (int n = 0; n < 4096; ++n)
+        high[static_cast<std::size_t>(n)] = 0.5f * std::sin(2.0f * std::numbers::pi_v<float> * 1500.0f * static_cast<float>(n) / 4096.0f);
+    writeWav(folder / "haut.wav", high, true, srgeBlock(4096));
+    const Wavetable cut = readWavetableFile(folder / "haut.wav");
+    for (int k = 1; k < Wavetable::size / 2; ++k)
+        REQUIRE(std::abs(bin(cut, 0, k)) < 1.0f);
+}
+
+TEST_CASE("un fichier court sans taille ecrite est un cycle isole")
+{
+    const auto folder = freshFolder("isole");
+    writeWav(folder / "akwf.wav", ladder(600, 1)); // un cycle de 600, comme les formes AKWF
+    const Wavetable table = readWavetableFile(folder / "akwf.wav");
+    REQUIRE(table.frames() == 1);
+    CHECK(std::abs(bin(table, 0, 1)) == Approx(0.5f * Wavetable::size * 0.5f).epsilon(0.01));
+    CHECK(std::abs(bin(table, 0, 2)) < 1.0f);
+}
+
+TEST_CASE("avec une taille ecrite, un reste en fin de fichier est ignore")
+{
+    const auto folder = freshFolder("reste");
+    auto x = ladder(2048, 3);
+    x.resize(x.size() + 32, 0.3f); // 32 echantillons en trop, comme certaines tables de Serum
+    writeWav(folder / "reste.wav", x, false, clmBlock(2048));
+    CHECK(readWavetableFile(folder / "reste.wav").frames() == 3);
+    writeWav(folder / "sans-taille.wav", x); // sans taille ecrite : refuse
+    CHECK_THROWS_AS(readWavetableFile(folder / "sans-taille.wav"), TableError);
+    // Une taille hors de 16 a 8 192 est refusee.
+    writeWav(folder / "geant.wav", std::vector<float>(20000, 0.1f), false, srgeBlock(10000));
+    CHECK_THROWS_AS(readWavetableFile(folder / "geant.wav"), TableError);
+}
+
 TEST_CASE("un fichier qui n'est pas au format leve TableError")
 {
     const auto folder = freshFolder("refus");
     CHECK_THROWS_AS(readWavetableFile(folder / "absent.wav"), TableError);
-    writeWav(folder / "court.wav", std::vector<float>(1000, 0.1f));
-    CHECK_THROWS_AS(readWavetableFile(folder / "court.wav"), TableError);
+    writeWav(folder / "bancal.wav", std::vector<float>(5000, 0.1f)); // ni multiple de 2048, ni cycle isole, ni taille ecrite
+    CHECK_THROWS_AS(readWavetableFile(folder / "bancal.wav"), TableError);
+    writeWav(folder / "miette.wav", std::vector<float>(8, 0.1f)); // moins de 16 echantillons
+    CHECK_THROWS_AS(readWavetableFile(folder / "miette.wav"), TableError);
     writeWav(folder / "long.wav", std::vector<float>(257 * Wavetable::size, 0.1f));
     CHECK_THROWS_AS(readWavetableFile(folder / "long.wav"), TableError);
     std::ofstream(folder / "texte.wav") << "ceci n'est pas un son";
