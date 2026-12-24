@@ -1,7 +1,7 @@
 # miss-tables
 
 Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
-[SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [MANUEL.md](MANUEL.md),
+[SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
 État : slices 0, 1.A, 1.B, 2, 3.A à 3.C, 4 et 5.A faites (v0.12.0). Le
@@ -9,13 +9,13 @@ synthé se joue en MIDI dans une app Mac ; deux filtres par voix, pas
 d'effets, pas de page d'édition (le patch se règle dans son fichier
 JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
-MANUEL.md, « Comprendre le moteur ».
+manual/03-moteur.md, « Comprendre le moteur ».
 
 ## Ce qui existe
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage et interpolateur du chemin inverse (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal et la corde de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) |
+| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage et interpolateur du chemin inverse (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal, la corde et les cordes sympathiques de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) |
 | `third_party/mutable/` | résonateur modal et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
@@ -55,7 +55,7 @@ open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --a
 Sortie audio courante du Mac, notes par le port MIDI virtuel `miss-tables`,
 par une entrée cochée dans `Audio / MIDI...` ou par le clavier de la
 fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
-(`audio.xml`, `last-patch.txt`). Mode d'emploi : [MANUEL.md](MANUEL.md),
+(`audio.xml`, `last-patch.txt`). Mode d'emploi : [manual/](manual/_index.md),
 partie 5.
 
 ## Tests
@@ -109,6 +109,10 @@ Mesure du 2026-12-23 (slice 6.H.1, mêmes conditions, 16 voix dans la
 corde `STRING` de Rings, qui tourne à 48 kHz derrière un pont de
 cadence) : 50,4 µs en x1, 126,2 µs en x2 (9,5 %), 240,0 µs en x4
 (18,0 %).
+
+Mesure du 2026-12-24 (slice 6.H.2, mêmes conditions, 16 voix dans les
+8 cordes sympathiques `SYMPA`) : 83,0 µs en x1, 164,5 µs en x2
+(12,3 %), 268,1 µs en x4 (20,1 %).
 
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
@@ -201,6 +205,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/grain.json /tmp/grain.wav --os 2          # DRIVE promene par un LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/corde.json /tmp/corde.wav --os 2          # resonateur de Rings : corde pincee
 ~/.cache/miss-tables/build/miss-tables-render patches/corde-retard.json /tmp/corde-retard.wav --os 2 # resonateur STRING : corde a retard
+~/.cache/miss-tables/build/miss-tables-render patches/sympathiques.json /tmp/sympa.wav --os 2      # resonateur SYMPA : 8 cordes sympathiques (aussi cordes-accord, SYMPA Q)
 ~/.cache/miss-tables/build/miss-tables-render patches/plaque.json /tmp/plaque.wav --os 2        # resonateur : partiels ecartes
 ~/.cache/miss-tables/build/miss-tables-render patches/caisse.json /tmp/caisse.wav --os 2        # pile FM tenue dans le resonateur
 ~/.cache/miss-tables/build/miss-tables-render patches/grosse-caisse.json /tmp/kick.wav --os 2   # source Plaits : KICK (aussi caisse-claire, charley)
@@ -208,4 +213,4 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/fm6.json /tmp/fm6.wav --os 2              # source Plaits : FM6 A (aussi accord, orgue, pincee, lame, puce, nappe)
 ```
 
-Détail dans [MANUEL.md](MANUEL.md).
+Détail dans [manual/](manual/_index.md).

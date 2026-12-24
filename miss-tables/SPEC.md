@@ -893,7 +893,7 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
 | 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
 | 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) faite, 6.H.2 à 6.H.4 à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) et 6.H.2 (`SYMPA`, `SYMPA Q`) faites, 6.H.3 et 6.H.4 à coder |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1713,6 +1713,68 @@ rendus d'écoute du 2026-12-23 sont à `brightness` 0,5.
   (filtres demi-bande) avant les 8 cordes de la 6.H.2, qui passeront
   par un seul pont.
 
+##### 6.H.2 : `SYMPA` et `SYMPA Q` (codée le 2026-12-24, v0.26.0)
+
+Exemple : patch `sympathiques`, l'impulsion de scie de `corde-retard`
+dans 8 cordes écartées par `structure` à 0,4 ; patch `cordes-accord`,
+la même dans 8 cordes accordées en accord mineur (`structure` 0,3).
+Les deux jouent une octave plus haut (`voice.pitch` 12) : la corde la
+plus grave est une octave sous la note. Rendus `6H-sympathiques*.wav`
+(`structure` 0,4, puis 0,0 et 0,8) et `6H-cordes-accord-*.wav`
+(`-mineur`, `-octaves`, `-quintes`, `-six-neuf`, `-majeur`).
+
+- **Fait comme cadré** : classe `SympatheticResonator`, deux entrées en
+  fin de table ; 8 cordes de `rings::String` par voix, sans dispersion ;
+  libellés `INTERVAL` et `CHORD` ; toutes les cordes reçoivent le son
+  de la voix (pas de corde principale) ; somme des cordes à gauche, de
+  leurs micros à droite.
+- **Recopié de `part.cc`** :
+  `Part::ComputeSympatheticStringsNotes` (cordes posées le long d'une
+  échelle d'octaves et de quintes justes, 3 des 8 doublées à 0,7 à
+  1,7 centième de demi-ton), l'amortissement qui monte de corde en
+  corde vers 0,95 (la huitième tient toujours longtemps), le niveau
+  d'entrée 1 / racine de 16 = 0,25.
+- **Table d'accords** : celle de Bryan Noll, que le module compile
+  (`BRYAN_CHORDS` dans `rings/dsp/dsp.h`), ligne à 8 cordes. Dans
+  l'ordre de `structure` : octaves, quintes, sus4, m, m7, m9, m11, 69,
+  M9, M7, M. Rang = arrondi de `structure` x 10 ; dans le module c'est
+  bien le bouton `structure` qui choisit l'accord.
+- **Posé sans arbitrage, à confirmer** : pas d'hystérésis sur le choix
+  de l'accord (le module en a une) : une route qui module `structure`
+  près d'une frontière fait alterner deux accords. La « tonique » de
+  Rings (première case de l'échelle) vaut la note.
+- **Code** : l'entrée des cordes (`Excitation`) et la remise à zéro
+  d'une corde (`initString`) sont partagées avec `STRING` ; un seul
+  pont de cadence par voix pour les 8 cordes.
+- **Niveau** : gain du modèle 1,0 / 1,4 = 0,71, recalé à 0,55 sur la
+  crête des rendus. À la même hauteur que `corde-retard` : 0,436
+  (`sympathiques`) et 0,330 (`cordes-accord`) contre 0,380. Une octave
+  plus haut tous les types sortent plus fort : `corde` 0,777,
+  `corde-retard` 0,716, `sympathiques` 0,859, `cordes-accord` 0,464.
+- **Cadence vérifiée** : niveau efficace par tranches de 500 ms
+  identique à 0,005 près en x1, x2 et x4 ; un test le tient à 15 %.
+- **Mémoire** : 8 cordes x 12 288 octets x 16 voix x 2 types =
+  3 146 Ko, comme prévu au cadrage.
+- **Écoute du 2026-12-24** : `SYMPA` à `structure` 0 fait bien un
+  chorus de cordes ; en montant, des notes s'ajoutent dans un halo qui
+  reste précis ; queue longue sans gêne. `SYMPA Q` : mineur et majeur
+  très différents, les 11 accords valent leurs positions, l'empilement
+  d'accords est utilisable ; attaque claire, niveau cohérent avec
+  `STRING`. Justesse jugée incertaine à l'oreille : vérifiée par un
+  test, chaque corde de l'accord majeur sort 10 à 20 fois plus fort à
+  sa fréquence qu'à 30 centièmes de demi-ton de part et d'autre.
+- **Critère de fin** : 212 rendus de référence identiques à l'octet
+  (53 patchs x 4) ; 158 tests verts (153 + 5) ; coût (Mac M4 Pro,
+  `STACK FB`, 16 voix, moyenne par bloc de 1 333 µs) : `SYMPA` 83,0 µs
+  en x1 (6,2 %), 164,5 µs en x2 (12,3 %, pire bloc 247,2 µs), 268,1 µs
+  en x4 (20,1 %) ; `SYMPA Q` 84,2, 158,2 et 266,8 µs. Au même passage :
+  sans résonateur 25,6, 53,1 et 107,0 µs ; `STRING` 49,6, 124,4 et
+  229,9 µs ; `MODAL` 74,0, 145,9 et 295,9 µs. Les 8 cordes coûtent
+  83,0 - 25,6 = 57,4 µs, soit 7,2 µs par corde (sans dispersion) contre
+  49,6 - 25,6 = 24,0 µs pour la corde de `STRING`. **8 cordes gardées**,
+  pas de repli à 4 : en x2 et x4 le type coûte autant ou moins que le
+  `MODAL`.
+
 ### Banc de charge (arbitré le 2026-12-23)
 
 Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
@@ -2099,7 +2161,7 @@ Découpage des slices 0 et 1 arbitré le 2026-12-23.
 
 **Manuel utilisateur (demande du 2026-12-23).** Chaque slice livre, en
 même temps que son code, la partie correspondante de
-[MANUEL.md](MANUEL.md). Le manuel décrit ce qui marche, pas la cible.
+[manual/](manual/_index.md) (une note par thème, `manual/assemble.sh` fabrique le fichier final). Le manuel décrit ce qui marche, pas la cible.
 
 | Slice | Contenu | Dépend de | Statut |
 |---|---|---|---|
@@ -2123,7 +2185,7 @@ même temps que son code, la partie correspondante de
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 à 6.H.4 à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 codée le 2026-12-24 (v0.26.0), 6.H.3 et 6.H.4 à coder |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

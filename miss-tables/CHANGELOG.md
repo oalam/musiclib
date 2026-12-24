@@ -4,6 +4,37 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [Non publié]
+
+### Modifié
+
+- Documentation : `MANUEL.md` scindé en 16 notes thématiques dans
+  `manual/` (index `manual/_index.md`). `manual/assemble.sh` fabrique le
+  manuel en un seul fichier. Les renvois « partie N » deviennent des
+  renvois par titre. Contenu inchangé.
+
+## [0.26.0] - 2026-12-24
+
+### Ajouté
+
+- [6.H.2] `resonator.type` = `SYMPA` et `SYMPA Q` : 8 cordes
+  sympathiques de Rings par voix, mises en vibration par le son de la
+  voix. `SYMPA` : `structure` écarte les cordes (libellé `INTERVAL`).
+  `SYMPA Q` : `structure` choisit un des 11 accords de la table de
+  Bryan Noll (libellé `CHORD`). Accordage recopié de
+  `rings/dsp/part.cc`. Patchs `sympathiques` et `cordes-accord`, deux
+  situations au banc, 5 tests
+  (dont la justesse de chaque corde d'un accord).
+
+### Modifié
+
+- [6.H.2] `Resonators.cpp` : entrée des cordes (`Excitation`) et remise
+  à zéro d'une corde (`initString`) partagées entre `STRING` et les
+  cordes sympathiques. Le son de `STRING` ne change pas.
+
+Les 212 rendus de référence d'avant la slice sortent identiques à
+l'octet.
+
 ## [0.25.0] - 2026-12-23
 
 ### Ajouté

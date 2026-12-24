@@ -93,6 +93,51 @@ namespace misstables
             std::array<std::array<Interpolator, 2>, 2> up_{{{Interpolator{2}, Interpolator{4}}, {Interpolator{2}, Interpolator{4}}}};
         };
 
+        // Ce que Rings fait du son entrant avant ses cordes (rings/dsp/part.cc,
+        // Part::Process et Part::RenderStringVoice, branche « entree
+        // externe ») : niveau selon le nombre de cordes, passe-bas regle par
+        // brightness, continu coupe.
+        class Excitation
+        {
+        public:
+            void reset()
+            {
+                filter_.Init();
+                dcBlocker_.Init(1.0f - 10.0f / static_cast<float>(sampleRate));
+            }
+
+            void process(float* inOut, std::size_t count, float brightness, int strings)
+            {
+                const float gain = 1.0f / std::sqrt(2.0f * static_cast<float>(strings));
+                for (std::size_t i = 0; i < count; ++i)
+                    inOut[i] *= gain;
+                const float cutoff = brightness * (2.0f - brightness);
+                filter_.set_f_q<stmlib::FREQUENCY_DIRTY>(std::min(0.4f * stmlib::SemitonesToRatio((cutoff - 1.0f) * 108.0f), 0.499f), 0.8f);
+                filter_.Process<stmlib::FILTER_MODE_LOW_PASS>(inOut, inOut, count);
+                dcBlocker_.Process(inOut, count);
+            }
+
+        private:
+            stmlib::Svf filter_;
+            stmlib::DCBlocker dcBlocker_;
+        };
+
+        // Remet une corde a zero. Un echantillon de silence suit : Init laisse
+        // src_phase_ sans valeur, Process la pose a la hauteur par defaut. Le
+        // tirage qu'il fait dans le generateur commun de stmlib est rendu,
+        // pour que creer les cordes ne decale pas le bruit des modeles de
+        // Plaits.
+        void initString(rings::String& string, bool dispersion)
+        {
+            string.Init(dispersion);
+            const uint32_t seed = stmlib::Random::state();
+            float silent = 0.0f;
+            float out = 0.0f;
+            float aux = 0.0f;
+            string.Process(&silent, &out, &aux, 1);
+            stmlib::Random::Seed(seed);
+        }
+
         // Une corde a retard (Karplus-Strong etendu) excitee par le son de la
         // voix. Le passage des quatre reglages a la corde est recopie de
         // rings/dsp/part.cc (Part::Process et Part::RenderStringVoice, cas
@@ -107,21 +152,9 @@ namespace misstables
 
             void reset() override
             {
-                string_.Init(true); // avec dispersion : l'inharmonicite de structure
-                excitation_.Init();
-                dcBlocker_.Init(1.0f - 10.0f / static_cast<float>(sampleRate));
+                initString(string_, true); // avec dispersion : l'inharmonicite de structure
+                excitation_.reset();
                 bridge_.reset();
-                // Un echantillon de silence : Init laisse src_phase_ sans
-                // valeur, Process la pose a la hauteur par defaut. Le tirage
-                // qu'il fait dans le generateur commun de stmlib est rendu,
-                // pour que creer les cordes ne decale pas le bruit des
-                // modeles de Plaits.
-                const uint32_t seed = stmlib::Random::state();
-                float silent = 0.0f;
-                float out = 0.0f;
-                float aux = 0.0f;
-                string_.Process(&silent, &out, &aux, 1);
-                stmlib::Random::Seed(seed);
             }
 
             void process(const Setting& setting, const float* in, float* left, float* right, int n) override
@@ -130,16 +163,7 @@ namespace misstables
                 const auto count = static_cast<std::size_t>(frames);
                 const float structure = std::clamp(setting.structure, 0.0f, 1.0f);
                 const float brightness = std::clamp(setting.brightness, 0.0f, 1.0f);
-
-                // Excitation : niveau d'une corde seule, passe-bas regle par
-                // brightness (branche « entree externe » de Rings), continu coupe.
-                const float gain = 1.0f / std::sqrt(2.0f);
-                for (std::size_t i = 0; i < count; ++i)
-                    input_[i] *= gain;
-                const float cutoff = brightness * (2.0f - brightness);
-                excitation_.set_f_q<stmlib::FREQUENCY_DIRTY>(std::min(0.4f * stmlib::SemitonesToRatio((cutoff - 1.0f) * 108.0f), 0.499f), 0.8f);
-                excitation_.Process<stmlib::FILTER_MODE_LOW_PASS>(input_.data(), input_.data(), count);
-                dcBlocker_.Process(input_.data(), count);
+                excitation_.process(input_.data(), count, brightness, 1);
 
                 // structure : sous 0,24 chevalet courbe (sitar), au-dessus de
                 // 0,26 partiels ecartes (corde raide), entre les deux corde ideale.
@@ -159,8 +183,151 @@ namespace misstables
 
         private:
             rings::String string_;
-            stmlib::Svf excitation_;
-            stmlib::DCBlocker dcBlocker_;
+            Excitation excitation_;
+            RateBridge bridge_;
+            RateBridge::Buffer input_{};
+            RateBridge::Buffer out_{};
+            RateBridge::Buffer aux_{};
+        };
+
+        // Huit cordes sympathiques par voix, toutes mises en vibration par le
+        // son de la voix (Rings sans pinceur interne, en monophonie). Leur
+        // accordage est recopie de rings/dsp/part.cc
+        // (Part::ComputeSympatheticStringsNotes et la table d'accords de
+        // Bryan Noll que le module compile) ; le reste vient de
+        // Part::RenderStringVoice. Libre (SYMPA) : structure ecarte les
+        // cordes le long d'une echelle d'octaves et de quintes, trois d'entre
+        // elles sont doublees a quelques centiemes. Accords (SYMPA Q) :
+        // structure choisit un des 11 accords. Somme des cordes a gauche, de
+        // leurs micros a droite.
+        class SympatheticResonator final : public ResonatorModel
+        {
+        public:
+            static constexpr std::size_t numStrings = 8;
+            static constexpr int numChords = 11;
+
+            explicit SympatheticResonator(bool chords) : chords_(chords) { reset(); }
+
+            void reset() override
+            {
+                for (auto& s : strings_)
+                    initString(s, false);
+                excitation_.reset();
+                bridge_.reset();
+            }
+
+            void process(const Setting& setting, const float* in, float* left, float* right, int n) override
+            {
+                const int frames = bridge_.down(setting.factor, in, n, input_);
+                const auto count = static_cast<std::size_t>(frames);
+                const float structure = std::clamp(setting.structure, 0.0f, 1.0f);
+                const float brightness = std::clamp(setting.brightness, 0.0f, 1.0f);
+                const float damping = std::clamp(setting.damping, 0.0f, 1.0f);
+                excitation_.process(input_.data(), count, brightness, static_cast<int>(numStrings));
+
+                std::array<float, numStrings> notes{}; // demi-tons autour de la note
+                if (chords_)
+                    chord(structure, notes);
+                else
+                    spread(structure, notes);
+
+                std::fill_n(out_.begin(), count, 0.0f); // String::Process ajoute a ses sorties
+                std::fill_n(aux_.begin(), count, 0.0f);
+                const double base = setting.frequency * setting.factor;
+                for (std::size_t i = 0; i < numStrings; ++i)
+                {
+                    rings::String& s = strings_[i];
+                    const float index = static_cast<float>(i) / static_cast<float>(numStrings);
+                    s.set_frequency(static_cast<float>(std::clamp(base * static_cast<double>(stmlib::SemitonesToRatio(notes[i])), 1.0e-5, 0.25)));
+                    s.set_dispersion(0.0f);
+                    s.set_brightness(brightness);
+                    s.set_position(std::clamp(setting.position, 0.0f, 1.0f));
+                    s.set_damping(damping + index * (0.95f - damping)); // les dernieres cordes sonnent plus longtemps
+                    s.Process(input_.data(), out_.data(), aux_.data(), count);
+                }
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    out_[i] *= level;
+                    aux_[i] *= level;
+                }
+                bridge_.up(setting.factor, out_, aux_, frames, left, right);
+            }
+
+            static std::unique_ptr<ResonatorModel> makeFree() { return std::make_unique<SympatheticResonator>(false); }
+            static std::unique_ptr<ResonatorModel> makeChords() { return std::make_unique<SympatheticResonator>(true); }
+
+        private:
+            // Gain du modele dans Rings (1,0) rapporte a celui du MODAL et de
+            // STRING (1,4), que porte Resonators::wetGain, soit 0,71 ; puis
+            // recale a 0,55 sur la crete des rendus, pour sortir au niveau de
+            // STRING.
+            static constexpr float level = 0.55f;
+
+            static float squash(float x)
+            {
+                if (x < 0.5f)
+                {
+                    x *= 2.0f;
+                    x *= x;
+                    x *= x;
+                    x *= x;
+                    x *= x;
+                    return 0.5f * x;
+                }
+                x = 2.0f - 2.0f * x;
+                x *= x;
+                x *= x;
+                x *= x;
+                x *= x;
+                return 1.0f - 0.5f * x;
+            }
+
+            static void spread(float parameter, std::array<float, numStrings>& destination)
+            {
+                // L'echelle : octaves et quintes justes autour de la note.
+                constexpr std::array<float, 9> scale{0.0f, -12.0f, -7.01955f, 0.0f, 7.01955f, 12.0f, 19.01955f, 24.0f, 24.0f};
+                constexpr std::array<float, 4> detunings{0.013f, 0.011f, 0.007f, 0.017f};
+                constexpr std::size_t detuned = (numStrings - 1) >> 1;
+                constexpr std::size_t firstDetuned = numStrings - detuned;
+                for (std::size_t i = 0; i < firstDetuned; ++i)
+                {
+                    float note = 3.0f; // la premiere corde reste sur la note
+                    if (i != 0)
+                    {
+                        note = parameter * 7.0f;
+                        parameter += (1.0f - parameter) * 0.2f;
+                    }
+                    const auto integral = std::min(static_cast<std::size_t>(note), scale.size() - 2);
+                    const float fractional = squash(note - static_cast<float>(integral));
+                    destination[i] = scale[integral] + (scale[integral + 1] - scale[integral]) * fractional;
+                    if (i + firstDetuned < numStrings)
+                        destination[i + firstDetuned] = destination[i] + detunings[i & 3];
+                }
+            }
+
+            static void chord(float structure, std::array<float, numStrings>& destination)
+            {
+                // Table de Bryan Noll (BRYAN_CHORDS, rings/dsp/dsp.h), 8 cordes.
+                static constexpr float table[numChords][numStrings] = {
+                    {-12.0f, -0.01f, 0.0f, 0.01f, 0.02f, 11.98f, 11.99f, 12.0f}, // OCT
+                    {-12.0f, -5.0f, 0.0f, 6.99f, 7.0f, 11.99f, 12.0f, 19.0f},    // 5
+                    {-12.0f, -5.0f, 0.0f, 5.0f, 7.0f, 11.99f, 12.0f, 17.0f},     // sus4
+                    {-12.0f, -5.0f, 0.0f, 3.0f, 7.0f, 3.01f, 12.0f, 19.0f},      // m
+                    {-12.0f, -5.0f, 0.0f, 3.0f, 7.0f, 3.01f, 10.0f, 19.0f},      // m7
+                    {-12.0f, -5.0f, 0.0f, 3.0f, 14.0f, 3.01f, 10.0f, 19.0f},     // m9
+                    {-12.0f, -5.0f, 0.0f, 3.0f, 7.0f, 3.01f, 10.0f, 17.0f},      // m11
+                    {-12.0f, -5.0f, 0.0f, 2.0f, 7.0f, 9.0f, 16.0f, 19.0f},       // 69
+                    {-12.0f, -5.0f, 0.0f, 4.0f, 7.0f, 11.0f, 14.0f, 19.0f},      // M9
+                    {-12.0f, -5.0f, 0.0f, 4.0f, 7.0f, 11.0f, 10.99f, 19.0f},     // M7
+                    {-12.0f, -5.0f, 0.0f, 4.0f, 7.0f, 11.99f, 12.0f, 19.0f},     // M
+                };
+                const int index = std::clamp(static_cast<int>(structure * static_cast<float>(numChords - 1) + 0.5f), 0, numChords - 1);
+                std::copy_n(table[index], numStrings, destination.begin());
+            }
+
+            bool chords_;
+            std::array<rings::String, numStrings> strings_;
+            Excitation excitation_;
             RateBridge bridge_;
             RateBridge::Buffer input_{};
             RateBridge::Buffer out_{};
@@ -174,6 +341,8 @@ namespace misstables
         static const std::vector<ResonatorEntry> table{
             {{"MODAL", {"STRUCT", "BRIGHT", "DAMPING", "POSITION"}}, &ModalResonator::make},
             {{"STRING", {"INHARM", "BRIGHT", "DAMPING", "POSITION"}}, &StringResonator::make},
+            {{"SYMPA", {"INTERVAL", "BRIGHT", "DAMPING", "POSITION"}}, &SympatheticResonator::makeFree},
+            {{"SYMPA Q", {"CHORD", "BRIGHT", "DAMPING", "POSITION"}}, &SympatheticResonator::makeChords},
         };
         return table;
     }

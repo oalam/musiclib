@@ -132,6 +132,10 @@ TEST_CASE("table des resonateurs : resonator.type en tire ses valeurs, libelles 
     CHECK(type.values[reso::string] == "STRING");
     CHECK(blockLabel(param::resoStructure, reso::string) == "INHARM");
     CHECK(blockLabel(param::resoDamping, reso::string) == "DAMPING");
+    CHECK(type.values[reso::sympa] == "SYMPA");
+    CHECK(type.values[reso::sympaQ] == "SYMPA Q");
+    CHECK(blockLabel(param::resoStructure, reso::sympa) == "INTERVAL");
+    CHECK(blockLabel(param::resoStructure, reso::sympaQ) == "CHORD");
     CHECK(blockLabel(param::resoStructure, reso::off).empty());
     CHECK(blockLabel(param::resoMix, reso::modal).empty()); // commun a tous les types
 }
@@ -218,4 +222,103 @@ TEST_CASE("STRING : 16 voix tenues, amortissement au plus long, restent finies")
     for (const float s : testing::run(synth, 1500)) // 2 s
         REQUIRE(std::isfinite(s));
     CHECK(synth.ringingVoices() == numVoices);
+}
+
+namespace
+{
+    // Queue d'une note frappee (la 220 Hz) dans un type a cordes sympathiques.
+    std::vector<float> sympatheticTail(int type, float structure, int oversampling = 1)
+    {
+        Synth synth(oversampling);
+        Patch p = struck(0.6f, type);
+        p.params[static_cast<std::size_t>(param::resoStructure)] = structure;
+        synth.loadPatch(p);
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 30);
+        synth.noteOff(57);
+        testing::run(synth, 120);
+        auto tail = testing::run(synth, 300);
+        for (const float s : tail)
+            REQUIRE(std::isfinite(s));
+        return tail;
+    }
+}
+
+TEST_CASE("SYMPA : les cordes sonnent sur la note, structure en ecarte une vers la quinte")
+{
+    const auto unison = sympatheticTail(reso::sympa, 0.0f);
+    CHECK(testing::tone(unison, 220.0, sampleRate) > 0.005f);
+    CHECK(testing::tone(unison, 220.0, sampleRate) > 5.0f * testing::tone(unison, 233.1, sampleRate));
+    // 4 / 7 de course : la deuxieme corde est une quinte juste au-dessus
+    // (220 x 2^(7,01955 / 12) = 330 Hz), absente des partiels de la note.
+    const auto fifth = sympatheticTail(reso::sympa, 4.0f / 7.0f);
+    CHECK(testing::tone(fifth, 330.0, sampleRate) > 3.0f * testing::tone(unison, 330.0, sampleRate));
+}
+
+TEST_CASE("SYMPA Q : structure choisit l'accord des cordes")
+{
+    // Accord mineur (rang 3 sur 11) : tierce mineure a 220 x 2^(3 / 12) =
+    // 261,6 Hz ; accord majeur (rang 10) : tierce majeure a 277,2 Hz.
+    const auto minor = sympatheticTail(reso::sympaQ, 0.3f);
+    const auto major = sympatheticTail(reso::sympaQ, 1.0f);
+    CHECK(testing::tone(minor, 261.63, sampleRate) > 5.0f * testing::tone(major, 261.63, sampleRate));
+    CHECK(testing::tone(major, 277.18, sampleRate) > 5.0f * testing::tone(minor, 277.18, sampleRate));
+    CHECK(testing::tone(major, 220.0, sampleRate) > 0.002f);
+}
+
+TEST_CASE("SYMPA et SYMPA Q : meme niveau en x1, x2 et x4, la queue finit par s'arreter")
+{
+    for (const int type : {reso::sympa, reso::sympaQ})
+    {
+        const float x1 = testing::rms(sympatheticTail(type, 0.4f, 1));
+        REQUIRE(x1 > 1.0e-3f);
+        CHECK(testing::rms(sympatheticTail(type, 0.4f, 2)) == Approx(x1).epsilon(0.15));
+        CHECK(testing::rms(sympatheticTail(type, 0.4f, 4)) == Approx(x1).epsilon(0.15));
+
+        Synth synth;
+        synth.loadPatch(struck(0.0f, type));
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 30);
+        synth.noteOff(57);
+        // La derniere corde tient son amortissement a 7 / 8 de 0,95.
+        testing::run(synth, 30000); // 40 s
+        CHECK(synth.ringingVoices() == 0);
+    }
+}
+
+TEST_CASE("SYMPA : 16 voix tenues restent finies")
+{
+    Synth synth(2);
+    Patch p = struck(1.0f, reso::sympa);
+    p.params[static_cast<std::size_t>(param::ampSustain)] = 1.0f;
+    synth.loadPatch(p);
+    for (int n = 0; n < numVoices; ++n)
+        synth.noteOn(36 + 3 * n, 1.0f);
+    for (const float s : testing::run(synth, 750)) // 1 s
+        REQUIRE(std::isfinite(s));
+    CHECK(synth.ringingVoices() == numVoices);
+}
+
+TEST_CASE("SYMPA Q : chaque corde de l'accord majeur est juste a 30 centiemes pres")
+{
+    Synth synth;
+    Patch p = struck(0.8f, reso::sympaQ);
+    p.params[static_cast<std::size_t>(param::resoStructure)] = 1.0f;
+    synth.loadPatch(p);
+    synth.noteOn(57, 1.0f); // la 220 Hz
+    testing::run(synth, 30);
+    synth.noteOff(57);
+    testing::run(synth, 120);
+    const auto tail = testing::run(synth, 2250); // 3 s : 0,33 Hz de finesse
+    // Octave grave, quarte grave, note, tierce majeure, quinte, quinte a l'octave.
+    for (const double semitones : {-12.0, -5.0, 0.0, 4.0, 7.0, 19.0})
+    {
+        const double f = 220.0 * std::pow(2.0, semitones / 12.0);
+        const float on = testing::tone(tail, f, sampleRate);
+        const float below = testing::tone(tail, f * std::pow(2.0, -30.0 / 1200.0), sampleRate);
+        const float above = testing::tone(tail, f * std::pow(2.0, 30.0 / 1200.0), sampleRate);
+        INFO(semitones << " demi-tons : " << on << " contre " << below << " et " << above);
+        CHECK(on > 2.0f * below);
+        CHECK(on > 2.0f * above);
+    }
 }
