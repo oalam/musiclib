@@ -15,8 +15,8 @@ MANUEL.md, « Comprendre le moteur ».
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) |
-| `third_party/mutable/` | résonateur modal de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
+| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage et interpolateur du chemin inverse (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal et la corde de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) |
+| `third_party/mutable/` | résonateur modal et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; seule `host/Queue.h` (file sans verrou) sert ici |
@@ -104,6 +104,11 @@ Mesure du 2026-12-23 (slice 6.C, mêmes conditions, `FOLD` en sinus puis
 Mesure du 2026-12-23 (slice 6.D, mêmes conditions, 16 voix dans le
 résonateur de Rings) : 74,0 µs en x1, 146,6 µs en x2 (11,0 %), 291,2 µs
 en x4 (21,8 %).
+
+Mesure du 2026-12-23 (slice 6.H.1, mêmes conditions, 16 voix dans la
+corde `STRING` de Rings, qui tourne à 48 kHz derrière un pont de
+cadence) : 50,4 µs en x1, 126,2 µs en x2 (9,5 %), 240,0 µs en x4
+(18,0 %).
 
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
@@ -195,6 +200,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/resonance.json /tmp/resonance.wav --os 2  # RESO : resonance sans filtre
 ~/.cache/miss-tables/build/miss-tables-render patches/grain.json /tmp/grain.wav --os 2          # DRIVE promene par un LFO
 ~/.cache/miss-tables/build/miss-tables-render patches/corde.json /tmp/corde.wav --os 2          # resonateur de Rings : corde pincee
+~/.cache/miss-tables/build/miss-tables-render patches/corde-retard.json /tmp/corde-retard.wav --os 2 # resonateur STRING : corde a retard
 ~/.cache/miss-tables/build/miss-tables-render patches/plaque.json /tmp/plaque.wav --os 2        # resonateur : partiels ecartes
 ~/.cache/miss-tables/build/miss-tables-render patches/caisse.json /tmp/caisse.wav --os 2        # pile FM tenue dans le resonateur
 ~/.cache/miss-tables/build/miss-tables-render patches/grosse-caisse.json /tmp/kick.wav --os 2   # source Plaits : KICK (aussi caisse-claire, charley)

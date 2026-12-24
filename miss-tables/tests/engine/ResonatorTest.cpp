@@ -11,13 +11,13 @@ using namespace misstables;
 namespace
 {
     // Une impulsion courte (scie, 20 ms) dans le resonateur seul.
-    Patch struck(float damping = 0.6f)
+    Patch struck(float damping = 0.6f, int type = reso::modal)
     {
         Patch p = testing::singleSine();
         p.params[static_cast<std::size_t>(param::ofOp(0, op::table))] = static_cast<float>(findFactoryTable("saw"));
         p.params[static_cast<std::size_t>(param::ampDecay)] = 0.02f;
         p.params[static_cast<std::size_t>(param::ampSustain)] = 0.0f;
-        p.params[static_cast<std::size_t>(param::resoType)] = static_cast<float>(reso::modal);
+        p.params[static_cast<std::size_t>(param::resoType)] = static_cast<float>(type);
         p.params[static_cast<std::size_t>(param::resoDamping)] = damping;
         p.params[static_cast<std::size_t>(param::resoMix)] = 1.0f;
         return p;
@@ -129,6 +129,93 @@ TEST_CASE("table des resonateurs : resonator.type en tire ses valeurs, libelles 
     CHECK(table[reso::modal - 1].info.name == "MODAL");
     CHECK(blockLabel(param::resoStructure, reso::modal) == "STRUCT");
     CHECK(blockLabel(param::resoPosition, reso::modal) == "POSITION");
+    CHECK(type.values[reso::string] == "STRING");
+    CHECK(blockLabel(param::resoStructure, reso::string) == "INHARM");
+    CHECK(blockLabel(param::resoDamping, reso::string) == "DAMPING");
     CHECK(blockLabel(param::resoStructure, reso::off).empty());
     CHECK(blockLabel(param::resoMix, reso::modal).empty()); // commun a tous les types
+}
+
+TEST_CASE("STRING : la corde sonne a la hauteur de la note, apres la fin de la voix")
+{
+    Synth synth;
+    synth.loadPatch(struck(0.6f, reso::string));
+    synth.noteOn(57, 1.0f); // la 220 Hz
+    testing::run(synth, 30);
+    synth.noteOff(57);
+    testing::run(synth, 120);
+    CHECK(synth.activeVoices() == 0);
+    CHECK(synth.ringingVoices() == 1);
+    const auto tail = testing::run(synth, 150);
+    CHECK(testing::tone(tail, 220.0, sampleRate) > 0.005f);
+    CHECK(testing::tone(tail, 220.0, sampleRate) > 5.0f * testing::tone(tail, 233.1, sampleRate));
+    for (const float s : tail)
+        REQUIRE(std::isfinite(s));
+}
+
+TEST_CASE("STRING : resonator.damping regle la duree, et la queue finit par s'arreter")
+{
+    const auto after = [](float damping) {
+        Synth synth;
+        synth.loadPatch(struck(damping, reso::string));
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 300); // 0,4 s
+        return testing::rms(testing::run(synth, 75));
+    };
+    CHECK(after(0.8f) > 3.0f * after(0.2f));
+
+    Synth synth;
+    synth.loadPatch(struck(0.1f, reso::string));
+    synth.noteOn(57, 1.0f);
+    testing::run(synth, 30);
+    synth.noteOff(57);
+    testing::run(synth, 3000); // 4 s
+    CHECK(synth.ringingVoices() == 0);
+    CHECK(testing::rms(testing::run(synth, 10)) == 0.0f);
+}
+
+TEST_CASE("STRING : la corde tourne a 48 kHz, meme duree et meme niveau en x1, x2 et x4")
+{
+    const auto tail = [](int oversampling) {
+        Synth synth(oversampling);
+        synth.loadPatch(struck(0.6f, reso::string));
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 30);
+        synth.noteOff(57);
+        testing::run(synth, 720); // 1 s apres la frappe
+        return testing::rms(testing::run(synth, 75));
+    };
+    const float x1 = tail(1);
+    REQUIRE(x1 > 1.0e-3f);
+    CHECK(tail(2) == Approx(x1).epsilon(0.1));
+    CHECK(tail(4) == Approx(x1).epsilon(0.1));
+}
+
+TEST_CASE("STRING : resonator.structure ecarte les partiels de la corde")
+{
+    // Deuxieme partiel a 440 Hz sur la corde ideale ; raide, il monte.
+    const auto second = [](float structure) {
+        Synth synth;
+        Patch p = struck(0.7f, reso::string);
+        p.params[static_cast<std::size_t>(param::resoStructure)] = structure;
+        synth.loadPatch(p);
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 150);
+        const auto tail = testing::run(synth, 150);
+        return testing::tone(tail, 440.0, sampleRate) / testing::rms(tail);
+    };
+    CHECK(second(0.25f) > 3.0f * second(0.9f));
+}
+
+TEST_CASE("STRING : 16 voix tenues, amortissement au plus long, restent finies")
+{
+    Synth synth(2);
+    Patch p = struck(1.0f, reso::string);
+    p.params[static_cast<std::size_t>(param::ampSustain)] = 1.0f;
+    synth.loadPatch(p);
+    for (int n = 0; n < numVoices; ++n)
+        synth.noteOn(36 + 3 * n, 1.0f);
+    for (const float s : testing::run(synth, 1500)) // 2 s
+        REQUIRE(std::isfinite(s));
+    CHECK(synth.ringingVoices() == numVoices);
 }

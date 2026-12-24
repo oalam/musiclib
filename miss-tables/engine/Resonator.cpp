@@ -63,6 +63,7 @@ namespace misstables
             return;
         const auto count = static_cast<std::size_t>(n);
         const float inv = 1.0f / static_cast<float>(n);
+        const int factor = std::clamp(static_cast<int>(std::lround(rate / sampleRate)), 1, maxOversampling);
         for (std::size_t v = 0; v < numVoices; ++v)
         {
             const VoiceBus& bus = buses[v];
@@ -90,7 +91,7 @@ namespace misstables
                 std::fill_n(impl.in.begin(), count, 0.0f);
 
             const double hz = 440.0 * std::pow(2.0, static_cast<double>(u.setting.pitch) / 12.0);
-            model.process({hz / rate, u.setting.structure, u.setting.brightness, u.setting.damping, u.setting.position},
+            model.process({hz / rate, factor, u.setting.structure, u.setting.brightness, u.setting.damping, u.setting.position},
                           impl.in.data(), impl.odd.data(), impl.even.data(), n);
 
             const float mixStep = (u.setting.mix - u.mix) * inv;

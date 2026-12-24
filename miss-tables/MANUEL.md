@@ -787,6 +787,36 @@ pincée, juste ; `plaque` a-t-elle le timbre métallique attendu ;
 un corps ou devient-elle confuse ; le niveau est-il cohérent avec les
 autres patchs.
 
+#### `STRING` : corde à retard (slice 6.H.1)
+
+Deuxième type du résonateur : une corde de Rings à la place des 64
+passe-bandes. Le son de la voix tourne dans une ligne à retard de la
+longueur de la note, amorti à chaque tour. Exemple, patch
+`corde-retard` : le patch `corde`, `resonator.type` passé à `STRING`.
+
+| Réglage | Ce qu'on entend en `STRING` |
+|---|---|
+| `resonator.structure` (`INHARM`) | 0,25 : corde idéale. Au-dessus : partiels de plus en plus écartés (corde raide, piano grave, puis barre), avec du bruit en fin de course. En dessous : chevalet courbe, le grésillement d'un sitar, qui ne sort que si l'excitation est forte (`amp.decay` de 0,09 plutôt que 0,03) |
+| `resonator.brightness` | éclat : ouvre le passe-bas de la boucle et celui de l'excitation |
+| `resonator.damping` | durée, de 70 ms à 18 s ; au-dessus de 0,95 la corde ne s'éteint plus |
+| `resonator.position` | place du micro le long de la corde, entendu à droite ; la corde elle-même est à gauche |
+
+- **Même son en `--os 1`, `2` et `4`** : la corde tourne à 48 kHz quel
+  que soit le suréchantillonnage, sa durée et son timbre n'en dépendent
+  pas. Le `MODAL`, lui, s'éteint plus vite quand le suréchantillonnage
+  monte.
+- **Notes très graves** : sous 23 Hz la corde est trop courte pour la
+  note ; elle tourne au ralenti et le son se dégrade.
+- **Coût** : 16 cordes prennent 9,5 % d'un bloc en `--os 2` sur le
+  Mac, 18 % en `--os 4`, un peu moins que le `MODAL`.
+- **Son tenu** : comme en `MODAL`, une note tenue fait monter la corde
+  très fort, surtout `damping` haut. Garder une excitation courte, ou
+  baisser `resonator.mix`.
+
+Écoute du 2026-12-24 : plus chaud que le `MODAL` plutôt que plus
+pincé ; à `brightness` 0,5 l'attaque est un peu sourde, d'où le 0,75
+du patch.
+
 ### Jeu à une voix, glissement et accent (slice 6.B)
 
 Exemple, patch `slide` : une scie dans `LP Diode24`, `voice.mode` =
@@ -1212,9 +1242,9 @@ garde sa valeur par défaut.
 | `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages du modèle | 0 à 1 | 0.5 |
 | `source.aux` | de la sortie principale du modèle (0) à sa sortie auxiliaire (1) | 0 à 1 | 0 |
 | `source.level` | niveau de la source | 0 à 1 | 0.8 |
-| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL` | `OFF` |
+| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL`, `STRING` | `OFF` |
 | `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
-| `resonator.structure` | rapport entre les partiels (corde, barre, plaque) | 0 à 1 | 0.25 |
+| `resonator.structure` | `MODAL` : rapport entre les partiels (corde, barre, plaque). `STRING` : inharmonicité de la corde | 0 à 1 | 0.25 |
 | `resonator.brightness` | part des partiels aigus | 0 à 1 | 0.5 |
 | `resonator.damping` | durée de la résonance | 0 à 1 | 0.3 |
 | `resonator.position` | point d'excitation | 0 à 1 | 0.25 |

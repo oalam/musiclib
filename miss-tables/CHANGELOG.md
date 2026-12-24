@@ -4,6 +4,25 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de SPEC.md entre crochets.
 
+## [0.25.0] - 2026-12-23
+
+### Ajouté
+
+- [6.H.1] `resonator.type` = `STRING` : corde à retard de Rings par
+  voix, excitée par le son de la voix (`rings/dsp/string.cc` et
+  `string.h` copiés sans modification dans `third_party/mutable/`).
+  `structure` règle l'inharmonicité (libellé `INHARM`). Réglages
+  recopiés de `rings/dsp/part.cc`, passe-bas d'excitation compris.
+- [6.H.1] Pont de cadence : les modèles de la slice 6.H tournent à
+  48 kHz quel que soit le suréchantillonnage (arbitré le 2026-12-23,
+  à la place de la correction d'amortissement du cadrage). Classe
+  `Interpolator` dans `engine/Decimator`, `Decimator::design` et
+  `reset()`. `ResonatorModel::Setting` reçoit `factor`.
+- [6.H.1] Patch `corde-retard`, situation `R. STRING` au banc, 6 tests.
+
+Les 208 rendus de référence d'avant la slice sortent identiques à
+l'octet.
+
 ## [0.24.0] - 2026-12-23
 
 ### Ajouté

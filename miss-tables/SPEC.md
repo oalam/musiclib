@@ -893,7 +893,7 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
 | 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
 | 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : cadrée, à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) faite, 6.H.2 à 6.H.4 à coder |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1605,16 +1605,20 @@ et l'interface de la 6.F.2 (une classe par type, en fin de table de
   reviendrait aux effets de `miss-track` dans le synthé, cadrés à part.
   Coût à mesurer ; si la réverbe par voix coûte trop, `STRING REV` est
   retiré plutôt que bricolé.
-- **Cadence.** Le bloc tourne à la cadence suréchantillonnée (6.D). Les
-  durées de Rings (amortissement des cordes, retards de la réverbe,
-  suiveur d'enveloppe de `FM`) sont écrites en échantillons à 48 kHz :
-  en x2 une corde s'éteindrait deux fois plus vite, la salle de la
-  réverbe serait deux fois plus petite. Proposé : corriger
-  l'amortissement dans la classe pour que la durée ne dépende pas du
-  suréchantillonnage (le temps d'extinction double tous les 1 / 8 de
-  course : + 1 / 8 en x2, + 2 / 8 en x4), et calculer la réverbe à
-  48 kHz. À vérifier par des rendus x1 / x2 / x4 de chaque type. Le
-  `MODAL` de la 6.D n'est pas touché.
+- **Cadence : les modèles tournent à 48 kHz** (arbitré par
+  l'utilisateur le 2026-12-23, à la place de la correction
+  d'amortissement proposée au cadrage). Les durées de Rings sont écrites
+  en échantillons à 48 kHz. Corriger `damping` ne tenait pas : dans
+  `string.cc` ce réglage pilote aussi le passe-bas de la boucle (à
+  `damping` 0,6 en x2 la coupure montait d'environ 14 demi-tons) et la
+  durée plafonne à 17,9 s / facteur (palier mort dès 0,64 en x2, dès
+  0,50 en x4). Retenu : un pont de cadence dans la classe (`RateBridge`
+  de `Resonators.cpp`) ramène l'entrée de la voix à 48 kHz (`Decimator`),
+  le modèle y tourne, ses deux sorties remontent à la cadence du bloc
+  (`Interpolator`, même passe-bas). Durée et timbre identiques en x1,
+  x2, x4 ; le coût du modèle ne suit plus le suréchantillonnage ;
+  l'excitation perd ce qui dépasse 21,6 kHz (0,45 x 48 000). Vaut pour
+  les quatre sous-slices. Le `MODAL` de la 6.D n'est pas touché.
 - **Notes graves.** Une corde tient 2 048 échantillons : sous
   48 000 / 2 048 = 23 Hz en x1 (47 Hz en x2, 94 Hz en x4) le code de
   Rings fait tourner la corde à cadence réduite plutôt que de la
@@ -1641,6 +1645,73 @@ mesuré au banc et noté ici.
   et par voix), `STRING REV` 197 + 1 024 = 1 221 Ko, soit
   197 + 2 x 1 573 + 1 221 = 4 564 Ko créés au lancement. Sans objet sur
   le Mac ; à regarder sur le Pi 5 avec le reste.
+
+##### 6.H.1 : `STRING` (codée le 2026-12-23, v0.25.0)
+
+Exemple : patch `corde-retard`, le patch `corde` avec `resonator.type`
+= `STRING`. Rendus `6H-corde-retard*.wav` dans
+`~/Desktop/miss-tables-slice6/` : le patch, puis `structure` à 0,7
+(`-raide`), à 0,05 (`-sitar`), et deux octaves plus bas en x4
+(`-grave-x4`, notes de 9,7 à 22 Hz, sous la limite de la corde). Les
+rendus d'écoute du 2026-12-23 sont à `brightness` 0,5.
+
+- **Fait comme cadré** : `rings/dsp/string.cc` et `string.h` copiés
+  sans modification ; classe `StringResonator` en fin de table ;
+  libellés `INHARM`, `BRIGHT`, `DAMPING`, `POSITION` ; corde à gauche,
+  micro placé à `position` à droite (les deux sorties du module) ; pas
+  de réglage nouveau.
+- **Recopié de `part.cc`** (`Part::Process` et
+  `Part::RenderStringVoice`, une corde, sans pinceur) : la courbe de
+  `structure` (sous 0,24 chevalet courbe, type sitar ; de 0,24 à 0,26
+  corde idéale ; au-dessus partiels écartés, puis bruit au-delà de
+  0,75 de dispersion), et l'entrée de la corde.
+- **Entrée de la corde, confirmée à l'écoute le 2026-12-24** : elle
+  reprend aussi ce que Rings fait d'une entrée externe, que le `MODAL`
+  de la 6.D ne fait pas : niveau 1 / racine de 2, passe-bas
+  d'excitation réglé par `brightness` (4 kHz à 0,5, 19 kHz à 1),
+  coupe-continu à 10 Hz. Attaque jugée un peu sourde à `brightness`
+  0,5 ; comparé avec et sans passe-bas, monter `brightness` suffit : le
+  passe-bas est gardé, le patch passe à 0,75.
+- **Interface** : `ResonatorModel::Setting` reçoit `factor` (le
+  suréchantillonnage du bloc), dont le pont de cadence a besoin.
+  `Decimator::design` rend le passe-bas, partagé avec la classe
+  `Interpolator` ajoutée dans `engine/Decimator` ; `reset()` sur les
+  deux.
+- **Générateur aléatoire commun.** La corde tire dans
+  `stmlib::Random`, que les modèles de bruit de Plaits utilisent aussi.
+  Créer les 16 cordes au lancement décalait leur suite (24 rendus de
+  référence changeaient) : le tirage de l'initialisation est rendu.
+  Reste qu'un patch qui joue à la fois `STRING` et un modèle de bruit
+  de Plaits mêle leurs tirages ; sans effet audible attendu.
+- **Niveau** : crête du patch `corde-retard` 0,380 (-8,4 dBFS ; 0,361
+  à `brightness` 0,5) contre 0,343 pour `corde` en `MODAL` ; `wetGain`
+  de 1,5 gardé, rien à recaler.
+- **Cadence vérifiée** : niveau efficace de la queue par tranches de
+  250 ms identique à 0,001 près en x1, x2 et x4 (crêtes 0,355, 0,361,
+  0,361) ; un test le tient à 10 % près.
+- **Constat, son tenu** : comme le `MODAL`, la corde n'a pas le
+  limiteur de Rings. Une scie tenue 7 s, `mix` 1, sort à 14 dBFS de
+  crête à `damping` 0,3, 28 dBFS à 0,6, 42 dBFS à 1 (`MODAL` : 3, 25,
+  42 dBFS). Rien de changé ici ; à traiter pour tout le bloc si ça
+  gêne (limiteur par voix repris de `rings/dsp/limiter.h`).
+- **Écoute du 2026-12-24** : notes justes, extinction en douceur,
+  niveau proche du `MODAL`, image stéréo centrée, graves acceptés.
+  L'attaque n'est pas plus pincée que celle du `MODAL`, le son est
+  « plus chaud ». `structure` 0,7 : partiels désaccordés entendus.
+  Chevalet courbe (`structure` bas) : pas flagrant sur l'impulsion de
+  30 ms, perceptible avec `amp.decay` à 0,09 (rendus `6H-sitar-fort`
+  et `-temoin`) ; l'effet dépend du niveau qui entre dans la corde.
+- **Critère de fin** : 208 rendus de référence identiques à l'octet ;
+  153 tests verts (147 + 6) ; coût : Mac M4 Pro, `STACK FB`, 16 voix dans la
+  corde, moyenne par bloc de 1 333 µs : 50,4 µs en x1 (3,8 %),
+  126,2 µs en x2 (9,5 %), 240,0 µs en x4 (18,0 %, pire bloc 269,5 µs),
+  contre 77,2, 152,7 et 307,0 µs pour le `MODAL` et 26,6, 54,1 et
+  110,1 µs sans résonateur. La corde seule coûte 50,4 - 26,6 =
+  23,8 µs ; le pont de cadence coûte plus qu'elle : 126,2 - 54,1 -
+  23,8 = 48,3 µs en x2, 240,0 - 110,1 - 23,8 = 106,1 µs en x4 (trois
+  passe-bas de 63 ou 127 coefficients par voix). À alléger si besoin
+  (filtres demi-bande) avant les 8 cordes de la 6.H.2, qui passeront
+  par un seul pont.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -2052,7 +2123,7 @@ même temps que son code, la partie correspondante de
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | cadrée, à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 à 6.H.4 à coder |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

@@ -128,7 +128,7 @@ namespace misstables
     // enumeration les nomme pour les essais et suit l'ordre de la table.
     namespace reso
     {
-        enum Type { off, modal, typeCount }; // modal : le resonateur de Rings
+        enum Type { off, modal, string, typeCount }; // les modeles de Rings, dans l'ordre de resonatorTable()
     }
 
     // Source par voix, a cote des operateurs (SPEC.md, slice 6.E). Les valeurs

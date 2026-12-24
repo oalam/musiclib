@@ -19,7 +19,8 @@ namespace misstables
     public:
         struct Setting
         {
-            double frequency; // hauteur en cycles par echantillon
+            double frequency; // hauteur en cycles par echantillon, a la cadence du bloc
+            int factor;       // surechantillonnage du bloc : 1, 2 ou 4
             float structure;  // les quatre reglages de l'emplacement, de 0 a 1
             float brightness;
             float damping;
