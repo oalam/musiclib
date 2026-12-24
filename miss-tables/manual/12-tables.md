@@ -11,7 +11,7 @@
 
 Ces six tables n'ont qu'un cycle : `opN.position` n'y change rien.
 
-**Tables à balayer (slice 5.A).** Une table peut contenir plusieurs
+**Tables à balayer.** Une table peut contenir plusieurs
 cycles, jusqu'à 256. `opN.position` choisit alors où lire, de 0 (premier
 cycle) à 1 (dernier) ; entre deux cycles, le son est un fondu des deux
 (voir « Entre deux cycles » plus bas).
@@ -32,7 +32,7 @@ de 1 :
 ~/.cache/miss-tables/build/miss-tables-render patches/balayage.json ~/Desktop/balayage.wav --os 2
 ```
 
-**Liste de formes (slice 5.C).** Un opérateur peut lire, au lieu d'une
+**Liste de formes.** Un opérateur peut lire, au lieu d'une
 table, une liste de 1 à 8 formes choisies une à une, à la manière de la
 Wavelist de l'Hydrasynth. Chaque emplacement cite une table et un de ses
 cycles ; `opN.position` parcourt la liste de la première forme (0) à la
@@ -95,7 +95,7 @@ devient une table, citée par le nom du fichier sans `.wav` :
   de 256 cycles occupe 23 Mo (256 cycles x 11 copies par octave x
   2 049 valeurs x 4 octets).
 
-**Entre deux cycles : `opN.morph` (slice 5.B).** Deux façons de passer
+**Entre deux cycles : `opN.morph`.** Deux façons de passer
 d'un cycle au suivant, au choix par opérateur :
 
 | Valeur | Ce qui se passe | À savoir |
@@ -126,3 +126,13 @@ Quoi écouter sur les 4 patchs : le balayage est-il lisse ou entend-on
 des marches d'un cycle au suivant ; le niveau reste-t-il stable le long
 de la table ; les positions hautes de `pwm` et de `fold` grésillent-elles
 dans l'aigu en `--os 1` par rapport à `--os 2`.
+
+## Réglages
+
+`N` vaut 1, 2, 3 ou 4.
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `opN.table` | table d'onde, par son nom : table d'usine ou fichier de `tables/` | nom de table | `sine` |
+| `opN.morph` | fondu entre deux cycles d'une table : morphing spectral ou mélange simple | `SPEC`, `MIX` | `SPEC` |
+| `opN.position` | position dans une table à plusieurs cycles, du premier au dernier (sans effet sur une table d'un seul cycle) | 0 à 1 | 0 |

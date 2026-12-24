@@ -1,4 +1,4 @@
-# Résonateur (slice 6.D)
+# Résonateur
 
 Après ses filtres, chaque voix peut passer dans un résonateur : celui
 du module Rings de Mutable Instruments, 64 passe-bandes accordés sur la
@@ -34,7 +34,7 @@ pincée, juste ; `plaque` a-t-elle le timbre métallique attendu ;
 un corps ou devient-elle confuse ; le niveau est-il cohérent avec les
 autres patchs.
 
-## `STRING` : corde à retard (slice 6.H.1)
+## `STRING` : corde à retard
 
 Deuxième type du résonateur : une corde de Rings à la place des 64
 passe-bandes. Le son de la voix tourne dans une ligne à retard de la
@@ -64,7 +64,7 @@ longueur de la note, amorti à chaque tour. Exemple, patch
 pincé ; à `brightness` 0,5 l'attaque est un peu sourde, d'où le 0,75
 du patch.
 
-## `SYMPA` et `SYMPA Q` : cordes sympathiques (slice 6.H.2)
+## `SYMPA` et `SYMPA Q` : cordes sympathiques
 
 Huit cordes de Rings par voix, toutes mises en vibration par le son de
 la voix, comme les cordes d'un sitar ou d'un piano pédale enfoncée.
@@ -92,3 +92,15 @@ Quoi écouter (rendus `6H-sympathiques*.wav` et
 `6H-cordes-accord-*.wav`) : le halo des cordes est-il musical ou
 confus ; les accords sont-ils reconnaissables et justes ; la queue
 est-elle trop longue ; le niveau est-il cohérent avec `STRING`.
+
+## Réglages
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL`, `STRING`, `SYMPA`, `SYMPA Q` | `OFF` |
+| `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
+| `resonator.structure` | `MODAL` : rapport entre les partiels (corde, barre, plaque). `STRING` : inharmonicité de la corde. `SYMPA` : écart entre les cordes. `SYMPA Q` : accord | 0 à 1 | 0.25 |
+| `resonator.brightness` | part des partiels aigus | 0 à 1 | 0.5 |
+| `resonator.damping` | durée de la résonance | 0 à 1 | 0.3 |
+| `resonator.position` | point d'excitation | 0 à 1 | 0.25 |
+| `resonator.mix` | son direct (0) ou résonné (1) | 0 à 1 | 0.5 |

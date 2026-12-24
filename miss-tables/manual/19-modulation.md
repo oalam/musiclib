@@ -1,4 +1,4 @@
-# Modulation (slices 3.A, 3.B et 3.C)
+# Modulation
 
 Une route relie une source à un paramètre. Un patch en porte 32 au plus.
 
@@ -84,7 +84,7 @@ place sur le tempo. Patch `rampe` : une rampe en `ONE` d'un temps fait
 glisser le timbre de la FM vers l'orgue à chaque note, et un vibrato
 arrive en 0,9 s sur les notes tenues.
 
-## LFO en bande audio (slice 3.C)
+## LFO en bande audio
 
 Avec les multiplicateurs les plus hauts, un LFO tourne assez vite pour
 devenir un son : il ne fait plus bouger le timbre, il le fabrique.
@@ -141,3 +141,17 @@ brillance.
 À écouter en plus des cinq questions ci-dessus : un LFO sur un niveau
 ou la position grésille-t-il (bruit de fond qui suit le LFO) ? La chute
 de hauteur de `pluck` est-elle lisse ou en escalier ?
+
+## Réglages
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `envN.attack`, `.decay`, `.sustain`, `.release` (N de 1 à 3) | enveloppes libres | comme ci-dessus | 0.001, 0.2, 0, 0.05 |
+| `lfoN.speed` (N de 1 à 4) | vitesse du LFO, multipliée par `mult` | -64 à 63 | 32 |
+| `lfoN.mult` | multiplicateur, calé (`BPM`) ou fixe (`FIX`) | `BPM1` à `BPM2K`, `FIX1` à `FIX2K` | `BPM16` |
+| `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random` | `sine` |
+| `lfoN.mode` | comportement à la note | `FRE`, `TRG`, `HLD`, `ONE`, `HLF` | `FRE` |
+| `lfoN.fade` | fondu, entrant si négatif | -1 à 1 | 0 |
+| `lfoN.phase` | phase de départ | 0 à 1 | 0 |
+| `macro1` à `macro8` | valeur d'une macro | 0 à 1 | 0 |
+| `routeN.depth` (N de 1 à 32) | profondeur d'une route | -1 à 1 | 0 |

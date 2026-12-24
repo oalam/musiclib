@@ -1,4 +1,4 @@
-# Filtres (slice 4)
+# Filtres
 
 Exemple : `patches/filtre.json` passe deux scies dans un `LP MS20` fermé
 à 180 Hz. `filter1.env` à 0.45 laisse l'enveloppe 1 l'ouvrir de
@@ -24,7 +24,7 @@ OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
   `opN.filter2` (0 = tout au filtre 1, 1 = tout au filtre 2), et les deux
   sorties s'additionnent. Exemple : `patches/deux-filtres.json`.
 - Un filtre sur `OFF` (défaut) laisse passer le signal tel quel : un
-  patch qui ne cite aucun filtre sonne comme avant la slice 4.
+  patch qui ne cite aucun filtre sonne comme s'il n'y avait pas de filtre.
 
 ## Réglages communs
 
@@ -88,3 +88,19 @@ clic est possible.
 Écoutés et jugés bons : `filtre` et `deux-filtres`. Les six autres n'ont
 pas encore été écoutés. Sans patch d'écoute : les 3-Ler, `LP Ldr24`,
 `HP MS20`, `SVF LNH`, `LP 1 Pole`, les warps, `S&H`, `AP`.
+
+## Réglages
+
+`N` vaut 1 ou 2 pour un filtre, 1 à 4 pour un opérateur.
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `opN.filter2` | part de l'opérateur envoyée au filtre 2, quand les filtres sont en parallèle | 0 à 1 | 0 |
+| `filterN.type` (N = 1 ou 2) | type du filtre | `OFF`, `LP Ldr24`, `LP Fat12`, `LP Fat24`, `LP MS20`, `HP MS20`, `BP 3-Ler`, `HP 3-Ler`, `SVF LBH`, `SVF LNH`, `LP 1 Pole`, `LP 8 Pole`, `LP 3-Ler`, `LP Ldr12`, `LP Stn12`, `BP Stn12`, `HP Stn12`, `LP Gate`, `Vowel`, `LP Diode24`, `LP Diode12`, `Comb +`, `Comb -`, `S&H`, `LP CWarp`, `BP CWarp`, `LP RWarp`, `BP RWarp`, `AP` | `OFF` |
+| `filterN.cutoff` | fréquence de coupure, en Hz | 20 à 20000 | 20000 |
+| `filterN.res` | résonance | 0 à 1 | 0 |
+| `filterN.drive` | saturation à l'entrée du filtre | 0 à 1 | 0 |
+| `filterN.morph` | types `SVF` : 0 passe-bas, 0.5 passe-bande (`LBH`) ou notch (`LNH`), 1 passe-haut. Type `Vowel` : voyelle, de A (0) à U (1) en passant par E, I, O | 0 à 1 | 0 |
+| `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
+| `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
+| `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |

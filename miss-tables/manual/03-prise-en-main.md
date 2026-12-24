@@ -1,7 +1,7 @@
-# Où on en est (slices 1.A, 1.B, 2, 3.A, 3.B, 3.C, 4, 5 et 6)
+# Prise en main
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (« Jouer le synthé sur le Mac »).
-Il a deux filtres par voix et 29 types de filtre (slice 4), mais ni effets ni page d'édition : un son se règle dans son
+Il a deux filtres par voix et 29 types de filtre (« Filtres »), mais ni effets ni page d'édition : un son se règle dans son
 fichier de patch (« Écrire un patch »). On peut aussi lui faire rendre un fichier son
 sans l'app, ce qui sert à comparer deux réglages à l'identique et à
 mesurer la charge.

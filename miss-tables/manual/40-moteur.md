@@ -1,8 +1,8 @@
 # Comprendre le moteur : de la table d'onde aux 16 voix
 
 Cette partie explique comment le son est fabriqué, étage par étage. Les
-réglages eux-mêmes sont dans « Ce qu'est un son », leurs noms et leurs plages
-dans « Écrire un patch ».
+réglages eux-mêmes sont dans les notes de modules (« Opérateurs » à « Modulation »), avec leurs
+noms et leurs plages sous « Réglages ».
 
 Fil conducteur : on joue un la 4 (note 69, 440 Hz) avec le patch
 `stack`, en x1 (48 kHz).
@@ -146,7 +146,7 @@ niveau. La force réelle est profondeur x enveloppe x niveau de la
 source : une case à 0,5 lue par une source dont l'enveloppe est
 retombée à 0,2 agit comme une case à 0,1.
 
-**Les deux autres types** (table complète dans « Ce qu'est un son ») :
+**Les deux autres types** (table complète dans « La matrice ») :
 
 - `ring` : la cible est multipliée par la source. Deux sinus à 440 et
   660 Hz donnent 660 - 440 = 220 Hz et 660 + 440 = 1 100 Hz, et les
@@ -229,7 +229,7 @@ seconde, suffit pour un mouvement lent mais ferait un escalier audible
 sous un LFO à 300 Hz. Pour un LFO au-dessus de 20 Hz routé vers la
 hauteur, un niveau ou une position de table, le moteur garde donc la
 trace du LFO échantillon par échantillon et applique la route à chaque
-échantillon (« Ce qu'est un son », « LFO en bande audio »).
+échantillon (« Modulation », « LFO en bande audio »).
 
 **Par voix, pas par patch.** Chaque note calcule sa propre modulation :
 ses enveloppes partent à son attaque, sa vélocité et sa pression sont

@@ -1,4 +1,4 @@
-# Jouer le synthé sur le Mac (slice 1.B)
+# Jouer le synthé sur le Mac
 
 ```bash
 cd miss-tables

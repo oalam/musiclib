@@ -1,4 +1,10 @@
-# Jeu à une voix, glissement et accent (slice 6.B)
+# Voix et jeu
+
+16 voix au plus sonnent en même temps. Quand elles sont toutes prises, une
+nouvelle note prend la voix relâchée la plus ancienne, sinon la plus
+ancienne encore tenue.
+
+## Jeu à une voix, glissement et accent
 
 Exemple, patch `slide` : une scie dans `LP Diode24`, `voice.mode` =
 `LEGATO`, `voice.glide` = 0.06, `accent.amount` = 0.8.
@@ -31,3 +37,13 @@ Quoi écouter (rendus `6B-*.wav` : `slide`, `slide-sans-accent`,
 `slide-sans-glide`, `slide-nu`) : le glissement est-il assez rapide à
 0,06 s ; l'accent claque-t-il sans écraser les autres notes ; la chute
 raccourcie donne-t-elle le « wow » attendu.
+
+## Réglages
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `voice.pitch` | hauteur des 4 opérateurs, en demi-tons | -24 à 24 | 0 |
+| `voice.mode` | `POLY` : 16 voix. `MONO` : une voix, chaque note relance les enveloppes. `LEGATO` : une voix, une note liée glisse sans relancer les enveloppes | `POLY`, `MONO`, `LEGATO` | `POLY` |
+| `voice.glide` | temps du glissement d'une note liée, en secondes (`LEGATO`) | 0 à 2 | 0 |
+| `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 0.787 |
+| `accent.amount` | dose de l'accent : niveau, ouverture des filtres, chute de l'enveloppe 1 raccourcie | 0 à 1 | 0 |

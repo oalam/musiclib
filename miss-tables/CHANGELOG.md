@@ -8,10 +8,17 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
-- Documentation : `MANUEL.md` scindé en 16 notes thématiques dans
+- Documentation : `MANUEL.md` scindé en 19 notes thématiques dans
   `manual/` (index `manual/_index.md`). `manual/assemble.sh` fabrique le
-  manuel en un seul fichier. Les renvois « partie N » deviennent des
-  renvois par titre. Contenu inchangé.
+  manuel en un seul fichier.
+- Documentation : forme reprise des manuels ASM et Elektron. Un chapitre
+  par module dans l'ordre du trajet du son, une fiche « Réglages » (nom,
+  rôle, plage, défaut) à la fin de chaque module, une note
+  « Introduction » avec les conventions d'écriture, une note « État
+  d'avancement ». Les titres ne portent plus de numéro de slice, les
+  renvois se font par titre. La table des paramètres de « Écrire un
+  patch » est répartie dans les fiches ; l'assemblage la reconstitue en
+  annexe.
 
 ## [0.26.0] - 2026-12-24
 

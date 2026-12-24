@@ -18,6 +18,5 @@ fine :
    trop dure ? Monter une case à 1 dans le patch : si c'est du bruit, la
    plage est trop large ; si ça reste timide, trop étroite.
 
-Depuis la slice 4, le goût se juge aussi : filtres et modulation sont
-là. Pour les filtres, une sixième question : la résonance et le drive
+Avec les filtres et la modulation, le goût se juge aussi. Pour les filtres, une sixième question : la résonance et le drive
 sont-ils utilisables sur toute leur course, ou seulement sur un bout ?

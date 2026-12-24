@@ -1,4 +1,4 @@
-# Traitements d'opérateur (slices 6.A et 6.C)
+# Traitements d'opérateur
 
 Chaque opérateur a deux emplacements de traitement, `proc1` puis
 `proc2`, qui retravaillent sa forme d'onde avant qu'elle ne sorte ou ne
@@ -58,3 +58,12 @@ Quoi écouter (rendus `6A-*.wav`) : le mouvement est-il lisse ou
 granuleux ; la note reste-t-elle juste pendant `STRETCH` ; le niveau
 chute-t-il trop aux extrêmes de `FORMANT` ; `SMEAR` s'entend-il assez
 pour mériter sa place.
+
+## Réglages
+
+`N` vaut 1, 2, 3 ou 4.
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `opN.proc1.type`, `opN.proc2.type` | traitement de l'opérateur, deux en série | `OFF`, `STRETCH`, `SMEAR`, `FORMANT`, `FOLD`, `PD`, `RESO`, `DRIVE` | `OFF` |
+| `opN.proc1.amount`, `opN.proc2.amount` | dose du traitement, 0 = sans effet | -1 à 1 | 0 |

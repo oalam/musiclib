@@ -9,7 +9,7 @@ synthé se joue en MIDI dans une app Mac ; deux filtres par voix, pas
 d'effets, pas de page d'édition (le patch se règle dans son fichier
 JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
-manual/03-moteur.md, « Comprendre le moteur ».
+manual/40-moteur.md, « Comprendre le moteur ».
 
 ## Ce qui existe
 

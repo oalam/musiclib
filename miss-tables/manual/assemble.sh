@@ -13,5 +13,13 @@ mkdir -p "$(dirname "$out")"
         awk '/^```/{fence=!fence} !fence && /^#/{print "#" $0; next} {print}' "$note"
         echo
     done
+    # Annexe : les fiches « Réglages » de toutes les notes, reunies.
+    echo "## Table des paramètres"
+    echo
+    echo "| Nom | Rôle | Plage | Défaut |"
+    echo "|---|---|---|---|"
+    for note in "$dir"/[0-9]*.md; do
+        awk '/^## /{in_sheet = ($0 == "## Réglages")} in_sheet && /^\| `/{print}' "$note"
+    done
 } > "$out"
 echo "$out"

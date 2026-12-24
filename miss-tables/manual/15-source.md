@@ -1,4 +1,4 @@
-# Source Plaits (slices 6.E et 6.G)
+# Source Plaits
 
 À côté de ses 4 opérateurs, chaque voix peut jouer un modèle du module
 Plaits de Mutable Instruments. Il entre dans le filtre 1 avec les
@@ -46,3 +46,13 @@ Quoi écouter (rendus `6E-*.wav`) : chaque modèle sonne-t-il comme
 attendu ; les niveaux sont-ils cohérents entre eux et avec les autres
 patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 `grains` bougent-ils sous leur LFO.
+
+## Réglages
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `source.model` | modèle Plaits joué à côté des opérateurs | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE`, `CHORD`, `ADDITIVE`, `STRING`, `MODAL`, `FM6 A`, `FM6 B`, `FM6 C`, `CHIPTUNE`, `STRING MACHINE` | `OFF` |
+| `source.pitch` | hauteur de la source par rapport à la note, en demi-tons | -48 à 48 | 0 |
+| `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages du modèle | 0 à 1 | 0.5 |
+| `source.aux` | de la sortie principale du modèle (0) à sa sortie auxiliaire (1) | 0 à 1 | 0 |
+| `source.level` | niveau de la source | 0 à 1 | 0.8 |

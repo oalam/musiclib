@@ -6,7 +6,7 @@ cible », et 4 niveaux de sortie. Une case a une profondeur de 0 à 1 :
 2 cycles au plus. La case d'un opérateur vers lui-même est sa
 réinjection.
 
-Une case a aussi un type (slice 2). Exemples avec la case 2 > 1 :
+Une case a aussi un type. Exemples avec la case 2 > 1 :
 
 | Type | Ce que fait la profondeur | Sur la diagonale |
 |---|---|---|
@@ -50,3 +50,9 @@ Autre exemple, patch `sync` : emplacement 1 `OP 1` seul (une scie à
 2,7 fois la note), emplacement 2 le même avec la case 2 > 1 en sync à
 fond. Avec `--sweep`, la scie part de sa propre hauteur et se cale peu à
 peu sur la note jouée.
+
+## Réglages
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `matrix.position` | position dans la liste de matrices | 1 à 8 | 1 |
