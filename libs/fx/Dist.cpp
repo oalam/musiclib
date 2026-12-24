@@ -27,8 +27,10 @@ namespace
 
 double dist::driveGain (float drive, int type) noexcept
 {
-    const double db = type == linFold || type == sinFold ? foldDriveDb : (type == rect ? rectDriveDb : driveDb);
-    return std::pow (10.0, db * (double) std::clamp (drive, 0.0f, 1.0f) / 20.0);
+    const double x = (double) std::clamp (drive, 0.0f, 1.0f);
+    if (type == linFold || type == sinFold)
+        return std::pow (10.0, (foldMinDb + (foldMaxDb - foldMinDb) * x) / 20.0);
+    return std::pow (10.0, (type == rect ? rectDriveDb : driveDb) * x / 20.0);
 }
 
 void HalfBand::design (int taps, double attenuation)
@@ -86,7 +88,7 @@ void Dist::prepare (double sampleRate)
     stage2.design (stage2Taps, attenuationDb);
     const double high = sampleRate * dist::oversampling;
     fadeStep = (float) (1.0 / (fadeSeconds * sampleRate));
-    lowCoeff = 1.0f - (float) std::exp (-2.0 * pi * 700.0 / high);
+    lowCoeff = 1.0f - (float) std::exp (-2.0 * pi * dist::ovdrSplitHz / high);
     toneCoeff = 1.0f - (float) std::exp (-2.0 * pi * 5000.0 / high);
     envelopeDecay = (float) std::exp (-1.0 / (0.02 * high));
     dcCoeff = 1.0f - (float) std::exp (-2.0 * pi * dcHz / sampleRate);
@@ -127,8 +129,8 @@ float Dist::shape (Channel& c, float x) noexcept
 {
     if (type == dist::ovdr)
     {
-        // Ce qui passe 700 Hz est pousse a plein gain, le grave a sa racine seulement (la moitie
-        // des dB) : il reste plus propre. Aigu adouci apres.
+        // Ce qui passe 250 Hz (`dist::ovdrSplitHz`) est pousse a plein gain, le grave aux trois quarts des dB
+        // seulement (`dist::ovdrLowShare`) : il reste plus propre. Aigu adouci apres.
         c.low += lowCoeff * (x - c.low);
         const float d = lowGain * x + (gain - lowGain) * (x - c.low) + bias;
         c.tone += toneCoeff * (std::tanh (d) - c.tone);
@@ -157,7 +159,7 @@ void Dist::update (float drive, int newType, float newMix, float newBias) noexce
     type = std::clamp (newType, 0, (int) dist::types - 1);
     amount = std::clamp (drive, 0.0f, 1.0f);
     gain = (float) dist::driveGain (drive, type);
-    lowGain = std::sqrt (gain);
+    lowGain = std::pow (gain, (float) dist::ovdrLowShare);
     mix = std::clamp (newMix, 0.0f, 1.0f);
     bias = std::clamp (newBias, -1.0f, 1.0f);
 

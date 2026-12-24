@@ -12,7 +12,12 @@ namespace dist
     enum Type { tube, soft, hard, diode, ovdr, linFold, sinFold, asym, rect, zeroSq, sinShp, stomp, types };
 
     inline constexpr double driveDb = 36.0;     // drive a fond : gain d'entree
-    inline constexpr double foldDriveDb = 24.0; // replis (LIN FOLD, SIN FOLD) : au-dela, du bruit
+    // Replis (LIN FOLD, SIN FOLD) : rien ne se replie sous 1, et une note seule entre vers 0,2.
+    // La course part donc de +12 dB et s'arrete a +30 dB (au-dela, du bruit).
+    inline constexpr double foldMinDb = 12.0;
+    inline constexpr double foldMaxDb = 30.0;
+    inline constexpr double ovdrSplitHz = 250.0; // OVDR : sous cette frequence, le grave est moins pousse
+    inline constexpr double ovdrLowShare = 0.75; // OVDR : part des dB du drive donnee au grave
     inline constexpr double rectDriveDb = 12.0; // RECT : pousse plus fort, le signal redresse devient un continu
     inline constexpr int oversampling = 4;      // la forme est calculee a 4 fois la cadence
     inline constexpr float reference = 0.25f;   // niveau du sinus sur lequel la sortie est compensee
@@ -72,6 +77,9 @@ public:
         `bias` de -1 a 1 : continu ajoute avant la forme. A la cadence de controle. */
     void update (float drive, int type, float mix, float bias) noexcept;
     bool on() const noexcept { return distOn; }
+    /** Fondu d'entree dans le circuit : 0 hors circuit, 1 en circuit. Pour fondre de meme ce que
+        l'appelant place autour de l'effet (filtre avant ou apres). */
+    float presence() const noexcept { return fade; }
     /** Hors circuit et fondu fini : le signal sort intact. */
     void process (float& left, float& right) noexcept;
 

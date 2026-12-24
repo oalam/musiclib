@@ -16,6 +16,25 @@ suit `CMakeLists.txt`. Les entrées balisent la slice de
   ligne en haut et en bas. Un projet en dérive pour y ajouter ses
   valeurs et sa clock. 5 tests (`tests/screen/PenTest.cpp`, 47 en tout).
 
+## [0.4.1] - 2026-12-24
+
+### Ajouté
+
+- [7.F.2] `fx::Dist::presence()` : niveau du fondu d'entrée dans le
+  circuit (0 hors circuit, 1 en circuit), pour que l'appelant fonde de
+  même ce qu'il place autour de l'effet (`miss-tables` : le filtre
+  `PRE` / `POST`). Aucun calcul ne change : 42 tests verts, tests de
+  `miss-track` inchangés.
+
+### Modifié
+
+- [7.F.2] `fx::Dist`, après l'écoute dans `miss-tables` : les replis
+  (`LIN FOLD`, `SIN FOLD`) ont une course de drive de +12 à +30 dB
+  (`dist::foldMinDb`, `foldMaxDb`) au lieu de 0 à +24 dB ; `OVDR` donne
+  au grave les trois quarts des dB du drive (`dist::ovdrLowShare`) et
+  sépare à 250 Hz (`dist::ovdrSplitHz`) au lieu de 700. Seuils du test
+  de repliement recalés au niveau où une note entre (0,25).
+
 ## [0.4.0] - 2026-12-24
 
 ### Ajouté

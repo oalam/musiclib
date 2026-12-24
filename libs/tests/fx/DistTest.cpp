@@ -138,10 +138,11 @@ TEST_CASE ("dist : chaque type deforme, et pas comme son voisin", "[fx][dist]")
 
 TEST_CASE ("dist : repliement audible mesure sur un sinus de 5 kHz", "[fx][dist]")
 {
-    // Seuils poses sur la mesure du 2026-12-24 (SPEC.md de miss-tables, slice 7.F.1), avec 5 dB
-    // de marge. Sans surechantillonnage, les memes cas donnent -3, -15, -29 et -41 dB.
-    REQUIRE (aliasingDb (run (fx::dist::sinFold, 1.0f, 5000.0, 1.0f, 19200)) < -47.0);
-    REQUIRE (aliasingDb (run (fx::dist::linFold, 0.75f, 5000.0, 0.25f, 19200)) < -35.0);
+    // Seuils poses sur la mesure du 2026-12-24 (SPEC.md de miss-tables, slices 7.F.1 et 7.F.2),
+    // avec 5 dB de marge. Les replis sont mesures au niveau ou une note entre (0,25) : course de
+    // +12 a +30 dB, SIN FOLD a fond -69 dB, LIN FOLD (a angles) -19 dB a 0,75.
+    REQUIRE (aliasingDb (run (fx::dist::sinFold, 1.0f, 5000.0, 0.25f, 19200)) < -63.0);
+    REQUIRE (aliasingDb (run (fx::dist::linFold, 0.75f, 5000.0, 0.25f, 19200)) < -14.0);
     REQUIRE (aliasingDb (run (fx::dist::hard, 0.5f, 5000.0, 0.25f, 19200)) < -50.0);
     REQUIRE (aliasingDb (run (fx::dist::soft, 0.5f, 5000.0, 1.0f, 19200)) < -60.0);
 }
