@@ -2339,6 +2339,186 @@ sont pris).
   rendu et l'app. Ils passent dans le projet quand il existe (arbitrage
   du 2026-12-23 inchangé).
 
+#### Slice 7.F : saturation à types (cadrée le 2026-12-24)
+
+Exemple visé, dans un patch : une basse repliée en sinus, dont on
+retire l'aigu après coup, mêlée à moitié au son direct.
+
+```json
+"fx1.type": "DIST",  "fx1.value": 0.6,
+"fx2.type": "DIST2", "fx2.value": 0.54,
+"fx.dist.filter": "POST", "fx.dist.freq": 3000, "fx.dist.mix": 0.5
+```
+
+`DIST2` à 0,54 : cran 6 sur 12 (`SIN FOLD`), (6 + 0,5) / 12 = 0,54.
+
+Demande de l'utilisateur du 2026-12-24 : une saturation « dans le même
+registre que celle de Serum 2 ». Aujourd'hui une partie n'a que `LOFI`
+(tangente hyperbolique, puis écrêtage, bits et cadence réduits) et le
+`drive` des filtres, qui est par voix. Le module de distorsion de
+Serum propose une liste de formes, un drive, un mélange et un filtre
+placé avant ou après ; Serum 2 y ajoute un mode overdrive et un biais
+continu (notes de version de Xfer). La liste exacte des modes de
+Serum 2 n'a pas été vérifiée dans son manuel : la liste ci-dessous
+est la nôtre, écrite d'après le Serum d'origine.
+
+**Arbitré par l'utilisateur le 2026-12-24 :**
+
+1. **12 types**, proches de ceux de Serum, un cran de `DIST2` par
+   type.
+2. **Suréchantillonnage x4 dans l'effet, toujours** : la distorsion
+   tourne à 192 kHz quel que soit le suréchantillonnage des voix.
+3. **`DIST` = drive** (0 : hors circuit), niveau de sortie compensé ;
+   le mélange traité / direct est un réglage hors case, `fx.dist.mix`,
+   à 1 par défaut.
+4. **Filtre avant ou après la distorsion et biais continu** dans la
+   slice, en réglages hors case.
+
+**Les 12 types** (rang = cran de `DIST2`, de 0 à 11). `d` est le
+signal après le gain de drive. Les formes sont des propositions de
+départ, à régler à l'écoute.
+
+| Rang | Nom | Forme proposée | Caractère |
+|---|---|---|---|
+| 0 | `TUBE` | tangente hyperbolique, alternance négative moins poussée | chaud, harmoniques pairs |
+| 1 | `SOFT` | tangente hyperbolique symétrique | écrêtage doux |
+| 2 | `HARD` | borne à -1 / +1 | écrêtage dur |
+| 3 | `DIODE` | exponentielle d'une diode sur l'alternance positive, négative presque linéaire | mordant, très asymétrique |
+| 4 | `OVDR` | coupe-bas vers 700 Hz avant un écrêtage doux, passe-bas après : le grave reste propre | pédale d'overdrive |
+| 5 | `LIN FOLD` | repli en triangle : ce qui dépasse 1 est renvoyé vers 0 | repli net, aigu riche |
+| 6 | `SIN FOLD` | sinus de (pi / 2 x d) | repli rond |
+| 7 | `ASYM` | écrêtage doux en haut, dur en bas | asymétrique |
+| 8 | `RECT` | fondu vers la valeur absolue quand le drive monte | octave au-dessus |
+| 9 | `ZERO SQ` | fondu vers un carré calé sur les passages à zéro, au niveau suivi du signal | carré creux |
+| 10 | `SIN SHP` | d + sinus de (2 pi x d), niveau borné | harmoniques qui tournent avec le drive |
+| 11 | `STOMP` | gain fort, écrêtage dur asymétrique, médium creusé | fuzz |
+
+**Réglages :**
+
+| Nom | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `fxN.type` = `DIST` | drive : gain d'entrée de 0 à +36 dB, en parts égales de dB | 0 à 1 | 0 (hors circuit) |
+| `fxN.type` = `DIST2` | type, 12 crans | 0 à 1 | `TUBE` |
+| `fx.dist.mix` | part du son traité (0 : direct seul) | 0 à 1 | 1 |
+| `fx.dist.filter` | place du filtre | `OFF`, `PRE`, `POST` | `OFF` |
+| `fx.dist.freq` | coupure du filtre, en Hz | 20 à 20 000 | 2 000 |
+| `fx.dist.res` | résonance du filtre | 0 à 1 | 0.2 |
+| `fx.dist.shape` | forme du filtre : passe-bas, passe-bande, passe-haut | `LP`, `BP`, `HP` | `LP` |
+| `fx.dist.bias` | continu ajouté avant la forme (asymétrie), retiré en sortie par un coupe-bas à 10 Hz | -1 à 1 | 0 |
+
+`DIST` et `DIST2` s'ajoutent en fin de table des effets : 21 valeurs
+de `fxN.type` après `OFF` une fois les 7.D et 7.E faites. `DIST` est
+un insert : sa place dans les cases compte, il se combine avec `LOFI`,
+`FILT` et les autres.
+
+**Propositions de détail, confirmées par l'utilisateur le 2026-12-24**
+(avec une réserve : si le x4 retarde trop, passer au x2 ; la mesure de
+la 7.F.1 montre que le x2 ne gagnerait que 6 échantillons) :
+
+1. **Classe `fx::Dist` dans `libs/fx/`**, de la forme des autres
+   (`prepare`, `update`, `process` par échantillon), sans toucher
+   `fx::Lofi`. `miss-track` ne reçoit pas l'effet dans cette slice :
+   ses tests et `miss-track-fxref` restent identiques.
+2. **Suréchantillonnage** : deux étages demi-bande à phase linéaire
+   en montée et en descente, écrits dans `libs/fx/` (`libs/` ne peut
+   pas dépendre du `Decimator` de `miss-tables`). Conséquence : l'effet
+   retarde le son de quelques dizaines d'échantillons (moins d'une
+   milliseconde). Le son direct du mélange est retardé d'autant, pour
+   que `fx.dist.mix` ne creuse pas de peigne. La partie entière est en
+   retard d'autant quand `DIST` est en circuit.
+3. **Compensation de niveau** : par type, une courbe de gain de sortie
+   en fonction du drive, mesurée sur un signal de référence (comme
+   `LOFI`), pour tenir le niveau à 2 dB près sur la course.
+4. **Le filtre** est un état variable 12 dB (`fx::Svf`), à 48 kHz, hors
+   de la partie suréchantillonnée. `fx.dist.freq` est en Hz, modulé en
+   octaves.
+5. **Un changement de type saute** d'un cran à l'autre sans fondu,
+   comme les autres seconds à crans.
+6. **Découpage** en deux sous-slices (table ci-dessous).
+7. **Critères mesurés** : repliement (un sinus de 5 kHz à plein niveau
+   dans `LIN FOLD`, drive à fond : aucune raie hors des harmoniques
+   au-dessus de -60 dB sous la fondamentale), niveau tenu à 2 dB près,
+   coût au banc.
+
+| Sous-slice | Contenu | Version | Critère |
+|---|---|---|---|
+| 7.F.1 | `fx::Dist` dans `libs/fx/` : 12 types, x4, biais, mélange, compensation ; tests de forme | `libs/` mineure suivante | repliement et niveau mesurés par les tests ; `miss-track` et `miss-track-fxref` inchangés |
+| 7.F.2 | Insert `DIST` / `DIST2` dans une partie, filtre `PRE` / `POST`, réglages `fx.dist.*`, patchs d'essai, rendus par paires, manuel | `miss-tables` mineure suivante (0.33.0 si les 7.D et 7.E sont faites) | rendus de référence identiques à l'octet, banc avec `DIST` en circuit, écoute des 12 types |
+
+**7.F.1 faite le 2026-12-24** (`libs/` v0.4.0, 42 tests verts dont 8
+pour `Dist`, jamais écoutée : aucun insert ne la branche encore) :
+
+- `libs/fx/Dist` : `fx::Dist` (12 types, drive, biais, mélange,
+  compensation) et `fx::HalfBand` (passe-bas demi-bande à phase
+  linéaire, fenêtre de Kaiser, 80 dB). Deux étages : 59 coefficients
+  entre 48 et 96 kHz, 23 entre 96 et 192 kHz.
+- **Retard mesuré : 35 échantillons, 0,73 ms** (29 pour le premier
+  étage, 6 pour le second), entier, vérifié par un test. Le x2 seul
+  retarderait de 29 échantillons (0,60 ms) : passer au x2 ne gagnerait
+  que 6 échantillons, le retard vient du premier étage. Le x4 est
+  gardé.
+- **Coût** : 6,1 µs par bloc de 64 sur le Mac (0,5 % du bloc), mesuré
+  hors du synthé sur `SIN FOLD`.
+- **Niveau** : un sinus de 1 kHz au niveau de référence (0,25) sort à
+  moins de 0,1 dB de son niveau d'entrée sur toute la course pour 9
+  types ; `OVDR` de -1,1 à -0,4 dB, `STOMP` de -1,9 à -1,5 dB, `ZERO SQ`
+  -0,1 dB. Dans le grave (110 Hz) : `OVDR` jusqu'à -4,6 dB, `STOMP`
+  +2,0 dB. Test : 2,5 dB près à 1 kHz.
+- **Critère de repliement non tenu tel qu'écrit.** Sinus de 5 kHz,
+  énergie sous 20 kHz hors des harmoniques, par rapport à la
+  fondamentale, x4 contre la même forme sans suréchantillonnage :
+
+  | Type | Niveau | Drive 0,5 | Drive 0,75 | Drive 1 | Sans x4, drive 1 |
+  |---|---|---|---|---|---|
+  | `LIN FOLD` | 0,25 | -139 dB | -40 dB | -29 dB | -2 dB |
+  | `LIN FOLD` | 1 | -28 dB | -13 dB | -12 dB | +7 dB |
+  | `SIN FOLD` | 0,25 | -141 dB | -113 dB | -79 dB | -3 dB |
+  | `SIN FOLD` | 1 | -79 dB | -68 dB | -53 dB | +8 dB |
+  | `HARD` | 0,25 | -55 dB | -49 dB | -35 dB | -14 dB |
+  | `HARD` | 1 | -39 dB | -31 dB | -27 dB | -14 dB |
+  | `SOFT` | 0,25 | -117 dB | -89 dB | -40 dB | -15 dB |
+  | `SOFT` | 1 | -66 dB | -34 dB | -27 dB | -14 dB |
+
+  Le x4 gagne de 13 à 80 dB, mais le cas du critère (`LIN FOLD`,
+  5 kHz à plein niveau, drive à fond) sort à -12 dB, loin des -60 dB
+  visés : une forme à angles vifs (repli en triangle, écrêtage dur)
+  produit des harmoniques qui ne décroissent qu'en 1 / n ou 1 / n², et
+  aucun suréchantillonnage raisonnable ne les contient. Après la marge
+  de sortie la partie entre vers 0,25, et un son réel a sa fondamentale
+  bien sous 5 kHz : le repliement entendu sera plus bas que ces
+  chiffres. **À arbitrer** : accepter ces chiffres, ou ajouter aux types
+  à angles (`LIN FOLD`, `HARD`, `ASYM`, `STOMP`) un calcul par primitive
+  (antidérivée, « ADAA »), qui gagne en général 20 à 30 dB de plus pour
+  un demi-échantillon de retard à 192 kHz.
+  **Tranché par l'utilisateur le 2026-12-24** : on garde ces chiffres
+  pour l'instant et on juge à l'écoute en 7.F.2 ; le calcul par
+  primitive ne s'ajoute que si l'écoute le demande.
+- **Posé en codant la 7.F.1**, à confirmer :
+  - drive maximum par type : +36 dB, +24 dB pour `LIN FOLD` et
+    `SIN FOLD` (au-delà, du bruit), +12 dB pour `RECT` (poussé plus
+    fort, le signal redressé devient un continu, que la sortie retire) ;
+  - `RECT`, `ZERO SQ` et `SIN SHP` lisent aussi le drive comme une
+    quantité (part redressée, part carrée, nombre de tours) ;
+  - `SIN SHP` : sinus de (pi / 2 x (1 + 2 x drive) x tanh(d)), au lieu
+    de « d + sinus de (2 pi d) » du cadrage (qui s'annulait à fond) ;
+  - `TUBE` : alternance négative à 70 % du gain ; `DIODE` : négative à
+    30 % du niveau ; `STOMP` : gain x 4, écrêtage à -0,6 / +1, creux de
+    moitié à 800 Hz ;
+  - `OVDR` : le grave (sous 700 Hz) reçoit la moitié des dB du drive
+    au lieu d'aucun, sinon la compensation le faisait tomber de 10 dB ;
+  - compensation calculée à chaque réglage sur un sinus de référence à
+    0,25 (64 points), au lieu d'une courbe mesurée par type ; un son
+    plus faible que la référence sort plus fort (+3 à +5 dB à 0,06 pour
+    la plupart, +16 dB pour `SIN SHP`), un son plus fort sort plus bas ;
+  - entrée et sortie du circuit par un fondu de 5 ms entre le son direct
+    et le son retardé (drive à 0 : hors circuit, sans retard, intact au
+    bit près) ;
+  - coupe-bas de sortie à 10 Hz toujours en service sur le son traité.
+
+Hors périmètre : distorsion par voix (elle existe : `drive` des
+filtres, mutants `FOLD` et `DRIVE`), plusieurs `DIST` dans une partie
+(un effet une seule fois, règle du gabarit), `DIST` dans `miss-track`.
+
 ### Apports de la veille DUAL-VCO (arbitrés le 2026-12-23)
 
 Source : DUAL-VCO.md (machine SY DUAL VCO du Syntakt et usage d'EZBOT).
@@ -2709,7 +2889,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D et 7.E à coder |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D et 7.E à coder ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 à coder |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | choisie le 2026-12-24, à cadrer |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
@@ -2863,16 +3043,7 @@ Restent ouverts, aucun ne bloque la slice 1.A :
 26. **Table des SysEx** et **table des numéros NRPN** : à écrire à la
     slice d'édition.
 27. **Câblage du Mac vers les entrées de la DT2**, après la 1.B.
-28. **Saturation à types, dans le registre de la distorsion de Serum**
-    (idée de l'utilisateur, 2026-12-24, non cadrée). Aujourd'hui la
-    seule saturation d'une partie est `LOFI` (tangente hyperbolique,
-    puis destruction). Proposition à arbitrer : un insert `DIST`
-    (drive) et son second `DIST2` (type à crans : tube, écrêtage doux,
-    écrêtage dur, diode, repli linéaire, repli en sinus, asymétrique,
-    redresseur...), un filtre avant ou après en réglage hors case
-    (`fx.dist.filter`, `fx.dist.freq`), une nouvelle classe `fx::Dist`
-    dans `libs/fx/` sans toucher `Lofi` (partagé avec `miss-track`).
-    À trancher : la liste des types, le suréchantillonnage de l'effet
-    (les replis créent du repliement à 48 kHz), le dosage (`fx.dist.mix`
-    ou tout traité), le rang de la sous-slice (7.F proposé, après la
-    7.E).
+28. **Saturation à types** : cadrée le 2026-12-24 en slice 7.F
+    (« Slice 7.F : saturation à types »), propositions confirmées,
+    7.F.1 faite. Repliement des types à angles : à juger à l'écoute en
+    7.F.2 (calcul par primitive seulement si elle le demande).
