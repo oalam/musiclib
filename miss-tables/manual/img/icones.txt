@@ -7,6 +7,10 @@
 11-icone-page-op.svg        ../../patches/stack.json   page:OP2
 11-icone-page-op-env.svg    ../../patches/stack.json   page:OP2ENV
 11-icone-ratio.svg          ../../patches/stack.json   op2.ratio  op2.ratio=3
+11-icone-pan.svg            ../../patches/stack.json   op2.pan  op2.pan=-0.5
+
+# 13 Mutants
+13-icone-page-mutants.svg   ../../patches/cassure.json page:OP1MUT
 
 # 14 Matrice
 14-icone-matrice.svg        ../../patches/stack.json   matrix.position

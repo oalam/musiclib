@@ -3466,7 +3466,7 @@ case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
   `LCUT` en clair ; `REV` la queue, plus haute quand elle dure.
 - Modules `FX` et `BUS` ajoutés à la suite de `LFO` dans la fenêtre.
 
-**Retouches demandées par l'utilisateur le 2026-12-24, après essai à l'écran** (v0.37.2) :
+**Retouches demandées par l'utilisateur le 2026-12-24, après essai à l'écran** (v0.38.2) :
 
 - **`LVL` toujours en première case**, comme `LEV` sur la Digitakt II :
   pages `OP1` à `OP4`, `AMP`, `SRC`. Les autres cases se décalent d'un

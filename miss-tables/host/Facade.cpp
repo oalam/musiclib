@@ -62,10 +62,10 @@ namespace misstables::host
             if (!m.pages.empty())
                 modules_.push_back(std::move(m));
         };
-        add("OP 1", {"OP1", "OP1ENV"});
-        add("OP 2", {"OP2", "OP2ENV"});
-        add("OP 3", {"OP3", "OP3ENV"});
-        add("OP 4", {"OP4", "OP4ENV"});
+        add("OP 1", {"OP1", "OP1ENV", "OP1MUT"});
+        add("OP 2", {"OP2", "OP2ENV", "OP2MUT"});
+        add("OP 3", {"OP3", "OP3ENV", "OP3MUT"});
+        add("OP 4", {"OP4", "OP4ENV", "OP4MUT"});
         add("SRC", {"SRC"});
         add("MATRIX", {"MATRIX"});
         add("MIXER", {"MIXER"});

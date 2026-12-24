@@ -148,6 +148,23 @@ Autre différence : deux mutants par opérateur sur les quatre
 opérateurs, là où l'Hydrasynth en donne deux à deux oscillateurs sur
 trois. Le préréglage de matrice `HYDRA` refait son câblage FM et sync.
 
+## Les réglages à l'écran
+
+Chaque opérateur a sa page de mutants, `OP1MUT` à `OP4MUT` (troisième
+page du module, flèche droite). Ici celle de l'opérateur 1 du patch
+`cassure` :
+
+![Page des mutants de l'opérateur 1 du patch cassure](img/13-icone-page-mutants.svg)
+
+| Case | Réglage |
+|---|---|
+| `MUT1`, `MUT2` | le mutant de chaque emplacement (`opN.proc1.type`, `opN.proc2.type`), un cran tous les quarts de seconde |
+| `AMT1`, `AMT2` | sa dose, écrite en centièmes |
+
+Les quatre cases montrent la forme d'onde de l'opérateur, mutants
+compris : avec un mutant à `OFF` ou une dose à zéro, le dessin ne bouge
+pas.
+
 ## Réglages
 
 `N` vaut 1, 2, 3 ou 4.

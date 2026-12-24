@@ -66,7 +66,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | Touche | Rôle |
 |---|---|
 | Flèches haut, bas | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `FX`, `BUS` |
-| Flèches gauche, droite | page ou exemplaire du module (`OP1` et `OP1ENV`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `FX`, `FX2` et `FXDIST`) |
+| Flèches gauche, droite | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `FX`, `FX2` et `FXDIST`) |
 | `Tab` | mode du clavier : `PLAY` (notes) ou `EDIT` (encodeurs) |
 | `A Z E R T Y U I` | en `EDIT` : monter les encodeurs 1 à 8, tant que la touche est tenue |
 | `Q S D F G H J K` | en `EDIT` : les descendre |

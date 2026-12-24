@@ -40,7 +40,7 @@ namespace misstables::host
         // Module suivant (+1) ou precedent (-1), en boucle. Chaque module
         // garde la page qu'il montrait.
         void stepModule(int direction);
-        // Page ou exemplaire suivant du module (OP1 puis OP1ENV, LFO1 a LFO4), en boucle.
+        // Page ou exemplaire suivant du module (OP1, OP1ENV puis OP1MUT, LFO1 a LFO4), en boucle.
         void stepPage(int direction);
 
         struct Change

@@ -233,6 +233,19 @@ namespace misstables::icon
                 }
                 before = y;
             }
+
+            // A la maniere de la Digitakt II : une poignee carree a chaque
+            // point de cassure, et un pointille qui descend des deux poignees
+            // du segment que la case regle.
+            const int points[5] = {0, a - 1, a + d - 1, a + d + hold - 1, W - 1};
+            for (int k = 0; k < 5; ++k)
+            {
+                const int px = points[k], py = row(px);
+                pen.frame(px - 1, py - 1, 3, 3);
+                if (part >= 0 && (k == part || k == part + 1))
+                    for (int y = py + 3; y < H; y += 2)
+                        pen.set(px, y);
+            }
         }
 
         // ---- LFO ---------------------------------------------------------
@@ -456,13 +469,27 @@ namespace misstables::icon
             pen.bar(W / 2 - 8, 16, level * static_cast<float>(H));
         }
 
+        // Le noeud papillon de la Digitakt II : deux triangles en contour,
+        // pointes au centre. Le cote vers lequel le son part se remplit depuis
+        // le centre, jusqu'au trait de position ; au centre, le noeud seul.
         void drawPan(const Pen& pen, float place)
         {
-            pen.dots(H - 1);
-            for (int y = H - 4; y < H; ++y) // repere du centre
-                pen.set(W / 2, y);
-            const int x = static_cast<int>(std::lround(place * static_cast<float>(W - 3)));
-            pen.fill(x, 2, 3, H - 2);
+            constexpr int cx = W / 2, cy = H / 2, reach = 22, half = 9; // demi-largeur et demi-hauteur du noeud
+            const auto spread = [](int dx) { return (std::abs(dx) * half + reach / 2) / reach; }; // demi-hauteur a dx du centre
+            for (int dx = -reach; dx <= reach; ++dx)
+            {
+                const int s = spread(dx);
+                pen.set(cx + dx, cy - s);
+                pen.set(cx + dx, cy + s);
+            }
+            pen.fill(cx - reach, cy - half, 1, 2 * half + 1);
+            pen.fill(cx + reach, cy - half, 1, 2 * half + 1);
+            pen.fill(cx - 1, cy - 1, 3, 3); // le noeud
+            const int at = static_cast<int>(std::lround((std::clamp(place, 0.0f, 1.0f) * 2.0f - 1.0f) * static_cast<float>(reach)));
+            for (int dx = std::min(0, at); dx <= std::max(0, at); ++dx)
+                pen.fill(cx + dx, cy - spread(dx), 1, 2 * spread(dx) + 1);
+            if (at != 0) // le trait de position depasse du noeud
+                pen.fill(cx + at, cy - half - 2, 1, 2 * half + 5);
         }
 
         // ---- Texte -------------------------------------------------------
@@ -854,6 +881,10 @@ namespace misstables::icon
                     case op::attack:
                     case op::decay:
                     case op::release: return shown(seconds(v));
+                    // En centiemes : le dessin ne bouge pas sur une table a une seule forme ou sans mutant choisi.
+                    case op::position:
+                    case op::proc1Amount:
+                    case op::proc2Amount: return shown(number("%.0f", static_cast<double>(v) * 100.0));
                     default: return {};
                 }
             case Target::amp:
@@ -934,10 +965,14 @@ namespace misstables::icon
             {
                 const std::string n = "OP" + std::to_string(o + 1);
                 const auto of = [o](op::Param p) { return param::ofOp(o, p); };
-                t.push_back({n, {of(op::table), of(op::position), of(op::ratio), of(op::detune), of(op::level), of(op::pan), of(op::proc1Amount), of(op::proc2Amount)},
-                             {"TBL", "POS", "RAT", "DET", "LVL", "PAN", "PR1", "PR2"}});
+                // Le niveau en premiere case, comme LEV sur la Digitakt II.
+                t.push_back({n, {of(op::level), of(op::table), of(op::position), of(op::ratio), of(op::detune), of(op::pan), -1, -1},
+                             {"LVL", "TBL", "POS", "RAT", "DET", "PAN", "", ""}});
                 t.push_back({n + "ENV", {of(op::attack), of(op::decay), of(op::sustain), of(op::release), of(op::toFilter2), of(op::phase), of(op::morph), -1},
                              {"ATK", "DEC", "SUS", "REL", "FLT2", "PHS", "MRPH", ""}});
+                // Les deux mutants de l'operateur : le type, puis la dose.
+                t.push_back({n + "MUT", {of(op::proc1Type), of(op::proc1Amount), of(op::proc2Type), of(op::proc2Amount), -1, -1, -1, -1},
+                             {"MUT1", "AMT1", "MUT2", "AMT2", "", "", "", ""}});
             }
             t.push_back({"MATRIX", {param::matrixPosition, -1, -1, -1, -1, -1, -1, -1}, {"POS", "", "", "", "", "", "", ""}});
             // MIXER (slice 8.C) : la place de chaque operateur et sa part envoyee au filtre 2.
@@ -950,7 +985,7 @@ namespace misstables::icon
                 t.push_back({"FILTER" + std::to_string(f + 1), {of(flt::type), of(flt::cutoff), of(flt::res), of(flt::drive), of(flt::morph), of(flt::env), of(flt::key), param::filterRouting},
                              {"TYP", "CUT", "RES", "DRV", "MRPH", "ENV", "KEY", "ROUT"}});
             }
-            t.push_back({"AMP", {param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, param::ampLevel, -1, -1, -1}, {"ATK", "DEC", "SUS", "REL", "LVL", "", "", ""}});
+            t.push_back({"AMP", {param::ampLevel, param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, -1}, {"LVL", "ATK", "DEC", "SUS", "REL", "", "", ""}});
             for (int e = 0; e < numEnvs; ++e)
             {
                 const auto of = [e](env::Param p) { return param::ofEnv(e, p); };
@@ -963,8 +998,8 @@ namespace misstables::icon
                              {"SHP", "SPD", "MULT", "MODE", "FADE", "PHS", "", ""}});
             }
             // Source Plaits et resonateur (slice 8.E.3).
-            t.push_back({"SRC", {param::srcModel, param::srcPitch, param::srcHarmonics, param::srcTimbre, param::srcMorph, param::srcAux, param::srcLevel, -1},
-                         {"MDL", "PIT", "HARM", "TIMB", "MRPH", "AUX", "LVL", ""}});
+            t.push_back({"SRC", {param::srcLevel, param::srcModel, param::srcPitch, param::srcHarmonics, param::srcTimbre, param::srcMorph, param::srcAux, -1},
+                         {"LVL", "MDL", "PIT", "HARM", "TIMB", "MRPH", "AUX", ""}});
             t.push_back({"RESO", {param::resoType, param::resoPitch, param::resoStructure, param::resoBrightness, param::resoDamping, param::resoPosition, param::resoMix, -1},
                          {"TYP", "PIT", "STRC", "BRT", "DAMP", "POS", "MIX", ""}});
             // Effets et bus (slice 8.E.2).

@@ -207,7 +207,7 @@ manual/icones.sh        # refait toutes les images de la liste
 Une ligne de la liste : `<sortie.svg> <patch.json> <cible> [réglage=valeur ...]`,
 chemins depuis le dossier de la liste. `cible` est un réglage
 (`op2.ratio`, une case seule) ou `page:<MODULE>` (planche de 8 cases :
-`OP1` à `OP4`, `OP1ENV` à `OP4ENV`, `MATRIX`, `FILTER1`, `FILTER2`,
+`OP1` à `OP4`, `OP1ENV` à `OP4ENV`, `OP1MUT` à `OP4MUT`, `MATRIX`, `FILTER1`, `FILTER2`,
 `AMP`, `ENV1` à `ENV3`, `LFO1` à `LFO4`). Rejouer la liste réécrit les
 mêmes fichiers à l'octet près.
 

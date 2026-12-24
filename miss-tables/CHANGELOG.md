@@ -56,6 +56,28 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.38.2] - 2026-12-24
+
+### Modifié
+
+- [8.B] `LVL` passe en première case des pages `OP1` à `OP4`, `AMP` et
+  `SRC`, comme `LEV` sur la Digitakt II ; les autres cases se décalent.
+- [8.B] Vignette `PAN` en nœud papillon, reprise de la Digitakt II : le
+  côté vers lequel le son part se remplit depuis le centre.
+- [8.B] Enveloppes : poignée carrée à chaque point de cassure, pointillé
+  sous les deux bouts du segment que la case règle.
+- [8.B] `POS` et les doses des mutants écrivent leur valeur en
+  centièmes.
+
+### Ajouté
+
+- [8.C] Pages `OP1MUT` à `OP4MUT` (troisième page de chaque opérateur) :
+  `MUT1`, `AMT1`, `MUT2`, `AMT2`. Le mutant d'un opérateur se choisit
+  enfin dans la fenêtre ; `PR1` et `PR2` quittent la page `OPn`.
+- Manuel : planche des mutants (note « Mutants »), vignette du
+  panoramique (note « Opérateurs ») ; planches `OP`, `AMP`, `SRC` et
+  enveloppes régénérées.
+
 ## [0.38.1] - 2026-12-24
 
 ### Modifié

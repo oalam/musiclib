@@ -31,10 +31,19 @@ l'octave et la quinte avec une enveloppe plus courte encore.
 ![Première page de l'opérateur 2 du patch stack](img/11-icone-page-op.svg)
 
 Une page de 8 cases, une par encodeur : la vignette, le nom dessous, la
-valeur à droite quand elle en dit plus que le dessin. `TBL` et `POS`
-montrent un cycle de la forme lue, traitements compris ; `RAT` et `DET`
-la répètent selon le `ratio` ; `LVL` est une barre, `PAN` un trait qui
-se déplace. Ces vignettes sont celles des écrans de la façade, qui ne
+valeur à droite quand elle en dit plus que le dessin. `LVL`, toujours
+en première case, est une barre ; `TBL` et `POS` montrent un cycle de la
+forme lue, mutants compris ; `RAT` et `DET` la répètent selon le
+`ratio`. `POS` écrit sa valeur en centièmes : sur une table à une seule
+forme, le dessin ne bouge pas.
+
+`PAN` reprend le nœud papillon de la Digitakt II : le côté vers lequel
+le son part se remplit depuis le centre, jusqu'au trait de position.
+
+![Vignette de op2.pan à mi-course à gauche](img/11-icone-pan.svg)
+
+Les deux mutants de l'opérateur ont leur page, `OP1MUT` à `OP4MUT`
+(voir « Mutants »). Ces vignettes sont celles des écrans de la façade, qui ne
 sont pas encore branchés : le manuel les tire du même code de dessin.
 
 ## Trajet du signal
@@ -174,7 +183,9 @@ fait la moitié du chemin à 0,15 x T et 90 % à 0,5 x T (voir
 ![Page d'enveloppe de l'opérateur 2 du patch stack](img/11-icone-page-op-env.svg)
 
 Les quatre cases `ATK`, `DEC`, `SUS`, `REL` montrent la même enveloppe ;
-le segment que règle la case est en trait épais. La tenue occupe
+le segment que règle la case est en trait épais, et un pointillé
+descend de ses deux bouts. Une poignée carrée marque chaque point de
+cassure, à la manière de la Digitakt II. La tenue occupe
 toujours un quart de la largeur ; les trois durées se partagent le
 reste, une durée très courte gardant 3 colonnes pour rester visible.
 

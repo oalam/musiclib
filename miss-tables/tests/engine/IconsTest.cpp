@@ -225,17 +225,39 @@ TEST_CASE("matrice : un point par case vide, un carre selon la profondeur et le 
     REQUIRE(lit(cells, X + 21, Y + 14, 7, 7) == 8);  // SYNC a 0,3 : cadre de 3
 }
 
-TEST_CASE("niveau en barre, panoramique en trait", "[icons]")
+TEST_CASE("niveau en barre, panoramique en noeud papillon", "[icons]")
 {
     Patch patch = defaultPatch();
     set(patch, param::ampLevel) = 0.5f;
     REQUIRE(lit(drawn(param::ampLevel, patch), X + icon::width / 2 - 8, Y, 16, icon::height - 1) == 16 * 13);
+
+    // Le noeud de la Digitakt II : deux triangles en contour, pointes au
+    // centre. Au centre : image symetrique, rien de rempli.
     const int pan = param::ofOp(0, op::pan);
-    REQUIRE(top(drawn(pan, patch), icon::width / 2) == 2); // au centre
+    const int cx = icon::width / 2, cy = icon::height / 2;
+    const Screen centre = drawn(pan, patch);
+    for (int y = 0; y < icon::height; ++y)
+        for (int dx = 1; dx <= cx; ++dx)
+            REQUIRE(at(centre, cx - dx, y) == at(centre, cx + dx, y));
+    REQUIRE(at(centre, cx, cy));           // le noeud
+    REQUIRE(at(centre, cx - 22, cy - 9));  // les coins du contour
+    REQUIRE(at(centre, cx + 22, cy + 9));
+    REQUIRE(!at(centre, cx - 15, cy));     // l'interieur vide
+    REQUIRE(!at(centre, cx + 15, cy));
+
+    // A gauche : le triangle de gauche se remplit, celui de droite reste vide.
     set(patch, pan) = -1.0f;
-    REQUIRE(top(drawn(pan, patch), 0) == 2);
-    set(patch, pan) = 1.0f;
-    REQUIRE(top(drawn(pan, patch), icon::width - 1) == 2);
+    const Screen left = drawn(pan, patch);
+    REQUIRE(at(left, cx - 15, cy));
+    REQUIRE(!at(left, cx + 15, cy));
+    REQUIRE(inZone(left) > inZone(centre) + 100);
+    // A mi-course a droite : rempli jusqu'au trait de position, pas au-dela.
+    set(patch, pan) = 0.5f;
+    const Screen half = drawn(pan, patch);
+    REQUIRE(at(half, cx + 8, cy));
+    REQUIRE(!at(half, cx + 15, cy));
+    REQUIRE(!at(half, cx - 8, cy));
+    REQUIRE(at(half, cx + 11, cy - 11)); // le trait depasse du noeud
 }
 
 TEST_CASE("pages : 8 cases par module, reglages valides, bandeau et noms ecrits", "[icons]")
