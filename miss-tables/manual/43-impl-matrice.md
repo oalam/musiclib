@@ -25,7 +25,7 @@ matrice », le principe dans « Comprendre le moteur ».
 1. Cases de phase : chaque cible additionne profondeur x 2 x dernière
    sortie de sa source.
 2. Les 4 opérateurs sont lus (phase propre + ce total), passent leurs
-   traitements, leur enveloppe et leur niveau.
+   mutants, leur enveloppe et leur niveau.
 3. Cases d'anneau : appliquées sur ces sorties toutes fraîches.
 4. Cases de sync : corrigent la phase des cibles pour l'échantillon
    suivant.

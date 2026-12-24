@@ -10,7 +10,7 @@ fabriquent ce que le reste sculpte.
 
 Une voix compte 4 opérateurs, `OP 1` à `OP 4`, tous identiques. Un
 opérateur est un oscillateur complet : il lit une table d'onde à sa
-propre hauteur, passe par ses deux traitements, puis par sa propre
+propre hauteur, passe par ses deux mutants, puis par sa propre
 enveloppe et son niveau. Rien ne le destine d'avance à être entendu ou
 à moduler : c'est la matrice qui donne les rôles.
 
@@ -30,7 +30,7 @@ l'octave et la quinte avec une enveloppe plus courte encore.
 
 ```
   note --> x ratio, + detune --> lecture de la table (position, morph)
-       --> traitements (proc1, proc2) --> x enveloppe --> x level
+       --> mutants (proc1, proc2) --> x enveloppe --> x level
                                                             |
                 +-------------------------------------------+
                 v                                           v
@@ -44,7 +44,7 @@ note, enveloppe. Le reste de l'opérateur est dans les notes voisines :
 | Réglage | Note |
 |---|---|
 | `opN.table`, `opN.position`, `opN.morph` | « Tables d'onde » |
-| `opN.proc1.*`, `opN.proc2.*` | « Traitements d'opérateur » |
+| `opN.proc1.*`, `opN.proc2.*` | « Mutants » |
 | cases et niveaux de sortie | « La matrice » |
 | `opN.filter2` | « Filtres » |
 

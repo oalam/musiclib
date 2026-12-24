@@ -21,7 +21,7 @@ conventions d'écriture en tête, des listes en annexe.
 | Modules            | [[10-voix-jeu]]         | 16 voix, jeu à une voix, glissement, accent                                             |
 |                    | [[11-operateurs]]       | hauteur, niveau, enveloppe d'un opérateur                                               |
 |                    | [[12-tables]]           | tables d'onde, morphing, liste de formes                                                |
-|                    | [[13-traitements]]      | traitements d'opérateur                                                                 |
+|                    | [[13-mutants]]          | mutants                                                                 |
 |                    | [[14-matrice]]          | matrice, liste de matrices, position                                                    |
 |                    | [[15-source]]           | source Plaits                                                                           |
 |                    | [[16-filtres]]          | filtres                                                                                 |
@@ -35,7 +35,7 @@ conventions d'écriture en tête, des listes en annexe.
 |                    | (fabriquée)             | table des paramètres, réunie par `assemble.sh`                                          |
 | Référence          | [[40-moteur]]           | comprendre le moteur, étage par étage                                                   |
 |                    | [[41-impl-tables]]      | implémentation : copies par octave, lecture, cycle calculé, formules des tables d'usine |
-|                    | [[42-impl-traitements]] | implémentation : formules des sept traitements, ordre réel                              |
+|                    | [[42-impl-mutants]]      | implémentation : formules des sept mutants, ordre réel                              |
 |                    | [[43-impl-matrice]]     | implémentation : cases de phase, d'anneau et de sync, réinjection                       |
 |                    | [[44-impl-source]]      | implémentation : branchement des modèles de Plaits                                      |
 |                    | [[45-impl-filtres]]     | implémentation : cutoff entendu, drive, les 28 types un par un                          |

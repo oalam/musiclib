@@ -881,6 +881,12 @@ Conséquence : le format de table garde le spectre de chaque cycle
 
 ### Traitements d'opérateur : slice 6 (cadrage du 2026-12-23)
 
+Nom d'usage depuis le 2026-12-24 (choix de l'utilisateur) : « mutants ».
+Le manuel les appelle ainsi (`manual/13-mutants.md`). Arbitré le même
+jour : le nom ne sort pas du manuel. Les réglages `opN.procK.*`, le
+code (`engine/Processor.h`) et le texte de cette section gardent
+« traitement ».
+
 Slice 6 choisie par l'utilisateur le 2026-12-23, première famille :
 spectral, à la Vital (ordre des familles arbitré plus haut).
 

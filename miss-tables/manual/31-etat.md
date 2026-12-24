@@ -11,7 +11,7 @@ CHANGELOG.md.
 | 3.A à 3.C | routes, enveloppes libres, LFO, LFO en bande audio | « Modulation » |
 | 4 | deux filtres par voix, 29 types | « Filtres » |
 | 5.A à 5.C | tables à plusieurs cycles, morphing spectral, liste de formes | « Tables d'onde » |
-| 6.A, 6.C | traitements d'opérateur | « Traitements d'opérateur » |
+| 6.A, 6.C | mutants | « Mutants » |
 | 6.B | jeu à une voix, glissement, accent | « Voix et jeu » |
 | 6.D, 6.H.1 à 6.H.3 | résonateur : `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM` | « Résonateur » |
 | 6.E, 6.G | source Plaits, 17 modèles | « Source Plaits » |

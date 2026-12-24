@@ -1,13 +1,14 @@
-# Traitements d'opérateur
+# Mutants
 
-Une table d'onde donne une forme ; un traitement la déforme. Étirer,
+Une table d'onde donne une forme ; un mutant la déforme. Étirer,
 plier, écraser, tordre : chaque déformation ajoute ou déplace des
-harmoniques, donc change la couleur du son sans changer la note. C'est
-l'équivalent des « Mutants » de l'Hydrasynth ou des modes de warp des
-synthés à tables logiciels. Ils agissent à l'intérieur de l'opérateur,
-juste après la lecture de la table, avant la matrice et les filtres.
+harmoniques, donc change la couleur du son sans changer la note. Le
+nom vient de l'Hydrasynth ; les synthés à tables logiciels parlent de
+modes de warp. Les mutants agissent à l'intérieur de l'opérateur, juste
+après la lecture de la table, avant la matrice et les filtres. Dans un
+patch, leurs réglages s'écrivent `opN.proc1.*` et `opN.proc2.*`.
 
-Chaque opérateur a deux emplacements de traitement, `proc1` puis
+Chaque opérateur a deux emplacements de mutant, `proc1` puis
 `proc2`, qui retravaillent sa forme d'onde avant qu'elle ne sorte ou ne
 module un autre opérateur. Exemple : une scie dont les formants montent
 d'une demi-octave.
@@ -30,7 +31,7 @@ d'une demi-octave.
 Les trois premiers travaillent sur le spectre du cycle ; les quatre
 derniers se calculent à chaque échantillon. Dans un opérateur, les
 spectraux passent d'abord, puis `PD` et `RESO`, puis `FOLD` et `DRIVE` :
-l'ordre `proc1` / `proc2` ne compte qu'entre deux traitements de la même
+l'ordre `proc1` / `proc2` ne compte qu'entre deux mutants de la même
 sorte. `FOLD` et `DRIVE` agissent avant l'enveloppe et le niveau de
 l'opérateur, leur dose ne dépend donc que d'`amount`. Ces quatre types
 créent des aigus : préférer `--os 2`.
@@ -53,7 +54,7 @@ créent des aigus : préférer `--os 2`.
   plus le niveau quand `amount` est positif, de 3 dB à 1.
 - **Coût** : nul tant qu'`amount` ne bouge pas. Modulé, l'opérateur
   recalcule son cycle à chaque bloc : 16 voix x 4 opérateurs avec deux
-  traitements modulés prennent 16 % d'un bloc en `--os 2` sur le Mac,
+  mutants modulés prennent 16 % d'un bloc en `--os 2` sur le Mac,
   34 % en `--os 4`.
 
 Quoi écouter des quatre types par échantillon (rendus `6C-*.wav`) : le
@@ -95,12 +96,12 @@ pour mériter sa place.
 | `RESO` puis `FOLD` | la bosse est repliée : très riche, à réserver à `--os 2` |
 | `FOLD` puis `DRIVE` | le repli puis un plafond : garde l'énergie, rabote les pointes |
 
-L'ordre des deux emplacements ne compte qu'entre deux traitements de la
+L'ordre des deux emplacements ne compte qu'entre deux mutants de la
 même sorte (deux spectraux, `PD` et `RESO`, `FOLD` et `DRIVE`).
 
 ## Selon le rôle de l'opérateur
 
-- **Sur un porteur** : le traitement s'entend tel quel.
+- **Sur un porteur** : le mutant s'entend tel quel.
 - **Sur un modulateur** : il change la forme qui module, donc les
   partiels créés chez la cible. `FOLD` ou `DRIVE` sur un modulateur
   sinus revient à lui donner une table plus riche, dosable en jeu.
@@ -125,7 +126,27 @@ toute la course d'un côté.
   (positif et négatif ne sont pas le même effet) : poser `amount` d'un
   côté et moduler sans repasser de l'autre.
 - **Un spectral modulé coûte** un calcul de cycle par bloc ; un
-  traitement par échantillon coûte la même chose, modulé ou non.
+  mutant par échantillon coûte la même chose, modulé ou non.
+
+## Correspondance avec les Mutants de l'Hydrasynth
+
+Les mutants d'ici ne sont pas ceux de l'Hydrasynth : une partie des
+siens est passée dans la matrice, et quatre des nôtres n'existent pas
+chez lui.
+
+| Mutant de l'Hydrasynth | Ici |
+|---|---|
+| FM-Lin | case de phase de la matrice (« La matrice ») |
+| OSC Sync | case de sync de la matrice |
+| PW-Orig, PW-Sqeez, PW-ASM | approchés par `PD` : une seule cassure, pas la courbe à 8 points de PW-ASM |
+| Harmonic | pas d'équivalent direct ; `FORMANT` et `STRETCH` déplacent le spectre autrement |
+| WavStack | absent : pas d'empilement de lecteurs désaccordés |
+| PhazDiff | absent |
+
+Sans équivalent chez l'Hydrasynth : `SMEAR`, `FOLD`, `RESO`, `DRIVE`.
+Autre différence : deux mutants par opérateur sur les quatre
+opérateurs, là où l'Hydrasynth en donne deux à deux oscillateurs sur
+trois. Le préréglage de matrice `HYDRA` refait son câblage FM et sync.
 
 ## Réglages
 
@@ -133,5 +154,5 @@ toute la course d'un côté.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `opN.proc1.type`, `opN.proc2.type` | traitement de l'opérateur, deux en série | `OFF`, `STRETCH`, `SMEAR`, `FORMANT`, `FOLD`, `PD`, `RESO`, `DRIVE` | `OFF` |
-| `opN.proc1.amount`, `opN.proc2.amount` | dose du traitement, 0 = sans effet | -1 à 1 | 0 |
+| `opN.proc1.type`, `opN.proc2.type` | mutant de l'opérateur, deux en série | `OFF`, `STRETCH`, `SMEAR`, `FORMANT`, `FOLD`, `PD`, `RESO`, `DRIVE` | `OFF` |
+| `opN.proc1.amount`, `opN.proc2.amount` | dose du mutant, 0 = sans effet | -1 à 1 | 0 |

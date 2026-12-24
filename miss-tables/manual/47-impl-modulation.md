@@ -105,10 +105,10 @@ destination :
 |---|---|
 | niveaux, panoramiques, part vers le filtre 2, gain d'ampli | glissent en ligne droite |
 | matrice (cases et sorties) | glisse en ligne droite |
-| dose d'un traitement par échantillon | glisse en ligne droite |
+| dose d'un mutant par échantillon | glisse en ligne droite |
 | cutoff, résonance, morph des filtres | les coefficients glissent |
 | position de table en `MIX` | saute, sauf LFO rapide |
-| position en `SPEC`, dose d'un traitement spectral | fondu d'un bloc entre deux cycles |
+| position en `SPEC`, dose d'un mutant spectral | fondu d'un bloc entre deux cycles |
 | hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`, glissement) | saute |
 | réglages de la source et du résonateur | repris par le modèle, à sa façon |
 

@@ -1,27 +1,27 @@
-# Implémentation : traitements d'opérateur
+# Implémentation : mutants
 
 Déformer une onde peut se faire de deux façons. Soit on agit sur sa
 recette, la liste de ses harmoniques : on en déplace, on en décale, et
 on refabrique l'onde ; c'est propre mais lent, fait une fois de temps
 en temps. Soit on agit sur l'onde elle-même, point par point : on la
 plie, on l'écrête, on la relit autrement ; c'est immédiat mais cela
-crée de l'aigu incontrôlé. Les sept traitements se partagent entre ces
+crée de l'aigu incontrôlé. Les sept mutants se partagent entre ces
 deux familles, et c'est ce qui explique leurs comportements.
 
-Ce que calcule chacun des sept traitements, avec les formules et les
-repères chiffrés. L'usage est dans « Traitements d'opérateur ».
+Ce que calcule chacun des sept mutants, avec les formules et les
+repères chiffrés. L'usage est dans « Mutants ».
 
 ## Où dans le code
 
 | Fichier | Rôle |
 |---|---|
-| `engine/Processor.h` | la table de la famille : une ligne par traitement, quatre adresses de fonction |
+| `engine/Processor.h` | la table de la famille : une ligne par mutant, quatre adresses de fonction |
 | `engine/blocks/Processors.cpp` | les sept classes, sans état |
-| `engine/Wavetable.cpp` (`morph`) | passage des traitements spectraux |
-| `engine/Voice.cpp` (`renderInto`) | passage des traitements par échantillon |
+| `engine/Wavetable.cpp` (`morph`) | passage des mutants spectraux |
+| `engine/Voice.cpp` (`renderInto`) | passage des mutants par échantillon |
 
-Un traitement n'est pas appelé par fonction virtuelle : la voix garde
-l'adresse de sa fonction pour le bloc. Ajouter un traitement = une
+Un mutant n'est pas appelé par fonction virtuelle : la voix garde
+l'adresse de sa fonction pour le bloc. Ajouter un mutant = une
 classe et une ligne en fin de table.
 
 ## Ordre réel dans un opérateur
@@ -41,10 +41,10 @@ Conséquences :
 - `PD` puis `RESO` : la phase tordue est ensuite relue plusieurs fois.
   `RESO` puis `PD` : chaque relecture est tordue. L'ordre des deux
   emplacements compte ici.
-- La dose d'un traitement par échantillon glisse en ligne droite sur le
-  bloc ; celle d'un traitement spectral change par fondu d'un bloc.
+- La dose d'un mutant par échantillon glisse en ligne droite sur le
+  bloc ; celle d'un mutant spectral change par fondu d'un bloc.
 
-## Traitements sur le spectre
+## Mutants sur le spectre
 
 Ils agissent sur les amplitudes et les phases des harmoniques, avant la
 transformée. Pas de repliement possible : seuls les harmoniques de la
@@ -86,7 +86,7 @@ l'harmonique 65 arrive un demi-cycle après le fondamental. La forme
 d'onde devient un glissando très court à l'intérieur du cycle, et sa
 crête baisse à niveau égal.
 
-## Traitements par échantillon
+## Mutants par échantillon
 
 Aucun n'est limité en bande : ce qu'ils créent au-dessus de la moitié
 de la cadence se replie. Leur garde-fou est le suréchantillonnage.
@@ -147,5 +147,5 @@ gardée à 1. Négatif : gain 1 + 7 x |amount| puis écrêtage net à ±1.
   primitive (VEILLE.md, « Repli, saturation, sync : repliement »).
 - `STRETCH` et `FORMANT` lisent le niveau entre deux rangs par une
   droite : un spectre à trous (carré) est lissé.
-- Un traitement spectral force le cycle calculé, avec sa limite d'aigu
+- Un mutant spectral force le cycle calculé, avec sa limite d'aigu
   (« Implémentation : tables d'onde »).

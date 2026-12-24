@@ -183,7 +183,7 @@ plage de la destination.
 | Source | Ce qu'elle porte | Destinations typiques |
 |---|---|---|
 | `env1` | le geste de l'attaque ; déjà câblée aux cutoffs par `filterN.env`, raccourcie par l'accent | cutoffs, `voice.pitch`, niveau d'un modulateur |
-| `env2`, `env3` | des formes indépendantes de l'ampli et des filtres | position de table, dose d'un traitement, position de matrice |
+| `env2`, `env3` | des formes indépendantes de l'ampli et des filtres | position de table, dose d'un mutant, position de matrice |
 | `opN.env`, `amp.env` | une enveloppe déjà réglée, réutilisée | lier la brillance au volume |
 | `lfoN` | le mouvement périodique ou, en `ONE` et `HLF`, une forme d'enveloppe | tout |
 | `velocity` | la force de la note, figée à l'attaque | niveau des modulateurs, cutoff, position de table |

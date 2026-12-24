@@ -26,7 +26,7 @@ En x2, un bloc reste de 1,33 ms mais compte 128 échantillons à 96 kHz.
 
 | Étage | Cadence | Remarque |
 |---|---|---|
-| opérateurs, matrice, traitements par échantillon | moteur (48, 96 ou 192 kHz) | |
+| opérateurs, matrice, mutants par échantillon | moteur (48, 96 ou 192 kHz) | |
 | enveloppes d'opérateur et d'ampli | moteur | durées en secondes, inchangées |
 | modulation (routes, LFO, enveloppes libres) | une fois par bloc, 750 Hz | LFO rapide : à l'échantillon |
 | source Plaits | 48 kHz, puis droite entre deux échantillons | « Implémentation : source Plaits » |
@@ -79,7 +79,7 @@ revenir dans l'audible (sous 20 kHz), il doit dépasser
 ## Ce qu'il ne corrige pas, ou change
 
 - **La table seule est déjà propre en x1.** Un patch `PARA` de tables
-  sans traitement ni drive ne gagne en x2 que le remplissage de
+  sans mutant ni drive ne gagne en x2 que le remplissage de
   l'octave 12 à 24 kHz (« Implémentation : tables d'onde »).
 - **Le cycle calculé** garde son image à -21 dB sous le dernier
   harmonique : le cycle a toujours 4 points par période de ce dernier

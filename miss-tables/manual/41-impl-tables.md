@@ -71,7 +71,7 @@ moitié de la cadence. En x1 (48 kHz) :
 ## Lecture simple
 
 Utilisée par une table d'un seul cycle, ou en `opN.morph` = `MIX`, tant
-qu'aucun traitement spectral n'est actif. Deux droites : entre deux
+qu'aucun mutant spectral n'est actif. Deux droites : entre deux
 cases voisines du cycle, puis entre deux cycles voisins.
 
 Lire entre deux cases par une droite adoucit l'aigu de la table et
@@ -95,7 +95,7 @@ LFO en bande audio sur `opN.position` est suivi exactement.
 ## Cycle calculé
 
 Utilisé en `SPEC` sur une table de plusieurs cycles, et dès qu'un
-traitement spectral (`STRETCH`, `SMEAR`, `FORMANT`) est actif, même sur
+mutant spectral (`STRETCH`, `SMEAR`, `FORMANT`) est actif, même sur
 une table d'un cycle. Au lieu de lire les copies, l'opérateur fabrique
 son propre cycle :
 
@@ -105,8 +105,8 @@ son propre cycle :
    longueur 1, ce qui fait tourner la phase par le plus court chemin.
    Si les deux phases sont opposées, celle du cycle le plus proche est
    gardée.
-2. Les traitements spectraux passent sur ce spectre, dans l'ordre
-   `proc1` puis `proc2` (« Implémentation : traitements d'opérateur »).
+2. Les mutants spectraux passent sur ce spectre, dans l'ordre
+   `proc1` puis `proc2` (« Implémentation : mutants »).
 3. Une transformée inverse rend le cycle, limité aux harmoniques de la
    copie de la note.
 4. Le nouveau cycle remplace l'ancien par un fondu d'un bloc (1,33 ms).
@@ -135,7 +135,7 @@ calculé est donc un peu moins propre dans l'aigu que la lecture simple
 de la même table (-72 dB plus haut).
 
 **Quand le calcul a lieu.** Seulement si la table, la copie, la
-position ou la dose d'un traitement a bougé de plus de 0,0001, et
+position ou la dose d'un mutant a bougé de plus de 0,0001, et
 jamais pendant un fondu en cours. Une position modulée est donc relue
 une fois par bloc, 750 fois par seconde.
 

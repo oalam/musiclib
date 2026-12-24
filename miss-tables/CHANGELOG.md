@@ -20,6 +20,14 @@ entrée balise sa slice de SPEC.md entre crochets.
   patch » est répartie dans les fiches ; l'assemblage la reconstitue en
   annexe.
 
+### Modifié
+
+- Documentation : les traitements d'opérateur s'appellent « mutants »
+  dans le manuel (choix du 2026-12-24). Notes renommées
+  `manual/13-mutants.md` et `manual/42-impl-mutants.md`, section
+  « Correspondance avec les Mutants de l'Hydrasynth ». Les réglages
+  gardent leur nom `opN.proc1.*` / `opN.proc2.*`, le code aussi.
+
 ### Ajouté
 
 - Documentation : notes de modules étoffées (« Voix et jeu » à
