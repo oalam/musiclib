@@ -893,7 +893,7 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
 | 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
 | 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) et 6.H.2 (`SYMPA`, `SYMPA Q`) faites, 6.H.3 et 6.H.4 à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) et 6.H.2 (`SYMPA`, `SYMPA Q`) faites, 6.H.3 (`FM`) faites, 6.H.4 à coder |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1639,7 +1639,8 @@ mesuré au banc et noté ici.
 **Questions ouvertes de la slice.**
 
 - `FM` : le module sort la porteuse et une seconde sortie ; laquelle va
-  à gauche, laquelle à droite, à voir en lisant `fm_voice.cc`.
+  à gauche, laquelle à droite, à voir en lisant `fm_voice.cc`. Lu en
+  6.H.3 : voir « Sortie stéréo » de cette sous-slice, à confirmer.
 - Mémoire totale du bloc si tout est gardé : `STRING` 16 x 12 288 =
   197 Ko, `SYMPA` et `SYMPA Q` 1 573 Ko chacun (une instance par type
   et par voix), `STRING REV` 197 + 1 024 = 1 221 Ko, soit
@@ -1774,6 +1775,117 @@ plus grave est une octave sous la note. Rendus `6H-sympathiques*.wav`
   49,6 - 25,6 = 24,0 µs pour la corde de `STRING`. **8 cordes gardées**,
   pas de repli à 4 : en x2 et x4 le type coûte autant ou moins que le
   `MODAL`.
+
+##### 6.H.3 : `FM` (codée le 2026-12-24, v0.27.0)
+
+Exemple : patch `voix-fm`, l'impulsion de scie de 30 ms de
+`corde-retard` avec `resonator.type` = `FM`, `structure` à 0,475
+(modulateur une octave au-dessus de la porteuse). On n'entend pas la
+scie : elle déclenche un oscillateur FM qui sonne à la note et
+s'éteint en 2 s. Rendus `6H-voix-fm*.wav` dans
+`~/Desktop/miss-tables-slice6/` : le patch, puis `-sourd` et
+`-brillant` (`brightness` 0,15 et 0,85), `-rapport-1`, `-rapport-3`,
+`-rapport-libre` (`structure` 0,235, 0,65, 0,4), `-court` et `-long`
+(`damping` 0,3 et 1), `-reinjection-bas` et `-haut` (`position` 0,1 et
+0,9), `-tenu` (scie tenue), `-x4`.
+
+- **Ce que fait le modèle.** Le son de la voix ne traverse pas le
+  bloc : un suiveur d'enveloppe (`follower.h`) en tire un niveau et une
+  brillance (répartition entre trois bandes : sous 160 Hz, de 160 à
+  1 600 Hz, au-dessus), qui règlent le niveau de l'oscillateur et sa
+  quantité de modulation. Un son entrant aigu donne donc une FM plus
+  brillante qu'un son grave.
+- **Fait comme cadré** : `rings/dsp/fm_voice.cc`, `fm_voice.h` et
+  `follower.h` copiés sans modification ; classe `FmResonator` en fin
+  de table ; libellés `RATIO`, `BRIGHT`, `DAMPING`, `FEEDBACK` ; pont
+  de cadence (le modèle tourne à 48 kHz) ; pas de réglage nouveau.
+- **Recopié de `part.cc`** (`Part::RenderFMVoice`, sans l'enveloppe
+  interne du pinceur) : `structure` va au rapport, `position` à la
+  réinjection, le son entre tel quel (pas de passe-bas d'excitation ni
+  de coupe-continu, que Rings ne met que devant ses cordes).
+- **Les quatre réglages.** `structure` : écart du modulateur à la
+  porteuse, de -12 à +36 demi-tons, avec des paliers sur les rapports
+  simples (0,5 à 0 ; 1 vers 0,235 ; 2 vers 0,475 ; 3 vers 0,65 ; 4 vers
+  0,75 ; 8 à 1) et des rapports inharmoniques entre les paliers.
+  `brightness` : quantité de modulation. `damping` : durée de
+  l'extinction. `position` : réinjection, nulle à 0,5 ; en dessous elle
+  module la fréquence du modulateur par la porteuse, au-dessus la phase
+  du modulateur.
+- **Posé sans arbitrage, à confirmer : pas d'oscillateur tenu.** Dans
+  Rings, `damping` au-dessus de 0,9 fait passer le modèle en
+  oscillateur permanent, qui sonne sans entrée. Ici une voix libérée
+  sonnerait sans fin, jusqu'au changement de patch. La course du
+  réglage est ramenée de 0 à 1 vers 0 à 0,9 : durée de
+  0,1 x 2^(0,9 x 8 x `damping`) s, soit 0,1 s à 0, 2,0 s à 0,6, 14,7 s
+  à 1.
+- **Posé sans arbitrage, à confirmer : sortie stéréo** (question
+  ouverte de la slice). Rings sort « porteuse + demi-modulateur » d'un
+  côté et « demi-modulateur » de l'autre : repris tel quel, la porteuse
+  ne serait qu'à gauche. Retenu : porteuse au centre, modulateur en
+  opposition de phase sur les côtés (gauche = porteuse +
+  demi-modulateur, droite = porteuse - demi-modulateur). En mono il
+  reste la porteuse seule. Au rapport 1 les deux côtés n'ont pas le
+  même niveau (crêtes 0,382 et 0,485 sur `-rapport-1-v2`), sans que
+  l'image penche à l'écoute.
+- **`Init` laisse `previous_sample_` sans valeur** (mémoire de la
+  réinjection) : la classe met l'objet à zéro avant `Init`.
+- **Gain d'entrée du suiveur, ajouté après l'écoute du 2026-12-24.**
+  Le suiveur de Rings attend un son proche de la pleine échelle : sa
+  mesure de brillance est multipliée par 2 x niveau x (2 - niveau). Une
+  voix lui arrivait vers 0,13 et la modulation ne s'ouvrait presque
+  pas (`brightness` 0,15 et 0,5 jugés identiques à l'oreille). L'entrée
+  est multipliée par 4 puis bornée à 1. Centroïde de la première note
+  des rendus `-v2` : 119 Hz à `brightness` 0,15, 284 Hz à 0,5, 812 Hz
+  à 0,85 (120, 148 et 512 Hz avant).
+- **Niveau** : gain du modèle 0,7 / 1,4 = 0,5, celui de Rings, gardé
+  tel quel avec le gain d'entrée : crête de `voix-fm` 0,502 contre
+  0,380 pour `corde-retard` (jugé trop faible à 0,376 avant le gain
+  d'entrée). Le niveau suit celui du son entrant.
+- **Son tenu** : pas d'emballement, à la différence des cordes. Scie
+  tenue sur la phrase de l'outil de rendu : crête 1,336 (+2,5 dBFS,
+  accord final de plusieurs voix compris), contre +28 dBFS pour
+  `STRING` à `damping` 0,6. Le fichier `-tenu` écrête donc : c'est le
+  grésillement entendu dans l'accord, à vérifier sur `-tenu-bas-v2`
+  (`amp.level` 0,3, crête 0,693).
+- **Écoute du 2026-12-24 (première version)** : note juste, image
+  centrée, rapports distincts, `-rapport-1` ne penche pas, réinjection
+  utilisable des deux côtés. `brightness` sans effet et niveau faible :
+  corrigés par le gain d'entrée, à réécouter. Durée : « on peut
+  rallonger un peu », à préciser (14,7 s est le plafond du code de
+  Rings avant l'oscillateur tenu).
+- **Cadence vérifiée** : un test tient le niveau efficace de x1, x2
+  et x4 à 10 %.
+- **Mémoire** : négligeable (un oscillateur et un suiveur par voix,
+  sans ligne à retard).
+- **Critère de fin** : 220 rendus de référence identiques à l'octet
+  (55 patchs x 4) ; 164 tests verts (158 + 6) ; coût (Mac M4 Pro,
+  `STACK FB`, 16 voix, moyenne par bloc de 1 333 µs) : `FM` 44,0 µs en
+  x1 (3,3 %), 120,3 µs en x2 (9,0 %, pire bloc 158,8 µs), 229,4 µs en
+  x4 (17,2 %). Au même passage : sans résonateur 26,8, 53,7 et
+  109,5 µs ; `STRING` 51,0, 128,9 et 235,0 µs ; `MODAL` 77,3, 152,4 et
+  299,5 µs. La voix FM seule coûte 44,0 - 26,8 = 17,2 µs ; en x2 et x4
+  le pont de cadence fait l'essentiel (120,3 - 53,7 - 17,2 = 49,4 µs
+  en x2).
+- **Écoute du 2026-12-24 (rendus `-v2`)** : niveau cohérent avec
+  `corde-retard`, plus de grésillement sur `-tenu-bas-v2` (c'était
+  l'écrêtage du fichier), réinjection haute plus forte et marquée, pas
+  désagréable. `brightness` : 0,15 un peu plus sourd, 0,5 et 0,85
+  encore très proches.
+- **Course de `brightness`, mesurée.** Dans `fm_voice.cc` le réglage
+  est mis au carré : sous 0,71 il ne règle que la modulation apportée
+  par l'attaque du son entrant, qui retombe en une demi-seconde ;
+  au-dessus il ajoute une modulation qui tient. Centroïde de l'accord
+  final, à l'attaque puis 0,5 s après (rendus `6H-voix-fm-echelle-*`) :
+  270 et 317 Hz à 0 ; 386 et 323 Hz à 0,25 ; 1 054 et 343 Hz à 0,5 ;
+  2 220 et 652 Hz à 0,75 ; 4 466 et 2 821 Hz à 1. Le son tenu ne
+  s'éclaire donc que dans le dernier quart de course.
+- **Écoute de l'échelle, 2026-12-24** : différence entre 0 et 1 jugée
+  peu franche au casque, l'utilisateur précisant que son oreille est
+  peu fiable dans l'aigu. La mesure tranche : première note à
+  `brightness` 0, tout sous 150 Hz (partiels à -68 dB) ; à 1, -4 dB
+  entre 1 500 et 5 000 Hz. La course de Rings est gardée telle quelle.
+- **Reste** : durée maximale gardée à 14,7 s, à reprendre si elle
+  manque à l'usage.
 
 ### Banc de charge (arbitré le 2026-12-23)
 
@@ -2185,7 +2297,7 @@ même temps que son code, la partie correspondante de
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 codée le 2026-12-24 (v0.26.0), 6.H.3 et 6.H.4 à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 à coder |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

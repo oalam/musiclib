@@ -136,6 +136,9 @@ TEST_CASE("table des resonateurs : resonator.type en tire ses valeurs, libelles 
     CHECK(type.values[reso::sympaQ] == "SYMPA Q");
     CHECK(blockLabel(param::resoStructure, reso::sympa) == "INTERVAL");
     CHECK(blockLabel(param::resoStructure, reso::sympaQ) == "CHORD");
+    CHECK(type.values[reso::fm] == "FM");
+    CHECK(blockLabel(param::resoStructure, reso::fm) == "RATIO");
+    CHECK(blockLabel(param::resoPosition, reso::fm) == "FEEDBACK");
     CHECK(blockLabel(param::resoStructure, reso::off).empty());
     CHECK(blockLabel(param::resoMix, reso::modal).empty()); // commun a tous les types
 }
@@ -320,5 +323,99 @@ TEST_CASE("SYMPA Q : chaque corde de l'accord majeur est juste a 30 centiemes pr
         INFO(semitones << " demi-tons : " << on << " contre " << below << " et " << above);
         CHECK(on > 2.0f * below);
         CHECK(on > 2.0f * above);
+    }
+}
+
+namespace
+{
+    // Une note frappee (la 220 Hz) dans la voix FM : rend les blocs qui
+    // suivent le relachement.
+    std::vector<float> fmTail(float structure, float brightness, float damping, int oversampling = 1, int blocks = 300)
+    {
+        Synth synth(oversampling);
+        Patch p = struck(damping, reso::fm);
+        p.params[static_cast<std::size_t>(param::resoStructure)] = structure;
+        p.params[static_cast<std::size_t>(param::resoBrightness)] = brightness;
+        p.params[static_cast<std::size_t>(param::resoPosition)] = 0.5f; // sans reinjection
+        synth.loadPatch(p);
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 30);
+        synth.noteOff(57);
+        testing::run(synth, 120);
+        auto tail = testing::run(synth, blocks);
+        for (const float s : tail)
+            REQUIRE(std::isfinite(s));
+        return tail;
+    }
+}
+
+TEST_CASE("FM : la porteuse sonne a la hauteur de la note, apres la fin de la voix")
+{
+    // Sans modulation (brightness 0) il reste la porteuse, un sinus.
+    const auto tail = fmTail(0.475f, 0.0f, 0.8f);
+    CHECK(testing::tone(tail, 220.0, sampleRate) > 0.005f);
+    CHECK(testing::tone(tail, 220.0, sampleRate) > 5.0f * testing::tone(tail, 233.1, sampleRate));
+}
+
+TEST_CASE("FM : resonator.structure regle le rapport du modulateur")
+{
+    // Canal gauche : porteuse plus demi-modulateur. Rapport 2 (structure
+    // 0,475, + 12 demi-tons) : modulateur a 440 Hz. Rapport 4 (0,75, + 24) :
+    // a 880 Hz.
+    const auto two = fmTail(0.475f, 0.0f, 0.8f);
+    const auto four = fmTail(0.75f, 0.0f, 0.8f);
+    CHECK(testing::tone(two, 440.0, sampleRate) > 5.0f * testing::tone(four, 440.0, sampleRate));
+    CHECK(testing::tone(four, 880.0, sampleRate) > 5.0f * testing::tone(two, 880.0, sampleRate));
+}
+
+TEST_CASE("FM : resonator.brightness ajoute des partiels a la porteuse")
+{
+    // Rapport 2 : la modulation fait naitre un partiel a 220 + 2 x 440 = 1 100 Hz.
+    const auto dull = fmTail(0.475f, 0.0f, 0.8f);
+    const auto bright = fmTail(0.475f, 1.0f, 0.8f);
+    CHECK(testing::tone(bright, 1100.0, sampleRate) > 5.0f * testing::tone(dull, 1100.0, sampleRate));
+}
+
+TEST_CASE("FM : resonator.damping regle la duree, et la voix finit par se taire")
+{
+    const float shortTail = testing::rms(fmTail(0.475f, 0.5f, 0.2f));
+    const float longTail = testing::rms(fmTail(0.475f, 0.5f, 0.8f));
+    CHECK(longTail > 4.0f * shortTail);
+
+    // Reglage au plus long : la voix s'eteint quand meme (pas d'oscillateur tenu).
+    Synth synth;
+    synth.loadPatch(struck(1.0f, reso::fm));
+    synth.noteOn(57, 1.0f);
+    testing::run(synth, 30);
+    synth.noteOff(57);
+    testing::run(synth, 150);
+    CHECK(synth.ringingVoices() == 1);
+    testing::run(synth, 45000); // 60 s
+    CHECK(synth.ringingVoices() == 0);
+}
+
+TEST_CASE("FM : la voix tourne a 48 kHz, meme niveau en x1, x2 et x4")
+{
+    const float x1 = testing::rms(fmTail(0.475f, 0.5f, 0.6f, 1));
+    REQUIRE(x1 > 1.0e-3f);
+    CHECK(testing::rms(fmTail(0.475f, 0.5f, 0.6f, 2)) == Approx(x1).epsilon(0.1));
+    CHECK(testing::rms(fmTail(0.475f, 0.5f, 0.6f, 4)) == Approx(x1).epsilon(0.1));
+}
+
+TEST_CASE("FM : 16 voix tenues, reinjection au plus fort, restent finies")
+{
+    for (const float feedback : {0.0f, 1.0f})
+    {
+        Synth synth(2);
+        Patch p = struck(1.0f, reso::fm);
+        p.params[static_cast<std::size_t>(param::ampSustain)] = 1.0f;
+        p.params[static_cast<std::size_t>(param::resoPosition)] = feedback;
+        p.params[static_cast<std::size_t>(param::resoBrightness)] = 1.0f;
+        synth.loadPatch(p);
+        for (int n = 0; n < numVoices; ++n)
+            synth.noteOn(36 + 3 * n, 1.0f);
+        for (const float s : testing::run(synth, 750)) // 1 s
+            REQUIRE(std::isfinite(s));
+        CHECK(synth.ringingVoices() == numVoices);
     }
 }

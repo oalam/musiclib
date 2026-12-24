@@ -13,7 +13,7 @@ CHANGELOG.md.
 | 5.A à 5.C | tables à plusieurs cycles, morphing spectral, liste de formes | « Tables d'onde » |
 | 6.A, 6.C | traitements d'opérateur | « Traitements d'opérateur » |
 | 6.B | jeu à une voix, glissement, accent | « Voix et jeu » |
-| 6.D, 6.H.1, 6.H.2 | résonateur : `MODAL`, `STRING`, `SYMPA`, `SYMPA Q` | « Résonateur » |
+| 6.D, 6.H.1 à 6.H.3 | résonateur : `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM` | « Résonateur » |
 | 6.E, 6.G | source Plaits, 17 modèles | « Source Plaits » |
 
 Pas encore là : effets, page d'édition à la MK2, seconde partie. Voir

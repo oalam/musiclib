@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.26.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.27.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -44,8 +44,9 @@ target_include_directories(miss-tables-sst SYSTEM INTERFACE
     ${sst_basic_blocks_SOURCE_DIR}/include
     ${simde_SOURCE_DIR})
 
-# Resonateur et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, MIT), copies dans third_party/mutable.
+# Resonateur, corde et voix FM de Rings et 17 moteurs de Plaits (Mutable Instruments, MIT), copies dans third_party/mutable.
 add_library(miss-tables-mutable STATIC
+    third_party/mutable/rings/dsp/fm_voice.cc
     third_party/mutable/rings/dsp/resonator.cc
     third_party/mutable/rings/dsp/string.cc
     third_party/mutable/rings/resources.cc

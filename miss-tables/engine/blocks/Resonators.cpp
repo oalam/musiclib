@@ -6,6 +6,7 @@
 
 #include "engine/Decimator.h"
 
+#include "rings/dsp/fm_voice.h"
 #include "rings/dsp/resonator.h"
 #include "rings/dsp/string.h"
 #include "stmlib/dsp/units.h"
@@ -14,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstring>
 
 namespace misstables
 {
@@ -333,6 +335,78 @@ namespace misstables
             RateBridge::Buffer out_{};
             RateBridge::Buffer aux_{};
         };
+
+        // Un oscillateur FM a deux operateurs par voix, a la hauteur de la
+        // note : le son de la voix ne le traverse pas, il en regle le niveau
+        // (suiveur d'enveloppe) et la quantite de modulation (suiveur de
+        // brillance). Reglages passes comme dans rings/dsp/part.cc
+        // (Part::RenderFMVoice, sans l'enveloppe interne du pinceur) : le son
+        // entre tel quel, sans le passe-bas des cordes. structure : rapport du
+        // modulateur ; brightness : quantite de modulation ; damping : duree
+        // de l'extinction ; position : reinjection (sous 0,5 sur la phase du
+        // modulateur, au-dessus sur le modulateur lui-meme).
+        class FmResonator final : public ResonatorModel
+        {
+        public:
+            FmResonator() { reset(); }
+
+            void reset() override
+            {
+                // Init laisse previous_sample_ sans valeur : l'objet part de zero.
+                std::memset(static_cast<void*>(&voice_), 0, sizeof(voice_));
+                voice_.Init();
+                bridge_.reset();
+            }
+
+            void process(const Setting& setting, const float* in, float* left, float* right, int n) override
+            {
+                const int frames = bridge_.down(setting.factor, in, n, input_);
+                if (frames <= 0)
+                    return;
+                const auto count = static_cast<std::size_t>(frames);
+                // Le suiveur de Rings attend un son proche de la pleine echelle :
+                // en dessous la modulation ne s'ouvre pas. Borne a 1, pour que
+                // sa mesure de brillance ne s'inverse pas.
+                for (std::size_t i = 0; i < count; ++i)
+                    input_[i] = std::clamp(input_[i] * inputGain, -1.0f, 1.0f);
+                voice_.set_frequency(static_cast<float>(std::clamp(setting.frequency * setting.factor, 1.0e-5, 0.25)));
+                voice_.set_ratio(std::clamp(setting.structure, 0.0f, 0.9995f));
+                voice_.set_brightness(std::clamp(setting.brightness, 0.0f, 1.0f));
+                voice_.set_feedback_amount(std::clamp(setting.position, 0.0f, 1.0f));
+                voice_.set_position(0.0f);
+                // Au-dela de 0,9 Rings passe en oscillateur tenu, qui ne
+                // s'eteint plus : la course du reglage s'arrete a 0,9.
+                voice_.set_damping(std::clamp(setting.damping, 0.0f, 1.0f) * maxDamping);
+                voice_.Process(input_.data(), out_.data(), aux_.data(), count);
+                // Rings sort porteuse + demi-modulateur d'un cote, demi-modulateur
+                // de l'autre. Ici la porteuse est au centre, le modulateur en
+                // opposition de phase sur les cotes.
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    const float l = out_[i] * level;
+                    const float r = (out_[i] - 2.0f * aux_[i]) * level;
+                    out_[i] = l;
+                    aux_[i] = r;
+                }
+                bridge_.up(setting.factor, out_, aux_, frames, left, right);
+            }
+
+            static std::unique_ptr<ResonatorModel> make() { return std::make_unique<FmResonator>(); }
+
+        private:
+            static constexpr float maxDamping = 0.9f;
+            // Une voix sort autour de 0,15 : portee a 0,6 a l'entree du suiveur.
+            static constexpr float inputGain = 4.0f;
+            // Gain du modele dans Rings (0,7) rapporte a celui du MODAL et de
+            // STRING (1,4), que porte Resonators::wetGain.
+            static constexpr float level = 0.5f;
+
+            rings::FMVoice voice_;
+            RateBridge bridge_;
+            RateBridge::Buffer input_{};
+            RateBridge::Buffer out_{};
+            RateBridge::Buffer aux_{};
+        };
     }
 
     // Libelles : structure, brightness, damping, position.
@@ -343,6 +417,7 @@ namespace misstables
             {{"STRING", {"INHARM", "BRIGHT", "DAMPING", "POSITION"}}, &StringResonator::make},
             {{"SYMPA", {"INTERVAL", "BRIGHT", "DAMPING", "POSITION"}}, &SympatheticResonator::makeFree},
             {{"SYMPA Q", {"CHORD", "BRIGHT", "DAMPING", "POSITION"}}, &SympatheticResonator::makeChords},
+            {{"FM", {"RATIO", "BRIGHT", "DAMPING", "FEEDBACK"}}, &FmResonator::make},
         };
         return table;
     }

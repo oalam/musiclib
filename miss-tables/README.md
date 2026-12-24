@@ -114,6 +114,10 @@ Mesure du 2026-12-24 (slice 6.H.2, mêmes conditions, 16 voix dans les
 8 cordes sympathiques `SYMPA`) : 83,0 µs en x1, 164,5 µs en x2
 (12,3 %), 268,1 µs en x4 (20,1 %).
 
+Mesure du 2026-12-24 (slice 6.H.3, mêmes conditions, 16 voix dans la
+voix `FM` de Rings) : 44,0 µs en x1, 120,3 µs en x2 (9,0 %), 229,4 µs
+en x4 (17,2 %).
+
 Mesure du 2026-12-23 sur un Mac M4 Pro, 16 voix
 tenues, 3 s par situation :
 
@@ -206,6 +210,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/corde.json /tmp/corde.wav --os 2          # resonateur de Rings : corde pincee
 ~/.cache/miss-tables/build/miss-tables-render patches/corde-retard.json /tmp/corde-retard.wav --os 2 # resonateur STRING : corde a retard
 ~/.cache/miss-tables/build/miss-tables-render patches/sympathiques.json /tmp/sympa.wav --os 2      # resonateur SYMPA : 8 cordes sympathiques (aussi cordes-accord, SYMPA Q)
+~/.cache/miss-tables/build/miss-tables-render patches/voix-fm.json /tmp/voix-fm.wav --os 2          # resonateur FM : voix FM declenchee par le son de la voix
 ~/.cache/miss-tables/build/miss-tables-render patches/plaque.json /tmp/plaque.wav --os 2        # resonateur : partiels ecartes
 ~/.cache/miss-tables/build/miss-tables-render patches/caisse.json /tmp/caisse.wav --os 2        # pile FM tenue dans le resonateur
 ~/.cache/miss-tables/build/miss-tables-render patches/grosse-caisse.json /tmp/kick.wav --os 2   # source Plaits : KICK (aussi caisse-claire, charley)

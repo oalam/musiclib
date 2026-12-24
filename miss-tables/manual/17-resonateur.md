@@ -1,5 +1,13 @@
 # Résonateur
 
+Une corde de guitare, une lame de vibraphone, une peau de tambour : des
+objets qui, une fois frappés, continuent de sonner à leurs propres
+fréquences. Un résonateur imite cela. Il ne fabrique pas de son, il
+répond à celui qu'on lui envoie : un coup bref devient une note qui
+dure, un son tenu prend la couleur de l'objet. C'est le dernier étage
+de la voix, après les filtres et l'ampli, et le seul qui continue de
+sonner quand la note est finie.
+
 Après ses filtres, chaque voix peut passer dans un résonateur : celui
 du module Rings de Mutable Instruments, 64 passe-bandes accordés sur la
 note. Il transforme ce qu'on lui envoie en corde, barre ou plaque.
@@ -93,14 +101,51 @@ Quoi écouter (rendus `6H-sympathiques*.wav` et
 confus ; les accords sont-ils reconnaissables et justes ; la queue
 est-elle trop longue ; le niveau est-il cohérent avec `STRING`.
 
+## `FM` : voix FM déclenchée par le son
+
+Un oscillateur FM à deux opérateurs de Rings par voix, à la hauteur de
+la note. Le son de la voix ne le traverse pas : il le déclenche. Son
+niveau règle celui de l'oscillateur, sa brillance la quantité de
+modulation. Exemple, patch `voix-fm` : une impulsion de scie de 30 ms
+devient une note FM de 2 s, modulateur une octave au-dessus de la
+porteuse.
+
+| Réglage | Ce qu'on entend en `FM` |
+|---|---|
+| `resonator.structure` (`RATIO`) | hauteur du modulateur par rapport à la porteuse. Paliers sur les rapports simples : 0,5 à 0 ; 1 vers 0,235 ; 2 vers 0,475 ; 3 vers 0,65 ; 4 vers 0,75 ; 8 à 1. Entre les paliers, rapports inharmoniques (cloches, métal) |
+| `resonator.brightness` | quantité de modulation. À 0 : sinus pur. Jusqu'à 0,7 : seule l'attaque s'éclaire, le timbre retombe en une demi-seconde. Au-dessus : le corps de la note reste chargé |
+| `resonator.damping` | durée de l'extinction après le son entrant, de 0,1 s à 15 s (2 s à 0,6) |
+| `resonator.position` (`FEEDBACK`) | réinjection, nulle à 0,5. Vers 1 : le timbre se durcit puis part vers le bruit. Vers 0 : la hauteur du modulateur se trouble |
+
+- **Ce qu'on lui envoie compte autrement** : le timbre de la voix ne
+  s'entend pas, seuls son niveau et sa brillance passent. Un son entrant
+  aigu donne une FM plus brillante ; un son tenu tient la note FM.
+- **Niveau d'entrée** : la modulation s'ouvre d'autant plus que la
+  voix entre fort. Une voix à bas niveau (`amp.level`, vélocité) donne
+  une FM plus sourde.
+- **Suivi de vélocité et d'enveloppe** : le niveau de sortie suit celui
+  qui entre. L'enveloppe d'ampli de la voix dessine donc l'attaque et
+  la tenue, `damping` l'extinction.
+- **Sortie stéréo** : porteuse au centre, modulateur sur les côtés.
+- **Son tenu** : pas d'emballement, à la différence des cordes.
+- **Coût** : 16 voix prennent 9 % d'un bloc en `--os 2` sur le Mac,
+  17 % en `--os 4`, comme `STRING`.
+
+Écoute du 2026-12-24 : note juste, image centrée, rapports 1, 2 et 3
+distincts, réinjection utilisable des deux côtés (vers 1 le son paraît
+plus fort, à crête égale), niveau cohérent avec `STRING`. L'effet de
+`brightness` se lit mieux à la mesure qu'à l'oreille : sur une note de
+55 Hz, tout est sous 150 Hz à 0 ; à 1 l'énergie monte jusqu'à 5 kHz
+(rendus `6H-voix-fm-echelle-*.wav`).
+
 ## Réglages
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL`, `STRING`, `SYMPA`, `SYMPA Q` | `OFF` |
+| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM` | `OFF` |
 | `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
-| `resonator.structure` | `MODAL` : rapport entre les partiels (corde, barre, plaque). `STRING` : inharmonicité de la corde. `SYMPA` : écart entre les cordes. `SYMPA Q` : accord | 0 à 1 | 0.25 |
-| `resonator.brightness` | part des partiels aigus | 0 à 1 | 0.5 |
+| `resonator.structure` | `MODAL` : rapport entre les partiels (corde, barre, plaque). `STRING` : inharmonicité de la corde. `SYMPA` : écart entre les cordes. `SYMPA Q` : accord. `FM` : rapport du modulateur | 0 à 1 | 0.25 |
+| `resonator.brightness` | part des partiels aigus. `FM` : quantité de modulation | 0 à 1 | 0.5 |
 | `resonator.damping` | durée de la résonance | 0 à 1 | 0.3 |
-| `resonator.position` | point d'excitation | 0 à 1 | 0.25 |
+| `resonator.position` | point d'excitation. `FM` : réinjection, nulle à 0,5 | 0 à 1 | 0.25 |
 | `resonator.mix` | son direct (0) ou résonné (1) | 0 à 1 | 0.5 |

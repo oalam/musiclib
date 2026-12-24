@@ -39,6 +39,24 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.27.0] - 2026-12-24
+
+### Ajouté
+
+- [6.H.3] `resonator.type` = `FM` : voix FM à deux opérateurs de Rings
+  par voix. Le son de la voix ne la traverse pas, il règle son niveau
+  et sa quantité de modulation (suiveur d'enveloppe). `structure` :
+  rapport du modulateur (libellé `RATIO`) ; `position` : réinjection
+  (libellé `FEEDBACK`). `rings/dsp/fm_voice.cc`, `fm_voice.h` et
+  `follower.h` copiés sans modification. Porteuse au centre, modulateur
+  sur les côtés. Gain d'entrée de 4 devant le suiveur, pour que la
+  modulation s'ouvre au niveau d'une voix. `damping` ne va pas jusqu'à l'oscillateur tenu de
+  Rings : la voix s'éteint toujours. Patch `voix-fm`, situation `R. FM`
+  au banc, 6 tests.
+
+Les 220 rendus de référence d'avant la slice sortent identiques à
+l'octet.
+
 ## [0.26.0] - 2026-12-24
 
 ### Ajouté
