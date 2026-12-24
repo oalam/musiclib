@@ -4,6 +4,17 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.9.0] - 2026-12-24
+
+### Ajouté
+
+- [7.E] `fx/Lfo.h` (en-tête seul, espace de noms `fx::lfo`) : le LFO de
+  case, venu de `miss-track/engine/Params.h`. Périodes en tics
+  (`ticks`, `names`, 8 crans), formes `TRI`, `SAW`, `SQR`, `RND`
+  (`Wave`, `waveNames`), `shape (wave, tick, period)` sans état, course
+  à fond (`reach`, la moitié de la course de la cible). 3 tests
+  (`tests/fx/LfoTest.cpp`, 55 en tout).
+
 ## [0.8.0] - 2026-12-24
 
 ### Ajouté
