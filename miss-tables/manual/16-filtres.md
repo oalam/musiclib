@@ -1,5 +1,14 @@
 # Filtres
 
+Un filtre retire une partie du son : le passe-bas laisse le grave et
+coupe l'aigu, comme une porte qu'on ferme sur une pièce où l'on joue de
+la musique. Le cutoff est la fréquence où la coupe commence ; la
+résonance ajoute une bosse juste à cet endroit, jusqu'à siffler. Faire
+bouger le cutoff pendant la note est le geste le plus connu de la
+synthèse. Chaque circuit célèbre a son caractère, d'où la longue liste
+de types. Les deux filtres viennent après les opérateurs et la source,
+avant l'ampli.
+
 Exemple : `patches/filtre.json` passe deux scies dans un `LP MS20` fermé
 à 180 Hz. `filter1.env` à 0.45 laisse l'enveloppe 1 l'ouvrir de
 4,5 octaves à chaque note, et la vélocité l'ouvre d'une octave de plus
@@ -71,6 +80,73 @@ Les deux filtres choisissent dans la même liste.
 
 Changer `filterN.type` pendant une note remet les filtres à zéro : un
 clic est possible.
+
+## Choisir un type
+
+| But | Types | Pourquoi |
+|---|---|---|
+| basse qui garde son poids | `LP Fat24`, `LP Fat12` | le grave ne baisse pas quand la résonance monte |
+| ligne acide | `LP Diode24`, `LP Diode12` | la résonance des diodes ; cutoff à poser plus haut qu'ailleurs |
+| ladder qui s'affine | `LP Ldr24`, `LP Ldr12` | le grave recule avec la résonance (jusqu'à 14 dB sur `Ldr12`) : le son devient un sifflement |
+| agressif, qui crie | `LP MS20`, `HP MS20`, les `Stn12` | saturation dans le filtre ; les `Stn12` chantent seuls à `res` 1 |
+| neutre, transparent | `SVF LBH`, `SVF LNH`, `LP 1 Pole` | pas de couleur propre ; le `1 Pole` adoucit sans creuser |
+| coupe nette | `LP 8 Pole` | 48 dB par octave : isoler un sous-grave, retirer un aigu sans queue |
+| frappé, pincé | `LP Gate` | une seule enveloppe ferme le niveau et l'aigu |
+| vocal | `Vowel` | trois formants, voyelle au `morph` |
+| métallique, accordé | `Comb +`, `Comb -` | un peigne qui suit la note avec `key` à 1 |
+| sale, cassé | `S&H`, les `CWarp` et `RWarp` | écrasement en marches, résonance qui se tord |
+| phase | `AP` | à mettre en parallèle d'un autre filtre ou du direct |
+
+## Repères chiffrés
+
+| Réglage | Valeur | Effet |
+|---|---|---|
+| `filterN.env` | 0.1 | l'enveloppe 1 ouvre d'une octave |
+| | 0.25 | de 2,5 octaves : de 200 Hz à 200 x 2^2,5 = 1 130 Hz |
+| | 0.45 | de 4,5 octaves : de 180 Hz à 4 070 Hz (patch `filtre`) |
+| `filterN.key` | 1 | le cutoff écrit est celui du do 4 ; un la 4 (9 demi-tons plus haut) le monte de 9 demi-tons |
+| | 0.5 | il suit la note à moitié : une octave de clavier = une demi-octave de cutoff |
+| `filterN.drive` | 0.125 | gain de 3 dB, écrêteur doux pleinement en service |
+| | 0.5 | 12 dB |
+| | 1 | 24 dB : le signal est plaqué au plafond |
+| `filterN.res` sur les `SVF` | 0 | très amorti, 6 dB sous le signal à la coupure |
+| | 0.29 | réponse plate : le réglage « sans résonance » |
+| | 0.9 | bosse de 14 dB |
+| route vers un cutoff | 0.1 | une octave |
+
+- **Le cutoff d'un patch est celui du repos** : l'enveloppe 1, le
+  clavier, l'accent et les routes s'y ajoutent, et le total est borné
+  entre 20 Hz et 20 kHz.
+- **`drive` n'est pas compensé** : il monte le niveau avant de le
+  plafonner. Baisser `amp.level` quand on le pousse.
+- **Le drive est par voix** : un accord ne s'intermodule pas, chaque
+  note sature seule.
+
+## Deux filtres
+
+| Montage | Réglages | Résultat |
+|---|---|---|
+| passe-bande à bords réglables | `SER`, filtre 1 `HP MS20`, filtre 2 passe-bas | deux cutoffs, deux résonances |
+| pente plus raide | `SER`, deux passe-bas au même cutoff | les pentes s'ajoutent ; résonance sur un seul des deux |
+| drive puis nettoyage | `SER`, filtre 1 ouvert avec `drive`, filtre 2 passe-bas | la saturation est filtrée après coup |
+| un filtre par couche | `PAR`, porteurs graves au filtre 1, aigus au filtre 2 (`opN.filter2` à 1) | basse ronde et aigu résonant dans la même voix |
+| formant mobile sur un son plein | `PAR`, filtre 1 passe-bas, filtre 2 `Vowel` ou passe-bande, un opérateur partagé à 0.5 | couleur ajoutée sans perdre le corps |
+| phaser | `PAR`, filtre 2 `AP`, cutoff promené par un LFO | creux qui se déplacent |
+
+- **En `PAR`, la source Plaits va au filtre 1.**
+- **Une route par cutoff** : pour que les deux filtres bougent
+  ensemble, deux routes de la même source, ou `filterN.env` sur les
+  deux.
+
+## Recettes
+
+| But | Réglages |
+|---|---|
+| pluck | passe-bas, cutoff 150 à 300 Hz, `env` 0.3 à 0.5, enveloppe 1 frappée de 0,1 à 0,3 s, vélocité vers le cutoff à 0.1 |
+| basse acide | `LP Diode24`, cutoff 300 à 600 Hz, `res` 0.6 à 0.85, `env` 0.2 à 0.35, accent |
+| nappe qui s'ouvre | `LP Fat24`, enveloppe 1 à attaque lente, `env` 0.3, LFO lent à 0.03 sur le cutoff |
+| sifflement accordé | `BP Stn12` ou `LP Stn12`, `res` 1, `key` 1, cutoff posé sur la note voulue au do 4 |
+| percussion frappée | `LP Gate`, cutoff 20 Hz, `env` 0.8 à 1, enveloppe 1 courte |
 
 ## Patchs d'écoute
 

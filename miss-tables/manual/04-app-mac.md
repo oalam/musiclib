@@ -1,5 +1,11 @@
 # Jouer le synthé sur le Mac
 
+Le synthé n'a pas encore de façade : sur le Mac, c'est une petite app
+qui reçoit des notes MIDI et sort le son sur la carte son, comme un
+instrument virtuel sans ses boutons. Le son, lui, vient d'un fichier de
+patch. Cette note dit comment la lancer, lui envoyer des notes et
+changer de patch.
+
 ```bash
 cd miss-tables
 cmake --preset default && cmake --build --preset default

@@ -1,5 +1,14 @@
 # Voix et jeu
 
+Une voix est une note en train de sonner, avec tout ce qu'il lui faut :
+ses oscillateurs, ses filtres, ses enveloppes. Un piano a une corde par
+touche ; un synthé a un nombre fixe de voix qu'il prête aux notes à
+mesure qu'elles arrivent, et qu'il reprend quand elles se taisent.
+Cette note décrit ce prêt (qui joue quoi, qui cède quand tout est
+pris) et les façons de jouer une ligne à une seule voix : notes
+détachées, notes liées qui glissent, notes accentuées, à la manière
+d'une basse acide.
+
 16 voix au plus sonnent en même temps. Quand elles sont toutes prises, une
 nouvelle note prend la voix relâchée la plus ancienne, sinon la plus
 ancienne encore tenue.
@@ -37,6 +46,74 @@ Quoi écouter (rendus `6B-*.wav` : `slide`, `slide-sans-accent`,
 `slide-sans-glide`, `slide-nu`) : le glissement est-il assez rapide à
 0,06 s ; l'accent claque-t-il sans écraser les autres notes ; la chute
 raccourcie donne-t-elle le « wow » attendu.
+
+## Qui cède quand les 16 voix sont prises
+
+1. Une note prend une voix libre.
+2. Sinon, la voix relâchée la plus ancienne cède : sa queue est coupée.
+3. Sinon, la voix tenue la plus ancienne cède.
+
+- **Une voix reste prise après le relâchement** tant que son enveloppe
+  d'ampli n'est pas retombée : environ 2 x `amp.release`. À 1 s de
+  relâchement et 8 notes par seconde, 2 x 1 x 8 = 16 voix sont déjà
+  occupées par des queues.
+- **Une voix libre ne coûte rien** : un accord de 3 notes calcule
+  3 voix.
+- **La queue du résonateur survit à la voix** : pour de longues
+  résonances sans manger les voix, `amp.release` court et
+  `resonator.damping` haut.
+- **Une voix reprise repart de zéro** (enveloppes, filtres) : sur un
+  son encore fort, la coupure peut s'entendre. La parade est la même :
+  des relâchements d'ampli courts.
+
+## La hauteur de la voix
+
+`voice.pitch` transpose les 4 opérateurs ensemble, et avec eux la
+source et le résonateur, qui ont en plus leur propre décalage. C'est la
+destination du vibrato et des chutes de hauteur.
+
+| But | Route vers `voice.pitch` | Calcul |
+|---|---|---|
+| vibrato d'un quart de ton | LFO, profondeur 0.01 | 0,01 x 48 = 0,5 demi-ton de chaque côté |
+| pitch bend de 2 demi-tons | `bend`, profondeur 0.042 | 2 / 48 |
+| chute d'une octave à l'attaque | enveloppe libre, profondeur 0.25 | 0,25 x 48 = 12 |
+| kick : chute de deux octaves | enveloppe libre, profondeur 0.5 | 24 |
+
+Le glissement (`voice.glide`) suit une courbe qui ralentit : la moitié
+de l'intervalle est faite à 0,15 x le temps réglé, 90 % à la moitié,
+99 % au bout. À 0,06 s, une note liée est à 90 % de sa cible en 30 ms.
+Le temps est le même pour un demi-ton ou pour deux octaves.
+
+## L'accent en chiffres
+
+| `accent.amount` | Niveau | Ouverture des filtres par l'enveloppe 1 | Chute de l'enveloppe 1 |
+|---|---|---|---|
+| 0.25 | +0,5 dB | +6 demi-tons | x 0,81 |
+| 0.5 | +1 dB | +12 | x 0,63 |
+| 0.8 (patch `slide`) | +1,6 dB | +19 | x 0,40 |
+| 1 | +2 dB | +24 | x 0,25 |
+
+La chute vaut 1 - 0,75 x `amount`. L'ouverture s'ajoute à celle de
+`filterN.env`, sur les deux filtres. Le seuil se compare à la
+vélocité : 0.787 = 100 sur 127.
+
+## Recettes
+
+| But | Réglages |
+|---|---|
+| ligne acide | `LEGATO`, `voice.glide` 0.04 à 0.08, `accent.amount` 0.6 à 1, filtre `LP Diode24`, `filterN.env` 0.2 à 0.4, enveloppe 1 courte |
+| basse mono qui retape | `MONO`, toutes les phases en `RESET`, relâchement court |
+| lead lié | `LEGATO`, `voice.glide` 0.1 à 0.3, vibrato en fondu entrant (`lfoN.fade` négatif) |
+| accords larges | `POLY`, `amp.release` sous 0,5 s si le jeu est dense |
+
+Pièges :
+
+- **En `MONO` et `LEGATO`, relâcher la note entendue fait rejouer la
+  précédente** si elle est encore tenue. Un jeu lié « sale » au clavier
+  fait donc revenir des notes.
+- **L'accent se joue à la vélocité** : une séquence dont toutes les
+  notes dépassent le seuil est accentuée partout, donc nulle part.
+- **`voice.glide` ne fait rien en `POLY` ni en `MONO`**.
 
 ## Réglages
 

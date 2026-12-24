@@ -1,5 +1,12 @@
 # Mesurer la charge
 
+Un synthé numérique calcule le son par petits paquets, les blocs, et
+doit finir chaque paquet avant que la carte son ne le réclame : s'il
+est en retard, on entend un craquement. La charge est la part de ce
+délai qu'il consomme. La mesurer dit combien de voix, de filtres et de
+suréchantillonnage une machine peut tenir, ce qui comptera surtout sur
+le Pi.
+
 ```bash
 ~/.cache/miss-tables/build/miss-tables-bench 5
 ```

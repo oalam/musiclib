@@ -1,5 +1,14 @@
 # La matrice
 
+Quand un oscillateur en fait vibrer un autre très vite, on n'entend pas
+un vibrato mais un nouveau timbre, plus riche : c'est la synthèse FM.
+Tout dépend alors de qui agit sur qui. Les synthés FM classiques
+proposent une liste fermée de câblages, les « algorithmes » ; ici le
+câblage est un tableau libre de 4 x 4 cases où chaque opérateur peut
+agir sur chaque autre, de trois façons. La matrice vient juste après
+les opérateurs : elle décide lesquels s'entendent et lesquels ne
+servent qu'à colorer les autres.
+
 Une matrice a 16 cases, une par couple « opérateur source vers opérateur
 cible », et 4 niveaux de sortie. Une case a une profondeur de 0 à 1 :
 à 0 elle ne fait rien, à 1 la source déplace la phase de la cible de
@@ -33,6 +42,90 @@ Préréglages (« 2 > 1 » se lit « OP 2 module OP 1 ») :
 `OP 4` en modulateur FM du premier, le deuxième synchronisé sur le
 premier, le troisième passé à moitié en anneau avec le deuxième. Le sync
 ne s'entend que si `op2.ratio` diffère de `op1.ratio`.
+
+## Lire et écrire une matrice
+
+Une matrice se lit comme un tableau : la ligne est l'opérateur qui
+agit, la colonne celui qui subit. Voici `2 X 2`, deux paires
+indépendantes :
+
+```
+                 cible
+              OP 1   OP 2   OP 3   OP 4
+  source OP 1   .      .      .      .
+         OP 2  0,5     .      .      .       2 > 1
+         OP 3   .      .      .      .
+         OP 4   .      .     0,5     .       4 > 3
+
+  sortie        1      0      1      0       on entend OP 1 et OP 3
+```
+
+Dans un patch, un emplacement part d'un préréglage, d'une liste de
+cases, ou des deux ; `out` donne les 4 niveaux de sortie.
+
+```json
+"matrices": [
+  { "preset": "STACK", "cells": [ { "from": 4, "to": 4, "depth": 0.3 } ] },
+  { "cells": [ { "from": 2, "to": 1, "depth": 0.8, "type": "ring" } ], "out": [1, 0, 0, 0] }
+]
+```
+
+## Repères de profondeur
+
+Pour une case de phase lue par un opérateur à plein niveau :
+
+| Profondeur | Ce qu'on entend, source sinus de même ratio |
+|---|---|
+| 0.05 à 0.1 | le sinus se colore : deux ou trois harmoniques |
+| 0.2 à 0.3 | timbre de piano électrique, cuivre doux |
+| 0.5 (préréglages) | scie pleine, sept harmoniques francs |
+| 0.7 à 1 | très dur, quatorze harmoniques et plus, vers le bruit dans l'aigu |
+
+- **La profondeur est un plafond** : la force réelle est profondeur x
+  enveloppe x `opN.level` de la source. Poser la case haut et doser par
+  le niveau de la source donne plus de course au jeu.
+- **Réinjection** (case d'un opérateur vers lui-même) : 0.1 à 0.25
+  penche un sinus vers la scie ; 0.4 (`STACK FB`) est une scie dure ;
+  au-delà, bruit.
+- **Deux cases vers la même cible s'additionnent** : dans `3 > 1`,
+  trois sources à 0.5 font à elles trois plus qu'une case à 1.
+
+## Choisir un préréglage
+
+| Préréglage | Caractère | Pour quoi |
+|---|---|---|
+| `PARA` | quatre oscillateurs côte à côte, pas de FM | épaisseur, orgue, tables à balayer, sons soustractifs |
+| `STACK` | une chaîne 4 > 3 > 2 > 1 : chaque étage complique le suivant | basses et leads FM, timbres qui évoluent beaucoup avec peu de gestes |
+| `STACK FB` | la même, tête de chaîne réinjectée | plus de grain et de bruit dans l'attaque |
+| `2 X 2` | deux paires modulateur / porteur | deux timbres superposés : corps et attaque, deux notes d'un intervalle |
+| `3 > 1` | trois modulateurs sur un porteur | timbres riches et stables, cloches à plusieurs partiels |
+| `2 > 1 + 1` | une paire FM et un oscillateur libre | son FM avec sous-basse ou couche propre |
+| `RING` | deux anneaux | métal, cloches, sons désaccordés |
+| `HYDRA` | FM, sync et anneau ensemble | le schéma de l'Hydrasynth, point de départ à sculpter |
+
+## Recettes
+
+| But | Matrice |
+|---|---|
+| du doux au dur d'un seul geste | emplacement 1 `PARA`, emplacement 2 `STACK`, macro ou pression vers `matrix.position` (profondeur 0.14 = un emplacement) |
+| attaque FM, tenue propre | `STACK`, enveloppes des modulateurs frappées |
+| sync qui chante | `OP 1` seul entendu, case 2 > 1 en `sync` à 1, `op1.ratio` promené de 1 à 4 par un LFO ou une enveloppe |
+| trémolo par voix | case 2 > 1 en `ring` à 0.5, `op2.ratio` à 0.25 sur une note grave |
+| octave ajoutée | case 1 > 1 en `ring` : `OP 1` multiplié par lui-même |
+| cloche | `2 X 2` ou `3 > 1`, ratios non entiers, tout frappé |
+
+Pièges :
+
+- **Le niveau change avec le nombre de sorties** : `PARA` en sort
+  quatre, `STACK` une. En glissant de l'un à l'autre, le volume baisse
+  avec la position. Compenser par les `out` des emplacements ou par une
+  seconde route de la même source vers `amp.level`.
+- **Un opérateur sans sortie ni case qui le lit** ne s'entend pas mais
+  est calculé.
+- **La même matrice ne sonne pas pareil sur toute l'étendue** : la FM
+  remplit vite l'aigu. Un suivi de clavier négatif sur le niveau des
+  modulateurs (`key` vers `opN.level`, profondeur -0.2) garde les notes
+  hautes propres.
 
 ## La liste de matrices et la position
 

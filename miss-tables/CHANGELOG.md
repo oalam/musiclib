@@ -22,6 +22,12 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Ajouté
 
+- Documentation : notes de modules étoffées (« Voix et jeu » à
+  « Modulation ») : trajet du signal, repères chiffrés, choix d'un
+  type ou d'un préréglage, recettes, pièges. « Opérateurs » et
+  « Ampli » réécrites. Les fiches « Réglages » sont inchangées.
+- Documentation : un paragraphe d'introduction en tête de chaque note,
+  qui situe le sujet et l'explique sans prérequis.
 - Documentation : huit notes d'implémentation par composant dans
   `manual/` (41 à 48 : tables d'onde, traitements d'opérateur, matrice,
   source Plaits, filtres, résonateur, modulation, cadences). Chacune

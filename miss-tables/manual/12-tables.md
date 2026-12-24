@@ -1,5 +1,29 @@
 # Tables d'onde
 
+Un oscillateur classique sait faire trois ou quatre formes : sinus,
+scie, carré. Un oscillateur à table d'onde lit une forme enregistrée,
+n'importe laquelle, et mieux encore une suite de formes rangées comme
+les images d'un film : en avançant dans la suite, le timbre se
+transforme en continu, sans filtre. C'est ce qui donne son nom au
+synthé. Cette note présente les tables livrées, la façon de s'y
+promener et celle d'apporter les siennes.
+
+La table d'onde est la matière première d'un opérateur : le dessin d'un
+cycle, ou une pile de cycles entre lesquels `opN.position` se promène.
+Exemple : une scie sur `OP 1`, puis la même voix avec une table à
+balayer ouverte par une enveloppe.
+
+```json
+"params": { "op1.table": "saw" }
+```
+
+```json
+"params": { "op1.table": "harmo", "env1.decay": 0.6 },
+"routes": [ { "source": "env1", "dest": "op1.position", "depth": 1.0 } ]
+```
+
+Tables d'usine d'un seul cycle :
+
 | Nom | Forme |
 |---|---|
 | `sine` | sinus |
@@ -126,6 +150,69 @@ Quoi écouter sur les 4 patchs : le balayage est-il lisse ou entend-on
 des marches d'un cycle au suivant ; le niveau reste-t-il stable le long
 de la table ; les positions hautes de `pwm` et de `fold` grésillent-elles
 dans l'aigu en `--os 1` par rapport à `--os 2`.
+
+## Choisir une table
+
+| Table | Contenu | Entendue directement | En modulateur FM |
+|---|---|---|---|
+| `sine` | le fondamental seul | pur, sourd ; sous-basse | la FM classique, la plus prévisible |
+| `triangle` | harmoniques impairs, très vite faibles | doux, flûté | un peu plus de mordant que le sinus |
+| `saw` | tous les harmoniques | plein, brillant ; à filtrer | dur très vite, vers le bruit |
+| `square` | harmoniques impairs | creux, boisé | dur, timbre nasal |
+| `sinesaw` | un sinus et une demi-scie | grave solide, aigu présent sans dominer | intermédiaire |
+| `skewsine` | un sinus penché, quelques harmoniques | chaud, presque pur | proche du sinus, un peu plus riche |
+
+- **Plus une table est riche, moins il faut de profondeur de matrice**
+  quand elle module : une scie à 0,2 donne déjà ce qu'un sinus donne à
+  0,5.
+- **Une table riche sur un porteur modulé** multiplie les partiels :
+  chaque harmonique du porteur reçoit ses bandes latérales. Garder le
+  sinus pour un son FM net, une table riche pour un son large et
+  bruité.
+
+## Promener la position
+
+`opN.position` a une plage de 1 : la profondeur d'une route est
+directement la course.
+
+| Geste | Route | Effet |
+|---|---|---|
+| ouverture à l'attaque | enveloppe libre, profondeur 0.5 à 1, position à 0 | le timbre s'ouvre puis se referme, comme un filtre |
+| va-et-vient lent | LFO `triangle`, profondeur 0.3, position à 0.5 | balayage entre 0,2 et 0,8 |
+| timbre joué à la force | `velocity`, profondeur 0.5 | une note forte est plus chargée |
+| timbre sous le doigt | `pressure`, profondeur 0.5 | la pression ouvre le son |
+| une couleur par note | LFO `random` en mode `HLD`, profondeur 0.5 | position tirée au sort à chaque note |
+
+- **Sur une table de 64 cycles**, un cycle vaut 1 / 63 = 0,016 de
+  position : en dessous, le mouvement reste entre deux cycles voisins.
+- **Sur une liste de formes**, deux formes sont loin l'une de l'autre :
+  une course de 0,14 (avec 8 formes) suffit à passer de l'une à la
+  suivante.
+- **Plusieurs routes s'additionnent** et le total est borné entre 0
+  et 1 : une position posée à 0.9 avec une route de 0.5 bute en haut.
+
+## Ce que la note jouée change
+
+Pour ne jamais replier, l'opérateur lit une version de la table limitée
+aux harmoniques qui tiennent sous la moitié de la cadence. Deux
+conséquences à connaître, détaillées dans « Implémentation : tables
+d'onde » :
+
+- **Dans l'aigu, toutes les tables se ressemblent** : au-dessus de
+  12 kHz il ne reste que le fondamental, au-dessus de 6 kHz deux
+  harmoniques. Une table riche se choisit pour le grave et le médium.
+- **En x1, la brillance change un peu entre fa dièse et sol** de chaque
+  octave ; en x2 non.
+
+## Recettes
+
+| But | Réglages |
+|---|---|
+| filtre sans filtre | `harmo`, position ouverte par une enveloppe et la vélocité |
+| nappe qui respire | `pwm` sur deux opérateurs en `PARA`, deux LFO lents de vitesses différentes, `detune` léger |
+| basse qui grogne | `fold`, position frappée par une enveloppe courte, plus fort avec la vélocité |
+| voyelle | `formant`, position promenée lentement ; ou une liste de formes prises dans `formant` |
+| son à tiroirs | liste de 4 à 8 formes très différentes, position en `HLD` aléatoire |
 
 ## Réglages
 

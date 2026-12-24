@@ -1,5 +1,13 @@
 # Modulation
 
+Un son dont rien ne bouge est vite mort. Moduler, c'est confier un
+réglage à quelque chose qui le fait bouger à votre place pendant la
+note : une enveloppe (un geste qui part à chaque note), un LFO (un
+va-et-vient régulier), la force ou la pression du doigt, une molette.
+Sur un synthé modulaire, cela se fait avec des câbles ; ici, avec des
+routes, 32 par patch, qui relient une source à n'importe quel réglage
+continu des autres notes de ce manuel.
+
 Une route relie une source à un paramètre. Un patch en porte 32 au plus.
 
 Exemple, patch `breathe` : la position de matrice est posée à 1,5, à
@@ -141,6 +149,105 @@ brillance.
 À écouter en plus des cinq questions ci-dessus : un LFO sur un niveau
 ou la position grésille-t-il (bruit de fond qui suit le LFO) ? La chute
 de hauteur de `pluck` est-elle lisse ou en escalier ?
+
+## Repères de profondeur
+
+La profondeur est une fraction de la plage : il faut donc connaître la
+plage de la destination.
+
+| Destination | Plage | Pour obtenir | Profondeur |
+|---|---|---|---|
+| `voice.pitch` | 48 demi-tons | 1 demi-ton ; une octave | 1 / 48 = 0.021 ; 0.25 |
+| `opN.detune` | 200 centièmes | 10 centièmes | 0.05 |
+| `opN.ratio` | 31,75 | +1 de ratio | 1 / 31,75 = 0.031 |
+| `opN.level`, `opN.position`, `amp.level` | 1 | toute la course | 1 |
+| `opN.pan` | 2 | d'un bord à l'autre avec un LFO | 0.5 |
+| `opN.procK.amount` | 2 | toute la course d'un côté | 0.5 |
+| `matrix.position` | 7 | un emplacement | 1 / 7 = 0.143 |
+| `filterN.cutoff` | 10 octaves | une octave | 0.1 |
+| `source.pitch` | 96 demi-tons | une octave | 0.125 |
+| `routeN.depth` | 2 | ouvrir une route jusqu'à 0.2 | 0.1 |
+
+- **Un LFO va de -1 à 1** : il déplace la valeur de la profondeur dans
+  les deux sens autour de la valeur du patch. **Une enveloppe, la
+  vélocité, la pression vont de 0 à 1** : elles ne poussent que d'un
+  côté. Poser la valeur du patch au point de repos, la route fait le
+  reste.
+- **Profondeur négative** : la source agit à l'envers (une enveloppe
+  qui ferme, une vélocité qui assombrit).
+- **Les routes vers une même destination s'additionnent**, et le total
+  est borné à la plage : une valeur déjà au maximum ne monte plus.
+
+## Quelle source pour quel geste
+
+| Source | Ce qu'elle porte | Destinations typiques |
+|---|---|---|
+| `env1` | le geste de l'attaque ; déjà câblée aux cutoffs par `filterN.env`, raccourcie par l'accent | cutoffs, `voice.pitch`, niveau d'un modulateur |
+| `env2`, `env3` | des formes indépendantes de l'ampli et des filtres | position de table, dose d'un traitement, position de matrice |
+| `opN.env`, `amp.env` | une enveloppe déjà réglée, réutilisée | lier la brillance au volume |
+| `lfoN` | le mouvement périodique ou, en `ONE` et `HLF`, une forme d'enveloppe | tout |
+| `velocity` | la force de la note, figée à l'attaque | niveau des modulateurs, cutoff, position de table |
+| `pressure` | la pression pendant la tenue, par note | vibrato par `routeN.depth`, cutoff, position de matrice |
+| `key` | la place sur le clavier | calmer la FM dans l'aigu, ouvrir un filtre, écarter le panoramique |
+| `wheel`, `bend` | les molettes, communes à toutes les voix | profondeur d'un vibrato, `voice.pitch` |
+| `macroN` | une valeur du patch, commune à toutes les voix | regrouper plusieurs routes sous un seul réglage |
+
+## Ce qui glisse, ce qui saute
+
+La modulation est calculée 750 fois par seconde. Entre deux valeurs :
+
+| Destination | Comportement |
+|---|---|
+| niveaux, panoramiques, `amp.level`, matrice, cutoffs, doses de `FOLD` / `PD` / `RESO` / `DRIVE` | glissent : aucune marche |
+| position en `SPEC`, doses de `STRETCH` / `SMEAR` / `FORMANT` | fondu d'un bloc entre deux timbres |
+| hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`) | saute par marches de 1,33 ms, sauf LFO à 20 Hz ou plus |
+| temps d'enveloppe (`*.attack`, `.decay`, `.sustain`, `.release`) | lus à la note dans le patch : une route vers eux est sans effet |
+| vitesse, fondu et phase d'un LFO | modulables, avec un bloc de retard |
+
+## Recettes de routes
+
+Vibrato ouvert à la molette (une route sur une route) :
+
+```json
+"params": { "lfo1.speed": 44, "lfo1.mult": "FIX32" },
+"routes": [
+  { "source": "lfo1", "dest": "voice.pitch", "depth": 0.0 },
+  { "source": "wheel", "dest": "route1.depth", "depth": 0.01 }
+]
+```
+
+La molette à fond pose la profondeur à 0,01 x 2 = 0,02, soit
+0,02 x 48 = 1 demi-ton de chaque côté.
+
+Une macro pour assombrir tout le son (cutoff et FM ensemble) :
+
+```json
+"params": { "macro1": 0.0 },
+"routes": [
+  { "source": "macro1", "dest": "filter1.cutoff", "depth": -0.3 },
+  { "source": "macro1", "dest": "op2.level", "depth": -0.6 }
+]
+```
+
+| But | Routes |
+|---|---|
+| brillance à la force | `velocity` vers `op2.level` (0.5 à 0.8), niveau à 0 dans le patch |
+| chute de hauteur d'attaque | `env2` vers `voice.pitch` (0.25), chute de 0,03 à 0,08 s |
+| vibrato retardé | LFO en `FIX32`, `lfoN.fade` à -0.3, vers `voice.pitch` (0.005 à 0.01) |
+| panoramique par note | LFO `random` en `HLD` vers `opN.pan` (0.3) |
+| FM propre dans l'aigu | `key` vers le niveau des modulateurs (-0.2) |
+| timbre différent à chaque note | LFO `random` en `HLD` vers `matrix.position` ou `opN.position` |
+| auto-panoramique calé | LFO `triangle`, speed x mult = 128, vers `opN.pan` (0.5) |
+
+Pièges :
+
+- **Un LFO en `FRE` n'est pas commun aux voix** : chaque voix a le
+  sien, qui continue d'où il était. Pour un mouvement identique sur
+  tout un accord, `TRG` et des notes plaquées ensemble.
+- **Une route dont la source vaut 0 au repos ne se voit pas** dans le
+  patch : `wheel`, `pressure`, `bend`, une macro à 0. Vérifier la
+  source avant de chercher ailleurs.
+- **32 routes pour tout le patch**, routes sur route comprises.
 
 ## Réglages
 

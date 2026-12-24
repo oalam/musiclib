@@ -1,5 +1,13 @@
 # Source Plaits
 
+Les opérateurs sont très bons pour les sons tenus et les timbres FM,
+moins pour une caisse claire, une voix ou un nuage de grains. Plutôt
+que de tout reconstruire, chaque voix embarque un second générateur de
+son : les modèles de Plaits, un module de synthé modulaire dont le code
+est libre, où chaque modèle est une recette complète (percussion, corde
+pincée, parole, accord). Cette source se joue seule ou sous les
+opérateurs, et passe par les mêmes filtres qu'eux.
+
 À côté de ses 4 opérateurs, chaque voix peut jouer un modèle du module
 Plaits de Mutable Instruments. Il entre dans le filtre 1 avec les
 opérateurs. Exemple, patch `grosse-caisse` : opérateurs muets, modèle
@@ -46,6 +54,66 @@ Quoi écouter (rendus `6E-*.wav`) : chaque modèle sonne-t-il comme
 attendu ; les niveaux sont-ils cohérents entre eux et avec les autres
 patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 `grains` bougent-ils sous leur LFO.
+
+## Les réglages, modèle par modèle
+
+Le sens des trois réglages et de la seconde sortie change avec le
+modèle. Libellés repris du manuel de Plaits, à confirmer à l'usage :
+
+| Modèle | `harmonics` | `timbre` | `morph` | `aux` à 1 |
+|---|---|---|---|---|
+| `KICK` | attaque | brillance | durée | variante |
+| `SNARE` | part de bruit | modes de la peau | durée | variante |
+| `HAT` | part de bruit | passe-haut | durée | variante |
+| `GRAIN` | rapport des formants | formant | largeur | version filtrée |
+| `SWARM` | écart de hauteur | densité | longueur des grains | sinus à la place des scies |
+| `SPEECH` | type de voix | espèce (taille du conduit) | phonème | signal brut |
+| `NOISE` | type de filtre | fréquence d'horloge | résonance | deux bandes |
+| `PARTICLE` | écart | densité | filtre | signal brut |
+| `CHORD` | accord | renversement | forme d'onde | fondamentale |
+| `ADDITIVE` | nombre de bosses | harmonique visé | forme des bosses | orgue |
+| `STRING`, `MODAL` | matériau | brillance | durée | excitateur seul |
+| `FM6 A`, `B`, `C` | patch (1 à 32) | brillance | enveloppe | |
+| `CHIPTUNE` | accord | renversement | forme | basse |
+| `STRING MACHINE` | accord | chorus | registre | sortie droite |
+
+Les trois réglages sont des destinations de modulation : une enveloppe
+sur `source.timbre` ou un LFO sur `source.morph` font vivre le modèle
+comme les entrées de tension du module.
+
+## Mêler la source et les opérateurs
+
+La source entre au centre du filtre 1, à côté des opérateurs. Elle
+passe par les mêmes filtres, le même ampli et le même résonateur.
+
+| But | Réglages |
+|---|---|
+| percussion seule | sorties de matrice à 0, `amp.sustain` 1, note tenue ou `amp.release` long |
+| kick avec corps réglable | `KICK`, plus `OP 1` en sinus avec une chute de hauteur (enveloppe vers `voice.pitch`) |
+| attaque de bruit sur un son FM | `NOISE` ou `PARTICLE`, `source.level` ouvert par une enveloppe libre très courte |
+| nappe sous un lead | `STRING MACHINE` à bas niveau, opérateurs par-dessus |
+| percussion accordée | `MODAL` ou `STRING` de la source dans le résonateur `MODAL` : deux corps en série |
+| voix qui parle dans un filtre | `SPEECH`, `source.morph` promené, filtre `Vowel` ou passe-bande derrière |
+
+- **`source.level` à 0 dans le patch et ouvert par une route** : la
+  source devient une couche jouée à la vélocité, à la pression ou par
+  une enveloppe.
+- **`source.pitch` vaut pour la source seule** : à 12 ou 24 sur les
+  modèles à accord, pour les sortir du grave ; à -12 sur `KICK` pour
+  un coup plus sourd.
+- **En `filter.routing` = `PAR`, la source va toujours au filtre 1** :
+  envoyer les opérateurs au filtre 2 (`opN.filter2` à 1) donne un
+  filtre pour la source, un pour les opérateurs.
+
+Pièges :
+
+- **Niveau bas** : les modèles sortent sous les opérateurs. Monter
+  `amp.level` plutôt que chercher au-delà de `source.level` = 1.
+- **Un peu moins d'aigu en `--os 2` et `--os 4`** (1 à 3 dB au-dessus
+  de 10 kHz) : régler la brillance dans la cadence de jeu.
+- **Changer de modèle pendant une note** le fait repartir de zéro.
+- **`SWARM` et `PARTICLE` saturent par construction** : c'est la
+  densité (`timbre`) qui les nettoie, pas le niveau.
 
 ## Réglages
 

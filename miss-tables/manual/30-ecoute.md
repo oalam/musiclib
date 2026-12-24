@@ -1,5 +1,11 @@
 # Quoi écouter
 
+Écouter un rendu pour dire s'il est « bon » ne mène pas loin : on ne
+sait pas quoi chercher. Cette note donne une grille, la même pour tous
+les patchs, qui sépare les défauts du moteur (à corriger) des questions
+de goût (à régler). Chaque note de module ajoute ses propres questions
+sous « Quoi écouter ».
+
 Pour juger un rendu ou l'app, cinq questions, de la plus grave à la plus
 fine :
 

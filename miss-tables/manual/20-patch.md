@@ -1,5 +1,12 @@
 # Écrire un patch
 
+Un patch est la mémoire d'un son : la liste de tous ses réglages. Sur
+une machine, on l'enregistre d'un bouton ; ici, en attendant une page
+d'édition, c'est un fichier texte qu'on écrit à la main, où ne figurent
+que les réglages qui s'écartent de leur valeur par défaut. Cette note
+donne la forme du fichier ; le sens de chaque réglage est dans la note
+de son module.
+
 Un patch est un fichier JSON dans `patches/`. Tout ce qui n'est pas écrit
 garde sa valeur par défaut.
 
