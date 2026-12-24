@@ -13,7 +13,7 @@ SPEC.md.
 | Modules | de « Voix et jeu » à « Modulation », dans l'ordre du trajet du son | régler un son, module par module |
 | Fichiers et outils | « Écrire un patch », « Mesurer la charge » | écrire un fichier de patch, mesurer |
 | Annexes | « Quoi écouter », « État d'avancement », « Table des paramètres » | juger un rendu, retrouver un réglage |
-| Référence | « Comprendre le moteur » | comprendre comment le son est calculé ; inutile pour jouer |
+| Référence | « Comprendre le moteur », puis les notes « Implémentation : ... », une par composant | comprendre comment le son est calculé, avec les formules, pour régler finement ; inutile pour jouer |
 
 Une note de module dit ce que fait le module, donne un exemple sur un
 patch livré quand il y en a un, décrit ce qu'on entend réglage par

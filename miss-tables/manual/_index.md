@@ -12,28 +12,36 @@ Une note par thème. Le fichier final se fabrique en mettant les notes bout
 dans l'ordre du trajet du son, une fiche de réglages par module, des
 conventions d'écriture en tête, des listes en annexe.
 
-| Bloc | Note | Contenu |
-|---|---|---|
-| Mode d'emploi | [[01-introduction]] | plan du manuel, conventions |
-| | [[02-vue-ensemble]] | architecture, trajet du son, inspirations, possibilités |
-| | [[03-prise-en-main]] | rendre un patch en fichier son |
-| | [[04-app-mac]] | jouer le synthé sur le Mac |
-| Modules | [[10-voix-jeu]] | 16 voix, jeu à une voix, glissement, accent |
-| | [[11-operateurs]] | hauteur, niveau, enveloppe d'un opérateur |
-| | [[12-tables]] | tables d'onde, morphing, liste de formes |
-| | [[13-traitements]] | traitements d'opérateur |
-| | [[14-matrice]] | matrice, liste de matrices, position |
-| | [[15-source]] | source Plaits |
-| | [[16-filtres]] | filtres |
-| | [[17-resonateur]] | résonateur |
-| | [[18-ampli]] | enveloppe et niveau de la voix |
-| | [[19-modulation]] | routes, enveloppes, LFO, macros |
-| Fichiers et outils | [[20-patch]] | écrire un patch |
-| | [[21-charge]] | mesurer la charge |
-| Annexes | [[30-ecoute]] | quoi écouter |
-| | [[31-etat]] | état d'avancement, slice par slice |
-| | (fabriquée) | table des paramètres, réunie par `assemble.sh` |
-| Référence | [[40-moteur]] | comprendre le moteur ; les notes d'implémentation par composant suivront ici (41 et suivantes) |
+| Bloc               | Note                    | Contenu                                                                                 |
+| ------------------ | ----------------------- | --------------------------------------------------------------------------------------- |
+| Mode d'emploi      | [[01-introduction]]     | plan du manuel, conventions                                                             |
+|                    | [[02-vue-ensemble]]     | architecture, trajet du son, inspirations, possibilités                                 |
+|                    | [[03-prise-en-main]]    | rendre un patch en fichier son                                                          |
+|                    | [[04-app-mac]]          | jouer le synthé sur le Mac                                                              |
+| Modules            | [[10-voix-jeu]]         | 16 voix, jeu à une voix, glissement, accent                                             |
+|                    | [[11-operateurs]]       | hauteur, niveau, enveloppe d'un opérateur                                               |
+|                    | [[12-tables]]           | tables d'onde, morphing, liste de formes                                                |
+|                    | [[13-traitements]]      | traitements d'opérateur                                                                 |
+|                    | [[14-matrice]]          | matrice, liste de matrices, position                                                    |
+|                    | [[15-source]]           | source Plaits                                                                           |
+|                    | [[16-filtres]]          | filtres                                                                                 |
+|                    | [[17-resonateur]]       | résonateur                                                                              |
+|                    | [[18-ampli]]            | enveloppe et niveau de la voix                                                          |
+|                    | [[19-modulation]]       | routes, enveloppes, LFO, macros                                                         |
+| Fichiers et outils | [[20-patch]]            | écrire un patch                                                                         |
+|                    | [[21-charge]]           | mesurer la charge                                                                       |
+| Annexes            | [[30-ecoute]]           | quoi écouter                                                                            |
+|                    | [[31-etat]]             | état d'avancement, slice par slice                                                      |
+|                    | (fabriquée)             | table des paramètres, réunie par `assemble.sh`                                          |
+| Référence          | [[40-moteur]]           | comprendre le moteur, étage par étage                                                   |
+|                    | [[41-impl-tables]]      | implémentation : copies par octave, lecture, cycle calculé, formules des tables d'usine |
+|                    | [[42-impl-traitements]] | implémentation : formules des sept traitements, ordre réel                              |
+|                    | [[43-impl-matrice]]     | implémentation : cases de phase, d'anneau et de sync, réinjection                       |
+|                    | [[44-impl-source]]      | implémentation : branchement des modèles de Plaits                                      |
+|                    | [[45-impl-filtres]]     | implémentation : cutoff entendu, drive, les 28 types un par un                          |
+|                    | [[46-impl-resonateur]]  | implémentation : modèles de Rings, pont de cadence                                      |
+|                    | [[47-impl-modulation]]  | implémentation : courbes d'enveloppe, vitesse des LFO, finesse par destination          |
+|                    | [[48-impl-cadences]]    | implémentation : qui tourne à quelle cadence, retour à 48 kHz                           |
 
 ## Fabriquer le fichier final
 
@@ -52,9 +60,18 @@ défaut ne s'écrit donc qu'à un endroit, la fiche de son module.
 
 Règles pour une note :
 
+- elle commence par un paragraphe d'introduction qui situe le sujet
+  dans le trajet du son et l'explique sans prérequis, avant tout
+  exemple ou réglage ;
 - un seul titre de niveau 1, celui de la note, sans numéro de slice ;
 - un renvoi vers une autre note se fait par son titre entre guillemets ;
 - une note de module finit par `## Réglages`, une table à quatre colonnes
   (nom, rôle, plage, défaut) ;
 - une slice qui livre un réglage l'ajoute à la fiche de son module et à
-  [[31-etat]].
+  [[31-etat]] ;
+- une note d'implémentation (41 et suivantes) n'a pas de fiche
+  « Réglages » : elle dit où est le code, ce qu'il calcule avec les
+  formules, ce que cela change pour le sound design, puis les limites.
+  Un chiffre « calculé » sort d'une formule, pas d'une mesure. Une
+  slice qui change un calcul met à jour la note du composant ; les
+  références externes vont dans VEILLE.md.

@@ -3,7 +3,7 @@ tags: [projet, veille, synthese, wavetable, miss-tables]
 statut: veille
 cree: 2026-12-23
 ---
-
+	
 # Veille — combler les quatre trous de la doc Hydrasynth
 
 Suite de [HYDRASYNTH.md](HYDRASYNTH.md), section « Ce que la doc ne dit
@@ -222,6 +222,160 @@ Résolu, deux sources concordantes :
 
 Je n'ai pas regardé de photo de la façade.
 
+## 6. Veille du 2026-12-24 : notes d'implémentation
+
+Faite pour les notes `manual/41` à `manual/48` (« Implémentation :
+... »). Une étiquette de plus : **[extrait]** = lu dans l'extrait rendu
+par la recherche, page non ouverte ; à relire avant de s'appuyer dessus.
+Ce que les notes affirment sur le moteur vient du code, pas d'ici : la
+veille donne les références et les pistes.
+
+### Tables d'onde : lecture et copies
+
+- Une copie limitée en bande par octave, faite par transformée, mise à
+  zéro des harmoniques hauts et transformée inverse, est la pratique
+  courante ; 11 copies pour une table de 2 048 points **[extrait]** (fil
+  KVR). C'est ce que fait `Wavetable::buildLevels`.
+- Avec une table de 2 048 points limitée en bande, la lecture par une
+  droite suffit, selon Nigel Redmon (EarLevel) **[extrait]**. Les
+  articles d'EarLevel eux-mêmes n'ont pas été retrouvés par la
+  recherche.
+- Changer de copie au même seuil en montant et en descendant peut
+  faire crépiter une note qui oscille autour du seuil ; remède : une
+  hystérésis **[extrait]**. `miss-tables` n'en a pas.
+- Garder une copie par note évite le fondu mais replie sous un grand
+  pitch bend **[extrait]**. Ici la copie est rechoisie à chaque bloc.
+
+Pistes **[idée]** : fondu entre deux copies ; hystérésis du seuil ;
+cycle calculé à 8 points par période au lieu de 4 (« Implémentation :
+tables d'onde », image à -21 dB).
+
+### Matrice : réinjection FM
+
+- La moyenne de deux échantillons dans la boucle de réinjection est
+  décrite comme la méthode des FM Yamaha, vue comme un passe-bas à
+  réponse finie très simple **[extrait]** (forum Native Instruments).
+- Les sources se contredisent sur le détail : somme des deux dernières
+  sorties sur les puces OPL, retard d'un seul échantillon sur le DX7
+  d'après un autre fil **[extrait]**. Non tranché.
+- La série de Ken Shirriff sur la puce du DX7 décrit les 32 algorithmes
+  et l'accumulateur de phase partagé ; les extraits ne parlent pas de
+  la réinjection. Le code de Dexed est cité comme reproduction fidèle
+  **[extrait]**.
+
+### Repli, saturation, sync : repliement
+
+- Anti-repliement par primitive (ADAA) : au lieu de suréchantillonner,
+  la non-linéarité est remplacée par la différence de sa primitive
+  entre deux échantillons. Proposé pour le repli d'onde par Esqueda et
+  al. (2017), étendu aux fonctions par morceaux (DAFx 2023) et à des
+  tables de primitives (DAFx 2025, essais sur un repli simple et sur le
+  Buchla 259) **[extrait]**.
+- Pour le Buchla 259, Esqueda et al. (DAFx 2017) retiennent une rampe
+  limitée en bande (BLAMP) avec suréchantillonnage x8 **[extrait]**.
+- Hard sync : La Pastina et D'Angelo filtrent le sinus synchronisé par
+  un noyau passe-bas ; un article DAFx 2026 passe par un
+  rééchantillonnage du spectre **[extrait]**.
+- La méthode courante pour une scie ou un carré synchronisé reste la
+  correction du saut par un résidu précalculé (BLEP, polyBLEP)
+  **[mémoire]** ; la recherche n'a rien rendu dessus.
+
+Pistes **[idée]** : `FOLD` positif et `DRIVE` négatif sont des
+fonctions par morceaux, cas simple de l'ADAA ; le sync connaît déjà
+l'instant exact du passage, ce qui est la moitié du travail d'un BLEP.
+Sur une table quelconque, la hauteur du saut dépend de la table : à
+mesurer avant de cadrer.
+
+### Distorsion de phase
+
+- Introduite par Casio en 1984 sur la série CZ **[extrait]**.
+- Trois des huit formes du CZ imitent une résonance : un sinus à la
+  fréquence de résonance, synchronisé sur le fondamental et multiplié
+  par une fenêtre (dent de scie, triangle, trapèze) qui finit à zéro et
+  efface le saut du sync **[extrait]** (Wikipédia, exemple Csound
+  `syncphasor-CZresonance`). C'est exactement `RESO`, moins la fenêtre
+  en trapèze.
+- Le multiple de résonance suit la valeur DCW **[extrait]** : ici
+  `amount`.
+
+Piste **[idée]** : fenêtre en trapèze pour `RESO`, troisième couleur à
+coût nul.
+
+### Filtres
+
+- État variable de Cytomic : Andrew Simper, « SvfLinearTrapOptimised2 »,
+  intégration trapézoïdale des équations du filtre ; réponse identique
+  à celle d'un filtre obtenu par transformée bilinéaire ;
+  auto-oscillation si k vaut 0 **[extrait]**. Le PDF n'a pas été
+  ouvert.
+- Porte passe-bas : Parker et D'Angelo, « A Digital Model of the Buchla
+  Lowpass-Gate » (DAFx 2013). Modèle de la partie audio, de la partie
+  commande et du vactrol, d'après le module 292 ; jugé assez léger pour
+  le temps réel **[extrait]**. La coupure y est réglée par la
+  résistance du vactrol, dont l'inertie fait le caractère.
+- Formants du `Vowel` : la ligne /i/ (270, 2 290, 3 010 Hz) est
+  confirmée dans la table des voix d'homme de Peterson et Barney (1952)
+  **[extrait]** ; les quatre autres lignes sont attribuées à la même
+  table de mémoire **[mémoire]**. La table complète est dans Praat.
+- Manuel de Surge XT : la section sur les filtres n'a pas été rendue
+  par la recherche. À lire pour le Vintage Ladder (types 1 et 2), le
+  Legacy Ladder, les Warp et le Tri-Pole avant d'écrire davantage sur
+  leur caractère.
+- Diode ladder : celui de la TB-303, dont la résonance ne place pas les
+  pôles comme le ladder Moog **[extrait]**.
+
+Pistes **[idée]** : inertie de vactrol pour `LP Gate` (un passe-bas
+asymétrique sur la commande, montée rapide, descente lente) ; vrai
+Steiner-Parker d'après Zavalishin.
+
+### Plaits et Rings
+
+- Rings, page du fabricant : trois résonateurs, à savoir le modal
+  d'Elements, des cordes sympathiques faites d'un réseau de filtres en
+  peigne, et une corde à non-linéarité et dispersion (peigne avec
+  filtre multimode et non-linéarités dans la boucle). `damping` va de
+  100 ms à 10 s ; `position` est le point d'excitation **[extrait]**.
+- Lu dans `third_party/mutable/rings` **[vérifié]** : 64 modes au plus
+  (`kMaxModes`), Q = 1 + fréquence x q, durée de la corde
+  0,07 s x 2^(8 x d x (2 - d)).
+- Karplus-Strong étendu, Julius O. Smith : filtre d'amortissement,
+  passe-tout de raideur (la dispersion peut être regroupée en un point
+  de la boucle), passe-tout d'accord fin, peigne de position de
+  pincement 1 - z^(-beta N) **[extrait]**. C'est la structure de
+  `rings::String`.
+- Libellés des réglages par modèle de Plaits : toujours posés de
+  mémoire, manuel non relu.
+
+### Modulation
+
+- Elektron, vitesse des LFO : MULT multiplie SPD, soit par le tempo
+  courant (BPM), soit par un tempo fixe de 120 BPM ; le manuel
+  conseille 8, 16 ou 32 pour des divisions droites **[extrait]**.
+- « SPD x MULT = 128 = un cycle par mesure de 16 pas » : dit par deux
+  sources de la communauté (Elektronauts, guide non officiel), pas par
+  le manuel, dont la table des durées est jugée confuse **[extrait]**.
+  La règle codée dans `lfo::hertz` s'y conforme. Reste à vérifier sur
+  la DT2.
+
+### Retour à 48 kHz
+
+Rien de cherché : le filtre est un sinus cardinal fenêtré classique.
+Largeur de transition et rejet de la fenêtre de Blackman cités dans
+« Implémentation : cadences et suréchantillonnage » : valeurs d'école
+**[mémoire]**, à mesurer sur `Decimator::design` si le sujet revient.
+
+### Constats sortis de la lecture du code
+
+À arbitrer, rien n'est corrigé :
+
+| Constat | Où | État |
+|---|---|---|
+| cycle calculé : image à -21 dB sous le dernier harmonique | `Wavetable::morphSize` | calculé, non mesuré |
+| `MODAL` : durée divisée par 2 en x2, par 4 en x4 | `ModalResonator::process` | lu, non mesuré |
+| source Plaits : -1 à -3 dB d'aigu en x2 et x4 | `Sources::process` | calculé, non mesuré |
+| hauteur modulée par marches de 1,33 ms | `Voice::update` | lu |
+| pas de fondu ni d'hystérésis au changement de copie | `Voice::update` | lu |
+
 ## Sources
 
 - Vital, code : https://github.com/mtytel/vital
@@ -242,3 +396,24 @@ Je n'ai pas regardé de photo de la façade.
 - Éditeur web Hydrasynth : https://github.com/privatepublic-de/hydrasynth-editor
 - Référence Leviasynth : https://github.com/chrislongo/asm-leviasynth-reference
 - Perfect Circuit, Hydrasynth en détail : https://www.perfectcircuit.com/signal/asm-hydrasynth-in-depth
+- Copies par octave, fil KVR : https://www.kvraudio.com/forum/viewtopic.php?p=7139015
+- Réinjection FM, forum Native Instruments : https://community.native-instruments.com/discussion/40317/phase-modulation-feedback-averaging-yiehaa
+- Réinjection FM, forum VCV Rack : https://community.vcvrack.com/t/frequency-modulation-feedback-behaviour/9981
+- Puce du DX7, Ken Shirriff : https://www.righto.com/2021/12/yamaha-dx7-chip-reverse-engineering.html
+- ADAA, notes de Jatin Chowdhury : https://ccrma.stanford.edu/~jatin/Notebooks/adaa.html
+- ADAA par morceaux, DAFx 2023 : https://www.dafx.de/paper-archive/2023/DAFx23_paper_61.pdf
+- Repli d'onde, Esqueda et al. 2017 : https://acris.aalto.fi/ws/portalfiles/portal/16820117/esqueda_et_al_applsci_07_01328_v2_1.pdf
+- Buchla 259, DAFx : https://dafx.de/paper-archive/details/zmNQ8s5sZVhM_ObMB_D8tg
+- Hard sync, DAFx 2020 / 2022 : https://dafx2020.mdw.ac.at/Proceedings/papers/DAFx20in22_paper_3.pdf
+- Distorsion de phase : https://en.wikipedia.org/wiki/Phase_distortion_synthesis
+- Résonance CZ en Csound : https://sources.debian.org/src/csound-manual/1%3A6.08.0~dfsg-1/examples/syncphasor-CZresonance.csd
+- État variable de Cytomic (non ouvert) : http://cytomic.com/files/dsp/SvfLinearTrapOptimised2.pdf
+- État variable de Cytomic, résumé : https://gist.github.com/hollance/2891d89c57adc71d9560bcf0e1e55c4b
+- Porte passe-bas Buchla, DAFx 2013 : https://dafx.de/paper-archive/details/uqLQLFI9j52bBmv10UKKMg
+- Formants, Peterson et Barney : https://www.cs.princeton.edu/courses/archive/spr99/cs325/formants.html
+- Formants, table de Praat : https://www.fon.hum.uva.nl/praat/manual/Create_formant_table__Peterson___Barney_1952_.html
+- Manuel de Surge XT (section filtres à lire) : https://surge-synthesizer.github.io/manual-xt
+- Rings, page du fabricant : https://mutable-instruments.net/modules/rings
+- Karplus-Strong étendu, J. O. Smith : https://ccrma.stanford.edu/~jos/pasp/Extended_Karplus_Strong_Algorithm.html
+- LFO Elektron, fil Elektronauts : https://www.elektronauts.com/t/ive-a-question-about-lfo-spd-64-in-the-dt-manual/125817
+- Manuel Digitakt (table des LFO à relire) : https://cdn.www.elektron.se/media/downloads/digitakt/Digitakt_User_Manual_ENG_OS1.50_230303.pdf

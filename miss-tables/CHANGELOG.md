@@ -20,6 +20,19 @@ entrée balise sa slice de SPEC.md entre crochets.
   patch » est répartie dans les fiches ; l'assemblage la reconstitue en
   annexe.
 
+### Ajouté
+
+- Documentation : huit notes d'implémentation par composant dans
+  `manual/` (41 à 48 : tables d'onde, traitements d'opérateur, matrice,
+  source Plaits, filtres, résonateur, modulation, cadences). Chacune
+  dit où est le code, ce qu'il calcule avec les formules et des repères
+  chiffrés, ce que cela change pour le sound design, et les limites.
+- Documentation : VEILLE.md, section 6, veille web du 2026-12-24 pour
+  ces notes, et cinq constats sortis de la lecture du code, à arbitrer
+  (image du cycle calculé, durée du `MODAL` selon la cadence, aigu de
+  la source en x2 et x4, hauteur modulée par marches, changement de
+  copie sans fondu).
+
 ## [0.26.0] - 2026-12-24
 
 ### Ajouté
