@@ -2259,13 +2259,67 @@ comme cadrée :
   `fx-peigne`, `fx-souffle` ; rendus par paires avec et sans effet
   dans `~/Desktop/miss-tables-slice7/` (`7B-*.wav`, `7B-*-sans.wav`).
 
+**7.C faite le 2026-12-24** (`miss-tables` v0.30.0, `libs/` v0.3.0,
+191 tests verts, écoutée et validée par l'utilisateur le même jour) :
+
+- `engine/Bus` (`FxBus`) : un `fx::Delay` et un `fx::Reverb`, placés
+  dans `Synth` entre `PartFx` et le limiteur. `PartFx` rend la valeur
+  lissée des cases `DLY` et `REV` par échantillon. Table de la famille :
+  `DLY` et `REV` en fin (12 valeurs après `OFF`).
+- `fx::Reverb::setSeconds` dans `libs/fx/` : `prepare` passe par lui.
+  Les 106 empreintes de `miss-track-fxref` et les tests de `miss-track`
+  sont inchangés.
+- Réglages du bus hors de la table des paramètres du patch
+  (`busTable()`, `Synth::setBus`), lus dans l'objet `"bus"` du patch.
+- **Critère tenu** : dans `miss-tables-render --tail 6`, la queue sonne
+  après la dernière note. `fx-reverbe` (notes relâchées à 5 s) : -47 dB
+  de 5,5 à 6,5 s, -66 dB de 7 à 8 s, contre le silence sans le bus.
+  `fx-delay` (dernier son à 3,1 s) : -44 dB de 3,5 à 4 s, -56 dB de 4 à
+  4,5 s. Les 252 rendus de référence (63 patchs en x1, x2, x4 et
+  `--acid`) sont identiques à l'octet : bus éteint, rien ne change.
+- **Banc** (Mac, 16 voix, 2 s par situation) : `FX + bus` (6 inserts,
+  `DLY`, `REV`, `delay.rise` 7, `lowcut` 200) coûte 50,9 - 27,0 =
+  23,9 µs de plus que `STACK FB` en x1, 27,4 µs en x2, 33,6 µs en x4.
+  **Deux gabarits pleins et le bus ne sont pas mesurables** : la seconde
+  partie n'existe pas. Estimation par somme d'un gabarit plein et de
+  `FX + bus` : (50,0 - 27,0) + 23,9 = 46,9 µs en x1 (3,5 % du bloc),
+  (136,7 - 108,2) + 33,6 = 62,1 µs en x4 (4,7 %). À refaire quand les
+  deux parties existent.
+- **Posé en codant la 7.C**, à confirmer :
+  - dans l'objet `"bus"`, les noms s'écrivent sans préfixe
+    (`"delay.time"`, `"lowcut"`, `"reverb.time"`) ;
+  - un patch sans objet `"bus"` laisse les réglages du bus tels quels ;
+    un objet `"bus"` partiel remet les réglages non cités à leur
+    défaut ; charger un patch vide toujours les queues ;
+  - plages : `bus.delay.feedback` 0 à 0,95, `bus.lowcut` 0 à 1 000 Hz
+    continu (`miss-track` : 4 crans), `bus.reverb.time` 0,3 à 12 s
+    continu, sans pas ;
+  - la durée de la réverbe rejoint son réglage en 50 ms quand la queue
+    sonne (le gain d'une ligne agit d'un coup sur le niveau de la
+    queue), d'un coup quand elle est éteinte ;
+  - le retour du bus sort à plein niveau, sans réglage de retour ;
+  - le bus s'éteint (lignes vidées, calcul arrêté) quand l'envoi est à
+    0 et que la crête récente passe sous -100 dBFS, comme la réverbe de
+    `miss-track` ; le delay de `miss-track`, lui, tourne toujours ;
+  - sous 60 BPM le temps `1/4` est borné par la ligne d'une seconde de
+    `fx::Delay` (non retouchée) ;
+  - le gel du delay (`FRZ`) n'est pas branché ;
+  - `--tail` dans l'outil de rendu ; aucune option de tempo (160 BPM) ;
+  - note du manuel rangée en `manual/18c-bus.md` ;
+  - **avec deux parties**, le niveau auquel les échos entrent dans la
+    réverbe n'est pas défini (aujourd'hui l'envoi `REV` de la partie) :
+    à trancher avec la slice des deux parties.
+- Patchs `fx-delay`, `fx-reverbe`, `fx-echo-montant` ; rendus par
+  paires dans `~/Desktop/miss-tables-slice7/` (`7C-*.wav`,
+  `7C-*-sans.wav`).
+
 **Découpage :**
 
 | Sous-slice | Contenu | Version | Critère |
 |---|---|---|---|
 | 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet ; faite le 2026-12-24 |
 | 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur toujours en circuit ; `fxN.type`, `fxN.value`, réglages hors case, lissage des valeurs | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet quand ils restent sous le plein niveau, liste de ceux qui changent (limiteur) ; banc avec un gabarit plein ; faite le 2026-12-24 |
-| 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, échos envoyés à la réverbe, réglages `bus.*` (objet `"bus"` du patch), durée de la réverbe qui glisse en jeu (`libs/` 0.3.0), temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) |
+| 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, échos envoyés à la réverbe, réglages `bus.*` (objet `"bus"` du patch), durée de la réverbe qui glisse en jeu (`libs/` 0.3.0), temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) ; faite le 2026-12-24 (banc : un gabarit et le bus mesurés, deux gabarits estimés) |
 | 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.31.0 | porte et trous calés sur le temps dans un rendu à clock simulée |
 | 7.E | Modulation des effets : routes vers `fxN.value` (sources de voix lues sur la dernière note), case `LFO` et `LFO2` tirée du moteur de `miss-track` | 0.32.0 | un rendu où une macro et un LFO de case déplacent un effet ; référence `miss-track-fxref` et tests de `miss-track` inchangés |
 
@@ -2655,7 +2709,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C à 7.E à coder |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D et 7.E à coder |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | choisie le 2026-12-24, à cadrer |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
@@ -2809,3 +2863,16 @@ Restent ouverts, aucun ne bloque la slice 1.A :
 26. **Table des SysEx** et **table des numéros NRPN** : à écrire à la
     slice d'édition.
 27. **Câblage du Mac vers les entrées de la DT2**, après la 1.B.
+28. **Saturation à types, dans le registre de la distorsion de Serum**
+    (idée de l'utilisateur, 2026-12-24, non cadrée). Aujourd'hui la
+    seule saturation d'une partie est `LOFI` (tangente hyperbolique,
+    puis destruction). Proposition à arbitrer : un insert `DIST`
+    (drive) et son second `DIST2` (type à crans : tube, écrêtage doux,
+    écrêtage dur, diode, repli linéaire, repli en sinus, asymétrique,
+    redresseur...), un filtre avant ou après en réglage hors case
+    (`fx.dist.filter`, `fx.dist.freq`), une nouvelle classe `fx::Dist`
+    dans `libs/fx/` sans toucher `Lofi` (partagé avec `miss-track`).
+    À trancher : la liste des types, le suréchantillonnage de l'effet
+    (les replis créent du repliement à 48 kHz), le dosage (`fx.dist.mix`
+    ou tout traité), le rang de la sous-slice (7.F proposé, après la
+    7.E).

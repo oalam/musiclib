@@ -1,12 +1,14 @@
 // miss-tables-render : rendu hors ligne d'un patch dans un fichier WAV, pour
 // ecouter le moteur avant que l'app existe (SPEC.md, critere de fin de la 1.A).
 //
-//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid]
+//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes]
 //
 // Joue une phrase fixe a 160 BPM : 16 croches sur une octave grave, puis un
 // accord tenu. --sweep fait glisser matrix.position du premier au dernier
 // emplacement utilise sur la duree du rendu. --acid joue a la place 4 mesures
-// de doubles-croches avec accents et notes liees (slice 6.B).
+// de doubles-croches avec accents et notes liees (slice 6.B). --tail ajoute
+// du silence joue apres la phrase, pour entendre finir la queue du bus delay /
+// reverbe (slice 7.C).
 
 #include "engine/Synth.h"
 
@@ -58,12 +60,13 @@ int main(int argc, char** argv)
 {
     if (argc < 3)
     {
-        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid]\n");
+        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes]\n");
         return 2;
     }
     int os = 1;
     bool sweep = false;
     bool acid = false;
+    double tail = 0.0;
     for (int i = 3; i < argc; ++i)
     {
         if (std::strcmp(argv[i], "--acid") == 0)
@@ -72,6 +75,8 @@ int main(int argc, char** argv)
             sweep = true;
         else if (std::strcmp(argv[i], "--os") == 0 && i + 1 < argc)
             os = std::atoi(argv[++i]);
+        else if (std::strcmp(argv[i], "--tail") == 0 && i + 1 < argc)
+            tail = std::clamp(std::atof(argv[++i]), 0.0, 60.0);
     }
 
     Synth synth(os);
@@ -102,7 +107,7 @@ int main(int argc, char** argv)
                                              {45, true, false},  {33, false, false}, {31, false, true},  {33, true, false},
                                              {33, false, false}, {48, false, true},  {45, false, true},  {33, false, false}}};
     const int phrase = acid ? 64 * sixteenth : 16 * eighth;
-    const int total = phrase + (acid ? 1 : 4) * static_cast<int>(sampleRate);
+    const int total = phrase + (acid ? 1 : 4) * static_cast<int>(sampleRate) + static_cast<int>(tail * sampleRate);
 
     std::vector<float> out;
     out.reserve(static_cast<std::size_t>(total) * 2);

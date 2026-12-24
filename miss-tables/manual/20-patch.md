@@ -34,6 +34,10 @@ garde sa valeur par défaut.
 - `routes` : au plus 32 entrées, `null` laisse une route libre.
 - `wavelists` : une liste de 1 à 8 formes par opérateur (`op1` à `op4`),
   voir « Liste de formes » dans « Tables d'onde ».
+- `bus` : objet facultatif, les réglages du delay et de la réverbe
+  communs, écrits sans le préfixe `bus.`
+  (`"bus": { "delay.time": "1/8", "reverb.time": 5 }`), voir « Bus :
+  delay et réverbe ». Sans cet objet, le bus garde ses réglages.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
 

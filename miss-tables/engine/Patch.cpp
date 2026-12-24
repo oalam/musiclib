@@ -180,6 +180,40 @@ namespace misstables
         }
     }
 
+    namespace
+    {
+        // "bus": { "delay.time": "1/8", "delay.feedback": 0.6, "reverb.time": 5 }
+        // Les reglages absents prennent leur valeur par defaut.
+        BusParams parseBus(const nlohmann::json& object)
+        {
+            if (!object.is_object())
+                throw PatchError("« bus » attend un objet de reglages");
+            BusParams params = defaultBus();
+            for (const auto& [name, value] : object.items())
+            {
+                const int id = findBusParam(name);
+                if (id < 0)
+                    throw PatchError("reglage du bus inconnu : " + name);
+                const auto& info = busTable()[static_cast<std::size_t>(id)];
+                float v = 0.0f;
+                if (value.is_string()) // reglage a crans : la valeur se cite par son nom
+                {
+                    const auto text = value.get<std::string>();
+                    const auto it = std::find(info.values.begin(), info.values.end(), text);
+                    if (it == info.values.end())
+                        throw PatchError("valeur inconnue pour bus." + name + " : " + text);
+                    v = static_cast<float>(it - info.values.begin());
+                }
+                else
+                    v = value.get<float>();
+                if (v < info.min || v > info.max)
+                    throw PatchError("valeur hors plage pour bus." + name);
+                params[static_cast<std::size_t>(id)] = v;
+            }
+            return params;
+        }
+    }
+
     Patch defaultPatch()
     {
         Patch p;
@@ -205,6 +239,8 @@ namespace misstables
                 parseWavelists(root.at("wavelists"), patch, tableFolder);
             if (root.contains("routes"))
                 parseRoutes(root.at("routes"), patch);
+            if (root.contains("bus"))
+                patch.bus = parseBus(root.at("bus"));
             if (root.contains("matrices"))
             {
                 const auto& list = root.at("matrices");

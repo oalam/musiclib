@@ -18,7 +18,8 @@ sa valeur**. Exemple, une basse salie dont on retire l'extrême grave :
 ```
 
 Trajet : somme des voix, puis les cases dans l'ordre, puis `GAIN`, puis
-le limiteur de sortie. Tout cela tourne à 48 kHz, après le retour du
+les envois au bus delay / réverbe (voir « Bus : delay et réverbe »),
+puis le limiteur de sortie. Tout cela tourne à 48 kHz, après le retour du
 suréchantillonnage.
 
 ## Une case, un paramètre
@@ -55,6 +56,12 @@ suréchantillonnage.
 | `NOISE` | souffle ajouté au son | position de la variation (niveau, ou balayage du filtre) |
 | `NOISE2` | forme du souffle | 8 crans : `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST` |
 | `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB |
+| `DLY` | envoi au delay du bus | niveau de l'envoi |
+| `REV` | envoi à la réverbe du bus | niveau de l'envoi |
+
+`DLY` et `REV` ne sont pas des inserts : leur case ne compte pas dans
+l'ordre de la chaîne, l'envoi est pris après `GAIN`. Le delay et la
+réverbe eux-mêmes se règlent dans le bus.
 
 Valeur d'un cran : (rang + 0,5) / nombre de crans. `COMB2` au la 2 (9
 demi-tons au-dessus du do 2) : 9,5 / 37 = 0.257. `NOISE2` sur `PNK`
@@ -100,8 +107,8 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   n'a ni enveloppe ni suivi de clavier.
 - **Rien ne module un effet pour l'instant** : une route ne peut pas
   viser `fxN.value`, les valeurs sont fixes dans le patch.
-- **Pas encore là** : delay, réverbe, porte, trous, flanger, `LFO` de
-  case (voir « État d'avancement »).
+- **Pas encore là** : porte, trous, flanger, `LFO` de case (voir
+  « État d'avancement »).
 
 ## Recettes
 
@@ -125,7 +132,7 @@ couvre-t-il le son ou reste-t-il derrière.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN` | `OFF` |
+| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV` | `OFF` |
 | `fxN.value` | valeur de la case `N` | 0 à 1 ; -1 à 1 pour `FILT` et `GAIN` | 0 |
 | `fx.filt.res` | résonance de `FILT` | 0 à 1 | 0.2 |
 | `fx.noise.level` | niveau du souffle de `NOISE` (1 : -6 dBFS en crête) | 0 à 1 | 0.25 |

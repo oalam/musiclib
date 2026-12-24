@@ -147,7 +147,7 @@ namespace misstables
     namespace efx
     {
         enum Param { type, value, count };
-        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, typeCount };
+        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, dly, rev, typeCount };
         inline constexpr int cases = 8;
     }
 

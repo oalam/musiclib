@@ -1,0 +1,143 @@
+#include "engine/Bus.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace misstables
+{
+    const std::vector<ParamInfo>& busTable()
+    {
+        static const std::vector<ParamInfo> table{
+            {"delay.time", 0.0f, 3.0f, 2.0f, false, {"1/16", "1/8", "3/16", "1/4"}}, // part de mesure, sur le tempo
+            {"delay.feedback", 0.0f, 0.95f, 0.5f, true},
+            {"delay.rise", -12.0f, 12.0f, 0.0f, false}, // demi-tons par tour de la reinjection
+            {"lowcut", 0.0f, 1000.0f, 0.0f, true},      // Hz, a l'entree du delay et de la reverbe ; 0 : hors circuit
+            {"reverb.time", 0.3f, 12.0f, 3.0f, true},   // secondes pour -60 dB
+        };
+        return table;
+    }
+
+    BusParams defaultBus()
+    {
+        BusParams p{};
+        for (std::size_t i = 0; i < p.size(); ++i)
+            p[i] = busTable()[i].def;
+        return p;
+    }
+
+    int findBusParam(std::string_view name)
+    {
+        const auto& t = busTable();
+        for (std::size_t i = 0; i < t.size(); ++i)
+            if (t[i].name == name)
+                return static_cast<int>(i);
+        return -1;
+    }
+
+    void FxBus::prepare(double rate)
+    {
+        *this = FxBus();
+        rate_ = rate;
+        reverbGlide_ = 1.0f - static_cast<float>(std::exp(-static_cast<double>(controlInterval) / (reverbGlideSeconds * rate)));
+        delay_.prepare(rate);
+        reverb_.prepare(rate, static_cast<double>(reverbSeconds_));
+    }
+
+    void FxBus::update(const BusParams& params, double tempo)
+    {
+        const auto notch = static_cast<std::size_t>(std::clamp(static_cast<int>(std::lround(params[bus::delayTime])), 0, 3));
+        // Un tic = 60 / (24 x tempo) secondes.
+        length_ = static_cast<double>(bus::delayTicks[notch]) * 60.0 / (24.0 * tempo) * rate_;
+        feedback_ = std::clamp(params[bus::delayFeedback], 0.0f, 0.95f);
+        rise_ = std::clamp(static_cast<int>(std::lround(params[bus::delayRise])), -fx::delay::riseSemitones, fx::delay::riseSemitones);
+        delay_.updateRise(delayOn_ ? rise_ : 0);
+
+        const double hz = static_cast<double>(params[bus::lowCut]);
+        if (hz != lowCutHz_)
+        {
+            const bool wasOff = lowCutHz_ <= 0.0;
+            lowCutHz_ = hz;
+            for (auto& f : lowCut_)
+            {
+                if (wasOff || hz <= 0.0)
+                    f.reset();
+                if (hz > 0.0)
+                    f.set(hz, 0.707, rate_);
+            }
+        }
+
+        const float seconds = std::clamp(params[bus::reverbTime], 0.3f, 12.0f);
+        if (seconds != reverbSeconds_)
+        {
+            // Reverbe eteinte : la duree se pose d'un coup. Sinon elle glisse,
+            // pour que le niveau de la queue ne saute pas.
+            reverbSeconds_ = reverb_.on() ? reverbSeconds_ + reverbGlide_ * (seconds - reverbSeconds_) : seconds;
+            if (std::abs(seconds - reverbSeconds_) < 1.0e-3f)
+                reverbSeconds_ = seconds;
+            reverb_.setSeconds(static_cast<double>(seconds));
+        }
+    }
+
+    void FxBus::process(float* left, float* right, const float* delaySend, const float* reverbSend, int frames,
+                        const BusParams& params, double tempo)
+    {
+        for (int i = 0; i < frames; ++i)
+        {
+            if (--countdown_ <= 0)
+            {
+                countdown_ = controlInterval;
+                update(params, tempo);
+            }
+            const float toDelay = delaySend[i];
+            const float toReverb = reverbSend[i];
+            const bool cut = lowCutHz_ > 0.0;
+            float dl = 0.0f;
+            float dr = 0.0f;
+
+            // Delay : l'envoi dose ce qui entre, le retour sort a plein niveau.
+            // Envoi ferme, la queue finit, puis la ligne est videe.
+            if (!delayOn_ && toDelay > 0.0f)
+            {
+                delayOn_ = true;
+                delayLevel_ = 0.0f;
+                delay_.start(length_);
+                delay_.updateRise(rise_);
+            }
+            if (delayOn_)
+            {
+                float inL = toDelay * left[i];
+                float inR = toDelay * right[i];
+                if (cut)
+                {
+                    inL = lowCut_[0].highPass(inL);
+                    inR = lowCut_[1].highPass(inR);
+                }
+                delay_.process(inL, inR, dl, dr, length_, 0.0f, feedback_);
+                delayLevel_ = std::max({std::abs(dl), std::abs(dr), std::abs(inL), std::abs(inR), delayLevel_ * 0.99995f});
+                if (toDelay == 0.0f && delayLevel_ < silence)
+                {
+                    delay_.clear();
+                    delay_.updateRise(0);
+                    delayOn_ = false;
+                }
+            }
+
+            // Reverbe : la partie et les echos du delay, au niveau de l'envoi REV.
+            if (!reverb_.on() && toReverb > 0.0f)
+                reverb_.start();
+            if (!delayOn_ && !reverb_.on())
+                continue; // bus eteint : le signal sort intact
+            float wl = 0.0f;
+            float wr = 0.0f;
+            if (reverb_.on())
+            {
+                const float send = toReverb * 0.5f * ((left[i] + dl) + (right[i] + dr));
+                reverb_.process(cut ? lowCut_[2].highPass(send) : send, wl, wr);
+                if (toReverb == 0.0f && reverb_.level() < silence)
+                    reverb_.clear();
+            }
+            left[i] += dl + wl;
+            right[i] += dr + wr;
+        }
+    }
+}

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/Bus.h"
 #include "engine/Config.h"
 #include "engine/Decimator.h"
 #include "engine/Effects.h"
@@ -15,9 +16,9 @@
 #include <cstdint>
 
 // Le moteur : une partie, un reservoir de 16 voix, modulation par voix,
-// 2 filtres par voix calcules par groupes de 4 voix, effets de la partie et
-// limiteur de sortie (slice 7.B). Sans JUCE
-// ni acces au materiel.
+// 2 filtres par voix calcules par groupes de 4 voix, effets de la partie
+// (slice 7.B), bus delay / reverbe (slice 7.C) et limiteur de sortie. Sans
+// JUCE ni acces au materiel.
 namespace misstables
 {
     class Synth
@@ -34,6 +35,14 @@ namespace misstables
         // Valeur bornee a la plage du parametre ; indice hors table : sans effet.
         void setParam(int id, float value);
         float param(int id) const;
+
+        // Reglages du bus delay / reverbe (bus::Param), bornes a leur plage.
+        // Ils sont au moteur : loadPatch ne les change que si le patch porte
+        // un objet "bus".
+        void setBus(int id, float value);
+        float bus(int id) const;
+        // Vrai tant que le delay ou la reverbe du bus sonne.
+        bool busRinging() const { return bus_.ringing(); }
 
         // voice.mode MONO ou LEGATO : la voix 1 joue seule la derniere note
         // enfoncee ; la relacher rend la main a la precedente encore tenue.
@@ -86,6 +95,10 @@ namespace misstables
         Decimator left_;
         Decimator right_;
         PartFx fx_;
+        FxBus bus_;
+        BusParams busParams_ = defaultBus();
+        std::array<float, blockSize> delaySend_{};
+        std::array<float, blockSize> reverbSend_{};
         fx::Limiter limiter_; // toujours en circuit : gain 1 sous le plein niveau
         std::array<float, blockSize * maxOversampling> bufferLeft_{};
         std::array<float, blockSize * maxOversampling> bufferRight_{};

@@ -15,8 +15,11 @@ ce que fait chaque dixième de sa course ; le mode d'emploi est dans
   les effets dans l'ordre des cases et applique `GAIN`.
 - `engine/blocks/Effects.cpp` : la table de la famille (nom, libellé,
   principal d'un second, neutre).
-- `engine/Synth` : `PartFx` puis le limiteur, après la décimation et la
-  marge de sortie (x 0,25).
+- `engine/Bus` : `FxBus`, le delay et la réverbe communs
+  (`fx::Delay`, `fx::Reverb` de `libs/fx/`), et la table des réglages
+  `bus.*`.
+- `engine/Synth` : `PartFx`, puis `FxBus`, puis le limiteur, après la
+  décimation et la marge de sortie (x 0,25).
 
 ## Cadences
 
@@ -44,6 +47,27 @@ valeur rejoint sa cible par un lissage de 15 ms de constante de temps.
 Repères : `FILT` à -0,5 coupe à 1 265 Hz, à -0,8 à 241 Hz ; `KILL` à
 0,5 coupe à 71 Hz ; `LOFI` à 0,35 pousse le gain d'entrée à 6,1.
 
+## Bus
+
+`PartFx` donne au bus, pour chaque échantillon, la valeur lissée des
+cases `DLY` et `REV`. Le bus lit ses réglages tous les 16 échantillons.
+
+| Élément | Calcul |
+|---|---|
+| temps du delay | tics x 60 / (24 x tempo) secondes, avec 6, 12, 18 ou 24 tics pour `1/16`, `1/8`, `3/16`, `1/4`. À 160 BPM, `3/16` = 18 x 60 / (24 x 160) = 0,281 s. La ligne rejoint un nouveau temps de 0,05 % de l'écart par échantillon (les deux tiers en 40 ms environ) |
+| entrée du delay | partie x `DLY`, après le coupe-bas ; ligne d'une seconde au plus |
+| retour du delay | réinjection x écho, à travers un passe-bas et un passe-haut doux, borné à 2 au-delà du plein niveau ; il sort à plein niveau |
+| `delay.rise` | décaleur de hauteur dans la réinjection : fenêtre de 40 ms, deux têtes fondues. Rapport par tour = 2^(demi-tons / 12) |
+| entrée de la réverbe | (partie + échos) x `REV`, moyenne des deux canaux, après le coupe-bas |
+| réverbe | 2 diffuseurs puis 8 lignes de 30 à 62 ms bouclées par une matrice de Householder, passe-bas à 5 kHz dans chaque ligne. Gain d'une ligne de n échantillons = 10^(-3 x n / (durée x 48 000)). Retour x 0,27 : envoi à fond, la queue part au niveau du son |
+| coupe-bas | état variable 12 dB, Q 0,707, un par canal du delay et un pour la réverbe |
+| extinction | envoi à 0 et crête récente sous 0,00001 (-100 dBFS) : la ligne est vidée et le calcul s'arrête. La crête retombe de 60 dB en 2,9 s : le bus s'éteint quelques secondes après la fin de ce qu'on entend |
+
+La durée de la réverbe est refaite quand `bus.reverb.time` bouge : 8
+puissances, sans allocation. Queue en cours, la durée rejoint son
+réglage en 50 ms, parce que le gain d'une ligne agit d'un coup sur le
+niveau de la queue.
+
 ## Limiteur
 
 Gain commun aux deux canaux. À chaque échantillon : le gain remonte de
@@ -65,6 +89,10 @@ gain vaut 1 et la multiplication ne change aucun bit.
 
 ## Limites
 
+- Un seul bus et une seule partie pour l'instant. Avec deux parties, le
+  niveau auquel les échos entrent dans la réverbe reste à définir (il
+  suit aujourd'hui l'envoi `REV` de la partie).
+- Le bus n'a pas de niveau de retour : les envois sont le seul dosage.
 - Les valeurs sont lues dans le patch : aucune route ne les module.
 - Changer `fxN.type` en cours de jeu fait glisser l'ancien effet vers
   son neutre en 15 ms ; l'effet repart de zéro quand il revient.

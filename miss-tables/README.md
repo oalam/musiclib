@@ -6,8 +6,8 @@ l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
 État : slices 0, 1.A, 1.B, 2, 3.A à 3.C, 4 et 5.A faites (v0.12.0). Le
 synthé se joue en MIDI dans une app Mac ; deux filtres par voix, effets
-d'insert par partie depuis la slice 7.B (pas encore de delay ni de
-réverbe), pas de page d'édition (le patch se règle dans son fichier
+d'insert par partie depuis la slice 7.B, bus delay / réverbe depuis la
+7.C, pas de page d'édition (le patch se règle dans son fichier
 JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
 manual/40-moteur.md, « Comprendre le moteur ».
@@ -16,7 +16,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 
 | Dossier | Contenu |
 |---|---|
-| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage et interpolateur du chemin inverse (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal, la corde et les cordes sympathiques de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) |
+| `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage et interpolateur du chemin inverse (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal, la corde et les cordes sympathiques de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) ; bus delay / réverbe commun (`Bus`) |
 | `third_party/mutable/` | résonateur modal et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
@@ -222,6 +222,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/grosse-caisse.json /tmp/kick.wav --os 2   # source Plaits : KICK (aussi caisse-claire, charley)
 ~/.cache/miss-tables/build/miss-tables-render patches/essaim.json /tmp/essaim.wav --os 2        # source Plaits : SWARM (aussi grains, parole, souffle, poussiere)
 ~/.cache/miss-tables/build/miss-tables-render patches/fm6.json /tmp/fm6.wav --os 2              # source Plaits : FM6 A (aussi accord, orgue, pincee, lame, puce, nappe)
+~/.cache/miss-tables/build/miss-tables-render patches/fx-delay.json /tmp/delay.wav --os 2 --tail 6  # bus delay / reverbe : 6 s de plus pour la queue
 ```
 
 Détail dans [manual/](manual/_index.md).

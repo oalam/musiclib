@@ -19,6 +19,10 @@ namespace misstables
             {{"NOISE", {"SWEEP"}}, efx::off, false, 0.0f},
             {{"NOISE2", {"TYPE"}}, efx::noise, false, 320.0f / 1024.0f}, // UP
             {{"GAIN", {"GAIN"}}, efx::off, true, 0.0f},
+            // Envois au bus commun (slice 7.C) : pas des inserts, leur case ne
+            // change rien au son.
+            {{"DLY", {"SEND"}}, efx::off, false, 0.0f},
+            {{"REV", {"SEND"}}, efx::off, false, 0.0f},
         };
         return table;
     }

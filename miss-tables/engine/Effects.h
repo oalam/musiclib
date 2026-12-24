@@ -41,7 +41,10 @@ namespace misstables
 
         // Traite la somme de la partie, a la cadence de sortie. Toutes cases
         // a OFF, le signal sort intact, echantillon par echantillon.
-        void process(float* left, float* right, int frames, const std::array<float, param::count>& params);
+        // delaySend / reverbSend (nuls : ignores) recoivent le niveau des
+        // envois DLY et REV, par echantillon, pour le bus (slice 7.C).
+        void process(float* left, float* right, int frames, const std::array<float, param::count>& params,
+                     float* delaySend = nullptr, float* reverbSend = nullptr);
 
         // Valeur jouee a l'instant du parametre d'effet type (lissee).
         float value(int type) const { return values_[static_cast<std::size_t>(type)]; }

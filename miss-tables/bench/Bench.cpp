@@ -148,6 +148,22 @@ namespace
                 p.params[static_cast<std::size_t>(param::ofFx(i, efx::value))] = cases[static_cast<std::size_t>(i)].second;
             }
         }
+        if (c.cells == 601) // le meme gabarit, GAIN et NOISE cedant leur case aux envois, bus en service (slice 7.C)
+        {
+            matrixPreset("STACK FB", s);
+            constexpr std::array<std::pair<efx::Type, float>, efx::cases> cases{{{efx::lofi, 0.4f}, {efx::filt, -0.3f}, {efx::kill, 0.5f},
+                                                                               {efx::comb, 0.5f}, {efx::comb2, 0.3f}, {efx::chor, 0.8f},
+                                                                               {efx::dly, 0.5f}, {efx::rev, 0.5f}}};
+            for (int i = 0; i < efx::cases; ++i)
+            {
+                p.params[static_cast<std::size_t>(param::ofFx(i, efx::type))] = static_cast<float>(cases[static_cast<std::size_t>(i)].first);
+                p.params[static_cast<std::size_t>(param::ofFx(i, efx::value))] = cases[static_cast<std::size_t>(i)].second;
+            }
+            BusParams b = defaultBus();
+            b[bus::delayRise] = 7.0f; // RISE en circuit : le delay le plus cher
+            b[bus::lowCut] = 200.0f;
+            p.bus = b;
+        }
         return p;
     }
 
@@ -191,7 +207,7 @@ namespace
 int main(int argc, char** argv)
 {
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
-    constexpr std::array<Case, 57> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
+    constexpr std::array<Case, 58> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
                                          {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16},
                                          {"F Ldr24", 100 + flt::ldr24}, {"F Fat12", 100 + flt::fat12}, {"F Fat24", 100 + flt::fat24},
                                          {"F MS20 LP", 100 + flt::ms20lp}, {"F MS20 HP", 100 + flt::ms20hp},
@@ -203,7 +219,7 @@ int main(int argc, char** argv)
                                          {"F LP Gate", 100 + flt::lpGate}, {"F Vowel", 100 + flt::vowel},
                                          {"F Diode24", 100 + flt::diode24}, {"F Comb +", 100 + flt::combPos}, {"F S&H", 100 + flt::snh},
                                          {"F LP CWarp", 100 + flt::lpCWarp}, {"F LP RWarp", 100 + flt::lpRWarp},
-                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}, {"Resonateur", 400}, {"R. STRING", 400 + reso::string}, {"R. SYMPA", 400 + reso::sympa}, {"R. SYMPA Q", 400 + reso::sympaQ}, {"R. FM", 400 + reso::fm}, {"R. STR REV", 400 + reso::stringRev}, {"P. KICK", 500 + src::kick}, {"P. GRAIN", 500 + src::grain}, {"P. SWARM", 500 + src::swarm}, {"P. SPEECH", 500 + src::speech}, {"P. PARTICLE", 500 + src::particle}, {"P. CHORD", 500 + src::chord}, {"P. ADDITIVE", 500 + src::additive}, {"P. STRING", 500 + src::pluckedString}, {"P. MODAL", 500 + src::modal}, {"P. FM6", 500 + src::fm6a}, {"P. CHIPTUNE", 500 + src::chiptune}, {"P. STR MACH", 500 + src::stringMachine}, {"FX plein", 600}}};
+                                         {"Ldr24 + SVF", 200 + flt::ldr24}, {"64 c. MIX", 300}, {"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}, {"FOLD + RESO", 304}, {"Resonateur", 400}, {"R. STRING", 400 + reso::string}, {"R. SYMPA", 400 + reso::sympa}, {"R. SYMPA Q", 400 + reso::sympaQ}, {"R. FM", 400 + reso::fm}, {"R. STR REV", 400 + reso::stringRev}, {"P. KICK", 500 + src::kick}, {"P. GRAIN", 500 + src::grain}, {"P. SWARM", 500 + src::swarm}, {"P. SPEECH", 500 + src::speech}, {"P. PARTICLE", 500 + src::particle}, {"P. CHORD", 500 + src::chord}, {"P. ADDITIVE", 500 + src::additive}, {"P. STRING", 500 + src::pluckedString}, {"P. MODAL", 500 + src::modal}, {"P. FM6", 500 + src::fm6a}, {"P. CHIPTUNE", 500 + src::chiptune}, {"P. STR MACH", 500 + src::stringMachine}, {"FX plein", 600}, {"FX + bus", 601}}};
     std::printf("miss-tables-bench : 48 kHz, blocs de 64 (1333,3 us), %.0f s par situation\n", seconds);
     for (const int os : {1, 2, 4})
     {

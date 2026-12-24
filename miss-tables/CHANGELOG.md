@@ -56,6 +56,32 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.30.0] - 2026-12-24
+
+### Ajouté
+
+- [7.C] Bus commun delay / réverbe (`engine/Bus`, `FxBus`, sur
+  `fx::Delay` et `fx::Reverb` de `libs/fx/`). Deux nouvelles valeurs de
+  `fxN.type`, `DLY` et `REV` : des envois, pris après les inserts et
+  `GAIN`, dont la case ne change rien au son. L'envoi dose ce qui entre
+  dans l'effet : fermé, la queue finit seule. Les échos du delay
+  passent dans la réverbe au niveau de l'envoi `REV`. Envois à 0 et
+  queues finies, le bus est éteint et la sortie est la même au bit
+  près.
+- [7.C] Réglages du bus, au moteur (`Synth::setBus`) : `bus.delay.time`
+  (`1/16`, `1/8`, `3/16`, `1/4`, sur le tempo mesuré),
+  `bus.delay.feedback`, `bus.delay.rise` (-12 à +12 demi-tons par
+  tour), `bus.lowcut` (Hz), `bus.reverb.time` (0,3 à 12 s, glisse en
+  jeu). Un patch les pose par un objet `"bus"` facultatif ; sans lui le
+  bus garde ses réglages.
+- [7.C] `miss-tables-render --tail <secondes>` : du temps en plus après
+  la phrase, pour entendre finir la queue du bus.
+- [7.C] Banc : situation `FX + bus`. Patchs `fx-delay`, `fx-reverbe`,
+  `fx-echo-montant`. Manuel : note « Bus : delay et réverbe »
+  (`manual/18c-bus.md`), « Effets », « Implémentation : effets »,
+  « Écrire un patch », « Mesurer la charge » complétées. 13 tests
+  (`tests/engine/BusTest.cpp`, 191 en tout).
+
 ## [0.29.0] - 2026-12-24
 
 ### Ajouté

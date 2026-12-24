@@ -76,7 +76,8 @@ namespace misstables
         gain_ = static_cast<float>(std::pow(10.0, gainDb * static_cast<double>(gain) / 20.0));
     }
 
-    void PartFx::process(float* left, float* right, int frames, const std::array<float, param::count>& params)
+    void PartFx::process(float* left, float* right, int frames, const std::array<float, param::count>& params,
+                         float* delaySend, float* reverbSend)
     {
         for (int i = 0; i < frames; ++i)
         {
@@ -97,7 +98,7 @@ namespace misstables
                     case efx::comb: comb_.process(l, r); break;
                     case efx::chor: chorus_.process(l, r); break;
                     case efx::noise: noise_.process(l, r); break;
-                    default: break; // GAIN : apres les inserts, quelle que soit sa case
+                    default: break; // GAIN, DLY, REV : apres les inserts, quelle que soit leur case
                 }
             }
             if (gainOn_)
@@ -105,6 +106,10 @@ namespace misstables
                 l *= gain_;
                 r *= gain_;
             }
+            if (delaySend != nullptr)
+                delaySend[i] = values_[efx::dly];
+            if (reverbSend != nullptr)
+                reverbSend[i] = values_[efx::rev];
         }
     }
 }

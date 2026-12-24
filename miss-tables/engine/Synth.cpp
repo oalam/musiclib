@@ -26,8 +26,11 @@ namespace misstables
         stackCount_ = 0;
         resonators_.clear();
         fx_.prepare(sampleRate);
+        bus_.prepare(sampleRate);
         limiter_.prepare(sampleRate);
         patch_ = patch;
+        if (patch.bus)
+            busParams_ = *patch.bus;
     }
 
     void Synth::setParam(int id, float value)
@@ -41,6 +44,19 @@ namespace misstables
     float Synth::param(int id) const
     {
         return id < 0 || id >= param::count ? 0.0f : patch_.params[static_cast<std::size_t>(id)];
+    }
+
+    void Synth::setBus(int id, float value)
+    {
+        if (id < 0 || id >= bus::count)
+            return;
+        const auto& info = busTable()[static_cast<std::size_t>(id)];
+        busParams_[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
+    }
+
+    float Synth::bus(int id) const
+    {
+        return id < 0 || id >= bus::count ? 0.0f : busParams_[static_cast<std::size_t>(id)];
     }
 
     void Synth::noteOnMono(int note, float velocity, bool legato)
@@ -192,8 +208,10 @@ namespace misstables
             left[i] *= headroom;
             right[i] *= headroom;
         }
-        // Effets de la partie, puis le limiteur de sortie, a la cadence de sortie.
-        fx_.process(left, right, frames, patch_.params);
+        // Effets de la partie, bus delay / reverbe, puis le limiteur de
+        // sortie, a la cadence de sortie.
+        fx_.process(left, right, frames, patch_.params, delaySend_.data(), reverbSend_.data());
+        bus_.process(left, right, delaySend_.data(), reverbSend_.data(), frames, busParams_, controls_.tempo);
         for (int i = 0; i < frames; ++i)
             limiter_.process(left[i], right[i], true);
     }
