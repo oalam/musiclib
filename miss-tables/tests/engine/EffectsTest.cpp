@@ -55,11 +55,17 @@ namespace
         return top;
     }
 
-    Stereo through(const std::array<float, param::count>& p)
+    // scale : niveau du son d'essai (1 : deux sinus a -12 dBFS chacun).
+    Stereo through(const std::array<float, param::count>& p, float scale = 1.0f)
     {
         PartFx fx;
         fx.prepare(sampleRate);
         Stereo s{dryTone(), dryTone()};
+        for (std::size_t n = 0; n < s.left.size(); ++n)
+        {
+            s.left[n] *= scale;
+            s.right[n] *= scale;
+        }
         fx.process(s.left.data(), s.right.data(), frames, p);
         return s;
     }
@@ -216,7 +222,7 @@ TEST_CASE("DIST sature, et son melange a 0 rend le son direct retarde", "[fx][di
     const auto wet = through(p).left;
     // Harmonique 3 du 110 Hz, absent du son direct.
     CHECK(testing::tone(dry, 330.0, sampleRate, 4800) < 0.002f);
-    CHECK(testing::tone(wet, 330.0, sampleRate, 4800) > 0.005f);
+    CHECK(testing::tone(wet, 330.0, sampleRate, 4800) > 0.003f);
 
     p[param::fxDistMix] = 0.0f;
     const auto direct = through(p).left;
@@ -229,19 +235,20 @@ TEST_CASE("DIST sature, et son melange a 0 rend le son direct retarde", "[fx][di
 
 TEST_CASE("les 12 types de DIST2 different et tiennent le niveau", "[fx][dist]")
 {
-    const float reference = testing::rms(dryTone(), 4800);
+    // Son d'essai ramene au niveau d'une note seule (0,06 efficace), celui sur lequel la
+    // compensation est reglee : un son plus fort sort plus bas.
+    constexpr float level = 0.25f;
+    const float reference = level * testing::rms(dryTone(), 4800);
     std::vector<std::vector<float>> outs;
     for (int type = 0; type < fx::dist::types; ++type)
     {
         auto p = params();
         put(p, 0, efx::dist, 0.6f);
         put(p, 1, efx::dist2, (static_cast<float>(type) + 0.5f) / static_cast<float>(fx::dist::types));
-        outs.push_back(through(p).left);
+        outs.push_back(through(p, level).left);
         const float db = 20.0f * std::log10(testing::rms(outs.back(), 4800) / reference);
         INFO("type " << type << " : " << db << " dB");
-        // Deux sinus et non le sinus de reference de la compensation : OVDR, qui adoucit
-        // l'aigu et pousse moins le grave, sort 6 dB plus bas.
-        CHECK(std::abs(db) < 8.0f);
+        CHECK(std::abs(db) < 2.5f);
     }
     for (std::size_t a = 0; a < outs.size(); ++a)
         for (std::size_t b = a + 1; b < outs.size(); ++b)

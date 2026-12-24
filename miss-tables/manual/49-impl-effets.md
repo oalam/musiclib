@@ -69,9 +69,11 @@ Formes de `DIST`, avec `d` le signal après le gain et le biais :
 | `STOMP` | 4 d borné à -0,6 / +1, puis passe-bande à 800 Hz retiré à moitié |
 
 Compensation : à chaque réglage, la forme est calculée sur une période
-d'un sinus à 0,25 (64 points) et le gain de sortie ramène son niveau
-efficace à celui du sinus. Un son plus faible que 0,25 sort donc plus
-fort qu'il n'entre, un son plus fort sort plus bas.
+d'un sinus à 0,1 (64 points) et le gain de sortie ramène son niveau
+efficace à celui du sinus. 0,1 en crête, soit 0,07 efficace, est le
+niveau d'une note seule après la marge de sortie. Un son plus fort
+sort donc plus bas qu'il n'entre, un son plus faible plus fort. `OVDR`
+reçoit 2 dB de plus, mesurés sur des sons réels.
 
 Repères : drive 0,5 = +18 dB (gain 7,9), +21 dB pour un repli (gain
 11,2) ; `SIN SHP` parcourt un quart de tour de sinus à drive 0, trois

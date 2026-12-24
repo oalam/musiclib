@@ -163,9 +163,10 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   est en circuit : c'est le prix du calcul à 192 kHz. Inaudible seul ;
   à savoir si on aligne la partie sur une autre source.
 - **`DIST` dépend du niveau qui entre**, comme `LOFI`. La compensation
-  de niveau est réglée sur un son de référence : un son plus faible
-  sort plus fort qu'il n'entre (+1 à +6 dB sur une basse, +12 dB pour
-  `SIN SHP`, +9,5 dB pour `STOMP`, +8 dB pour les replis). `GAIN` négatif après, si besoin.
+  de niveau est réglée sur une note seule : à ce niveau, les 12 types
+  sortent à 3 dB près du son sans effet, sur toute la course du drive.
+  Un accord plein entre plus fort et sort plus bas (jusqu'à 10 dB de
+  moins) : `GAIN` positif après, si besoin.
 - **Un repli à fond est fait pour une note, pas pour un accord.**
   `LIN FOLD` ou `SIN FOLD` poussés à 1 replient chaque note plusieurs
   fois, et les notes d'un accord se modulent entre elles : le résultat

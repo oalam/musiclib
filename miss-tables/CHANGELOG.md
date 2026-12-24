@@ -56,6 +56,17 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.31.1] - 2026-12-24
+
+### Corrigé
+
+- [7.F.2] Niveau de `DIST` : la compensation est recalée dans
+  `libs/fx/` (`libs/` v0.5.1) sur le niveau d'une note seule. Les
+  replis sortaient 8 dB trop fort, `STOMP` 9,5 dB, `SIN SHP` 12 dB ;
+  les 12 types sortent maintenant à moins de 3,2 dB du son sans effet
+  sur les quatre sons d'essai. Test des 12 types refait à ce niveau,
+  à 2,5 dB près.
+
 ## [0.31.0] - 2026-12-24
 
 ### Ajouté

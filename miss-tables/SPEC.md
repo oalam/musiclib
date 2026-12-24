@@ -2648,8 +2648,26 @@ sont pas faites, `DIST` et `DIST2` prennent donc les rangs 13 et 14 de
   fond sont faits pour une note, pas pour un accord. Le même accord à
   drive 0,25 et 0,5 lui plaît (`7F-aigu-05-LIN-FOLD-drive025`,
   `-drive050`).
-- **Reste** : l'arbitrage des niveaux (replis +8 dB, `STOMP` +9,5 dB,
-  `SIN SHP` +12 dB).
+- **Niveaux recalés le 2026-12-24** (`libs/` v0.5.1, `miss-tables`
+  v0.31.1, demandé par l'utilisateur). Mesure sur quatre sons (basse
+  en dents de scie, basse en sinus, accord de sinus, accord aigu) à
+  drive 0,3, 0,6 et 1 : l'excès était le même sur les quatre et
+  montait avec le drive (jusqu'à +7 à +9 dB à fond pour presque tous
+  les types). Cause : la sortie était ramenée au niveau d'un sinus à
+  0,25 (0,18 efficace), alors qu'une note seule entre à 0,06 ou 0,07
+  efficace. Correction : `dist::reference` à 0,1 (0,07 efficace),
+  `OVDR` x 1,26 (+2 dB), retouche de `STOMP` (x 1,3) retirée.
+  Résultat, écart avec le son sans effet sur les 12 mesures de chaque
+  type : moyenne de -1,0 à +0,8 dB ; pires cas `STOMP` -3,1 dB (accord
+  aigu) et `SIN SHP` +2,4 dB (basse en sinus, drive 0,6) ; tous les
+  autres entre -2,4 et +1,9 dB. Le critère « 2 dB près » est tenu sur
+  8 types (`TUBE`, `SOFT`, `HARD`, `DIODE`, `OVDR`, `ASYM`, `RECT`,
+  `ZERO SQ`) ; les replis vont jusqu'à -2,4 dB ; 3,1 dB près sur les 12.
+  **Contrepartie** : un son plus fort que la référence sort plus bas
+  (deux sinus à 0,35 efficace perdent 8 à 14 dB à drive 0,6), comme
+  toute saturation sans réglage de sortie : `GAIN` après, ou
+  `amp.level` plus bas. Tous les rendus `7F-*` ont été refaits.
+- **Reste** : réécouter les rendus `7F-*` au nouveau niveau.
 
 Hors périmètre : distorsion par voix (elle existe : `drive` des
 filtres, mutants `FOLD` et `DRIVE`), plusieurs `DIST` dans une partie
@@ -3183,5 +3201,6 @@ Restent ouverts, aucun ne bloque la slice 1.A :
     (« Slice 7.F : saturation à types »), propositions confirmées,
     7.F.1 faite, 7.F.2 codée et écoutée. Calcul par primitive écarté
     le 2026-12-24 (le repliement mesuré sur un accord aigu est à
-    -54 dB). Reste le niveau des replis, de `SIN SHP` et de `STOMP`
-    sur un son réel (+8, +12 et +9,5 dB) : à arbitrer.
+    -54 dB). Niveaux recalés le même jour (`libs/` v0.5.1) : les 12
+    types sortent à 3 dB près du son sans effet. Close, sauf retour
+    d'écoute.
