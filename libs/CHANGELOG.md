@@ -4,6 +4,22 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.4.0] - 2026-12-24
+
+### Ajouté
+
+- [7.F.1] `fx::Dist` (`fx/Dist`) : saturation à 12 types (`TUBE`,
+  `SOFT`, `HARD`, `DIODE`, `OVDR`, `LIN FOLD`, `SIN FOLD`, `ASYM`,
+  `RECT`, `ZERO SQ`, `SIN SHP`, `STOMP`), drive jusqu'à +36 dB, biais
+  continu, mélange avec le son direct retardé, niveau de sortie
+  compensé sur un sinus de référence. La forme est calculée à 4 fois la
+  cadence par deux étages de `fx::HalfBand` (demi-bande à phase
+  linéaire). Retard en circuit : 35 échantillons (0,73 ms) ; drive à
+  0 : hors circuit, intact au bit près. Aucun projet ne la branche
+  encore (`miss-tables` en 7.F.2). 8 tests (`tests/fx/DistTest.cpp`,
+  42 en tout) : retard, bande passante, niveau, repliement mesuré,
+  mélange, biais, fondu d'entrée.
+
 ## [0.3.0] - 2026-12-24
 
 ### Ajouté
