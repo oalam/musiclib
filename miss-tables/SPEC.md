@@ -2988,7 +2988,7 @@ opérateurs et l'enveloppe d'ampli, une voix compte 3 + 4 + 1 =
 8 enveloppes. Le banc de charge peut faire revoir ces nombres à la
 baisse, pas à la hausse.
 
-## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.C et 8.E faites ; 8.D cadrée et confirmée le 2026-12-24, à coder)
+## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.E codées le 2026-12-24 ; essai complet par l'utilisateur à faire)
 
 Exemple : module `OP 1` affiché. Sur les deux écrans, 8 cases, une par
 encodeur. Dans la case `POS`, un cycle de la forme d'onde lue à cette
@@ -3082,7 +3082,7 @@ Lots suivants : source Plaits et résonateur Rings (lot 2), effets et bus
 | 8.A | `Pen` monte de `miss-track/engine/Mk2Icons.cpp` vers `libs/screen/` (taille de zone en argument, sans `Status`) ; `miss-track` s'en sert | **faite le 2026-12-24** (`libs/` v0.5.0, `miss-track` v0.45.1) : `screen::Pen` dans `libs/screen/Pen.h`, 5 tests (47 dans `libs/`) ; 274 tests de `miss-track` verts, dont une empreinte des 30 vignettes relevée avant le déplacement et identique après |
 | 8.B | Dessins du lot 1 dans `miss-tables`, outil d'export, liste, premières planches dans le manuel | **faite le 2026-12-24** (v0.32.0) : `engine/Icons`, outil `miss-tables-icons`, liste et `manual/icones.sh`, 9 images dans 5 notes du manuel, 10 tests de dessin ; vue en images par le codeur, pas encore par l'utilisateur |
 | 8.C | Fenêtre du Mac : les deux écrans agrandis, page d'un module ; jeu et réglage au clavier de l'ordinateur | **codée le 2026-12-24** (v0.33.0, `libs/` v0.6.0, `miss-track` v0.45.2) : `host/Facade`, `updatePatchJson`, événement `param`, fenêtre à deux écrans ; 4 tests de façade, 2 de sauvegarde (aller-retour sur les 69 patchs), 1 d'hôte, verts ; app lancée 5 s sans plantage, **ni jouée ni réglée à la main** : essai par l'utilisateur à faire |
-| 8.D | Valeurs jouées : état sorti du fil audio sans verrou (modèle `StatusCell` de `miss-track`), curseurs d'enveloppe et de LFO, cible de modulation qui bouge | cadrée le 2026-12-24 en 8.D.1 à 8.D.3, propositions 8 à 10 confirmées le 2026-12-24, à coder |
+| 8.D | Valeurs jouées : état sorti du fil audio sans verrou (modèle `StatusCell` de `miss-track`), curseurs d'enveloppe et de LFO, cible de modulation qui bouge | **codée le 2026-12-24** (v0.37.0, `libs/` v0.8.0, `miss-track` v0.45.4) : `host::StatusCell<T>` dans `libs/host/`, `engine/Live.h`, `Synth::watch` et `Synth::live`, événement `watch`, `icon::draw` avec l'état joué ; 9 tests (236 en tout), 3 dans `libs/` (52), 274 tests de `miss-track` verts ; relevé + publication : 13,4 ns par bloc ; images du manuel inchangées ; app lancée 6 s sans plantage, **curseurs et dessins modulés jamais regardés à l'écran** : essai par l'utilisateur à faire |
 | 8.E | Lots 2 et 3 | cadrée le 2026-12-24 en 8.E.1 à 8.E.3, propositions 11 à 13 confirmées le 2026-12-24 ; **8.E.1 codée le 2026-12-24** (`libs/` v0.7.0, `miss-track` v0.45.3 : `screen/FxIcons.h`, 2 tests, 274 tests de `miss-track` verts dont l'empreinte des vignettes, identique) ; **8.E.2 codée le 2026-12-24** (v0.35.0 : pages `FX`, `FX2`, `FXDIST`, `BUS`, réglage du bus en jeu, 3 tests, 226 verts ; planches regardées par le codeur, rien d'écouté) ; **8.E.3 codée le 2026-12-24** (v0.36.0 : pages `SRC` et `RESO`, 1 test, 227 verts, planche du résonateur regardée par le codeur) |
 
 **Posé en codant la 8.B, à valider en regardant les images** :
@@ -3279,6 +3279,57 @@ en clair reste celle du patch.
 10. Curseur d'enveloppe sur les 4 cases `ATK` `DEC` `SUS` `REL`, puisque
     elles montrent le même tracé.
 
+**Mesuré le 2026-12-24** (`miss-tables-bench live`, Mac, 16 voix tenues,
+8 réglages suivis) : relevé de la voix et publication dans la case,
+13,4 ns par bloc, soit 13,4 / 1 333 300 = 0,0010 % d'un bloc de 1 333 µs.
+L'état pèse 148 octets (19 mots de 64 bits).
+
+**Posé en codant la 8.D, à confirmer ou retirer** :
+
+- **`StatusCell` en patron** (`libs/host/StatusCell.h`) : l'état est rangé
+  par mots de 64 bits, un atomique par mot, au lieu d'un atomique par
+  champ écrit à la main. Même garantie qu'avant (pas de verrou, une
+  lecture peut mêler deux blocs voisins, un champ simple se relit
+  entier). Le type doit se copier octet par octet.
+- **Dans `miss-track`, la classe s'appelle `EngineCell`**
+  (`host/EngineCell.h`) : deux fichiers `host/StatusCell.h` sur le même
+  chemin d'inclusion se masquaient. Elle garde son interface
+  (`publish (engine)`, `status()`, `overview()`).
+- **Deux écarts de comportement dans `miss-track`**, tous deux du côté de
+  ce que le moteur dit vraiment : `audioSync` (clock tirée de l'audio)
+  n'était pas recopié par l'ancienne case, il l'est maintenant, donc le
+  repère de la clock audio de l'écran s'allume dans l'app ; avant toute
+  publication, la case rend l'état par défaut du moteur (emplacements de
+  scène vides, -1) au lieu de zéros.
+- **Voix lue** : la dernière déclenchée **parmi celles qui sonnent**.
+  Quand la dernière note s'éteint et qu'une plus ancienne est encore
+  tenue, l'état revient à celle-ci au lieu de se taire.
+- **Événement `watch`** : un par case (rang de la case, rang du réglage),
+  8 par changement de page. Un réglage du bus n'a pas de valeur jouée
+  (il n'est pas modulé).
+- **Sans voix qui sonne**, la fenêtre dessine le patch, sans curseur.
+- **Enveloppe** : la place du curseur se déduit du niveau, pas du temps.
+  Chute finie, il s'arrête au début de la tenue et n'en bouge plus
+  jusqu'au relâchement. Relâchement : part du chemin depuis la tenue
+  (une note lâchée pendant la montée part du début du segment).
+- **LFO** : le curseur avance aussi en mode `HLD` (la phase tourne, la
+  valeur lue est tenue) et sur la forme `random`, dont le dessin reste
+  les 8 paliers fixes.
+- **Route rapide** (LFO à 20 Hz ou plus vers la hauteur, un niveau ou une
+  position de table) : elle n'entre pas dans la valeur publiée, le
+  dessin ne la suit pas. Trop rapide pour se lire à 30 images par
+  seconde.
+- **Le dessin suit les 8 réglages de la page**, pas ceux d'une autre
+  page dont il dépend : sur `OP1ENV`, la case `MRPH` montre la forme
+  avec la position du patch, même si la position est modulée (elle est
+  sur la page `OP1`).
+- **`CHOR` ne défile toujours pas** : `fx::Chorus` ne rend pas la phase
+  de sa modulation, et le cadrage de la 8.D ne la citait pas. À ajouter
+  si on la veut.
+- La page se redessine à chaque passage de l'horloge de la fenêtre
+  (30 par seconde) tant qu'une voix sonne, sans comparer à l'état
+  précédent.
+
 ### 8.E : lots 2 et 3 (cadrée et confirmée le 2026-12-24)
 
 Exemple : page `FX` du patch `fx-dist`. Case 1, la courbe de transfert
@@ -3470,7 +3521,7 @@ même temps que son code, la partie correspondante de
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
 | 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D codée le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, à écouter et à essayer sur une clock MIDI) ; 7.E à coder ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 codée le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, à écouter) |
-| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D à coder |
+| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; reste l'essai complet de la slice |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

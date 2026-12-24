@@ -79,6 +79,7 @@ MainComponent::MainComponent (const juce::String& patchArgument)
     setSize (2 * screenWidth * scale + 3 * margin,
              margin + screen::Screen::height * scale + margin + rowH + 4 + 8 + 6 * rowH + 8 + keyboardH + margin);
     setWantsKeyboardFocus (true);
+    pageChanged();
     startTimerHz (timerHz);
     updateLabels();
 }
@@ -144,6 +145,12 @@ void MainComponent::save()
                           });
 }
 
+void MainComponent::pageChanged()
+{
+    host.watch (facade.page().ids);
+    screensStale = true;
+}
+
 void MainComponent::setEditing (bool shouldEdit)
 {
     if (editing == shouldEdit)
@@ -198,13 +205,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
     {
         facade.stepModule (code == juce::KeyPress::downKey ? 1 : -1);
-        screensStale = true;
+        pageChanged();
         return true;
     }
     if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
     {
         facade.stepPage (code == juce::KeyPress::rightKey ? 1 : -1);
-        screensStale = true;
+        pageChanged();
         return true;
     }
     if (editing)
@@ -241,12 +248,15 @@ void MainComponent::openAudioSettings()
 void MainComponent::timerCallback()
 {
     pollKeyboard();
-    if (screensStale)
+    // Valeurs jouees (slice 8.D) : tant qu'une voix sonne, la page se redessine a chaque passage.
+    const Live live = host.live();
+    if (screensStale || live.sounding || wasSounding)
     {
         screensStale = false;
+        wasSounding = live.sounding;
         for (auto& s : screens)
             s.clear();
-        icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch());
+        icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live);
         repaint (0, 0, getWidth(), margin + screen::Screen::height * scale + margin);
     }
     if (++ticks % 3 == 0)

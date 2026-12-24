@@ -167,15 +167,42 @@ namespace misstables::icon
         // racine (une attaque de 1 ms reste visible a cote d'une chute de 2 s),
         // 3 colonnes au moins chacune. part : segment en trait epais, de 0
         // (montee) a 3 (relachement), ou -1.
-        void drawEnvelope(const Pen& pen, const Adsr& e, int part)
+        struct EnvShape
+        {
+            int a, d, hold, r; // colonnes de chaque segment
+        };
+
+        EnvShape envShape(const Adsr& e)
         {
             const int hold = W / 4;
             const float roots[3] = {std::sqrt(std::max(0.0f, e.attack)), std::sqrt(std::max(0.0f, e.decay)), std::sqrt(std::max(0.0f, e.release))};
             const float sum = std::max(1.0e-6f, roots[0] + roots[1] + roots[2]);
             const int spare = W - hold - 9;
-            int a = 3 + static_cast<int>(static_cast<float>(spare) * roots[0] / sum);
-            int d = 3 + static_cast<int>(static_cast<float>(spare) * roots[1] / sum);
-            const int r = W - hold - a - d;
+            const int a = 3 + static_cast<int>(static_cast<float>(spare) * roots[0] / sum);
+            const int d = 3 + static_cast<int>(static_cast<float>(spare) * roots[1] / sum);
+            return {a, d, hold, W - hold - a - d};
+        }
+
+        // Colonne du trace ou l'enveloppe en est (slice 8.D), -1 au repos. La
+        // place se deduit du niveau, pas du temps : sur la montee, le niveau
+        // lui-meme ; sur une chute, la part du chemin parcourue (99 % au bout
+        // du segment). Chute finie : la colonne s'arrete au debut de la tenue.
+        int envColumn(const Adsr& e, const Live::Env& now)
+        {
+            const EnvShape s = envShape(e);
+            const auto along = [](float left) { return left <= 0.0f ? 1.0f : std::clamp(-std::log(left) / 4.6f, 0.0f, 1.0f); };
+            switch (now.stage)
+            {
+                case Live::attack: return std::clamp(static_cast<int>(std::lround(now.level * static_cast<float>(s.a - 1))), 0, s.a - 1);
+                case Live::decay: return s.a + static_cast<int>(std::lround(along(e.sustain < 1.0f ? (now.level - e.sustain) / (1.0f - e.sustain) : 0.0f) * static_cast<float>(s.d)));
+                case Live::release: return s.a + s.d + s.hold + static_cast<int>(std::lround(along(e.sustain > 0.0f ? now.level / e.sustain : now.level) * static_cast<float>(s.r - 1)));
+                default: return -1;
+            }
+        }
+
+        void drawEnvelope(const Pen& pen, const Adsr& e, int part)
+        {
+            const auto [a, d, hold, r] = envShape(e);
             const int ends[4] = {a, a + d, a + d + hold, a + d + hold + r};
 
             const auto level = [&](int i)
@@ -707,7 +734,33 @@ namespace misstables::icon
         return Kind::none;
     }
 
-    void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch)
+    Patch played(const Patch& patch, const Live& live)
+    {
+        Patch out = patch;
+        if (live.sounding)
+            for (std::size_t k = 0; k < live.ids.size(); ++k)
+                if (live.ids[k] >= 0 && live.ids[k] < param::count)
+                    out.params[static_cast<std::size_t>(live.ids[k])] = live.values[k];
+        return out;
+    }
+
+    namespace
+    {
+        // patch : celui que le dessin lit (le patch joue quand live est donne).
+        void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live);
+    }
+
+    void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live)
+    {
+        if (live != nullptr && live->sounding)
+            drawWith(screen, x, y, id, played(patch, *live), live);
+        else
+            drawWith(screen, x, y, id, patch, nullptr);
+    }
+
+    namespace
+    {
+    void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live)
     {
         const Pen pen{screen, x, y, W, H};
         const Target t = targetOf(id);
@@ -715,8 +768,28 @@ namespace misstables::icon
         {
             case Kind::wave: drawWave(pen, patch, t.index, 1.0f); break;
             case Kind::tuning: drawWave(pen, patch, t.index, std::min(16.0f, value(patch, param::ofOp(t.index, op::ratio)))); break;
-            case Kind::envelope: drawEnvelope(pen, adsrOf(patch, t), t.field - (t.group == Target::op ? static_cast<int>(op::attack) : 0)); break;
-            case Kind::lfo: drawLfo(pen, patch, t); break;
+            case Kind::envelope:
+            {
+                const Adsr e = adsrOf(patch, t);
+                drawEnvelope(pen, e, t.field - (t.group == Target::op ? static_cast<int>(op::attack) : 0));
+                if (live != nullptr)
+                {
+                    const int which = t.group == Target::op ? Live::opEnvFirst + t.index : (t.group == Target::env ? t.index : Live::ampEnv);
+                    if (const int at = envColumn(e, live->envs[static_cast<std::size_t>(which)]); at >= 0)
+                        pen.column(at);
+                }
+                break;
+            }
+            case Kind::lfo:
+                drawLfo(pen, patch, t);
+                if (live != nullptr && (t.field == lfo::shape || t.field == lfo::phase))
+                {
+                    // Le trace part de la phase de depart : la colonne aussi.
+                    float p = live->lfoPhase[static_cast<std::size_t>(t.index)] - value(patch, param::ofLfo(t.index, lfo::phase));
+                    p -= std::floor(p);
+                    pen.column(std::min(W - 1, static_cast<int>(p * static_cast<float>(W))));
+                }
+                break;
             case Kind::filter: drawFilter(pen, patch, t); break;
             case Kind::matrix: drawMatrix(pen, patch); break;
             case Kind::level: drawLevel(pen, normalized(id, patch)); break;
@@ -730,6 +803,7 @@ namespace misstables::icon
             case Kind::resonator: drawResonator(pen, patch, id); break;
             case Kind::none: break;
         }
+    }
     }
 
     std::string label(int id, const Patch& patch)
@@ -801,7 +875,10 @@ namespace misstables::icon
         }
     }
 
-    void drawCase(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch)
+    namespace
+    {
+    // patch : les noms et les valeurs en clair ; heard : ce que le dessin lit.
+    void drawCaseWith(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Patch& heard, const Live* live)
     {
         if (id < 0 || id >= idCount)
         {
@@ -828,7 +905,7 @@ namespace misstables::icon
             screen.text(x, y + nameY, name);
             return;
         }
-        draw(screen, x, y, id, patch);
+        drawWith(screen, x, y, id, heard, live);
         screen.text(x, y + nameY, name);
         if (!text.empty())
         {
@@ -837,6 +914,15 @@ namespace misstables::icon
                 screen.fill(x, y + nameY, width, Screen::glyphHeight, false);
             screen.text(x + width - Screen::textWidth(text), y + nameY, text);
         }
+    }
+    }
+
+    void drawCase(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Live* live)
+    {
+        if (live != nullptr && live->sounding)
+            drawCaseWith(screen, x, y, id, name, patch, played(patch, *live), live);
+        else
+            drawCaseWith(screen, x, y, id, name, patch, patch, nullptr);
     }
 
     const std::vector<Page>& pages()
@@ -903,8 +989,13 @@ namespace misstables::icon
         return nullptr;
     }
 
-    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch)
+    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live)
     {
+        if (live != nullptr && !live->sounding)
+            live = nullptr;
+        // Le patch joue, calcule une fois pour les 8 cases.
+        const Patch heard = live != nullptr ? played(patch, *live) : Patch{};
+
         constexpr int bandY = 3;
         constexpr int caseY = 18;
         left.text(3, bandY, shown(page.module, 12));
@@ -913,7 +1004,7 @@ namespace misstables::icon
         for (int i = 0; i < 8; ++i)
         {
             const auto k = static_cast<std::size_t>(i);
-            drawCase(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch);
+            drawCaseWith(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch, live != nullptr ? heard : patch, live);
         }
     }
 }

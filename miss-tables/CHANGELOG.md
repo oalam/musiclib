@@ -56,6 +56,32 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.37.0] - 2026-12-24
+
+### Ajouté
+
+- [8.D] **Valeurs jouées sur les écrans.** Tant qu'une voix sonne, la
+  page se redessine 30 fois par seconde : une colonne inversée suit
+  l'enveloppe sur ses 4 cases `ATK` `DEC` `SUS` `REL`, une autre
+  parcourt la forme du LFO (`SHP`, `PHS`), et le dessin d'un réglage
+  modulé (forme d'onde, courbe de filtre, barre de niveau, panoramique)
+  suit la valeur jouée. La valeur en clair reste celle du patch.
+- [8.D.2] `engine/Live.h` : l'état joué (étape et niveau des 8
+  enveloppes, phase des 4 LFO, valeur après modulation de 8 réglages).
+  `Synth::watch` (réglages suivis) et `Synth::live` (relevé de la
+  dernière voix déclenchée parmi celles qui sonnent), `Voice::live`,
+  `Adsr::stage`. Événement `watch` de l'hôte : la fenêtre dit au fil
+  audio quelle page elle montre. L'app publie l'état à chaque bloc dans
+  une case sans verrou (`libs/host/StatusCell.h`).
+- [8.D.3] `icon::draw`, `icon::drawCase` et `icon::drawPage` reçoivent
+  l'état joué en option ; `icon::played` rend le patch tel qu'il est
+  joué. Sans état : image fixe, celle du manuel (images de
+  `icones.txt` inchangées).
+- [8.D.2] `miss-tables-bench live` : coût du relevé et de la
+  publication, 13,4 ns par bloc sur le Mac (0,0010 % d'un bloc).
+- 9 tests (236 en tout) : 4 du moteur (`[live]`), 1 de l'hôte, 4 de
+  dessin.
+
 ## [0.36.0] - 2026-12-24
 
 ### Ajouté

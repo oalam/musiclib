@@ -51,6 +51,8 @@ namespace misstables
         }
 
         float value() const { return value_; }
+        // 0 repos, 1 montee, 2 chute puis tenue, 3 relachement (Live::Stage).
+        int stage() const { return static_cast<int>(stage_); }
         bool idle() const { return stage_ == Stage::idle; }
         bool releasing() const { return stage_ == Stage::release; }
 

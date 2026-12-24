@@ -15,7 +15,10 @@ namespace misstables::host
         // param : un reglage change en jeu (slice 8.C), `note` = rang du
         // parametre, `velocity` = sa valeur. bus : de meme pour un reglage du
         // bus delay / reverbe (bus::Param, slice 8.E.2).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus };
+        // watch : la fenetre dit quel reglage une case de la page affichee
+        // montre (slice 8.D), `note` = rang de la case (0 a 7), `velocity` =
+        // rang du parametre (-1 : case vide).
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)

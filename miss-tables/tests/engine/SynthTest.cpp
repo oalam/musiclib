@@ -2,6 +2,8 @@
 
 #include "Helpers.h"
 
+#include <algorithm>
+#include <cmath>
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
@@ -295,4 +297,132 @@ TEST_CASE("accent : le filtre s'ouvre plus, et sa chute est plus courte")
     CHECK(bright(1.0f, 2) > 2.0f * bright(0.0f, 2)); // a la note : plus ouvert
     // 0,2 s plus tard la chute raccourcie (0,4 s x 0,25 = 0,1 s) est finie.
     CHECK(bright(1.0f, 150) == Approx(bright(0.0f, 150)).epsilon(0.1));
+}
+
+// ---- Etat joue (slice 8.D) ----------------------------------------------
+
+namespace
+{
+    Live liveOf(const Synth& synth)
+    {
+        Live out;
+        synth.live(out);
+        return out;
+    }
+}
+
+TEST_CASE("etat joue : sans voix, rien ne sonne et les reglages suivis rendent le patch", "[live]")
+{
+    Synth synth;
+    Patch p = testing::singleSine();
+    p.params[param::ofFilter(0, flt::cutoff)] = 1234.0f;
+    synth.loadPatch(p);
+    synth.watch(0, param::ofFilter(0, flt::cutoff));
+    synth.watch(3, param::count + 2); // hors table (reglage du bus) : pas de valeur
+    synth.watch(8, param::ampLevel);  // case inconnue : sans effet
+
+    const Live now = liveOf(synth);
+    REQUIRE(!now.sounding);
+    REQUIRE(now.ids[0] == param::ofFilter(0, flt::cutoff));
+    REQUIRE(now.values[0] == 1234.0f);
+    REQUIRE(now.ids[1] == -1);
+    REQUIRE(now.ids[3] == param::count + 2);
+    REQUIRE(now.values[3] == 0.0f);
+    for (const auto& e : now.envs)
+        REQUIRE(e.stage == Live::idle);
+}
+
+TEST_CASE("etat joue : l'enveloppe de l'ampli passe par ses etapes", "[live]")
+{
+    Synth synth;
+    Patch p = testing::singleSine();
+    p.params[param::ampAttack] = 0.05f; // 2 400 echantillons : 37,5 blocs
+    p.params[param::ampDecay] = 0.05f;
+    p.params[param::ampSustain] = 0.5f;
+    p.params[param::ampRelease] = 0.05f;
+    synth.loadPatch(p);
+
+    synth.noteOn(60, 1.0f);
+    testing::run(synth, 10);
+    Live now = liveOf(synth);
+    REQUIRE(now.sounding);
+    REQUIRE(now.envs[Live::ampEnv].stage == Live::attack);
+    REQUIRE(now.envs[Live::ampEnv].level > 0.2f);
+    REQUIRE(now.envs[Live::ampEnv].level < 0.35f);
+    REQUIRE(now.envs[Live::opEnvFirst].stage != Live::idle); // l'enveloppe de niveau de l'operateur 1 aussi
+
+    testing::run(synth, 200); // chute finie : la tenue
+    now = liveOf(synth);
+    REQUIRE(now.envs[Live::ampEnv].stage == Live::decay);
+    REQUIRE(std::abs(now.envs[Live::ampEnv].level - 0.5f) < 0.01f);
+
+    synth.noteOff(60);
+    testing::run(synth, 5);
+    now = liveOf(synth);
+    REQUIRE(now.sounding);
+    REQUIRE(now.envs[Live::ampEnv].stage == Live::release);
+    REQUIRE(now.envs[Live::ampEnv].level < 0.5f);
+
+    testing::run(synth, 200);
+    REQUIRE(!liveOf(synth).sounding);
+}
+
+TEST_CASE("etat joue : la phase du LFO avance et le reglage qu'il module bouge", "[live]")
+{
+    Synth synth;
+    Patch p = testing::singleSine();
+    const int cutoff = param::ofFilter(0, flt::cutoff);
+    p.params[static_cast<std::size_t>(cutoff)] = 1000.0f;
+    p.routes[0] = {source::lfo1, cutoff};
+    p.params[param::ofRoute(0)] = 0.2f;
+    synth.loadPatch(p);
+    synth.watch(1, cutoff);
+
+    synth.noteOn(60, 1.0f);
+    float low = 1.0e9f, high = 0.0f;
+    float phaseBefore = -1.0f;
+    bool moved = false;
+    for (int b = 0; b < 750; ++b) // 1 s
+    {
+        testing::run(synth, 1);
+        const Live now = liveOf(synth);
+        REQUIRE(now.lfoPhase[0] >= 0.0f);
+        REQUIRE(now.lfoPhase[0] < 1.0f);
+        moved = moved || (phaseBefore >= 0.0f && now.lfoPhase[0] != phaseBefore);
+        phaseBefore = now.lfoPhase[0];
+        low = std::min(low, now.values[1]);
+        high = std::max(high, now.values[1]);
+    }
+    REQUIRE(moved);
+    REQUIRE(low < 1000.0f);  // la valeur jouee passe des deux cotes de celle du patch
+    REQUIRE(high > 1000.0f);
+    REQUIRE(synth.param(cutoff) == 1000.0f); // le patch, lui, ne bouge pas
+}
+
+TEST_CASE("etat joue : celui de la derniere voix declenchee parmi celles qui sonnent", "[live]")
+{
+    Synth synth;
+    Patch p = testing::singleSine();
+    const int cutoff = param::ofFilter(0, flt::cutoff);
+    p.params[static_cast<std::size_t>(cutoff)] = 1000.0f;
+    p.routes[0] = {source::key, cutoff}; // suivi de clavier : la valeur dit quelle voix est lue
+    p.params[param::ofRoute(0)] = 0.5f;
+    p.params[param::ampRelease] = 0.01f;
+    synth.loadPatch(p);
+    synth.watch(0, cutoff);
+
+    synth.noteOn(36, 1.0f); // deux octaves sous le do 4 : la coupure descend
+    testing::run(synth, 4);
+    const float first = liveOf(synth).values[0];
+    REQUIRE(first < 1000.0f);
+
+    synth.noteOn(84, 1.0f); // deux octaves au-dessus : elle monte
+    testing::run(synth, 4);
+    REQUIRE(liveOf(synth).values[0] > 1000.0f);
+
+    synth.noteOff(84); // la derniere s'eteint : l'etat revient a la note encore tenue
+    testing::run(synth, 100);
+    const Live now = liveOf(synth);
+    REQUIRE(now.sounding);
+    REQUIRE(now.values[0] == first);
 }

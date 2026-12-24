@@ -1,5 +1,6 @@
 #pragma once
 
+#include "engine/Live.h"
 #include "engine/Patch.h"
 #include "screen/Screen.h"
 
@@ -54,9 +55,17 @@ namespace misstables::icon
     };
     Kind kindOf(int id);
 
+    // Le patch tel qu'il est joue (slice 8.D) : les reglages suivis par live
+    // y prennent leur valeur apres modulation. Sans voix qui sonne : le patch.
+    Patch played(const Patch& patch, const Live& live);
+
     // Dessine la vignette du reglage id avec les valeurs du patch, coin haut
     // gauche en (x, y). Famille none ou id hors table : rien.
-    void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch);
+    // Avec live (slice 8.D), tant qu'une voix sonne : le dessin suit les
+    // valeurs jouees, une colonne inversee marque la place courante sur le
+    // trace d'une enveloppe et sur la forme d'un LFO (SHP, PHS). Sans live :
+    // image fixe, celle du manuel.
+    void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live = nullptr);
 
     // Valeur ecrite en clair a cote du nom, dans les signes de l'ecran ; vide
     // quand le dessin suffit. 9 signes au plus.
@@ -65,8 +74,9 @@ namespace misstables::icon
     // La case entiere : vignette (ou valeur en gros pour la famille none),
     // nom a gauche, valeur en clair a droite. Une valeur trop longue pour
     // tenir a cote du nom (un type de filtre) s'ecrit seule. Une case d'effet
-    // (fxN.value) porte le nom de son effet a la place de `name`.
-    void drawCase(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch);
+    // (fxN.value) porte le nom de son effet a la place de `name`. Avec live,
+    // seul le dessin suit le jeu : la valeur en clair reste celle du patch.
+    void drawCase(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Live* live = nullptr);
 
     // Une page de module : 8 cases, une par encodeur. id -1 : case vide.
     struct Page
@@ -80,5 +90,5 @@ namespace misstables::icon
 
     // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
     // nom du module a gauche, nom du patch a droite.
-    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch);
+    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr);
 }

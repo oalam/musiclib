@@ -218,6 +218,29 @@ namespace misstables
             limiter_.process(left[i], right[i], true);
     }
 
+    void Synth::watch(int slot, int id)
+    {
+        if (slot >= 0 && slot < Live::cases)
+            watched_[static_cast<std::size_t>(slot)] = id;
+    }
+
+    void Synth::live(Live& out) const
+    {
+        out = {};
+        out.ids = watched_;
+        const Voice* last = nullptr;
+        for (const auto& v : voices_)
+            if (v.active() && (last == nullptr || v.age() > last->age()))
+                last = &v;
+        if (last != nullptr)
+        {
+            last->live(out);
+            return;
+        }
+        for (std::size_t k = 0; k < out.ids.size(); ++k)
+            out.values[k] = param(out.ids[k]);
+    }
+
     int Synth::activeVoices() const
     {
         return static_cast<int>(std::count_if(voices_.begin(), voices_.end(), [](const Voice& v) { return v.active(); }));

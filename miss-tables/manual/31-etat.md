@@ -20,6 +20,7 @@ CHANGELOG.md.
 | 7.D | effets calés sur la clock (`GATE`, `DROP`, `FLNG`), position comptée depuis le Start MIDI | « Effets », « Les effets calés sur la clock » |
 | 7.F | saturation à 12 types : `DIST`, `DIST2`, filtre avant ou après, biais, mélange | « Effets », « La saturation `DIST` » |
 | 8.C | fenêtre à deux écrans, réglage des pages au clavier du Mac, sauvegarde du patch | « Jouer le synthé sur le Mac » |
+| 8.D | valeurs jouées sur les écrans : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation | « Jouer le synthé sur le Mac », « Les valeurs jouées » |
 | 8.E.3 | pages de la source et du résonateur sur les écrans | « Source Plaits », « Résonateur » |
 | 8.E.2 | pages des effets et du bus sur les écrans, effet d'une case changé au clavier | « Effets », « Bus : delay et réverbe », « Jouer le synthé sur le Mac » |
 

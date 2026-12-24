@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.36.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.37.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -114,7 +114,7 @@ target_compile_options(miss-tables-engine PRIVATE ${MISSTABLES_WARNINGS})
 
 # Banc de charge hors ligne (x1, x2, x4).
 add_executable(miss-tables-bench bench/Bench.cpp)
-target_link_libraries(miss-tables-bench PRIVATE miss-tables-engine)
+target_link_libraries(miss-tables-bench PRIVATE miss-tables-engine oalam-host)
 target_compile_options(miss-tables-bench PRIVATE ${MISSTABLES_WARNINGS})
 
 # Rendu d'un patch dans un fichier WAV.

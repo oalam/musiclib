@@ -2,6 +2,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <array>
 #include <string>
 
 using namespace misstables;
@@ -382,4 +383,157 @@ TEST_CASE("source en barres, resonateur : extinction, pente du spectre, point su
     CHECK(peak(0.1f) < peak(0.5f));
     CHECK(peak(0.5f) < peak(0.9f));
     CHECK(icon::label(param::srcPitch, patch) == "+0");
+}
+
+// ---- Valeurs jouees (slice 8.D) ------------------------------------------
+
+namespace
+{
+    Screen drawnLive(int id, const Patch& patch, const Live& live)
+    {
+        Screen s;
+        icon::draw(s, X, Y, id, patch, &live);
+        return s;
+    }
+    // Colonne de la vignette ou b differe de a sur toute la hauteur du curseur
+    // (une ligne au-dessus et une au-dessous comprises) : -1 s'il n'y en a pas,
+    // -2 s'il y en a plusieurs ou si un autre pixel differe.
+    int cursor(const Screen& a, const Screen& b)
+    {
+        int found = -1;
+        for (int x = 0; x < Screen::width; ++x)
+        {
+            int n = 0;
+            for (int y = 0; y < Screen::height; ++y)
+                n += a.get(x, y) != b.get(x, y) ? 1 : 0;
+            if (n == 0)
+                continue;
+            if (n != icon::height + 2 || found != -1)
+                return -2;
+            found = x - X;
+        }
+        return found;
+    }
+    Patch envelopePatch()
+    {
+        Patch p = defaultPatch();
+        set(p, param::ampAttack) = 0.2f;
+        set(p, param::ampDecay) = 0.2f;
+        set(p, param::ampSustain) = 0.5f;
+        set(p, param::ampRelease) = 0.2f;
+        return p;
+    }
+}
+
+TEST_CASE("valeurs jouees : sans voix qui sonne, l'image est celle du patch", "[icons][live]")
+{
+    const Patch p = envelopePatch();
+    Live live; // au repos
+    live.envs[Live::ampEnv] = {Live::attack, 0.5f};
+    live.ids[0] = param::ampLevel;
+    live.values[0] = 0.1f;
+    for (const int id : {static_cast<int>(param::ampAttack), static_cast<int>(param::ampLevel), param::ofLfo(0, lfo::shape), param::ofOp(0, op::position)})
+        REQUIRE(same(drawn(id, p), drawnLive(id, p, live)));
+}
+
+TEST_CASE("valeurs jouees : une colonne inversee suit l'enveloppe sur ses 4 cases", "[icons][live]")
+{
+    const Patch p = envelopePatch();
+    Live live;
+    live.sounding = true;
+
+    // Au repos (voix qui sonne, mais enveloppe finie) : pas de curseur.
+    REQUIRE(same(drawn(param::ampAttack, p), drawnLive(param::ampAttack, p, live)));
+
+    // La colonne avance avec les etapes : montee, chute, tenue, relachement.
+    const std::array<Live::Env, 6> steps{{{Live::attack, 0.1f}, {Live::attack, 0.9f}, {Live::decay, 0.8f}, {Live::decay, 0.5f}, {Live::release, 0.4f}, {Live::release, 0.01f}}};
+    int before = -1;
+    for (const auto& step : steps)
+    {
+        live.envs[Live::ampEnv] = step;
+        const int at = cursor(drawn(param::ampAttack, p), drawnLive(param::ampAttack, p, live));
+        REQUIRE(at >= 0);
+        REQUIRE(at < icon::width);
+        REQUIRE(at > before);
+        before = at;
+        // La meme place sur les trois autres cases du trace.
+        for (const int id : {param::ampDecay, param::ampSustain, param::ampRelease})
+            REQUIRE(cursor(drawn(id, p), drawnLive(id, p, live)) == at);
+    }
+
+    // Chaque enveloppe lit la sienne : celle de l'ampli ne marque ni ENV1 ni l'operateur 1.
+    REQUIRE(same(drawn(param::ofEnv(0, env::attack), p), drawnLive(param::ofEnv(0, env::attack), p, live)));
+    REQUIRE(same(drawn(param::ofOp(0, op::attack), p), drawnLive(param::ofOp(0, op::attack), p, live)));
+    live.envs[Live::opEnvFirst + 2] = {Live::attack, 0.5f};
+    REQUIRE(cursor(drawn(param::ofOp(2, op::decay), p), drawnLive(param::ofOp(2, op::decay), p, live)) >= 0);
+    live.envs[1] = {Live::attack, 0.5f};
+    REQUIRE(cursor(drawn(param::ofEnv(1, env::release), p), drawnLive(param::ofEnv(1, env::release), p, live)) >= 0);
+}
+
+TEST_CASE("valeurs jouees : une colonne inversee parcourt la forme du LFO, depuis sa phase de depart", "[icons][live]")
+{
+    Patch p = defaultPatch();
+    Live live;
+    live.sounding = true;
+    const int shape = param::ofLfo(1, lfo::shape);
+
+    live.lfoPhase[1] = 0.0f;
+    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == 0);
+    live.lfoPhase[1] = 0.5f;
+    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == icon::width / 2);
+    REQUIRE(cursor(drawn(param::ofLfo(1, lfo::phase), p), drawnLive(param::ofLfo(1, lfo::phase), p, live)) == icon::width / 2);
+    // SPD, MULT et FADE ne montrent pas un cycle : pas de curseur.
+    for (const lfo::Param field : {lfo::speed, lfo::mult, lfo::fade})
+        REQUIRE(same(drawn(param::ofLfo(1, field), p), drawnLive(param::ofLfo(1, field), p, live)));
+
+    // Le trace part de lfoN.phase : a cette phase, la colonne est au bord gauche.
+    set(p, param::ofLfo(1, lfo::phase)) = 0.25f;
+    live.lfoPhase[1] = 0.25f;
+    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == 0);
+}
+
+TEST_CASE("valeurs jouees : le dessin d'un reglage module suit la valeur jouee, la valeur en clair reste celle du patch", "[icons][live]")
+{
+    Patch p = defaultPatch();
+    const int cutoff = param::ofFilter(0, flt::cutoff);
+    set(p, param::ofFilter(0, flt::type)) = static_cast<float>(flt::ldr24);
+    set(p, cutoff) = 500.0f;
+    Patch moved = p;
+    set(moved, cutoff) = 4000.0f;
+
+    Live live;
+    live.sounding = true;
+    live.ids[1] = cutoff;
+    live.values[1] = 4000.0f;
+
+    // La courbe est celle d'une coupure a 4 kHz...
+    REQUIRE(!same(drawn(cutoff, p), drawn(cutoff, moved)));
+    REQUIRE(same(drawnLive(cutoff, p, live), drawn(cutoff, moved)));
+    // ... et les autres cases du filtre, qui montrent la meme courbe, la suivent.
+    REQUIRE(same(drawnLive(param::ofFilter(0, flt::res), p, live), drawn(param::ofFilter(0, flt::res), moved)));
+
+    // La case entiere : meme dessin que le patch deplace, valeur en clair du patch.
+    Screen live1, patch1, moved1;
+    icon::drawCase(live1, X, Y, cutoff, "CUT", p, &live);
+    icon::drawCase(patch1, X, Y, cutoff, "CUT", p);
+    icon::drawCase(moved1, X, Y, cutoff, "CUT", moved);
+    for (int y = 0; y < Screen::height - Y; ++y)
+        for (int x = 0; x < icon::width; ++x)
+        {
+            const bool text = y >= icon::nameY;
+            REQUIRE(at(live1, x, y) == at(text ? patch1 : moved1, x, y));
+        }
+
+    // La page : un seul calcul du patch joue, meme resultat que case par case.
+    const icon::Page* page = icon::findPage("FILTER1");
+    REQUIRE(page != nullptr);
+    Screen leftLive, rightLive, leftPatch, rightPatch;
+    icon::drawPage(leftLive, rightLive, *page, p, &live);
+    icon::drawPage(leftPatch, rightPatch, *page, p);
+    REQUIRE(!same(leftLive, leftPatch));
+    live.sounding = false;
+    Screen leftIdle, rightIdle;
+    icon::drawPage(leftIdle, rightIdle, *page, p, &live);
+    REQUIRE(same(leftIdle, leftPatch));
+    REQUIRE(same(rightIdle, rightPatch));
 }

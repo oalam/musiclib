@@ -5,18 +5,21 @@
 // temps de calcul de chaque bloc.
 //
 //   miss-tables-bench [secondes par situation, 5 par defaut]
+//   miss-tables-bench live : cout du releve de l'etat joue (slice 8.D) seul
 //
 // Lecture : « charge » = temps de calcul / duree du bloc. Le pire bloc compte
 // plus que la moyenne. Pas de seuil avant la mesure du Pi 5 (SPEC.md) : sur le
 // Mac, le banc compare les variantes entre elles.
 
 #include "engine/Synth.h"
+#include "host/StatusCell.h" // libs/host/
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <utility>
 #include <vector>
 
@@ -224,8 +227,51 @@ namespace
     }
 }
 
+namespace
+{
+    // Etat joue (slice 8.D) : ce que le fil audio ajoute a chaque bloc, le
+    // releve de la derniere voix (Synth::live) et sa publication dans la case
+    // sans verrou. 16 voix tenues, 8 reglages suivis.
+    void runLive()
+    {
+        Synth synth(1);
+        synth.loadPatch(patchFor({"8 routes", -8}));
+        for (int v = 0; v < numVoices; ++v)
+            synth.noteOn(36 + 2 * v, 0.8f);
+        constexpr std::array<int, Live::cases> ids{param::matrixPosition, param::voicePitch, param::ofOp(0, op::level), param::ofOp(1, op::level),
+                                                    param::ofOp(2, op::pan), param::ofOp(3, op::detune), param::ofOp(1, op::position), param::ampLevel};
+        for (int k = 0; k < Live::cases; ++k)
+            synth.watch(k, ids[static_cast<std::size_t>(k)]);
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        for (int b = 0; b < 100; ++b)
+            synth.process(l.data(), r.data(), blockSize);
+
+        ::host::StatusCell<Live> cell;
+        constexpr int rounds = 1000000;
+        float sink = 0.0f;
+        const auto t0 = std::chrono::steady_clock::now();
+        for (int i = 0; i < rounds; ++i)
+        {
+            Live now;
+            synth.live(now);
+            cell.publish(now);
+            sink += now.values[static_cast<std::size_t>(i % Live::cases)];
+        }
+        const auto t1 = std::chrono::steady_clock::now();
+        const double nanos = std::chrono::duration<double, std::nano>(t1 - t0).count() / rounds;
+        std::printf("etat joue : releve + publication %.1f ns par bloc (%.4f %% d'un bloc de 1333,3 us), %zu octets  [%g]\n",
+                    nanos, 100.0 * nanos / (1.0e9 * blockSize / sampleRate), sizeof(Live), static_cast<double>(sink));
+    }
+}
+
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::strcmp(argv[1], "live") == 0)
+    {
+        runLive();
+        return 0;
+    }
     const double seconds = argc > 1 ? std::atof(argv[1]) : 5.0;
     constexpr std::array<Case, 60> cases{{{"PARA", 0}, {"STACK FB", 4}, {"8 routes", -8}, {"8 r. ech.", -80}, {"LFO hauteur", -1},
                                          {"3 LFO audio", -3}, {"3 LFO bloc", -30}, {"HYDRA", 3}, {"16 cases", 16},

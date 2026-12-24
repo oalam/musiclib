@@ -3,9 +3,11 @@
 #include "engine/Icons.h"
 #include "engine/Synth.h"
 #include "host/Player.h"
+#include "host/StatusCell.h" // libs/host/
 
 #include <juce_audio_utils/juce_audio_utils.h>
 
+#include <array>
 #include <atomic>
 #include <memory>
 #include <optional>
@@ -47,6 +49,11 @@ public:
     /** Regle un parametre en jeu (SPEC.md, slice 8.C) : la copie du patch change
         aussitot, le moteur recoit la valeur par la file, sans verrou. */
     void setParam (int id, float value);
+    /** Page affichee (SPEC.md, « 8.D : valeurs jouees ») : les 8 reglages dont
+        le fil audio publie la valeur apres modulation. */
+    void watch (const std::array<int, Live::cases>& ids);
+    /** Etat joue, publie par le fil audio a chaque bloc, relu sans verrou. */
+    Live live() const noexcept { return liveCell.read(); }
     /** Vrai : des reglages faits en jeu ne sont pas dans le fichier. */
     bool modified() const noexcept { return dirty; }
     /** Ecrit les reglages changes dans `target` (le fichier du patch, ou un
@@ -101,6 +108,7 @@ private:
     bool busDirty = false;            // un reglage du bus a change depuis la lecture du fichier
     std::optional<BusParams> fileBus; // l'objet "bus" du fichier, s'il en a un
     int heldTestNote = -1; // note d'essai en cours, -1 : aucune
+    std::array<int, Live::cases> watched { -1, -1, -1, -1, -1, -1, -1, -1 }; // reglages de la page affichee
     std::atomic<int> lastNote { 48 }; // derniere note jouee, tous fils confondus
 
     // Partage : `synth` change sous `swapLock`.
@@ -117,6 +125,7 @@ private:
     std::atomic<bool> rateIs48k { true };
     std::atomic<int> voices { 0 };
     std::atomic<float> loadMean { 0.0f }, loadPeak { 0.0f };
+    ::host::StatusCell<Live> liveCell;
 };
 
 } // namespace misstables

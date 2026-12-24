@@ -73,6 +73,14 @@ namespace misstables
         // frames <= blockSize (borne sinon). Ecrit left et right.
         void process(float* left, float* right, int frames);
 
+        // Etat joue pour les dessins (slice 8.D). watch : le reglage suivi par
+        // la case slot (0 a 7) de la page affichee ; -1 ou un rang hors de la
+        // table : rien. live : l'etat de la derniere voix declenchee parmi
+        // celles qui sonnent ; sans voix, sounding est faux et les valeurs
+        // sont celles du patch. Du fil audio, sans allocation.
+        void watch(int slot, int id);
+        void live(Live& out) const;
+
         int activeVoices() const;
         // Voix dont le resonateur sonne encore, note finie ou non.
         int ringingVoices() const { return resonators_.ringing(); }
@@ -97,6 +105,7 @@ namespace misstables
         FilterBank filters_;
         Resonators resonators_;
         std::uint64_t clock_ = 0;
+        std::array<int, Live::cases> watched_{-1, -1, -1, -1, -1, -1, -1, -1};
         double position_ = 0.0;
         Decimator left_;
         Decimator right_;

@@ -137,6 +137,26 @@ namespace misstables
         note_ = -1;
     }
 
+    void Voice::live(Live& out) const
+    {
+        out.sounding = active();
+        for (int e = 0; e < numEnvs; ++e)
+            out.envs[static_cast<std::size_t>(e)] = {envs_[static_cast<std::size_t>(e)].stage(), envs_[static_cast<std::size_t>(e)].value()};
+        for (int o = 0; o < numOps; ++o)
+            out.envs[static_cast<std::size_t>(Live::opEnvFirst + o)] = {ops_[static_cast<std::size_t>(o)].env.stage(), ops_[static_cast<std::size_t>(o)].env.value()};
+        out.envs[Live::ampEnv] = {amp_.stage(), amp_.value()};
+        for (int l = 0; l < numLfos; ++l)
+        {
+            const double phase = lfos_[static_cast<std::size_t>(l)].phase;
+            out.lfoPhase[static_cast<std::size_t>(l)] = static_cast<float>(phase - std::floor(phase));
+        }
+        for (std::size_t k = 0; k < out.ids.size(); ++k)
+        {
+            const int id = out.ids[k];
+            out.values[k] = id >= 0 && id < param::count ? mod_[static_cast<std::size_t>(id)] : 0.0f;
+        }
+    }
+
     float Voice::lfoShape(int l, float p) const
     {
         switch (static_cast<int>(mod_[static_cast<std::size_t>(param::ofLfo(l, lfo::shape))]))

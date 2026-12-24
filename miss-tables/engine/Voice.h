@@ -3,6 +3,7 @@
 #include "engine/Config.h"
 #include "engine/Envelope.h"
 #include "engine/Filters.h"
+#include "engine/Live.h"
 #include "engine/Matrix.h"
 #include "engine/Patch.h"
 #include "engine/Wavetable.h"
@@ -60,6 +61,11 @@ namespace misstables
         // panoramiques et gain glissent sur le bloc vers leurs valeurs
         // courantes. Pour les essais ; alloue, hors temps reel.
         void render(float* left, float* right, int n, const MatrixState& from, const MatrixState& to);
+
+        // Etat joue de la voix (slice 8.D) : etape et niveau de ses enveloppes,
+        // phase de ses LFO, valeur apres modulation des reglages out.ids. Une
+        // route rapide (LFO en bande audio) n'entre pas dans ces valeurs.
+        void live(Live& out) const;
 
         bool active() const { return !amp_.idle(); }
         bool held() const { return active() && !amp_.releasing(); }

@@ -108,6 +108,13 @@ void SynthHost::setParam (int id, float value)
     push ({ host::Event::Kind::param, id, value, host::nowMs() });
 }
 
+void SynthHost::watch (const std::array<int, Live::cases>& ids)
+{
+    watched = ids;
+    for (std::size_t k = 0; k < ids.size(); ++k)
+        push ({ host::Event::Kind::watch, (int) k, (float) ids[k], host::nowMs() });
+}
+
 juce::String SynthHost::savePatch (const juce::File& target)
 {
     // Le texte de depart : le fichier du patch, relu a l'instant ; sans fichier, un objet vide.
@@ -160,6 +167,8 @@ void SynthHost::setOversampling (int factorToUse)
 {
     auto fresh = std::make_unique<Synth> (factorToUse);
     fresh->loadPatch (patch);
+    for (std::size_t k = 0; k < watched.size(); ++k) // le nouveau moteur suit la meme page
+        fresh->watch ((int) k, watched[k]);
     factor = fresh->oversampling();
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
@@ -244,6 +253,9 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         player.render (*synth, queue, scratchL.data(), scratchR.data(), frames,
                        lastCallbackMs > 0.0 ? lastCallbackMs : startMs);
         voices.store (synth->activeVoices());
+        Live now;
+        synth->live (now);
+        liveCell.publish (now);
     }
     else
     {

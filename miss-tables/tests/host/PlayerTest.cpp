@@ -275,3 +275,18 @@ TEST_CASE("GATE suit la clock MIDI : ouvert sur le temps, ferme entre deux", "[h
         CHECK(closed < open * 0.01);
     }
 }
+
+TEST_CASE("evenement watch : le moteur suit le reglage d'une case de la page affichee", "[host][live]")
+{
+    Rig rig;
+    const int cutoff = misstables::param::ofFilter(0, misstables::flt::cutoff);
+    rig.queue.push({Event::Kind::watch, 2, static_cast<float>(cutoff), 0.0});
+    rig.queue.push({Event::Kind::watch, 5, -1.0f, 0.0});
+    rig.render(blockSize, 0.0);
+
+    misstables::Live now;
+    rig.synth.live(now);
+    REQUIRE(now.ids[2] == cutoff);
+    REQUIRE(now.ids[5] == -1);
+    REQUIRE(now.values[2] == rig.synth.param(cutoff));
+}

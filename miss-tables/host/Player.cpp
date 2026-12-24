@@ -23,6 +23,7 @@ namespace misstables::host
                 case Event::Kind::start:       break; // idem
                 case Event::Kind::param:       synth.setParam(e.note, e.velocity); break;
                 case Event::Kind::bus:         synth.setBus(e.note, e.velocity); break;
+                case Event::Kind::watch:       synth.watch(e.note, static_cast<int>(e.velocity)); break;
             }
         }
 

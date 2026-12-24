@@ -34,7 +34,7 @@ public:
 private:
     static constexpr int scale = 2;    // agrandissement des ecrans : 512 x 128 chacun
     static constexpr int screenWidth = 256;
-    static constexpr int timerHz = 30; // lecture des touches tenues ; les lignes d'etat a 10 Hz
+    static constexpr int timerHz = 30; // lecture des touches tenues, dessin des valeurs jouees ; les lignes d'etat a 10 Hz
 
     void timerCallback() override;
     void updateLabels();
@@ -51,6 +51,8 @@ private:
     misstables::host::Facade facade;
     std::array<screen::Screen, 2> screens { screen::Screen (screenWidth), screen::Screen (screenWidth) };
     bool screensStale = true; // la page ou une valeur a change : a redessiner
+    bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
+    void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
     juce::TextButton audioButton { "Audio / MIDI..." }, patchButton { "Patch..." }, reloadButton { "Reload" }, saveButton { "Save" };
     juce::ComboBox oversampling;

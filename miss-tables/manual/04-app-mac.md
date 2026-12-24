@@ -37,7 +37,7 @@ tempo des LFO calés et, avec le Start, la position des effets calés
 
 | Élément | Rôle |
 |---|---|
-| Les deux écrans | la page du module affiché : 8 cases, une par encodeur, comme sur la MK2 |
+| Les deux écrans | la page du module affiché : 8 cases, une par encodeur, comme sur la MK2 ; tant qu'une note sonne, les dessins suivent le jeu (voir « Les valeurs jouées ») |
 | `Audio / MIDI...` | carte de sortie, taille de bloc, entrées MIDI |
 | `Patch...` | choisir un fichier de patch |
 | `Reload` | relire le fichier du patch en place ; les réglages non sauvés sont perdus |
@@ -89,6 +89,27 @@ Un clavier MIDI branché joue dans les deux modes. Sur la page `MATRIX`,
 seule la position dans la liste de matrices se règle ; les cases d'une
 matrice, les routes de modulation et les macros se règlent encore dans
 le fichier.
+
+## Les valeurs jouées
+
+Exemple : page `AMP`, une note tenue. Sur les 4 cases `ATK` `DEC` `SUS`
+`REL`, une colonne claire monte l'attaque, descend la chute, s'arrête au
+début de la tenue, puis repart au relâchement.
+
+Tant qu'une voix sonne, les écrans se redessinent 30 fois par seconde :
+
+| Case | Ce qui bouge |
+|---|---|
+| Enveloppe (`ATK` `DEC` `SUS` `REL` d'un opérateur, de `AMP`, de `ENV1` à `ENV3`) | une colonne inversée à la place courante du tracé |
+| LFO (`SHP`, `PHS`) | une colonne inversée parcourt la forme à la vitesse du LFO |
+| Réglage modulé par une route (forme d'onde, courbe de filtre, niveau, panoramique) | le dessin suit la valeur jouée |
+
+La valeur écrite en clair reste celle du patch : c'est elle que
+l'encodeur règle. Les dessins montrent la dernière note jouée parmi
+celles qui sonnent. Sans note, l'image est celle du patch.
+
+Ce qui ne bouge pas : un réglage modulé par un LFO à 20 Hz ou plus
+(trop rapide pour se lire), les réglages du bus, et le dessin de `CHOR`.
 
 Les réglages de la page `BUS` sont ceux du delay et de la réverbe
 communs : ils ne s'écrivent dans le patch (objet `"bus"`) que si on les

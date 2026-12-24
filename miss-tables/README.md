@@ -20,7 +20,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `third_party/mutable/` | résonateur modal et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
 | `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
-| `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
+| `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) |
 | `patches/` | un fichier JSON par patch |
@@ -79,12 +79,13 @@ Les tests d'un fichier portent sur une classe (`tests/engine/MatrixTest.cpp`
 pour `engine/Matrix`) ; ceux de `engine/` se lancent par leurs noms, ceux
 de `tests/host/PlayerTest.cpp` portent les tags `[host]`, `[midi]` et
 `[player]`, ceux des vignettes (`tests/engine/IconsTest.cpp`) le tag
-`[icons]`. L'app (`app/`) n'a pas de test.
+`[icons]`, ceux des valeurs jouées le tag `[live]`. L'app (`app/`) n'a pas de test.
 
 ## Banc de charge
 
 ```bash
 ~/.cache/miss-tables/build/miss-tables-bench [secondes par situation]
+~/.cache/miss-tables/build/miss-tables-bench live   # relevé de l'état joué seul
 ```
 
 48 kHz, blocs de 64, soit 64 / 48 000 = 1 333 µs par bloc. La charge est le
