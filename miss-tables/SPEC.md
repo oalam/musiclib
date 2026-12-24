@@ -899,7 +899,7 @@ spectral, à la Vital (ordre des familles arbitré plus haut).
 | 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
 | 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
 | 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) et 6.H.2 (`SYMPA`, `SYMPA Q`) faites, 6.H.3 (`FM`) faites, 6.H.4 à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) et 6.H.2 (`SYMPA`, `SYMPA Q`) faites, 6.H.3 (`FM`) et 6.H.4 (`STRING REV`) faites |
 
 **6.A, posé en codant sur le « tout dans cette session » de
 l'utilisateur, à confirmer ou retirer.**
@@ -1893,6 +1893,83 @@ s'éteint en 2 s. Rendus `6H-voix-fm*.wav` dans
 - **Reste** : durée maximale gardée à 14,7 s, à reprendre si elle
   manque à l'usage.
 
+##### 6.H.4 : `STRING REV` (codée le 2026-12-24, v0.28.0)
+
+Exemple : patch `corde-reverbe`, le patch `corde-retard` avec
+`resonator.type` = `STRING REV` : la même corde, suivie de la réverbe
+de Rings. Rendus `6H-corde-reverbe*.wav` dans
+`~/Desktop/miss-tables-slice6/` : le patch, puis `-temoin-string` (la
+corde seule, mêmes réglages), `-court` et `-temoin-string-court`
+(`damping` 0,3), `-long` (0,85), `-sourd` et `-brillant` (`brightness`
+0,4 et 1), `-position-0` et `-position-1`, `-raide` (`structure` 0,7),
+`-tenu` (scie tenue, `amp.level` 0,03), `-x4`, `-inverse-rings` (côté
+droit inversé, comme le module) : tous de la première version. Version
+retenue : `-v3`, `-court-v3`, `-long-v3`.
+
+- **Fait comme cadré** : `rings/dsp/fx/reverb.h` et `fx/fx_engine.h`
+  copiés sans modification au même commit ; classe
+  `StringReverbResonator` en fin de table ; libellés `INHARM`,
+  `BRIGHT`, `DAMPING`, `POSITION` ; une réverbe par voix, derrière le
+  pont de cadence (corde et réverbe tournent à 48 kHz) ; pas de réglage
+  nouveau.
+- **Recopié de `part.cc`** (`Part::RenderStringVoice` et la fin de
+  `Part::Process`) : la course de `damping` est courbée pour la corde
+  (d x (2 - d)) ; réverbe : durée 0,35 + 0,63 x `damping`,
+  passe-bas 0,3 + 0,6 x `brightness`, diffusion 0,625, gain d'entrée
+  0,2. Un seul réglage, `damping`, allonge donc à la fois la corde et
+  la réverbe et monte la part de réverbe.
+- **Écarts avec Rings, arbitrés à l'écoute du 2026-12-24** (trois
+  passes de rendus : première version, `-v2`, `-v3`) :
+  - **Image stéréo.** Rings croise les deux sorties de la corde selon
+    `position` et inverse sa seconde sortie après la réverbe. Repris
+    tel quel : corrélation gauche / droite -0,70, somme en mono à
+    -8,2 dB (`-inverse-rings`), mais jugé « nettement plus large et
+    meilleur » que sans inversion (+0,70, -0,7 dB). Retenu : corde et
+    micro à parts égales des deux côtés (son direct au centre), seule
+    la réverbe est inversée à droite. Sur le patch : corrélation
+    -0,05, mono à -3,2 dB ; jugé « bien large ».
+  - **`position`** : le croisement ne changeait pas l'image de façon
+    utile ; le réglage ne place plus que le micro de la corde.
+  - **Part de réverbe** : 0,3 + 0,3 x `damping` au lieu de
+    0,1 + 0,5 x `damping` (réverbe pas entendue à `damping` 0,3 avec
+    la course de Rings, entendue ensuite).
+  - **Course de la corde plafonnée à 0,9** : min(d x (2 - d), 0,9),
+    atteint à `damping` 0,68. Avec la course entière de Rings,
+    `damping` 0,85 donnait une bouillie (`-long`) ; sans la courbe
+    (`-long-v2a`) la bouillie partait mais le réglage moyen perdait
+    des harmoniques (`-v2` contre `-v2-corde-longue`, « plus riche »).
+    Le plafond garde la courbe en bas et au milieu ; au-dessus seule
+    la réverbe s'allonge. Confirmé à l'écoute : `-long-v3` « plutôt
+    moins en bouillie » que `-long-v2a`.
+  - **Niveau 1,8**, recalé sur la crête : 0,348 pour le patch (0,380
+    pour `corde-retard`), 0,253 à `damping` 0,3, 0,495 à 0,85.
+- **La queue s'éteint toujours** : avec le plafond, moins de 30 s à
+  `damping` 1 (un test le tient). Avant le plafond la corde entrait
+  dans le maintien de Rings et ne s'éteignait pas à 1.
+- **Constat sur `STRING`, à trancher** : `STRING` seule ne s'éteint
+  pas à `damping` 1 (crête 0,113 à 30 s, 0,086 à 180 s) ; le manuel
+  le dit (« Implémentation : résonateur »), la 6.H.1 ne l'avait pas
+  mesuré. Une voix laissée ainsi sonne jusqu'au
+  changement de patch ou de type. Rien de changé ; borner la course
+  comme en `FM` et ici, ou garder le maintien comme effet.
+- **Son tenu** : pas de limiteur, comme `STRING`. La mémoire de la
+  réverbe est en 16 bits et borne ce qui y tourne, pas le son direct.
+- **`Init` de la réverbe laisse les mémoires des deux passe-bas de la
+  boucle sans valeur** : la classe met l'objet à zéro avant `Init`.
+- **Cadence vérifiée** : un test tient le niveau efficace de x1, x2 et
+  x4 à 10 % ; crêtes du patch 0,346 en x2 et en x4.
+- **Mémoire** : 16 voix x 32 768 échantillons x 2 octets = 1 024 Ko
+  pour les réverbes, plus 16 x 12 288 = 197 Ko de cordes, comme prévu
+  au cadrage.
+- **Critère de fin** : 224 rendus de référence identiques à l'octet
+  (56 patchs x 4) ; 169 tests verts (164 + 5) ; coût (Mac M4 Pro,
+  `STACK FB`, 16 voix, moyenne par bloc de 1 333 µs, code final) :
+  `STRING REV` 57,7 µs en x1 (4,3 %), 133,7 µs en x2 (10,0 %, pire
+  bloc 248,5 µs), 244,9 µs en x4 (18,4 %). Au même passage : sans
+  résonateur 25,6, 53,0 et 107,6 µs ; `STRING` 49,3, 125,3 et
+  235,8 µs ; `MODAL` 73,7, 147,5 et 299,9 µs. Les 16 réverbes coûtent
+  57,7 - 49,3 = 8,4 µs :
+  **réverbe par voix gardée**, `STRING REV` n'est pas retiré.
 ### Banc de charge (arbitré le 2026-12-23)
 
 Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
@@ -2303,7 +2380,7 @@ même temps que son code, la partie correspondante de
 | 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 à coder |
+| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
 | 7 et suivantes | Deux parties, effets (dont `libs/fx/`), mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur

@@ -8,7 +8,7 @@ court, bouclé sur lui-même, dont la longueur donne la note. Rings, le
 module dont viennent ces modèles, propose les deux. Les brancher
 derrière chaque voix pose surtout une question de cadence et de niveau.
 
-Ce que calculent les quatre modèles repris de Rings et comment ils sont
+Ce que calculent les modèles repris de Rings et comment ils sont
 branchés derrière les filtres. L'usage est dans « Résonateur ».
 
 ## Où dans le code
@@ -16,7 +16,7 @@ branchés derrière les filtres. L'usage est dans « Résonateur ».
 | Fichier | Rôle |
 |---|---|
 | `engine/Resonator.h`, `.cpp` | un résonateur par voix : entrée, mélange, queue après la note |
-| `engine/blocks/Resonators.cpp` | les quatre modèles, le pont de cadence, seul fichier qui inclut le code de Rings |
+| `engine/blocks/Resonators.cpp` | les modèles, le pont de cadence, seul fichier qui inclut le code de Rings |
 | `third_party/mutable/rings/` | le code de Rings, copié sans modification (licence MIT) |
 
 ## Le trajet d'un bloc
@@ -130,9 +130,67 @@ même signal.
   Bryan Noll, par pas de 0,1. Chaque accord commence par l'octave
   grave (-12).
 
+## `FM`
+
+Un oscillateur FM à deux opérateurs (`rings/dsp/fm_voice.cc`), à la
+hauteur de la note, derrière le pont de cadence. Le son de la voix ne
+le traverse pas.
+
+- **Suiveur** (`rings/dsp/follower.h`) : il tire du son entrant un
+  niveau et une brillance, d'après trois bandes (sous 160 Hz, de 160 à
+  1 600 Hz, au-dessus). Le niveau règle celui de l'oscillateur, la
+  brillance sa quantité de modulation.
+- **Gain d'entrée de 4**, borné à 1 : le suiveur de Rings attend un son
+  proche de la pleine échelle, une voix lui arrive vers 0,15.
+- **`structure`** : écart du modulateur à la porteuse, de -12 à
+  +36 demi-tons, avec des paliers sur les rapports simples.
+- **`brightness`** : mis au carré. Sous 0,71 il ne règle que la
+  modulation apportée par l'attaque, qui retombe en une demi-seconde ;
+  au-dessus il ajoute une modulation qui tient.
+- **`damping`** : durée 0,1 x 2^(0,9 x 8 x `damping`) s, soit 0,1 s à
+  0, 2,0 s à 0,6, 14,7 s à 1. La course s'arrête avant l'oscillateur
+  tenu de Rings.
+- **`position`** : réinjection, nulle à 0,5 ; en dessous sur la
+  fréquence du modulateur, au-dessus sur sa phase.
+- **Sortie** : à gauche la porteuse plus le demi-modulateur, à droite
+  la porteuse moins le demi-modulateur. En mono il reste la porteuse.
+  Niveau multiplié par 0,5.
+
+## `STRING REV`
+
+La corde de `STRING`, puis la réverbe de Rings
+(`rings/dsp/fx/reverb.h`), une par voix, dans la classe
+`StringReverbResonator` de `engine/blocks/Resonators.cpp`.
+
+- **La réverbe** : topologie de Griesinger décrite par Dattorro.
+  Quatre passe-tout en série diffusent l'entrée (150, 214, 319 et
+  527 échantillons), puis une boucle de deux branches, chacune faite
+  de deux passe-tout et d'un retard (4 501 et 6 312 échantillons, soit
+  94 et 132 ms à 48 kHz), avec un passe-bas par branche. Deux
+  oscillateurs lents (0,5 et 0,3 Hz) font varier la lecture des deux
+  retards de 40 à 50 échantillons : léger chorus dans la queue.
+- **Mémoire en 16 bits** : 32 768 échantillons de 2 octets par voix,
+  64 Ko. Ce qui tourne dans la réverbe est borné à la pleine échelle.
+- **Réglages** (d'après `rings/dsp/part.cc`) : gain de boucle
+  0,35 + 0,63 x `damping` (0,98 au plus) ; coefficient du passe-bas
+  0,3 + 0,6 x `brightness` ; diffusion 0,625 ; gain d'entrée 0,2.
+- **Corde** : son `damping` vaut min(d x (2 - d), 0,9). À 0,3 la corde
+  reçoit 0,51, à 0,6 elle reçoit 0,84, à partir de 0,68 elle reste à
+  0,9. Rings ne plafonne pas : la corde y entre dans sa zone de
+  maintien vers 0,8 et ne s'éteint plus à 1.
+- **Part de réverbe** : 0,3 + 0,3 x `damping` (Rings : 0,1 + 0,5 x
+  `damping`).
+- **Image** : la corde et son micro entrent à parts égales des deux
+  côtés (Rings les croise selon `position`). Après la réverbe, gauche =
+  direct + réverbe gauche, droite = direct - réverbe droite (Rings
+  inverse tout le côté droit, direct compris). Sur le patch
+  `corde-reverbe` : corrélation gauche / droite -0,05, somme en mono à
+  -3,2 dB ; -0,70 et -8,2 dB avec l'inversion de Rings.
+- **Niveau** multiplié par 1,8.
+
 ## Le pont de cadence
 
-Pour `STRING`, `SYMPA` et `SYMPA Q` en x2 ou x4 : l'entrée descend à
+Pour `STRING`, `SYMPA`, `SYMPA Q`, `FM` et `STRING REV` en x2 ou x4 : l'entrée descend à
 48 kHz par le filtre de sortie du moteur, le modèle tourne, ses deux
 sorties remontent par le même filtre. Durée et timbre ne dépendent
 plus de la cadence. Prix :

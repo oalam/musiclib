@@ -32,7 +32,7 @@ En x2, un bloc reste de 1,33 ms mais compte 128 échantillons à 96 kHz.
 | source Plaits | 48 kHz, puis droite entre deux échantillons | « Implémentation : source Plaits » |
 | filtres | moteur | coefficients recalculés pour la cadence |
 | résonateur `MODAL` | moteur | durée liée à la cadence, à confirmer |
-| résonateur `STRING`, `SYMPA`, `SYMPA Q` | 48 kHz, derrière le pont | |
+| résonateur `STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV` | 48 kHz, derrière le pont | |
 | somme des voix, retour à 48 kHz, x 0,25 | sortie | |
 
 ## Le retour à 48 kHz

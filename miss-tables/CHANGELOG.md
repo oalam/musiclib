@@ -47,6 +47,24 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.28.0] - 2026-12-24
+
+### Ajouté
+
+- [6.H.4] `resonator.type` = `STRING REV` : la corde de `STRING`
+  suivie de la réverbe de Rings, une par voix. `damping` allonge la
+  corde et la réverbe et monte la part de réverbe ; `brightness` règle
+  aussi le passe-bas de la réverbe. `rings/dsp/fx/reverb.h` et
+  `fx/fx_engine.h` copiés sans modification. Écarts avec le module,
+  réglés à l'écoute : son direct au centre et réverbe seule inversée à
+  droite (image large, somme en mono à -3 dB), part de réverbe de
+  30 à 60 %, course de la corde plafonnée (la queue s'éteint toujours),
+  niveau recalé à 1,8. Patch
+  `corde-reverbe`, situation `R. STR REV` au banc, 5 tests.
+
+Les 224 rendus de référence d'avant la slice sortent identiques à
+l'octet. La slice 6.H est complète.
+
 ## [0.27.0] - 2026-12-24
 
 ### Ajouté

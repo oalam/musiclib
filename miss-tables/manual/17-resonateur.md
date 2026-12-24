@@ -138,14 +138,52 @@ plus fort, à crête égale), niveau cohérent avec `STRING`. L'effet de
 55 Hz, tout est sous 150 Hz à 0 ; à 1 l'énergie monte jusqu'à 5 kHz
 (rendus `6H-voix-fm-echelle-*.wav`).
 
+## `STRING REV` : la corde dans une réverbe
+
+La corde de `STRING`, suivie de la réverbe de Rings : une réverbe par
+voix, qui ne reçoit que cette voix. Exemple, patch `corde-reverbe` : le
+patch `corde-retard` avec `resonator.type` = `STRING REV` ; la note
+pincée se prolonge en halo.
+
+| Réglage | Ce qu'on entend en `STRING REV` |
+|---|---|
+| `resonator.structure` (`INHARM`) | comme en `STRING` : sitar sous 0,24, corde idéale à 0,25, partiels écartés au-dessus |
+| `resonator.brightness` | éclat de la corde, et aigu gardé par la réverbe |
+| `resonator.damping` | un seul geste pour trois choses : durée de la corde, durée de la réverbe, part de réverbe dans le son (de 30 % à 0 à 60 % à 1) |
+| `resonator.position` | place du micro sur la corde, comme en `STRING` |
+
+- **Pas de réglage de réverbe à part** : pour une corde longue dans
+  peu de réverbe, prendre `STRING` et un envoi vers la réverbe du bus
+  quand les effets seront là.
+- **`damping` en deux temps** : jusqu'à 0,68 la corde s'allonge, plus
+  vite qu'en `STRING` au même réglage ; au-dessus elle ne bouge plus,
+  seule la réverbe s'allonge. La queue s'éteint toujours, en moins de
+  30 s au plus long.
+- **Une réverbe par voix** : les queues de deux notes ne se mêlent pas
+  dans la réverbe, chaque note garde la sienne. Un accord sonne plus
+  net que dans une réverbe commune.
+- **Stéréo et mono** : la corde est au centre, la réverbe est large
+  (son côté droit est inversé). En mono la corde reste entière et la
+  réverbe s'efface en partie : environ -3 dB au réglage du patch,
+  davantage quand `damping` monte.
+- **Son tenu** : comme en `STRING`, une note tenue fait monter la
+  corde très fort.
+- **Coût** : 16 voix prennent 10 % d'un bloc en `--os 2` sur le Mac,
+  18 % en `--os 4` ; la réverbe ajoute très peu à la corde.
+
+Écoute du 2026-12-24 : niveau proche de `STRING`, image bien large,
+réverbe entendue dès `damping` 0,3. Le plafond de la corde vient de
+là : avec la course entière de Rings, `damping` 0,85 tournait à la
+bouillie.
+
 ## Réglages
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM` | `OFF` |
+| `resonator.type` | résonateur par voix, après les filtres | `OFF`, `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV` | `OFF` |
 | `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
-| `resonator.structure` | `MODAL` : rapport entre les partiels (corde, barre, plaque). `STRING` : inharmonicité de la corde. `SYMPA` : écart entre les cordes. `SYMPA Q` : accord. `FM` : rapport du modulateur | 0 à 1 | 0.25 |
-| `resonator.brightness` | part des partiels aigus. `FM` : quantité de modulation | 0 à 1 | 0.5 |
-| `resonator.damping` | durée de la résonance | 0 à 1 | 0.3 |
+| `resonator.structure` | `MODAL` : rapport entre les partiels (corde, barre, plaque). `STRING`, `STRING REV` : inharmonicité de la corde. `SYMPA` : écart entre les cordes. `SYMPA Q` : accord. `FM` : rapport du modulateur | 0 à 1 | 0.25 |
+| `resonator.brightness` | part des partiels aigus. `FM` : quantité de modulation. `STRING REV` : aussi l'aigu de la réverbe | 0 à 1 | 0.5 |
+| `resonator.damping` | durée de la résonance. `STRING REV` : aussi durée et part de la réverbe | 0 à 1 | 0.3 |
 | `resonator.position` | point d'excitation. `FM` : réinjection, nulle à 0,5 | 0 à 1 | 0.25 |
 | `resonator.mix` | son direct (0) ou résonné (1) | 0 à 1 | 0.5 |

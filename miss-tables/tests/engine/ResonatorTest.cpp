@@ -138,6 +138,8 @@ TEST_CASE("table des resonateurs : resonator.type en tire ses valeurs, libelles 
     CHECK(blockLabel(param::resoStructure, reso::sympaQ) == "CHORD");
     CHECK(type.values[reso::fm] == "FM");
     CHECK(blockLabel(param::resoStructure, reso::fm) == "RATIO");
+    CHECK(type.values[reso::stringRev] == "STRING REV");
+    CHECK(blockLabel(param::resoStructure, reso::stringRev) == "INHARM");
     CHECK(blockLabel(param::resoPosition, reso::fm) == "FEEDBACK");
     CHECK(blockLabel(param::resoStructure, reso::off).empty());
     CHECK(blockLabel(param::resoMix, reso::modal).empty()); // commun a tous les types
@@ -418,4 +420,83 @@ TEST_CASE("FM : 16 voix tenues, reinjection au plus fort, restent finies")
             REQUIRE(std::isfinite(s));
         CHECK(synth.ringingVoices() == numVoices);
     }
+}
+
+namespace
+{
+    // Une note frappee (la 220 Hz) dans un resonateur : saute `skip` blocs
+    // apres le relachement, rend les `blocks` suivants.
+    std::vector<float> struckTail(int type, float damping, int oversampling = 1, int skip = 120, int blocks = 150)
+    {
+        Synth synth(oversampling);
+        synth.loadPatch(struck(damping, type));
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 30);
+        synth.noteOff(57);
+        testing::run(synth, skip);
+        auto tail = testing::run(synth, blocks);
+        for (const float s : tail)
+            REQUIRE(std::isfinite(s));
+        return tail;
+    }
+}
+
+TEST_CASE("STRING REV : la corde sonne a la hauteur de la note, apres la fin de la voix")
+{
+    const auto tail = struckTail(reso::stringRev, 0.6f);
+    CHECK(testing::tone(tail, 220.0, sampleRate) > 0.005f);
+    CHECK(testing::tone(tail, 220.0, sampleRate) > 5.0f * testing::tone(tail, 233.1, sampleRate));
+}
+
+TEST_CASE("STRING REV : la reverbe prolonge la corde de STRING")
+{
+    // Amortissement court : la corde seule est eteinte 0,5 s apres la
+    // frappe, la reverbe sonne encore.
+    const float dry = testing::rms(struckTail(reso::string, 0.3f, 1, 375, 75));
+    const float wet = testing::rms(struckTail(reso::stringRev, 0.3f, 1, 375, 75));
+    CHECK(wet > 1.0e-4f);
+    CHECK(wet > 3.0f * dry);
+}
+
+TEST_CASE("STRING REV : resonator.damping regle la duree, et la queue finit par s'arreter")
+{
+    const float shortTail = testing::rms(struckTail(reso::stringRev, 0.2f, 1, 750, 75));
+    const float longTail = testing::rms(struckTail(reso::stringRev, 0.8f, 1, 750, 75));
+    CHECK(longTail > 3.0f * shortTail);
+
+    // Reglage au plus long : la course de la corde est plafonnee, la queue
+    // s'eteint quand meme en moins de 30 s.
+    for (const float damping : {0.1f, 1.0f})
+    {
+        Synth synth;
+        synth.loadPatch(struck(damping, reso::stringRev));
+        synth.noteOn(57, 1.0f);
+        testing::run(synth, 30);
+        synth.noteOff(57);
+        testing::run(synth, 150);
+        CHECK(synth.ringingVoices() == 1);
+        testing::run(synth, 22500); // 30 s
+        CHECK(synth.ringingVoices() == 0);
+    }
+}
+
+TEST_CASE("STRING REV : la corde et la reverbe tournent a 48 kHz, meme niveau en x1, x2 et x4")
+{
+    const float x1 = testing::rms(struckTail(reso::stringRev, 0.6f, 1, 720, 75));
+    REQUIRE(x1 > 1.0e-3f);
+    CHECK(testing::rms(struckTail(reso::stringRev, 0.6f, 2, 720, 75)) == Approx(x1).epsilon(0.1));
+    CHECK(testing::rms(struckTail(reso::stringRev, 0.6f, 4, 720, 75)) == Approx(x1).epsilon(0.1));
+}
+
+TEST_CASE("STRING REV : 16 voix tenues, amortissement au plus long, restent finies")
+{
+    Synth synth(2);
+    Patch p = struck(1.0f, reso::stringRev);
+    p.params[static_cast<std::size_t>(param::ampSustain)] = 1.0f;
+    synth.loadPatch(p);
+    for (int n = 0; n < numVoices; ++n)
+        synth.noteOn(36 + 3 * n, 1.0f);
+    for (const float s : testing::run(synth, 750)) // 1 s
+        REQUIRE(std::isfinite(s));
+    CHECK(synth.ringingVoices() == numVoices);
 }

@@ -7,6 +7,7 @@
 #include "engine/Decimator.h"
 
 #include "rings/dsp/fm_voice.h"
+#include "rings/dsp/fx/reverb.h"
 #include "rings/dsp/resonator.h"
 #include "rings/dsp/string.h"
 #include "stmlib/dsp/units.h"
@@ -16,6 +17,7 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <memory>
 
 namespace misstables
 {
@@ -407,6 +409,105 @@ namespace misstables
             RateBridge::Buffer out_{};
             RateBridge::Buffer aux_{};
         };
+
+        // La corde de STRING suivie de la reverbe de Rings, une par voix
+        // (SPEC.md, slice 6.H.4). Reglages recopies de rings/dsp/part.cc
+        // (Part::RenderStringVoice et la fin de Part::Process) : la course de
+        // damping est courbee pour la corde (d x (2 - d)), damping regle
+        // aussi la duree et la part de reverbe, brightness son passe-bas.
+        // Ecarts avec le module, regles a l'ecoute du 2026-12-24 : course de
+        // la corde plafonnee, part de reverbe relevee en bas de course, son
+        // direct au centre, reverbe seule inversee a droite.
+        class StringReverbResonator final : public ResonatorModel
+        {
+        public:
+            StringReverbResonator() : memory_(std::make_unique<Memory>()) { reset(); }
+
+            void reset() override
+            {
+                initString(string_, true);
+                excitation_.reset();
+                bridge_.reset();
+                // Init laisse les memoires des passe-bas de la boucle sans
+                // valeur : l'objet part de zero. Init vide la ligne a retard.
+                std::memset(static_cast<void*>(&reverb_), 0, sizeof(reverb_));
+                reverb_.Init(memory_->data());
+            }
+
+            void process(const Setting& setting, const float* in, float* left, float* right, int n) override
+            {
+                const int frames = bridge_.down(setting.factor, in, n, input_);
+                if (frames <= 0)
+                    return;
+                const auto count = static_cast<std::size_t>(frames);
+                const float structure = std::clamp(setting.structure, 0.0f, 1.0f);
+                const float brightness = std::clamp(setting.brightness, 0.0f, 1.0f);
+                const float damping = std::clamp(setting.damping, 0.0f, 1.0f);
+                const float position = std::clamp(setting.position, 0.0f, 1.0f);
+                excitation_.process(input_.data(), count, brightness, 1);
+
+                const float dispersion = structure < 0.24f ? (structure - 0.24f) * 4.166f : (structure > 0.26f ? (structure - 0.26f) * 1.35135f : 0.0f);
+                string_.set_frequency(static_cast<float>(std::clamp(setting.frequency * setting.factor, 1.0e-5, 0.25)));
+                string_.set_dispersion(dispersion);
+                string_.set_brightness(brightness);
+                string_.set_damping(std::min(damping * (2.0f - damping), maxStringDamping));
+                string_.set_position(position);
+                std::fill_n(out_.begin(), count, 0.0f); // String::Process ajoute a ses sorties
+                std::fill_n(aux_.begin(), count, 0.0f);
+                string_.Process(input_.data(), out_.data(), aux_.data(), count);
+
+                // Corde et micro a parts egales des deux cotes : le son
+                // direct est au centre, la largeur vient de la reverbe.
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    const float mid = 0.5f * (out_[i] + aux_[i]);
+                    out_[i] = mid;
+                    aux_[i] = mid;
+                    input_[i] = mid;
+                }
+                const float amount = amountFloor + damping * amountSpan;
+                reverb_.set_amount(amount);
+                reverb_.set_diffusion(0.625f);
+                reverb_.set_time(0.35f + timeSpan * damping);
+                reverb_.set_input_gain(0.2f);
+                reverb_.set_lp(0.3f + brightness * 0.6f);
+                reverb_.Process(out_.data(), aux_.data(), count);
+                // La reverbe rend direct x (1 - part) + reverbe x part. Le
+                // cote droit de la reverbe seule est inverse : image large,
+                // et le son direct reste entier en mono.
+                const float dry = 1.0f - amount;
+                for (std::size_t i = 0; i < count; ++i)
+                {
+                    out_[i] *= level;
+                    aux_[i] = (2.0f * dry * input_[i] - aux_[i]) * level;
+                }
+                bridge_.up(setting.factor, out_, aux_, frames, left, right);
+            }
+
+            static std::unique_ptr<ResonatorModel> make() { return std::make_unique<StringReverbResonator>(); }
+
+        private:
+            using Memory = std::array<uint16_t, 32768>; // la ligne a retard de la reverbe : 64 Ko
+            // La reverbe remplace une part du son direct par un son etale :
+            // la crete baisse. Recale sur la crete des rendus, pour sortir au
+            // niveau de STRING.
+            static constexpr float level = 1.8f;
+            // Rings courbe la course de damping pour la corde ; au-dela de ce
+            // plafond elle ne s'allonge plus, la reverbe fait la queue.
+            static constexpr float maxStringDamping = 0.9f;
+            static constexpr float timeSpan = 0.63f;
+            static constexpr float amountFloor = 0.3f;
+            static constexpr float amountSpan = 0.3f;
+
+            rings::String string_;
+            Excitation excitation_;
+            RateBridge bridge_;
+            rings::Reverb reverb_;
+            std::unique_ptr<Memory> memory_;
+            RateBridge::Buffer input_{};
+            RateBridge::Buffer out_{};
+            RateBridge::Buffer aux_{};
+        };
     }
 
     // Libelles : structure, brightness, damping, position.
@@ -418,6 +519,7 @@ namespace misstables
             {{"SYMPA", {"INTERVAL", "BRIGHT", "DAMPING", "POSITION"}}, &SympatheticResonator::makeFree},
             {{"SYMPA Q", {"CHORD", "BRIGHT", "DAMPING", "POSITION"}}, &SympatheticResonator::makeChords},
             {{"FM", {"RATIO", "BRIGHT", "DAMPING", "FEEDBACK"}}, &FmResonator::make},
+            {{"STRING REV", {"INHARM", "BRIGHT", "DAMPING", "POSITION"}}, &StringReverbResonator::make},
         };
         return table;
     }
