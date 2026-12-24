@@ -2025,14 +2025,16 @@ puis deux envois vers le bus.
 "fx5.type": "REV",   "fx5.value": 0.25
 ```
 
-Trajet du son (proposition) :
+Trajet du son :
 
 ```
 16 voix -> somme -> décimation (48 kHz) -> inserts de la partie,
                                            dans l'ordre des cases
-        -> GAIN -+-----------------------------+-> limiteur -> sortie
-                 |- envoi DLY -> coupe-bas -> delay  -^
-                 |- envoi REV -> coupe-bas -> réverbe -^
+        -> GAIN -> P
+
+P --------------------------------------------> (+) -> limiteur -> sortie
+P x envoi DLY -> coupe-bas -> delay -> D -----> (+)
+(P + D) x envoi REV -> coupe-bas -> réverbe --> (+)
 ```
 
 **Relevé du 2026-12-24 dans `miss-track`** (`engine/LoopFx.h` 282 lignes,
@@ -2077,53 +2079,80 @@ place dans la chaîne, le second le règle.
 | `FLNG`, `FLNG2` | flanger balayé sur la clock, durée | repris (7.D) |
 | `RISE` | second de `DLY` : hauteur de la réinjection | réglage du bus, pas une case (le delay est commun) |
 | `DUCK`, `DUCK2` | effacement par le grave du direct | écarté : pas de direct, ducking hors périmètre (arbitré) |
-| `LFO`, `LFO2` | module la case voisine | hors slice 7, à trancher (ci-dessous) |
+| `LFO`, `LFO2` | module la case voisine | repris (7.E), arbitré le 2026-12-24 |
 | `FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN` et leurs seconds | effets de boucle | écartés (arbitré) |
 
-Soit 17 valeurs de `fxN.type` après `OFF`.
+Soit 19 valeurs de `fxN.type` après `OFF`.
 
-**Propositions, à confirmer avant de coder :**
+**Arbitré par l'utilisateur le 2026-12-24** (les 9 propositions du
+cadrage, revues une par une) :
 
-1. **Réglages d'une partie** : `fx1.type` à `fx8.type` (choix, `OFF`
-   par défaut) et `fx1.value` à `fx8.value`, dans le patch. `value` va
-   de 0 à 1, de -1 à 1 pour `FILT` et `GAIN` (0 = neutre, sans la zone
-   morte de l'encodeur). Un second à crans (`GATE2`, `COMB2`, `FLNG2`,
-   `NOISE2`) découpe 0 à 1 en crans égaux comme dans `miss-track`
-   (`GATE2` à 0,3 = `3/16`) : la case reste un paramètre continu,
-   utilisable dans une scène.
-2. **Règles du gabarit reprises de `miss-track`** : un effet une seule
-   fois par partie ; un second sans son principal est sans effet ;
-   l'ordre des inserts est celui des cases ; la place de `GAIN`, `DLY`
-   et `REV` dans les cases ne change rien au son.
-3. **Réglages hors case**, dans le patch, aux valeurs par défaut de
-   `miss-track` : `fx.filt.res` (0,2), `fx.flng.feedback` (0,6),
-   `fx.noise.level`, `fx.noise.res`. La durée minimum de `NOISE` n'est
-   pas reprise (elle retenait un fader poussé d'un coup).
-4. **Bus** : `bus.delay.time` (crans du menu FX de `miss-track`, 3/16
-   de mesure par défaut), `bus.delay.feedback` (0,5), `bus.delay.rise`
-   (-12 à +12 demi-tons, 0), `bus.lowcut` (Hz, 0 = hors circuit),
-   `bus.reverb.time` (3 s par défaut ; la durée devient un réglage de
-   la classe, `miss-track` garde 3 s). L'envoi dose ce qui entre dans le
-   delay, pas son retour : baisser `DLY` laisse la queue finir. La
-   réverbe reçoit la partie, pas le retour du delay.
-5. **Limiteur** : un seul, en sortie, après la somme de la partie et
-   des retours du bus. Comme dans `miss-track`, il n'est en circuit que
-   si une case l'est : toutes cases à `OFF`, le rendu des patchs
-   existants reste identique à l'octet.
-6. **Cadence** : effets à 48 kHz après la décimation, quel que soit le
-   suréchantillonnage, coefficients refaits tous les 16 échantillons
-   (cadence de `LoopFx`, pas le bloc de 64 du synthé).
-7. **Pas de destination de modulation** en slice 7 : les 32 routes
-   sont calculées par voix, un effet de partie n'a pas de voix. Changer
-   `fxN.type` remet l'effet à zéro ; ce n'est pas un geste de jeu.
-8. **Clock** (7.D) : `host/Player` compte les tics depuis le Start
-   (0xFA) et donne la position au moteur à chaque bloc. Sans clock, la
-   position court à 120 BPM depuis le lancement. Le balayage de `FLNG`
-   part du Start (dans `miss-track` : du départ de la butée A).
-9. **Famille enfichable** : les effets sont la cinquième famille de la
-   6.F (`engine/blocks/Effects.cpp`, table tenue à la main, `OFF` puis
-   les 17 noms). Le texte d'une valeur à crans (`3/16`, `F2`) attend la
-   slice 8, qui en a besoin à l'écran.
+1. **Réglages d'une partie** (confirmé) : `fx1.type` à `fx8.type`
+   (choix, `OFF` par défaut) et `fx1.value` à `fx8.value`, dans le
+   patch. `value` va de 0 à 1, de -1 à 1 pour `FILT`, `GAIN` et `LFO`
+   (0 = neutre, sans la zone morte de l'encodeur). Un second à crans
+   (`GATE2`, `COMB2`, `FLNG2`, `NOISE2`, `LFO2`) découpe 0 à 1 en crans
+   égaux comme dans `miss-track` (`GATE2` à 0,3 = `3/16`) : la case
+   reste un paramètre continu, utilisable dans une scène.
+2. **Règles du gabarit reprises de `miss-track`** (confirmé) : un effet
+   une seule fois par partie ; un second sans son principal est sans
+   effet ; l'ordre des inserts est celui des cases ; la place de `GAIN`,
+   `DLY` et `REV` dans les cases ne change rien au son.
+3. **Réglages hors case** (voulus dès la 7.B), dans le patch, aux
+   valeurs par défaut de `miss-track` : `fx.filt.res` (0,2),
+   `fx.flng.feedback` (0,6), `fx.noise.level`, `fx.noise.res`. La durée
+   minimum de `NOISE` n'est pas reprise (elle retenait un fader poussé
+   d'un coup).
+4. **Bus** : `bus.delay.time` (crans 1/16, 1/8, 3/16, 1/4 de mesure ;
+   3/16 par défaut), `bus.delay.feedback` (0,5), `bus.delay.rise` (-12 à
+   +12 demi-tons, 0), `bus.lowcut` (Hz, 0 = hors circuit),
+   `bus.reverb.time` (3 s par défaut). L'envoi dose ce qui entre dans le
+   delay, pas son retour : baisser `DLY` laisse la queue finir.
+   - **La durée de la réverbe glisse en jeu** (choix de l'utilisateur) :
+     `fx::Reverb` reçoit un réglage de durée hors de `prepare` (les
+     gains des 8 lignes sont recalculés, sans réallocation). `miss-track`
+     garde 3 s ; sa référence `miss-track-fxref` doit rester identique.
+   - **Les échos du delay passent dans la réverbe, comme dans
+     `miss-track`** (choix de l'utilisateur) : le retour du delay est
+     envoyé à la réverbe avec la partie, au niveau de l'envoi `REV`.
+5. **Limiteur toujours en circuit** (choix de l'utilisateur, contre la
+   proposition « seulement si une case l'est ») : un seul, en sortie,
+   après la somme de la partie et des retours du bus. Sous le plein
+   niveau son gain vaut 1 et la sortie ne change pas d'un bit ; un patch
+   qui dépassait le plein niveau sort maintenant aplati. Critère de la
+   7.B revu en conséquence (table ci-dessous).
+6. **Cadence** (sans objection) : effets à 48 kHz après la décimation,
+   quel que soit le suréchantillonnage, coefficients refaits tous les
+   16 échantillons (cadence de `LoopFx`, pas le bloc de 64 du synthé).
+7. **Modulation des effets voulue** (choix de l'utilisateur, contre la
+   proposition « pas de destination de modulation »), par les deux
+   moyens, en 7.E :
+   - **Routes vers `fxN.value`.** Une des 32 routes peut viser la
+     valeur d'une case. Macros, molette, molette de hauteur et pression
+     de canal sont lues telles quelles ; LFO, enveloppes, vélocité,
+     pression de note et suivi de clavier sont lus sur la dernière note
+     jouée. Un LFO libre peut donc sauter de phase d'une note à l'autre.
+   - **Case `LFO`** de `miss-track` : elle module la case placée juste
+     avant elle, calée sur la clock, indépendante des notes ; `LFO2`
+     règle sa période. Son calcul vit dans le moteur de `miss-track`
+     (`param::lfoShape`, `Engine`) : à déplacer dans `libs/fx/` sans
+     changer le son de `miss-track`.
+   Changer `fxN.type` remet l'effet à zéro ; ce n'est pas un geste de
+   jeu, ni une destination.
+8. **Clock** (7.D, « fais au mieux ») : `host/Player` compte les tics
+   depuis le Start (0xFA) et donne la position au moteur à chaque bloc.
+   Sans clock, la position court à 120 BPM depuis le lancement. Le
+   balayage de `FLNG` part du Start (dans `miss-track` : du départ de la
+   butée A).
+9. **Famille enfichable** (confirmé) : les effets sont la cinquième
+   famille de la 6.F (`engine/blocks/Effects.cpp`, table tenue à la
+   main, `OFF` puis les 19 noms). Le texte d'une valeur à crans (`3/16`,
+   `F2`) attend la slice 8, qui en a besoin à l'écran.
+
+Restent à préciser en codant, à lister dans « Posé en codant » de
+chaque sous-slice : forme du LFO de la case (`miss-track` en a quatre,
+choisies au menu), règle quand la dernière note est finie (proposition :
+la dernière valeur lue est tenue), plage et pas de `bus.reverb.time`.
 
 **`libs/fx/` (7.A), proposition :**
 
@@ -2183,10 +2212,11 @@ comme cadrée :
 
 | Sous-slice | Contenu | Version | Critère |
 |---|---|---|---|
-| 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet  ; faite le 2026-12-24 |
-| 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur ; `fxN.type`, `fxN.value`, réglages hors case | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet ; banc avec un gabarit plein |
-| 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, réglages `bus.*`, temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) |
+| 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet ; faite le 2026-12-24 |
+| 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur toujours en circuit ; `fxN.type`, `fxN.value`, réglages hors case, lissage des valeurs | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet quand ils restent sous le plein niveau, liste de ceux qui changent (limiteur) ; banc avec un gabarit plein |
+| 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, échos envoyés à la réverbe, réglages `bus.*` (objet `"bus"` du patch), durée de la réverbe qui glisse en jeu (`libs/` 0.3.0), temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) |
 | 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.31.0 | porte et trous calés sur le temps dans un rendu à clock simulée |
+| 7.E | Modulation des effets : routes vers `fxN.value` (sources de voix lues sur la dernière note), case `LFO` et `LFO2` tirée du moteur de `miss-track` | 0.32.0 | un rendu où une macro et un LFO de case déplacent un effet ; référence `miss-track-fxref` et tests de `miss-track` inchangés |
 
 Chaque sous-slice livre ses patchs d'essai, ses rendus par paires avec
 et sans effet, et sa part du manuel : une note « Effets » et une note
@@ -2196,11 +2226,9 @@ sont pris).
 
 **Tranché par l'utilisateur le 2026-12-24 :**
 
-- **Case `LFO` de `miss-track`** (elle module la case voisine, calée
-  sur la clock) : hors slice 7. Elle vit dans le moteur de `miss-track`,
-  pas dans `LoopFx`, et n'entre donc pas dans `libs/fx/`. À reprendre
-  avec les macros vers les effets ; d'ici là rien ne fait bouger un
-  effet de partie, puisque les routes sont par voix.
+- **Case `LFO` de `miss-track`** : d'abord écartée de la slice 7, puis
+  reprise le même jour quand l'utilisateur a demandé la modulation des
+  effets (point 7 ci-dessus, sous-slice 7.E).
 - **Réglages du bus avant qu'un projet existe** : réglages `bus.*` du
   moteur, lus dans un objet `"bus"` facultatif du patch par l'outil de
   rendu et l'app. Ils passent dans le projet quand il existe (arbitrage
@@ -2576,7 +2604,7 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.D (« Slice 7 : effets »), case `LFO` hors slice et objet `"bus"` du patch tranchés, 9 propositions de détail à confirmer ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B à 7.D à coder |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B à 7.E à coder |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | choisie le 2026-12-24, à cadrer |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 
