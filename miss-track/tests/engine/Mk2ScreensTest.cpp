@@ -1,9 +1,11 @@
+#include "engine/Mk2Icons.h"
 #include "engine/Mk2Screens.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
 #include <string_view>
 #include <vector>
 
@@ -426,4 +428,30 @@ TEST_CASE ("vignette du LFO : une rampe SAW sur une periode ne trace pas de mont
             tallest = std::max (tallest, lit (left, x, 16, 1, 32));
         REQUIRE (tallest < 12); // la diagonale et le point qui avance ; le saut de fin de periode ferait un montant de toute la hauteur
     }
+}
+
+TEST_CASE ("empreinte des vignettes : chaque dessin, a plusieurs valeurs et instants, au pixel pres", "[mk2screens][icons]")
+{
+    // Garde-fou des deplacements de code (boite a dessin dans libs/screen, slice 8.A
+    // de miss-tables) : l'empreinte ne change que si un dessin change, et se releve alors ici.
+    std::uint64_t hash = 1469598103934665603ull; // FNV-1a
+    for (const double bpm : { 0.0, 160.0 })
+        for (const double tick : { 0.0, 37.5, 250.25 })
+            for (const float value : { -1.0f, -0.4f, 0.0f, 0.19f, 0.5f, 0.83f, 1.0f })
+            {
+                Status st;
+                st.bpm = bpm;
+                st.tick = tick;
+                st.motionTick = tick + 11.0;
+                st.params.fill (value);
+                for (int index = 0; index < param::count; ++index)
+                {
+                    Screen s;
+                    misstrack::icon::draw (s, 3, 5, index, st.params, st);
+                    for (int i = 0; i < Screen::width * Screen::height / 8; ++i)
+                        hash = (hash ^ s.data()[i]) * 1099511628211ull;
+                }
+            }
+    INFO ("empreinte : " << hash);
+    REQUIRE (hash == 7081244650163063066ull);
 }

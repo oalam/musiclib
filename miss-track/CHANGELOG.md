@@ -4,6 +4,23 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.45.1] - 2026-12-24
+
+### Modifié
+
+- **Boîte à dessin des vignettes déplacée dans `../libs/screen/Pen.h`**
+  (slice 8.A de `miss-tables`, cf. `../miss-tables/SPEC.md`, « Slice 8 »),
+  sans changement d'affichage. Le `Pen` de `engine/Mk2Icons.cpp` en
+  dérive et ne garde que ce qui est propre à `miss-track` : valeurs,
+  clock, curseur calé sur le tempo. Les 30 dessins ne changent pas.
+
+### Ajouté
+
+- Test d'empreinte des vignettes (`tests/engine/Mk2ScreensTest.cpp`) :
+  les 30 dessins, à 7 valeurs, 3 instants, avec et sans tempo, résumés
+  en une empreinte relevée avant le déplacement et identique après.
+  274 tests verts.
+
 ## [0.45.0] - 2026-12-24
 
 ### Modifié

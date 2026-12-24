@@ -1,5 +1,7 @@
 #include "engine/Mk2Icons.h"
 
+#include "screen/Pen.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,82 +15,19 @@ namespace
     constexpr int W = width, H = height;
     constexpr float pi = 3.14159265f;
 
-    struct Pen
+    /** La boite a dessin de libs/screen, avec ce que lisent les dessins de miss-track :
+        les valeurs a montrer et l'etat du moteur (clock, menu). */
+    struct Pen : screen::Pen
     {
-        Screen& screen;
-        int x0, y0;
         const ParamValues& values;
         const Status& s;
 
         float v (int index) const noexcept { return values[(std::size_t) index]; }
-        void set (int x, int y) const noexcept
-        {
-            if (x >= 0 && x < W && y >= 0 && y < H)
-                screen.set (x0 + x, y0 + y);
-        }
-        void fill (int x, int y, int w, int h) const noexcept
-        {
-            for (int j = 0; j < h; ++j)
-                for (int i = 0; i < w; ++i)
-                    set (x + i, y + j);
-        }
-        /** Barre posee sur le bas de la zone. */
-        void bar (int x, int w, float h) const noexcept
-        {
-            const int rows = (int) std::lround (h);
-            fill (x, H - rows, w, rows);
-        }
-        void frame (int x, int y, int w, int h) const noexcept
-        {
-            fill (x, y, w, 1);
-            fill (x, y + h - 1, w, 1);
-            fill (x, y, 1, h);
-            fill (x + w - 1, y, 1, h);
-        }
-        /** Inverse un pixel ; deborde d'une ligne en haut et en bas, pour le curseur. */
-        void flip (int x, int y) const noexcept
-        {
-            if (x >= 0 && x < W && y >= -1 && y <= H)
-                screen.set (x0 + x, y0 + y, ! screen.get (x0 + x, y0 + y));
-        }
-        /** Courbe : `f` rend la hauteur, de 0 (bas) a 1 (haut), pour x de 0 a 1. Pointillee au neutre. */
-        template <typename F>
-        void curve (F f, bool dotted = false) const noexcept
-        {
-            int before = -1;
-            for (int i = 0; i < W; ++i)
-            {
-                const float h = std::clamp ((float) f ((float) i / (float) (W - 1)), 0.0f, 1.0f);
-                const int y = (int) std::lround ((1.0f - h) * (float) (H - 1));
-                if (dotted)
-                {
-                    if (i % 2 == 0)
-                        set (i, y);
-                }
-                else
-                {
-                    const int from = before < 0 ? y : before;
-                    for (int k = std::min (from, y); k <= std::max (from, y); ++k)
-                        set (i, k);
-                }
-                before = y;
-            }
-        }
-        void column (int x) const noexcept
-        {
-            for (int y = -1; y <= H; ++y)
-                flip (x, y);
-        }
         /** Curseur de la clock, a la part `phase` de la largeur ; rien sans tempo. */
         void cursor (double phase) const noexcept
         {
             if (clocked())
                 column (std::min (W - 1, (int) (phase * W)));
-        }
-        void dots (int y) const noexcept
-        {
-            for (int i = 0; i < W; i += 3)
-                set (i, y);
         }
         bool clocked() const noexcept { return s.bpm > 0.0; }
         /** Part parcourue d'une periode de `ticks` tics. */
@@ -654,7 +593,7 @@ namespace
 
 void draw (Screen& screen, int x, int y, int index, const ParamValues& values, const Status& status) noexcept
 {
-    const Pen pen { screen, x, y, values, status };
+    const Pen pen { { screen, x, y, W, H }, values, status };
     switch (index)
     {
         case param::filt: filt (pen); break;

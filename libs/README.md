@@ -9,7 +9,7 @@ foi pour le découpage).
 | `mk2/` | `oalam-mk2` | Maschine MK2 en HID, étage pur : rapports d'entrée (`Input`), LED (`Leds`), écrans (`Display`), périphérique derrière une poignée abstraite (`Device`) |
 | `mk2/Hidapi`, `mk2/probe/` | `oalam-mk2-hid`, `mk2-probe` | la poignée par hidapi, et l'outil de vérification sur la machine |
 | `host/` | `oalam-host` | `Queue.h` : file sans verrou à un écrivain et un lecteur (en-tête seul) |
-| `screen/` | `oalam-screen` | `Screen` : écran monochrome en mémoire, police 5 x 7 |
+| `screen/` | `oalam-screen` | `Screen` : écran monochrome en mémoire, police 5 x 7 ; `Pen` : boîte à dessin d'une vignette (zone, barre, cadre, courbe, curseur) |
 | `fx/` | `oalam-fx` | les effets de `miss-track`, une classe par effet (espace de noms `fx`) : `Svf`, `Lofi`, `DjFilter`, `Kill`, `Gate`, `Drop`, `Duck`, `Comb`, `Noise`, `Flanger`, `Chorus`, `Delay`, `Reverb`, `Limiter`, `Dist` (avec `HalfBand`) |
 | `tests/` | `oalam-libs-tests` | tests, en miroir de `fx/`, `mk2/`, `host/` et `screen/` |
 

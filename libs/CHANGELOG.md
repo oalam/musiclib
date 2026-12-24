@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.5.0] - 2026-12-24
+
+### Ajouté
+
+- [8.A] `screen::Pen` (`screen/Pen.h`, en-tête seul) : la boîte à dessin
+  des vignettes, venue de `miss-track/engine/Mk2Icons.cpp`. Une zone de
+  `w` x `h` pixels d'un `Screen` ; `set`, `fill`, `bar`, `frame`, `flip`,
+  `curve` (trait continu ou pointillé), `column` (le curseur), `dots`.
+  Rien ne s'écrit hors de la zone, sauf le curseur, qui déborde d'une
+  ligne en haut et en bas. Un projet en dérive pour y ajouter ses
+  valeurs et sa clock. 5 tests (`tests/screen/PenTest.cpp`, 47 en tout).
+
 ## [0.4.0] - 2026-12-24
 
 ### Ajouté
