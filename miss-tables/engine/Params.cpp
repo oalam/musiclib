@@ -162,6 +162,8 @@ namespace misstables
             t.push_back({"fx.dist.res", 0.0f, 1.0f, 0.2f, true});
             t.push_back({"fx.dist.shape", 0.0f, static_cast<float>(efx::distShapeCount - 1), 0.0f, false, {"LP", "BP", "HP"}});
             t.push_back({"fx.dist.bias", -1.0f, 1.0f, 0.0f, true});  // continu ajoute avant la forme
+            // FLNG (slice 7.D) : reinjection quand l'effet est a fond.
+            t.push_back({"fx.flng.feedback", 0.0f, 0.9f, fx::Flanger::defaultFeedback, true});
         }
 
         std::vector<ParamInfo> build()

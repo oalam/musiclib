@@ -210,7 +210,9 @@ namespace misstables
         }
         // Effets de la partie, bus delay / reverbe, puis le limiteur de
         // sortie, a la cadence de sortie.
-        fx_.process(left, right, frames, patch_.params, delaySend_.data(), reverbSend_.data());
+        const double ticksPerSample = controls_.tempo * 24.0 / (60.0 * sampleRate);
+        fx_.process(left, right, frames, patch_.params, delaySend_.data(), reverbSend_.data(), position_, ticksPerSample);
+        position_ += static_cast<double>(frames) * ticksPerSample;
         bus_.process(left, right, delaySend_.data(), reverbSend_.data(), frames, busParams_, controls_.tempo);
         for (int i = 0; i < frames; ++i)
             limiter_.process(left[i], right[i], true);

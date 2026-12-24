@@ -7,6 +7,8 @@
 #include "fx/Comb.h"
 #include "fx/Dist.h"
 #include "fx/DjFilter.h"
+#include "fx/Flanger.h"
+#include "fx/Gate.h"
 #include "fx/Lofi.h"
 #include "fx/Noise.h"
 #include "fx/Svf.h"
@@ -45,14 +47,18 @@ namespace misstables
         // a OFF, le signal sort intact, echantillon par echantillon.
         // delaySend / reverbSend (nuls : ignores) recoivent le niveau des
         // envois DLY et REV, par echantillon, pour le bus (slice 7.C).
+        // tick : position de la clock au premier echantillon, en tics (24 par
+        // noire) ; ticksPerSample : son avancee par echantillon. GATE, DROP et
+        // FLNG s'y calent (slice 7.D) ; a 0, pas de tempo : ils sont hors
+        // circuit.
         void process(float* left, float* right, int frames, const std::array<float, param::count>& params,
-                     float* delaySend = nullptr, float* reverbSend = nullptr);
+                     float* delaySend = nullptr, float* reverbSend = nullptr, double tick = 0.0, double ticksPerSample = 0.0);
 
         // Valeur jouee a l'instant du parametre d'effet type (lissee).
         float value(int type) const { return values_[static_cast<std::size_t>(type)]; }
 
     private:
-        void update(const std::array<float, param::count>& params);
+        void update(const std::array<float, param::count>& params, bool timed);
         void distFilter(float& left, float& right);
 
         float smoothing_ = 1.0f;
@@ -66,6 +72,10 @@ namespace misstables
         fx::Comb comb_;
         fx::Chorus chorus_;
         fx::Noise noise_;
+        // Cales sur la clock (slice 7.D).
+        fx::Gate gate_;
+        fx::Drop drop_;
+        fx::Flanger flanger_;
         // DIST et son filtre 12 dB, place avant ou apres la forme (slice 7.F.2).
         fx::Dist dist_;
         std::array<fx::Svf, 2> distSvf_;

@@ -7,7 +7,7 @@ l'historique dans [CHANGELOG.md](CHANGELOG.md).
 État : slices 0, 1.A, 1.B, 2, 3.A à 3.C, 4 et 5.A faites (v0.12.0). Le
 synthé se joue en MIDI dans une app Mac ; deux filtres par voix, effets
 d'insert par partie depuis la slice 7.B, bus delay / réverbe depuis la
-7.C, pas de page d'édition (le patch se règle dans son fichier
+7.C, effets calés sur la clock MIDI depuis la 7.D, pas de page d'édition (le patch se règle dans son fichier
 JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
 manual/40-moteur.md, « Comprendre le moteur ».
@@ -223,6 +223,7 @@ qu'une case de phase. Pire bloc relevé : 178 µs (13,3 %), en x4 avec
 ~/.cache/miss-tables/build/miss-tables-render patches/essaim.json /tmp/essaim.wav --os 2        # source Plaits : SWARM (aussi grains, parole, souffle, poussiere)
 ~/.cache/miss-tables/build/miss-tables-render patches/fm6.json /tmp/fm6.wav --os 2              # source Plaits : FM6 A (aussi accord, orgue, pincee, lame, puce, nappe)
 ~/.cache/miss-tables/build/miss-tables-render patches/fx-delay.json /tmp/delay.wav --os 2 --tail 6  # bus delay / reverbe : 6 s de plus pour la queue
+~/.cache/miss-tables/build/miss-tables-render patches/fx-porte.json /tmp/porte-clock.wav --os 2     # GATE cale sur les 160 BPM du rendu (aussi fx-trous, fx-flanger)
 ```
 
 Détail dans [manual/](manual/_index.md).

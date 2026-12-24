@@ -30,7 +30,8 @@ branchées ne font donc rien sonner tant qu'on ne les a pas choisies.
 Ce que le synthé entend : note on (avec sa vélocité), note off, et « tout
 relâcher » (CC 120 ou 123), la pression (par note et de canal), la
 molette de modulation, le pitch bend et la clock MIDI, dont il tire le
-tempo des LFO calés. Tous les canaux MIDI sont écoutés.
+tempo des LFO calés et, avec le Start, la position des effets calés
+(`GATE`, `DROP`, `FLNG`). Tous les canaux MIDI sont écoutés.
 
 ## La fenêtre
 

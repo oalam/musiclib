@@ -325,3 +325,151 @@ TEST_CASE("le limiteur de sortie tient le plein niveau et ne touche pas ce qui e
     CHECK(peak(x) <= 1.0f);
     CHECK(peak(x) > 0.5f);
 }
+
+// --- Slice 7.D : effets cales sur la clock ---------------------------------
+
+namespace
+{
+    // 160 BPM : 160 x 24 / 60 = 64 tics par seconde, 750 echantillons par tic.
+    constexpr double ticksAt160 = 64.0 / sampleRate;
+    constexpr int tickSamples = 750;
+
+    // Un niveau constant de 0,5 passe dans les effets, clock partie de 0.
+    std::vector<float> steady(const std::array<float, param::count>& p, int count, double ticksPerSample, double from = 0.0)
+    {
+        PartFx fx;
+        fx.prepare(sampleRate);
+        std::vector<float> l(static_cast<std::size_t>(count), 0.5f);
+        std::vector<float> r(l);
+        fx.process(l.data(), r.data(), count, p, nullptr, nullptr, from, ticksPerSample);
+        return l;
+    }
+}
+
+TEST_CASE("GATE, DROP et FLNG sont dans la table, avec fx.flng.feedback", "[fx][clock]")
+{
+    const auto& table = effectTable();
+    CHECK(table[efx::gate - 1].info.name == "GATE");
+    CHECK(table[efx::gate2 - 1].info.name == "GATE2");
+    CHECK(table[efx::gate2 - 1].principal == efx::gate);
+    CHECK(table[efx::drop - 1].info.name == "DROP");
+    CHECK(table[efx::flng - 1].info.name == "FLNG");
+    CHECK(table[efx::flng2 - 1].principal == efx::flng);
+    // Neutres de miss-track : division 3/16, balayage en 4 mesures.
+    CHECK(fx::gate::ticks[static_cast<std::size_t>(table[efx::gate2 - 1].neutral * fx::gate::divisions)] == 18);
+    CHECK(fx::flanger::ticks[static_cast<std::size_t>(table[efx::flng2 - 1].neutral * fx::flanger::rates)] == 384);
+    const auto& info = paramTable()[param::fxFlngFeedback];
+    CHECK(info.name == "fx.flng.feedback");
+    CHECK(info.def == Approx(0.6f));
+    CHECK(findParam("fx.flng.feedback") == param::fxFlngFeedback);
+}
+
+TEST_CASE("GATE ouvre au debut de chaque division et ferme sur le reste", "[fx][clock]")
+{
+    auto p = params();
+    put(p, 0, efx::gate, 1.0f);
+    put(p, 1, efx::gate2, 0.1f); // cran 0 : 1/4 de mesure, 24 tics = 18 000 echantillons
+    const int division = 24 * tickSamples;
+    const auto out = steady(p, 3 * division, ticksAt160);
+    for (int d = 1; d < 3; ++d) // la premiere division sert a l'entree en circuit
+    {
+        // Ouvert sur le premier quart (4 500 echantillons), ferme ensuite.
+        CHECK(out[static_cast<std::size_t>(d * division + 2000)] == Approx(0.5f).margin(0.005));
+        CHECK(out[static_cast<std::size_t>(d * division + 4000)] == Approx(0.5f).margin(0.005));
+        CHECK(std::abs(out[static_cast<std::size_t>(d * division + 5500)]) < 0.005f);
+        CHECK(std::abs(out[static_cast<std::size_t>(d * division + 17000)]) < 0.005f);
+    }
+
+    // Division 1/16 (cran 4, 6 tics = 4 500 echantillons), profondeur a moitie.
+    put(p, 0, efx::gate, 0.5f);
+    put(p, 1, efx::gate2, 0.9f);
+    const auto half = steady(p, 3 * division, ticksAt160);
+    CHECK(half[static_cast<std::size_t>(division + 600)] == Approx(0.5f).margin(0.005));
+    CHECK(half[static_cast<std::size_t>(division + 3000)] == Approx(0.25f).margin(0.005));
+    CHECK(half[static_cast<std::size_t>(division + 4500 + 600)] == Approx(0.5f).margin(0.005));
+}
+
+TEST_CASE("sans tempo, les effets cales sont hors circuit", "[fx][clock]")
+{
+    auto p = params();
+    put(p, 0, efx::gate, 1.0f);
+    put(p, 1, efx::drop, 1.0f);
+    put(p, 2, efx::flng, 1.0f);
+    const auto out = steady(p, 20000, 0.0);
+    for (const float x : out)
+        REQUIRE(x == 0.5f);
+}
+
+TEST_CASE("DROP coupe des doubles croches entieres, les memes d'une mesure a l'autre", "[fx][clock]")
+{
+    auto p = params();
+    put(p, 0, efx::drop, 0.5f);
+    const int slot = 6 * tickSamples; // une double croche
+    const auto out = steady(p, 3 * 16 * slot, ticksAt160);
+    int holes = 0;
+    for (int s = 0; s < 16; ++s)
+    {
+        const float first = out[static_cast<std::size_t>((16 + s) * slot + slot / 2)];
+        const float second = out[static_cast<std::size_t>((32 + s) * slot + slot / 2)];
+        CHECK((std::abs(first) < 0.005f || std::abs(first - 0.5f) < 0.005f)); // coupee ou intacte
+        CHECK(second == Approx(first).margin(0.005));
+        holes += std::abs(first) < 0.005f ? 1 : 0;
+    }
+    CHECK(holes > 0);
+    CHECK(holes < 16);
+
+    // Monter la valeur ajoute des trous sans deplacer les autres.
+    put(p, 0, efx::drop, 1.0f);
+    const auto more = steady(p, 3 * 16 * slot, ticksAt160);
+    int holesMore = 0;
+    for (int s = 0; s < 16; ++s)
+    {
+        const bool cut = std::abs(more[static_cast<std::size_t>((16 + s) * slot + slot / 2)]) < 0.005f;
+        if (std::abs(out[static_cast<std::size_t>((16 + s) * slot + slot / 2)]) < 0.005f)
+            CHECK(cut);
+        holesMore += cut ? 1 : 0;
+    }
+    CHECK(holesMore > holes);
+}
+
+TEST_CASE("FLNG creuse un peigne qui se deplace avec la position de la clock", "[fx][clock]")
+{
+    auto p = params();
+    put(p, 0, efx::flng, 1.0f);
+    put(p, 1, efx::flng2, 0.9f); // cran 5 : un aller-retour en 1/4 de mesure (24 tics)
+    const auto run = [&p](double from) {
+        PartFx fx;
+        fx.prepare(sampleRate);
+        Stereo s{dryTone(), dryTone()};
+        fx.process(s.left.data(), s.right.data(), frames, p, nullptr, nullptr, from, ticksAt160);
+        return s;
+    };
+    const Stereo dry{dryTone(), dryTone()};
+    const Stereo origin = run(0.0);  // retard long : 6 ms
+    const Stereo middle = run(10.0); // pres de la moitie du balayage : retard court
+    double fromDry = 0.0, apart = 0.0;
+    for (std::size_t n = frames / 2; n < frames; ++n)
+    {
+        fromDry += std::abs(origin.left[n] - dry.left[n]);
+        apart += std::abs(origin.left[n] - middle.left[n]);
+        REQUIRE(origin.left[n] == origin.right[n]); // meme retard des deux cotes
+    }
+    CHECK(fromDry / (frames / 2) > 0.01);
+    CHECK(apart / (frames / 2) > 0.01);
+    CHECK(peak(origin.left) < 2.0f);
+}
+
+TEST_CASE("la position de la clock du moteur avance au tempo", "[fx][clock][synth]")
+{
+    Synth synth;
+    std::array<float, blockSize> l{}, r{};
+    CHECK(synth.position() == 0.0);
+    for (int i = 0; i < 750; ++i) // 48 000 echantillons a 120 BPM : 2 noires
+        synth.process(l.data(), r.data(), blockSize);
+    CHECK(synth.position() == Approx(48.0).margin(1.0e-6));
+    synth.setTempo(160.0);
+    synth.setPosition(0.0);
+    for (int i = 0; i < 750; ++i)
+        synth.process(l.data(), r.data(), blockSize);
+    CHECK(synth.position() == Approx(64.0).margin(1.0e-6));
+}

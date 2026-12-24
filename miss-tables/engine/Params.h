@@ -147,7 +147,8 @@ namespace misstables
     namespace efx
     {
         enum Param { type, value, count };
-        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, dly, rev, dist, dist2, typeCount };
+        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, dly, rev, dist, dist2,
+                    gate, gate2, drop, flng, flng2, typeCount }; // 7.D : effets cales sur la clock
         // Filtre de DIST (slice 7.F.2) : sa place (fx.dist.filter) et sa forme (fx.dist.shape).
         enum DistFilter { filterOff, filterPre, filterPost, distFilterCount };
         enum DistShape { shapeLow, shapeBand, shapeHigh, distShapeCount };
@@ -213,7 +214,9 @@ namespace misstables
         inline constexpr int fxDistRes = fxDistMix + 3;
         inline constexpr int fxDistShape = fxDistMix + 4;
         inline constexpr int fxDistBias = fxDistMix + 5;
-        inline constexpr int count = fxDistBias + 1;
+        // Reinjection de FLNG a fond (SPEC.md, slice 7.D).
+        inline constexpr int fxFlngFeedback = fxDistBias + 1;
+        inline constexpr int count = fxFlngFeedback + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

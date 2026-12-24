@@ -26,6 +26,12 @@ namespace misstables
             // Saturation a types (slice 7.F.2) : un insert, 12 crans de type.
             {{"DIST", {"DRIVE"}}, efx::off, false, 0.0f},
             {{"DIST2", {"TYPE"}}, efx::dist, false, 0.0f}, // TUBE
+            // Effets cales sur la clock (slice 7.D) : porte, trous, flanger.
+            {{"GATE", {"DEPTH"}}, efx::off, false, 0.0f},
+            {{"GATE2", {"DIVISION"}}, efx::gate, false, 307.0f / 1024.0f}, // 3/16
+            {{"DROP", {"HOLES"}}, efx::off, false, 0.0f},
+            {{"FLNG", {"AMOUNT"}}, efx::off, false, 0.0f},
+            {{"FLNG2", {"SWEEP"}}, efx::flng, false, 256.0f / 1024.0f},    // 4 mesures
         };
         return table;
     }

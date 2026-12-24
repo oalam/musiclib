@@ -20,6 +20,7 @@ namespace misstables::host
                 case Event::Kind::wheel:       synth.setWheel(e.velocity); break;
                 case Event::Kind::bend:        synth.setBend(e.velocity); break;
                 case Event::Kind::clock:       break; // traite par le Player
+                case Event::Kind::start:       break; // idem
             }
         }
 
@@ -57,6 +58,8 @@ namespace misstables::host
             out = {Event::Kind::bend, 0, std::clamp(static_cast<float>((d2 << 7 | d1) - 8192) / 8191.0f, -1.0f, 1.0f), timeMs};
         else if (status == 0xf8)
             out = {Event::Kind::clock, 0, 0.0f, timeMs};
+        else if (status == 0xfa)
+            out = {Event::Kind::start, 0, 0.0f, timeMs};
         else
             return false;
         return true;
@@ -76,6 +79,10 @@ namespace misstables::host
             else
                 tickMs_ = 0.0;
         }
+        else if (!started_)
+            ticks_ = std::llround(synth.position()); // clock prise en route : pas de saut de position
+        started_ = false;
+        synth.setPosition(static_cast<double>(ticks_++));
         lastClockMs_ = timeMs;
     }
 
@@ -102,6 +109,13 @@ namespace misstables::host
                     {
                         if (pending_.kind == Event::Kind::clock)
                             onClock(synth, pending_.timeMs);
+                        else if (pending_.kind == Event::Kind::start)
+                        {
+                            // Le prochain top porte la position 0.
+                            ticks_ = 0;
+                            started_ = true;
+                            synth.setPosition(0.0);
+                        }
                         apply(synth, pending_);
                         hasPending_ = false;
                         continue;

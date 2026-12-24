@@ -77,7 +77,7 @@ TEST_CASE("MIDI : note on, note off, velocite 0, tout relacher, le reste ignore"
     REQUIRE(e.velocity == 1.0f);
 
     REQUIRE_FALSE(mh::fromMidi(0xb0, 7, 64, 9.0, e));  // autre CC
-    REQUIRE_FALSE(mh::fromMidi(0xfa, 0, 0, 9.0, e));   // start
+    REQUIRE_FALSE(mh::fromMidi(0xfc, 0, 0, 9.0, e));   // stop (le Start 0xFA est lu depuis la 7.D)
     REQUIRE(e.timeMs == before.timeMs);
 }
 
@@ -164,4 +164,100 @@ TEST_CASE("clock MIDI : le tempo est mesure, puis revient a 120 sans clock", "[h
     CHECK(rig.synth.tempo() == Catch::Approx(160.0).margin(0.01));
     rig.render(256, 1000.0 + 15.625 * 48 + 2500.0);
     CHECK(rig.synth.tempo() == Catch::Approx(120.0));
+}
+
+// --- Slice 7.D : position de la clock --------------------------------------
+
+namespace
+{
+    // 160 BPM : 15,625 ms par top, soit 750 echantillons.
+    constexpr double tickMs = 15.625;
+    constexpr int tickSamples = 750;
+
+    // Rend `total` echantillons par blocs d'hote de 256, comme l'app.
+    std::vector<float> renderAll(Rig& rig, int total, double fromMs)
+    {
+        std::vector<float> out;
+        for (int at = 0; at < total; at += 256)
+        {
+            rig.render(256, fromMs + at / 48.0);
+            out.insert(out.end(), rig.left.begin(), rig.left.end());
+        }
+        return out;
+    }
+
+    double rms(const std::vector<float>& x, int from, int count)
+    {
+        double sum = 0.0;
+        for (int i = from; i < from + count; ++i)
+            sum += static_cast<double>(x[static_cast<std::size_t>(i)]) * x[static_cast<std::size_t>(i)];
+        return std::sqrt(sum / count);
+    }
+}
+
+TEST_CASE("clock MIDI : Start remet la position a 0, les tops sont comptes", "[host][player][clock]")
+{
+    Rig rig;
+    Event e;
+    REQUIRE(mh::fromMidi(0xfa, 0, 0, 3.0, e));
+    REQUIRE(e.kind == Event::Kind::start);
+
+    // Le moteur a couru seul avant le Start.
+    rig.render(4800, 0.0);
+    CHECK(rig.synth.position() > 4.0);
+
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 1000.0});
+    for (int i = 0; i < 48; ++i)
+        rig.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0 + tickMs * i});
+    // 48 tops (rangs 0 a 47) puis la fin du bloc : 2 noires moins un echantillon de marge.
+    rig.render(48 * tickSamples, 1000.0);
+    CHECK(rig.synth.position() == Catch::Approx(48.0).margin(0.05));
+    CHECK(rig.synth.tempo() == Catch::Approx(160.0).margin(0.01));
+
+    // Un second Start : la position repart de 0.
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 2000.0});
+    rig.queue.push({Event::Kind::clock, 0, 0.0f, 2000.0});
+    rig.render(tickSamples / 2, 2000.0);
+    CHECK(rig.synth.position() == Catch::Approx(0.5).margin(0.05));
+}
+
+TEST_CASE("clock MIDI prise en route, sans Start : la position ne saute pas", "[host][player][clock]")
+{
+    Rig rig;
+    rig.render(4800 + 100, 0.0); // 4,9 tics a 120 BPM
+    const double before = rig.synth.position();
+    rig.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0});
+    rig.render(64, 1000.0);
+    CHECK(std::abs(rig.synth.position() - before) < 0.6);
+    CHECK(rig.synth.position() == Catch::Approx(5.0).margin(0.1)); // cale sur le tic entier le plus proche
+}
+
+TEST_CASE("GATE suit la clock MIDI : ouvert sur le temps, ferme entre deux", "[host][player][clock]")
+{
+    using namespace misstables;
+    Rig rig;
+    Patch patch = defaultPatch();
+    patch.params[param::ampSustain] = 1.0f;
+    patch.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::gate);
+    patch.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] = 1.0f;
+    patch.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::gate2);
+    patch.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = 0.1f; // 1/4 de mesure : une noire
+    rig.synth.loadPatch(patch);
+
+    // Le moteur court seul 0,3 s avant le Start : la porte doit se recaler.
+    rig.render(14400, 700.0);
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 1000.0});
+    rig.queue.push({Event::Kind::noteOn, 57, 1.0f, 1000.0});
+    const int beats = 8;
+    for (int i = 0; i < beats * 24; ++i)
+        rig.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0 + tickMs * i});
+    const int beat = 24 * tickSamples; // 18 000 echantillons
+    const auto out = renderAll(rig, beats * beat, 1000.0);
+    for (int b = 1; b < beats - 1; ++b)
+    {
+        const double open = rms(out, b * beat + 1000, 3000);    // premier quart de la noire
+        const double closed = rms(out, b * beat + 6000, 11000); // le reste
+        CHECK(open > 0.01);
+        CHECK(closed < open * 0.01);
+    }
 }

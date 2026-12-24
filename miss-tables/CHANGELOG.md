@@ -56,6 +56,34 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.34.0] - 2026-12-24
+
+### Ajouté
+
+- [7.D] **Effets calés sur la clock** : cinq nouvelles valeurs de
+  `fxN.type`, en fin de liste. `GATE` (porte, profondeur de la
+  fermeture) et `GATE2` (division : `1/4`, `3/16`, `1/8`, `1/8T`,
+  `1/16` de mesure), `DROP` (trous tirés par double croche, motif d'une
+  mesure), `FLNG` (flanger balayé sur la clock) et `FLNG2` (durée d'un
+  aller-retour : 8, 4, 2, 1 mesures, 1/2, 1/4 de mesure). Classes
+  `fx::Gate`, `fx::Drop`, `fx::Flanger` de `libs/fx/`, non retouchées.
+- [7.D] Réglage `fx.flng.feedback` (0 à 0,9, défaut 0,6) : réinjection
+  de `FLNG` à fond.
+- [7.D] **Position de la clock** : `Synth::setPosition` / `position`,
+  en tics (24 par noire). Elle avance seule au tempo, à 120 BPM sans
+  clock. `host/Player` lit le Start MIDI (0xFA, événement `start`),
+  compte les tops et recale la position à chaque top.
+- [7.D] Patchs `fx-porte`, `fx-trous`, `fx-flanger` ; cas `FX clock`
+  du banc (2,7 µs par bloc en x1 de plus que `STACK FB`).
+- 9 tests (`EffectsTest`, `PlayerTest`), dont la porte suivie sur une
+  clock MIDI simulée. 206 tests verts.
+
+### Modifié
+
+- [7.D] `fromMidi` rend un événement pour le Start (0xFA), ignoré
+  jusque-là. `PartFx::process` reçoit la position et son avancée par
+  échantillon (0 par défaut : effets calés hors circuit).
+
 ## [0.31.1] - 2026-12-24
 
 ### Corrigé

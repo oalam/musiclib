@@ -17,7 +17,7 @@
 
 // Le moteur : une partie, un reservoir de 16 voix, modulation par voix,
 // 2 filtres par voix calcules par groupes de 4 voix, effets de la partie
-// (slice 7.B), bus delay / reverbe (slice 7.C) et limiteur de sortie. Sans
+// (slices 7.B et 7.D), bus delay / reverbe (slice 7.C) et limiteur de sortie. Sans
 // JUCE ni acces au materiel.
 namespace misstables
 {
@@ -62,6 +62,11 @@ namespace misstables
         // Tempo des LFO cales, en BPM (120 sans clock).
         void setTempo(double bpm) { controls_.tempo = bpm < 30.0 ? 30.0 : (bpm > 300.0 ? 300.0 : bpm); }
         double tempo() const { return controls_.tempo; }
+        // Position de la clock, en tics (24 par noire) depuis le Start : GATE,
+        // DROP et FLNG s'y calent (slice 7.D). Elle avance seule au tempo, a
+        // 120 BPM sans clock ; l'hote la recale a chaque top.
+        void setPosition(double tick) { position_ = tick; }
+        double position() const { return position_; }
         // Seuil du calcul des LFO par echantillon, en Hz (voir Controls).
         void setFastLfoHz(double hz) { controls_.fastLfoHz = hz < 0.0 ? 0.0 : hz; }
 
@@ -92,6 +97,7 @@ namespace misstables
         FilterBank filters_;
         Resonators resonators_;
         std::uint64_t clock_ = 0;
+        double position_ = 0.0;
         Decimator left_;
         Decimator right_;
         PartFx fx_;

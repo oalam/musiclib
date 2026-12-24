@@ -12,7 +12,7 @@ namespace misstables::host
 {
     struct Event
     {
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, start };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -28,7 +28,8 @@ namespace misstables::host
     // (une seule partie en slice 1.B). Note on de velocite 0 = note off ;
     // CC 120 et 123 = tout relacher. Pression par note et de canal, molette de
     // modulation (CC 1) et de hauteur : sources de modulation du patch.
-    // Clock MIDI (0xF8) : mesure du tempo par le Player.
+    // Clock MIDI (0xF8) : mesure du tempo par le Player. Start (0xFA) : la
+    // position de la clock repart de 0 (slice 7.D).
     // Faux : message ignore, out inchange.
     bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, double timeMs, Event& out) noexcept;
 
@@ -46,6 +47,11 @@ namespace misstables::host
 
         // Tempo mesure sur la clock MIDI : 24 tops par noire, intervalle lisse.
         // Sans top depuis 2 s, retour a 120 BPM.
+        // Position (slice 7.D) : les tops sont comptes depuis le Start (0xFA),
+        // le top qui suit le Start porte la position 0. Chaque top recale la
+        // position du moteur, qui avance seule entre deux tops. Clock prise en
+        // route, sans Start : le compte part du tic entier le plus proche de
+        // la position du moteur.
         static constexpr double clockTimeoutMs = 2000.0;
 
     private:
@@ -53,6 +59,8 @@ namespace misstables::host
 
         double lastClockMs_ = -1.0;
         double tickMs_ = 0.0;
+        std::int64_t ticks_ = 0; // rang du prochain top
+        bool started_ = false;   // Start recu, top 0 attendu
         Event pending_{};
         bool hasPending_ = false;
     };

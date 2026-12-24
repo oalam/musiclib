@@ -10,7 +10,7 @@ ce que fait chaque dixième de sa course ; le mode d'emploi est dans
 
 - `libs/fx/` : une classe par effet, partagée avec `miss-track`
   (`Lofi`, `DjFilter`, `Kill`, `Comb`, `Chorus`, `Noise`, `Dist`,
-  `Limiter`). Le
+  `Gate`, `Drop`, `Flanger`, `Limiter`). Le
   son d'un effet est donc le même dans les deux projets.
 - `engine/Effects` : `PartFx` lit les 8 cases, lisse les valeurs, range
   les effets dans l'ordre des cases et applique `GAIN`.
@@ -79,6 +79,29 @@ Repères : drive 0,5 = +18 dB (gain 7,9), +21 dB pour un repli (gain
 11,2) ; `SIN SHP` parcourt un quart de tour de sinus à drive 0, trois
 quarts à drive 1.
 
+## Effets calés sur la clock
+
+`Synth` tient la position de la clock en tics (24 par noire). Elle
+avance à chaque bloc de tempo x 24 / 60 / 48 000 tics par échantillon :
+à 160 BPM, 64 tics par seconde, un tic tous les 750 échantillons.
+`host/Player` la recale à chaque top MIDI (0xF8) sur le rang du top,
+compté depuis le Start (0xFA) ; entre deux tops elle court au tempo
+mesuré. `PartFx` donne à chaque échantillon sa position.
+
+- `GATE` : phase = position modulo la division (24, 18, 12, 8 ou 6
+  tics). Gain visé : 1 si la phase est dans le premier quart, sinon
+  1 - valeur. Le gain rejoint sa cible par un lissage de 1,5 ms de
+  constante de temps.
+- `DROP` : 16 tirages entre 0 et 1, faits une fois (suite fixe). La
+  double croche de rang position modulo 96, divisée par 6, est coupée
+  si son tirage est sous 0,9 x valeur. Même lissage des bords.
+- `FLNG` : avancée du balayage en triangle sur la durée choisie (768 à
+  24 tics), retard = 6 ms x (0,3 / 6) ^ avancée, soit de 6 à 0,3 ms en
+  parts égales d'octave. Part retardée 0,5 x valeur, réinjection
+  `fx.flng.feedback` x valeur, prise après un passe-haut à 150 Hz. Le
+  retard rejoint sa cible en 20 échantillons : un recalage de la clock
+  ne claque pas.
+
 ## Bus
 
 `PartFx` donne au bus, pour chaque échantillon, la valeur lissée des
@@ -133,6 +156,8 @@ gain vaut 1 et la multiplication ne change aucun bit.
   suit aujourd'hui l'envoi `REV` de la partie).
 - Le bus n'a pas de niveau de retour : les envois sont le seul dosage.
 - Les valeurs sont lues dans le patch : aucune route ne les module.
+- Le motif de `DROP` ne change jamais. Stop et Continue MIDI sont
+  ignorés : sans Start, le début de mesure est arbitraire.
 - Changer `fxN.type` en cours de jeu fait glisser l'ancien effet vers
   son neutre en 15 ms ; l'effet repart de zéro quand il revient.
 - `DIST` retarde la partie de 35 échantillons en circuit ; il entre et

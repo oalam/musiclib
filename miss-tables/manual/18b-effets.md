@@ -40,7 +40,16 @@ suréchantillonnage.
 - Une valeur à 0 met l'effet hors circuit : le son le traverse intact,
   échantillon par échantillon.
 - Une valeur qui change glisse en 15 ms environ, sans clic. Les seconds
-  à crans (`COMB2`, `NOISE2`, `DIST2`) sautent d'un cran à l'autre.
+  à crans (`COMB2`, `NOISE2`, `DIST2`, `GATE2`, `FLNG2`) sautent d'un
+  cran à l'autre.
+
+Sur les écrans, la page `FX` montre les 8 cases, chacune avec le dessin
+de l'effet qu'elle porte et son nom ; une case libre est un cadre
+pointillé. Ici le patch `fx-souffle`, puis le patch `fx-dist` :
+
+![Page FX du patch fx-souffle](img/18b-icone-page-fx-souffle.svg)
+
+![Page FX du patch fx-dist](img/18b-icone-page-fx.svg)
 
 ## Les effets
 
@@ -57,6 +66,11 @@ suréchantillonnage.
 | `NOISE2` | forme du souffle | 8 crans : `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST` |
 | `DIST` | saturation à 12 types (voir « La saturation `DIST` ») | drive : gain d'entrée de 0 à +36 dB |
 | `DIST2` | type de la saturation | 12 crans, de `TUBE` à `STOMP` |
+| `GATE` | porte calée sur la clock : le son est haché en rythme | profondeur de la fermeture (1 : silence entre deux ouvertures) |
+| `GATE2` | division de la porte | 5 crans : `1/4`, `3/16`, `1/8`, `1/8T`, `1/16` de mesure |
+| `DROP` | trous : des doubles croches entières sont coupées | part de trous, jusqu'à 90 % |
+| `FLNG` | flanger dont le balayage suit la clock | part du son retardé (jusqu'à 50 %) et réinjection |
+| `FLNG2` | durée d'un aller-retour du balayage | 6 crans : 8, 4, 2, 1 mesures, 1/2, 1/4 de mesure |
 | `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB |
 | `DLY` | envoi au delay du bus | niveau de l'envoi |
 | `REV` | envoi à la réverbe du bus | niveau de l'envoi |
@@ -83,6 +97,45 @@ Les formes de `NOISE` :
 
 Pour une montée, il faut faire bouger `NOISE` : à valeur fixe, le
 souffle est immobile.
+
+## Les effets calés sur la clock
+
+`GATE`, `DROP` et `FLNG` suivent la position de la clock : un compte de
+tics (24 par noire) qui part de 0 au Start de la machine maître. Exemple,
+un accord haché à la double croche :
+
+```json
+"fx1.type": "GATE",  "fx1.value": 1.0,
+"fx2.type": "GATE2", "fx2.value": 0.9
+```
+
+`GATE2` à 0.9 : cran 4 sur 5 (`1/16`), (4 + 0,5) / 5 = 0,9.
+
+- **`GATE`** ouvre sur le premier quart de chaque division et ferme sur
+  le reste. En `1/4` à 160 BPM : 94 ms de son au début de chaque noire,
+  281 ms de creux. Sa valeur règle la profondeur du creux : à 0.5 le son
+  baisse de moitié, à 1 il se tait. Les bords sont adoucis (5 ms).
+- **`DROP`** tire un motif de 16 doubles croches et coupe celles dont le
+  tirage tombe sous sa valeur. Monter la valeur ajoute des trous sans
+  déplacer ceux qui y sont déjà. Le motif se répète à chaque mesure ; il
+  est le même à chaque lancement.
+- **`FLNG`** retarde le son de 6 ms à 0,3 ms et le mêle au direct : un
+  peigne qui monte puis redescend. Le balayage part du retard long au
+  Start et fait un aller-retour dans la durée choisie par `FLNG2`.
+  `fx.flng.feedback` règle la réinjection quand l'effet est à fond : plus
+  elle est forte, plus le peigne siffle.
+
+D'où vient la position :
+
+- **Avec une clock MIDI** (DT2 choisie comme entrée) : le Start remet la
+  position à 0, chaque top la recale. La porte tombe donc sur les temps
+  de la machine.
+- **Clock prise en route**, sans Start : les effets suivent le tempo
+  mais le début de mesure est arbitraire jusqu'au prochain Start.
+- **Sans clock** : la position court à 120 BPM depuis le lancement de
+  l'app. Les effets marchent, sans lien avec quoi que ce soit.
+- **Dans l'outil de rendu** : la position part de 0 avec la phrase, à
+  160 BPM.
 
 ## La saturation `DIST`
 
@@ -136,6 +189,14 @@ type, niveau compensé, mélange avec le son direct, filtre s'il est
 - **Le mélange** (`fx.dist.mix`) rend une part du son direct. Les deux
   sons sont alignés : pas de peigne à mi-course.
 
+Les réglages de `DIST` hors case ont leur page, `FXDIST` :
+
+![Page FXDIST du patch fx-dist](img/18b-icone-page-dist.svg)
+
+Dans la case `DIST`, la courbe dit ce que la saturation fait au son :
+l'entrée de gauche à droite, la sortie de bas en haut. Une diagonale
+pointillée : hors circuit. Le type choisi par `DIST2` s'écrit dessous.
+
 ## Le limiteur de sortie
 
 Après les effets, un limiteur tient la sortie sous le plein niveau. Il
@@ -181,8 +242,15 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
   (mesuré à -54 dB sur un accord aigu).
 - **Rien ne module un effet pour l'instant** : une route ne peut pas
   viser `fxN.value`, les valeurs sont fixes dans le patch.
-- **Pas encore là** : porte, trous, flanger, `LFO` de case (voir
-  « État d'avancement »).
+- **`GATE` et `DROP` coupent le son, pas les notes** : une note jouée
+  dans un creux ne s'entend qu'à l'ouverture suivante, son attaque est
+  perdue. Avec un son percussif, caler le jeu sur la division.
+- **La porte laisse passer un quart de la division**, pas la moitié :
+  en `1/16` il reste 23 ms de son par double croche à 160 BPM. Baisser
+  `GATE` pour garder du son dans les creux.
+- **Arrêter la machine maître n'arrête pas les effets** : la position
+  continue seule, au tempo mesuré puis à 120 BPM après 2 s sans top.
+- **Pas encore là** : `LFO` de case (voir « État d'avancement »).
 
 ## Recettes
 
@@ -196,6 +264,10 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
 | basse repliée, grave gardé | `DIST` 0.6, `DIST2` 0.54 (`SIN FOLD`), `fx.dist.filter` `POST`, `fx.dist.freq` 3000, `fx.dist.mix` 0.5 |
 | fuzz lisible | `DIST` 0.5, `DIST2` 0.96 (`STOMP`), `fx.dist.filter` `PRE`, `fx.dist.shape` `HP`, `fx.dist.freq` 150, `GAIN` -0.2 |
 | chaleur à harmoniques pairs | `DIST` 0.5, `DIST2` 0.13 (`SOFT`), `fx.dist.bias` 0.4 |
+| accord haché à la double croche | `GATE` 1, `GATE2` 0.9 (`1/16`) |
+| pompe à la noire, creux à moitié | `GATE` 0.5, `GATE2` 0.1 (`1/4`) |
+| nappe trouée | `DROP` 0.4 à 0.6 |
+| avion lent sur 2 mesures | `FLNG` 0.9, `FLNG2` 0.42 (`2B`), `fx.flng.feedback` 0.75 |
 | téléphone | `FILT` 0.5 (passe-haut), `fx.filt.res` 0.8, `LOFI` 0.3 avant |
 | vinyle | `NOISE` 0.4, `NOISE2` sur `DUST`, `fx.noise.level` 0.1 |
 | souffle derrière une nappe | `NOISE` 0.7, `NOISE2` sur `UP`, `fx.noise.level` 0.07 |
@@ -211,11 +283,16 @@ même basse rendue dans les 12 types) : chaque type a-t-il un caractère
 qu'on reconnaît ; le niveau tient-il d'un type à l'autre ; sur un son
 aigu poussé à fond, les types à angles sifflent-ils.
 
+Pour les effets calés (patchs `fx-porte`, `fx-trous`, `fx-flanger`) :
+la porte tombe-t-elle sur les doubles croches de la phrase ; les trous
+laissent-ils un motif qu'on reconnaît d'une mesure à l'autre ; le
+flanger balaie-t-il sans clic et sans gonfler le grave.
+
 ## Réglages
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV`, `DIST`, `DIST2` | `OFF` |
+| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV`, `DIST`, `DIST2`, `GATE`, `GATE2`, `DROP`, `FLNG`, `FLNG2` | `OFF` |
 | `fxN.value` | valeur de la case `N` | 0 à 1 ; -1 à 1 pour `FILT` et `GAIN` | 0 |
 | `fx.filt.res` | résonance de `FILT` | 0 à 1 | 0.2 |
 | `fx.noise.level` | niveau du souffle de `NOISE` (1 : -6 dBFS en crête) | 0 à 1 | 0.25 |
@@ -226,3 +303,4 @@ aigu poussé à fond, les types à angles sifflent-ils.
 | `fx.dist.res` | résonance du filtre | 0 à 1 | 0.2 |
 | `fx.dist.shape` | forme du filtre | `LP`, `BP`, `HP` | `LP` |
 | `fx.dist.bias` | continu ajouté avant la forme | -1 à 1 | 0 |
+| `fx.flng.feedback` | réinjection de `FLNG` à fond | 0 à 0.9 | 0.6 |

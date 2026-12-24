@@ -26,6 +26,9 @@ namespace misstables
         comb_.prepare(rate);
         chorus_.prepare(rate);
         noise_.prepare(rate);
+        gate_.prepare(rate);
+        drop_.prepare(rate);
+        flanger_.prepare(rate);
         dist_.prepare(rate);
         rate_ = rate;
         const auto& table = effectTable();
@@ -33,7 +36,7 @@ namespace misstables
             targets_[static_cast<std::size_t>(t)] = values_[static_cast<std::size_t>(t)] = table[static_cast<std::size_t>(t - 1)].neutral;
     }
 
-    void PartFx::update(const std::array<float, param::count>& params)
+    void PartFx::update(const std::array<float, param::count>& params, bool timed)
     {
         // Cible de chaque parametre : la valeur de la premiere case qui le
         // tient, son neutre s'il n'est dans aucune. Un second sans son
@@ -72,6 +75,13 @@ namespace misstables
         noise_.setLevel(params[param::fxNoiseLevel]);
         noise_.setQ(static_cast<double>(params[param::fxNoiseRes]));
         noise_.update(values_[efx::noise], notch(targets_[efx::noise2], fx::noise::types), false, 0.0, controlInterval);
+
+        // Cales sur la clock : sans tempo, hors circuit. Le balayage de FLNG
+        // part de la position 0 (le Start).
+        gate_.update(timed, values_[efx::gate], fx::gate::ticks[static_cast<std::size_t>(notch(targets_[efx::gate2], fx::gate::divisions))]);
+        drop_.update(timed, values_[efx::drop]);
+        flanger_.setFeedback(params[param::fxFlngFeedback]);
+        flanger_.update(timed, values_[efx::flng], fx::flanger::ticks[static_cast<std::size_t>(notch(targets_[efx::flng2], fx::flanger::rates))]);
 
         // DIST : le filtre n'est en circuit qu'avec la saturation. Il repart
         // d'un etat vide quand il entre dans le circuit ou change de forme.
@@ -125,15 +135,17 @@ namespace misstables
     }
 
     void PartFx::process(float* left, float* right, int frames, const std::array<float, param::count>& params,
-                         float* delaySend, float* reverbSend)
+                         float* delaySend, float* reverbSend, double tick, double ticksPerSample)
     {
+        const bool timed = ticksPerSample > 0.0;
         for (int i = 0; i < frames; ++i)
         {
             if (--countdown_ <= 0)
             {
                 countdown_ = controlInterval;
-                update(params);
+                update(params, timed);
             }
+            const double at = tick + static_cast<double>(i) * ticksPerSample;
             float& l = left[i];
             float& r = right[i];
             for (const int insert : order_)
@@ -146,6 +158,9 @@ namespace misstables
                     case efx::comb: comb_.process(l, r); break;
                     case efx::chor: chorus_.process(l, r); break;
                     case efx::noise: noise_.process(l, r); break;
+                    case efx::gate: gate_.process(l, r, at); break;
+                    case efx::drop: drop_.process(l, r, at); break;
+                    case efx::flng: flanger_.process(l, r, at); break;
                     case efx::dist:
                         if (distPlace_ == efx::filterPre)
                             distFilter(l, r);
