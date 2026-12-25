@@ -54,6 +54,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFont
 from mr_brain.arp import CHANCE, MOTIF_STEPS, REST, TIE, accented, chord_name, hits
 from mr_brain.aseq import STEPS as SEQ_STEPS
 from mr_brain.aseq import Sequence
+from mr_brain.config import SYNTH_TRACKS, track_label
 from mr_brain.display import HEIGHT, WIDTH, new_image, text_image
 from mr_brain.layouts import FLAT_NAMES, degree_name, flat_note
 from mr_brain.phrase import BLOCK_BARS
@@ -308,6 +309,11 @@ def _hit_strip(img: Image.Image, engine: Engine, hit: tuple[int, int, int, int])
 PATTERN_H = 22  # pattern noir sur blanc, en haut de la colonne DT2
 
 
+def _track_text(head: str, track: int) -> str:
+    """`TR 12` pour une track de la DT2, `S1` ou `S2` pour une partie du synthé."""
+    return track_label(track) if track in SYNTH_TRACKS else f"{head} {track}"
+
+
 def _dt2_column(d: ImageDraw.ImageDraw, engine: Engine) -> None:
     """Comme le coin de l'écran de la DT2 : pattern (noir sur blanc), puis `TR 12`, la
     track des faders (celle du perform s'il y en a un ; `x2 3` : groupe SOLO de 2 tracks)."""
@@ -317,7 +323,7 @@ def _dt2_column(d: ImageDraw.ImageDraw, engine: Engine) -> None:
     head = f"x{len(tracks)}" if len(tracks) > 1 else "TR"
     lines = (
         (engine.phrase.pattern or "---", (0, 0, right, PATTERN_H - 1), _font(20), 0),
-        (f"{head} {engine.fader_track}", (0, PATTERN_H + 1, right, BAND - 1), _font(14), 1),
+        (_track_text(head, engine.fader_track), (0, PATTERN_H + 1, right, BAND - 1), _font(14), 1),
     )
     for text, box, font, ink in lines:
         for dx in (0, 1):
@@ -598,6 +604,8 @@ def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> No
         else:
             _arp_faders(d, engine.seq_view(), touched, screen)
         return
+    if engine.fader_track in SYNTH_TRACKS:
+        return  # pages de CC de la DT2 : cases vides sur le synthé (slice 33)
     page = engine.cfg.encoders.pages[engine.faders.page_index]
     views = engine.faders.view(engine.fader_track)
     for i in range(COLS):

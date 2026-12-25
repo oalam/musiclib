@@ -127,3 +127,62 @@ def test_virtual_sysex_in_failure_is_a_midi_error(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(mido, "open_input", open_input)
     with pytest.raises(midi_io.MidiError):
         midi_io.VirtualSysexIn.open("mr-brain trackz")
+
+
+def test_router_sends_track_18_to_the_synth_on_its_part_channel() -> None:
+    dt2, synth = FakePort(), FakePort()
+    router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
+    router.send(NoteOn(12, 60, 100))  # track 13 : DT2, canal inchangé
+    router.send(NoteOn(16, 36, 90))  # track 17 : partie 1, canal 13
+    router.send(NoteOn(17, 60, 100))  # track 18 : partie 2, canal 14
+    router.send(NoteOff(17, 60))
+    router.send(Aftertouch(17, 50))
+    assert [str(m) for m in dt2.sent] == ["note_on channel=12 note=60 velocity=100 time=0"]
+    assert [str(m) for m in synth.sent] == [
+        "note_on channel=12 note=36 velocity=90 time=0",
+        "note_on channel=13 note=60 velocity=100 time=0",
+        "note_off channel=13 note=60 velocity=0 time=0",
+        "aftertouch channel=13 value=50 time=0",
+    ]
+
+
+def test_router_keeps_realtime_for_the_synth() -> None:
+    dt2, synth = FakePort(), FakePort()
+    router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
+    for msg in ("start", "clock", "continue", "stop"):
+        router.send(midi_io.Realtime(msg))
+    assert dt2.sent == []
+    assert [str(m) for m in synth.sent] == [
+        "start time=0",
+        "clock time=0",
+        "continue time=0",
+        "stop time=0",
+    ]
+
+
+def test_router_without_the_synth_port_drops_tracks_17_and_18() -> None:
+    dt2 = FakePort()
+    router = midi_io.Router(midi_io.Dt2Out(dt2), None, (13, 14))
+    router.send(NoteOn(17, 60, 100))
+    router.send(midi_io.Realtime("clock"))
+    router.send(NoteOn(0, 60, 100))
+    assert [str(m) for m in dt2.sent] == ["note_on channel=0 note=60 velocity=100 time=0"]
+
+
+def test_router_with_the_synth_in_place_of_the_dt2_plays_every_track_there() -> None:
+    synth = FakePort()
+    out = midi_io.Dt2Out(synth)
+    router = midi_io.Router(out, out, (13, 14))  # play --synth
+    router.send(NoteOn(4, 60, 100))
+    router.send(NoteOn(16, 60, 100))
+    assert [str(m) for m in synth.sent] == [
+        "note_on channel=4 note=60 velocity=100 time=0",
+        "note_on channel=12 note=60 velocity=100 time=0",
+    ]
+
+
+def test_relay_copies_clock_and_transport_only() -> None:
+    kinds = ("clock", "start", "continue", "stop", "sysex", "program_change", "control_change")
+    relayed = [midi_io.relay(midi_io.MidiIn(k, 0)) for k in kinds]  # type: ignore[arg-type]
+    assert relayed[:4] == [midi_io.Realtime(k) for k in kinds[:4]]  # type: ignore[arg-type]
+    assert relayed[4:] == [None, None, None]

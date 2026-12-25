@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from mr_brain import display, render
 from mr_brain.boot import EXIT_ERROR, EXIT_NO_HARDWARE
 from mr_brain.clock import ClockTracker
-from mr_brain.config import ConfigError
+from mr_brain.config import ConfigError, track_label
 from mr_brain.hid_mk2 import (
     BUTTON_LEDS,
     BUTTONS,
@@ -247,7 +247,15 @@ def cmd_play(
     from mr_brain.internal_clock import InternalClock
     from mr_brain.journal import Journal, free_gb, load_armed, open_journal, save_armed
     from mr_brain.layouts import describe_note
-    from mr_brain.midi_io import Dt2In, Dt2Out, Realtime, Wire, feed_engine
+    from mr_brain.midi_io import (
+        Dt2In,
+        Dt2Out,
+        Realtime,
+        Router,
+        Wire,
+        feed_engine,
+        relay,
+    )
     from mr_brain.presets import load_bank, load_seq_bank, save_bank, save_seq_bank
     from mr_brain.project import load_project
     from mr_brain.scheduler import Scheduler
@@ -310,14 +318,25 @@ def cmd_play(
         engine.open_selection()
     last_save = 0
     internal = InternalClock(cfg.sim.bpm if bpm is None else bpm) if synth else None
-    out: Dt2Out | None
+    out: Dt2Out | None  # DT2 ; avec --synth, le synthé à sa place
+    synth_out: Dt2Out | None  # tracks 17 et 18, clock (slice 33.A)
     inp: Dt2In | None
     if synth:  # le synthé à la place de la DT2 : rien à lire, la clock est fabriquée ici
         out, inp = Dt2Out.open(cfg.sim.synth_port), None
+        synth_out = out
+    elif dry_run:
+        out = synth_out = inp = None
     else:
-        out = None if dry_run else Dt2Out.open(cfg.midi.port_hint)
-        inp = None if dry_run else Dt2In.open(cfg.midi.port_hint)
-    sched: Scheduler[Wire] | None = Scheduler(out.send) if out is not None else None
+        out = Dt2Out.open(cfg.midi.port_hint)
+        inp = Dt2In.open(cfg.midi.port_hint)
+        try:
+            synth_out = Dt2Out.open(cfg.sim.synth_port)
+        except MidiPortNotFoundError:  # le Pi, ou l'app fermée : on joue sans
+            synth_out = None
+            print(f"port {cfg.sim.synth_port!r} absent : tracks 17 et 18 muettes")
+    router = Router(out, synth_out, cfg.synth.channels)
+    engine.set_synth(synth_out is not None)  # SYN 1 et SYN 2 : seulement avec le synthé
+    sched: Scheduler[Wire] | None = Scheduler(router.send) if out is not None else None
     window: SimSurface | None = None
     dev: Surface
     if sim:
@@ -361,7 +380,8 @@ def cmd_play(
                 e = cfg.mpc_pad(pad)
                 text = f"pad {pad} -> {e.label} T{e.track:02d} note {note} vel {vel}"
             else:
-                text = f"{describe_note(engine.layout, pad, note)} T{engine.track:02d} vel {vel}"
+                where = track_label(engine.track)
+                text = f"{describe_note(engine.layout, pad, note)} {where} vel {vel}"
             sheet = engine.sheet  # tonique et mode de la banque courante
             if sheet is not None:
                 key, bank = sheet
@@ -372,6 +392,8 @@ def cmd_play(
                 engine.last_decision = ""
 
     target = f"synthé ({cfg.sim.synth_port})" if synth else "essai sans DT2" if dry_run else "DT2"
+    if not synth and synth_out is not None:
+        target += f" + synthé ({cfg.sim.synth_port}) sur les tracks 17 et 18"
     print(
         f"play : {target}{' ; MK2 simulée' if sim else ''} ; pads en MPC ; "
         "PAD MODE = MPC / clavier ; GROUP = banque ; SHIFT + BROWSE = projet ; "
@@ -398,6 +420,8 @@ def cmd_play(
             if inp is not None:
                 for ev in inp.drain():
                     feed_engine(engine, ev)
+                    if sched is not None and (tick := relay(ev)) is not None:
+                        sched.at(ev.t_ns, tick)  # la clock de la DT2 cale les effets du synthé
                     if ev.kind in ("start", "stop"):
                         print(f"{ev.kind} {_clock_line(clock)}")
             if internal is not None:
@@ -481,11 +505,13 @@ def cmd_play(
         finally:
             dev.close()
             if sched is not None:
-                if internal is not None and out is not None:  # le synthé relâche tout
-                    out.send(Realtime("stop"))
+                if synth_out is not None:  # le synthé relâche tout
+                    synth_out.send(Realtime("stop"))
                 sched.close()
             if out is not None:
                 out.close()
+            if synth_out is not None and synth_out is not out:
+                synth_out.close()
             if inp is not None:
                 inp.close()
     sync("arrêt")  # le travail de cette séance part vers le Pi

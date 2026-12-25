@@ -146,6 +146,8 @@ class SimPanel:
         for alias, code in ENCODER_DOWN_ALIASES.items():
             self._turn_keys[alias] = self._turn_keys[code]
         self.labels[Target("encoder", 0)] = "< >"
+        for n, name in enumerate(("ALL", "AUTO_WRITE"), 1):  # étiquettes de la MK2 (slice 33)
+            self.labels[Target("button", name)] = f"SYN {n}"
         self._holders: dict[Target, set[str]] = {}
         self._turning: dict[int, int] = {}  # scancode tenu → heure du prochain pas
         self._raw = [0] * (N_ENCODERS + 1)

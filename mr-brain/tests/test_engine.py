@@ -2448,3 +2448,105 @@ def test_bank_pads_show_the_slots_and_no_longer_edit_the_steps(cfg: Config) -> N
     assert eng.leds().pads[_index(3)] == scale(cfg.leds.preset, cfg.leds.dim)  # retouché
     _bank(eng, 3, t=4 * SECOND)  # transport arrêté : rappel immédiat
     assert eng.seq == Sequence() and eng.seq_slot_shown == 3
+
+
+# --- slice 33 : tracks 17 et 18, les deux parties de miss-tables --------------------
+
+
+def _notes(msgs: list[Timed]) -> list[tuple[str, int]]:
+    """(type, canal du moteur) des notes de la liste."""
+    from mr_brain.engine import NoteOff, NoteOn
+
+    return [(type(m).__name__, m.channel) for _, m in msgs if isinstance(m, NoteOn | NoteOff)]
+
+
+def synth_engine(cfg: Config) -> Engine:
+    eng = Engine(cfg, running_clock())
+    eng.set_synth(True)
+    return eng
+
+
+def test_syn_buttons_do_nothing_without_the_synth_port(cfg: Config) -> None:
+    eng = Engine(cfg)
+    btn(eng, "ALL")
+    assert eng.track == 1 and eng.mpc
+    leds = eng.leds()
+    assert leds.buttons["ALL"] == 0 and leds.buttons["AUTO_WRITE"] == 0
+
+
+def test_syn_buttons_select_tracks_17_and_18_in_keyboard(cfg: Config) -> None:
+    eng = synth_engine(cfg)
+    btn(eng, "ALL")
+    assert eng.track == 17 and not eng.mpc and eng.last_control == "S1 selected"
+    assert _notes(press(eng, 0)) == [("NoteOn", 16)]
+    assert eng.leds().buttons["ALL"] == LED_MAX and eng.leds().buttons["AUTO_WRITE"] == 0
+    btn(eng, "AUTO_WRITE", t=10 * MS)  # la note tenue sur la 17 garde sa track
+    assert eng.track == 18 and eng.status().startswith("S2")
+    assert _notes(eng.handle(PadEvent(PAD1, False, 0), 20 * MS)) == [("NoteOff", 16)]
+    assert _notes(press(eng, 30 * MS)) == [("NoteOn", 17)]
+
+
+def test_pad_mode_keeps_the_keyboard_on_a_synth_track(cfg: Config) -> None:
+    eng = synth_engine(cfg)
+    btn(eng, "AUTO_WRITE")
+    btn(eng, "PAD_MODE")
+    assert not eng.mpc and eng.last_control == "S2: keyboard only"
+
+
+def test_page_encoders_send_nothing_on_a_synth_track(cfg: Config) -> None:
+    eng = synth_engine(cfg)
+    btn(eng, "ALL")
+    assert eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), MS) == []
+    assert eng.faders.values() == {}
+
+
+def test_dt2_knob_does_not_leave_a_synth_track(cfg: Config) -> None:
+    eng = synth_engine(cfg)
+    btn(eng, "ALL")
+    eng.on_control_change(3, 54, 112)  # BR tourné sur la track 4 de la DT2
+    assert eng.track == 17 and eng.faders.view(4)[1].value == 112
+
+
+def test_mute_and_syn_button_silences_the_part_and_releases_its_notes(cfg: Config) -> None:
+    eng = synth_engine(cfg)
+    btn(eng, "AUTO_WRITE")
+    assert _notes(press(eng, 0)) == [("NoteOn", 17)]
+    btn(eng, "MUTE", t=10 * MS)
+    out = eng.handle(ButtonEvent("AUTO_WRITE", True), 11 * MS)
+    assert _notes(out) == [("NoteOff", 17)] and eng.last_control == "S2 muted"
+    assert eng.track == 18  # MUTE tenu : pas de sélection
+    btn(eng, "AUTO_WRITE", False, 12 * MS)
+    btn(eng, "MUTE", False, 13 * MS)
+    eng.handle(PadEvent(PAD1, False, 0), 14 * MS)
+    assert _notes(press(eng, 20 * MS)) == []  # coupée : la note ne part pas
+    eng.handle(PadEvent(PAD1, False, 0), 30 * MS)
+    btn(eng, "ALL", t=40 * MS)
+    assert eng.leds().buttons["AUTO_WRITE"] == round(LED_MAX * cfg.leds.dim)  # coupée : faible
+    btn(eng, "MUTE", t=50 * MS)
+    btn(eng, "AUTO_WRITE", t=51 * MS)
+    assert eng.synth_muted == set() and eng.last_control == "S2 unmuted"
+
+
+def test_track_menu_reaches_18_with_the_synth(cfg: Config) -> None:
+    from mr_brain.engine import MENU
+
+    entry = MENU.index("TRACK")
+    assert len(Engine(cfg)._menu_items(entry)[0]) == 16
+    eng = synth_engine(cfg)
+    labels, _, choose = eng._menu_items(entry)
+    assert labels[16:] == ["S1 SYN 1", "S2 SYN 2"]
+    choose(17)
+    assert eng.track == 18 and not eng.mpc
+
+
+def test_session_keeps_the_synth_track_and_its_mutes(cfg: Config) -> None:
+    eng = synth_engine(cfg)
+    btn(eng, "ALL")
+    eng.synth_muted = {18}
+    snap = Session.model_validate_json(eng.snapshot().model_dump_json())
+    assert (snap.track, snap.synth_muted) == (17, [18])
+    back = Engine(cfg)
+    back.restore(snap)
+    assert back.track == 17 and not back.mpc and back.synth_muted == {18}
+    back.set_synth(False)  # le Pi, ou l'app fermée : retour à une track de la DT2
+    assert back.track == 1

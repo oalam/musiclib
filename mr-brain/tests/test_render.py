@@ -402,3 +402,14 @@ def test_aseq_key_and_scal_mark_the_bank_and_blink_while_waiting(
     eng.tick(SECOND)  # rien ne joue : appliqué tout de suite
     assert eng.harmony == ("F PHRG", "Bb PHRG")
     assert render.left(eng, 10 * SECOND) != rest
+
+
+def test_synth_track_reads_s1_and_leaves_the_fader_cells_empty(cfg: Config) -> None:
+    eng = Engine(cfg)
+    eng.set_synth(True)
+    eng.handle(ButtonEvent("ALL", True), 0)
+    assert render._track_text("TR", eng.fader_track) == "S1"
+    assert render._track_text("TR", 12) == "TR 12"
+    on_synth = render.right(eng, 10 * SECOND)
+    eng.faders.received(17, 54, 0)  # une valeur posée sur la 17 ne s'affiche pas
+    assert render.right(eng, 10 * SECOND).tobytes() == on_synth.tobytes()

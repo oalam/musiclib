@@ -2395,6 +2395,39 @@ la DT2 ; MUTE + `SYN 2` tait la partie 2 sans note bloquée. Avec la DT2
 branchée et l'app fermée, `play` se comporte comme avant la slice.
 Tourner un bouton de la DT2 ne fait pas quitter la 17.
 
+**État de la 33.A (codée le 2026-12-25, v0.64.0, à essayer)** :
+`midi_io.Router` trie les messages (canal du moteur = track - 1 ; 16 et
+17 vont au port `miss-tables` sur `synth.channels`), `midi_io.relay`
+recopie la clock de la DT2, `cmd_play` ouvre les deux ports. 429 tests
+verts, ports réels jamais ouverts ensemble. Écarts et points posés sans
+arbitrage :
+
+- le nom du port reste `sim.synth_port` (bloc `sim` de la slice 32),
+  seuls les canaux sont dans le nouveau bloc `synth` ;
+- Continue est relayé comme Start et Stop ;
+- la clock relayée passe par la boucle principale (1 ms de scrutation),
+  pas par le callback MIDI : gigue à écouter sur les effets calés ;
+- à la sortie de `play`, un Stop part au synthé pour relâcher ses notes.
+
+**État de la 33.B (codée le 2026-12-25, v0.65.0, à essayer)** :
+`SYN 1` et `SYN 2` (`engine.SYN_BUTTONS`), coupure par MUTE + `SYN n`
+(`Engine._synth_mute`, filtre `_synth_gate` à la sortie de `handle` et de
+`tick`), `config.track_label`, menu TRACK, session, étiquettes de la
+fenêtre `--sim`. 439 tests verts, jamais essayée avec l'app. Écarts et
+points posés sans arbitrage :
+
+- choisir `SYN n` met les pads en clavier, et ils y restent au retour sur
+  une track de la DT2 (PAD MODE rend le MPC) ;
+- LED éteinte quand la partie n'est ni choisie ni coupée ;
+- sans le port du synthé, le menu TRACK s'arrête à 16 et une session
+  reprise sur la 17 ou la 18 revient à la track 1 ;
+- DT2 en `OUTPUT CH` = AUTO CH : un bouton tourné sur la DT2 pendant que
+  la 17 ou la 18 est choisie n'est pas appris (track de la DT2 inconnue) ;
+- le journal de session note une note retenue par la coupure ;
+- couleurs posées : 17 comme la basse (track 9), 18 comme Id3 (track 14) ;
+- pas de touche de clavier pour `SYN 1` et `SYN 2` dans `--sim`, le clic
+  seul.
+
 **Hors périmètre** : `FREEZE` et « LIVE REC du Pi » (les tracks 17 et
 18 ne s'enregistrent nulle part pour l'instant), mode d'édition (`EDIT`),
 `LINK`, `STACK`, split, étiquettes des boutons, `miss-tables` sur le Pi.
@@ -3266,7 +3299,7 @@ conditionne tout le reste.
 | 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, capture et retour, banque de 16 séquences par projet, euclidien, hasard, accumulation, seconde voix déduite | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise le 2026-12-15 ; **30.A codée le 2026-12-24** (v0.58.0, 20 tests, 378 verts, à essayer dans la fenêtre de la slice 32) ; **30.B à 30.F codées le 2026-12-25** (v0.63.0, 420 verts, à essayer) ; 30.G recadrée le 2026-12-25 (d'un bloc, tracks 17 et 18, après la slice 33) ; 30.G à 30.I à coder |
 | 31 | **Pression des doigts dans l'arpège** : en `ARPG`, la pression de chaque pad tenu agit sur sa note, gate allongé jusqu'à 100 % puis ratchet double et triple, par zones de pression ; réglage `arp.pressure` | cf. « Slice 31 », critère de fin | cadrée le 2026-12-22 (gate et ratchet arbitrés, zones et détail proposés à confirmer), à coder |
 | 32 | **MK2 simulée, clock interne, sortie vers miss-tables** : `play --sim` (fenêtre : écrans, pads, boutons, LED, clavier du Mac), `play --synth` (clock interne à `--bpm`, notes et clock vers le port `miss-tables`), interface de surface tirée de la boucle de jeu | cf. « Slice 32 », critère de fin | cadrée le 2026-12-24 en 32.A à 32.C, propositions confirmées le même jour ; **codée le 2026-12-24** (v0.57.0, 23 tests, 358 verts), vérifiée sans écran sur un port de test, à essayer à la main avec l'app `miss-tables`, puis avec la MK2 et la DT2 |
-| 33 | **Tracks 17 et 18** : les deux parties de `miss-tables` choisies par `SYN 1` (`ALL`) et `SYN 2` (`AUTO_WRITE`), deux ports de sortie (DT2 et synthé), clock relayée, MUTE + `SYN n` | cf. « Slice 33 », critère de fin | cadrée le 2026-12-25 en 33.A et 33.B, propositions principales confirmées le même jour ; à coder après la slice 9 de `miss-tables`, avant la 30.G |
+| 33 | **Tracks 17 et 18** : les deux parties de `miss-tables` choisies par `SYN 1` (`ALL`) et `SYN 2` (`AUTO_WRITE`), deux ports de sortie (DT2 et synthé), clock relayée, MUTE + `SYN n` | cf. « Slice 33 », critère de fin | cadrée le 2026-12-25 en 33.A et 33.B, propositions principales confirmées le même jour ; **33.A et 33.B codées le 2026-12-25** (v0.64.0 et v0.65.0, 439 tests verts, à essayer avec l'app `miss-tables` : critère de fin non vérifié) ; avant la 30.G |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 

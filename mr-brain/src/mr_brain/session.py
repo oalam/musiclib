@@ -40,10 +40,11 @@ class Session(BaseModel):
     octave: int = 0
     bank: int | None = Field(None, ge=0, le=7)  # banque courante (PC reçu ou GROUP), 0 = A
     program: int | None = Field(None, ge=0, le=127)  # dernier PC reçu : pattern et banque live
-    track: int = Field(1, ge=1, le=16)
+    track: int = Field(1, ge=1, le=18)  # 17 et 18 : parties du synthé (slice 33)
     page: int = Field(0, ge=0)
     faders: list[FaderValue] = []
     muted: list[int] = []  # tracks mutées (affichage seulement)
+    synth_muted: list[int] = []  # parties du synthé coupées par mr-brain (17, 18)
     division: str | None = None  # division du repeat et de l'arpège
     arp_order: str | None = None  # arpégiateur (slice 11) ; hors bornes : valeur de la config
     arp_octaves: int | None = None

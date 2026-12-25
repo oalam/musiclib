@@ -3,6 +3,54 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.65.0] - 2026-12-25
+
+### Ajouté
+
+- **[33.B] `SYN 1` et `SYN 2` : les tracks 17 et 18 à la MK2** (SPEC.md
+  § Slice 33).
+  - `ALL` (étiquette `SYN 1`) choisit la track 17, `AUTO_WRITE`
+    (`SYN 2`) la 18. Les pads passent en clavier et y restent (PAD MODE
+    sans effet : `S1: keyboard only`) ; `ARPG`, `ASEQ`, note repeat et
+    pression jouent la partie. Une note, un arpège ou une boucle de gestes
+    gardent la track où ils sont nés. SELECT + pad revient à la DT2.
+  - **MUTE + `SYN n`** coupe ou rend la partie : la coupure est tenue par
+    `mr-brain`, les notes ne partent plus et celles qui sonnent sont
+    relâchées. LED du bouton : pleine quand sa track est choisie, faible
+    quand la partie est coupée, éteinte sinon.
+  - Encodeurs de page : sans effet sur la 17 et la 18, cases vides à
+    l'écran. Un bouton tourné sur la DT2 ne fait pas quitter la 17 ou la
+    18 ; sa valeur est apprise sur la track de la DT2.
+  - Écrans et console : `S1`, `S2` à la place de `T17`, `T18`. Menu
+    TRACK jusqu'à 18. `track_colors` : deux couleurs de plus (17, 18).
+  - Session : track 17 ou 18 et coupures gardées (`synth_muted`).
+  - Sans le port `miss-tables` : boutons éteints et sans effet, menu
+    TRACK à 16, une session reprise sur la 17 ou la 18 revient à la
+    track 1.
+  - Fenêtre `--sim` : boutons `ALL` et `AUTO WRITE` sous-titrés `SYN 1`
+    et `SYN 2`.
+  - 10 tests (439 en tout).
+
+## [0.64.0] - 2026-12-25
+
+### Ajouté
+
+- **[33.A] Deux destinations : DT2 et `miss-tables`** (SPEC.md § Slice 33).
+  - Le canal d'un message du moteur vaut track - 1 : de 0 à 15 il part
+    vers la DT2 sur ce canal ; 16 et 17 (tracks 17 et 18) partent vers le
+    port `miss-tables`, sur les canaux `synth.channels` de la config
+    (13 et 14 au départ, ceux des deux parties de l'app). `midi_io.Router`
+    fait le tri, seul à écrire sur les deux ports depuis l'ordonnanceur.
+  - `play` ouvre le port `miss-tables` en plus de la DT2 s'il existe ;
+    sinon il démarre comme avant et le dit (`port 'miss-tables' absent :
+    tracks 17 et 18 muettes`). `play --synth` : les 16 tracks et les
+    deux parties vont au synthé. `play --dry-run` : rien.
+  - **Clock relayée** : en `play`, les tops, Start, Continue et Stop de la
+    DT2 sont recopiés vers le synthé. Un Stop part au synthé à la sortie.
+  - Aucun geste ne choisit encore la track 17 ou 18 : `SYN 1`, `SYN 2`,
+    écrans et session viennent avec la 33.B.
+  - 9 tests (429 en tout).
+
 ## [0.63.0] - 2026-12-25
 
 ### Ajouté

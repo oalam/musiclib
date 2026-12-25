@@ -133,6 +133,19 @@ deux options sont indépendantes (`--sim` seule joue la DT2, `--synth` seule
 joue le synthé depuis la vraie MK2). Sans `--project`, le transport part
 quand un projet est choisi.
 
+Sans `--synth`, `play` ouvre aussi le port `miss-tables` s'il existe : les
+tracks 17 et 18 y jouent les deux parties de l'app, sur les canaux
+`synth.channels` de la config (13 et 14), et la clock de la DT2 y est
+recopiée. App fermée, `play` démarre comme avant et l'écrit au lancement.
+
+Sur la MK2, `ALL` choisit la track 17 et `AUTO WRITE` la 18 (étiquettes
+`SYN 1` et `SYN 2`) : les pads passent en clavier et jouent la partie,
+`ARPG` et `ASEQ` aussi. À l'écran la track se lit `S1` ou `S2`, les cases
+des encodeurs de page restent vides. MUTE + `SYN n` coupe ou rend la
+partie (LED faible : coupée ; pleine : track choisie). SELECT + pad
+revient à une track de la DT2. Dans la fenêtre `--sim`, les deux boutons
+se cliquent (`ALL` et `AUTO WRITE`, sous-titrés `SYN 1` et `SYN 2`).
+
 Clavier AZERTY, touches lues à leur place physique, fenêtre au premier plan :
 
 | Geste de la MK2 | Clavier | Souris |

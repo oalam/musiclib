@@ -90,3 +90,21 @@ def test_encoder_accel_validated(tmp_path: Path, cfg: Config) -> None:
         bad.write_text(yaml.safe_dump(raw))
         with pytest.raises(ConfigError, match=match):
             load_config(bad)
+
+
+def test_synth_channels_default_to_the_parts_of_miss_tables(cfg: Config) -> None:
+    assert cfg.synth.channels == (13, 14)
+
+
+@pytest.mark.parametrize("channels", [[13, 13], [0, 14], [13, 17]])
+def test_synth_channels_are_two_distinct_midi_channels(cfg: Config, channels: list[int]) -> None:
+    raw = cfg.model_dump()
+    raw["synth"] = {"channels": channels}
+    with pytest.raises(ValueError, match=r"synth\.channels"):
+        Config.model_validate(raw)
+
+
+def test_track_label_names_the_parts_of_the_synth() -> None:
+    from mr_brain.config import track_label
+
+    assert [track_label(t) for t in (3, 16, 17, 18)] == ["T03", "T16", "S1", "S2"]

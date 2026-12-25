@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import queue
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import mido
 
 from mr_brain.clock import ClockTracker
+from mr_brain.config import SYNTH_TRACKS
 from mr_brain.engine import (
     Aftertouch,
     ControlChange,
@@ -35,9 +36,10 @@ class MidiIn:
 
 @dataclass(frozen=True, slots=True)
 class Realtime:
-    """Message temps réel envoyé au synthé par la clock interne (slice 32.C)."""
+    """Message temps réel envoyé au synthé : clock interne (slice 32.C) ou clock de la
+    DT2 relayée (slice 33.A)."""
 
-    kind: Literal["clock", "start", "stop"]
+    kind: Literal["clock", "start", "continue", "stop"]
 
 
 Wire = MidiOut | Realtime  # tout ce qui part sur un port de sortie
@@ -109,6 +111,45 @@ class Dt2Out:
 
     def close(self) -> None:
         self._port.close()
+
+
+class Router:
+    """Deux destinations (slice 33.A). Le canal d'un message du moteur vaut track - 1 :
+    de 0 à 15 il part vers `dt2`, sur ce canal ; 16 et 17 (tracks 17 et 18) partent vers
+    `synth`, sur les canaux `channels` des parties de miss-tables. Le temps réel ne va
+    qu'au synthé. Un port absent (`None`) : le message est perdu, sans erreur.
+
+    `play --synth` passe le port du synthé aux deux places : les 16 tracks y jouent sur
+    leur canal, comme en slice 32."""
+
+    def __init__(self, dt2: Dt2Out | None, synth: Dt2Out | None, channels: tuple[int, int]) -> None:
+        self._dt2 = dt2
+        self._synth = synth
+        self._channels = channels  # de 1 à 16, comme dans la config
+
+    def send(self, msg: Wire) -> None:
+        if isinstance(msg, Realtime):
+            port = self._synth
+        elif msg.channel >= SYNTH_TRACKS[0] - 1:
+            port = self._synth
+            msg = replace(msg, channel=self._channels[msg.channel - (SYNTH_TRACKS[0] - 1)] - 1)
+        else:
+            port = self._dt2
+        if port is not None:
+            port.send(msg)
+
+
+def relay(ev: MidiIn) -> Realtime | None:
+    """Clock de la DT2 recopiée vers le synthé (slice 33.A) : tops et transport."""
+    if ev.kind == "clock":
+        return Realtime("clock")
+    if ev.kind == "start":
+        return Realtime("start")
+    if ev.kind == "continue":
+        return Realtime("continue")
+    if ev.kind == "stop":
+        return Realtime("stop")
+    return None
 
 
 class VirtualOut(Dt2Out):

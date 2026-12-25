@@ -96,7 +96,16 @@ from mr_brain.arp import chord as arp_chord
 from mr_brain.arp import sequence as arp_sequence
 from mr_brain.aseq import OLEN_SAME, Sequence, generate, pad_step, place
 from mr_brain.clock import TICKS_PER_BAR, TICKS_PER_STEP, ClockTracker
-from mr_brain.config import PITCH_BEND, PRESET_SLOTS, RGB, ArpPreset, Config, Layout
+from mr_brain.config import (
+    PITCH_BEND,
+    PRESET_SLOTS,
+    RGB,
+    SYNTH_TRACKS,
+    ArpPreset,
+    Config,
+    Layout,
+    track_label,
+)
 from mr_brain.faders import Accel, Faders
 from mr_brain.hid_mk2 import (
     GROUPS,
@@ -157,7 +166,7 @@ NOTE_OFF_MIN_NS = 5_000_000  # note off au moins 5 ms après sa note on
 
 @dataclass(frozen=True, slots=True)
 class NoteOn:
-    channel: int  # 0-15, comme mido
+    channel: int  # track - 1 : 0-15 = canal de la DT2, 16 et 17 = parties du synthé (33.A)
     note: int
     velocity: int
 
@@ -197,6 +206,8 @@ class Aftertouch:
 
 MidiOut = NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch
 MODIFIERS = ("MUTE", "SELECT")  # + pad : commande, pas de note
+# slice 33 : boutons des tracks 17 et 18 (étiquetés SYN 1 et SYN 2 sur la MK2)
+SYN_BUTTONS = {"ALL": SYNTH_TRACKS[0], "AUTO_WRITE": SYNTH_TRACKS[1]}
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
 SEQ_ACCENT = 0.5  # LED d'un pas accentué : blanc à mi-force, le pas lu reste le plus vif
 SEQ_HISTORY = 16  # lignes remplacées par RAND que PREV peut rendre
@@ -389,7 +400,13 @@ class Engine:
         fixed = {e.param: cfg.midi.fx_channel for e in flat if e.fx}
         limits = {e.param: e.max for e in flat if e.max < 127}
         self.faders = Faders(pages, enc.mute_cc, enc.raw_per_step, accel, fixed, limits)
-        self.track = 1  # track des encodeurs (SELECT + pad)
+        self.track = 1  # track des encodeurs (SELECT + pad) ; 17 et 18 : SYN 1 et SYN 2
+        # slice 33 : port de miss-tables ouvert (`set_synth`) ; parties coupées par MUTE +
+        # SYN n, tenues ici (rien n'est envoyé au synthé) ; notes en cours par track
+        self.synth = False
+        self.synth_muted: set[int] = set()
+        self._button_out: list[Timed] = []  # messages nés d'un bouton (MUTE + SYN n)
+        self._synth_on: dict[int, set[int]] = {t: set() for t in SYNTH_TRACKS}
         self.last_program: int | None = None  # dernier PC reçu
         self.bank: int | None = None  # banque courante, 0 = A : PC reçu ou GROUP seul
         self.last_control = ""  # dernier geste de contrôle, pour l'écran
@@ -700,6 +717,55 @@ class Engine:
     def handle(self, ev: Event, now: int) -> list[Timed]:
         out = self._handle(ev, now)
         self._journal_gesture()
+        return self._synth_gate(out)
+
+    # --- tracks 17 et 18 : les deux parties de miss-tables (slice 33) ------------
+
+    def set_synth(self, available: bool) -> None:
+        """Port de miss-tables ouvert ou non. Sans lui, SYN 1 et SYN 2 sont sans effet et
+        une session reprise sur la 17 ou la 18 revient à la track 1."""
+        self.synth = available
+        if not available and self.track in SYNTH_TRACKS:
+            self.track = 1
+        self.leds_dirty = True
+
+    def _select_synth(self, track: int) -> None:
+        """SYN n : la track 17 ou 18 choisie. Les pads passent en clavier (pas de kit en
+        tranches sur le synthé) ; arpège et séquence en cours gardent leur track."""
+        self.track = track
+        self.mpc = False
+        self.last_control = f"{track_label(track)} selected"
+        self.leds_dirty = True
+
+    def _synth_mute(self, track: int, now: int) -> list[Timed]:
+        """MUTE + SYN n : la partie se tait ou revient. Coupée, ses notes ne partent plus
+        et celles qui sonnent sont relâchées."""
+        self.leds_dirty = True
+        if track in self.synth_muted:
+            self.synth_muted.discard(track)
+            self.last_control = f"{track_label(track)} unmuted"
+            return []
+        self.synth_muted.add(track)
+        self.last_control = f"{track_label(track)} muted"
+        notes, self._synth_on[track] = self._synth_on[track], set()
+        return [(now, NoteOff(track - 1, note)) for note in sorted(notes)]
+
+    def _synth_gate(self, msgs: list[Timed]) -> list[Timed]:
+        """Dernier passage avant la sortie : retient les notes d'une partie coupée, et
+        tient le compte de celles qui sonnent sur la 17 et la 18."""
+        if not msgs:
+            return msgs
+        out: list[Timed] = []
+        for t, m in msgs:
+            track = m.channel + 1
+            if track in SYNTH_TRACKS:
+                if isinstance(m, NoteOn):
+                    if track in self.synth_muted:
+                        continue
+                    self._synth_on[track].add(m.note)
+                elif isinstance(m, NoteOff):
+                    self._synth_on[track].discard(m.note)
+            out.append((t, m))
         return out
 
     def _handle(self, ev: Event, now: int) -> list[Timed]:
@@ -707,7 +773,8 @@ class Engine:
             self._button(ev, now)
             if ev.name == "SHIFT" and not ev.pressed:
                 return self._release_shift(now)
-            return []
+            out, self._button_out = self._button_out, []
+            return out
         if isinstance(ev, EncoderEvent):
             if ev.index == 0:
                 if self.selector is not None:
@@ -804,6 +871,8 @@ class Engine:
         if self.seq_menu:
             self._seq_turn(index, delta, now)
             return []
+        if self.track in SYNTH_TRACKS and not self._latched:
+            return []  # pages de CC de la DT2 : rien sur le synthé, jusqu'à son mode d'édition
         if self.faders.page[index - 1][1] == PITCH_BEND and "SHIFT" not in self._held_buttons:
             self.last_control = "PB: hold SHIFT"
             return []
@@ -1872,7 +1941,10 @@ class Engine:
                     self.leds_dirty = True
                 self._j_mute(track, control, value, "dt2")
             return
-        if auto and not self.cfg.midi.knobs_on_track_channel:
+        if self.track in SYNTH_TRACKS:  # SYN n choisi : un bouton de la DT2 ne le fait pas
+            if auto and not self.cfg.midi.knobs_on_track_channel:  # quitter (slice 33)
+                return  # track de la DT2 inconnue : valeur perdue
+        elif auto and not self.cfg.midi.knobs_on_track_channel:
             track = self.track
         elif track != self.track:
             self.track = track  # suit la track active de la DT2
@@ -2002,6 +2074,7 @@ class Engine:
                 if p != PITCH_BEND  # ressort : toujours au centre au départ
             ],
             muted=sorted(t for t, m in self.faders.muted.items() if m),
+            synth_muted=sorted(self.synth_muted),
             division=self.division,
             arp_order=self.arp_order,
             arp_octaves=self.arp_octaves,
@@ -2039,6 +2112,9 @@ class Engine:
             self.last_program = session.program
             self.phrase.pattern = pattern_label(session.program)
         self.track = session.track
+        if self.track in SYNTH_TRACKS:
+            self.mpc = False  # le synthé se joue au clavier
+        self.synth_muted = set(session.synth_muted) & set(SYNTH_TRACKS)
         if session.page < self.faders.n_pages:
             self.faders.page_index = session.page
         values = {(f.track, f.param): f.value for f in session.faders}
@@ -2120,6 +2196,12 @@ class Engine:
         self.last_control = f"octave {new:+d}"
         self.leds_dirty = True
 
+    def _menu_track(self, index: int) -> None:
+        if index + 1 in SYNTH_TRACKS:
+            self._select_synth(index + 1)
+        else:
+            self.track = index + 1
+
     def _menu_items(self, entry: int) -> tuple[list[str], int, Callable[[int], None]]:
         """Valeurs d'une entrée du menu, index de la valeur en cours, application."""
         name = MENU[entry]
@@ -2129,7 +2211,9 @@ class Engine:
         if name == "TRACK":
             names = self.cfg.track_names
             labels = [f"T{t:02d} {names.get(t, '')}".rstrip() for t in range(1, 17)]
-            return labels, self.track - 1, lambda i: setattr(self, "track", i + 1)
+            if self.synth:  # la liste va jusqu'à 18 quand le synthé est là
+                labels += [f"{track_label(t)} SYN {n}" for n, t in enumerate(SYNTH_TRACKS, 1)]
+            return labels, self.track - 1, self._menu_track
         if name == "QUANT":
             labels = [f"Q {q}" for q in QUANTIZE_CYCLE]
             cur = QUANTIZE_CYCLE.index(self.quantize)
@@ -2257,6 +2341,13 @@ class Engine:
                 self._snap, self._snap_back = None, False
                 self._note("SNAP OFF")
             return
+        if name in SYN_BUTTONS:  # tracks 17 et 18 ; sans le port du synthé : sans effet
+            if self.synth and self.selector is None:
+                if "MUTE" in held:
+                    self._button_out = self._synth_mute(SYN_BUTTONS[name], now)
+                else:
+                    self._select_synth(SYN_BUTTONS[name])
+            return
         if name == "REC" and self.selector is not None:  # sélection : arme la session
             self._rec_used = True  # pas de boucle de gestes au relâché
             self._toggle_armed()
@@ -2310,6 +2401,10 @@ class Engine:
             self._navigate(now)
         elif name == "PATTERN":
             self._pattern_pressed(now)
+        elif name == "PAD_MODE" and self.track in SYNTH_TRACKS:  # synthé : clavier seulement
+            if self.arp:
+                self._leave_arp()
+            self.last_control = f"{track_label(self.track)}: keyboard only"
         elif name == "PAD_MODE":  # MPC <-> clavier ; les notes tenues gardent leur cible
             if self.arp:  # ARPG : sortie vers MPC
                 self._leave_arp()
@@ -2463,7 +2558,7 @@ class Engine:
         if self._bar_pending and not self._seq_live:
             self._seq_bar()  # la ligne s'est tue en attendant la mesure : tout de suite
         out += self._arp_tick(now, horizon, div)
-        return out + self._aftertouch(now)
+        return self._synth_gate(out + self._aftertouch(now))
 
     def _aftertouch(self, now: int) -> list[Timed]:
         """Pression des pads tenus → aftertouch de canal de leur track (slice 10).
@@ -2576,7 +2671,7 @@ class Engine:
     def status(self) -> str:
         q = "Qoff" if self.quantize == "off" else f"Q{self.quantize[2:]}"
         rep = f"  R{self.division}{'*' if self.repeat_locked else ''}" if self.repeat_active else ""
-        return f"T{self.track:02d}  {q}  SW{self.swing}{rep}"
+        return f"{track_label(self.track)}  {q}  SW{self.swing}{rep}"
 
     def _pad_full(self, pad: int) -> tuple[RGB, bool]:
         """Couleur pleine du pad et s'il est allumé au repos (hors gamme du clavier éteint)."""
@@ -2676,6 +2771,11 @@ class Engine:
             "PAD_MODE": low if self.mpc else LED_MAX,
             "SOLO": LED_MAX if self.perform_lock else low,
         }
+        for name, t in SYN_BUTTONS.items():  # pleine : track choisie ; faible : partie coupée
+            if not self.synth:  # port du synthé absent : éteints
+                buttons[name] = 0
+            else:
+                buttons[name] = LED_MAX if self.track == t else low if t in self.synth_muted else 0
         for name in MODIFIERS:
             buttons[name] = LED_MAX if name in held else low
         for name in ("BROWSE_LEFT", "BROWSE_RIGHT"):  # cyclent : toujours disponibles
