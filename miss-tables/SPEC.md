@@ -22,7 +22,9 @@ Ce qui n'est pas de la description vit ailleurs :
 - [manual/](manual/_index.md) : le manuel utilisateur (ce qui marche).
 - [HYDRASYNTH.md](HYDRASYNTH.md) (la machine dont on part),
   [VEILLE.md](VEILLE.md) (formats, algorithmes, sources ouvertes),
-  [DUAL-VCO.md](DUAL-VCO.md) (machine du Syntakt, usage d'EZBOT).
+  [DUAL-VCO.md](DUAL-VCO.md) (machine du Syntakt, usage d'EZBOT),
+  [DIGITONE.md](DIGITONE.md) (les quatre machines du Digitone II,
+  écrans et gestes).
 
 ## En une phrase
 
@@ -344,6 +346,14 @@ blocs et pas encore affichés : la page `SRC` écrit `HARM`, `TIMB`,
 - Niveaux de sortie : ceux du module, avec un écrêteur doux là où le
   module met un limiteur.
 - Réglages modulables par voix, relus par bloc.
+
+**Cible (slice 13)** : deux machines de plus dans la famille, `SWARMER`
+(1 oscillateur + 6 désaccordés) et `FM DRUM` (corps FM à 3 opérateurs,
+bruit, transitoire), d'après le Digitone II. La source passe de 4 à
+32 cases de réglage nommées par le modèle, le module `SRC` montre les
+pages du modèle choisi. Une machine passe par l'ampli de la voix, comme
+les modèles de Plaits.
+Cadrage : ARBITRAGES.md, « Slice 13 » ; relevé : [DIGITONE.md](DIGITONE.md).
 
 ## Filtres (en service)
 
@@ -816,6 +826,10 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 - **Matrice** : seule `POS` se règle. Cible (8.G) : pages `MATRIXA` et
   `MATRIXB`, un encodeur par cellule pour la profondeur, `Ctrl` +
   encodeur pour le type, sur l'emplacement courant.
+- **Routes** : dans le fichier JSON seulement. Cible (8.H) : module
+  `MOD`, pages `MOD1` à `MOD4`, une case par route ; encodeur pour la
+  profondeur, `Ctrl` + encodeur pour la source, destination choisie par
+  module puis par réglage.
 - **Session** : `session.json` garde d'un lancement à l'autre les deux
   chemins de patch, les deux canaux, niveau et panoramique de chaque
   partie. Ces deux derniers n'ont pas de réglage dans la fenêtre.
@@ -1046,12 +1060,15 @@ ARBITRAGES.md, sous le même nom.
 | 8.A à 8.E | vignettes, export vers le manuel, fenêtre du Mac, valeurs jouées | 0.32.0 à 0.38.2 | fait, essayé : « à affiner, mais ça me convient » |
 | 8.F | vignettes larges, pictogrammes des modèles | 0.40.0, 0.41.0 | codé ; à regarder à l'écran |
 | 8.G | cellules de la matrice dans la fenêtre | | cadré ; à coder |
+| 8.H | routes de modulation dans la fenêtre (module `MOD`, 4 pages de 8 routes) | | cadré ; à coder |
 | 9.A | moteur à deux parties | 0.46.0 | fait ; rendu à deux patchs à écouter |
 | 9.B | deux parties dans l'hôte et l'app | 0.47.0, 0.48.1 | codé ; fenêtre à essayer |
 | 10 | bibliothèque de patchs par instrument, lot `exp/`, second lot | 0.42.0, 0.43.0, 0.49.0 | fait ; tri à l'oreille à faire |
 | 11.A | LFO à pas, `opN.pitch` | 0.45.0 | fait ; jamais écouté |
 | 11.B | édition des pas dans l'app | 0.48.0 | codé ; à essayer |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL` par dossier, retrait des tables inutilisées, tri de la banque akwf | 0.50.0 | codé ; à essayer dans la fenêtre |
+| 13.A à 13.E | machines `FM DRUM` et `SWARMER` dans `SRC` élargi (32 cases par source, pages par modèle), d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
+| 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

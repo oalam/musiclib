@@ -3860,6 +3860,81 @@ encodeur par cellule pour la profondeur, `Ctrl` + encodeur pour le type
 Critère de fin : tests de façade et d'hôte, aller-retour de sauvegarde,
 puis essai à l'oreille par l'utilisateur.
 
+### 8.H : les routes de modulation dans la fenêtre du Mac (cadrée le 2026-12-25)
+
+Exemple : faire ouvrir le filtre 1 par le LFO 2. Module `MOD`, première
+page, une case libre (la troisième, route 3). `Ctrl` + encodeur 3 : la
+source défile, s'arrêter sur `LFO2`. Geste de destination sur le même
+encodeur : passer au module `filter1`, puis au réglage `cutoff`. Sans
+touche, l'encodeur 3 monte la profondeur : le filtre bouge sur une note
+tenue. `Cmd` + `S` écrit
+`{ "source": "lfo2", "dest": "filter1.cutoff", "depth": 0.4 }` en
+troisième place de `routes`.
+
+Origine : demande de l'utilisateur du 2026-12-25. Aujourd'hui les
+32 routes ne se règlent que dans le fichier JSON ; le moteur les joue
+depuis la slice 3.A. Voisine de la 8.G (cellules de la matrice), dont
+elle reprend le geste `Ctrl` + encodeur.
+
+**Arbitré par l'utilisateur le 2026-12-25** :
+
+- **Une case par route** : 8 routes par page. Encodeur = profondeur,
+  `Ctrl` + encodeur = source.
+- **Destination par module puis réglage**, comme `TBL` et ses dossiers :
+  un geste fait défiler les réglages du module de la destination
+  courante, un autre passe au module voisin. Tout reste sur la page
+  `MOD`. 166 réglages continus sont des destinations possibles
+  (13 par opérateur x 4 = 52, 6 par filtre x 2 = 12, 6 pour la source,
+  6 pour le résonateur, 5 pour l'ampli, 4 par enveloppe x 3 = 12, 3 par
+  LFO x 4 = 12, 32 profondeurs de route, 16 pour les effets, 8 macros,
+  2 d'accent, 2 de voix, 1 de matrice ; total 166).
+- **Les 32 routes, toujours** : 4 pages fixes `MOD1` à `MOD4`
+  (4 x 8 = 32). Une route libre est une case vide ; sa place ne bouge
+  jamais.
+
+**Propositions 1 à 5 confirmées par l'utilisateur le 2026-12-25** ;
+les propositions 6 à 9 restent à confirmer :
+
+1. Gestes de destination : `Alt` + encodeur = réglage voisin dans le
+   module de la destination ; `Ctrl` + `Alt` + encodeur = module voisin
+   (`Ctrl` change de groupe, comme pour `TBL`). `Alt` tenue coupe
+   aujourd'hui l'édition : elle ne la couperait plus que hors du module
+   `MOD`. Bornés aux deux bouts, un cran tous les 64 pas.
+2. Place du module : `MOD` après `STEPS` et avant `FX` (ordre de la
+   table des pads : `ENV`, `LFO`, `MOD`).
+3. Retirer une route : ramener sa source à `NONE`, premier cran de la
+   liste des sources. La case redevient vide ; sa destination et sa
+   profondeur sont oubliées à la sauvegarde.
+4. Poser une route : donner une source à une case vide. Elle naît avec
+   la destination `op1.level` et une profondeur de 0, donc sans effet
+   tant qu'on n'a pas tourné l'encodeur.
+5. Destinations proposées au défilement : tous les réglages continus,
+   sauf les durées d'enveloppe (une route vers elles est sans effet) et
+   la profondeur de la route elle-même. Une route lue du fichier avec
+   une telle destination reste affichée et jouée.
+6. Dessin d'une case : nom de la source en haut (`LFO2`), destination
+   en dessous sur deux lignes courtes (`FILTER1` / `CUT`), barre de
+   profondeur partant du milieu, à gauche si négative. La bande du haut
+   écrit `MOD1` et les routes montrées (`1-8`).
+7. Chemin : événement `route` de l'hôte vers le moteur (rang, source,
+   destination), appliqué sans verrou comme `step` ; la profondeur passe
+   par `param` (`routeN.depth`), déjà en service.
+8. Sauvegarde : dès qu'une source ou une destination a changé, la liste
+   `routes` est réécrite en entier, une route libre au milieu en `null`
+   (le lecteur l'accepte déjà), les routes libres de fin omises.
+9. Profondeur : course continue de -1 à 1, `Maj` pour le réglage fin,
+   comme les autres réglages continus.
+
+Hors périmètre : valeurs des macros (`PERF`), courbe ou polarité d'une
+route, routes sur la MK2.
+
+Découpe proposée : 8.H.1 moteur et hôte (événement `route`, sauvegarde,
+tests) ; 8.H.2 façade (pages `MOD1` à `MOD4`, gestes, tests) ; 8.H.3
+dessin des cases et manuel.
+
+Critère de fin : tests de façade et d'hôte, aller-retour de sauvegarde,
+puis essai à l'oreille par l'utilisateur.
+
 ## Bibliothèque de patchs par instrument (slice 10, cadrée le 2026-12-25)
 
 Exemple : `patches/bass/reese.json`, `patches/acid/diode-303.json`,
@@ -4175,6 +4250,385 @@ Résultat du tri : 4 358 fichiers, 1 710 gardés dans 53 dossiers, 2 648
 
 État : 298 tests verts. Jamais essayé dans la fenêtre, tri jamais
 écouté.
+
+## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25, à coder)
+
+D'où ça vient : la veille [DIGITONE.md](DIGITONE.md) (manuel du
+Digitone II OS 1.12, vidéos d'Elektron, de loopop, de J5 Music) et ses
+« Arbitrages du 2026-12-25 ».
+
+### Arbitré par l'utilisateur le 2026-12-25
+
+- De vrais moteurs, pas des façades : `FM DRUM` et `SWARMER`, au plus
+  près du Digitone II. `FM TONE` et `WAVETONE` restent aux opérateurs et
+  à la matrice.
+- Une machine est un modèle de plus de la famille `SRC`, élargie. Les
+  4 opérateurs restent à côté.
+- Les kicks actuels sont jugés médiocres : le `FM DRUM` doit apporter
+  balayage, repli, bruit et transitoire.
+- Écrans et gestes repris du Digitone. `LVL` en dernière case. Une page
+  du Digitone se pose telle quelle : rangée du haut sur l'écran gauche
+  de la MK2, rangée du bas sur l'écran droit.
+
+### Exemple
+
+Patch `kick-fm` : `source.model` = `FM DRUM`, opérateurs à zéro. Le
+module `SRC` montre 5 pages : `FM DRUM 1/4` à `4/4`, rangées comme sur
+le Digitone, puis la page commune. Page 1, écran gauche : `TUNE`,
+`STIM`, `SDEP`, `ALGO` ; écran droit : `OP.C`, `OP.AB`, `FDBK`, `FOLD`.
+On tourne `SDEP` : le bandeau écrit `Sweep Depth=41`, la valeur
+remplace le nom sous le dessin, le dessin suit. Le patch pose
+`amp.sustain` à 1 et un `amp.release` plus long que la chute du corps :
+une note de 50 ms déclenche un kick qui sonne jusqu'au bout de sa chute.
+
+### Découpage
+
+| Sous-slice | Contenu | Version |
+|---|---|---|
+| 13.A | prise à machines dans le moteur : réglages élargis, porte | mineure |
+| 13.B | pages par modèle dans `host/Facade`, l'app et les vignettes | mineure |
+| 13.C | machine `SWARMER` | mineure |
+| 13.D | machine `FM DRUM` | mineure |
+| 13.E | lot de patchs (kicks, caisses, charleys, nappes d'essaim), chapitre du manuel | mineure |
+
+`SWARMER` avant `FM DRUM` : 8 réglages sur une page, il éprouve la prise
+à moindre coût. L'enveloppe propre, d'abord prévue en 13.A puis en 13.D,
+est écartée (arbitrage du 2026-12-25) : les deux machines passent par
+l'ampli de la voix, comme sur le Digitone.
+
+### 13.A : prise à machines
+
+1. **32 cases de réglage par source** au lieu de 4 : `source.m1` à
+   `source.m32`, de 0 à 1. Les 4 réglages actuels (`harmonics`,
+   `timbre`, `morph`, `aux`) deviennent les cases 1 à 4 et gardent leur
+   nom dans les patchs. 4 x 8 = 32 : la taille d'une machine du
+   Digitone. Le fondu entre les deux sorties du modèle, que règle
+   aujourd'hui `source.aux` hors du modèle, ne vaut que pour les
+   modèles de Plaits : pour une machine, la case 4 est une case comme
+   les autres.
+2. **Une machine déclare chaque case dont elle se sert** : nom de patch
+   (unique dans la machine, en minuscules), nom court (4 lettres,
+   5 avec un point : `M.OCT`, `OP.AB` ; sous le dessin), nom long
+   (bandeau), plage affichée,
+   valeur par défaut, nombre de crans si c'est un choix, place (page,
+   encodeur). `BlockInfo` porte déjà un libellé par réglage : il est
+   étendu, pas remplacé.
+3. **`TUNE` est `source.pitch`** : pas de case dépensée pour la hauteur.
+   `source.level` reste le niveau de la source.
+4. **Dans le patch, un réglage de machine s'écrit par son nom de
+   patch** : `"source.sdep": 0.32`, résolu par la table de la machine.
+   `source.model` est lu avant les autres réglages de la source, quel
+   que soit l'ordre des clés. Le nom court ne suffit pas (`FM DRUM` a
+   trois `DEC`, deux `RATIO`, deux `END`, deux `MOD`) : la lettre de
+   l'opérateur est accolée (`source.deca`, `source.decb`, `source.dec`
+   pour le corps). À la lecture, `source.m7` et, pour les cases 1 à 4,
+   `source.harmonics` à `source.aux` restent acceptés. À l'écriture,
+   une seule forme : le nom de patch pour une machine, les quatre noms
+   actuels pour un modèle de Plaits. Une route désigne sa destination
+   de la même façon. *(confirmé le 2026-12-25)*
+5. **Changer de modèle à l'encodeur `MDL` remet les cases aux défauts
+   du nouveau modèle** (une case n'a pas le même sens d'une machine à
+   l'autre). C'est un geste de la façade, pas une règle du moteur : la
+   lecture d'un patch ne remet rien à zéro ; une case absente du patch
+   prend le défaut de la machine. D'un modèle de Plaits à un autre,
+   les réglages sont gardés, comme aujourd'hui. *(confirmé le
+   2026-12-25)*
+6. **Modulation** : les 32 cases sont des destinations comme les autres,
+   relues par bloc. Une route garde sa case quand le modèle change,
+   comme sur le Digitone (« SYN, encodeur A, page 1 »). Une case à
+   crans (`ALGO`, `M.OCT`, `NRST`, `NRM`) est une destination elle
+   aussi, comme sur le Digitone ; une scène ne l'interpole pas, elle
+   saute. *(confirmé le 2026-12-25)* La slice 8.H compte 166 destinations ; avec
+   32 - 4 = 28 cases de plus, 194. Le module `MOD` y affiche le nom
+   court de la case pour le modèle en place.
+7. **Porte** : la machine reçoit la note tenue et son relâchement, pas
+   seulement la frappe.
+8. **Pas d'enveloppe propre** (arbitré le 2026-12-25) : toute machine
+   passe par l'ampli de la voix, comme les modèles de Plaits et comme
+   sur le Digitone. La fin de voix reste celle de l'ampli.
+9. **Cadence inchangée** : 48 kHz par tranches de 16, hors
+   suréchantillonnage, comme Plaits. Le repliement de la FM et du repli
+   est à écouter ; un suréchantillonnage x2 interne à la machine est la
+   parade prévue.
+10. Les 17 modèles de Plaits ne changent pas : mêmes sons, mêmes patchs,
+    rendus de référence identiques (critère de la 13.A). Ces rendus
+    n'existent pas encore dans `tests/engine/SourceTest.cpp` : ils sont
+    produits avant de toucher au moteur, premier pas de la 13.A.
+
+### 13.B : pages par modèle
+
+1. **Les pages du module `SRC` dépendent du modèle** : 1 à 4 pages de
+   machine, puis la page commune `SRC` (`MDL`, puis `LVL` en dernière
+   case). Un modèle de Plaits a une page (`HARM`, `TIMB`, `MRPH`, `AUX`,
+   sous leurs libellés propres, enfin affichés). Changer `MDL` change
+   le nombre de pages : la façade reste sur la page commune, comme le
+   module `STEPS` garde sa page quand le patch change.
+2. **Titre** `FM DRUM 2/4` et **points de page** au bord droit de
+   l'écran droit, le point courant en carré.
+3. **Encodeur touché** : nom long et valeur dans le bandeau, valeur à la
+   place du nom court sous le dessin, retour au nom au relâchement.
+4. **Pictogrammes** livrés avec la machine, dans le vocabulaire relevé
+   (DIGITONE.md, « Vocabulaire des pictogrammes ») : fader de niveau,
+   pilule d'interrupteur, cadran, valeur encadrée à lettre d'opérateur,
+   forme d'onde réelle, mini-schéma d'algorithme. Dessins larges :
+   `DEC END` de chaque opérateur, `BASE WDTH`, `DET MIX` (les sept
+   barres).
+5. **Case sans réglage : vide**, sans cadre. Le cadre en pointillé garde
+   son sens actuel (« au neutre »). *(confirmé le 2026-12-25)*
+6. Les autres modules ne bougent pas dans cette slice (`LVL` y reste en
+   première case jusqu'à la slice 14, qui les réaligne). *(confirmé le
+   2026-12-25)*
+
+### 13.C : `SWARMER`
+
+Une page, celle du Digitone.
+
+| Enc. | Court | Long | Plage | Défaut |
+|---|---|---|---|---|
+| A | `TUNE` | Tune | `source.pitch`, demi-tons | 0 |
+| B | `SWRM` | Swarm Waveform | 0 à 127 : sinus 0, triangle 40, scie 80, carré 120, fondus entre eux | 80 |
+| C | `DET` | Swarm Detune | 0 à 127 | 64 |
+| D | `MIX` | Swarm Mix | 0 à 127 ; 0 = principal seul | 100 |
+| E | `M.OCT` | Main Octave | 0, -1, -2 | 0 |
+| F | `MAIN` | Main Waveform | comme `SWRM` | 80 |
+| G | `ANIM` | Swarm Animation | 0 à 127 | 0 |
+| H | `N.MOD` | Noise Modulation | 0 à 127 | 0 |
+
+Dans la liste `MDL`, `SWARMER` voisine avec le modèle `SWARM` de Plaits
+(essaim de grains, autre principe) : les deux noms sont gardés.
+
+Choix maison, le Digitone ne les documente pas (à régler à l'oreille) :
+
+- Un pas de 40 par forme d'onde (0, 40, 80, 120) : déduction du relevé,
+  aucune valeur lue sur le triangle ni sur la scie. De 120 à 127, le
+  carré est tenu.
+- 1 oscillateur principal + 6 désaccordés en 3 paires symétriques,
+  écarts inégaux d'une paire à l'autre ; `DET` à fond = un demi-ton pour
+  la paire la plus large ; course douce jusqu'à 64, franche au-delà.
+- Phases de départ au hasard pour l'essaim, remise à zéro pour le
+  principal.
+- `ANIM` : 3 LFO cachés, un par paire, de vitesses différentes et non
+  multiples (ordre de grandeur 0,3 à 1 Hz), qui écartent et resserrent
+  la paire.
+- `N.MOD` : un bruit passe-bas par oscillateur de l'essaim, sur sa
+  hauteur.
+- Ondes lues dans une table d'usine à 4 cycles par le lecteur de tables
+  du moteur (bande limitée déjà faite), pas de nouvel oscillateur.
+- Sortie au centre, comme toute source.
+
+### 13.D : `FM DRUM`
+
+Quatre pages, celles du Digitone (DIGITONE.md, « `FM DRUM` »), soit
+30 réglages : `TUNE` + 29 cases.
+
+- **Corps** : 3 opérateurs en modulation de phase, C porteur. Les
+  7 algorithmes du relevé (1, 2 : A et B modulent C ; 3, 4 : cascade ;
+  5 à 7 : A module C, B second porteur hors repli). L'algorithme 3 est
+  codé comme lu (B module A et C, A module C), lecture moins sûre.
+- **Formes** `OP.C`, `OP.AB` : continues, dans une table d'usine des
+  séries additives du manuel (sinus, scie, scie réduite, carré, carré
+  réduit, cloche).
+- **Balayage** `STIM` / `SDEP` : de la hauteur haute vers la note, en
+  exponentielle.
+- **Enveloppes de modulation** A et B : chute vers un niveau de fin
+  (`DEC`, `END`), dose `MOD`. Enveloppe du corps : `HOLD`, `DEC`,
+  dernier cran = infini (tenu par la porte), et son niveau `LEV`
+  (`source.body` dans le patch, pour ne pas le confondre avec
+  `source.level`, niveau de toute la source).
+- **Enveloppe** : celle de l'ampli de la voix, comme sur le Digitone
+  où la machine passe par l'ampli de la track (arbitré le 2026-12-25 ;
+  l'enveloppe propre et ses quatre règles sont écartées). Un patch de
+  percussion pose `amp.sustain` à 1 et un `amp.release` plus long que
+  la chute du corps, règle déjà en vigueur pour les modèles de Plaits
+  (SPEC.md, « Source », « Enveloppe »). Une note plus courte que la
+  chute est donc raccourcie par `amp.release` s'il est trop court :
+  c'est au patch de le régler. `DEC` infini et `END` > 0 de B porteur
+  tiennent tant que la porte tient, puis suivent le relâchement de
+  l'ampli.
+- **`FOLD`** : le repli du mutant `FOLD`, sur le corps seul.
+- **`PH.C`** 0 à 90 degrés, 91 = libre. **`FDBK`** sur les opérateurs
+  que l'algorithme marque.
+- **Bruit** : `NHLD`, `NDEC`, `GRAN` (du blanc au grain clairsemé),
+  `NRST` (même graine à chaque note), `NRM` (anneau par C), `NLEV`.
+- **Filtre** `BASE` / `WDTH` sur bruit + transitoire : un passe-haut et
+  un passe-bas de `libs/fx` (`Svf`).
+- **`TRAN`** : continu, fondu entre transitoires voisins ; `TLEV`.
+  Premier lot : 8 transitoires de synthèse calculés au lancement (clic,
+  impulsion filtrée, salves de bruit de 2 à 20 ms), sans fichier.
+  Seconde étape possible : des extraits du pack de l'utilisateur.
+  *(confirmé le 2026-12-25)*
+
+### Hors périmètre
+
+- Gestes de page (tirage au hasard, retour à l'état sauvé, défaut) :
+  slice 14.D.
+- Réalignement des autres modules sur « un écran = un objet » :
+  slice 14.
+- Décalage en hertz, opérateur à fréquence fixe, phase au hasard des
+  opérateurs.
+- Essaim en stéréo ; machines `FM TONE` et `WAVETONE`.
+
+### Arbitrages du 2026-12-25 (propositions closes)
+
+1. 13.D « Enveloppe propre » : **écartée**. `FM DRUM` passe par l'ampli
+   de la voix, comme sur le Digitone ; `amp.release` long dans les
+   patchs de percussion.
+2. 13.A points 4, 5 et 6 : confirmés (nom de patch unique par case et
+   forme écrite ; retour aux défauts par le geste `MDL` seulement ;
+   case à crans destination de route, sautée par les scènes).
+3. 13.B points 5 et 6 : confirmés (case vide sans cadre ; les autres
+   modules gardent `LVL` en tête jusqu'à la slice 14).
+4. 13.D : transitoires de synthèse d'abord, confirmé.
+5. Ordre : 13.A, 13.B, 13.C, 13.D, 13.E, puis la slice 14.
+
+## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25, à coder après la slice 13)
+
+D'où ça vient : la slice 13 n'applique les règles d'écran du Digitone
+qu'au module `SRC`. Demande de l'utilisateur le 2026-12-25 : réaligner
+les autres modules. Relevé : [DIGITONE.md](DIGITONE.md), « Ce qui se
+reprend pour les écrans et le travail », points 2 à 5, 7 à 9.
+
+### Arbitré par l'utilisateur le 2026-12-25
+
+- `LVL` en dernière case (DIGITONE.md, « Arbitrages du 2026-12-25 »).
+- Sur la MK2, « une rangée = un objet » devient « un écran = un objet » :
+  cases 1 à 4 à gauche, 5 à 8 à droite.
+- Les autres modules sont réalignés dans une slice à part de la 13.
+
+### Exemple
+
+Module `AMP` aujourd'hui : `LVL` seul sur l'écran gauche, l'enveloppe à
+droite. Après la 14.B : l'enveloppe `ATK DEC SUS REL` en un dessin large
+sur l'écran gauche ; à droite trois cases vides puis `LVL`, en fader, en
+dernière case. On tourne `REL` : le bandeau écrit `Amp Release=320 ms`,
+la valeur remplace `REL` sous le dessin, le nom revient une seconde
+après le dernier cran. Au bord droit de l'écran droit, un point : `AMP`
+n'a qu'une page. Sur `OP1`, trois points, le premier en carré.
+
+### Découpage
+
+| Sous-slice | Contenu | Version |
+|---|---|---|
+| 14.A | cadre commun à toutes les pages : points de page, encodeur tourné (nom long, valeur) | mineure |
+| 14.B | ordre des cases : un écran = un objet, niveau en dernière case | mineure |
+| 14.C | pictogrammes des réglages à choix : pilule, mot sur pilule ; titre de groupe | mineure |
+| 14.D | gestes de page dans l'app : défaut, état sauvé, hasard, valeurs chiffrées | mineure |
+| 14.E | manuel : vignettes réexportées, pages des modules réécrites | correctif |
+
+Préalable : la 13.B, qui écrit les points de page, le compteur et
+l'encodeur touché pour `SRC`. La 14.A les étend, elle ne les récrit pas.
+Ordre arbitré le 2026-12-25 : la slice 13 entière (13.A à 13.E), puis
+la 14.
+
+### 14.A : cadre commun
+
+1. **Points de page** au bord droit de l'écran droit sur tous les
+   modules, un par page ou par exemplaire que `stepPage` parcourt
+   (`OP1`, `OP1ENV`, `OP1MUT` : 3 points ; `LFO1` à `LFO4` : 4 points),
+   le courant en carré.
+2. **Titres inchangés** (`OP1ENV`, `LFO2`) : le compteur `2/4` reste aux
+   modules dont les pages portent le même nom (`SRC` de la 13, `STEPS`).
+   *(confirmé le 2026-12-25)*
+3. **Encodeur tourné** : nom long et valeur dans le bandeau, valeur à la
+   place du nom court sous le dessin, retour au nom 1 s après le dernier
+   cran. La fenêtre du Mac n'a pas d'encodeur qui se touche : le geste
+   « touché » de la 13.B y est le même « tourné ». Sur la MK2, ce sera
+   le toucher de l'encodeur. *(délai de 1 s confirmé le
+   2026-12-25)*
+4. **Un nom long par réglage**, en anglais comme sur le Digitone (`Amp
+   Release`, `Filter Cutoff`), dans un champ de plus de `ParamInfo`.
+   Les réglages hors table (pas de LFO, bus) reçoivent le leur dans
+   `engine/Icons`.
+5. Hors de ce cadre : `MATRIX` (8.G), `MOD` (8.H), qui ont leurs écrans.
+
+### 14.B : ordre des cases
+
+Règles : un écran = un objet ; un niveau est un fader, en dernière case
+de l'écran de son objet ; un réglage commun à deux objets va à droite ;
+un dessin large ne passe pas d'un écran à l'autre (règle de la 8.F,
+gardée). Les patchs ne changent pas : ils citent les réglages par nom.
+
+| Page | Aujourd'hui (gauche / droite) | Proposé (gauche / droite) | Objets |
+|---|---|---|---|
+| `OPn` | `LVL TBL POS PAN` / `RAT DET PIT` – | `TBL POS MRPH PHS` / `RAT DET PIT LVL` | l'onde / la hauteur et le niveau |
+| `OPnENV` | `ATK DEC SUS REL` / `FLT2 PHS MRPH` – | `ATK DEC SUS REL` / – – `PAN FLT2` | l'enveloppe / la sortie |
+| `OPnMUT` | `MUT1 AMT1 MUT2 AMT2` / vide | `MUT1 AMT1` – – / `MUT2 AMT2` – – | mutant 1 / mutant 2 |
+| `AMP` | `LVL` – – – / `ATK DEC SUS REL` | `ATK DEC SUS REL` / – – – `LVL` | l'enveloppe / le niveau |
+| `RESO` | `TYP PIT STRC BRT` / `DAMP POS MIX` – | `TYP PIT STRC BRT` / `DAMP POS` – `MIX` | le modèle / la tenue et le dosage |
+| `FX2` | `FRES NLVL NRES FFBK` / vide | `FRES FFBK` – – / `NRES` – – `NLVL` | filtre et flanger / bruit |
+| `FXDIST` | `MIX FLT FREQ RES` / `SHP BIAS` – – | `BIAS` – – `MIX` / `FLT SHP FREQ RES` | la distorsion / son filtre |
+| `FILTERn` | `TYP CUT RES MRPH` / `DRV ENV KEY ROUT` | inchangé | le filtre / ce qui le pousse ; `ROUT`, commun aux deux, à droite |
+| `BUS` | `TIME FBK RISE LCUT` / `REV` – – – | `TIME FBK RISE` – / `REV LCUT` – – | le delay / la réverbe et le coupe-bas commun |
+| `ENVn`, `LFOn`, `MIXER`, `FX` | | inchangés | déjà un objet par écran |
+
+- `PAN` et `FLT2` restent aussi dans `MIXER`, comme aujourd'hui.
+- `OPnMUT` : deux dessins de 2 cases au lieu d'un de 4.
+- `BUS` : `LCUT` coupe l'entrée du delay et l'envoi à la réverbe
+  (`engine/Bus.h`). Commun aux deux, il passe à droite, à côté de `REV`.
+- La page commune de `SRC` (`MDL` … `LVL`) vient de la 13.B.
+- Tableau confirmé page par page le 2026-12-25, les neuf lignes telles
+  quelles.
+
+### 14.C : pictogrammes des réglages à choix
+
+1. **Pilule d'interrupteur** pour un choix à deux valeurs : `opN.phase`
+   (`RESET` / `FREE`).
+2. **Mot sur une pilule** pour un choix court : `opN.morph` (`MIX`,
+   `SPEC`), `fx.dist.filter` (`OFF`, `PRE`, `POST`), `fx.dist.shape`,
+   `lfoN.mode`, `filter.routing`. Le « nom de la valeur en gros » actuel
+   reste pour les listes longues (`TYP`, `MDL`, `MUT1`).
+3. **Titre de groupe entre deux traits** sous un dessin large, à la
+   place des noms de case, là où le dessin suffit à dire chaque case :
+   `—— ENV ——` sous `ATK DEC SUS REL`. Les quatre noms disparaissent du
+   repos et ne reviennent qu'à l'encodeur tourné. *(confirmé le
+   2026-12-25)*
+4. Les dessins viennent de la 13.B (`engine/Icons`) : la 14.C les pose
+   sur d'autres réglages, elle n'en invente pas.
+
+### 14.D : gestes de page
+
+Dans la fenêtre du Mac d'abord ; la MK2 les recevra avec le mode
+d'édition de `mr-brain`. *(confirmé le 2026-12-25 : réponse à la
+question 4 de DIGITONE.md)*
+
+| Geste du Digitone | Effet | Dans l'app |
+|---|---|---|
+| encodeur + `NO` | le réglage revient à son défaut | touche à choisir |
+| groupe + `PLAY` | toute la page aux défauts | touche à choisir |
+| groupe + `NO` | la page revient à l'état sauvé du patch | touche à choisir |
+| groupe + `YES` | tirage au hasard des réglages de la page, nouveau à chaque appui | touche à choisir |
+| groupe tenu | les 8 valeurs chiffrées à la place des dessins | touche tenue à choisir |
+
+- « État sauvé » : le patch tel que lu sur le disque, gardé en mémoire
+  par l'hôte à côté du patch joué.
+- Le hasard ne touche ni les réglages à choix de modèle ou de type
+  (`MDL`, `TYP`, `MUT1`, `MUT2`), ni les niveaux en dernière case.
+  *(confirmé le 2026-12-25)*
+- Les touches sont à poser d'après ce que la fenêtre prend déjà
+  (`Ctrl`, `Alt`, `Ctrl` + `Alt` + encodeur, `Ctrl` + flèches) : à
+  proposer au début de la 14.D, pas ici.
+
+### Hors périmètre
+
+- Colonne de contexte fixe (mini-matrice sur les pages d'opérateur) :
+  après la 8.G.
+- Lettre de variante sur un pictogramme : avec la 8.G (types de case de
+  la matrice).
+- Macros livrées avec le patch, façades par famille de patchs, menu des
+  machines.
+- « Control all », saut aux positions utiles, verrous par pas.
+- Les gestes de page sur la MK2.
+
+### Arbitrages du 2026-12-25 (propositions closes)
+
+1. 14.B : le tableau des pages, confirmé page par page.
+2. 14.A points 2 et 3 : confirmés (titres inchangés hors `SRC` et
+   `STEPS` ; retour au nom après 1 s).
+3. 14.C point 3 : titre de groupe à la place des noms de case, confirmé.
+4. 14.D : gestes dans l'app d'abord, confirmé ; le hasard épargne les
+   choix de modèle ou de type et les niveaux en dernière case. Les
+   touches restent à proposer au début de la 14.D.
+5. Ordre : après la slice 13 entière.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
