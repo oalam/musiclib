@@ -412,3 +412,132 @@ TEST_CASE("evenement param : le modele de la source choisi en jeu s'entend, note
         CHECK(heard);
     }
 }
+
+TEST_CASE("MIDI : l'evenement garde le canal du message, de 1 a 16", "[host][midi][parts]")
+{
+    Event e;
+    REQUIRE(mh::fromMidi(0x90, 60, 100, 0.0, e));
+    REQUIRE(e.channel == 1);
+    REQUIRE(mh::fromMidi(0x9d, 60, 100, 0.0, e));
+    REQUIRE(e.channel == 14);
+    REQUIRE(mh::fromMidi(0x8f, 60, 0, 0.0, e));
+    REQUIRE(e.channel == 16);
+    REQUIRE(mh::fromMidi(0xbd, 123, 0, 0.0, e));
+    REQUIRE(e.channel == 14);
+    REQUIRE(mh::fromMidi(0xed, 0, 64, 0.0, e));
+    REQUIRE(e.channel == 14);
+}
+
+namespace
+{
+    // Un message MIDI de canal `channel` (1 a 16), date de 0.
+    Event midi(int status, int channel, int d1, int d2)
+    {
+        Event e;
+        REQUIRE(mh::fromMidi(static_cast<std::uint8_t>(status | (channel - 1)), static_cast<std::uint8_t>(d1), static_cast<std::uint8_t>(d2), 0.0, e));
+        return e;
+    }
+}
+
+TEST_CASE("parties : partie 2 eteinte, tous les canaux jouent la partie 1", "[host][player][parts]")
+{
+    Rig rig;
+    REQUIRE(rig.player.channel(0) == 13);
+    REQUIRE(rig.player.channel(1) == 14);
+    rig.queue.push(midi(0x90, 14, 60, 100));
+    rig.queue.push(midi(0x90, 3, 64, 100));
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.activeVoices(0) == 2);
+    REQUIRE(rig.synth.activeVoices(1) == 0);
+}
+
+TEST_CASE("parties : le canal de la partie 2 joue son patch, tout autre canal la partie 1", "[host][player][parts]")
+{
+    Rig rig;
+    rig.synth.loadPatch(1, misstables::defaultPatch());
+    rig.queue.push(midi(0x90, 14, 60, 100));
+    rig.queue.push(midi(0x90, 13, 64, 100));
+    rig.queue.push(midi(0x90, 1, 67, 100));
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.activeVoices(0) == 2);
+    REQUIRE(rig.synth.activeVoices(1) == 1);
+
+    // Tout relacher sur le canal 14 : la partie 1 garde ses notes tenues.
+    rig.synth.setParam(0, misstables::param::ampRelease, 0.001f);
+    rig.synth.setParam(1, misstables::param::ampRelease, 0.001f);
+    rig.queue.push(midi(0xb0, 14, 123, 0));
+    rig.render(9600, 0.0); // 200 ms : une voix relachee met un peu plus de 100 ms a se liberer
+    REQUIRE(rig.synth.activeVoices(1) == 0);
+    REQUIRE(rig.synth.activeVoices(0) == 2);
+
+    // Venu de l'hote (canal 0) : les deux parties.
+    rig.queue.push(midi(0x90, 14, 60, 100));
+    rig.queue.push({Event::Kind::allNotesOff, 0, 0.0f, 0.0});
+    rig.render(9600, 0.0); // 200 ms : une voix relachee met un peu plus de 100 ms a se liberer
+    REQUIRE(rig.synth.activeVoices() == 0);
+}
+
+TEST_CASE("parties : un evenement channel change le canal de la partie 2", "[host][player][parts]")
+{
+    Rig rig;
+    rig.synth.loadPatch(1, misstables::defaultPatch());
+    Event change{Event::Kind::channel, 5, 0.0f, 0.0};
+    change.part = 1;
+    rig.queue.push(change);
+    rig.queue.push(midi(0x90, 5, 60, 100));
+    rig.queue.push(midi(0x90, 14, 64, 100));
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.player.channel(1) == 5);
+    REQUIRE(rig.synth.activeVoices(1) == 1);
+    REQUIRE(rig.synth.activeVoices(0) == 1);
+
+    Event wrong{Event::Kind::channel, 17, 0.0f, 0.0}; // hors de 1 a 16 : sans effet
+    wrong.part = 1;
+    rig.queue.push(wrong);
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.player.channel(1) == 5);
+}
+
+TEST_CASE("parties : un relachement suit la partie de l'enfoncement", "[host][player][parts]")
+{
+    Rig rig;
+    rig.synth.setParam(0, misstables::param::ampRelease, 0.001f);
+    // Note tenue sur le canal 14 avant que la partie 2 s'allume : elle sonne dans la partie 1.
+    rig.queue.push(midi(0x90, 14, 60, 100));
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.activeVoices(0) == 1);
+
+    rig.synth.loadPatch(1, misstables::defaultPatch());
+    rig.queue.push(midi(0x80, 14, 60, 0));
+    rig.render(9600, 0.0); // 200 ms : une voix relachee met un peu plus de 100 ms a se liberer
+    REQUIRE(rig.synth.activeVoices(0) == 0); // pas de note collee dans la partie 1
+
+    // Et dans l'autre sens : le canal de la partie 2 change, note tenue.
+    rig.synth.setParam(1, misstables::param::ampRelease, 0.001f);
+    rig.queue.push(midi(0x90, 14, 62, 100));
+    Event change{Event::Kind::channel, 9, 0.0f, 0.0};
+    change.part = 1;
+    rig.queue.push(change);
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.activeVoices(1) == 1);
+    rig.queue.push(midi(0x80, 14, 62, 0));
+    rig.render(9600, 0.0); // 200 ms : une voix relachee met un peu plus de 100 ms a se liberer
+    REQUIRE(rig.synth.activeVoices(1) == 0);
+}
+
+TEST_CASE("parties : un evenement de l'hote vise la partie qu'il nomme", "[host][player][parts]")
+{
+    Rig rig;
+    rig.synth.loadPatch(1, misstables::defaultPatch());
+    Event note{Event::Kind::noteOn, 60, 0.8f, 0.0};
+    note.part = 1;
+    rig.queue.push(note);
+    Event set{Event::Kind::param, misstables::param::ampRelease, 0.5f, 0.0};
+    set.part = 1;
+    rig.queue.push(set);
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.activeVoices(1) == 1);
+    REQUIRE(rig.synth.activeVoices(0) == 0);
+    REQUIRE(rig.synth.param(1, misstables::param::ampRelease) == 0.5f);
+    REQUIRE(rig.synth.param(0, misstables::param::ampRelease) != 0.5f);
+}

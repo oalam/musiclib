@@ -3,6 +3,7 @@
 #include "engine/Icons.h"
 #include "engine/Synth.h"
 #include "host/Player.h"
+#include "host/Session.h"
 #include "host/StatusCell.h" // libs/host/
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -23,7 +24,12 @@ namespace misstables
     sans verrou (host/Player.h) ; le rappel audio depile et appelle le moteur.
     Un changement de patch ou de surechantillonnage se fait du fil des
     messages, sous un verrou que le rappel audio ne fait qu'essayer : il rend
-    un bloc de silence s'il ne l'obtient pas. */
+    un bloc de silence s'il ne l'obtient pas.
+
+    Deux parties (SPEC.md, « Slice 9 : deux parties ») : chacune a son patch,
+    son fichier et son canal MIDI. La partie visee recoit le clavier de la
+    fenetre, les reglages, le chargement et la sauvegarde ; les dessins la
+    montrent. La partie 2 est eteinte tant qu'elle n'a pas de patch. */
 class SynthHost final : public juce::AudioIODeviceCallback,
                         public juce::MidiInputCallback,
                         public juce::MidiKeyboardState::Listener,
@@ -38,16 +44,41 @@ public:
     juce::AudioDeviceManager& deviceManager() noexcept { return devices; }
     juce::MidiKeyboardState& keyboard() noexcept { return keys; }
 
-    /** Lit et charge un patch. Chaine vide si tout va bien, sinon l'erreur :
-        le patch en place reste alors tel quel. */
-    juce::String loadPatch (const juce::File& file);
-    juce::String patchName() const { return juce::String (patch.name); }
-    juce::File patchFile() const { return file; }
+    /** Partie visee, 0 ou 1. En changer relache les notes tenues au clavier
+        de la fenetre et la note d'essai. */
+    int focused() const noexcept { return focus; }
+    void setFocus (int part);
+    /** La partie 1 l'est toujours ; la partie 2 des qu'elle a un patch. */
+    bool partOn (int part) const noexcept { return part == 0 || (part == 1 && secondOn); }
+    /** Eteint la partie 2 : ses notes sont coupees, la partie 1 reprend tous
+        les canaux et redevient la partie visee. Ses reglages non sauves sont perdus. */
+    void clearSecond();
 
-    /** Le patch en place, reglages faits en jeu compris : ce que lisent les dessins. */
-    const Patch& currentPatch() const noexcept { return patch; }
+    /** Canal MIDI d'une partie, de 1 a 16. Seul celui de la partie 2 route. */
+    int channel (int part) const noexcept { return state.parts[index (part)].channel; }
+    void setChannel (int part, int channel);
+
+    /** Ce qui se garde d'un lancement a l'autre : chemins, canaux, niveaux, panoramiques. */
+    const host::Session& session() const noexcept { return state; }
+    /** Reprend une session : canaux, niveaux, panoramiques, puis les patchs
+        dont le fichier existe. `firstPatch` non vide remplace le patch de la
+        partie 1. Rend l'erreur du dernier patch refuse, ou une chaine vide. */
+    juce::String restore (const host::Session& saved, const juce::File& firstPatch);
+
+    /** Lit et charge un patch dans la partie visee ; dans la partie 2, il
+        l'allume. Chaine vide si tout va bien, sinon l'erreur : le patch en
+        place reste alors tel quel. L'autre partie continue de sonner. */
+    juce::String loadPatch (const juce::File& file) { return loadPatch (focus, file); }
+    juce::String patchName() const { return patchName (focus); }
+    juce::String patchName (int part) const { return juce::String (parts[index (part)].patch.name); }
+    juce::File patchFile() const { return patchFile (focus); }
+    juce::File patchFile (int part) const { return parts[index (part)].file; }
+
+    /** Le patch de la partie visee, reglages faits en jeu compris : ce que lisent les dessins. */
+    const Patch& currentPatch() const noexcept { return parts[index (focus)].patch; }
     /** Regle un parametre en jeu (SPEC.md, slice 8.C) : la copie du patch change
-        aussitot, le moteur recoit la valeur par la file, sans verrou. */
+        aussitot, le moteur recoit la valeur par la file, sans verrou. Un pas
+        de LFO (icon::isStep, slice 11.B) passe par la meme porte. */
     void setParam (int id, float value);
     /** Page affichee (SPEC.md, « 8.D : valeurs jouees ») : les 8 reglages dont
         le fil audio publie la valeur apres modulation. */
@@ -55,7 +86,8 @@ public:
     /** Etat joue, publie par le fil audio a chaque bloc, relu sans verrou. */
     Live live() const noexcept { return liveCell.read(); }
     /** Vrai : des reglages faits en jeu ne sont pas dans le fichier. */
-    bool modified() const noexcept { return dirty; }
+    bool modified() const noexcept { return modified (focus); }
+    bool modified (int part) const noexcept { return parts[index (part)].dirty; }
     /** Ecrit les reglages changes dans `target` (le fichier du patch, ou un
         nouveau fichier qui devient celui du patch). Chaine vide si tout va
         bien, sinon l'erreur : rien n'est ecrit. */
@@ -72,7 +104,7 @@ public:
     juce::String midiSummary() const;
     /** Faux : la carte ne tourne pas a 48 kHz, le synthe sonne faux. */
     bool rateOk() const noexcept { return rateIs48k.load(); }
-    int activeVoices() const noexcept { return voices.load(); }
+    int activeVoices (int part) const noexcept { return voices[index (part)].load(); }
     /** Temps de calcul / duree du bloc, en moyenne glissante. */
     float load() const noexcept { return loadMean.load(); }
     /** Pire bloc depuis le dernier appel. */
@@ -93,20 +125,33 @@ public:
 
 private:
     void changeListenerCallback (juce::ChangeBroadcaster*) override; // reglages audio et MIDI sauves
+    static std::size_t index (int part) noexcept { return part == 1 ? 1u : 0u; }
+    juce::String loadPatch (int part, const juce::File& file);
     void push (const host::Event& event) noexcept;
+    /** Un evenement de la fenetre, pour la partie visee. */
+    void pushFocused (host::Event::Kind kind, int note, float value) noexcept;
     void restoreAudio();
+
+    /** Ce que la fenetre sait d'une partie. */
+    struct PartState
+    {
+        Patch patch = defaultPatch();
+        juce::File file;
+        bool dirty = false;
+        bool busDirty = false;            // un reglage du bus a change, cette partie visee, depuis la lecture du fichier
+        std::optional<BusParams> fileBus; // l'objet "bus" du fichier, s'il en a un
+    };
 
     juce::AudioDeviceManager devices;
     juce::MidiKeyboardState keys;
     std::unique_ptr<juce::MidiInput> virtualIn;
 
     // Fil des messages seulement.
-    Patch patch = defaultPatch();
-    juce::File file;
+    std::array<PartState, numParts> parts;
+    host::Session state; // chemins, canaux, niveaux, panoramiques
+    int focus = 0;
+    bool secondOn = false;
     int factor = 2;
-    bool dirty = false;
-    bool busDirty = false;            // un reglage du bus a change depuis la lecture du fichier
-    std::optional<BusParams> fileBus; // l'objet "bus" du fichier, s'il en a un
     int heldTestNote = -1; // note d'essai en cours, -1 : aucune
     std::array<int, Live::cases> watched { -1, -1, -1, -1, -1, -1, -1, -1 }; // reglages de la page affichee
     std::atomic<int> lastNote { 48 }; // derniere note jouee, tous fils confondus
@@ -123,7 +168,8 @@ private:
     double lastCallbackMs = 0.0;
 
     std::atomic<bool> rateIs48k { true };
-    std::atomic<int> voices { 0 };
+    std::atomic<int> liveFocus { 0 }; // partie dont le fil audio publie l'etat joue
+    std::array<std::atomic<int>, numParts> voices {};
     std::atomic<float> loadMean { 0.0f }, loadPeak { 0.0f };
     ::host::StatusCell<Live> liveCell;
 };

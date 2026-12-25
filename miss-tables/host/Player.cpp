@@ -8,25 +8,6 @@ namespace misstables::host
 {
     namespace
     {
-        void apply(Synth& synth, const Event& e) noexcept
-        {
-            switch (e.kind)
-            {
-                case Event::Kind::noteOn:      synth.noteOn(e.note, e.velocity); break;
-                case Event::Kind::noteOff:     synth.noteOff(e.note); break;
-                case Event::Kind::allNotesOff: synth.allNotesOff(); break;
-                case Event::Kind::pressure:    synth.pressure(e.note, e.velocity); break;
-                case Event::Kind::channelPressure: synth.channelPressure(e.velocity); break;
-                case Event::Kind::wheel:       synth.setWheel(e.velocity); break;
-                case Event::Kind::bend:        synth.setBend(e.velocity); break;
-                case Event::Kind::clock:       break; // traite par le Player
-                case Event::Kind::start:       break; // idem
-                case Event::Kind::param:       synth.setParam(e.note, e.velocity); break;
-                case Event::Kind::bus:         synth.setBus(e.note, e.velocity); break;
-                case Event::Kind::watch:       synth.watch(e.note, static_cast<int>(e.velocity)); break;
-            }
-        }
-
         int offsetOf(const Event& e, double fromMs) noexcept
         {
             const double at = std::floor((e.timeMs - fromMs) * sampleRate * 0.001);
@@ -40,25 +21,82 @@ namespace misstables::host
         return duration<double, std::milli>(steady_clock::now().time_since_epoch()).count();
     }
 
+    int Player::partOf(const Synth& synth, const Event& e) const noexcept
+    {
+        if (e.channel <= 0)
+            return e.part;
+        return synth.partOn(1) && e.channel == channels_[1] ? 1 : 0;
+    }
+
+    void Player::setChannel(int part, int channel) noexcept
+    {
+        if (part >= 0 && part < numParts && channel >= 1 && channel <= 16)
+            channels_[static_cast<std::size_t>(part)] = channel;
+    }
+
+    void Player::apply(Synth& synth, const Event& e) noexcept
+    {
+        int part = partOf(synth, e);
+        // Une note garde la partie de son enfoncement jusqu'a son relachement.
+        const bool keyed = e.channel >= 1 && e.channel <= 16 && e.note >= 0 && e.note < 128;
+        if (keyed)
+        {
+            auto held = toSecond_[static_cast<std::size_t>(e.channel - 1)][static_cast<std::size_t>(e.note)];
+            if (e.kind == Event::Kind::noteOn)
+                held = part == 1;
+            else if (e.kind == Event::Kind::noteOff || e.kind == Event::Kind::pressure)
+                part = held ? 1 : 0;
+            if (e.kind == Event::Kind::noteOff)
+                held = false;
+        }
+        switch (e.kind)
+        {
+            case Event::Kind::noteOn:      synth.noteOn(part, e.note, e.velocity); break;
+            case Event::Kind::noteOff:     synth.noteOff(part, e.note); break;
+            case Event::Kind::allNotesOff:
+                if (e.channel <= 0)
+                {
+                    synth.allNotesOff();
+                    for (auto& notes : toSecond_)
+                        notes.reset();
+                }
+                else
+                    synth.allNotesOff(part);
+                break;
+            case Event::Kind::pressure:    synth.pressure(part, e.note, e.velocity); break;
+            case Event::Kind::channelPressure: synth.channelPressure(part, e.velocity); break;
+            case Event::Kind::wheel:       synth.setWheel(part, e.velocity); break;
+            case Event::Kind::bend:        synth.setBend(part, e.velocity); break;
+            case Event::Kind::clock:       break; // traite dans render
+            case Event::Kind::start:       break; // idem
+            case Event::Kind::param:       synth.setParam(part, e.note, e.velocity); break;
+            case Event::Kind::bus:         synth.setBus(e.note, e.velocity); break;
+            case Event::Kind::step:        synth.setStep(part, e.note, e.velocity); break;
+            case Event::Kind::watch:       synth.watch(e.note, static_cast<int>(e.velocity)); break;
+            case Event::Kind::channel:     setChannel(e.part, e.note); break;
+        }
+    }
+
     bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, double timeMs, Event& out) noexcept
     {
         const int kind = status & 0xf0;
+        const int channel = (status & 0x0f) + 1;
         const int d1 = data1 & 0x7f;
         const int d2 = data2 & 0x7f;
         if (kind == 0x90 && d2 > 0)
-            out = {Event::Kind::noteOn, d1, static_cast<float>(d2) / 127.0f, timeMs};
+            out = {Event::Kind::noteOn, d1, static_cast<float>(d2) / 127.0f, timeMs, channel, 0};
         else if (kind == 0x90 || kind == 0x80)
-            out = {Event::Kind::noteOff, d1, 0.0f, timeMs};
+            out = {Event::Kind::noteOff, d1, 0.0f, timeMs, channel, 0};
         else if (kind == 0xb0 && (d1 == 120 || d1 == 123))
-            out = {Event::Kind::allNotesOff, 0, 0.0f, timeMs};
+            out = {Event::Kind::allNotesOff, 0, 0.0f, timeMs, channel, 0};
         else if (kind == 0xa0)
-            out = {Event::Kind::pressure, d1, static_cast<float>(d2) / 127.0f, timeMs};
+            out = {Event::Kind::pressure, d1, static_cast<float>(d2) / 127.0f, timeMs, channel, 0};
         else if (kind == 0xd0)
-            out = {Event::Kind::channelPressure, 0, static_cast<float>(d1) / 127.0f, timeMs};
+            out = {Event::Kind::channelPressure, 0, static_cast<float>(d1) / 127.0f, timeMs, channel, 0};
         else if (kind == 0xb0 && d1 == 1)
-            out = {Event::Kind::wheel, 0, static_cast<float>(d2) / 127.0f, timeMs};
+            out = {Event::Kind::wheel, 0, static_cast<float>(d2) / 127.0f, timeMs, channel, 0};
         else if (kind == 0xe0)
-            out = {Event::Kind::bend, 0, std::clamp(static_cast<float>((d2 << 7 | d1) - 8192) / 8191.0f, -1.0f, 1.0f), timeMs};
+            out = {Event::Kind::bend, 0, std::clamp(static_cast<float>((d2 << 7 | d1) - 8192) / 8191.0f, -1.0f, 1.0f), timeMs, channel, 0};
         else if (status == 0xf8)
             out = {Event::Kind::clock, 0, 0.0f, timeMs};
         else if (status == 0xfa)

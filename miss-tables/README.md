@@ -18,7 +18,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 |---|---|
 | `engine/` | moteur C++ sans JUCE ni accès au matériel : sources et routes de modulation (`Mod`), 2 filtres par voix calculés par `sst-filters` par groupes de 4 voix (`Filters`), tables d'onde (`Wavetable`), banque de tables et lecture des fichiers WAV (`TableBank`), enveloppe (`Envelope`), matrice 4 x 4 et liste de 8 emplacements (`Matrix`), voix à 4 opérateurs (`Voice`), réservoir de 16 voix (`Synth`), paramètres déclarés par nom (`Params`), lecture d'un patch JSON (`Patch`), décimateur du suréchantillonnage et interpolateur du chemin inverse (`Decimator`), résonateur par voix (`Resonator`), source par voix (`Source`), interface enfichable (`Block` : nom et libellés d'une classe ; `blocks/` : une table par famille, `blocks/Sources.cpp` pour les 8 modèles de Plaits, `blocks/Resonators.cpp` pour le résonateur modal, la corde et les cordes sympathiques de Rings, `blocks/Processors.cpp` pour les 7 traitements d'opérateur, décrits par `Processor`, `blocks/Filters.cpp` pour les 28 types de filtre, décrits par `blocks/FilterModel.h`) ; bus delay / réverbe commun (`Bus`) |
 | `third_party/mutable/` | résonateur modal et corde de Rings et 17 moteurs de Plaits (Mutable Instruments, licence MIT), copiés tels quels ; provenance dans son README |
-| `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc |
+| `host/` | entre un hôte et le moteur, sans JUCE (`Player`) : évènements de jeu, traduction du MIDI, canal vers partie, file vers le fil audio, rendu par tranches qui pose chaque note à sa place dans le bloc ; `Session` : ce qui est gardé d'un lancement à l'autre (`session.json`) |
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
@@ -56,7 +56,8 @@ open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --a
 Sortie audio courante du Mac, notes par le port MIDI virtuel `miss-tables`,
 par une entrée cochée dans `Audio / MIDI...` ou par le clavier de la
 fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
-(`audio.xml`, `last-patch.txt`). Mode d'emploi : [manual/](manual/_index.md),
+(`audio.xml`, `session.json` : patch, canal MIDI, niveau et panoramique de
+chaque partie). Mode d'emploi : [manual/](manual/_index.md),
 partie 5.
 
 La fenêtre montre les deux écrans de la MK2 sur la page d'un module.
@@ -66,6 +67,15 @@ patch voisin du dossier (haut, bas), dossier voisin (gauche, droite).
 clavier passe des notes (`PLAY`) au réglage des 8 encodeurs (`EDIT` :
 `A Z E R T Y U I` monte, `Q S D F G H J K` descend, `Maj` affine, barre
 d'espace = note d'essai). `Cmd` + `S` écrit le patch dans son fichier.
+
+Pas d'un LFO en forme `step` : case `LEN` de la page `LFOn` pour leur
+nombre, module `STEPS` pour leurs valeurs (8 pas par page, un cran par
+demi-ton, `Maj` au centième).
+
+Deux parties : touches `1` et `2` pour la partie visée (pages, clavier,
+changement de patch, sauvegarde), `Maj` + `2` pour éteindre la partie 2.
+Dès que la partie 2 a un patch, son canal MIDI (14 au départ, `CH 2` dans
+`Audio / MIDI...`) joue ce patch et tous les autres canaux la partie 1.
 
 ## Tests
 

@@ -1032,6 +1032,41 @@ banc donne la charge de 16 voix réparties sur deux patchs.
   rang que la partie si elle est libre, sinon une voix du réservoir.
 - **Non fait** : l'hôte et l'app ne connaissent pas la partie 2 (9.B).
 
+**État de la 9.B (codée le 2026-12-25, v0.47.0, à essayer)** :
+
+- `host::Player` : le canal de la partie 2 va à la partie 2 quand elle
+  est allumée, tout le reste à la partie 1. `host::Event` porte le canal
+  du message (`channel`) ou la partie visée par la fenêtre (`part`).
+- `host::Session` (sans JUCE) lit et écrit `session.json` ; l'ancien
+  `last-patch.txt` est relu tant que `session.json` n'existe pas.
+- App : touches `1` / `2`, `Maj` + `2`, repère `P1` / `P2`, listes
+  `CH 1` / `CH 2` dans `Audio / MIDI...`, ligne `patch` à deux parties.
+- 11 tests `[parts]` et `[session]`, 287 verts. La fenêtre n'a pas été
+  lancée : touches, repère, listes de canaux et `session.json` sont à
+  essayer, puis deux patchs depuis `mr-brain` sur les canaux 13 et 14.
+- **Posé sans arbitrage** :
+  - le repère `P1` / `P2` est au bout du bandeau de l'écran gauche ; le
+    nom du patch est sur l'écran droit, le repère ne peut pas être
+    « devant » lui sur l'écran gauche comme l'écrit la proposition 5 ;
+  - un relâchement suit la partie de l'enfoncement (pas de note collée
+    quand la partie 2 s'allume ou change de canal, note tenue) ;
+  - « tout relâcher » (CC 120, 123) ne relâche que la partie de son
+    canal ;
+  - un chemin en ligne de commande remplace le patch de la partie 1, la
+    partie 2 reprend celui de la session ;
+  - partie 2 visée et éteinte : `Alt` + flèches partent du patch de la
+    partie 1, encodeurs et sauvegarde sans effet, écran `OFF` ;
+  - `Maj` + `2` jette les réglages non sauvés de la partie 2 sans
+    demander, comme `Reload` ;
+  - un réglage du bus touché s'écrit dans le patch de la partie visée à
+    ce moment-là ;
+  - `1` et `2` sont lues par leur place sur le clavier (30 fois par
+    seconde), pas par leur caractère : en AZERTY elles donnent `&` et
+    `é`, et `Maj` + `2` donne `2`.
+- **Non fait** : `level` et `pan` d'une partie n'ont pas de réglage dans
+  la fenêtre ; ils se lisent dans `session.json` (hors du contenu de la
+  tranche). L'hôte du Pi 5 ne lit pas encore `session.json`.
+
 **Hors périmètre** : `LINK`, `STACK`, split, `FREEZE` et « LIVE REC du
 Pi », mode d'édition sur la MK2, deux paires de sorties, plus de deux
 parties, hôte du Pi 5.
@@ -3941,7 +3976,7 @@ par les blocs, pas par leur position : ajouter un traitement ne casse
 pas les patchs existants. Les tables d'onde ne sont pas dans le patch,
 qui les cite par leur nom.
 
-## Slice 11 : LFO à pas (cadrée et arbitrée le 2026-12-25, 11.A codée le 2026-12-25)
+## Slice 11 : LFO à pas (cadrée et arbitrée le 2026-12-25, 11.A et 11.B codées le 2026-12-25)
 
 Exemple : `"steps": { "lfo1": [0, 7, 12, 3] }`, `lfo1.shape` à `step`,
 route de `lfo1` vers `op1.pitch` à 0,5 : la touche tenue fait jouer à
@@ -3961,8 +3996,7 @@ pas »).
 4. Périmètre : fichier du patch, vignette, et édition des pas dans l'app.
 
 **Découpage** : 11.A moteur, patch, vignette (faite) ; 11.B édition des
-pas dans l'app (à cadrer : pages de 8 pas, un encodeur par pas, nombre
-de pas, écriture de l'objet `steps` à la sauvegarde).
+pas dans l'app (codée, voir « 11.B » plus bas).
 
 **Posé en codant la 11.A, à confirmer** :
 
@@ -3977,6 +4011,54 @@ de pas, écriture de l'objet `steps` à la sauvegarde).
   avant et après (aucun patch existant n'emploie ces réglages).
 - Non traités : déclenchement d'une enveloppe par un LFO (technique 4),
   unisson (technique 5).
+
+### 11.B : édition des pas dans l'app (arbitrée et codée le 2026-12-25, v0.48.0)
+
+Exemple : `lfo2.shape` à `step`, page `LFO2`, encodeur 7 (`LEN`) monté à
+12 ; flèche bas, le module `STEPS` montre `STEP2 1-8` ; l'encodeur 2
+monté de 7 crans écrit `+7` au pas 2 ; flèche droite, `STEP2 9-16`, les
+pas 13 à 16 sont vides. `Cmd` + `S` écrit `"steps": { "lfo2": [0, 7, ...] }`.
+
+**Arbitré par l'utilisateur le 2026-12-25** :
+
+1. Les pages de pas sont dans un module `STEPS` à part, après `LFO`
+   (15 modules), pas dans le cycle des pages `LFO1` à `LFO4`.
+2. Le nombre de pas se règle par une case `LEN`, 7e de la page `LFOn`,
+   1 à 64, un cran par pas. Un pas ajouté vaut 0 ; raccourcir garde les
+   valeurs en mémoire le temps de la session, le fichier n'écrit que les
+   pas comptés.
+3. Un pas tourne par demi-ton entier ; `Maj` tenue : par centième de
+   demi-ton.
+
+**Posé en codant, à confirmer** :
+
+- Le module `STEPS` ne montre que les LFO en forme `step`, et pour
+  chacun autant de pages de 8 que sa liste en demande (12 pas : 2
+  pages ; pas de liste : 1 page vide de pas). Aucun LFO en `step` : une
+  page `STEPS` à 8 cases vides. `Facade::follow(patch)` tient ces pages
+  à jour ; la fenêtre l'appelle à chaque passage (30 Hz).
+- Une case au-delà du nombre de pas se dessine vide (`--`) et son
+  encodeur ne fait rien.
+- Case d'un pas : barre depuis la ligne du zéro, pleine hauteur à +/- 24 ;
+  valeur en clair (`+7`, `+7.25`) ; nom = rang du pas. En jeu, la
+  vignette du pas que le LFO joue est inversée.
+- `LEN` s'affiche sur la page de tout LFO, en `step` ou non. Un LFO sans
+  liste montre 0 ; l'app ne ramène pas une liste à 0 pas.
+- Réglage fin : un centième tous les 8 pas bruts d'encodeur (un
+  demi-ton en 800 pas bruts, 3,3 s touche tenue). Un cran entier
+  repart du demi-ton le plus proche.
+- Rangs : les pas suivent les réglages du bus (`icon::stepFirst`),
+  hors de la table des paramètres, comme le bus. `Synth::setStep` et
+  l'évènement `step` de l'hôte portent le changement au fil audio, par
+  partie ; les voix qui sonnent l'entendent aussitôt.
+- Sauvegarde : `updatePatchJson` réécrit la liste d'un LFO quand elle
+  diffère de celle du fichier, au centième de demi-ton, un pas entier
+  sans virgule ; une liste non touchée reste telle qu'écrite.
+- `Ctrl` + encodeur sans effet sur un pas.
+- Vérifié : 7 tests, 294 verts ; l'app se construit. Jamais essayé dans
+  la fenêtre ni écouté.
+- Non traités : pages de pas dans l'outil `miss-tables-icons` et images
+  du manuel ; pas copiés, décalés ou tirés au hasard ; édition à la MK2.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
@@ -4083,10 +4165,10 @@ même temps que son code, la partie correspondante de
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; **essai complet fait par l'utilisateur le 2026-12-25** : « à affiner, mais pour le moment ça me convient » ; trois retours : page `SRC` sans effet à l'oreille (le nom du modèle change, pas le son ; non reproduit dans le moteur ni dans l'hôte, 2 tests ajoutés, à reprendre dans l'app), matrice impossible à essayer (8.G), vignettes redondantes (8.F) ; 8.F et 8.G cadrées le 2026-12-25 |
 | 8.F | Vignettes larges à la manière Elektron : un dessin pour plusieurs cases (filtre, enveloppes, échos du bus, filtre de la saturation, forme du LFO) | 8 | cadrée le 2026-12-25, groupes arbitrés (« tous les doublons ») ; **codée le 2026-12-25** (v0.40.0, puis v0.41.0 : un pictogramme par modèle de source et de résonateur, 254 tests verts, planches du manuel rejouées, regardées par le codeur), à regarder à l'écran par l'utilisateur ; ordre des cases changé sur 4 pages, à confirmer |
 | 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
-| 9 | Deux parties : un patch et un canal MIDI chacune, réservoir de 16 voix partagé ; 9.A moteur, 9.B hôte et app | 8 | cadrée le 2026-12-25 (« Slice 9 : deux parties »), canal réglable par partie arbitré, propositions principales confirmées le 2026-12-25 ; **9.A faite le 2026-12-25** (v0.46.0, 276 tests verts, 381 rendus identiques, rendu à deux patchs à écouter) ; 9.B à coder, avant la 30.G de `mr-brain` |
+| 9 | Deux parties : un patch et un canal MIDI chacune, réservoir de 16 voix partagé ; 9.A moteur, 9.B hôte et app | 8 | cadrée le 2026-12-25 (« Slice 9 : deux parties »), canal réglable par partie arbitré, propositions principales confirmées le 2026-12-25 ; **9.A faite le 2026-12-25** (v0.46.0, 276 tests verts, 381 rendus identiques, rendu à deux patchs à écouter) ; **9.B codée le 2026-12-25** (v0.47.0, 287 tests verts, fenêtre à essayer), avant la 30.G de `mr-brain` |
 | suivantes | `LINK` / split, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 | 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré ; **faite le 2026-12-25** (v0.42.0, 254 tests verts) : 74 essais déplacés, 47 instruments écrits sans écoute, niveaux recalés sur mesure, rendus dans `~/Desktop/miss-tables-patchs/` ; reste le tri à l'oreille par l'utilisateur |
-| 11 | LFO à pas : forme `step`, objet `steps` du patch, `opN.pitch` ; 11.A moteur et vignette, 11.B édition des pas dans l'app | 3.B | 11.A faite le 2026-12-25 (v0.45.0), jamais écoutée ; 11.B à cadrer |
+| 11 | LFO à pas : forme `step`, objet `steps` du patch, `opN.pitch` ; 11.A moteur et vignette, 11.B édition des pas dans l'app | 3.B | 11.A faite le 2026-12-25 (v0.45.0), jamais écoutée ; **11.B codée le 2026-12-25** (v0.48.0, 294 tests verts, module `STEPS` et case `LEN` à essayer dans la fenêtre) |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,

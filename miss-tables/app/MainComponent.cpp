@@ -2,6 +2,7 @@
 
 #include "host/Keys.h" // libs/host/ : les touches des encodeurs
 #include "host/PatchBrowser.h"
+#include "host/Session.h"
 
 #include <filesystem>
 
@@ -24,6 +25,69 @@ namespace
     constexpr int keyboardH = 80;
 
     namespace keys = ::host::keys;
+
+    // Touches 1 et 2 de la rangee des chiffres, par leur place (kVK_ANSI_1,
+    // kVK_ANSI_2) : sur un clavier AZERTY elles donnent & et e accent aigu
+    // sans Maj, la lecture par caractere ne les reconnaitrait pas.
+    constexpr int macPartKey[numParts] { 0x12, 0x13 };
+    constexpr int jucePartKey[numParts] { '1', '2' };
+
+    /** Fenetre « Audio / MIDI » : le panneau de JUCE, et au-dessus le canal
+        MIDI de chaque partie (SPEC.md, « Slice 9 : deux parties », proposition 7). */
+    class SettingsPanel final : public juce::Component
+    {
+    public:
+        SettingsPanel (SynthHost& hostToUse, std::function<void()> onChannelChange)
+            : host (hostToUse), changed (std::move (onChannelChange)),
+              selector (hostToUse.deviceManager(), 0, 0, 2, 2, true, false, true, false)
+        {
+            for (int part = 0; part < numParts; ++part)
+            {
+                auto& label = labels[(std::size_t) part];
+                label.setText ("CH " + juce::String (part + 1), juce::dontSendNotification);
+                label.setColour (juce::Label::textColourId, ink);
+                addAndMakeVisible (label);
+                auto& box = boxes[(std::size_t) part];
+                for (int channel = 1; channel <= 16; ++channel)
+                    box.addItem (juce::String (channel), channel);
+                box.setSelectedId (host.channel (part), juce::dontSendNotification);
+                box.onChange = [this, part]
+                {
+                    host.setChannel (part, boxes[(std::size_t) part].getSelectedId());
+                    changed();
+                };
+                addAndMakeVisible (box);
+            }
+            hint.setText ("part 2 plays its channel once it has a patch; part 1 plays every other channel", juce::dontSendNotification);
+            hint.setColour (juce::Label::textColourId, ink);
+            hint.setFont (juce::FontOptions (12.0f));
+            addAndMakeVisible (hint);
+            addAndMakeVisible (selector);
+            setSize (520, 420 + rowH + 12);
+        }
+
+        void resized() override
+        {
+            auto area = getLocalBounds();
+            auto row = area.removeFromTop (rowH + 12).reduced (margin, 6);
+            for (std::size_t part = 0; part < (std::size_t) numParts; ++part)
+            {
+                labels[part].setBounds (row.removeFromLeft (44));
+                boxes[part].setBounds (row.removeFromLeft (64));
+                row.removeFromLeft (12);
+            }
+            hint.setBounds (row);
+            selector.setBounds (area);
+        }
+
+    private:
+        SynthHost& host;
+        std::function<void()> changed;
+        std::array<juce::Label, numParts> labels;
+        std::array<juce::ComboBox, numParts> boxes;
+        juce::Label hint;
+        juce::AudioDeviceSelectorComponent selector;
+    };
 
     /** Touche tenue : etat physique lu aupres de macOS par son code de touche ; ailleurs, le suivi de JUCE. */
     bool keyDown (int macKey, int juceKey)
@@ -73,11 +137,13 @@ MainComponent::MainComponent (const juce::String& patchArgument)
     keyboard.setWantsKeyboardFocus (false);
     addAndMakeVisible (keyboard);
 
-    // Patch : celui de la ligne de commande, sinon le dernier charge, sinon le patch par defaut du moteur.
-    if (patchArgument.isNotEmpty())
-        load (juce::File::getCurrentWorkingDirectory().getChildFile (patchArgument));
-    else if (const auto last = juce::File (lastPatchFile().loadFileAsString().trim()); last.existsAsFile())
-        load (last);
+    // La session du dernier lancement : les deux patchs, les canaux, niveaux et panoramiques.
+    // Un chemin en ligne de commande remplace le patch de la partie 1 ; sans patch
+    // garde, la partie 1 prend le patch par defaut du moteur et la partie 2 reste eteinte.
+    const auto saved = misstables::host::loadSession (settingsPath());
+    const auto argument = patchArgument.isNotEmpty() ? juce::File::getCurrentWorkingDirectory().getChildFile (patchArgument) : juce::File();
+    errorLabel.setText (host.restore (saved, argument), juce::dontSendNotification);
+    remember();
 
     setSize (2 * screenWidth * scale + 3 * margin,
              margin + screen::Screen::height * scale + margin + rowH + 4 + 8 + 6 * rowH + 8 + keyboardH + margin);
@@ -92,9 +158,46 @@ MainComponent::~MainComponent()
     stopTimer();
 }
 
-juce::File MainComponent::lastPatchFile()
+std::filesystem::path MainComponent::settingsPath()
 {
-    return SynthHost::settingsFolder().getChildFile ("last-patch.txt");
+    return std::filesystem::path (SynthHost::settingsFolder().getFullPathName().toStdString());
+}
+
+void MainComponent::remember()
+{
+    if (! misstables::host::saveSession (settingsPath(), host.session()) && errorLabel.getText().isEmpty())
+        errorLabel.setText ("cannot write session.json", juce::dontSendNotification);
+}
+
+void MainComponent::focusPart (int part)
+{
+    host.setFocus (part); // relache les notes tenues au clavier de la fenetre
+    screensStale = true;
+    updateLabels();
+}
+
+void MainComponent::pollPartKeys()
+{
+    const auto mods = juce::ModifierKeys::getCurrentModifiersRealtime();
+    const bool listening = hasKeyboardFocus (true) && ! mods.isCommandDown() && ! mods.isAltDown() && ! mods.isCtrlDown();
+    for (int part = 0; part < numParts; ++part)
+    {
+        const bool down = listening && keyDown (macPartKey[part], jucePartKey[part]);
+        const bool pressed = down && ! partKeyHeld[(std::size_t) part];
+        partKeyHeld[(std::size_t) part] = down;
+        if (! pressed)
+            continue;
+        if (part == 1 && mods.isShiftDown())
+        {
+            // Maj + 2 : la partie 2 s'eteint, la partie 1 reprend tous les canaux.
+            host.clearSecond();
+            remember();
+            screensStale = true;
+            updateLabels();
+        }
+        else if (! mods.isShiftDown())
+            focusPart (part);
+    }
 }
 
 void MainComponent::load (const juce::File& file)
@@ -103,15 +206,14 @@ void MainComponent::load (const juce::File& file)
     errorLabel.setText (error, juce::dontSendNotification);
     screensStale = true;
     if (error.isEmpty())
-    {
-        SynthHost::settingsFolder().createDirectory();
-        lastPatchFile().replaceWithText (file.getFullPathName());
-    }
+        remember();
 }
 
 void MainComponent::choosePatch()
 {
-    const auto start = host.patchFile().existsAsFile() ? host.patchFile() : juce::File::getCurrentWorkingDirectory();
+    // Partie 2 encore eteinte : on part du dossier du patch de la partie 1.
+    const auto near = host.patchFile().existsAsFile() ? host.patchFile() : host.patchFile (0);
+    const auto start = near.existsAsFile() ? near : juce::File::getCurrentWorkingDirectory();
     chooser = std::make_unique<juce::FileChooser> ("Patch", start, "*.json");
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [this] (const juce::FileChooser& chosen)
@@ -124,7 +226,9 @@ void MainComponent::choosePatch()
 void MainComponent::stepPatch (int direction, bool folder)
 {
     // Les retouches non sauvees du patch quitte sont perdues, comme avec Reload.
-    const std::filesystem::path current (host.patchFile().getFullPathName().toStdString());
+    // Partie 2 encore eteinte : le voisin du patch de la partie 1 l'allume.
+    const auto from = host.patchFile().existsAsFile() ? host.patchFile() : host.patchFile (0);
+    const std::filesystem::path current (from.getFullPathName().toStdString());
     const auto next = folder ? misstables::host::siblingFolder (current, direction)
                              : misstables::host::siblingPatch (current, direction);
     if (! next)
@@ -137,6 +241,8 @@ void MainComponent::stepPatch (int direction, bool folder)
 
 void MainComponent::save()
 {
+    if (! host.partOn (host.focused()))
+        return; // partie 2 eteinte : rien a ecrire
     // Le fichier du patch ; un patch sans fichier (celui par defaut du moteur) demande un nom.
     if (host.patchFile().existsAsFile())
     {
@@ -155,8 +261,7 @@ void MainComponent::save()
                               errorLabel.setText (error, juce::dontSendNotification);
                               if (error.isEmpty())
                               {
-                                  SynthHost::settingsFolder().createDirectory();
-                                  lastPatchFile().replaceWithText (host.patchFile().getFullPathName());
+                                  remember();
                                   screensStale = true; // le nom du patch est dans le bandeau
                               }
                           });
@@ -183,6 +288,7 @@ void MainComponent::pollKeyboard()
     const auto mods = juce::ModifierKeys::getCurrentModifiersRealtime();
     // Ctrl tenue : l'encodeur change l'effet d'une case de la page FX (Maj n'y compte pas).
     const bool alt = mods.isCtrlDown();
+    pollPartKeys();
     const bool active = editing && hasKeyboardFocus (true) && ! mods.isCommandDown() && ! mods.isAltDown();
     host.testNote (active && keyDown (keys::mac::space, juce::KeyPress::spaceKey));
     if (! active)
@@ -240,6 +346,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         pageChanged();
         return true;
     }
+    // Touches 1 et 2 (& et e accent aigu en AZERTY, @ avec Maj en QWERTY) :
+    // lues par leur place dans pollPartKeys, avalees ici pour eviter le bip.
+    if (const auto typed = key.getTextCharacter(); typed == '1' || typed == '2' || typed == '&' || typed == '@' || typed == 0xe9)
+        return true;
     if (editing)
         return true; // touches lues tenues (pollKeyboard) : pas de bip du systeme
     return keyboard.keyPressed (key);
@@ -257,10 +367,9 @@ void MainComponent::focusLost (FocusChangeType)
 
 void MainComponent::openAudioSettings()
 {
-    // Sortie seule, deux canaux ; les entrees MIDI se cochent dans le meme panneau.
-    auto selector = std::make_unique<juce::AudioDeviceSelectorComponent> (
-        host.deviceManager(), 0, 0, 2, 2, true, false, true, false);
-    selector->setSize (520, 420);
+    // Sortie seule, deux canaux ; les entrees MIDI se cochent dans le meme panneau,
+    // sous le canal de chaque partie.
+    auto selector = std::make_unique<SettingsPanel> (host, [this] { remember(); updateLabels(); });
 
     juce::DialogWindow::LaunchOptions options;
     options.content.setOwned (selector.release());
@@ -274,6 +383,9 @@ void MainComponent::openAudioSettings()
 void MainComponent::timerCallback()
 {
     pollKeyboard();
+    // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).
+    if (facade.follow (host.currentPatch()))
+        pageChanged();
     // Valeurs jouees (slice 8.D) : tant qu'une voix sonne, la page se redessine a chaque passage.
     const Live live = host.live();
     if (screensStale || live.sounding || wasSounding)
@@ -282,7 +394,19 @@ void MainComponent::timerCallback()
         wasSounding = live.sounding;
         for (auto& s : screens)
             s.clear();
-        icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live);
+        const int part = host.focused();
+        if (host.partOn (part))
+            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live);
+        else
+        {
+            // Partie 2 eteinte : la page de depart, sans nom de patch.
+            Patch off = host.currentPatch();
+            off.name = "OFF";
+            icon::drawPage (screens[0], screens[1], facade.page(), off);
+        }
+        // Repere de la partie visee, au bout du bandeau de l'ecran gauche.
+        const std::string tag = part == 1 ? "P2" : "P1";
+        screens[0].text (screens[0].columns() - 3 - screen::Screen::textWidth (tag), 3, tag);
         repaint (0, 0, getWidth(), margin + screen::Screen::height * scale + margin);
     }
     if (++ticks % 3 == 0)
@@ -291,14 +415,24 @@ void MainComponent::timerCallback()
 
 void MainComponent::updateLabels()
 {
-    const auto file = host.patchFile();
-    patchLabel.setText ("patch: " + host.patchName() + (file.existsAsFile() ? "  (" + file.getFileName() + ")" : juce::String ("  (default)"))
-                            + (host.modified() ? "  -- modified, Cmd+S to save" : ""),
+    // La partie visee en tete, l'autre en rappel a droite.
+    const int part = host.focused();
+    const auto describe = [this] (int which)
+    {
+        const juce::String tag = "P" + juce::String (which + 1);
+        if (! host.partOn (which))
+            return tag + ": off";
+        const auto file = host.patchFile (which);
+        return tag + ": " + host.patchName (which) + (file.existsAsFile() ? "  (" + file.getFileName() + ")" : juce::String ("  (default)"))
+             + (which == 1 ? "  ch " + juce::String (host.channel (1)) : juce::String());
+    };
+    patchLabel.setText ("patch " + describe (part) + (host.modified() ? "  -- modified, Cmd+S to save" : "")
+                            + "     |  " + describe (1 - part) + (host.modified (1 - part) ? " *" : ""),
                         juce::dontSendNotification);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
-        window->setName (host.modified() ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type   Space: note   Tab: play   arrows: module, page   Alt+arrows: patch, folder"
-                               : "keys: PLAY   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Alt+arrows: patch, folder   Cmd+S: save",
+        window->setName (host.modified (0) || host.modified (1) ? "miss-tables *" : "miss-tables");
+    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type   Space: note   Tab: play   arrows: module, page   Alt+arrows: patch, folder"
+                               : "keys: PLAY   1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),
                         juce::dontSendNotification);
@@ -312,7 +446,7 @@ void MainComponent::updateLabels()
         peakShown = peak;
         peakAge = 0;
     }
-    loadLabel.setText ("voices: " + juce::String (host.activeVoices()) + " / " + juce::String (numVoices)
+    loadLabel.setText ("voices: " + juce::String (host.activeVoices (0)) + " + " + juce::String (host.activeVoices (1)) + " / " + juce::String (numVoices)
                            + "   load: " + juce::String (100.0f * host.load(), 1) + " %"
                            + "   worst: " + juce::String (100.0f * peakShown, 1) + " %",
                        juce::dontSendNotification);

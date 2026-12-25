@@ -56,6 +56,62 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.48.0] - 2026-12-25
+
+### Ajouté
+
+- **Édition des pas d'un LFO dans l'app** (SPEC.md, « Slice 11 : LFO à
+  pas », 11.B). [11.B]
+  - Case `LEN` (7e) de la page `LFOn` : nombre de pas, 1 à 64, un cran
+    par pas. Un pas ajouté vaut 0 ; raccourcir garde les valeurs le
+    temps de la session.
+  - Module `STEPS`, après `LFO` : 8 pas par page, un encodeur par pas,
+    pour chaque LFO en forme `step`, autant de pages que sa liste en
+    demande (`STEP2 9-16`). Aucun LFO en `step` : une page vide.
+  - Un pas tourne par demi-ton entier ; `Maj` tenue : par centième de
+    demi-ton. Case : barre depuis le zéro, valeur en clair (`+7`,
+    `+7.25`), vignette inversée sur le pas que le LFO joue.
+  - Le pas réglé s'entend aussitôt, note tenue (`Synth::setStep`,
+    évènement `step` de l'hôte). `Cmd` + `S` réécrit dans `"steps"` la
+    liste des LFO touchés, au centième de demi-ton ; les autres listes
+    restent telles qu'écrites.
+  - 7 tests (`[steps]`), 294 verts. Jamais essayé dans la fenêtre.
+
+## [0.47.0] - 2026-12-25
+
+### Ajouté
+
+- **Deux parties dans l'hôte et dans l'app** (SPEC.md, « Slice 9 : deux
+  parties »). [9.B]
+  - `host::Player` route par canal : un message sur le canal de la
+    partie 2 (14 au départ) va à la partie 2 si elle est allumée, tout
+    autre canal à la partie 1 ; partie 2 éteinte, tous les canaux jouent
+    la partie 1 comme avant. Notes, pression, molettes et « tout
+    relâcher » suivent le canal. Un relâchement suit la partie de
+    l'enfoncement : pas de note collée quand la partie 2 s'allume ou
+    change de canal, note tenue.
+  - `host::Event` porte `channel` (du message MIDI) et `part` (pour un
+    évènement de la fenêtre) ; évènement `channel` pour changer le canal
+    d'une partie depuis un autre fil.
+  - `host::Session` (sans JUCE) : `session.json` garde, par partie, le
+    chemin du patch, le canal, le niveau et le panoramique. Lecture
+    tolérante, écriture à côté puis renommage. L'ancien `last-patch.txt`
+    est relu tant que `session.json` n'existe pas.
+  - App : touches `1` et `2` (lues par leur place, `&` et `é` en AZERTY)
+    pour la partie visée, `Maj` + `2` pour éteindre la partie 2. Pages,
+    clavier dessiné, note d'essai, `Alt` + flèches, `Patch...`, `Reload`
+    et `Cmd` + `S` agissent sur la partie visée. Repère `P1` / `P2` au
+    bout du bandeau de l'écran gauche. Ligne `patch` : la partie visée
+    puis l'autre en rappel. Ligne `voices` : `5 + 3 / 16`.
+  - App : listes `CH 1` et `CH 2` en tête de la fenêtre `Audio / MIDI`.
+  - 11 tests (`[parts]`, `[session]`), 287 verts.
+  - Manuel : section « Deux parties » de « Jouer le synthé sur le Mac ».
+
+### Modifié
+
+- Un chemin de patch en ligne de commande remplace le patch de la
+  partie 1 ; la partie 2 reprend celui de la session.
+
 ## [0.46.0] - 2026-12-25
 
 ### Ajouté

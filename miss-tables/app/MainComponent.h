@@ -5,6 +5,7 @@
 #include "screen/Screen.h"
 
 #include <array>
+#include <filesystem>
 
 namespace misstables
 {
@@ -18,7 +19,12 @@ namespace misstables
     tient une note d'essai a la barre d'espace. Fleches : module et page.
     Ctrl + fleches : patch voisin du dossier (haut / bas), dossier voisin
     (gauche / droite).
-    Cmd + S : ecrit le patch. */
+    Cmd + S : ecrit le patch.
+
+    Deux parties (SPEC.md, « Slice 9 : deux parties ») : les touches 1 et 2
+    choisissent la partie visee, Maj + 2 eteint la partie 2. Pages, clavier
+    dessine, changement de patch, Reload et sauvegarde agissent sur la
+    partie visee ; l'ecran gauche porte son repere, P1 ou P2. */
 class MainComponent final : public juce::Component,
                             private juce::Timer
 {
@@ -47,8 +53,11 @@ private:
     void stepPatch (int direction, bool folder); // Ctrl + fleches : patch ou dossier voisin
     void save();
     void openAudioSettings();
+    void pollPartKeys();        // touches 1 et 2, lues par leur place sur le clavier
+    void focusPart (int part);
+    void remember();            // ecrit session.json
 
-    static juce::File lastPatchFile();
+    static std::filesystem::path settingsPath();
 
     SynthHost host;
     misstables::host::Facade facade;
@@ -57,6 +66,7 @@ private:
     bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
+    std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent
     juce::TextButton audioButton { "Audio / MIDI..." }, patchButton { "Patch..." }, reloadButton { "Reload" }, saveButton { "Save" };
     juce::ComboBox oversampling;
     juce::Label patchLabel, audioLabel, midiLabel, loadLabel, keysLabel, errorLabel;

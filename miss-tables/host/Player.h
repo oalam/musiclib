@@ -2,8 +2,11 @@
 
 #include "engine/Synth.h"
 #include "host/ClockFollower.h"
+#include "host/Parts.h"
 #include "host/Queue.h" // libs/host/
 
+#include <array>
+#include <bitset>
 #include <cstdint>
 
 // Ce qui relie un hote (app Mac, plus tard hote du Pi 5) au moteur, sans JUCE :
@@ -19,11 +22,20 @@ namespace misstables::host
         // watch : la fenetre dit quel reglage une case de la page affichee
         // montre (slice 8.D), `note` = rang de la case (0 a 7), `velocity` =
         // rang du parametre (-1 : case vide).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch };
+        // step : un pas de LFO change en jeu (slice 11.B), `note` = son rang
+        // (lfo::lengthId, lfo::stepId), `velocity` = nombre de pas ou demi-tons.
+        // channel : le canal MIDI d'une partie change (slice 9.B), `part` = la
+        // partie, `note` = son canal (1 a 16).
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
         double timeMs = 0.0;   // instant d'arrivee, sur l'horloge de nowMs
+        // Canal MIDI du message, de 1 a 16 : le Player en tire la partie.
+        // 0 : l'evenement vient de l'hote (fenetre, clavier dessine) et vise
+        // `part`.
+        int channel = 0;
+        int part = 0;
     };
 
     using EventQueue = ::host::SpscQueue<Event, 1024>;
@@ -31,8 +43,8 @@ namespace misstables::host
     // Horloge monotone commune aux fils qui datent et au fil audio.
     double nowMs() noexcept;
 
-    // Un message MIDI de canal vers un evenement. Tous les canaux sont ecoutes
-    // (une seule partie en slice 1.B). Note on de velocite 0 = note off ;
+    // Un message MIDI de canal vers un evenement, qui garde son canal. Tous
+    // les canaux sont ecoutes. Note on de velocite 0 = note off ;
     // CC 120 et 123 = tout relacher. Pression par note et de canal, molette de
     // modulation (CC 1) et de hauteur : sources de modulation du patch.
     // Clock MIDI (0xF8) : mesure du tempo par le Player. Start (0xFA) : la
@@ -64,8 +76,27 @@ namespace misstables::host
         // la position du moteur.
         static constexpr double clockTimeoutMs = 2000.0;
 
+        // Canal vers partie (slice 9.B) : un message sur le canal de la partie
+        // 2 va a la partie 2 si elle est allumee ; tout autre canal, et tous
+        // les canaux tant qu'elle est eteinte, vont a la partie 1. Un
+        // relachement ou une pression de note suit la partie qui a recu
+        // l'enfoncement, meme si la partie 2 s'est allumee ou eteinte, ou si
+        // son canal a change, entre-temps. Un « tout relacher » (CC 120 ou
+        // 123) ne relache que la partie de son canal ; venu de l'hote
+        // (canal 0), les deux.
+        // setChannel : du fil audio seulement ; un autre fil passe par un
+        // evenement Kind::channel. Canal hors de 1 a 16 : sans effet.
+        void setChannel(int part, int channel) noexcept;
+        int channel(int part) const noexcept { return part >= 0 && part < numParts ? channels_[static_cast<std::size_t>(part)] : 0; }
+
     private:
         void onClock(Synth& synth, double timeMs) noexcept;
+        int partOf(const Synth& synth, const Event& e) const noexcept;
+        void apply(Synth& synth, const Event& e) noexcept;
+
+        std::array<int, numParts> channels_ = defaultChannels;
+        // Notes enfoncees parties a la partie 2, par canal (rang 0 a 15).
+        std::array<std::bitset<128>, 16> toSecond_{};
 
         double lastClockMs_ = -1.0;
         ::host::ClockFollower follower_; // tempo : droite de regression sur les derniers tops

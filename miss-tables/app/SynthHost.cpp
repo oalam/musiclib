@@ -54,14 +54,81 @@ void SynthHost::restoreAudio()
 
 void SynthHost::changeListenerCallback (juce::ChangeBroadcaster*)
 {
-    if (auto state = devices.createStateXml())
+    if (auto xml = devices.createStateXml())
     {
         settingsFolder().createDirectory();
-        state->writeTo (settingsFolder().getChildFile ("audio.xml"));
+        xml->writeTo (settingsFolder().getChildFile ("audio.xml"));
     }
 }
 
-juce::String SynthHost::loadPatch (const juce::File& fileToLoad)
+void SynthHost::setFocus (int part)
+{
+    part = (int) index (part);
+    if (part == focus)
+        return;
+    keys.allNotesOff (0); // les relachements partent encore a la partie quittee
+    testNote (false);
+    focus = part;
+    liveFocus.store (part);
+}
+
+void SynthHost::clearSecond()
+{
+    setFocus (0);
+    if (! secondOn)
+        return;
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        synth->clearPart (1);
+    }
+    secondOn = false;
+    const auto bus = parts[1].patch.bus; // le bus est au moteur : la copie garde ce qui sonne
+    parts[1] = PartState {};
+    parts[1].patch.bus = bus;
+    state.parts[1].patch.clear();
+}
+
+void SynthHost::setChannel (int part, int channel)
+{
+    auto& kept = state.parts[index (part)].channel;
+    kept = host::validChannel (channel, kept);
+    host::Event event { host::Event::Kind::channel, kept, 0.0f, host::nowMs() };
+    event.part = (int) index (part);
+    push (event);
+}
+
+juce::String SynthHost::restore (const host::Session& saved, const juce::File& firstPatch)
+{
+    for (int part = 0; part < numParts; ++part)
+    {
+        const auto& from = saved.parts[index (part)];
+        setChannel (part, from.channel);
+        state.parts[index (part)].level = from.level;
+        state.parts[index (part)].pan = from.pan;
+    }
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        for (int part = 0; part < numParts; ++part)
+        {
+            synth->setLevel (part, state.parts[index (part)].level);
+            synth->setPan (part, state.parts[index (part)].pan);
+        }
+    }
+    juce::String error;
+    for (int part = 0; part < numParts; ++part)
+    {
+        const auto& path = saved.parts[index (part)].patch;
+        const auto file = part == 0 && firstPatch != juce::File() ? firstPatch
+                        : path.empty() ? juce::File() : juce::File (juce::String::fromUTF8 (path.c_str()));
+        // Un fichier disparu depuis le dernier lancement : la partie garde son etat de depart.
+        if (file.existsAsFile() || (part == 0 && firstPatch != juce::File()))
+            if (const auto refused = loadPatch (part, file); refused.isNotEmpty())
+                error = refused;
+    }
+    return error;
+}
+
+juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
 {
     Patch read;
     try
@@ -72,40 +139,65 @@ juce::String SynthHost::loadPatch (const juce::File& fileToLoad)
     {
         return e.what();
     }
-    fileBus = read.bus;
+    auto& target = parts[index (part)];
+    target.fileBus = read.bus;
+    BusParams now {};
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
-        synth->loadPatch (read);
-        // Un patch sans objet "bus" laisse le bus du moteur tel quel : la copie
-        // montre ce qui sonne.
-        BusParams now {};
+        synth->loadPatch ((int) index (part), read);
+        // Le bus est au moteur : un patch sans objet "bus", ou charge dans la
+        // partie 2, le laisse tel quel. Les copies montrent ce qui sonne.
         for (std::size_t b = 0; b < now.size(); ++b)
             now[b] = synth->bus ((int) b);
-        read.bus = now;
     }
-    patch = std::move (read);
-    file = fileToLoad;
-    dirty = false;
-    busDirty = false;
+    target.patch = std::move (read);
+    target.file = fileToLoad;
+    target.dirty = false;
+    target.busDirty = false;
+    for (auto& each : parts)
+        each.patch.bus = now;
+    if (index (part) == 1)
+        secondOn = true;
+    state.parts[index (part)].patch = fileToLoad.getFullPathName().toStdString();
     return {};
+}
+
+void SynthHost::pushFocused (host::Event::Kind kind, int note, float value) noexcept
+{
+    host::Event event { kind, note, value, host::nowMs() };
+    event.part = focus;
+    push (event);
 }
 
 void SynthHost::setParam (int id, float value)
 {
-    if (id < 0 || id >= icon::idCount)
+    if (id < 0 || id >= icon::allCount || ! partOn (focus))
         return;
-    dirty = true;
+    auto& target = parts[index (focus)];
+    target.dirty = true;
+    if (icon::isStep (id))
+    {
+        // Pas d'un LFO (slice 11.B) : hors de la table des parametres.
+        setStep (target.patch, id - icon::stepFirst, value);
+        pushFocused (host::Event::Kind::step, id - icon::stepFirst, value);
+        return;
+    }
     if (icon::isBus (id))
     {
-        if (! patch.bus)
-            patch.bus = defaultBus();
-        (*patch.bus)[(std::size_t) (id - icon::busFirst)] = value;
-        busDirty = true;
+        // Le bus est commun : les deux copies suivent, seule la partie visee
+        // l'ecrira dans son fichier.
+        for (auto& each : parts)
+        {
+            if (! each.patch.bus)
+                each.patch.bus = defaultBus();
+            (*each.patch.bus)[(std::size_t) (id - icon::busFirst)] = value;
+        }
+        target.busDirty = true;
         push ({ host::Event::Kind::bus, id - icon::busFirst, value, host::nowMs() });
         return;
     }
-    patch.params[(std::size_t) id] = value;
-    push ({ host::Event::Kind::param, id, value, host::nowMs() });
+    target.patch.params[(std::size_t) id] = value;
+    pushFocused (host::Event::Kind::param, id, value);
 }
 
 void SynthHost::watch (const std::array<int, Live::cases>& ids)
@@ -117,15 +209,18 @@ void SynthHost::watch (const std::array<int, Live::cases>& ids)
 
 juce::String SynthHost::savePatch (const juce::File& target)
 {
+    if (! partOn (focus))
+        return "part 2 is off: nothing to save";
+    auto& part = parts[index (focus)];
     // Le texte de depart : le fichier du patch, relu a l'instant ; sans fichier, un objet vide.
-    const bool hasFile = file.existsAsFile();
-    const auto text = hasFile ? file.loadFileAsString().toStdString() : std::string ("{}");
-    Patch toWrite = patch;
-    if (! busDirty) // bus non touche : le fichier garde ce qu'il en disait
-        toWrite.bus = fileBus;
+    const bool hasFile = part.file.existsAsFile();
+    const auto text = hasFile ? part.file.loadFileAsString().toStdString() : std::string ("{}");
+    Patch toWrite = part.patch;
+    if (! part.busDirty) // bus non touche : le fichier garde ce qu'il en disait
+        toWrite.bus = part.fileBus;
     if (! hasFile)
         toWrite.name = target.getFileNameWithoutExtension().toStdString();
-    const auto tables = std::filesystem::absolute ((hasFile ? file : target).getFullPathName().toStdString())
+    const auto tables = std::filesystem::absolute ((hasFile ? part.file : target).getFullPathName().toStdString())
                             .parent_path().parent_path() / "tables";
     std::string out;
     try
@@ -138,12 +233,13 @@ juce::String SynthHost::savePatch (const juce::File& target)
     }
     if (! target.replaceWithText (juce::String::fromUTF8 (out.c_str()), false, false, "\n"))
         return "cannot write " + target.getFullPathName();
-    patch.name = toWrite.name;
-    file = target;
-    dirty = false;
-    if (busDirty)
-        fileBus = patch.bus;
-    busDirty = false;
+    part.patch.name = toWrite.name;
+    part.file = target;
+    part.dirty = false;
+    if (part.busDirty)
+        part.fileBus = part.patch.bus;
+    part.busDirty = false;
+    state.parts[index (focus)].patch = target.getFullPathName().toStdString();
     return {};
 }
 
@@ -154,11 +250,11 @@ void SynthHost::testNote (bool down)
     if (down)
     {
         heldTestNote = lastNote.load();
-        push ({ host::Event::Kind::noteOn, heldTestNote, 0.8f, host::nowMs() });
+        pushFocused (host::Event::Kind::noteOn, heldTestNote, 0.8f);
     }
     else
     {
-        push ({ host::Event::Kind::noteOff, heldTestNote, 0.0f, host::nowMs() });
+        pushFocused (host::Event::Kind::noteOff, heldTestNote, 0.0f);
         heldTestNote = -1;
     }
 }
@@ -166,7 +262,14 @@ void SynthHost::testNote (bool down)
 void SynthHost::setOversampling (int factorToUse)
 {
     auto fresh = std::make_unique<Synth> (factorToUse);
-    fresh->loadPatch (patch);
+    fresh->loadPatch (0, parts[0].patch); // sa copie porte le bus qui sonne
+    if (secondOn)
+        fresh->loadPatch (1, parts[1].patch);
+    for (int part = 0; part < numParts; ++part)
+    {
+        fresh->setLevel (part, state.parts[index (part)].level);
+        fresh->setPan (part, state.parts[index (part)].pan);
+    }
     for (std::size_t k = 0; k < watched.size(); ++k) // le nouveau moteur suit la meme page
         fresh->watch ((int) k, watched[k]);
     factor = fresh->oversampling();
@@ -219,12 +322,12 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
 void SynthHost::handleNoteOn (juce::MidiKeyboardState*, int, int note, float velocity)
 {
     lastNote.store (note);
-    push ({ host::Event::Kind::noteOn, note, velocity, host::nowMs() });
+    pushFocused (host::Event::Kind::noteOn, note, velocity);
 }
 
 void SynthHost::handleNoteOff (juce::MidiKeyboardState*, int, int note, float)
 {
-    push ({ host::Event::Kind::noteOff, note, 0.0f, host::nowMs() });
+    pushFocused (host::Event::Kind::noteOff, note, 0.0f);
 }
 
 //==============================================================================
@@ -252,9 +355,10 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         // Les evenements arrives depuis le rappel precedent sont joues a leur place dans ce bloc.
         player.render (*synth, queue, scratchL.data(), scratchR.data(), frames,
                        lastCallbackMs > 0.0 ? lastCallbackMs : startMs);
-        voices.store (synth->activeVoices());
+        for (int part = 0; part < numParts; ++part)
+            voices[index (part)].store (synth->activeVoices (part));
         Live now;
-        synth->live (now);
+        synth->live (now, liveFocus.load());
         liveCell.publish (now);
     }
     else
