@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.42.1 LANGUAGES C CXX)
+project(MissTables VERSION 0.43.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -146,7 +146,7 @@ target_compile_options(miss-tables-host PRIVATE ${MISSTABLES_WARNINGS})
 
 # Facade d'edition sans JUCE (SPEC.md, slice 8.C) : page affichee, course des
 # encodeurs. A part de l'hote de jeu : elle depend du dessin des pages.
-add_library(miss-tables-facade STATIC host/Facade.cpp)
+add_library(miss-tables-facade STATIC host/Facade.cpp host/PatchBrowser.cpp)
 target_link_libraries(miss-tables-facade PUBLIC miss-tables-icons-draw)
 target_compile_options(miss-tables-facade PRIVATE ${MISSTABLES_WARNINGS})
 
@@ -202,6 +202,7 @@ add_executable(miss-tables-tests
     tests/engine/VoiceTest.cpp
     tests/engine/WavetableTest.cpp
     tests/host/FacadeTest.cpp
+    tests/host/PatchBrowserTest.cpp
     tests/host/PlayerTest.cpp)
 target_link_libraries(miss-tables-tests PRIVATE miss-tables-host miss-tables-facade miss-tables-icons-draw Catch2::Catch2WithMain)
 target_compile_definitions(miss-tables-tests PRIVATE MISSTABLES_PATCHES="${CMAKE_CURRENT_SOURCE_DIR}/patches")

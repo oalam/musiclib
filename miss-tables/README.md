@@ -60,7 +60,9 @@ fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
 partie 5.
 
 La fenêtre montre les deux écrans de la MK2 sur la page d'un module.
-Flèches : module (haut, bas) et page (gauche, droite). `Tab` : le
+Flèches : module (haut, bas) et page (gauche, droite). `Alt` + flèches (ou `Ctrl`, si Mission Control ne les prend pas) :
+patch voisin du dossier (haut, bas), dossier voisin (gauche, droite).
+`Tab` : le
 clavier passe des notes (`PLAY`) au réglage des 8 encodeurs (`EDIT` :
 `A Z E R T Y U I` monte, `Q S D F G H J K` descend, `Maj` affine, barre
 d'espace = note d'essai). `Cmd` + `S` écrit le patch dans son fichier.

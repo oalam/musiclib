@@ -56,6 +56,18 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.43.0] - 2026-12-25
+
+### Ajouté
+
+- App Mac : `Alt` (ou `Ctrl`) + flèche haut ou bas charge le patch précédent ou
+  suivant du dossier du patch courant (ordre alphabétique, en boucle) ;
+  `Alt` (ou `Ctrl`) + flèche gauche ou droite charge le premier patch du dossier
+  voisin (`bass/`, `exp/`, `pad/`...). Les retouches non sauvées du
+  patch quitté sont perdues, comme avec `Reload`. `host/PatchBrowser`
+  (sans JUCE), 3 tests. `Alt` double `Ctrl` parce que macOS
+  garde par défaut `Ctrl` + flèches pour Mission Control. [8.C]
+
 ## [0.42.1] - 2026-12-25
 
 ### Corrigé

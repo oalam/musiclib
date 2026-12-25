@@ -16,6 +16,8 @@ namespace misstables
     Le clavier du Mac a deux modes, bascule par Tab : PLAY joue les notes,
     EDIT tourne les 8 encodeurs de la page (touches de libs/host/Keys.h) et
     tient une note d'essai a la barre d'espace. Fleches : module et page.
+    Ctrl + fleches : patch voisin du dossier (haut / bas), dossier voisin
+    (gauche / droite).
     Cmd + S : ecrit le patch. */
 class MainComponent final : public juce::Component,
                             private juce::Timer
@@ -42,6 +44,7 @@ private:
     void setEditing (bool shouldEdit);
     void load (const juce::File& file);
     void choosePatch();
+    void stepPatch (int direction, bool folder); // Ctrl + fleches : patch ou dossier voisin
     void save();
     void openAudioSettings();
 

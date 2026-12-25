@@ -1,6 +1,9 @@
 #include "app/MainComponent.h"
 
 #include "host/Keys.h" // libs/host/ : les touches des encodeurs
+#include "host/PatchBrowser.h"
+
+#include <filesystem>
 
 #if JUCE_MAC
  #include <CoreGraphics/CoreGraphics.h>
@@ -118,6 +121,20 @@ void MainComponent::choosePatch()
                           });
 }
 
+void MainComponent::stepPatch (int direction, bool folder)
+{
+    // Les retouches non sauvees du patch quitte sont perdues, comme avec Reload.
+    const std::filesystem::path current (host.patchFile().getFullPathName().toStdString());
+    const auto next = folder ? misstables::host::siblingFolder (current, direction)
+                             : misstables::host::siblingPatch (current, direction);
+    if (! next)
+        return;
+    host.keyboard().allNotesOff (0); // une note tenue au clavier du Mac ne reste pas collee
+    host.testNote (false);
+    load (juce::File (next->string()));
+    updateLabels();
+}
+
 void MainComponent::save()
 {
     // Le fichier du patch ; un patch sans fichier (celui par defaut du moteur) demande un nom.
@@ -202,13 +219,22 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         setEditing (! editing);
         return true;
     }
-    if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
+    const bool vertical = code == juce::KeyPress::upKey || code == juce::KeyPress::downKey;
+    const bool horizontal = code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey;
+    if ((key.getModifiers().isCtrlDown() || key.getModifiers().isAltDown()) && (vertical || horizontal))
+    {
+        // Ctrl ou Alt + fleches : patch voisin du dossier (haut / bas), dossier voisin (gauche / droite).
+        // Alt double Ctrl : macOS garde par defaut Ctrl + fleches pour Mission Control.
+        stepPatch (code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey ? 1 : -1, horizontal);
+        return true;
+    }
+    if (vertical)
     {
         facade.stepModule (code == juce::KeyPress::downKey ? 1 : -1);
         pageChanged();
         return true;
     }
-    if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+    if (horizontal)
     {
         facade.stepPage (code == juce::KeyPress::rightKey ? 1 : -1);
         pageChanged();
@@ -271,8 +297,8 @@ void MainComponent::updateLabels()
                         juce::dontSendNotification);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified() ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type   Space: note   Tab: play   arrows: module, page"
-                               : "keys: PLAY   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Cmd+S: save",
+    keysLabel.setText (editing ? "keys: EDIT   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type   Space: note   Tab: play   arrows: module, page   Alt+arrows: patch, folder"
+                               : "keys: PLAY   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),
                         juce::dontSendNotification);
