@@ -74,6 +74,8 @@ namespace misstables::host
         add("AMP", {"AMP"});
         add("ENV", {"ENV1", "ENV2", "ENV3"});
         add("LFO", {"LFO1", "LFO2", "LFO3", "LFO4"});
+        steps_ = moduleCount();
+        modules_.push_back({"STEPS", {&icon::noStepPage()}, 0});
         add("FX", {"FX", "FX2", "FXDIST"});
         add("BUS", {"BUS"});
     }
@@ -99,14 +101,62 @@ namespace misstables::host
         rest_.fill(0);
     }
 
+    bool Facade::follow(const Patch& patch)
+    {
+        Module& m = modules_[static_cast<std::size_t>(steps_)];
+        const icon::Page* before = m.pages[static_cast<std::size_t>(m.shown)];
+        std::vector<const icon::Page*> pages;
+        for (int l = 0; l < numLfos; ++l)
+        {
+            if (static_cast<int>(patch.params[static_cast<std::size_t>(param::ofLfo(l, lfo::shape))]) != lfo::step)
+                continue;
+            const int count = std::max(1, (patch.steps[static_cast<std::size_t>(l)].count + 7) / 8);
+            for (int p = 0; p < count; ++p)
+                pages.push_back(&icon::stepPage(l, p));
+        }
+        if (pages.empty())
+            pages.push_back(&icon::noStepPage());
+        // La page montree reste si elle existe encore ; sinon la derniere a ce rang ou avant.
+        const auto kept = std::find(pages.begin(), pages.end(), before);
+        m.shown = kept != pages.end() ? static_cast<int>(kept - pages.begin())
+                                      : std::min(m.shown, static_cast<int>(pages.size()) - 1);
+        m.pages = std::move(pages);
+        const bool changed = m.pages[static_cast<std::size_t>(m.shown)] != before;
+        if (changed && module_ == steps_)
+            rest_.fill(0);
+        return changed && module_ == steps_;
+    }
+
     std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt)
     {
         if (encoder < 0 || encoder >= 8 || steps == 0)
             return std::nullopt;
         const auto e = static_cast<std::size_t>(encoder);
         int id = page().ids[e];
-        if (id < 0 || id >= icon::idCount)
+        if (id < 0 || id >= icon::allCount)
             return std::nullopt;
+        if (icon::isStepValue(id))
+        {
+            const int sub = id - icon::stepFirst;
+            if (alt || lfo::indexOfStep(sub) >= patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(sub))].count)
+                return std::nullopt;
+            const int per = fine ? notch / fineDivider : notch;
+            int& rest = rest_[e];
+            if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne
+                rest = 0;
+            rest += steps;
+            const int notches = rest / per;
+            rest -= notches * per;
+            if (notches == 0)
+                return std::nullopt;
+            const float now = icon::valueOf(patch, id);
+            const float moved = fine ? std::round((now + 0.01f * static_cast<float>(notches)) * 100.0f) / 100.0f
+                                     : std::round(now) + static_cast<float>(notches);
+            const float next = std::clamp(moved, -lfo::stepSpan, lfo::stepSpan);
+            if (next == now)
+                return std::nullopt;
+            return Change{id, next};
+        }
         if (alt)
         {
             id = icon::effectTypeOf(id);
@@ -124,6 +174,9 @@ namespace misstables::host
             rest += steps;
             const int notches = rest / notch;
             rest -= notches * notch;
+            // Pas de cran, ou nombre de pas d'un LFO sans liste (0, sous sa plage) tourne vers le bas.
+            if (notches == 0 || (now < info.min && notches < 0))
+                return std::nullopt;
             // Une table se choisit parmi celles de la banque, pas dans toute sa capacite.
             const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
             const float max = isTable ? std::min(info.max, static_cast<float>(tableBank().count() - 1)) : info.max;

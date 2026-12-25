@@ -260,3 +260,69 @@ TEST_CASE("sauver un patch garde ses pas")
     CHECK(back.steps[0].count == 3);
     CHECK(back.params[static_cast<std::size_t>(param::ofOp(0, op::pitch))] == 7.0f);
 }
+
+TEST_CASE("pas regles en jeu : nombre borne de 1 a 64, valeur en demi-tons bornee a 24", "[steps]")
+{
+    Patch p = defaultPatch();
+    setStep(p, lfo::lengthId(1), 3.0f);
+    setStep(p, lfo::stepId(1, 2), 7.0f);
+    CHECK(p.steps[1].count == 3);
+    CHECK(p.steps[1].values[2] == Catch::Approx(7.0f / 24.0f));
+    CHECK(stepOf(p, lfo::lengthId(1)) == 3.0f);
+    CHECK(stepOf(p, lfo::stepId(1, 2)) == 7.0f);
+    CHECK(p.steps[0].count == 0); // les autres LFO ne bougent pas
+
+    setStep(p, lfo::stepId(1, 0), 40.0f);
+    CHECK(stepOf(p, lfo::stepId(1, 0)) == 24.0f);
+    setStep(p, lfo::stepId(1, 0), -7.25f);
+    CHECK(stepOf(p, lfo::stepId(1, 0)) == -7.25f);
+    setStep(p, lfo::lengthId(1), 0.0f);
+    CHECK(p.steps[1].count == 1);
+    setStep(p, lfo::lengthId(1), 99.0f);
+    CHECK(p.steps[1].count == lfo::maxSteps);
+
+    // Raccourcir puis rallonger retrouve les valeurs.
+    setStep(p, lfo::lengthId(1), 2.0f);
+    setStep(p, lfo::lengthId(1), 3.0f);
+    CHECK(stepOf(p, lfo::stepId(1, 2)) == 7.0f);
+
+    // Hors des rangs : sans effet.
+    const Patch before = p;
+    setStep(p, -1, 5.0f);
+    setStep(p, lfo::stepIds, 5.0f);
+    CHECK(p.steps[3].values == before.steps[3].values);
+    CHECK(stepOf(p, lfo::stepIds) == 0.0f);
+}
+
+TEST_CASE("sauver un patch ecrit la liste de pas changee et garde les autres", "[steps]")
+{
+    const std::string text = R"({ "steps": { "lfo1": [0, 3, 7], "lfo3": [0.123456, -12] } })";
+    Patch p = parsePatch(text);
+    setStep(p, lfo::stepId(0, 1), 5.0f);
+    setStep(p, lfo::lengthId(0), 4.0f);
+    setStep(p, lfo::stepId(0, 3), -0.5f);
+    setStep(p, lfo::lengthId(1), 2.0f);
+    setStep(p, lfo::stepId(1, 1), 12.0f);
+    const std::string out = updatePatchJson(text, p);
+    CHECK(out.find("0.123456") != std::string::npos); // liste non touchee : telle qu'ecrite
+    CHECK(out.find("-0.5") != std::string::npos);
+    CHECK(out.find("5.0") == std::string::npos);      // un pas entier s'ecrit sans virgule
+    const Patch back = parsePatch(out);
+    CHECK(back.steps[0].count == 4);
+    CHECK(stepOf(back, lfo::stepId(0, 3)) == -0.5f);
+    CHECK(stepOf(back, lfo::stepId(0, 1)) == 5.0f);
+    CHECK(stepOf(back, lfo::stepId(0, 2)) == 7.0f);
+    CHECK(back.steps[1].count == 2);
+    CHECK(stepOf(back, lfo::stepId(1, 1)) == 12.0f);
+    CHECK(back.steps[2].count == 2);
+    CHECK(back.steps[2].values[0] == Catch::Approx(0.123456f / 24.0f));
+
+    // Sans objet "steps" au depart, et rien d'ecrit quand rien ne change.
+    Patch fresh = parsePatch("{}");
+    CHECK(updatePatchJson("{}", fresh).find("steps") == std::string::npos);
+    setStep(fresh, lfo::lengthId(3), 2.0f);
+    setStep(fresh, lfo::stepId(3, 1), 7.0f);
+    const Patch written = parsePatch(updatePatchJson("{}", fresh));
+    CHECK(written.steps[3].count == 2);
+    CHECK(stepOf(written, lfo::stepId(3, 1)) == 7.0f);
+}

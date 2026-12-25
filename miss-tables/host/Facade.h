@@ -29,7 +29,7 @@ namespace misstables::host
         Facade();
 
         // Modules dans l'ordre du signal puis de la modulation : OP 1 a OP 4,
-        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, FX, BUS. SRC et RESO
+        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, STEPS, FX, BUS. SRC et RESO
         // n'ont pas de pad sur la MK2 (SPEC.md, repartition des 16 pads) : leur
         // place y reste a choisir.
         int moduleCount() const { return static_cast<int>(modules_.size()); }
@@ -43,6 +43,13 @@ namespace misstables::host
         // Page ou exemplaire suivant du module (OP1, OP1ENV puis OP1MUT, LFO1 a LFO4), en boucle.
         void stepPage(int direction);
 
+        // Module STEPS (SPEC.md, slice 11.B) : ses pages suivent le patch,
+        // 8 pas par page, pour chaque LFO en forme step, autant de pages que
+        // sa liste en demande ; aucun LFO en step : une page vide. A appeler
+        // quand le patch change (chargement, forme d'un LFO, nombre de pas).
+        // Vrai : la page affichee n'est plus la meme.
+        bool follow(const Patch& patch);
+
         struct Change
         {
             int id;
@@ -55,10 +62,14 @@ namespace misstables::host
         //    en octaves, une duree d'enveloppe au cube (le debut de la course
         //    est fin : 1 ms et 2 s tiennent sur le meme encodeur) ;
         //  - reglage a choix : un cran tous les `notch` pas, `fine` sans effet.
+        //  - pas d'un LFO (icon::stepFirst + lfo::stepId) : un demi-ton entier
+        //    par cran ; `fine` : un centieme de demi-ton tous les
+        //    `notch / fineDivider` pas. Rien au-dela du nombre de pas.
         //  - `alt` (Ctrl tenue) sur une case d'effet : l'encodeur change
         //    l'effet que la case porte (fxN.type) au lieu de sa valeur.
         // `id` suit les rangs des pages (engine/Icons.h) : un reglage du bus
-        // vaut icon::busFirst + bus::Param.
+        // vaut icon::busFirst + bus::Param, un pas icon::stepFirst + son rang
+        // (lfo::lengthId, lfo::stepId) : l'hote l'ecrit par setStep.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);
 
     private:
@@ -70,6 +81,7 @@ namespace misstables::host
         };
         std::vector<Module> modules_;
         int module_ = 0;
+        int steps_ = 0; // rang du module STEPS
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
     };
 }

@@ -5,6 +5,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -311,6 +312,27 @@ namespace misstables
         }
     }
 
+    void setStep(Patch& patch, int id, float value)
+    {
+        if (id < 0 || id >= lfo::stepIds)
+            return;
+        StepList& steps = patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id))];
+        if (lfo::isLength(id))
+            steps.count = std::clamp(static_cast<int>(std::lround(value)), 1, lfo::maxSteps);
+        else
+            steps.values[static_cast<std::size_t>(lfo::indexOfStep(id))] = std::clamp(value, -lfo::stepSpan, lfo::stepSpan) / lfo::stepSpan;
+    }
+
+    float stepOf(const Patch& patch, int id)
+    {
+        if (id < 0 || id >= lfo::stepIds)
+            return 0.0f;
+        const StepList& steps = patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id))];
+        if (lfo::isLength(id))
+            return static_cast<float>(steps.count);
+        return std::round(steps.values[static_cast<std::size_t>(lfo::indexOfStep(id))] * lfo::stepSpan * 100.0f) / 100.0f;
+    }
+
     std::string updatePatchJson(std::string_view text, const Patch& edited, const std::filesystem::path& tableFolder)
     {
         const Patch base = parsePatch(text, tableFolder);
@@ -365,6 +387,37 @@ namespace misstables
                     else
                         slot = shortest(v);
                 }
+            }
+            // Listes de pas : celle d'un LFO est recrite quand elle differe de
+            // ce que le texte donne, au centieme de demi-ton ; les autres
+            // restent telles qu'elles sont ecrites.
+            for (int l = 0; l < numLfos; ++l)
+            {
+                const StepList& now = edited.steps[static_cast<std::size_t>(l)];
+                const StepList& before = base.steps[static_cast<std::size_t>(l)];
+                bool same = now.count == before.count;
+                for (int i = 0; same && i < now.count; ++i)
+                    same = stepOf(edited, lfo::stepId(l, i)) == stepOf(base, lfo::stepId(l, i));
+                if (same)
+                    continue;
+                const std::string key = "lfo" + std::to_string(l + 1);
+                if (now.count <= 0)
+                {
+                    root["steps"].erase(key);
+                    if (root["steps"].empty())
+                        root.erase("steps");
+                    continue;
+                }
+                auto list = nlohmann::ordered_json::array();
+                for (int i = 0; i < now.count; ++i)
+                {
+                    const float semitones = stepOf(edited, lfo::stepId(l, i));
+                    if (semitones == std::round(semitones))
+                        list.push_back(static_cast<int>(semitones));
+                    else
+                        list.push_back(std::round(static_cast<double>(semitones) * 100.0) / 100.0);
+                }
+                root["steps"][key] = std::move(list);
             }
             return root.dump(2) + "\n";
         }

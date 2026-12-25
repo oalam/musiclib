@@ -57,6 +57,14 @@ namespace misstables
     // table ou prereglage inconnu, plus de 8 matrices, route mal formee,
     // liste de formes mal formee, reglage du bus inconnu ou hors plage, liste
     // de pas mal formee.
+    // Edition des pas en jeu (slice 11.B). id : lfo::lengthId ou lfo::stepId ;
+    // hors de lfo::stepIds : sans effet, lecture a 0.
+    //  - nombre de pas : borne de 1 a lfo::maxSteps. Un pas ajoute garde la
+    //    valeur que la liste portait a ce rang (0 au depart) ;
+    //  - pas : en demi-tons, borne a +/- lfo::stepSpan, lu arrondi au centieme.
+    void setStep(Patch& patch, int id, float value);
+    float stepOf(const Patch& patch, int id);
+
     // tableFolder : le dossier ou lire les tables de fichier que le patch cite
     // (vide : tables deja dans la banque seulement).
     Patch parsePatch(std::string_view json, const std::filesystem::path& tableFolder = {});
@@ -67,7 +75,8 @@ namespace misstables
     // `json` ou chaque parametre de `edited` qui differe de ce que ce texte
     // donne a la lecture est ecrit par son nom (table et valeur a choix par
     // leur nom, profondeur d'une route dans sa route ; reglages du bus dans
-    // l'objet "bus" quand `edited` en porte). Le reste du texte
+    // l'objet "bus" quand `edited` en porte ; liste de pas d'un LFO dans
+    // l'objet "steps" quand elle differe, au centieme de demi-ton). Le reste du texte
     // (matrices, listes de formes, routes, bus, ordre des cles) est garde ; la
     // mise en page est refaite, une cle par ligne. Relu par parsePatch, le
     // resultat rend les parametres de `edited`. Leve PatchError si `json` ne

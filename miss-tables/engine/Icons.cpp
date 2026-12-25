@@ -991,11 +991,19 @@ namespace misstables::icon
 
     const ParamInfo& infoOf(int id)
     {
+        if (isStep(id))
+        {
+            static const ParamInfo length{"steps.length", 1.0f, static_cast<float>(lfo::maxSteps), 1.0f, false};
+            static const ParamInfo step{"steps.value", -lfo::stepSpan, lfo::stepSpan, 0.0f, false};
+            return lfo::isLength(id - stepFirst) ? length : step;
+        }
         return isBus(id) ? busTable()[static_cast<std::size_t>(id - busFirst)] : paramTable()[static_cast<std::size_t>(id)];
     }
 
     float valueOf(const Patch& patch, int id)
     {
+        if (isStep(id))
+            return stepOf(patch, id - stepFirst);
         if (isBus(id))
             return patch.bus ? (*patch.bus)[static_cast<std::size_t>(id - busFirst)] : busTable()[static_cast<std::size_t>(id - busFirst)].def;
         return patch.params[static_cast<std::size_t>(id)];
@@ -1009,6 +1017,8 @@ namespace misstables::icon
 
     Kind kindOf(int id)
     {
+        if (isStep(id))
+            return isStepValue(id) ? Kind::step : Kind::none;
         if (fxCaseOf(id) >= 0)
             return Kind::effect;
         if (id == param::srcModel || id == param::resoType)
@@ -1161,6 +1171,29 @@ namespace misstables::icon
                 else
                     drawEffect(pen, patch, fxCaseOf(id));
                 break;
+            case Kind::step:
+            {
+                // Barre depuis la ligne du zero, pleine hauteur a +/- 24
+                // demi-tons. Le pas que le LFO joue : vignette inversee.
+                const int l = lfo::lfoOfStep(id - stepFirst);
+                const int index = lfo::indexOfStep(id - stepFirst);
+                const StepList& steps = patch.steps[static_cast<std::size_t>(l)];
+                const int mid = H / 2;
+                const int rows = static_cast<int>(std::lround(steps.values[static_cast<std::size_t>(index)] * static_cast<float>(mid - 1)));
+                pen.dots(mid);
+                if (rows > 0)
+                    pen.fill(w / 4, mid - rows, w / 2, rows);
+                else if (rows < 0)
+                    pen.fill(w / 4, mid + 1, w / 2, -rows);
+                else
+                    pen.fill(w / 4, mid, w / 2, 1);
+                if (live != nullptr && steps.count > 0
+                    && static_cast<int>(value(patch, param::ofLfo(l, lfo::shape))) == lfo::step
+                    && std::clamp(static_cast<int>(live->lfoPhase[static_cast<std::size_t>(l)] * static_cast<float>(steps.count)), 0, steps.count - 1) == index)
+                    for (int column = 0; column < w; ++column)
+                        pen.column(column);
+                break;
+            }
             case Kind::resonator: drawResonator(pen, patch, id); break;
             case Kind::model:
                 if (id == param::srcModel)
@@ -1175,8 +1208,17 @@ namespace misstables::icon
 
     std::string label(int id, const Patch& patch)
     {
-        if (id < 0 || id >= idCount)
+        if (id < 0 || id >= allCount)
             return {};
+        if (isStep(id))
+        {
+            // Nombre de pas : en gros par drawCase. Pas : demi-tons, deux
+            // decimales seulement quand il n'est pas entier.
+            if (!isStepValue(id))
+                return {};
+            const float v = valueOf(patch, id);
+            return shown(number(v == std::round(v) ? "%+.0f" : "%+.2f", static_cast<double>(v)));
+        }
         const Target t = targetOf(id);
         const float v = value(patch, id);
         const ParamInfo& info = infoOf(id);
@@ -1265,7 +1307,9 @@ namespace misstables::icon
     // patch : les noms et les valeurs en clair ; heard : ce que le dessin lit.
     void drawCaseWith(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Patch& heard, const Live* live)
     {
-        if (id < 0 || id >= idCount)
+        // Case vide, ou pas au-dela du nombre de pas de la liste.
+        if (id < 0 || id >= allCount
+            || (isStepValue(id) && lfo::indexOfStep(id - stepFirst) >= patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - stepFirst))].count))
         {
             screen.text(x, y + nameY, "--");
             return;
@@ -1357,8 +1401,8 @@ namespace misstables::icon
             for (int l = 0; l < numLfos; ++l)
             {
                 const auto of = [l](lfo::Param p) { return param::ofLfo(l, p); };
-                t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::phase), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), -1, -1},
-                             {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "", ""}, {{0, 2}, {2, 2}}});
+                t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::phase), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), stepFirst + lfo::lengthId(l), -1},
+                             {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "LEN", ""}, {{0, 2}, {2, 2}}});
             }
             // Source Plaits et resonateur (slice 8.E.3).
             t.push_back({"SRC", {param::srcLevel, param::srcModel, param::srcPitch, param::srcHarmonics, param::srcTimbre, param::srcMorph, param::srcAux, -1},
@@ -1385,6 +1429,41 @@ namespace misstables::icon
             if (page.module == module)
                 return &page;
         return nullptr;
+    }
+
+    const Page& stepPage(int lfo, int index)
+    {
+        static const std::vector<std::string> numbers = []
+        {
+            std::vector<std::string> n;
+            for (int i = 1; i <= lfo::maxSteps; ++i)
+                n.push_back(std::to_string(i));
+            return n;
+        }();
+        static const std::vector<Page> table = []
+        {
+            std::vector<Page> t;
+            for (int l = 0; l < numLfos; ++l)
+                for (int p = 0; p < stepPagesPerLfo; ++p)
+                {
+                    Page page;
+                    page.module = "STEP" + std::to_string(l + 1) + " " + std::to_string(p * 8 + 1) + "-" + std::to_string(p * 8 + 8);
+                    for (int k = 0; k < 8; ++k)
+                    {
+                        page.ids[static_cast<std::size_t>(k)] = stepFirst + lfo::stepId(l, p * 8 + k);
+                        page.names[static_cast<std::size_t>(k)] = numbers[static_cast<std::size_t>(p * 8 + k)];
+                    }
+                    t.push_back(std::move(page));
+                }
+            return t;
+        }();
+        return table[static_cast<std::size_t>(std::clamp(lfo, 0, numLfos - 1) * stepPagesPerLfo + std::clamp(index, 0, stepPagesPerLfo - 1))];
+    }
+
+    const Page& noStepPage()
+    {
+        static const Page page{"STEPS", {-1, -1, -1, -1, -1, -1, -1, -1}, {"", "", "", "", "", "", "", ""}};
+        return page;
     }
 
     void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live)

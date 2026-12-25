@@ -49,6 +49,11 @@ namespace misstables
         void setParam(int part, int id, float value);
         float param(int id) const { return param(0, id); }
         float param(int part, int id) const;
+        // Pas d'un LFO regle en jeu (slice 11.B) : id et valeur de
+        // misstables::setStep (engine/Patch.h). Les voix qui sonnent lisent
+        // la liste du patch de leur partie : le changement s'entend aussitot.
+        void setStep(int id, float value) { setStep(0, id, value); }
+        void setStep(int part, int id, float value);
 
         // Niveau (0 a 1, 1 au depart) et panoramique (-1 a 1, 0 au depart)
         // d'une partie, apres ses effets. Le niveau vaut aussi pour ses envois

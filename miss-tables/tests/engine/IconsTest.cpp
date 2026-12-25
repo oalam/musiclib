@@ -272,7 +272,7 @@ TEST_CASE("pages : 8 cases par module, reglages valides, bandeau et noms ecrits"
         for (std::size_t i = 0; i < page.ids.size(); ++i)
         {
             REQUIRE(page.ids[i] >= -1);
-            REQUIRE(page.ids[i] < icon::idCount); // reglages du patch, puis du bus
+            REQUIRE(page.ids[i] < icon::allCount); // reglages du patch, du bus, puis nombre de pas d'un LFO
             REQUIRE(Screen::textWidth(page.names[i]) <= 24); // 4 signes : la valeur tient a cote
         }
         Screen left(Screen::maxWidth);
@@ -643,4 +643,51 @@ TEST_CASE("pictogrammes : un dessin par modele de source et de resonateur, tous 
     // Le nom du modele reste ecrit sous la case.
     set(patch, param::srcModel) = static_cast<float>(src::swarm);
     REQUIRE(icon::label(param::srcModel, patch) == "SWARM");
+}
+
+TEST_CASE("pages de pas : une barre par pas, vide au-dela du nombre de pas, curseur sur le pas joue", "[icons][steps]")
+{
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::ofLfo(0, lfo::shape))] = static_cast<float>(lfo::step);
+    setStep(patch, lfo::lengthId(0), 3.0f);
+    setStep(patch, lfo::stepId(0, 0), 24.0f);
+    setStep(patch, lfo::stepId(0, 1), -12.0f);
+    const icon::Page& page = icon::stepPage(0, 0);
+    CHECK(page.module == "STEP1 1-8");
+    CHECK(icon::stepPage(3, 7).module == "STEP4 57-64");
+    CHECK(icon::stepPage(3, 7).ids[7] == icon::stepFirst + lfo::stepId(3, 63));
+    CHECK(icon::kindOf(page.ids[0]) == icon::Kind::step);
+    CHECK(icon::label(page.ids[0], patch) == "+24");
+    CHECK(icon::label(page.ids[1], patch) == "-12");
+    setStep(patch, lfo::stepId(0, 2), 7.25f);
+    CHECK(icon::label(page.ids[2], patch) == "+7.25");
+
+    Screen left(Screen::maxWidth);
+    Screen right(Screen::maxWidth);
+    icon::drawPage(left, right, page, patch);
+    const int x = (icon::caseWidth - icon::width) / 2;
+    const int top = 18, half = icon::height / 2;
+    // Pas 1 a +24 : barre au-dessus du zero. Pas 2 a -12 : dessous.
+    CHECK(lit(left, x, top, icon::width, half) > 10 * lit(left, x, top + half + 1, icon::width, half - 1) + 100);
+    CHECK(lit(left, x + icon::caseWidth, top + half + 1, icon::width, half - 1) > 100);
+    CHECK(lit(left, x + icon::caseWidth, top, icon::width, half) == 0);
+    // Pas 4 a 8 : hors de la liste, pas de dessin.
+    CHECK(lit(left, 3 * icon::caseWidth, top, icon::caseWidth, icon::height) == 0);
+    CHECK(lit(right, 0, top, 4 * icon::caseWidth, icon::height) == 0);
+
+    // En jeu : la vignette du pas que le LFO joue est inversee.
+    Live live;
+    live.sounding = true;
+    live.lfoPhase[0] = 0.5f; // 3 pas : le deuxieme
+    Screen playedLeft(Screen::maxWidth);
+    Screen playedRight(Screen::maxWidth);
+    icon::drawPage(playedLeft, playedRight, page, patch, &live);
+    CHECK(lit(playedLeft, x + icon::caseWidth, top, icon::width, half) > icon::width * half / 2);
+    CHECK(lit(playedLeft, x, top, icon::width, icon::height) == lit(left, x, top, icon::width, icon::height));
+
+    // La page LFO porte le nombre de pas en 7e case.
+    const icon::Page* lfoPage = icon::findPage("LFO1");
+    REQUIRE(lfoPage != nullptr);
+    CHECK(lfoPage->ids[6] == icon::stepFirst + lfo::lengthId(0));
+    CHECK(icon::valueOf(patch, lfoPage->ids[6]) == 3.0f);
 }

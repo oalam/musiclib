@@ -33,7 +33,7 @@ namespace
 TEST_CASE("facade : les modules dans l'ordre des pads, chacun garde sa page", "[facade]")
 {
     Facade facade;
-    CHECK(facade.moduleCount() == 14);
+    CHECK(facade.moduleCount() == 15);
     CHECK(facade.moduleName() == "OP 1");
     CHECK(facade.page().module == "OP1");
     facade.stepPage(1);
@@ -51,13 +51,13 @@ TEST_CASE("facade : les modules dans l'ordre des pads, chacun garde sa page", "[
     CHECK(facade.page().module == "OP1ENV");
     facade.stepModule(-1); // en boucle : le dernier module
     CHECK(facade.moduleName() == "BUS");
-    facade.stepModule(-2);
+    facade.stepModule(-3);
     CHECK(facade.moduleName() == "LFO");
     CHECK(facade.page().module == "LFO1");
     facade.stepPage(-1);
     CHECK(facade.page().module == "LFO4");
 
-    const char* order[] = {"LFO", "FX", "BUS", "OP 1", "OP 2", "OP 3", "OP 4", "SRC", "MATRIX", "MIXER", "FILTER", "RESO", "AMP", "ENV"};
+    const char* order[] = {"LFO", "STEPS", "FX", "BUS", "OP 1", "OP 2", "OP 3", "OP 4", "SRC", "MATRIX", "MIXER", "FILTER", "RESO", "AMP", "ENV"};
     for (const char* name : order)
     {
         CHECK(facade.moduleName() == name);
@@ -193,4 +193,108 @@ TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Ctrl ; reg
     const auto rise = facade.turn(2, 64, false, patch);
     REQUIRE(rise.has_value());
     CHECK(rise->value == 12.0f); // borne
+}
+
+TEST_CASE("facade : la case LEN de la page LFO regle le nombre de pas, un cran par pas", "[facade][steps]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "LFO");
+    facade.stepPage(1); // LFO2
+    REQUIRE(facade.page().ids[6] == icon::stepFirst + lfo::lengthId(1));
+    CHECK(facade.page().names[6] == "LEN");
+
+    // Sans liste (0 pas) : rien vers la gauche, un cran vers la droite pose le premier pas.
+    CHECK_FALSE(facade.turn(6, -Facade::notch, false, patch));
+    CHECK_FALSE(facade.turn(6, Facade::notch - 1, false, patch));
+    auto change = facade.turn(6, 1, false, patch);
+    REQUIRE(change);
+    CHECK(change->id == icon::stepFirst + lfo::lengthId(1));
+    CHECK(change->value == 1.0f);
+    setStep(patch, change->id - icon::stepFirst, change->value);
+    change = facade.turn(6, 3 * Facade::notch, true, patch); // Maj sans effet
+    REQUIRE(change);
+    CHECK(change->value == 4.0f);
+    setStep(patch, lfo::lengthId(1), 64.0f);
+    CHECK_FALSE(facade.turn(6, Facade::notch, false, patch));
+}
+
+TEST_CASE("facade : le module STEPS suit les LFO en forme step, 8 pas par page", "[facade][steps]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "STEPS");
+    CHECK_FALSE(facade.follow(patch));
+    CHECK(facade.page().module == "STEPS"); // aucun LFO a pas : page vide
+    for (int e = 0; e < 8; ++e)
+        CHECK_FALSE(facade.turn(e, Facade::notch, false, patch));
+
+    // LFO 2 en step, 12 pas : 2 pages. LFO 4 en step sans liste : 1 page.
+    patch.params[static_cast<std::size_t>(param::ofLfo(1, lfo::shape))] = static_cast<float>(lfo::step);
+    patch.params[static_cast<std::size_t>(param::ofLfo(3, lfo::shape))] = static_cast<float>(lfo::step);
+    setStep(patch, lfo::lengthId(1), 12.0f);
+    CHECK(facade.follow(patch));
+    CHECK(facade.page().module == "STEP2 1-8");
+    CHECK(facade.page().names[7] == "8");
+    facade.stepPage(1);
+    CHECK(facade.page().module == "STEP2 9-16");
+    CHECK(facade.page().ids[0] == icon::stepFirst + lfo::stepId(1, 8));
+    facade.stepPage(1);
+    CHECK(facade.page().module == "STEP4 1-8");
+    facade.stepPage(1);
+    CHECK(facade.page().module == "STEP2 1-8");
+
+    // La page montree reste quand la liste s'allonge ; elle recule quand elle disparait.
+    facade.stepPage(1);
+    setStep(patch, lfo::lengthId(1), 20.0f);
+    CHECK_FALSE(facade.follow(patch));
+    CHECK(facade.page().module == "STEP2 9-16");
+    setStep(patch, lfo::lengthId(1), 4.0f);
+    CHECK(facade.follow(patch));
+    CHECK(facade.page().module == "STEP4 1-8");
+
+    // Vu d'un autre module, la page affichee ne change pas.
+    goTo(facade, "LFO");
+    patch.params[static_cast<std::size_t>(param::ofLfo(3, lfo::shape))] = static_cast<float>(lfo::sine);
+    CHECK_FALSE(facade.follow(patch));
+    goTo(facade, "STEPS");
+    CHECK(facade.page().module == "STEP2 1-8");
+}
+
+TEST_CASE("facade : un pas tourne par demi-ton entier, au centieme en reglage fin", "[facade][steps]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::ofLfo(0, lfo::shape))] = static_cast<float>(lfo::step);
+    setStep(patch, lfo::lengthId(0), 3.0f);
+    goTo(facade, "STEPS");
+    facade.follow(patch);
+    const int second = icon::stepFirst + lfo::stepId(0, 1);
+    const auto apply = [&](int encoder, int steps, bool fine)
+    {
+        const auto change = facade.turn(encoder, steps, fine, patch);
+        if (change)
+            setStep(patch, change->id - icon::stepFirst, change->value);
+        return change.has_value();
+    };
+
+    CHECK_FALSE(apply(1, Facade::notch - 1, false));
+    CHECK(apply(1, 1, false));
+    CHECK(icon::valueOf(patch, second) == 1.0f);
+    CHECK(apply(1, 6 * Facade::notch, false));
+    CHECK(icon::valueOf(patch, second) == 7.0f);
+
+    // Fin : un centieme tous les notch / fineDivider pas.
+    CHECK(apply(1, 25 * Facade::notch / Facade::fineDivider, true));
+    CHECK(icon::valueOf(patch, second) == 7.25f);
+    // Un cran entier repart du demi-ton le plus proche.
+    CHECK(apply(1, -Facade::notch, false));
+    CHECK(icon::valueOf(patch, second) == 6.0f);
+
+    // Bornes, et rien au-dela du nombre de pas.
+    CHECK(apply(1, -40 * Facade::notch, false));
+    CHECK(icon::valueOf(patch, second) == -24.0f);
+    CHECK_FALSE(apply(1, -Facade::notch, false));
+    CHECK_FALSE(apply(3, Facade::notch, false));
+    CHECK_FALSE(facade.turn(1, Facade::notch, false, patch, true)); // Ctrl : sans effet
 }

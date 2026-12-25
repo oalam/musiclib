@@ -68,6 +68,12 @@ namespace misstables
         parts_[static_cast<std::size_t>(part)].patch.params[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
     }
 
+    void Synth::setStep(int part, int id, float value)
+    {
+        if (valid(part))
+            misstables::setStep(parts_[static_cast<std::size_t>(part)].patch, id, value);
+    }
+
     float Synth::param(int part, int id) const
     {
         if (!valid(part) || id < 0 || id >= param::count)

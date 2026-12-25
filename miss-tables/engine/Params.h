@@ -47,6 +47,15 @@ namespace misstables
         // au plus, ecrits en demi-tons ; le LFO sort pas / stepSpan.
         inline constexpr int maxSteps = 64;
         inline constexpr float stepSpan = 24.0f;
+        // Rangs des pas pour leur edition en jeu (slice 11.B), hors de la
+        // table des parametres : lengthId(l) pour le nombre de pas du LFO
+        // l + 1 (1 a maxSteps), stepId(l, i) pour son pas i, en demi-tons.
+        inline constexpr int stepIds = numLfos * (1 + maxSteps);
+        constexpr int lengthId(int l) { return l; }
+        constexpr int stepId(int l, int i) { return numLfos + l * maxSteps + i; }
+        constexpr bool isLength(int id) { return id >= 0 && id < numLfos; }
+        constexpr int lfoOfStep(int id) { return isLength(id) ? id : (id - numLfos) / maxSteps; }
+        constexpr int indexOfStep(int id) { return (id - numLfos) % maxSteps; } // pour un rang stepId
         enum Mode { fre, trg, hld, one, hlf, modeCount };
 
         // lfoN.mult : 12 multiplicateurs cales sur le tempo (BPM1 a BPM2K),

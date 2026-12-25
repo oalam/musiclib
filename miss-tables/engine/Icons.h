@@ -30,8 +30,16 @@ namespace misstables::icon
     inline constexpr int busFirst = param::count;
     inline constexpr int idCount = busFirst + bus::count;
     constexpr bool isBus(int id) { return id >= busFirst && id < idCount; }
+    // Pas des LFO (slice 11.B), apres les reglages : stepFirst + lfo::lengthId
+    // ou lfo::stepId. Ni parametre ni reglage du bus : l'hote les ecrit par
+    // setStep (engine/Patch.h), le moteur n'en publie pas la valeur jouee.
+    inline constexpr int stepFirst = idCount;
+    inline constexpr int allCount = stepFirst + lfo::stepIds;
+    constexpr bool isStep(int id) { return id >= stepFirst && id < allCount; }
+    // Vrai pour un pas (pas pour le nombre de pas).
+    constexpr bool isStepValue(int id) { return isStep(id) && !lfo::isLength(id - stepFirst); }
     // Declaration et valeur d'un reglage, du patch ou du bus (un patch sans
-    // objet "bus" : les valeurs par defaut). id de 0 a idCount.
+    // objet "bus" : les valeurs par defaut), ou d'un pas. id de 0 a allCount.
     const ParamInfo& infoOf(int id);
     float valueOf(const Patch& patch, int id);
     // Pour la case d'effet fxN.value : le rang de fxN.type, l'effet que la
@@ -51,6 +59,7 @@ namespace misstables::icon
         level,    // barre posee en bas
         pan,      // trait de position
         effect,   // case d'effet ou reglage du bus : le dessin de l'effet (libs/screen/FxIcons.h)
+        step,     // un pas de LFO : barre depuis le zero, vers le haut ou le bas
         resonator, // resonateur : courbe d'extinction, pente du spectre, point sur la corde
         model     // modele de la source ou du resonateur : un pictogramme par modele
     };
@@ -97,6 +106,14 @@ namespace misstables::icon
     };
     const std::vector<Page>& pages();
     const Page* findPage(std::string_view module); // nullptr si inconnue
+    // Pages de pas (slice 11.B), hors de pages() : 8 pas du LFO `lfo` (0 a 3)
+    // par page, `index` de 0 a stepPagesPerLfo - 1. Bandeau « STEP1 9-16 »,
+    // le rang du pas pour nom de case. Une case au-dela du nombre de pas du
+    // patch se dessine vide.
+    inline constexpr int stepPagesPerLfo = lfo::maxSteps / 8;
+    const Page& stepPage(int lfo, int index);
+    // Page du module STEPS quand aucun LFO n'est en forme step : 8 cases vides.
+    const Page& noStepPage();
 
     // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
     // nom du module a gauche, nom du patch a droite. Les cases d'un groupe

@@ -689,3 +689,36 @@ TEST_CASE("deux parties : l'etat joue est celui de la partie regardee", "[parts]
     CHECK_FALSE(second.sounding);
     CHECK(second.values[0] == 0.25f);
 }
+
+TEST_CASE("un pas regle en jeu sonne comme le meme pas lu du patch", "[steps]")
+{
+    // LFO 1 a pas vers voice.pitch, profondeur 0,5 : le pas en demi-tons.
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofLfo(0, lfo::shape))] = static_cast<float>(lfo::step);
+    p.routes[0] = {source::lfo1, param::voicePitch};
+    p.params[static_cast<std::size_t>(param::ofRoute(0))] = 0.5f;
+    p.steps[0].count = 1;
+
+    Patch octave = p;
+    octave.steps[0].values[0] = 12.0f / lfo::stepSpan;
+    Synth read;
+    read.loadPatch(octave);
+    read.noteOn(69, 1.0f);
+
+    Synth edited;
+    edited.loadPatch(p);
+    edited.setStep(lfo::stepId(0, 0), 12.0f);
+    edited.noteOn(69, 1.0f);
+
+    const auto a = testing::run(read, 150);
+    const auto b = testing::run(edited, 150);
+    CHECK(a == b);
+    CHECK(testing::tone(b, 880.0, sampleRate, 1920) > 0.1f);
+
+    // En cours de note : le pas change sans relancer la voix. Partie 2 : sans effet sur la 1.
+    edited.setStep(1, lfo::stepId(0, 0), 0.0f);
+    edited.setStep(lfo::stepId(0, 0), 0.0f);
+    const auto c = testing::run(edited, 150);
+    CHECK(testing::tone(c, 440.0, sampleRate, 1920) > 0.1f);
+    CHECK(testing::tone(c, 880.0, sampleRate, 1920) < 0.01f);
+}
