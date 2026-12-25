@@ -18,7 +18,11 @@ STOPPED_SH = Path(__file__).resolve().parents[1] / "deploy" / "stopped.sh"
 
 def _play_raising(monkeypatch: pytest.MonkeyPatch, exc: Exception) -> int:
     def cmd_play(
-        dry_run: bool, project_path: Path | None, raw_per_step: int | None, show_speed: bool
+        dry_run: bool,
+        project_path: Path | None,
+        raw_per_step: int | None,
+        show_speed: bool,
+        **_: object,
     ) -> int:
         raise exc
 
@@ -81,7 +85,11 @@ def test_play_passes_the_encoder_travel_to_try(monkeypatch: pytest.MonkeyPatch) 
     seen: list[int | None] = []
 
     def cmd_play(
-        dry_run: bool, project_path: Path | None, raw_per_step: int | None, show_speed: bool
+        dry_run: bool,
+        project_path: Path | None,
+        raw_per_step: int | None,
+        show_speed: bool,
+        **_: object,
     ) -> int:
         seen.append(raw_per_step)
         return 0

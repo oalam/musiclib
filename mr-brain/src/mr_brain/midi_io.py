@@ -33,6 +33,16 @@ class MidiIn:
     data: tuple[int, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class Realtime:
+    """Message temps réel envoyé au synthé par la clock interne (slice 32.C)."""
+
+    kind: Literal["clock", "start", "stop"]
+
+
+Wire = MidiOut | Realtime  # tout ce qui part sur un port de sortie
+
+
 class MidiError(Exception):
     """Backend absent ou port DT2 inutilisable."""
 
@@ -63,7 +73,9 @@ def find_port(hint: str, names: list[str] | None = None) -> str:
     raise MidiPortNotFoundError(f"aucun port contenant {hint!r} ; vus : {names or 'aucun'}")
 
 
-def to_mido(msg: MidiOut) -> Any:
+def to_mido(msg: Wire) -> Any:
+    if isinstance(msg, Realtime):
+        return mido.Message(msg.kind)
     if isinstance(msg, NoteOn):
         return mido.Message("note_on", channel=msg.channel, note=msg.note, velocity=msg.velocity)
     if isinstance(msg, NoteOff):
@@ -92,7 +104,7 @@ class Dt2Out:
         except OSError as exc:
             raise MidiError(f"ouverture de {name!r} impossible : {exc}") from exc
 
-    def send(self, msg: MidiOut) -> None:
+    def send(self, msg: Wire) -> None:
         self._port.send(to_mido(msg))
 
     def close(self) -> None:

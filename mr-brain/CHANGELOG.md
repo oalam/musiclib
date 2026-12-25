@@ -3,6 +3,115 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.60.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.E] ASEQ, chercher et varier** (SEQUENCEUR.md), codée avant la
+  30.C et la 30.D à la demande de l'utilisateur.
+  - Page `SEQ`, sans pad tenu : encodeur 2 `PLS` (coups répartis au plus
+    égal, 0 à `LEN` ; 5 sur 16 : pas 1, 5, 8, 11, 14), 3 `ROT` (rotation
+    des pas allumés, sans fin), 5 `RND` (0 à 100 %, par 5).
+  - `RND` : à chaque passage, un pas allumé peut bouger de 1 ou 2 degrés
+    (chance de `RND` %) ou se taire (chance de `RND / 4` %). Le pas 1
+    n'est jamais touché, rien n'est écrit dans la séquence. Proportions
+    dans `arp.seq` (`rnd_shift`, `rnd_rests`).
+  - `RAND` : PATTERN tenu + NOTE REPEAT écrit une ligne tirée au hasard
+    (cellule de 4 ou 8 pas répétée avec variations, pas 1 allumé, accentué,
+    sur la note tenue), à la mesure suivante ; tout de suite si rien ne
+    joue. `LEN`, `TRS`, `AMP` et `RND` sont gardés.
+  - `PREV` : PATTERN et SHIFT tenus + NOTE REPEAT rend la ligne d'avant ;
+    les 16 dernières sont gardées, en mémoire seulement.
+  - 7 tests (399 en tout).
+
+## [0.59.1] - 2026-12-25
+
+### Corrigé
+
+- **[30.B]** En `ASEQ`, un pad de pas tenu règle son pas depuis toutes les
+  pages d'encodeurs. Après un BROWSE, pad tenu + encodeur 2 envoyait le CC
+  de la page de la track (`BR`) au lieu de régler `TYP`.
+
+## [0.59.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.B] ASEQ, réglages par pas** (SEQUENCEUR.md).
+  - Pad tenu : encodeur 2 `TYP` (`x X r R t T`), 3 `DUR` (`=`, 10 à
+    100 %, `2S` à `16S`), 7 `PRB` (0 à 100 %, par 5), 8 `CND` (`1:1` à
+    `4:4`, tours comptés en longueurs de `LEN`). Plusieurs pads tenus :
+    le même nombre de crans sur chacun.
+  - Durée en pas : la note tient jusqu'à son terme ou jusqu'au prochain
+    pas allumé, même muet à ce passage ; un pas rallumé au milieu la
+    coupe. Ratchet : en %, la durée vaut pour chaque coup ; en pas, seul
+    le dernier coup est tenu. Sortie du mode ou Stop : la note s'arrête.
+  - ERASE tenu + pad : le pas revient à `x`, allumé, sans réglage.
+    ERASE bref : la séquence à plat (`LEN` 16 compris). En `ASEQ`, ERASE
+    ne vide plus la boucle de gestes.
+  - DUPLICATE tenu + pads : le premier est la source, les suivants
+    reçoivent la copie (sans `OFS` si `OLEN` n'est pas `=`).
+  - LED : pas accentué (`X`, `R`, `T`) en blanc à mi-force.
+  - Écran droit : la séquence dans le bandeau, 16 px par pas (hauteur =
+    décalage, largeur = durée, part coupée en pointillé, limite de `LEN`,
+    règle d'`OLEN`), sans tête de lecture. Le compte à rebours de la
+    phrase et l'annonce d'une banque gardent le bandeau.
+  - 14 tests (392 en tout).
+
+### Modifié
+
+- **[30.B]** En `ASEQ`, un pas `x` part à `arp.unaccented` % de la
+  vélocité du pad, comme dans un motif (pleine vélocité en 30.A) ; `X`
+  la rend.
+
+## [0.58.0] - 2026-12-24
+
+### Ajouté
+
+- **[30.A] Mode ASEQ**, première tranche (SEQUENCEUR.md). NAVIGATE (`N`
+  dans la fenêtre) : les notes tenues de l'`ARPG` sont jouées par une
+  séquence de 16 pas posée aux pads.
+  - Pads = pas (pas 1 en haut à gauche). Appui bref : allumé ou éteint.
+    Pad tenu + encodeur 1 : `OFS`, décalage en degrés de la gamme
+    (-14 à +14). Un pas éteint est un silence, la source n'avance pas.
+  - Page `SEQ` sous les encodeurs : 1 `LEN`, 4 `OLEN` (`=` ou 1 à 16),
+    6 `GATE`, 7 `TRS` (-7 à +7), 8 `AMP` (0 à 200 %). BROWSE passe aux
+    pages de la track, puis revient à `SEQ`.
+  - LED : pas allumé à la couleur de la track, éteint en faible,
+    au-delà de `LEN` éteint, pas lu en blanc ; NAVIGATE allumé.
+  - NAVIGATE revient en `ARPG`, notes et séquence gardées ; PAD MODE sort
+    vers `MPC`. PATTERN tenu reste la config de l'arpège.
+  - `BAR` de l'arpège jusqu'à 8 mesures par accord (4 avant), en `ARPG`
+    aussi.
+  - `aseq.py` (séquence pure). 20 tests (378 en tout).
+- Fenêtre `--sim` : flèches bas et haut = octave du clavier (flèches de
+  transport de la MK2).
+
+## [0.57.0] - 2026-12-24
+
+### Ajouté
+
+- **[32] MK2 simulée, clock interne et sortie vers miss-tables.** Pour
+  essayer `mr-brain` sans MK2 ni DT2, et jouer le synthé `miss-tables`.
+  - `play --sim` : une fenêtre (les deux écrans agrandis 2 fois, 16 pads,
+    boutons, GROUP, LED) et le clavier du Mac à la place de la MK2. Pads
+    sur le bloc de gauche (`& é " '` / `A Z E R` / `Q S D F` / `W X C V`),
+    encodeurs à droite (`T Y U I O P ^ $` vers la droite, la rangée du
+    dessous vers la gauche), boutons d'écran sur les chiffres au-dessus,
+    Maj = SHIFT, Alt = frappe forte, clic droit = tenu. Demande l'extra
+    `sim` (`pygame-ce`), que le Pi n'installe pas.
+  - `play --synth [--bpm 160]` : sans DT2, clock interne à tempo fixe,
+    notes, pression, clock, Start et Stop envoyés sur le port
+    `miss-tables`. Espace arrête et relance le transport (fenêtre).
+  - Bloc `sim` de la config : `pressure`, `synth_port`, `bpm`.
+- `surface.py` : la boucle de `play` parle à une interface `Surface`
+  (MK2 réelle `Mk2Surface`, fenêtre `sim.SimSurface`). `internal_clock.py`.
+  23 tests (358 en tout).
+
+### Modifié
+
+- Avec la MK2 et la DT2, `play` se comporte comme avant : mêmes rapports
+  HID, même boucle. Non réessayé sur le matériel.
+
 ## [0.56.1] - 2026-12-10
 
 ### Modifié

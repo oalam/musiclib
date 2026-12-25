@@ -128,6 +128,13 @@ class ArpPreset(BaseModel):
         return division
 
 
+class SeqConfig(BaseModel):
+    """Hasard `RND` du mode ASEQ (slice 30.E) ; proportions posées sans écoute."""
+
+    rnd_shift: int = Field(2, ge=1, le=7)  # écart le plus grand d'une note déplacée, en degrés
+    rnd_rests: int = Field(25, ge=0, le=100)  # silences, en % de la valeur de RND
+
+
 class ArpConfig(BaseModel):
     """Arpégiateur (slice 11) : réglages de départ ; modifiables à la MK2, jamais réécrits."""
 
@@ -173,6 +180,7 @@ class ArpConfig(BaseModel):
 
     unaccented: int = Field(70, ge=1, le=100)  # vélocité d'un pas `x`, en % de celle du pad
     presets: dict[str, ArpPreset] = {}  # slice 13 : nom → réglages, ordre du fichier
+    seq: SeqConfig = SeqConfig()
 
     @field_validator("motifs")
     @classmethod
@@ -328,8 +336,17 @@ class PiConfig(BaseModel):
     timeout_s: float = Field(3.0, gt=0)  # Pi absent : on joue sans lui après ce délai
 
 
+class SimConfig(BaseModel):
+    """MK2 simulée (slice 32) : `play --sim` et `play --synth`."""
+
+    pressure: int = Field(2080, gt=0, le=4095)  # pression d'une frappe au clavier du Mac
+    synth_port: str = "miss-tables"  # port MIDI de l'app miss-tables
+    bpm: float = Field(160.0, ge=30, le=300)  # tempo de la clock interne sans --bpm
+
+
 class Config(BaseModel):
     midi: MidiConfig = MidiConfig()
+    sim: SimConfig = SimConfig()
     pi: PiConfig = PiConfig()
     velocity: VelocityConfig = VelocityConfig()
     aftertouch: AftertouchConfig = AftertouchConfig()

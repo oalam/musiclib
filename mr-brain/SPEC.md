@@ -2057,7 +2057,7 @@ Critère de fin : au banc sur le Pi, le tour de boucle au p99 passe sous
 branchées, les écrans suivent comme avant et le jeu aux pads ne montre
 pas de retard.
 
-## Slice 30 : séquenceur, mode ASEQ (cadrée le 2026-12-10, reprise le 2026-12-15, à coder)
+## Slice 30 : séquenceur, mode ASEQ (cadrée le 2026-12-10, reprise le 2026-12-15, 30.A codée le 2026-12-24, 30.B et 30.E le 2026-12-25)
 
 Spec complète : **[SEQUENCEUR.md](SEQUENCEUR.md)**, qui fait foi.
 
@@ -2069,6 +2069,248 @@ bouclent chacun à leur longueur. S'y ajoutent une capture avec retour
 générateur euclidien, un hasard qui n'écrit rien, une accumulation par
 pas et une seconde voix déduite de la première (contrepoint), et une page
 `TIME` (groove et accidents de rythme périodiques). Tranches 30.A à 30.I.
+
+## Slice 31 : la pression des doigts dans l'arpège, gate et ratchet (cadrée le 2026-12-22, à coder)
+
+Exemple : mode `ARPG`, division 1/16, `GATE` 50 %, pads Bb, Db et F tenus
+sans forcer : l'arpège tourne comme aujourd'hui. Le doigt du Db appuie un
+peu plus : chaque Db s'allonge jusqu'à toucher la note suivante, Bb et F
+restent courts. Il appuie à fond : chaque Db part deux fois dans son pas,
+puis trois. Il relâche la pression : le Db redevient une note ordinaire.
+
+D'où on part : la pression courante de chaque pad règle déjà la vélocité
+de sa note, relue à chaque pas (slice 11). Idée venue du latch et de
+l'aftertouch polyphonique de l'Hydrasynth ; la DT2 ne reçoit pas
+d'aftertouch polyphonique, mais ici tout se décide dans le Pi avant
+l'envoi : elle ne reçoit que des notes ordinaires, plus longues ou
+répétées.
+
+**Arbitré le 2026-12-22** : la DT2 reste le seul instrument piloté ; la
+pression agit note par note sur la **durée** (gate) et sur le **ratchet**.
+Poids, présence et octave par la pression : écartés pour l'instant.
+
+**Proposé, à confirmer** :
+
+- **Quatre zones de pression par pad**, lues au moment où le pas est
+  planifié (une lecture par note, pas de changement en cours de note) :
+
+  | Pression (sur 4095) | Effet sur la note du pad | Clé |
+  |---|---|---|
+  | sous 2350 | aucun : `GATE` réglé, pas de ratchet | `arp.pressure.from` |
+  | de 2350 à 2800 | le gate monte en ligne droite de `GATE` à 100 % | `arp.pressure.gate_full` |
+  | de 2800 à 3050 | ratchet double | `arp.pressure.ratchet2` (2800) |
+  | au-dessus de 3050 | ratchet triple | `arp.pressure.ratchet3` (3050) |
+
+  Exemple de calcul : `GATE` 50 %, pression 2575 : (2575 − 2350) /
+  (2800 − 2350) = 225 / 450 = 0,5 ; gate = 50 + 0,5 × (100 − 50) = 75 %.
+- **Seuils posés d'après la mesure du 2026-11-11** (slice 10) : pad tenu
+  sans forcer, pointe 2334, donc rien sous 2350 ; pad enfoncé, médianes
+  de 2882 à 3171. La zone du gate fait 2800 − 2350 = 450 unités, celle
+  du ratchet double 3050 − 2800 = 250 : c'est étroit, le triple ne sera
+  peut-être pas tenable par tous les doigts. À régler à l'essai ;
+  `ratchet3: 0` le coupe.
+- **Un ratchet venu de la pression garde le `GATE` réglé**, pas le gate
+  allongé : chaque coup du pas dure `GATE` % de sa part, comme un `r` de
+  motif (slice 18). Appuyer un peu allonge, appuyer fort roule.
+- **Réglage `arp.pressure.mode`** dans `config/default.yaml` : `off`,
+  `gate`, `ratchet`, `both` (départ : `both`). En `ratchet` seul, la zone
+  de 2350 à 2800 ne fait rien. Pas de réglage à la MK2 dans cette slice :
+  les 8 encodeurs de PATTERN tenu sont pris ; entrée `PRS` à ajouter à la
+  rubrique `JEU` du menu des réglages quand la slice 24 sera codée.
+- **La frappe ne compte pas** : un pad ne module rien pendant
+  `aftertouch.delay_ms` (120 ms) après sa frappe, sinon le pic d'une
+  frappe forte (2553 à 3203 mesurés) roulerait la première note.
+- **Avec un motif** : un pas `r`, `R`, `t` ou `T` garde au moins son
+  ratchet, la pression peut seulement en ajouter (le plus grand des deux
+  l'emporte) ; l'atténuation d'un pas `x` ne change pas ; silences et
+  liées ne sont pas touchés ; une liée prolonge toujours le dernier coup.
+- **Avec `CHD`** (un pad = un accord) : la pression du pad vaut pour
+  toutes les notes qu'il donne.
+- **Maintien (NOTE REPEAT), pad relâché** : plus de pression, donc ni
+  gate allongé ni ratchet ; la note garde sa dernière vélocité, comme
+  aujourd'hui.
+- **Vélocité** : inchangée. Dans ces zones elle est déjà presque au
+  maximum (`velocity.full_scale` 3000) : une note allongée ou roulée est
+  aussi une note forte.
+- **Boucle de gestes (slice 22)** : la pression des pads y est déjà
+  enregistrée, donc gate et ratchet se rejouent avec la boucle ; à
+  vérifier à l'essai.
+- Rien à l'écran ni aux LED.
+
+**Hors périmètre** : moduler une note maintenue en rappuyant sur son pad
+(aujourd'hui cet appui, tous pads relâchés, remplace les notes ; il
+faudrait changer la règle du maintien), latch en `KEYS`, mode `ASEQ`
+(slice 30, à reprendre quand elle sera codée), hystérésis entre deux
+zones, aftertouch envoyé à la DT2 pendant l'arpège, pilotage de
+l'Hydrasynth.
+
+**Limite connue** : une pression qui flotte autour d'un seuil fait
+alterner les notes entre deux zones d'un pas à l'autre.
+
+**Critère de fin** : DT2 lancée à 143 BPM, `ARPG` en 1/16, `GATE` 50 %,
+trois pads tenus. Sans forcer, l'arpège sonne comme avant la slice ; un
+doigt qui appuie allonge sa seule note ; à fond, sa note roule, calée sur
+le kick, sans note bloquée ; une frappe forte ne roule pas sa première
+note ; `mode: off` retrouve le comportement d'avant.
+
+## Slice 32 : MK2 simulée, clock interne et sortie vers miss-tables (cadrée et codée le 2026-12-24, v0.57.0, à essayer)
+
+Exemple : sur le Mac, ni MK2 ni DT2 branchées, l'app `miss-tables`
+ouverte sur un patch. `mr-brain play --sim --synth --bpm 160 --project
+projects/solaris.yaml` ouvre une fenêtre : les deux écrans, les 16 pads
+et les boutons de la MK2. La touche `Q` tenue (pad 5) en `ARPG` : la note
+part en doubles croches à 160 BPM dans `miss-tables`, l'écran gauche de
+la fenêtre montre ce que la MK2 montrerait.
+
+Origine : demande de l'utilisateur du 2026-12-24. Il veut séquencer et
+arpéger la DT2 et `miss-tables`, et essayer sans la MK2. Arbitré le même
+jour : **un seul séquenceur, dans `mr-brain`** (l'arpège et `ASEQ` ne
+sont pas réécrits en C++ dans `miss-tables`, qui reçoit des notes en
+MIDI), et une MK2 simulée pour l'essai. Les sept propositions (bibliothèque,
+clavier, écart avec `miss-track`, souris, frappe, clock interne, noms des
+options) ont été **confirmées par l'utilisateur le 2026-12-24**.
+
+Constat, relevé du code le 2026-12-24 :
+
+- **Le moteur ne connaît pas la MK2.** `Engine.handle` reçoit des
+  `PadEvent`, `ButtonEvent` et `EncoderEvent` ; `Engine.leds()` rend un
+  `LedState` ; `render.left` et `render.right` rendent deux images de
+  256 x 64. Seule la boucle de `cmd_play` (`main.py`) parle à
+  `Mk2Device` : `read`, `send_leds`, `write`, `close`.
+- **Sans DT2, rien ne tourne.** `--dry-run` n'ouvre aucun port et la
+  clock reste vide : pas de tempo, donc ni arpège ni note repeat.
+- **`miss-tables` écoute déjà.** Son app crée le port MIDI virtuel
+  `miss-tables`, joue les notes de tous les canaux et cale ses effets
+  sur la clock MIDI et le Start (sa slice 7.D).
+- **Pas de `tkinter`** dans le Python du projet (`.venv`) : une fenêtre
+  demande une dépendance.
+
+### Contenu
+
+- **Une surface à la place de la MK2** (32.A). La boucle de jeu ne parle
+  plus qu'à une interface : lire les événements, poser les LED, montrer
+  une image par écran, fermer. La MK2 réelle (HID + `InputDecoder`) en
+  est une réalisation, la fenêtre une autre. Aucun changement de
+  comportement avec la MK2 branchée.
+- **Fenêtre de la MK2 simulée** (32.B), option `--sim` de `play`. Elle
+  dessine les deux écrans (les images de `render`, agrandies 2 fois),
+  les 16 pads à leur couleur de LED, les 8 GROUP et les boutons avec
+  leur LED. Bibliothèque : `pygame-ce`, dans un extra `sim` de
+  `pyproject.toml` (le Pi ne l'installe pas).
+- **Clock interne et sortie vers le synthé** (32.C), option `--synth`
+  de `play`, à la place de la DT2 : les tops (24 par noire) sont
+  fabriqués au tempo de `--bpm` (160 par défaut) et donnés à
+  `ClockTracker` à leur heure théorique ; le transport part au
+  lancement. Notes, pression, clock et Start sortent sur le port
+  `miss-tables`. App `miss-tables` fermée : erreur dite en clair, comme
+  pour une DT2 absente.
+- **Les deux options sont indépendantes** :
+
+  | Lancement | MK2 | Sortie et clock |
+  |---|---|---|
+  | `play` | réelle | DT2 (aujourd'hui) |
+  | `play --sim` | fenêtre | DT2 |
+  | `play --synth` | réelle | `miss-tables`, clock interne |
+  | `play --sim --synth` | fenêtre | `miss-tables`, clock interne |
+
+### Clavier de la fenêtre (AZERTY, touches lues à leur place physique)
+
+| Geste de la MK2 | Clavier | Souris |
+|---|---|---|
+| Pads 13 à 16, 9 à 12, 5 à 8, 1 à 4 | `& é " '`, `A Z E R`, `Q S D F`, `W X C V`, touche tenue = pad tenu | clic = frappe brève ; clic droit = pad tenu jusqu'au clic suivant |
+| Encodeurs 1 à 8, vers la droite | `T Y U I O P ^ $`, touche tenue | molette sur l'encodeur dessiné |
+| Encodeurs 1 à 8, vers la gauche | `G H J K L M ù` et la touche suivante | molette |
+| 8 boutons d'écran | les 8 touches de chiffres au-dessus des encodeurs, de `(` à `-` | clic |
+| SHIFT | Maj | |
+| Encodeur maître, son appui | flèches gauche et droite, Entrée | molette, clic |
+| ERASE | Retour arrière | clic, clic droit = tenu |
+| PAD MODE, PATTERN, NAVIGATE, DUPLICATE, NOTE REPEAT, SELECT, MUTE | Tab, puis `B N , ; : =` | clic, clic droit = tenu |
+| Autres boutons (GROUP, BROWSE, REC, PLAY, SOLO...) | | clic, clic droit = tenu |
+| Transport de la clock interne (`--synth`) | Espace : arrêt, puis départ sur un Start | |
+
+- **Pads à gauche, encodeurs à droite** : un pad tenu d'une main, un
+  encodeur tourné de l'autre, comme sur la MK2. C'est le geste de base
+  d'`ASEQ` et de `STEP`. Écart avec l'app `miss-track`, où les encodeurs
+  partent de `A` : elle n'a pas de pads au clavier.
+- **Frappe** : pression fixe, réglable (`sim.pressure` : 2080 sur 4095,
+  soit la vélocité 100 avec la courbe actuelle). `Alt` tenu : frappe
+  forte (4095, vélocité 127). La pression ne varie pas pendant l'appui.
+- **Encodeur au clavier** : touche tenue, pas répétés à vitesse fixe ;
+  la vitesse et l'accélération se règlent à l'essai.
+- **La ligne du bas de la fenêtre** rappelle les touches.
+
+### Limites
+
+- **Pression continue** (aftertouch de la slice 10, zones de la
+  slice 31) : pas au clavier. À ajouter si la slice 31 doit s'essayer
+  sans MK2 (proposé : molette sur un pad tenu).
+- **`--synth` ne suit pas de Program Change** : pas de DT2, donc banque
+  et pattern se changent à la main (GROUP).
+- **Toutes les tracks sonnent dans le même patch** : `miss-tables`
+  écoute tous les canaux. Les tracks 17 et 18, et DT2 + synthé joués
+  ensemble, viennent avec le mode synthé de `mr-brain` (spec de
+  `miss-tables`, « Gestes sur la MK2 »).
+- **Le clavier garde ses limites** : certains claviers ne rendent pas
+  plus de 3 ou 4 touches tenues à la fois.
+
+### Hors périmètre
+
+Simuler la DT2 (CC reçus, LIVE REC, Program Change) ; fenêtre sur le
+Pi ; fenêtre commune avec l'app `miss-tables` ; tempo réglable en jeu ;
+`trackz --sim` (l'app `miss-track` a déjà son clavier) ; enregistrer
+les gestes du clavier pour les rejouer en test.
+
+### Découpage
+
+| Tranche | Contenu | Ce qu'on a à la fin |
+|---|---|---|
+| **32.A** | interface de surface tirée de la boucle de `cmd_play`, MK2 réelle derrière ; tests avec une surface factice | rien de visible : la boucle se teste sans matériel |
+| **32.B** | fenêtre `--sim` : écrans, pads, boutons, LED, clavier et souris | `mr-brain` se pilote sans MK2, avec la DT2 |
+| **32.C** | `--synth` : clock interne, sortie vers le port `miss-tables`, Espace | arpège et note repeat dans `miss-tables`, rien de branché |
+
+La slice 30 (`ASEQ`) vient ensuite, essayée d'abord dans la fenêtre.
+
+**Codé le 2026-12-24** (v0.57.0, les trois tranches) : `surface.py`
+(`Surface`, `Mk2Surface`), `sim.py` (`SimPanel` pur, `SimSurface` en
+pygame), `internal_clock.py`, `Realtime` dans `midi_io.py`, bloc `sim` de
+la config, options `--sim`, `--synth`, `--bpm` de `play`. 23 tests, 358
+verts, ruff et mypy propres.
+
+**Posé en codant, à confirmer ou retirer** :
+
+- **Sans `--project`, le transport ne part qu'une fois un projet
+  choisi** : un Start ferme l'écran de sélection (règle du moteur).
+- **Le top suivant est envoyé d'avance** au synthé, à son heure, par
+  l'ordonnanceur ; le moteur, lui, reçoit chaque top à son heure
+  théorique, donc sa mesure du tempo est sans gigue.
+- **Boucle bloquée plus de 2 noires** (48 tops) : la clock repart de
+  l'instant présent, sans rafale de tops en retard.
+- **Stop envoyé au synthé à la fermeture**, et la fenêtre fermée arrête
+  `play` comme Ctrl-C.
+- **Deux réglages de plus** dans le bloc `sim` : `synth_port`
+  (`miss-tables`) et `bpm` (160), le tempo sans `--bpm`.
+- **Encodeur au clavier** : 8 unités brutes toutes les 30 ms (267 par
+  seconde, un tour en 3,8 s) ; un cran de molette = 24 unités, une
+  valeur à choix de l'arpège.
+- **Clic sur l'encodeur maître dessiné** : son appui. Les deux touches
+  Maj tiennent le même SHIFT.
+
+**Vérifié sans écran le 2026-12-24** (pilote vidéo factice, port MIDI de
+test dans un autre processus, touches injectées) : sur 3,9 s à 160 BPM,
+1 Start, 252 tops, écart moyen entre deux tops reçus 15,643 ms (15,625
+attendus, de 14,5 à 20,1 ms), 1 Stop ; un pad frappé en `MPC` puis en
+clavier donne 2 note on et 2 note off ; envoi contre cible 0,10 ms en
+moyenne, 4,5 ms au pire. **Jamais ouvert dans une vraie fenêtre ni joué à
+la main, jamais écouté dans `miss-tables`, pas réessayé avec la MK2 et la
+DT2** : essai par l'utilisateur à faire.
+
+**Critère de fin** : sans MK2 ni DT2, `play --sim --synth --bpm 160` et
+l'app `miss-tables` ouverte : un pad tenu en `ARPG` arpège à 160 BPM dans
+le synthé, sans note bloquée à l'arrêt ; PATTERN tenu + encodeur 2 change
+les octaves ; les écrans de la fenêtre sont ceux de la MK2 au pixel ;
+un effet calé de `miss-tables` (`GATE`) suit le tempo. Avec la MK2 et la
+DT2 branchées, `play` se comporte comme avant la slice (tests verts,
+essai rapide).
 
 ## Modes : live et design
 
@@ -2933,7 +3175,9 @@ conditionne tout le reste.
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
 | 28 | **Façade MK2 de miss-track** : sous-commande `mr-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mr-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `miss-track` ; écrans dessinés par l'app et affichés par mr-brain ajoutés le 2026-12-08 (v0.55.0), à essayer ; commande depuis le Pi reportée le 2026-12-08 |
 | 29 | **Dessin des écrans hors de la boucle de jeu** : processus de dessin à part, instantané de l'affichage, banc `mr-brain bench` | cf. « Slice 29 », critère de fin | cadrée le 2026-12-09 d'après le banc sans matériel sur le Pi, à coder |
-| 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, capture et retour, banque de 16 séquences par projet, euclidien, hasard, accumulation, seconde voix déduite | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise en note à part le 2026-12-15 (détail proposé à confirmer), à coder en 30.A à 30.G |
+| 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, capture et retour, banque de 16 séquences par projet, euclidien, hasard, accumulation, seconde voix déduite | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise le 2026-12-15 ; **30.A codée le 2026-12-24** (v0.58.0, 20 tests, 378 verts, à essayer dans la fenêtre de la slice 32) ; **30.B et 30.E codées le 2026-12-25** (v0.60.0, 399 verts, à essayer) ; 30.C, 30.D, 30.F à 30.I à coder |
+| 31 | **Pression des doigts dans l'arpège** : en `ARPG`, la pression de chaque pad tenu agit sur sa note, gate allongé jusqu'à 100 % puis ratchet double et triple, par zones de pression ; réglage `arp.pressure` | cf. « Slice 31 », critère de fin | cadrée le 2026-12-22 (gate et ratchet arbitrés, zones et détail proposés à confirmer), à coder |
+| 32 | **MK2 simulée, clock interne, sortie vers miss-tables** : `play --sim` (fenêtre : écrans, pads, boutons, LED, clavier du Mac), `play --synth` (clock interne à `--bpm`, notes et clock vers le port `miss-tables`), interface de surface tirée de la boucle de jeu | cf. « Slice 32 », critère de fin | cadrée le 2026-12-24 en 32.A à 32.C, propositions confirmées le même jour ; **codée le 2026-12-24** (v0.57.0, 23 tests, 358 verts), vérifiée sans écran sur un port de test, à essayer à la main avec l'app `miss-tables`, puis avec la MK2 et la DT2 |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |
 | 8 | **Mode MPC et mode unique** : table `mpc` (kit en tranches sur T1, T3-T6), PAD MODE = MPC ↔ clavier, fusion live / design, une quantize, banque courante unique | cf. « Mode unique et pads MPC », critère de fin ; préalable : sonde LIVE REC (`scripts/dt2_mpc_probe.py`) | codée le 2026-11-09 (v0.21.0), à essayer sur la MK2 ; sonde LIVE REC à passer sur la DT2 |
 

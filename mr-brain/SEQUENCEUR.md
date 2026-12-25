@@ -11,8 +11,16 @@ Note extraite de [SPEC.md](SPEC.md) (slice 30) et reprise en entier le
 résumé et le statut. Les motifs, les accords et les progressions de
 l'arpège restent décrits dans SPEC.md (slices 11 à 21).
 
-**Rien n'est codé.** Chaque règle est soit **arbitrée** (deux listes ci-dessous),
-soit **proposée** (tout le reste), à confirmer avant ou pendant le code.
+**Les tranches 30.A, 30.B et 30.E sont codées** (2026-12-24 et 2026-12-25,
+v0.60.0, à essayer ; cf. « Découpage »). La 30.E est passée avant la 30.C
+et la 30.D à la demande de l'utilisateur. Le préalable de la 30.G (jouer
+les exercices de KT25 avant de coder) est levé par l'utilisateur le
+2026-12-25 : tout se code dans l'ordre et s'ajuste à l'usage. Chaque règle est soit **arbitrée** (deux listes
+ci-dessous), soit **proposée** (tout le reste), à confirmer avant ou
+pendant le code. Les six propositions de la 30.A (pads, LED, page `SEQ`,
+sorties, notes maintenues, silence qui ne consomme pas de note) ont été
+présentées à l'utilisateur le 2026-12-24, qui a demandé de coder sans les
+reprendre une à une : à valider à l'essai.
 
 ## Exemple
 
@@ -754,6 +762,86 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 
 La 30.A prépare la 30.G : elle garde les 16 derniers pas joués par A
 (type, durée, note de la source, décalage, vélocité), dont le canon a besoin.
+*Non fait en 30.A (2026-12-24) : reporté à la 30.G, pour ne rien
+construire d'avance.*
+
+### État de la 30.A (codée le 2026-12-24, v0.58.0, à essayer)
+
+`aseq.py` (séquence pure), mode dans `engine.py`, page `SEQ` dans
+`render.py`. 20 tests, 378 verts. Jamais jouée à la main ni écoutée ;
+s'essaie sans MK2 par `play --sim --synth` (slice 32 de SPEC.md).
+
+Posé en codant, à confirmer ou retirer :
+
+- **Écran** : la page `SEQ` s'écrit dans les cases de la config de
+  l'arpège (nom et valeur), cases 2, 3 et 5 vides. Un pad tenu, la case
+  1 montre son décalage (`OFS5 +2`). Les écrans de la maquette viennent
+  en 30.B (écran droit) et 30.H.
+- **`AMP`** par pas de 5 %. Un décalage qui tombe sur un demi-degré
+  s'arrondit en s'éloignant de zéro (1,5 donne 2, -1,5 donne -2).
+- **Note hors de 0-127** après décalage : ramenée par octaves, pas
+  supprimée.
+- **Pad encore tenu à l'entrée** (la note posée en `ARPG`) : son relâché
+  ne bascule pas de pas. PATTERN tenu, les pads ne font rien (la banque
+  de séquences vient en 30.D).
+- **BROWSE** : de `SEQ` on arrive sur la page de track courante ; le
+  tour des pages fini, on revient à `SEQ`, dans les deux sens.
+- **Pas lu** : blanc, seulement transport lancé.
+- **Entrée depuis `MPC` ou `KEYS`** : passe par `ARPG` (clavier), sans
+  note : `NOTES ?` s'écrit dans le bandeau des messages, pas en grand à
+  l'écran droit.
+- **Rien n'est sauvé** : la séquence repart à plat à chaque lancement
+  (session en 30.C). ERASE ne remet pas encore la séquence à plat (30.B).
+- **Le motif de l'arpège (`MOT`) est ignoré en `ASEQ`** : le rythme de
+  la séquence le remplace.
+
+### État de la 30.B (codée le 2026-12-25, v0.59.0, à essayer)
+
+`TYP`, `DUR`, `PRB`, `CND`, ERASE, copie d'un pas et écran droit, tels que
+décrits plus haut. 14 tests, 392 verts. Jamais jouée à la main ni écoutée.
+
+Posé en codant, à confirmer ou retirer :
+
+- **Vélocité** : un pas `x` part à `arp.unaccented` % (70) de celle du
+  pad, `X` à 100 %, comme dans les motifs. La ligne de la 30.A sonne donc
+  un peu moins fort tant qu'aucun pas n'est accentué.
+- **`PRB` ou `CND` perdu** : compté comme un silence, la source n'avance
+  pas.
+- **ERASE bref** remet aussi `LEN` à 16, et les `DUR`, `PRB`, `CND`. ERASE
+  tenu + pad remet le décalage du pas à 0 même si `OLEN` le partage.
+- **LED d'un accent** : blanc à mi-force, pour que le pas lu (blanc plein)
+  reste visible dessus.
+- **Écran droit** : la séquence occupe le bandeau (40 px), les cases des
+  encodeurs restent dessous ; l'étiquette du mode, le tempo et la barre de
+  phrase n'y sont plus en `ASEQ`, sauf compte à rebours ou annonce de
+  banque. Pas soumis à `PRB` ou `CND` : dessiné en creux. Pas de tête de
+  lecture (slice 29). La maquette donne tout l'écran à la séquence : ce
+  sera la 30.H.
+- **Pad tenu hors de la page `SEQ`** (v0.59.1) : les encodeurs règlent
+  quand même son pas, et ses cases s'affichent ; relâché, la page de la
+  track revient.
+- **DUPLICATE bref** : sans effet d'ici la 30.D.
+- **Note longue qui dépasse la boucle** : à l'écran, coupée à `LEN`.
+
+### État de la 30.E (codée le 2026-12-25, v0.60.0, à essayer)
+
+`PLS`, `ROT`, `RND`, `RAND` et `PREV`, tels que décrits plus haut. 7 tests,
+399 verts. Jamais jouée à la main ni écoutée.
+
+Posé en codant, à confirmer ou retirer :
+
+- **`RND`** : un silence tiré par `RND` compte comme un silence écrit, la
+  source n'avance pas. Tirage à la volée, non rejouable à l'identique.
+- **`ROT`** affiche la rotation depuis le dernier `PLS`, de 0 à `LEN` - 1 ;
+  `PLS` la remet à 0.
+- **`RAND`** reprend les proportions de la maquette, en constantes dans
+  `aseq.py` (pas encore dans `arp.seq`). `KEY`, `SCAL` et la page `VOX`
+  n'existent pas encore : rien à garder de ce côté.
+- **`PREV` sans ligne gardée** : `PREV EMPTY`. `PREV` ne garde pas la ligne
+  qu'il remplace : pas de « rétablir ».
+- **`PREV` après un rappel de banque** : viendra avec la 30.D.
+- **Sans note tenue ou transport arrêté** : `RAND` et `PREV` agissent tout
+  de suite.
 
 ### Critères de fin
 

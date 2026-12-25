@@ -37,11 +37,15 @@ from mr_brain.hid_mk2 import (
     enumerate_mk2,
     pad_label,
 )
+from mr_brain.internal_clock import ClockError
 from mr_brain.midi_io import MidiError, MidiPortNotFoundError
 from mr_brain.project import ProjectError
+from mr_brain.sim import SimError
+from mr_brain.surface import Mk2Surface, Surface
 
 if TYPE_CHECKING:
-    pass
+    from mr_brain.midi_io import MidiIn
+    from mr_brain.sim import SimSurface
 
 RAINBOW: list[tuple[int, int, int]] = [
     (255, 0, 0), (255, 128, 0), (255, 255, 0), (0, 255, 0),
@@ -231,13 +235,19 @@ def cmd_play(
     project_path: Path | None,
     raw_per_step: int | None = None,
     show_speed: bool = False,
+    sim: bool = False,
+    synth: bool = False,
+    bpm: float | None = None,
 ) -> int:
+    """`sim` : fenêtre à la place de la MK2. `synth` : clock interne à `bpm` et sortie
+    vers le port de l'app miss-tables, à la place de la DT2 (slice 32)."""
     from mr_brain.boot import in_service, mark_ready, poweroff, read_sync
     from mr_brain.config import load_config
-    from mr_brain.engine import Engine, MidiOut, Timed
+    from mr_brain.engine import Engine, Timed
+    from mr_brain.internal_clock import InternalClock
     from mr_brain.journal import Journal, free_gb, load_armed, open_journal, save_armed
     from mr_brain.layouts import describe_note
-    from mr_brain.midi_io import Dt2In, Dt2Out, feed_engine
+    from mr_brain.midi_io import Dt2In, Dt2Out, Realtime, Wire, feed_engine
     from mr_brain.presets import load_bank, save_bank
     from mr_brain.project import load_project
     from mr_brain.scheduler import Scheduler
@@ -297,11 +307,40 @@ def cmd_play(
     if project is None:  # démarrage : sélection, le dernier joué présélectionné
         engine.open_selection()
     last_save = 0
-    decoder = InputDecoder(pad_threshold=cfg.velocity.threshold)
-    out = None if dry_run else Dt2Out.open(cfg.midi.port_hint)
-    inp = None if dry_run else Dt2In.open(cfg.midi.port_hint)
-    sched: Scheduler[MidiOut] | None = Scheduler(out.send) if out is not None else None
-    dev = Mk2Device.open()
+    internal = InternalClock(cfg.sim.bpm if bpm is None else bpm) if synth else None
+    out: Dt2Out | None
+    inp: Dt2In | None
+    if synth:  # le synthé à la place de la DT2 : rien à lire, la clock est fabriquée ici
+        out, inp = Dt2Out.open(cfg.sim.synth_port), None
+    else:
+        out = None if dry_run else Dt2Out.open(cfg.midi.port_hint)
+        inp = None if dry_run else Dt2In.open(cfg.midi.port_hint)
+    sched: Scheduler[Wire] | None = Scheduler(out.send) if out is not None else None
+    window: SimSurface | None = None
+    dev: Surface
+    if sim:
+        from mr_brain.sim import SimSurface
+
+        dev = window = SimSurface(cfg.sim.pressure)
+    else:
+        dev = Mk2Surface.open(cfg.velocity.threshold)
+
+    def feed_internal(msgs: list[MidiIn]) -> None:
+        """Clock interne : au moteur comme les messages de la DT2, et au synthé. Le top
+        suivant part d'avance, à son heure, par l'ordonnanceur."""
+        assert internal is not None and sched is not None
+        for ev in msgs:
+            feed_engine(engine, ev)
+            if ev.kind == "clock":
+                sched.at(internal.next_tick_ns, Realtime("clock"))
+            elif ev.kind == "start":
+                sched.at(ev.t_ns, Realtime("start"))
+                sched.at(internal.next_tick_ns, Realtime("clock"))
+                print(f"start {internal.bpm:g} bpm")
+            elif ev.kind == "stop":
+                sched.at(ev.t_ns, Realtime("stop"))
+                print("stop")
+
     last = "-"
     message: tuple[str, int] | None = None  # dernier geste de contrôle, 2e ligne du bandeau gauche
     shown: list[bytes] = [b"", b""]  # dernière image envoyée par écran
@@ -330,8 +369,9 @@ def cmd_play(
                 print(f"{last}   {engine.last_decision}")
                 engine.last_decision = ""
 
+    target = f"synthé ({cfg.sim.synth_port})" if synth else "essai sans DT2" if dry_run else "DT2"
     print(
-        f"play : {'essai sans DT2' if dry_run else 'DT2'} ; pads en MPC ; "
+        f"play : {target}{' ; MK2 simulée' if sim else ''} ; pads en MPC ; "
         "PAD MODE = MPC / clavier ; GROUP = banque ; SHIFT + BROWSE = projet ; "
         "SHIFT + PLAY / GROUP n = recalage de la phrase ; Ctrl-C"
     )
@@ -343,9 +383,11 @@ def cmd_play(
             sched.start()
         mark_ready()  # ce commit démarre : retour arrière possible vers lui
         record(name)  # matériel ouvert : pas de dossier de session par relance du service
-        while not stop.requested():
+        if internal is not None and project is not None:  # le transport part au lancement
+            feed_internal(internal.start(time.perf_counter_ns()))
+        while not stop.requested() and not (window is not None and window.closed):
             try:
-                report = dev.read(timeout_ms=1)
+                hid_events = dev.poll(timeout_ms=1)
             except OSError:  # lecture HID coupée par le signal d'arrêt (hidraw sur le Pi)
                 if stop.requested():
                     break
@@ -356,7 +398,11 @@ def cmd_play(
                     feed_engine(engine, ev)
                     if ev.kind in ("start", "stop"):
                         print(f"{ev.kind} {_clock_line(clock)}")
-            for hid_ev in decoder.feed(report):
+            if internal is not None:
+                if window is not None and window.take_transport():  # Espace
+                    feed_internal(internal.toggle(now))
+                feed_internal(internal.due(now))
+            for hid_ev in hid_events:
                 if not isinstance(hid_ev, EncoderEvent) and hid_ev.pressed:
                     splash_end = now  # premier appui : l'accueil laisse la place
                 emit(engine.handle(hid_ev, now))
@@ -377,6 +423,9 @@ def cmd_play(
                     engine.restore(saved)
                     print(f"session {name} reprise")
                 record(name)  # changement de projet : l'ancien journal se ferme
+                if internal is not None and not internal.running:
+                    # sans projet au lancement : un Start fermerait l'écran de sélection
+                    feed_internal(internal.start(now))
             if engine.armed_dirty:  # REC à la sélection : retenu d'un démarrage à l'autre
                 engine.armed_dirty = False
                 save_armed(engine.armed)
@@ -398,7 +447,7 @@ def cmd_play(
                 continue
             last_draw = now
             warn = "TRANSFER OPEN?" if clock.transfer_suspected(now) else ""
-            if clock.bpm is None and not dry_run:
+            if clock.bpm is None and not dry_run and not (internal and not internal.running):
                 warn = warn or "no clock"
             if now < splash_end:  # accueil : le jeu tourne déjà dessous
                 progress = (now - splash_start) / SPLASH_SWEEP_NS
@@ -409,8 +458,7 @@ def cmd_play(
             for screen, img in enumerate(images):
                 frame = display.image_to_frame(img)
                 if frame != shown[screen]:
-                    for report in display.frame_reports(screen, frame):
-                        dev.write(report)
+                    dev.show(screen, frame)
                     shown[screen] = frame
     finally:
         if name is not None:  # derniers réglages, même après Ctrl-C ou l'arrêt du service
@@ -421,10 +469,13 @@ def cmd_play(
             # extinction : le message reste affiché, la MK2 garde l'image une fois le Pi arrêté
             texts = ("POWER OFF", "unplug in 15 s") if engine.poweroff else ("", "")
             for s, text in enumerate(texts):
-                _show(dev, s, display.big_text_image(text, 28) if text else display.new_image())
+                image = display.big_text_image(text, 28) if text else display.new_image()
+                dev.show(s, display.image_to_frame(image))
         finally:
             dev.close()
             if sched is not None:
+                if internal is not None and out is not None:  # le synthé relâche tout
+                    out.send(Realtime("stop"))
                 sched.close()
             if out is not None:
                 out.close()
@@ -579,6 +630,17 @@ def main(argv: list[str] | None = None) -> int:
     pp = sub.add_parser("play", help="slice 1 : pads → notes DT2 sur l'AUTO CHANNEL")
     pp.add_argument("--dry-run", action="store_true", help="sans DT2 : notes affichées seulement")
     pp.add_argument(
+        "--sim", action="store_true", help="slice 32 : fenêtre et clavier du Mac, sans la MK2"
+    )
+    pp.add_argument(
+        "--synth",
+        action="store_true",
+        help="slice 32 : sans DT2, clock interne et notes vers le port de l'app miss-tables",
+    )
+    pp.add_argument(
+        "--bpm", type=float, default=None, help="tempo de la clock interne (sim.bpm sinon)"
+    )
+    pp.add_argument(
         "--project",
         type=Path,
         default=None,
@@ -618,6 +680,9 @@ def main(argv: list[str] | None = None) -> int:
                 project_path=args.project,
                 raw_per_step=args.raw_per_step,
                 show_speed=args.show_speed,
+                sim=args.sim,
+                synth=args.synth,
+                bpm=args.bpm,
             )
         if args.cmd == "convert":
             from mr_brain.convert import write_project
@@ -633,7 +698,7 @@ def main(argv: list[str] | None = None) -> int:
         # matériel absent : le service relance et attend, sans retour arrière
         print(f"matériel absent : {exc}", file=sys.stderr)
         return EXIT_NO_HARDWARE
-    except (Mk2Error, ConfigError, MidiError, ProjectError) as exc:
+    except (Mk2Error, ConfigError, MidiError, ProjectError, SimError, ClockError) as exc:
         print(f"erreur : {exc}", file=sys.stderr)
         return EXIT_ERROR
 

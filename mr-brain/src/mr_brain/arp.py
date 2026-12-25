@@ -48,9 +48,15 @@ INVERSION_LABELS: dict[ArpInversion, str] = {"off": "OFF", "1": "1", "2": "2", "
 
 # Progressions (slice 16) : suites de degrés 1-7 comptés depuis le pad tenu, un accord par
 # durée `BAR` ; degrés 2-4 vers le haut, 5-7 vers le bas (une quarte au plus du pad).
-ArpBars = Literal["1/2", "1", "2", "4"]
-BARS: tuple[ArpBars, ...] = ("1/2", "1", "2", "4")
-BARS_TICKS: dict[ArpBars, int] = {"1/2": 48, "1": 96, "2": 192, "4": 384}  # 96 ticks par mesure
+ArpBars = Literal["1/2", "1", "2", "4", "8"]
+BARS: tuple[ArpBars, ...] = ("1/2", "1", "2", "4", "8")
+BARS_TICKS: dict[ArpBars, int] = {
+    "1/2": 48,
+    "1": 96,
+    "2": 192,
+    "4": 384,
+    "8": 768,
+}  # 96 ticks par mesure
 PROGRESSION_OFF = "OFF"
 PROGRESSION_MAX = 16
 DEGREES_UP = 4  # dernier degré compté vers le haut

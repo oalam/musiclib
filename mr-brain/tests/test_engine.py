@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from mr_brain.aseq import Sequence
 from mr_brain.clock import ClockTracker
 from mr_brain.config import Config
 from mr_brain.engine import (
@@ -1087,7 +1088,7 @@ def test_arp_config_encoders_and_division_buttons(cfg: Config) -> None:
     assert eng.handle(EncoderEvent(7, step, 0), 0) == []  # rien n'est envoyé à la DT2
     assert eng.arp_progression == cfg.arp.progression_names[1]
     eng.handle(EncoderEvent(8, 9 * step, 0), 0)
-    assert eng.arp_bars == "4" and eng.last_control == "ARP BAR 4"  # borné
+    assert eng.arp_bars == "8" and eng.last_control == "ARP BAR 8"  # borné (8 : slice 30.A)
     btn(eng, "BROWSE_RIGHT")  # BROWSE : pages de son, comme partout
     assert eng.last_control == "page 2/2"
 
@@ -1375,7 +1376,7 @@ def test_arp_progression_moves_the_held_pad_through_the_scale(cfg: Config) -> No
     other = Engine(cfg)
     other.restore(Session.model_validate(eng.snapshot().model_dump()))
     assert (other.arp_progression, other.arp_bars) == ("1637", "1/2")
-    other.restore(Session(arp_progression="2514", arp_bars="8"))
+    other.restore(Session(arp_progression="2514", arp_bars="16"))
     assert (other.arp_progression, other.arp_bars) == ("1637", "1/2")
 
 
@@ -1879,3 +1880,312 @@ def test_journal_notes_repeat_notes_as_repeat(cfg: Config) -> None:
     press(eng, 20 * TICK)
     advance(eng, 30, 60)
     assert {str(row["src"]) for row in tape.of("note")} == {"repeat"}
+
+
+# --- séquenceur : mode ASEQ (slice 30.A) -----------------------------------------
+
+SIXTEENTH = 6  # ticks d'une double croche
+
+
+def aseq(cfg: Config) -> tuple[Engine, int]:
+    """Do éolien tenu en ARPG (joué à la position 0), puis NAVIGATE : (moteur, note)."""
+    eng = arp(cfg, running_clock(300))
+    eng.group = next(i for i, lay in enumerate(cfg.layouts) if lay.name == "Aeolian")
+    root = eng.target(1)[1]
+    assert _ons(press(eng, 1 * TICK, pad=_index(1))) == [root]
+    btn(eng, "NAVIGATE")
+    eng.handle(PadEvent(_index(1), False, 0), 2 * TICK)  # relâché : la note reste tenue
+    return eng, root
+
+
+def _tap(eng: Engine, pad: int, t: int = 0) -> None:
+    eng.handle(PadEvent(_index(pad), True, 3000), t)
+    eng.handle(PadEvent(_index(pad), False, 0), t + 100 * MS)
+
+
+def _steps(eng: Engine, first: int, last: int) -> dict[int, int]:
+    """Note jouée par pas de la division, du pas `first` au pas `last` compris."""
+    played = _arp_notes(eng, range(first * SIXTEENTH, (last + 1) * SIXTEENTH, SIXTEENTH))
+    return {round(pos / SIXTEENTH): note for pos, note, _ in played}
+
+
+def test_navigate_enters_aseq_and_comes_back_with_the_notes_held(cfg: Config) -> None:
+    eng, root = aseq(cfg)
+    assert eng.mode_name == "ASEQ" and eng.arp_hold and eng.seq_menu
+    assert eng.leds().buttons["NAVIGATE"] == LED_MAX
+    btn(eng, "NOTE_REPEAT")  # sans effet : notes toujours maintenues
+    assert eng.arp_hold
+    btn(eng, "PATTERN", t=SECOND)  # appui bref : ne sort pas du mode
+    btn(eng, "PATTERN", False, t=SECOND + 100 * MS)
+    assert eng.mode_name == "ASEQ"
+    assert _steps(eng, 1, 2) == {1: root, 2: root}
+    btn(eng, "NAVIGATE")
+    assert eng.mode_name == "ARPG" and eng.arp_hold
+    assert _steps(eng, 3, 4) == {3: root, 4: root}  # l'arpège continue
+    btn(eng, "NAVIGATE")
+    btn(eng, "PAD_MODE")
+    assert eng.mode_name == "MPC" and not eng.aseq
+
+
+def test_navigate_from_mpc_without_notes_asks_for_them(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(80))
+    btn(eng, "NAVIGATE")
+    assert eng.mode_name == "ASEQ" and eng.last_control == "NOTES ?"
+    assert eng.tick(40 * TICK) == []
+
+
+def test_a_tapped_step_goes_silent_and_comes_back(cfg: Config) -> None:
+    """Pad 14 = pas 2. Éteint, il se tait au tour suivant aussi ; rallumé, il revient."""
+    eng, root = aseq(cfg)
+    _tap(eng, 14)
+    assert not eng.seq.on[1] and eng.last_control == "STEP 2 OFF"
+    assert _steps(eng, 1, 18) == {n: root for n in range(2, 19) if n != 17}
+    _tap(eng, 14)
+    assert eng.seq.on[1]
+    assert _steps(eng, 19, 34)[33] == root
+
+
+def test_a_held_pad_sets_its_offset_in_scale_degrees(cfg: Config) -> None:
+    """Pad 9 = pas 5, tenu, encodeur 1 de deux crans : deux degrés au-dessus (do, mi bémol
+    en éolien). Le pas reste allumé, les autres ne bougent pas."""
+    eng, root = aseq(cfg)
+    step = cfg.arp.raw_per_choice
+    eng.handle(PadEvent(_index(9), True, 3000), 0)
+    assert eng.handle(EncoderEvent(1, 2 * step, 0), 50 * MS) == []
+    assert eng.seq_view()[0] == ("OFS5", "+2") and eng.last_control == "STEP 5 OFS5 +2"
+    eng.handle(PadEvent(_index(9), False, 0), 100 * MS)  # bref, mais un réglage a été fait
+    assert eng.seq.on[4] and eng.seq_view()[0] == ("LEN", "16")
+    assert _steps(eng, 1, 20) == {n: root + 3 if n in (4, 20) else root for n in range(1, 21)}
+
+
+def test_a_long_hold_without_turning_leaves_the_step_alone(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    eng.handle(PadEvent(_index(9), True, 3000), 0)
+    eng.handle(PadEvent(_index(9), False, 0), SECOND)
+    assert eng.seq.on[4]
+
+
+def test_len_loops_the_rhythm_against_the_bar(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    _tap(eng, 14)  # pas 2 éteint
+    eng.handle(EncoderEvent(1, -6 * cfg.arp.raw_per_choice, 0), SECOND)
+    assert eng.seq.length == 10 and eng.last_control == "SEQ LEN 10"
+    assert sorted(set(range(1, 32)) - set(_steps(eng, 1, 31))) == [1, 11, 21, 31]
+
+
+def test_olen_amp_and_trs_shape_the_melody(cfg: Config) -> None:
+    """OLEN 3 : le décalage du pas 2 revient tous les 3 pas. AMP 0 % : une seule note.
+    TRS +1 : toute la ligne un degré plus haut."""
+    eng, root = aseq(cfg)
+    step = cfg.arp.raw_per_choice
+    eng.handle(EncoderEvent(4, 3 * step, 0), 0)
+    assert eng.seq.olen == 3 and eng.seq.cycle == 48
+    eng.handle(PadEvent(_index(14), True, 3000), SECOND)
+    eng.handle(EncoderEvent(1, 4 * step, 0), SECOND)
+    eng.handle(PadEvent(_index(14), False, 0), SECOND + 50 * MS)
+    assert _steps(eng, 1, 6) == {1: root + 7, 2: root, 3: root, 4: root + 7, 5: root, 6: root}
+    eng.handle(EncoderEvent(8, -20 * step, 0), 2 * SECOND)
+    assert eng.seq.amp == 0 and set(_steps(eng, 7, 12).values()) == {root}
+    eng.handle(EncoderEvent(7, step, 0), 3 * SECOND)
+    assert eng.last_control == "SEQ TRS +1" and set(_steps(eng, 13, 18).values()) == {root + 2}
+
+
+def test_aseq_pads_show_the_steps_and_the_playhead(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    _tap(eng, 14)
+    eng.handle(EncoderEvent(1, -4 * cfg.arp.raw_per_choice, 0), SECOND)  # LEN 12
+    _steps(eng, 1, 3)  # la lecture est au pas 4 (pad 16)
+    pads = eng.leds().pads
+    color = cfg.track_colors[eng.track]
+    assert pads[_index(13)] == color  # allumé
+    assert pads[_index(14)] not in (color, (0, 0, 0))  # éteint : couleur faible
+    assert pads[_index(16)] == (LED_MAX, LED_MAX, LED_MAX)  # en cours de lecture
+    assert pads[_index(1)] == (0, 0, 0)  # pas 13 : au-delà de LEN
+
+
+def test_browse_leaves_the_seq_page_and_comes_back_after_the_track_pages(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    btn(eng, "BROWSE_RIGHT")
+    assert not eng.seq_menu and eng.last_control == f"page 1/{eng.faders.n_pages}"
+    assert eng.handle(EncoderEvent(1, cfg.encoders.raw_per_step, 0), 0) != []  # un CC
+    eng.handle(PadEvent(_index(14), True, 3000), SECOND)  # pad tenu : son pas, même ici
+    assert eng.handle(EncoderEvent(2, cfg.arp.raw_per_choice, 0), SECOND) == []
+    eng.handle(PadEvent(_index(14), False, 0), 2 * SECOND)
+    assert eng.seq.typ[1] == "X" and not eng.seq_menu
+    for _ in range(eng.faders.n_pages):
+        btn(eng, "BROWSE_RIGHT")
+    assert eng.seq_menu and eng.last_control == "page SEQ"
+
+
+# --- séquenceur : réglages par pas (slice 30.B) --------------------------------------
+
+
+def _hold_turn(eng: Engine, pad: int, encoder: int, clicks: int, t: int = 0) -> None:
+    """Pad tenu, encodeur tourné de `clicks` crans, pad relâché."""
+    eng.handle(PadEvent(_index(pad), True, 3000), t)
+    eng.handle(EncoderEvent(encoder, clicks * eng.cfg.arp.raw_per_choice, 0), t + 50 * MS)
+    eng.handle(PadEvent(_index(pad), False, 0), t + 100 * MS)
+
+
+def _offs(eng: Engine, first: int, last: int) -> list[float]:
+    """Positions (en ticks) des note off envoyés du pas `first` au pas `last` compris."""
+    offs: list[float] = []
+    for k in range(first * SIXTEENTH, (last + 1) * SIXTEENTH, SIXTEENTH):
+        offs += [tt / TICK for tt, m in eng.tick(k * TICK - 10 * MS) if isinstance(m, NoteOff)]
+    return offs
+
+
+def test_a_condition_plays_the_step_one_lap_out_of_four(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    _hold_turn(eng, 13, 8, 7)  # pas 1 : 2:4
+    assert eng.last_control == "STEP 1 CND 2:4"
+    played = _steps(eng, 1, 80)
+    assert [n for n in range(16, 81, 16) if n in played] == [16, 80]
+    assert all(n in played for n in range(1, 81) if n % 16)
+
+
+def test_a_chance_of_zero_mutes_the_step_without_switching_it_off(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    _hold_turn(eng, 14, 7, -20)  # pas 2 : 0 %
+    assert eng.seq.on[1] and eng.last_control == "STEP 2 PRB 0%"
+    assert sorted(set(range(1, 34)) - set(_steps(eng, 1, 33))) == [1, 17, 33]
+
+
+def test_accent_and_ratchet_are_heard(cfg: Config) -> None:
+    """Pas 2 en `X` : à la pression du pad ; pas 3 en `r` : deux coups dans le pas ; les
+    pas `x` à `arp.unaccented` %. Le pad accentué passe au blanc."""
+    eng, root = aseq(cfg)
+    _hold_turn(eng, 14, 2, 1)
+    _hold_turn(eng, 15, 2, 2)
+    assert eng.seq.typ[1:3] == ["X", "r"] and eng.last_control == "STEP 3 TYP r"
+    soft = round(127 * cfg.arp.unaccented / 100)
+    played = _arp_notes(eng, range(SIXTEENTH, 4 * SIXTEENTH, SIXTEENTH))
+    assert played == [(6, root, 127), (12, root, soft), (15, root, soft), (18, root, soft)]
+    pads = eng.leds().pads
+    assert pads[_index(14)] not in (cfg.track_colors[eng.track], (0, 0, 0))
+    assert pads[_index(14)][0] == pads[_index(14)][1] == pads[_index(14)][2]
+
+
+def test_a_duration_in_steps_holds_until_a_lit_step_cuts_it(cfg: Config) -> None:
+    """Pas 7 à `4S`, pas 8, 9 et 10 éteints : la note tient jusqu'à l'attaque du 11. Le
+    pas 9 rallumé la coupe à 2 pas."""
+    eng, _ = aseq(cfg)
+    _hold_turn(eng, 11, 3, 13)
+    assert eng.last_control == "STEP 7 DUR 4S"
+    for pad in (12, 5, 6):
+        _tap(eng, pad)
+    offs = _offs(eng, 1, 16)  # pas 7 à la position 36, pas 11 à la position 60
+    assert not [o for o in offs if 39 < o <= 59] and [o for o in offs if 59 < o <= 60]
+    _tap(eng, 5, 16 * SIXTEENTH * TICK)  # pas 9 rallumé : positions 132 (pas 7) et 144 (pas 9)
+    offs = _offs(eng, 17, 32)
+    assert not [o for o in offs if 135 < o <= 143] and [o for o in offs if 143 < o <= 144]
+
+
+def test_leaving_the_mode_ends_a_long_note(cfg: Config) -> None:
+    eng, root = aseq(cfg)
+    _hold_turn(eng, 13, 3, 25)  # pas 1 : 16 pas
+    for pad in range(1, 17):
+        if pad != 13:
+            _tap(eng, pad)
+    assert _steps(eng, 1, 17) == {16: root}
+    btn(eng, "PAD_MODE")
+    out = eng.tick(17 * SIXTEENTH * TICK)
+    assert [m.note for _, m in out if isinstance(m, NoteOff)] == [root]
+
+
+def test_erase_resets_a_step_or_the_whole_sequence(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    _hold_turn(eng, 13, 1, 2)
+    _hold_turn(eng, 14, 2, 1)
+    eng.handle(EncoderEvent(1, -6 * cfg.arp.raw_per_choice, 0), SECOND)
+    btn(eng, "ERASE", t=2 * SECOND)
+    _tap(eng, 14, 2 * SECOND)  # ERASE tenu + pad : ce pas seulement
+    btn(eng, "ERASE", False, t=3 * SECOND)
+    assert eng.seq.typ[1] == "x" and eng.seq.on[1] and eng.seq.ofs[0] == 2
+    assert eng.seq.length == 10 and eng.last_control == "STEP 2 CLEAR"
+    btn(eng, "ERASE", t=4 * SECOND)
+    btn(eng, "ERASE", False, t=4 * SECOND + 100 * MS)  # bref, sans pad : tout à plat
+    assert eng.seq == Sequence() and eng.last_control == "SEQ CLEAR"
+
+
+def test_duplicate_held_copies_the_first_pad_onto_the_next_ones(cfg: Config) -> None:
+    eng, root = aseq(cfg)
+    _hold_turn(eng, 13, 1, 2)
+    _hold_turn(eng, 13, 2, 1)
+    btn(eng, "DUPLICATE")
+    for pad in (13, 9, 5, 1):  # pas 1, puis 5, 9 et 13
+        _tap(eng, pad)
+    btn(eng, "DUPLICATE", False)
+    assert [eng.seq.typ[s] for s in (0, 4, 8, 12)] == ["X"] * 4
+    assert [eng.seq.ofs[s] for s in (0, 4, 8, 12)] == [2] * 4
+    assert all(eng.seq.on) and eng.last_control == "COPY 1 > 13"
+    played = _arp_notes(eng, range(SIXTEENTH, 17 * SIXTEENTH, SIXTEENTH))
+    assert [(p, n, v) for p, n, v in played if v == 127] == [
+        (pos, root + 3, 127) for pos in (24, 48, 72, 96)
+    ]
+
+
+# --- séquenceur : chercher et varier (slice 30.E) ------------------------------------
+
+
+def test_pls_and_rot_reshape_the_rhythm(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    step = cfg.arp.raw_per_choice
+    eng.handle(EncoderEvent(2, -11 * step, 0), 0)
+    assert eng.last_control == "SEQ PLS 5" and eng.seq_view()[1] == ("PLS", "5")
+    assert sorted(n % 16 + 1 for n in _steps(eng, 16, 31)) == [1, 5, 8, 11, 14]
+    eng.handle(EncoderEvent(3, step, 0), SECOND)
+    assert eng.last_control == "SEQ ROT 1"
+    assert sorted(n % 16 + 1 for n in _steps(eng, 32, 47)) == [2, 6, 9, 12, 15]
+
+
+def test_rnd_moves_notes_but_never_step_one_and_writes_nothing(cfg: Config) -> None:
+    eng, root = aseq(cfg)
+    before = eng.seq.model_copy(deep=True)
+    eng.handle(EncoderEvent(5, 20 * cfg.arp.raw_per_choice, 0), 0)
+    assert eng.seq.rnd == 100 and eng.last_control == "SEQ RND 100%"
+    played = _steps(eng, 1, 160)
+    assert all(played[n] == root for n in range(16, 161, 16))  # le pas 1 : toujours là, intact
+    assert len(played) < 160 and len(set(played.values())) > 2  # des silences, des écarts
+    eng.handle(EncoderEvent(5, -20 * cfg.arp.raw_per_choice, 0), SECOND)
+    assert eng.seq == before  # rien n'a été écrit
+    assert _steps(eng, 161, 176) == {n: root for n in range(161, 177)}
+
+
+def _rand(eng: Engine, back: bool = False) -> None:
+    btn(eng, "PATTERN")
+    if back:
+        btn(eng, "SHIFT")
+    btn(eng, "NOTE_REPEAT")
+    btn(eng, "NOTE_REPEAT", False)
+    if back:
+        btn(eng, "SHIFT", False)
+    btn(eng, "PATTERN", False, t=SECOND)
+
+
+def test_rand_writes_a_new_line_on_the_next_bar_and_prev_brings_the_old_one(
+    cfg: Config,
+) -> None:
+    eng, root = aseq(cfg)
+    _hold_turn(eng, 14, 1, 2)
+    first = eng.seq.model_copy(deep=True)
+    _steps(eng, 1, 4)
+    _rand(eng)
+    assert eng.last_control == "RAND" and eng.mode_name == "ASEQ"
+    assert eng.seq == first  # en attente de la mesure
+    played = _steps(eng, 5, 16)
+    assert played[5] == root and eng.seq != first and 16 in played  # pas 1 de la nouvelle
+    second = eng.seq.model_copy(deep=True)
+    _rand(eng, back=True)
+    assert eng.last_control == "PREV"
+    _steps(eng, 17, 32)
+    assert eng.seq == first
+    _rand(eng, back=True)
+    assert eng.last_control == "PREV EMPTY" and second != first
+
+
+def test_rand_is_immediate_when_nothing_plays(cfg: Config) -> None:
+    eng = Engine(cfg, ClockTracker())
+    btn(eng, "NAVIGATE")
+    _rand(eng)
+    assert eng.seq != Sequence() and eng.seq.typ[0] == "X"

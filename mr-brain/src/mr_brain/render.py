@@ -51,6 +51,8 @@ from typing import TYPE_CHECKING, Any
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 from mr_brain.arp import CHANCE, MOTIF_STEPS, REST, TIE, accented, chord_name, hits
+from mr_brain.aseq import STEPS as SEQ_STEPS
+from mr_brain.aseq import Sequence
 from mr_brain.display import HEIGHT, WIDTH, new_image, text_image
 from mr_brain.layouts import FLAT_NAMES, degree_name, flat_note
 from mr_brain.phrase import BLOCK_BARS
@@ -178,6 +180,12 @@ def _announce_band(d: ImageDraw.ImageDraw, engine: Engine) -> None:
     small = _font(SMALL)
     for i, line in enumerate(_wrap(d, ascii_text(bank.desc), small, WIDTH - 6, 2)):
         d.text((3, 14 + 12 * i), line, font=small, fill=1)
+
+
+def _phrase_alert(engine: Engine, now: int) -> bool:
+    """Compte à rebours de la phrase ou annonce d'une banque : ils gardent le bandeau droit."""
+    st = engine.phrase_state
+    return (st is not None and st.countdown is not None) or _announcing(engine, now)
 
 
 def _showing_repeat(engine: Engine) -> bool:
@@ -488,12 +496,61 @@ def _motif(d: ImageDraw.ImageDraw, steps: str) -> None:
                 d.line((cut, top, cut, MOTIF_BOTTOM), fill=0)
 
 
-def _arp_faders(d: ImageDraw.ImageDraw, engine: Engine, touched: int | None, screen: int) -> None:
+# Séquence d'ASEQ (slice 30.B) : tout le bandeau de l'écran droit, 16 px par pas
+SEQ_CELL = WIDTH // SEQ_STEPS
+SEQ_RULE = BAND - 1  # règle d'OLEN, en bas du bandeau
+SEQ_MID = (SEQ_RULE - 4) // 2  # hauteur d'un pas sans décalage
+SEQ_DEGREE = 1.2  # px par degré de décalage
+
+
+def _sequence(d: ImageDraw.ImageDraw, seq: Sequence, gate: int) -> None:
+    """La séquence au repos : hauteur selon le décalage, largeur selon la durée, part
+    coupée par le pas suivant en pointillé, accent plus haut, ratchet fendu, pas soumis à
+    `PRB` ou `CND` en creux, pas éteint en point ; trait à la limite de `LEN`, règle
+    d'`OLEN` en bas (un repère à chaque retour de la mélodie). Sans tête de lecture : le
+    dessin bloque la lecture des pads sur le Pi (slice 29), elle se suit aux pads."""
+    for i in range(SEQ_STEPS):
+        x = i * SEQ_CELL
+        if i >= seq.length:
+            d.point((x + 7, SEQ_MID), fill=1)
+            continue
+        y = max(4, min(SEQ_RULE - 7, round(SEQ_MID - seq.degrees(i) * SEQ_DEGREE)))
+        if not seq.on[i]:
+            d.rectangle((x + 6, y, x + 7, y), fill=1)
+            continue
+        kind = seq.typ[i]
+        top, bottom = y - (4 if accented(kind) else 2), y + 2
+        room = seq.length - i  # la note ne déborde pas de la boucle à l'écran
+        if seq.dur_steps(i) > 1:
+            width = min(seq.span(i), room) * SEQ_CELL - 2
+            full = min(seq.dur_steps(i), room) * SEQ_CELL - 2
+        else:
+            width = full = max(3, round((SEQ_CELL - 2) * (seq.dur_pct(i) or gate) / 100))
+        sure = seq.prb[i] == 100 and seq.cnd[i] == 0
+        d.rectangle((x + 1, top, x + width, bottom), fill=1 if sure else 0, outline=1)
+        for h in range(1, hits(kind)):  # ratchet : fendu en 2 ou 3 dans son pas
+            cut = x + 1 + min(width, SEQ_CELL - 2) * h // hits(kind)
+            d.line((cut, top, cut, bottom), fill=0 if sure else 1)
+        d.point([(z, y) for z in range(x + width + 2, x + full + 1, 2)], fill=1)
+    if seq.length < SEQ_STEPS:
+        edge = seq.length * SEQ_CELL - 1
+        d.line((edge, 0, edge, SEQ_RULE - 5), fill=1)
+    d.line((0, SEQ_RULE, WIDTH - 1, SEQ_RULE), fill=1)
+    for i in range(0, SEQ_STEPS, seq.melody_length):
+        d.line((i * SEQ_CELL, SEQ_RULE - 3, i * SEQ_CELL, SEQ_RULE), fill=1)
+
+
+def _arp_faders(
+    d: ImageDraw.ImageDraw,
+    views: list[tuple[str, str]],
+    touched: int | None,
+    screen: int,
+) -> None:
     """Config de l'arpège au-dessus des 8 encodeurs, en toutes lettres : ORD, OCT, GATE,
-    MOT, puis INV, CHD, PRG, BAR."""
+    MOT, puis INV, CHD, PRG, BAR. Sert aussi à la page SEQ d'ASEQ (cases vides sautées)."""
     small = _font(SMALL)
-    for k, (name, value) in enumerate(engine.arp_view()):
-        if k // COLS != screen:
+    for k, (name, value) in enumerate(views):
+        if k // COLS != screen or not name:
             continue
         x = k % COLS * COL
         ink = 1
@@ -511,8 +568,9 @@ def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> No
     touched = None
     if engine.last_touch is not None and now - engine.last_touch[1] < OVERLAY_NS:
         touched = engine.last_touch[0] - 1
-    if engine.arp_menu:
-        _arp_faders(d, engine, touched, screen)
+    if engine.arp_menu or engine.seq_menu:
+        menu = engine.arp_view() if engine.arp_menu else engine.seq_view()
+        _arp_faders(d, menu, touched, screen)
         return
     page = engine.cfg.encoders.pages[engine.faders.page_index]
     views = engine.faders.view(engine.fader_track)
@@ -634,6 +692,8 @@ def right(engine: Engine, now: int) -> Image.Image:
         steps = engine.arp_steps
         if engine.arp_menu and steps is not None:  # le motif choisi, à droite de l'étiquette
             _motif(d, steps)
+    elif engine.aseq and not _phrase_alert(engine, now):
+        _sequence(d, engine.seq, engine.arp_gate)
     else:
         _right_band(d, engine, now)
     d.line((0, BAND, WIDTH - 1, BAND), fill=1)

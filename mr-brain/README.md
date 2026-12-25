@@ -100,6 +100,9 @@ la tonique et le mode affichés ; en design, celle choisie par GROUP.
                                       # compteur de phrases (SHIFT + PLAY / GROUP n = recalage)
 .venv/bin/mr-brain play --dry-run     # sans DT2, notes affichées
 .venv/bin/mr-brain play --project projects/solaris.yaml   # projet chargé sans sélection
+.venv/bin/mr-brain play --sim         # sans MK2 : fenêtre et clavier du Mac (cf. « Sans la MK2 »)
+.venv/bin/mr-brain play --synth --bpm 160   # sans DT2 : clock interne, notes vers l'app miss-tables
+.venv/bin/mr-brain play --sim --synth --project projects/solaris.yaml   # rien de branché
 .venv/bin/mr-brain play --raw-per-step 8   # essai d'une course d'encodeur fixe, sans accélération
                                       # ni toucher à encoders.raw_per_step (8 : 0-127 en un tour)
 .venv/bin/mr-brain play --show-speed  # console : vitesse de l'encodeur tourné (brut/s), pour
@@ -114,6 +117,54 @@ la tonique et le mode affichés ; en design, celle choisie par GROUP.
                                       # affiche les écrans que l'app miss-track renvoie en SysEx
 .venv/bin/mr-brain trackz --show      # + chaque message envoyé dans la console
 ```
+
+## Sans la MK2 ni la DT2 (slice 32)
+
+```bash
+uv pip install --python .venv/bin/python -e '.[sim]'   # une fois : pygame-ce
+.venv/bin/mr-brain play --sim --synth --project projects/solaris.yaml
+```
+
+`--sim` ouvre une fenêtre à la place de la MK2 ; `--synth` remplace la DT2
+par une clock interne (`--bpm`, sinon `sim.bpm`) et envoie notes et clock
+sur le port MIDI `miss-tables` : l'app `miss-tables` doit être ouverte. Les
+deux options sont indépendantes (`--sim` seule joue la DT2, `--synth` seule
+joue le synthé depuis la vraie MK2). Sans `--project`, le transport part
+quand un projet est choisi.
+
+Clavier AZERTY, touches lues à leur place physique, fenêtre au premier plan :
+
+| Geste de la MK2 | Clavier | Souris |
+|---|---|---|
+| Pads 13-16, 9-12, 5-8, 1-4 | `& é " '`, `A Z E R`, `Q S D F`, `W X C V` ; tenue = pad tenu | clic ; clic droit = tenu jusqu'au suivant |
+| Encodeurs 1 à 8, vers la droite | `T Y U I O P ^ $`, tenue | molette sur l'encodeur |
+| Encodeurs 1 à 8, vers la gauche | `G H J K L M ù` et la touche suivante, tenue | molette |
+| 8 boutons d'écran | les 8 chiffres au-dessus, de `(` à `-` | clic |
+| SHIFT, ERASE, PAD MODE | Maj, Retour arrière, Tab | clic, clic droit = tenu |
+| PATTERN, NAVIGATE, DUPLICATE, NOTE REPEAT, SELECT, MUTE | `B N , ; : =` | clic, clic droit = tenu |
+| Encodeur maître, son appui | flèches gauche et droite, Entrée | molette, clic |
+| Octave du clavier (flèches de transport) | flèches bas et haut | clic |
+| Frappe forte (vélocité 127 au lieu de 100) | Alt tenu | |
+| Transport de la clock interne | Espace | |
+| Autres boutons | | clic, clic droit = tenu |
+
+Pas de pression continue au clavier : l'aftertouch garde la valeur de la
+frappe.
+
+Essayer `ASEQ` (slices 30.A, 30.B et 30.E, [SEQUENCEUR.md](SEQUENCEUR.md)) : `B` (ARPG),
+`;` (maintien), une touche de pad, `N` (NAVIGATE) ; sans le maintien, garder
+la touche de pad enfoncée pendant l'appui sur `N`. Les 16 touches de pad sont alors
+les 16 pas : appui bref = allumé ou éteint, touche tenue + `T` / `G` =
+décalage `OFS` du pas. Sans pad tenu : `T` / `G` `LEN`, `I` / `K` `OLEN`,
+`P` / `M` `GATE`, `^` / `ù` `TRS`, `$` et la touche du dessous `AMP`.
+Touche de pad tenue (30.B) : `Y` / `H` `TYP`, `U` / `J` `DUR`, `^` / `ù`
+`PRB`, `$` et la touche du dessous `CND`.
+Sans pad tenu (30.E) : `Y` / `H` `PLS`, `U` / `J` `ROT`, `O` / `L` `RND`.
+`B` tenue + `;` : `RAND`, une ligne tirée au hasard à la mesure suivante ;
+`B` et Maj tenues + `;` : `PREV`, la ligne d'avant.
+Retour arrière (ERASE) tenu + touche de pad : le pas à neuf ; bref : la
+séquence à plat. `,` (DUPLICATE) tenue + touches de pad : la première est
+copiée sur les suivantes.
 
 ## Tests
 

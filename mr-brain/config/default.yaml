@@ -9,6 +9,11 @@ midi:
   knobs_on_track_channel: true   # DT2 PORT CONFIG > OUTPUT CH = TRACK CH : la MK2 suit la track
                                  # active au premier bouton tourné sur la DT2 (2026-11-09)
 
+sim:                         # slice 32 : play --sim (fenêtre) et play --synth (sans DT2)
+  pressure: 2080             # frappe au clavier du Mac, sur 4095 : vélocité 100 (Alt : 4095)
+  synth_port: "miss-tables"  # port MIDI de l'app miss-tables
+  bpm: 160                   # tempo de la clock interne sans --bpm
+
 velocity:
   window_ms: 2.0             # la vélocité = pression maximale sur cette fenêtre après l'attaque
   threshold: 200             # pression d'attaque, sur 4095 (constat slice 0)
@@ -49,10 +54,13 @@ arp:                        # mode ARPG (PATTERN) : réglages de départ (config
   raw_per_choice: 24         # course d'encodeur par valeur de ORD, OCT, MOT, INV, CHD, PRG et BAR (un CC : 15 par cran)
   raw_per_gate_step: 12      # course d'encodeur par pas de 5 % de GATE
   unaccented: 70             # vélocité d'un pas `x` d'un motif, en % de celle du pad (`X` : 100 %)
+  seq:                       # mode ASEQ, hasard RND (slice 30.E) ; posé sans écoute
+    rnd_shift: 2             # une note déplacée bouge de 1 à rnd_shift degrés, en haut ou en bas
+    rnd_rests: 25            # silences : rnd_rests % de RND (RND 40 : 40 % déplacées, 10 % de silences)
   chord: "off"               # accord de départ (encodeur 6 CHD) : "off", tri, 7th, sus2, sus4, pwr ; un pad = un accord dans la gamme
   inversion: "off"           # renversement de départ (encodeur 5 INV) : "off", "1", "2" (les 1 ou 2 notes basses de l'accord montent d'une octave), fix (tout reste dans l'octave au-dessus du pad)
   progression: "OFF"         # progression de départ (encodeur 7 PRG) : un nom de `progressions`, ou "OFF"
-  bars: "1"                  # durée de chaque accord de la progression (encodeur 8 BAR) : "1/2", "1", "2", "4" mesures
+  bars: "1"                  # durée de chaque accord de la progression (encodeur 8 BAR) : "1/2", "1", "2", "4", "8" mesures
   # Progressions (slice 16) : degrés 1-7 comptés depuis le pad tenu, dans la gamme de la banque
   # (2-4 vers le haut, 5-7 vers le bas). Nom : 4 caractères au plus, entre guillemets.
   progressions:

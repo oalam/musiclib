@@ -64,6 +64,7 @@ def test_pad_hit_shown_in_both_layouts(cfg: Config) -> None:
     assert render.left(eng, 3 * MS).tobytes() != before
     assert render.left(eng, 3 * MS + SECOND).tobytes() == before
 
+
 MINUTE = 60_000_000_000  # ns
 
 
@@ -358,3 +359,22 @@ def test_selection_shows_armed_session_and_free_space(cfg: Config, project: Proj
     assert armed != plain
     eng.selector.free_gb = 21.4
     assert render.right(eng, 0).tobytes() != armed
+
+
+def test_aseq_right_screen_draws_the_sequence(cfg: Config) -> None:
+    """ASEQ au repos : la séquence prend le bandeau droit, 16 px par pas. LEN à 12 : un
+    trait à la limite ; un pas éteint n'est plus qu'un point ; un accent monte plus haut."""
+    eng = Engine(cfg, running_clock(80))
+    eng.handle(ButtonEvent("NAVIGATE", True), 0)
+    eng.seq.length = 12
+    eng.seq.on[1] = False
+    eng.seq.typ[2] = "X"
+    img = render.right(eng, SECOND)
+    mid = render.SEQ_MID
+    assert img.getpixel((12 * render.SEQ_CELL - 1, 2))  # limite de LEN
+    assert img.getpixel((3, mid)) and img.getpixel((3, mid - 2))  # pas 1 : un bloc
+    assert not img.getpixel((16 + 3, mid)) and img.getpixel((16 + 6, mid))  # pas 2 : un point
+    assert img.getpixel((32 + 3, mid - 4)) and not img.getpixel((3, mid - 4))  # pas 3 : accent
+    assert not img.getpixel((13 * 16 + 3, mid))  # au-delà de LEN
+    eng.handle(ButtonEvent("PATTERN", True), SECOND)  # config de l'arpège : les divisions
+    assert render.right(eng, SECOND) != img
