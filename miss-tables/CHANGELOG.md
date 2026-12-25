@@ -70,6 +70,18 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.51.1] - 2026-12-25
+
+### Modifié
+
+- **La place donne la case, comme sur le Digitone** (arbitrage du
+  2026-12-25) : la case d'une machine est sa place à l'écran, page 1
+  encodeur A = case 1, page 4 encodeur H = case 32 (`caseIndex`,
+  `caseAt`). Elle n'est plus le rang de sa déclaration. Une route garde
+  ainsi sa place (« page 1, encodeur B ») quand le modèle change. La
+  place de `TUNE`, réglé par `source.pitch`, reste une case vide. Sans
+  effet sur les modèles de Plaits ni sur les patchs du dépôt. [13.A]
+
 ## [0.51.0] - 2026-12-25
 
 ### Ajouté

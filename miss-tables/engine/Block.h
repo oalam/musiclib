@@ -14,8 +14,10 @@ namespace misstables
 {
     // Une case de reglage qu'une machine declare (ARBITRAGES.md, slice 13.A).
     // Une machine est un modele de source a pages propres : jusqu'a 32 cases
-    // de 0 a 1, nommees par elle. Le rang de la declaration donne la case :
-    // la premiere declaree est la case 1 (source.m1).
+    // de 0 a 1, nommees par elle. La place donne la case, comme sur le
+    // Digitone : page 1 encodeur A = case 1 (source.m1), page 2 encodeur A =
+    // case 9, page 4 encodeur H = case 32. Une place sans declaration est une
+    // case dont la machine ne se sert pas.
     struct CaseInfo
     {
         std::string_view key;   // nom de patch, apres « source. » : minuscules et chiffres, unique dans la machine
@@ -36,12 +38,18 @@ namespace misstables
         // famille ; vide : la classe ne se sert pas du reglage. Lus par
         // l'ecran d'edition seulement.
         std::vector<std::string_view> labels;
-        // Machine seulement : ses cases, dans l'ordre des cases. Vide : la
-        // classe s'en tient aux reglages fixes de son emplacement.
+        // Machine seulement : les cases dont elle se sert, dans l'ordre
+        // qu'elle veut (la place de chacune dit sa case). Vide : la classe
+        // s'en tient aux reglages fixes de son emplacement.
         std::vector<CaseInfo> cases{};
 
         bool machine() const { return !cases.empty(); }
     };
+
+    // Rang de la case (0 a 31) que la place de c designe.
+    constexpr int caseIndex(const CaseInfo& c) { return (c.page - 1) * 8 + c.encoder; }
+    // La declaration de la case de rang index ; nul : la machine ne s'en sert pas.
+    const CaseInfo* caseAt(const BlockInfo& info, int index);
 
     // Cran d'une case a crans pour une valeur de 0 a 1 : de 0 a steps - 1,
     // par parts egales (1 tombe dans le dernier cran).

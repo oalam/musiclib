@@ -23,6 +23,14 @@ namespace misstables
         }
     }
 
+    const CaseInfo* caseAt(const BlockInfo& info, int index)
+    {
+        for (const CaseInfo& c : info.cases)
+            if (caseIndex(c) == index)
+                return &c;
+        return nullptr;
+    }
+
     std::string checkCases(const BlockInfo& info, const std::vector<std::string_view>& reserved, int maxCases)
     {
         const std::string who = std::string(info.name) + " : ";
@@ -31,7 +39,7 @@ namespace misstables
         for (std::size_t i = 0; i < info.cases.size(); ++i)
         {
             const CaseInfo& c = info.cases[i];
-            const std::string what = who + "case " + std::to_string(i + 1) + " (" + std::string(c.key) + ") : ";
+            const std::string what = who + "declaration " + std::to_string(i + 1) + " (" + std::string(c.key) + ") : ";
             if (c.key.empty())
                 return what + "nom de patch vide";
             for (const char ch : c.key)
@@ -70,7 +78,10 @@ namespace misstables
             const int index = id - param::srcCaseFirst;
             const BlockInfo* info = sourceInfo(type);
             if (info != nullptr && info->machine())
-                return index < static_cast<int>(info->cases.size()) ? info->cases[static_cast<std::size_t>(index)].label : std::string_view{};
+            {
+                const CaseInfo* declared = caseAt(*info, index);
+                return declared != nullptr ? declared->label : std::string_view{};
+            }
             return labelIn(sourceTable(), type, index);
         }
         // Resonateur : structure, brightness, damping, position.

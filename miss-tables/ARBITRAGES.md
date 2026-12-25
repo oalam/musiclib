@@ -4371,22 +4371,22 @@ Où : `engine/Block.h` (`CaseInfo`, `BlockInfo::cases`, `checkCases`,
 
 Posé en codant, à confirmer :
 
-1. **Le rang de la déclaration donne la case.** La première case
-   déclarée par une machine est la case 1 (`source.m1`), la deuxième la
-   case 2, sans trou ; la place (page, encodeur) est un attribut à part.
-   `TUNE` ne dépense donc pas de case, et `SWARMER` occupera les cases 1
-   à 7. Conséquence pour le point 6 : une route « garde sa case » par
-   rang de déclaration, pas par place à l'écran. Passer de `SWARMER`
-   (case 1 = `SWRM`, encodeur B) à `FM DRUM` (case 1 = `STIM`,
-   encodeur B) garde la place ; plus loin dans les pages, rang et place
-   peuvent diverger. L'autre lecture possible (case = place, la case de
-   `TUNE` laissée vide) collerait au Digitone à la lettre.
+1. **La place donne la case** *(arbitré le 2026-12-25 : « coller au
+   Digitone » ; v0.51.1, remplace « le rang de la déclaration donne la
+   case » de la v0.51.0)*. Page 1 encodeur A = case 1 (`source.m1`),
+   page 2 encodeur A = case 9, page 4 encodeur H = case 32. Une route
+   vers `source.m2` vise donc « page 1, encodeur B » quel que soit le
+   modèle : `SWRM` sur `SWARMER`, `STIM` sur `FM DRUM`. `SWARMER`
+   occupera les cases 2 à 8. La place de `TUNE` (page 1, encodeur A),
+   réglé par `source.pitch`, reste une case vide pour ces deux
+   machines ; sur un modèle de Plaits, les cases 1 à 4 sont les
+   encodeurs A à D de sa page.
 2. **Valeur d'une case dans le patch : toujours de 0 à 1**, y compris
    pour une case à crans (`"source.moct": 0.5`), et pas la valeur
    affichée (0 à 127, 0 / -1 / -2). Les crans partagent la course en
    parts égales (`caseStep`).
-3. **Une case que la machine ne déclare pas** vaut 0 par défaut et
-   s'écrit `source.mN`.
+3. **Une place sans déclaration** est une case dont la machine ne se
+   sert pas : elle vaut 0 par défaut et s'écrit `source.mN`.
 4. **Noms refusés à une machine** : `model`, `pitch`, `level`, les
    quatre noms de Plaits, `m1` à `m32` ; minuscules et chiffres
    seulement (`moct`, pas `m.oct`).

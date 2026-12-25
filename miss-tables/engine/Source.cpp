@@ -93,9 +93,9 @@ namespace misstables
                 if (key == plaits[i])
                     return static_cast<int>(i);
             if (model != nullptr)
-                for (std::size_t i = 0; i < model->cases.size(); ++i)
-                    if (key == model->cases[i].key)
-                        return static_cast<int>(i);
+                for (const CaseInfo& c : model->cases)
+                    if (key == c.key)
+                        return caseIndex(c);
             return -1;
         }
 
@@ -103,15 +103,20 @@ namespace misstables
         {
             const auto i = static_cast<std::size_t>(index);
             if (model != nullptr && model->machine())
-                return i < model->cases.size() ? std::string(model->cases[i].key) : "m" + std::to_string(index + 1);
+            {
+                const CaseInfo* declared = caseAt(*model, index);
+                return declared != nullptr ? std::string(declared->key) : "m" + std::to_string(index + 1);
+            }
             return i < plaits.size() ? std::string(plaits[i]) : "m" + std::to_string(index + 1);
         }
 
         float def(const BlockInfo* model, int index)
         {
-            const auto i = static_cast<std::size_t>(index);
             if (model != nullptr && model->machine())
-                return i < model->cases.size() ? model->cases[i].def : 0.0f;
+            {
+                const CaseInfo* declared = caseAt(*model, index);
+                return declared != nullptr ? declared->def : 0.0f;
+            }
             return paramTable()[static_cast<std::size_t>(param::ofSourceCase(index))].def;
         }
     }

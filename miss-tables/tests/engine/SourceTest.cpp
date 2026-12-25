@@ -411,14 +411,21 @@ TEST_CASE("cases de la source : noms acceptes, nom ecrit, valeur par defaut")
     CHECK(srccase::find(&kick, "m07") == -1);
     CHECK(srccase::find(&kick, "morph") == 2);
     CHECK(srccase::find(&machine, "aux") == 3);
-    CHECK(srccase::find(&machine, "det") == 1);
-    CHECK(srccase::find(&machine, "moct") == 2);
+    // La place donne la case, comme sur le Digitone : page 1, encodeurs B, C et E.
+    CHECK(srccase::find(&machine, "swrm") == 1);
+    CHECK(srccase::find(&machine, "det") == 2);
+    CHECK(srccase::find(&machine, "moct") == 4);
+    BlockInfo paged = probeMachine();
+    paged.cases[2].page = 3; // page 3, encodeur E : case 21
+    CHECK(srccase::find(&paged, "moct") == 20);
+    CHECK(srccase::name(&paged, 20) == "moct");
     CHECK(srccase::find(&kick, "det") == -1); // nom d'une autre machine
     CHECK(srccase::find(&machine, "DET") == -1);
 
     // Ecriture : une seule forme par case.
-    CHECK(srccase::name(&machine, 0) == "swrm");
-    CHECK(srccase::name(&machine, 3) == "m4"); // case que la machine ne declare pas
+    CHECK(srccase::name(&machine, 1) == "swrm");
+    CHECK(srccase::name(&machine, 0) == "m1"); // places sans declaration : la place de TUNE (source.pitch)...
+    CHECK(srccase::name(&machine, 3) == "m4"); // ... et l'encodeur D
     CHECK(srccase::name(&kick, 0) == "harmonics");
     CHECK(srccase::name(&kick, 3) == "aux");
     CHECK(srccase::name(&kick, 4) == "m5");
@@ -430,8 +437,11 @@ TEST_CASE("cases de la source : noms acceptes, nom ecrit, valeur par defaut")
     }
 
     // Defaut : celui de la machine, 0 pour une case qu'elle ne declare pas ; sinon celui de la table.
-    CHECK(srccase::def(&machine, 0) == 0.63f);
+    CHECK(srccase::def(&machine, 1) == 0.63f);
+    CHECK(srccase::def(&machine, 0) == 0.0f);
     CHECK(srccase::def(&machine, 3) == 0.0f);
+    CHECK(caseAt(machine, 4)->label == "M.OCT");
+    CHECK(caseAt(machine, 5) == nullptr);
     CHECK(srccase::def(&kick, 0) == 0.5f);
     CHECK(srccase::def(&kick, 3) == 0.0f);
     CHECK(srccase::def(nullptr, 10) == 0.0f);
@@ -467,11 +477,10 @@ TEST_CASE("declaration d'une machine : controlee, et toute la table est en regle
     CHECK(broken([](BlockInfo& i) { i.cases[2].steps = 1; }));
     CHECK(broken([](BlockInfo& i) { i.cases[1].page = 5; }));
     CHECK(broken([](BlockInfo& i) { i.cases[1].encoder = 8; }));
-    CHECK(broken([](BlockInfo& i) { i.cases[1].encoder = 1; }));      // place de la case 1
+    CHECK(broken([](BlockInfo& i) { i.cases[1].encoder = 1; }));      // place deja prise par SWRM
     CHECK(broken([](BlockInfo& i) {
-        for (int c = 3; c <= numSourceCases; ++c)
-            i.cases.push_back({"x", "X", "X", 0.0f, 1.0f, 0.0f, 0, 1 + c / 8, c % 8});
-    })); // 33 cases
+        i.cases[2].page = 5;
+    })); // hors des 4 pages : pas de case 33
 }
 
 TEST_CASE("case a crans : la course de 0 a 1 se partage en parts egales")

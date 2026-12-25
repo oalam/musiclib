@@ -4,7 +4,7 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État (v0.51.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
+État (v0.51.1) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
 Mac) faite sauf la matrice (8.G, cadrée) ; slices 9 (deux parties), 10
 (71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer. Le
 synthé se joue en MIDI dans une app Mac : 4 opérateurs à table, matrice

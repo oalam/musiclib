@@ -142,7 +142,9 @@ Pièges :
 ## Les 32 cases
 
 La source a 32 cases de réglage, toutes de 0 à 1 : quatre pages de huit
-encodeurs, la taille d'une machine du Digitone. Les quatre premières
+encodeurs, la taille d'une machine du Digitone. Le rang d'une case est
+sa place : page 1 encodeur A pour la case 1, page 2 encodeur A pour la
+case 9, page 4 encodeur H pour la case 32. Les quatre premières
 sont `source.harmonics`, `source.timbre`, `source.morph` et
 `source.aux` ; les 28 autres s'appellent `source.m5` à `source.m32`. Un
 modèle de Plaits ne se sert que des quatre premières.
