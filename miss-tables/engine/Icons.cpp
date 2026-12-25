@@ -1251,6 +1251,14 @@ namespace misstables::icon
         {
             if (t.group == Target::op && t.field == op::table && patch.wavelists[static_cast<std::size_t>(t.index)] != nullptr)
                 return "LIST"; // la liste de formes l'emporte sur la table
+            if (t.group == Target::op && t.field == op::table)
+            {
+                // Table de fichier (slice 12.A) : son nom sans dossier ; trop
+                // long, sa fin, qui porte le numero dans les banques.
+                const std::string_view name = tableBank().name(static_cast<int>(v));
+                const std::string last = shown(name.substr(name.find_last_of('/') + 1), 64);
+                return last.size() > 9 ? last.substr(last.size() - 9) : last;
+            }
             return shown(choice(id, patch));
         }
         switch (t.group)

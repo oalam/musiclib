@@ -157,7 +157,8 @@ namespace misstables::host
                 return std::nullopt;
             return Change{id, next};
         }
-        if (alt)
+        const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
+        if (alt && !isTable)
         {
             id = icon::effectTypeOf(id);
             if (id < 0)
@@ -177,10 +178,10 @@ namespace misstables::host
             // Pas de cran, ou nombre de pas d'un LFO sans liste (0, sous sa plage) tourne vers le bas.
             if (notches == 0 || (now < info.min && notches < 0))
                 return std::nullopt;
-            // Une table se choisit parmi celles de la banque, pas dans toute sa capacite.
-            const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
-            const float max = isTable ? std::min(info.max, static_cast<float>(tableBank().count() - 1)) : info.max;
-            next = std::clamp(std::round(now) + static_cast<float>(notches), info.min, max);
+            // Une table se choisit par dossier, dans le catalogue, pas par son rang dans la banque.
+            if (isTable)
+                return turnTable(id, notches, alt, now);
+            next = std::clamp(std::round(now) + static_cast<float>(notches), info.min, info.max);
         }
         else
         {
@@ -192,5 +193,31 @@ namespace misstables::host
         if (next == now)
             return std::nullopt;
         return Change{id, next};
+    }
+
+    std::optional<Facade::Change> Facade::turnTable(int id, int notches, bool folder, float now)
+    {
+        auto& bank = tableBank();
+        const std::string current(bank.name(static_cast<int>(now)));
+        // Un fichier refuse sort du catalogue : le tour suivant le saute.
+        for (;;)
+        {
+            const auto name = folder ? catalog_.stepFolder(current, notches) : catalog_.step(current, notches);
+            if (!name)
+                return std::nullopt;
+            if (bank.find(*name) < 0 && bank.full())
+                return std::nullopt; // rien a retirer pour l'instant : la table reste
+            try
+            {
+                const auto next = static_cast<float>(bank.resolve(*name, catalog_.folder()));
+                if (next == now)
+                    return std::nullopt;
+                return Change{id, next};
+            }
+            catch (const TableError&)
+            {
+                catalog_.reject(*name);
+            }
+        }
     }
 }

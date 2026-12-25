@@ -152,6 +152,13 @@ namespace misstables
         note_ = -1;
     }
 
+    void Voice::forgetTable(const Wavetable* table)
+    {
+        for (auto& op : ops_)
+            if (op.morphTable == table)
+                op.morphTable = nullptr;
+    }
+
     void Voice::live(Live& out) const
     {
         out.sounding = active();

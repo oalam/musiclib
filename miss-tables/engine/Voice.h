@@ -43,6 +43,10 @@ namespace misstables
         void glideTo(int note);
         void release();
         void kill();
+        // Une table va etre retiree de la banque (slice 12.B) : le cycle
+        // calcule qui en venait est oublie, pour qu'une table lue plus tard a
+        // la meme adresse ne passe pas pour deja calculee.
+        void forgetTable(const Wavetable* table);
         void setPressure(float pressure) { pressure_ = pressure; }
 
         // Un bloc complet : la modulation avance de n echantillons, les routes

@@ -1,5 +1,7 @@
 #include "app/SynthHost.h"
 
+#include "engine/TableBank.h"
+
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -169,6 +171,44 @@ juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
         secondOn = true;
     state.parts[index (part)].patch = fileToLoad.getFullPathName().toStdString();
     return {};
+}
+
+std::filesystem::path SynthHost::tableFolder() const
+{
+    const auto& file = parts[index (focus)].file;
+    if (file == juce::File())
+        return {};
+    if (file != folderFor) // appele a chaque passage du minuteur : le disque n'est relu que si le patch change
+    {
+        folderFor = file;
+        folderFound = tableFolderOf (file.getFullPathName().toStdString());
+    }
+    return folderFound;
+}
+
+void SynthHost::collectTables()
+{
+    auto& bank = tableBank();
+    for (int i = factoryTableCount(); i < bank.count(); ++i)
+    {
+        if (! bank.owned (i))
+            continue;
+        bool cited = false;
+        for (const auto& each : parts)
+            for (int o = 0; o < numOps; ++o)
+                cited = cited || (int) each.patch.params[(std::size_t) param::ofOp (o, op::table)] == i;
+        if (cited)
+            continue;
+        // Le moteur ne rend pas sous ce verrou ; la memoire est rendue apres.
+        std::unique_ptr<const Wavetable> gone;
+        {
+            const juce::SpinLock::ScopedLockType lock (swapLock);
+            if (synth->usesTable (i))
+                continue;
+            synth->forgetTable (&bank.at (i));
+            gone = bank.release (i);
+        }
+    }
 }
 
 void SynthHost::pushFocused (host::Event::Kind kind, int note, float value) noexcept

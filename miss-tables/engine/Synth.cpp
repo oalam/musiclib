@@ -74,6 +74,21 @@ namespace misstables
             misstables::setStep(parts_[static_cast<std::size_t>(part)].patch, id, value);
     }
 
+    bool Synth::usesTable(int index) const
+    {
+        for (const auto& part : parts_)
+            for (int o = 0; o < numOps; ++o)
+                if (static_cast<int>(part.patch.params[static_cast<std::size_t>(param::ofOp(o, op::table))]) == index)
+                    return true;
+        return false;
+    }
+
+    void Synth::forgetTable(const Wavetable* table)
+    {
+        for (auto& voice : voices_)
+            voice.forgetTable(table);
+    }
+
     float Synth::param(int part, int id) const
     {
         if (!valid(part) || id < 0 || id >= param::count)

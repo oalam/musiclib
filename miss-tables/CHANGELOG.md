@@ -70,6 +70,30 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.50.0] - 2026-12-25
+
+### Ajouté
+
+- **Tables de fichier à l'encodeur `TBL`** (ARBITRAGES.md, « Slice 12 :
+  tables de fichier à l'encodeur TBL ») : `TBL` parcourt les tables du
+  dossier de la table courante (usine, ou un dossier de `tables/` et de
+  `tables/tiers/`), `Ctrl` + `TBL` passe au dossier voisin. La table est
+  lue au cran, hors du fil audio ; un fichier refusé est sauté.
+  `host/TableCatalog`, `Facade::setTableFolder`, `tableFolderOf`. La
+  case `TBL` écrit le nom d'une table de fichier. [12.A]
+- **Retrait des tables inutilisées** : dans l'app, une table de fichier
+  que plus aucune partie ne cite quitte la banque et rend sa mémoire.
+  `TableBank::release`, `owned`, `full` ; `Synth::usesTable`,
+  `forgetTable`. [12.B]
+- `tools/akwf_tri.py` : tri de la banque akwf en sous-dossiers par
+  famille, doublons et surplus écartés sans suppression. [12.C]
+
+### Modifié
+
+- L'encodeur `TBL` ne parcourt plus les tables de fichier restées en
+  mémoire à la suite des tables d'usine : elles se trouvent par leur
+  dossier. [12.A]
+
 ## [0.49.0] - 2026-12-25
 
 ### Ajouté

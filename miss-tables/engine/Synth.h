@@ -49,6 +49,11 @@ namespace misstables
         void setParam(int part, int id, float value);
         float param(int id) const { return param(0, id); }
         float param(int part, int id) const;
+        // Retrait d'une table de la banque (slice 12.B), a appeler quand le
+        // moteur ne rend pas. usesTable : le patch d'une partie cite cet
+        // indice. forgetTable : les voix oublient ce qu'elles en ont calcule.
+        bool usesTable(int index) const;
+        void forgetTable(const Wavetable* table);
         // Pas d'un LFO regle en jeu (slice 11.B) : id et valeur de
         // misstables::setStep (engine/Patch.h). Les voix qui sonnent lisent
         // la liste du patch de leur partie : le changement s'entend aussitot.

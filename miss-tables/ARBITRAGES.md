@@ -4112,6 +4112,70 @@ pas 13 à 16 sont vides. `Cmd` + `S` écrit `"steps": { "lfo2": [0, 7, ...] }`.
 - Non traités : pages de pas dans l'outil `miss-tables-icons` et images
   du manuel ; pas copiés, décalés ou tirés au hasard ; édition à la MK2.
 
+## Slice 12 : tables de fichier à l'encodeur TBL (arbitrée et codée le 2026-12-25, v0.50.0)
+
+Demande de l'utilisateur : l'encodeur `TBL` ne parcourait que les tables
+déjà en mémoire ; il doit parcourir aussi le dossier `tables/`.
+
+Constat : 4 826 fichiers WAV dans `tables/tiers/`, dont 4 358 à plat
+dans `akwf/`. À un cran toutes les 0,27 s, une liste unique se traverse
+en 4 826 x 0,27 = 1 303 s, soit 22 minutes. La banque gardait 256 tables
+par lancement sans jamais en retirer : 256 - 10 d'usine = 246 tables
+parcourues l'auraient remplie.
+
+Arbitré par l'utilisateur le 2026-12-25 :
+
+- **Parcours par dossier** : `TBL` reste dans le dossier de la table
+  courante, `Ctrl` + `TBL` change de dossier.
+- **Retirer les tables inutilisées** plutôt que d'agrandir la banque.
+- **Un fichier illisible est sauté**, sans message.
+- **akwf rangé en sous-dossiers et trié** ; le tri est confié à Claude
+  (« il y a plein de fichiers inutiles, tu peux faire un tri
+  toi-même »).
+
+Posé en codant, sans confirmation :
+
+- **12.A** : `tables/` et `tables/tiers/` forment un seul espace de
+  noms ; un dossier dont le nom commence par `_` ou `.` est ignoré ; le
+  parcours est borné aux deux bouts (pas de boucle, comme les autres
+  réglages à choix) ; `Ctrl` + `TBL` avance d'un dossier par cran et
+  pose sa première table ; les noms du dossier ne sont relus que quand le
+  dossier `tables/` change (un fichier ajouté en cours de session n'est
+  vu qu'au lancement suivant). La case `TBL` écrit le nom de la table
+  sans son dossier, ses 9 derniers caractères s'il est long ; le dossier
+  n'est écrit nulle part.
+- **12.B** : est « inutilisée » une table de fichier que ni le patch de
+  la partie 1 ni celui de la partie 2 ne citent dans un `opN.table`. Le
+  retrait est fait par l'app, au passage du minuteur de la fenêtre (30
+  fois par seconde), sous le verrou qui tient le moteur à l'arrêt, et
+  seulement quand le moteur lui-même ne cite plus l'indice (le réglage
+  en file a été appliqué). Les voix oublient le cycle calculé depuis la
+  table retirée. Une table revisitée est relue du disque. Une table
+  citée par une liste de formes est copiée dans le patch : elle ne
+  retient pas la banque.
+- **12.C** : règle du tri d'akwf (`tools/akwf_tri.py`, numpy) :
+  - timbre d'un fichier = niveaux de ses 64 premiers harmoniques,
+    phases ignorées ;
+  - doublon : cosinus de plus de 0,9995 avec un fichier déjà gardé ;
+  - un sous-dossier par famille, d'après le nom du fichier
+    (`violin-0014.wav` va dans `akwf/violin/`) ; les formes de base et
+    leurs versions réduites en bits dans `akwf/bits/` ;
+  - 64 tables au plus par dossier (64 x 0,27 s = 17 s de parcours), les
+    plus différentes entre elles (chaque choix est le plus éloigné de
+    ceux déjà pris) ;
+  - les 2 011 fichiers sans nom de famille : 256 gardés, en quatre
+    dossiers `akwf/divers-1` à `divers-4`, du plus sombre au plus
+    brillant ;
+  - rien n'est supprimé : les écartés vont dans
+    `tables/tiers/_akwf-ecartes/`, que le parcours ignore.
+
+Résultat du tri : 4 358 fichiers, 1 710 gardés dans 53 dossiers, 2 648
+écartés (695 doublons de timbre, 1 953 en surplus de leur famille ;
+695 + 1 953 = 2 648). Aucun patch ne citait de table d'akwf.
+
+État : 298 tests verts. Jamais essayé dans la fenêtre, tri jamais
+écouté.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

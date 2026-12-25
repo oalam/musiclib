@@ -427,13 +427,8 @@ namespace misstables
         }
     }
 
-    Patch loadPatchFile(const std::filesystem::path& path)
+    std::filesystem::path tableFolderOf(const std::filesystem::path& path)
     {
-        std::ifstream file(path);
-        if (!file)
-            throw PatchError("fichier de patch introuvable : " + path.string());
-        std::ostringstream text;
-        text << file.rdbuf();
         // Les tables sont dans le dossier `tables` voisin du dossier des
         // patchs. Un patch range dans un sous-dossier (patches/bass/) remonte
         // jusqu'au premier parent qui en a un ; a defaut, le voisin direct.
@@ -449,6 +444,16 @@ namespace misstables
             if (up == up.root_path())
                 break;
         }
-        return parsePatch(text.str(), tables);
+        return tables;
+    }
+
+    Patch loadPatchFile(const std::filesystem::path& path)
+    {
+        std::ifstream file(path);
+        if (!file)
+            throw PatchError("fichier de patch introuvable : " + path.string());
+        std::ostringstream text;
+        text << file.rdbuf();
+        return parsePatch(text.str(), tableFolderOf(path));
     }
 }

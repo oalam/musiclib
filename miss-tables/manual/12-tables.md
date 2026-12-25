@@ -129,11 +129,41 @@ devient une table, citée par le nom du fichier sans `.wav` :
 - **Où est `tables/`** : à côté du dossier du patch. Un patch de
   `patches/` lit `miss-tables/tables/`.
 - **Niveau** : le fichier est lu tel quel, sans mise à niveau.
-- **Limites** : une table lue reste en mémoire jusqu'à la fermeture du
-  programme. Un fichier modifié n'est donc relu qu'au lancement suivant
-  (`Reload` ne suffit pas). 256 tables au plus par lancement. Une table
-  de 256 cycles occupe 23 Mo (256 cycles x 11 copies par octave x
-  2 049 valeurs x 4 octets).
+- **Limites** : la banque tient 256 tables à la fois. Dans l'app, une
+  table de fichier qu'aucune des deux parties ne cite plus est retirée
+  de la mémoire ; tant qu'un patch chargé la cite, un fichier modifié
+  n'est pas relu (`Reload` ne suffit pas). Une table de 256 cycles
+  occupe 23 Mo (256 cycles x 11 copies par octave x 2 049 valeurs x
+  4 octets).
+
+**Parcourir les tables dans l'app.** Exemple : chercher une forme de
+violon pour `OP 1`.
+
+1. Page `OP1`, mode `EDIT` : l'encodeur 2 est `TBL`.
+2. `Ctrl` tenue, monter `TBL` : chaque cran passe au dossier suivant
+   (`usine`, puis les dossiers de `tables/` par ordre alphabétique) et
+   pose sa première table. S'arrêter sur `akwf/violin`.
+3. Sans `Ctrl`, monter `TBL` : les tables du dossier défilent, une par
+   cran, et s'entendent aussitôt sur une note tenue.
+4. `Cmd` + `S` : le patch écrit `"op1.table": "akwf/violin/violin-0002"`.
+
+- **Un dossier = un groupe.** Tout dossier de `tables/` ou de
+  `tables/tiers/` qui tient des `.wav`, sous-dossiers compris ; les
+  tables d'usine forment le premier. Un dossier dont le nom commence par
+  `_` ou `.` n'est pas parcouru.
+- **Bornes** : `TBL` s'arrête à la première et à la dernière table du
+  dossier, `Ctrl` + `TBL` au premier et au dernier dossier.
+- **Un fichier illisible est sauté**, sans message.
+- **La case `TBL`** écrit le nom de la table sans son dossier (ses
+  9 derniers caractères s'il est long). Le dossier n'est pas affiché.
+- **Un fichier ajouté pendant que l'app tourne** n'est vu qu'au
+  lancement suivant.
+- **La banque akwf** (formes d'un seul cycle) est rangée en 53 dossiers
+  de 64 tables au plus, par famille (`akwf/violin`, `akwf/fmsynth`,
+  `akwf/divers-1` à `divers-4` du plus sombre au plus brillant). Les
+  doublons et le surplus sont dans `tables/tiers/_akwf-ecartes/`, hors
+  parcours ; une table qui s'y trouve se cite encore par son nom
+  (`_akwf-ecartes/...`).
 
 **Entre deux cycles : `opN.morph`.** Deux façons de passer
 d'un cycle au suivant, au choix par opérateur :

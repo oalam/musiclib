@@ -81,7 +81,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `A Z E R T Y U I` | en `EDIT` : monter les encodeurs 1 à 8, tant que la touche est tenue |
 | `Q S D F G H J K` | en `EDIT` : les descendre |
 | `Maj` tenue | réglage 8 fois plus fin |
-| `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur |
+| `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur. Case `TBL` d'un opérateur : l'encodeur change de dossier de tables (« Tables d'onde », « Parcourir les tables dans l'app ») |
 | Barre d'espace | en `EDIT` : note d'essai, la dernière note jouée (do 3 à défaut) |
 | `Cmd` + `S` | sauver |
 

@@ -209,7 +209,7 @@ namespace misstables
 
     int TableBank::find(std::string_view name) const
     {
-        const int n = count();
+        const int n = name.empty() ? 0 : count();
         for (int i = 0; i < n; ++i)
             if (entries_[static_cast<std::size_t>(i)].name == name)
                 return i;
@@ -221,15 +221,44 @@ namespace misstables
         const std::lock_guard lock(mutex_);
         if (find(name) >= 0)
             throw TableError("table deja dans la banque : " + name);
-        const int index = count();
+        // Un emplacement libere par release ressert d'abord.
+        int index = count();
+        for (int i = factoryTableCount(); i < count(); ++i)
+            if (entries_[static_cast<std::size_t>(i)].owned == nullptr)
+            {
+                index = i;
+                break;
+            }
         if (index >= capacity)
             throw TableError("banque de tables pleine (256)");
         auto& e = entries_[static_cast<std::size_t>(index)];
         e.owned = std::make_unique<const Wavetable>(std::move(table));
         e.table = e.owned.get();
         e.name = std::move(name);
-        count_.store(index + 1, std::memory_order_release); // publiee une fois complete
+        if (index == count())
+            count_.store(index + 1, std::memory_order_release); // publiee une fois complete
         return index;
+    }
+
+    bool TableBank::full() const
+    {
+        if (count() < capacity)
+            return false;
+        for (int i = factoryTableCount(); i < capacity; ++i)
+            if (entries_[static_cast<std::size_t>(i)].owned == nullptr)
+                return false;
+        return true;
+    }
+
+    std::unique_ptr<const Wavetable> TableBank::release(int index)
+    {
+        const std::lock_guard lock(mutex_);
+        if (!owned(index))
+            return nullptr;
+        auto& e = entries_[static_cast<std::size_t>(index)];
+        e.table = entries_[0].table; // l'emplacement se lit comme le sinus
+        e.name.clear();
+        return std::move(e.owned);
     }
 
     int TableBank::resolve(std::string_view name, const std::filesystem::path& folder)

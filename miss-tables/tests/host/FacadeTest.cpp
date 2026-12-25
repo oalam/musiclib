@@ -135,13 +135,14 @@ TEST_CASE("facade : un reglage a choix avance d'un cran tous les 64 pas", "[faca
         turn(facade, patch, 0, 8);
     CHECK(value(patch, shape) == static_cast<float>(lfo::shapeCount - 1)); // borne
 
-    // Une table se choisit parmi celles de la banque.
+    // Sans dossier de tables, une table se choisit parmi celles d'usine
+    // (le parcours des fichiers : TableBankTest).
     goTo(facade, "OP 1");
     const int table = param::ofOp(0, op::table);
     REQUIRE(facade.page().ids[1] == table);
     for (int i = 0; i < 8 * 600; ++i)
         turn(facade, patch, 1, 8);
-    CHECK(value(patch, table) == static_cast<float>(tableBank().count() - 1));
+    CHECK(value(patch, table) == static_cast<float>(factoryTableCount() - 1));
 
     // Le mutant d'un operateur se choisit sur sa page OPnMUT, un cran tous les 64 pas.
     facade.stepPage(2);

@@ -10,6 +10,7 @@
 
 #include <array>
 #include <atomic>
+#include <filesystem>
 #include <memory>
 #include <optional>
 #include <vector>
@@ -76,6 +77,12 @@ public:
 
     /** Le patch de la partie visee, reglages faits en jeu compris : ce que lisent les dessins. */
     const Patch& currentPatch() const noexcept { return parts[index (focus)].patch; }
+    // Dossier `tables` du patch de la partie visee ; vide sans fichier.
+    std::filesystem::path tableFolder() const;
+    // Retire de la banque les tables de fichier que plus aucune partie ne
+    // cite (slice 12.B). Fil de la fenetre ; une table que le moteur cite
+    // encore (reglage en file) attend l'appel suivant.
+    void collectTables();
     /** Regle un parametre en jeu (SPEC.md, slice 8.C) : la copie du patch change
         aussitot, le moteur recoit la valeur par la file, sans verrou. Un pas
         de LFO (icon::isStep, slice 11.B) passe par la meme porte. */
@@ -148,6 +155,8 @@ private:
 
     // Fil des messages seulement.
     std::array<PartState, numParts> parts;
+    mutable juce::File folderFor;
+    mutable std::filesystem::path folderFound;
     host::Session state; // chemins, canaux, niveaux, panoramiques
     int focus = 0;
     bool secondOn = false;

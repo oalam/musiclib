@@ -1,5 +1,8 @@
 #include "engine/TableBank.h"
 
+#include "engine/Synth.h"
+#include "host/Facade.h"
+
 #include "Helpers.h"
 
 #include <catch2/catch_approx.hpp>
@@ -286,6 +289,85 @@ TEST_CASE("la banque lit une table dans le dossier, puis dans tiers, une seule f
         CHECK_THROWS_AS(bank.resolve(bad, folder), TableError);
     CHECK(&bank.at(-1) == &bank.at(0)); // hors de la banque : le sinus
     CHECK(&bank.at(100000) == &bank.at(0));
+}
+
+TEST_CASE("une table de fichier se retire : l'emplacement se lit comme le sinus et ressert")
+{
+    const auto folder = freshFolder("retrait");
+    writeWav(folder / "essai-retrait-a.wav", twoCycles());
+    writeWav(folder / "essai-retrait-b.wav", twoCycles());
+    auto& bank = tableBank();
+    const int a = bank.resolve("essai-retrait-a", folder);
+    const int count = bank.count();
+    REQUIRE(bank.owned(a));
+    CHECK_FALSE(bank.owned(0)); // une table d'usine ne se retire pas
+    CHECK(bank.release(0) == nullptr);
+
+    const Wavetable* was = &bank.at(a);
+    const auto gone = bank.release(a);
+    CHECK(gone.get() == was); // la memoire revient a l'appelant
+    CHECK_FALSE(bank.owned(a));
+    CHECK(&bank.at(a) == &bank.at(0));
+    CHECK(bank.find("essai-retrait-a") < 0);
+    CHECK(bank.find("") < 0);
+    CHECK(bank.release(a) == nullptr);
+
+    CHECK(bank.resolve("essai-retrait-b", folder) == a); // l'emplacement ressert
+    CHECK(bank.count() == count);
+    CHECK(bank.resolve("essai-retrait-a", folder) != a); // relue du fichier, ailleurs
+
+    // Le moteur dit s'il cite encore un indice.
+    Synth synth(1);
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::ofOp(2, op::table))] = static_cast<float>(a);
+    synth.loadPatch(patch);
+    CHECK(synth.usesTable(a));
+    synth.setParam(param::ofOp(2, op::table), 0.0f);
+    CHECK_FALSE(synth.usesTable(a));
+}
+
+TEST_CASE("l'encodeur TBL parcourt le dossier de la table, Ctrl change de dossier, un fichier refuse est saute")
+{
+    const auto folder = freshFolder("parcours");
+    fs::create_directories(folder / "tiers" / "essai-tbl");
+    fs::create_directories(folder / "essai-zzz");
+    writeWav(folder / "tiers" / "essai-tbl" / "a.wav", twoCycles());
+    std::ofstream(folder / "tiers" / "essai-tbl" / "b.wav") << "pas un wav";
+    writeWav(folder / "tiers" / "essai-tbl" / "c.wav", twoCycles());
+    writeWav(folder / "essai-zzz" / "seule.wav", twoCycles());
+
+    host::Facade facade;
+    facade.setTableFolder(folder);
+    Patch patch = defaultPatch();
+    const int id = param::ofOp(0, op::table);
+    REQUIRE(facade.page().ids[1] == id);
+    auto& bank = tableBank();
+    const auto turn = [&](int steps, bool alt)
+    {
+        const auto change = facade.turn(1, steps, false, patch, alt);
+        if (change)
+            patch.params[static_cast<std::size_t>(change->id)] = change->value;
+        return change.has_value();
+    };
+    const auto name = [&] { return bank.name(static_cast<int>(patch.params[static_cast<std::size_t>(id)])); };
+
+    // Ctrl + un cran : premiere table du dossier suivant, lue a ce moment.
+    CHECK(bank.find("essai-tbl/a") < 0);
+    REQUIRE(turn(host::Facade::notch, true));
+    CHECK(name() == "essai-tbl/a");
+    // Un cran : la voisine ; b.wav est refuse, donc saute.
+    REQUIRE(turn(host::Facade::notch, false));
+    CHECK(name() == "essai-tbl/c");
+    CHECK_FALSE(turn(host::Facade::notch, false)); // bout du dossier
+    REQUIRE(turn(-host::Facade::notch, false));
+    CHECK(name() == "essai-tbl/a"); // b reste saute au retour
+    REQUIRE(turn(host::Facade::notch, true));
+    CHECK(name() == "essai-zzz/seule");
+    CHECK_FALSE(turn(host::Facade::notch, true)); // dernier dossier
+    REQUIRE(turn(-host::Facade::notch, true)); // un dossier par cran, premiere table
+    CHECK(name() == "essai-tbl/a");
+    REQUIRE(turn(-host::Facade::notch, true));
+    CHECK(name() == factoryTableName(0)); // retour a l'usine
 }
 
 TEST_CASE("un patch cite une table de fichier par son nom")

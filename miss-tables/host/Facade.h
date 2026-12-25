@@ -2,8 +2,10 @@
 
 #include "engine/Icons.h"
 #include "engine/Patch.h"
+#include "host/TableCatalog.h"
 
 #include <array>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -67,10 +69,21 @@ namespace misstables::host
         //    `notch / fineDivider` pas. Rien au-dela du nombre de pas.
         //  - `alt` (Ctrl tenue) sur une case d'effet : l'encodeur change
         //    l'effet que la case porte (fxN.type) au lieu de sa valeur.
+        //  - table d'un operateur (slice 12.A) : un cran passe a la table
+        //    voisine du dossier de la table courante, usine ou dossier de
+        //    `tables` ; `alt` : a la premiere table du dossier voisin. La
+        //    table est lue ici, dans la banque, hors du fil audio ; un
+        //    fichier refuse est saute.
         // `id` suit les rangs des pages (engine/Icons.h) : un reglage du bus
         // vaut icon::busFirst + bus::Param, un pas icon::stepFirst + son rang
         // (lfo::lengthId, lfo::stepId) : l'hote l'ecrit par setStep.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);
+
+        // Dossier `tables` que l'encodeur TBL parcourt, celui du patch
+        // affiche (tableFolderOf). Vide : les tables d'usine seules. Les
+        // noms ne sont relus que si le dossier change.
+        void setTableFolder(const std::filesystem::path& tables) { catalog_.scan(tables); }
+        const TableCatalog& tables() const { return catalog_; }
 
     private:
         struct Module
@@ -83,5 +96,8 @@ namespace misstables::host
         int module_ = 0;
         int steps_ = 0; // rang du module STEPS
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
+        TableCatalog catalog_;
+
+        std::optional<Change> turnTable(int id, int notches, bool folder, float now);
     };
 }

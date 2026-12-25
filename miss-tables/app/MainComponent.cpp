@@ -382,7 +382,11 @@ void MainComponent::openAudioSettings()
 
 void MainComponent::timerCallback()
 {
+    // Tables (slice 12) : l'encodeur TBL parcourt le dossier du patch regarde ;
+    // une table que plus aucune partie ne cite quitte la banque.
+    facade.setTableFolder (host.tableFolder());
     pollKeyboard();
+    host.collectTables();
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).
     if (facade.follow (host.currentPatch()))
         pageChanged();

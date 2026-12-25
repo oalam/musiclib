@@ -6,7 +6,7 @@ cree: 2026-12-23
 
 # SPEC — miss-tables : synthé à tables d'onde joué par mr-brain
 
-Ce document décrit l'outil : ce qu'il fait aujourd'hui (v0.49.0) et la
+Ce document décrit l'outil : ce qu'il fait aujourd'hui (v0.50.0) et la
 cible. Chaque section dit si elle est **en service** ou **cible** (non
 codée).
 
@@ -566,10 +566,22 @@ spectre (amplitudes et phases) de chacun.
     256 cycles : refus.
   - Non lus : `.wt` de Surge, `.vitaltable` de Vital. Une banque WaveEdit
     (64 x 256 sans taille écrite) est lue de travers.
-- **Lecture au chargement du patch**, hors du fil audio. Une table lue
-  reste en mémoire jusqu'à la fin du programme ; 256 tables au plus par
-  lancement. `loadPatchFile` remonte du dossier du patch jusqu'au premier
-  dossier `tables/`.
+- **Lecture au chargement du patch ou au cran de l'encodeur `TBL`**,
+  hors du fil audio. La banque tient 256 tables au plus à la fois.
+  `loadPatchFile` remonte du dossier du patch jusqu'au premier dossier
+  `tables/`.
+- **Retrait** : dans l'app, une table de fichier que le patch d'aucune
+  partie ne cite plus quitte la banque et rend sa mémoire ; son
+  emplacement ressert. Le retrait se fait pendant que le moteur ne rend
+  pas, une fois le réglage en file appliqué. Les outils en ligne de
+  commande ne retirent rien.
+- **Parcours par dossier** (`host/TableCatalog`) : un dossier de
+  `tables/` ou de `tables/tiers/` qui tient des `.wav` est un groupe,
+  nommé par son chemin (`akwf/violin`) ; les tables d'usine forment le
+  premier groupe. Les dossiers dont le nom commence par `_` ou `.` sont
+  ignorés. L'encodeur `TBL` passe d'une table à sa voisine dans le
+  groupe, `Ctrl` + `TBL` à la première table du groupe voisin ; bornés
+  aux deux bouts. Un fichier refusé à la lecture est sauté.
 - **Erreur** : table introuvable ou fichier refusé = patch refusé, avec
   le motif.
 - **Liste de 8 formes par opérateur** (`wavelists`), à la manière de la
@@ -773,7 +785,7 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 |---|---|
 | `Tab` | bascule le clavier entre `PLAY` (notes) et `EDIT` (encodeurs) |
 | `A Z E R T Y U I` / `Q S D F G H J K` (par leur place) | en `EDIT`, tournent les 8 encodeurs de la page ; `Maj` : 8 fois plus fin |
-| `Ctrl` + encodeur | change le type d'une case `FX` au lieu de sa valeur |
+| `Ctrl` + encodeur | change le type d'une case `FX` au lieu de sa valeur ; sur `TBL`, passe au dossier de tables voisin |
 | barre d'espace | en `EDIT`, tient une note d'essai (la dernière jouée, do 3 à défaut) |
 | flèches haut / bas | module suivant |
 | flèches gauche / droite | page ou exemplaire suivant du module |
@@ -976,9 +988,9 @@ music/
       blocks/     les tables de familles : Sources, Processors, Filters,
                   Resonators, Effects
     host/         Player (MIDI vers moteur, clock), Facade (pages), Session,
-                  PatchBrowser ; sans JUCE
+                  PatchBrowser, TableCatalog ; sans JUCE
     app/          app Mac (JUCE)
-    tools/        miss-tables-render, miss-tables-icons
+    tools/        miss-tables-render, miss-tables-icons, akwf_tri.py
     bench/        miss-tables-bench
     patches/, tables/, manual/, tests/, third_party/
 ```
@@ -1039,6 +1051,7 @@ ARBITRAGES.md, sous le même nom.
 | 10 | bibliothèque de patchs par instrument, lot `exp/`, second lot | 0.42.0, 0.43.0, 0.49.0 | fait ; tri à l'oreille à faire |
 | 11.A | LFO à pas, `opN.pitch` | 0.45.0 | fait ; jamais écouté |
 | 11.B | édition des pas dans l'app | 0.48.0 | codé ; à essayer |
+| 12.A à 12.C | tables de fichier à l'encodeur `TBL` par dossier, retrait des tables inutilisées, tri de la banque akwf | 0.50.0 | codé ; à essayer dans la fenêtre |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

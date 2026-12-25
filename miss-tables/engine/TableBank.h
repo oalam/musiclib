@@ -14,8 +14,9 @@
 // Banque de tables d'onde (SPEC.md, « Tables a plusieurs cycles : slice 5 ») :
 // les tables d'usine, puis les fichiers WAV lus a la demande. Un patch cite
 // une table par son nom ; le moteur la tient par son indice dans la banque.
-// Une table ajoutee ne bouge plus et n'est jamais retiree : le fil audio lit
-// la banque sans verrou pendant qu'un autre fil y ajoute.
+// Une table ajoutee ne bouge plus : le fil audio lit la banque sans verrou
+// pendant qu'un autre fil y ajoute. Une table de fichier peut etre retiree
+// (release) quand plus rien ne la cite : son emplacement resservira.
 namespace misstables
 {
     class TableError : public std::runtime_error
@@ -58,6 +59,22 @@ namespace misstables
         // Indice de la nouvelle table. Leve TableError si le nom est pris ou
         // la banque pleine.
         int add(std::string name, Wavetable table);
+
+        // Vrai pour une table de fichier en place (ni table d'usine, ni
+        // emplacement libere).
+        bool owned(int index) const
+        {
+            return index >= 0 && index < count() && entries_[static_cast<std::size_t>(index)].owned != nullptr;
+        }
+        // Vrai quand add leverait « banque pleine ».
+        bool full() const;
+        // Retire une table de fichier (slice 12.B) et rend sa memoire a
+        // l'appelant, qui la detruit hors de tout verrou audio. L'emplacement
+        // se lit ensuite comme le sinus, perd son nom et resservira au
+        // prochain add. Nul pour une table d'usine ou un emplacement libre.
+        // A l'appelant de garantir que plus aucun patch ni aucune voix ne
+        // cite cet indice : la banque ne compte pas ses lecteurs.
+        std::unique_ptr<const Wavetable> release(int index);
 
         // Indice de la table `name` : deja dans la banque, sinon lue dans
         // folder/name.wav puis folder/tiers/name.wav (folder vide : aucune
