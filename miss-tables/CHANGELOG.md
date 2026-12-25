@@ -71,6 +71,11 @@ entrée balise sa slice de SPEC.md entre crochets.
   comme `voice.pitch`. Case `PIT` de la page `OPn`. [11.A]
 - La page d'un LFO dessine ses pas. 7 tests. [11.A]
 
+### Modifié
+
+- `patches/exp/carillon` : trois séquences à pas superposées (croches,
+  6 par mesure, basse sur 4 mesures) à la place des LFO carrés. [10]
+
 ## [0.43.0] - 2026-12-25
 
 ### Ajouté
@@ -82,6 +87,16 @@ entrée balise sa slice de SPEC.md entre crochets.
   patch quitté sont perdues, comme avec `Reload`. `host/PatchBrowser`
   (sans JUCE), 3 tests. `Alt` double `Ctrl` parce que macOS
   garde par défaut `Ctrl` + flèches pour Mission Control. [8.C]
+
+- `patches/exp/` : 10 instruments chauds et expérimentaux sur les tables
+  de `tables/tiers/` et des listes de matrices. Six du premier jet
+  (`braise`, `vitrail`, `larsen`, `maree`, `bugle`, `chaman`), quatre
+  d'après le tutoriel Hydrasynth de Sarah Belle Reid : `boucle`
+  (réinjection croisée), `loterie` (hasard tiré à la note), `rebond`
+  (porte refrappée par un LFO), `carillon` (deux LFO carrés en guise de
+  séquenceur). `ronron` et `tourbe`, écartés à l'écoute, sont retirés.
+  Écrits sans écoute, recalés sur mesure (crête 0,16 à 0,39 en x2). Ils ne se
+  chargent que si `tables/tiers/` est présent (dossier hors git). [10]
 
 ## [0.42.1] - 2026-12-25
 

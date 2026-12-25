@@ -1,0 +1,172 @@
+{
+  "name": "boucle",
+  "params": {
+    "op1.pan": -0.2,
+    "op2.ratio": 0.5,
+    "op2.level": 0.8,
+    "op2.proc1.type": "FOLD",
+    "op2.proc1.amount": 0.25,
+    "op2.pan": 0.2,
+    "op3.table": "a-liv/crust-pd-sine-symmetric",
+    "op3.ratio": 1.5,
+    "op3.level": 0.5,
+    "op3.position": 0.2,
+    "op3.detune": 5,
+    "op4.ratio": 0.25,
+    "op4.level": 0.6,
+    "op4.phase": "FREE",
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 1800,
+    "filter1.res": 0.1,
+    "filter1.drive": 0.2,
+    "filter1.key": 0.4,
+    "amp.attack": 0.05,
+    "amp.decay": 0.8,
+    "amp.sustain": 0.85,
+    "amp.release": 1.2,
+    "amp.level": 0.95,
+    "lfo1.speed": 3,
+    "lfo1.mult": "BPM2",
+    "lfo1.shape": "triangle",
+    "lfo2.speed": 7,
+    "lfo2.mult": "BPM2",
+    "fx1.type": "CHOR",
+    "fx1.value": 0.25,
+    "fx2.type": "REV",
+    "fx2.value": 0.3
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "matrix.position",
+      "depth": 0.07
+    },
+    {
+      "source": "wheel",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "pressure",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "lfo2",
+      "dest": "op2.proc1.amount",
+      "depth": 0.08
+    },
+    {
+      "source": "lfo2",
+      "dest": "op3.position",
+      "depth": 0.3
+    },
+    {
+      "source": "key",
+      "dest": "op2.level",
+      "depth": -0.2
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.2
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "depth": 0.15
+        },
+        {
+          "from": 1,
+          "to": 1,
+          "depth": 0.08
+        }
+      ],
+      "out": [
+        1,
+        0.4,
+        0,
+        0
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.35
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "depth": 0.3
+        },
+        {
+          "from": 1,
+          "to": 1,
+          "depth": 0.12
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.15
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "depth": 0.25
+        }
+      ],
+      "out": [
+        1,
+        0.4,
+        0.3,
+        0
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.5
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "depth": 0.45
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "depth": 0.3
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "depth": 0.4
+        },
+        {
+          "from": 4,
+          "to": 1,
+          "depth": 0.5,
+          "type": "ring"
+        }
+      ],
+      "out": [
+        1,
+        0.4,
+        0.3,
+        0
+      ]
+    }
+  ],
+  "bus": {
+    "reverb.time": 5.0,
+    "lowcut": 150
+  }
+}

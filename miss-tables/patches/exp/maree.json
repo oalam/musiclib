@@ -1,0 +1,147 @@
+{
+  "name": "maree",
+  "params": {
+    "op1.table": "ocean-swift-synthesis/crossing-things-3",
+    "op1.pan": -0.5,
+    "op1.phase": "FREE",
+    "op2.table": "philippe-favre/tones-tones-26",
+    "op2.pan": 0.5,
+    "op2.position": 0.5,
+    "op2.phase": "FREE",
+    "op2.level": 0.7,
+    "op3.table": "emu/vintage-synths-fm2000-otherworld",
+    "op3.ratio": 0.5,
+    "op3.level": 0.9,
+    "op3.phase": "FREE",
+    "op4.ratio": 1.5,
+    "op4.level": 0.5,
+    "op4.detune": 4,
+    "op4.phase": "FREE",
+    "matrix.position": 2.0,
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 1400,
+    "filter1.res": 0.15,
+    "filter1.drive": 0.2,
+    "filter2.type": "SVF LBH",
+    "filter2.cutoff": 500,
+    "filter2.morph": 0.5,
+    "filter2.res": 0.3,
+    "filter.routing": "PAR",
+    "op2.filter2": 0.6,
+    "op4.filter2": 0.5,
+    "amp.attack": 2.0,
+    "amp.decay": 1.5,
+    "amp.sustain": 0.8,
+    "amp.release": 4.0,
+    "amp.level": 0.8,
+    "lfo1.speed": 2,
+    "lfo1.mult": "BPM2",
+    "lfo1.shape": "triangle",
+    "lfo2.speed": 3,
+    "lfo2.mult": "BPM2",
+    "lfo2.phase": 0.5,
+    "lfo3.speed": 7,
+    "lfo3.mult": "BPM2",
+    "fx1.type": "CHOR",
+    "fx1.value": 0.4,
+    "fx2.type": "REV",
+    "fx2.value": 0.5,
+    "fx3.type": "DLY",
+    "fx3.value": 0.2
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "lfo2",
+      "dest": "op1.position",
+      "depth": 0.45
+    },
+    {
+      "source": "lfo3",
+      "dest": "op2.position",
+      "depth": 0.35
+    },
+    {
+      "source": "lfo3",
+      "dest": "filter2.cutoff",
+      "depth": 0.08
+    },
+    {
+      "source": "lfo2",
+      "dest": "op3.position",
+      "depth": 0.3
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.8,
+        0.6,
+        1,
+        0.5
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.6,
+          "type": "ring"
+        },
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.5,
+          "type": "ring"
+        }
+      ],
+      "out": [
+        1,
+        0.3,
+        1,
+        0
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.25
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "depth": 0.2
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.25
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "depth": 0.12
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.6,
+        0
+      ]
+    }
+  ],
+  "bus": {
+    "reverb.time": 8.0,
+    "delay.time": "1/4",
+    "delay.feedback": 0.5,
+    "lowcut": 150
+  }
+}

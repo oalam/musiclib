@@ -1,0 +1,112 @@
+{
+  "name": "braise",
+  "params": {
+    "op1.table": "tnmg/spectra-voice",
+    "op1.position": 0.2,
+    "op1.pan": -0.4,
+    "op1.detune": -6,
+    "op1.phase": "FREE",
+    "op2.table": "emu/vintage-synths-fm2000-otherworld",
+    "op2.position": 0.3,
+    "op2.pan": 0.4,
+    "op2.detune": 7,
+    "op2.phase": "FREE",
+    "op3.ratio": 0.5,
+    "op3.level": 0.8,
+    "op4.table": "a-liv/tape-wave-tape-wave-3",
+    "op4.position": 0.1,
+    "op4.ratio": 2.0,
+    "op4.level": 0.6,
+    "op4.env.attack": 2.5,
+    "op4.env.sustain": 0.7,
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 2000,
+    "filter1.res": 0.1,
+    "filter1.drive": 0.25,
+    "filter1.key": 0.3,
+    "amp.attack": 1.2,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.85,
+    "amp.release": 3.5,
+    "amp.level": 0.75,
+    "lfo1.speed": 3,
+    "lfo1.mult": "BPM2",
+    "lfo2.speed": 5,
+    "lfo2.mult": "BPM2",
+    "lfo2.phase": 0.25,
+    "lfo3.speed": 2,
+    "lfo3.mult": "BPM2",
+    "lfo3.shape": "triangle",
+    "fx1.type": "CHOR",
+    "fx1.value": 0.35,
+    "fx2.type": "REV",
+    "fx2.value": 0.45
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.position",
+      "depth": 0.2
+    },
+    {
+      "source": "lfo2",
+      "dest": "op2.position",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo3",
+      "dest": "matrix.position",
+      "depth": 0.07
+    },
+    {
+      "source": "lfo2",
+      "dest": "filter1.cutoff",
+      "depth": 0.04
+    },
+    {
+      "source": "pressure",
+      "dest": "matrix.position",
+      "depth": 0.07
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        1,
+        1,
+        0.8,
+        0
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 4,
+          "to": 1,
+          "depth": 0.22
+        },
+        {
+          "from": 4,
+          "to": 2,
+          "depth": 0.15
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "depth": 0.5,
+          "type": "ring"
+        }
+      ],
+      "out": [
+        1,
+        0.7,
+        0.9,
+        0
+      ]
+    }
+  ],
+  "bus": {
+    "reverb.time": 7.0,
+    "lowcut": 120
+  }
+}

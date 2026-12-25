@@ -1,0 +1,130 @@
+{
+  "name": "chaman",
+  "params": {
+    "op1.table": "tnmg/spectra-voice",
+    "op1.position": 0.4,
+    "op2.table": "tnmg/spectra-voice",
+    "op2.position": 0.7,
+    "op2.detune": -11,
+    "op2.pan": -0.4,
+    "op2.level": 0.8,
+    "op2.phase": "FREE",
+    "op3.table": "a-liv/droplet-droplet-1",
+    "op3.ratio": 2.0,
+    "op3.level": 0.5,
+    "op3.position": 0.3,
+    "op4.ratio": 0.5,
+    "op4.level": 0.7,
+    "op4.pan": 0.4,
+    "filter1.type": "Vowel",
+    "filter1.cutoff": 20000,
+    "filter1.res": 0.35,
+    "filter1.morph": 0.3,
+    "filter2.type": "LP Fat12",
+    "filter2.cutoff": 1500,
+    "filter.routing": "PAR",
+    "op4.filter2": 1.0,
+    "op2.filter2": 0.4,
+    "amp.attack": 0.25,
+    "amp.decay": 0.8,
+    "amp.sustain": 0.85,
+    "amp.release": 1.2,
+    "amp.level": 1.0,
+    "lfo1.speed": 5,
+    "lfo1.mult": "BPM2",
+    "lfo2.speed": 11,
+    "lfo2.mult": "BPM2",
+    "lfo2.shape": "triangle",
+    "lfo3.speed": 20,
+    "lfo3.mult": "BPM8",
+    "lfo3.fade": -0.4,
+    "resonator.type": "SYMPA",
+    "resonator.mix": 0.25,
+    "resonator.damping": 0.6,
+    "resonator.brightness": 0.3,
+    "resonator.pitch": 12,
+    "fx1.type": "CHOR",
+    "fx1.value": 0.3,
+    "fx2.type": "REV",
+    "fx2.value": 0.4
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter1.morph",
+      "depth": 0.35
+    },
+    {
+      "source": "lfo2",
+      "dest": "op1.position",
+      "depth": 0.4
+    },
+    {
+      "source": "lfo2",
+      "dest": "op2.position",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo3",
+      "dest": "voice.pitch",
+      "depth": 0.003
+    },
+    {
+      "source": "pressure",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "velocity",
+      "dest": "op3.level",
+      "depth": 0.4
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.12
+        }
+      ],
+      "out": [
+        1,
+        0.8,
+        0,
+        0.7
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.3
+        },
+        {
+          "from": 1,
+          "to": 1,
+          "depth": 0.5,
+          "type": "ring"
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "depth": 0.2
+        }
+      ],
+      "out": [
+        1,
+        0.8,
+        0,
+        0.7
+      ]
+    }
+  ],
+  "bus": {
+    "reverb.time": 6.0,
+    "lowcut": 150
+  }
+}

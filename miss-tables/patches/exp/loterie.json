@@ -1,0 +1,165 @@
+{
+  "name": "loterie",
+  "params": {
+    "op1.table": "emu/oneshot-ep",
+    "op1.position": 0.5,
+    "op2.table": "tnmg/spectra-voice",
+    "op2.position": 0.5,
+    "op2.level": 0.6,
+    "op2.ratio": 2.0,
+    "op2.env.decay": 0.6,
+    "op2.env.sustain": 0.2,
+    "op3.table": "emu/vintage-synths-fm2000-otherworld",
+    "op3.position": 0.5,
+    "op3.level": 0.8,
+    "op3.detune": 6,
+    "op4.ratio": 3.0,
+    "op4.level": 0.5,
+    "op4.env.decay": 0.3,
+    "op4.env.sustain": 0.0,
+    "matrix.position": 2.0,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 900,
+    "filter1.res": 0.15,
+    "filter1.env": 0.2,
+    "filter1.key": 0.5,
+    "filter1.drive": 0.15,
+    "env1.attack": 0.002,
+    "env1.decay": 0.7,
+    "env1.sustain": 0.2,
+    "amp.attack": 0.003,
+    "amp.decay": 1.8,
+    "amp.sustain": 0.35,
+    "amp.release": 0.9,
+    "amp.level": 1.0,
+    "lfo1.shape": "random",
+    "lfo1.mode": "HLD",
+    "lfo1.speed": 37,
+    "lfo1.mult": "BPM16",
+    "lfo2.shape": "random",
+    "lfo2.mode": "HLD",
+    "lfo2.speed": 53,
+    "lfo2.mult": "BPM16",
+    "lfo3.shape": "random",
+    "lfo3.mode": "HLD",
+    "lfo3.speed": 29,
+    "lfo3.mult": "BPM32",
+    "lfo4.shape": "random",
+    "lfo4.mode": "HLD",
+    "lfo4.speed": 61,
+    "lfo4.mult": "BPM8",
+    "fx1.type": "DLY",
+    "fx1.value": 0.25,
+    "fx2.type": "REV",
+    "fx2.value": 0.3
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.position",
+      "depth": 0.5
+    },
+    {
+      "source": "lfo1",
+      "dest": "op3.position",
+      "depth": -0.5
+    },
+    {
+      "source": "lfo2",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "lfo3",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "lfo4",
+      "dest": "op1.pan",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo4",
+      "dest": "op3.pan",
+      "depth": -0.3
+    },
+    {
+      "source": "lfo3",
+      "dest": "op2.position",
+      "depth": 0.5
+    },
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.08
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        1,
+        0,
+        0.8,
+        0
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.2
+        },
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.2
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.8,
+        0
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.3
+        },
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.2
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.5,
+          "type": "ring"
+        },
+        {
+          "from": 4,
+          "to": 4,
+          "depth": 0.15
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.6,
+        0
+      ]
+    }
+  ],
+  "bus": {
+    "delay.time": "3/16",
+    "delay.feedback": 0.4,
+    "reverb.time": 4.0,
+    "lowcut": 200
+  }
+}

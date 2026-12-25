@@ -1,0 +1,147 @@
+{
+  "name": "carillon",
+  "params": {
+    "op1.table": "emu/oneshot-ep",
+    "op1.ratio": 1.0,
+    "op1.position": 0.3,
+    "op1.level": 0.6,
+    "op2.ratio": 4.0,
+    "op2.level": 0.4,
+    "op2.env.decay": 0.15,
+    "op2.env.sustain": 0.1,
+    "op3.table": "emu/vintage-synths-fm2000-string",
+    "op3.ratio": 1.0,
+    "op3.position": 0.4,
+    "op3.level": 0.5,
+    "op4.ratio": 0.5,
+    "op4.level": 0.7,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 1600,
+    "filter1.res": 0.12,
+    "filter1.key": 0.5,
+    "filter1.drive": 0.15,
+    "amp.attack": 0.005,
+    "amp.sustain": 1.0,
+    "amp.release": 0.8,
+    "amp.level": 0.7,
+    "lfo1.shape": "step",
+    "lfo1.mode": "TRG",
+    "lfo1.speed": 8,
+    "lfo1.mult": "BPM16",
+    "lfo2.shape": "step",
+    "lfo2.mode": "TRG",
+    "lfo2.speed": 16,
+    "lfo2.mult": "BPM8",
+    "lfo2.phase": 0.0,
+    "lfo3.shape": "saw",
+    "lfo3.mode": "TRG",
+    "lfo3.speed": 32,
+    "lfo3.mult": "BPM32",
+    "lfo4.shape": "step",
+    "lfo4.mode": "TRG",
+    "lfo4.speed": 4,
+    "lfo4.mult": "BPM8",
+    "fx1.type": "CHOR",
+    "fx1.value": 0.2,
+    "fx2.type": "DLY",
+    "fx2.value": 0.3,
+    "fx3.type": "REV",
+    "fx3.value": 0.3
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.pitch",
+      "depth": 0.5
+    },
+    {
+      "source": "lfo2",
+      "dest": "op3.pitch",
+      "depth": 0.5
+    },
+    {
+      "source": "lfo4",
+      "dest": "op4.pitch",
+      "depth": 0.5
+    },
+    {
+      "source": "lfo1",
+      "dest": "op1.pan",
+      "depth": 0.6
+    },
+    {
+      "source": "lfo2",
+      "dest": "op3.pan",
+      "depth": -0.6
+    },
+    {
+      "source": "lfo3",
+      "dest": "op1.level",
+      "depth": 0.35
+    },
+    {
+      "source": "lfo3",
+      "dest": "op1.position",
+      "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.4
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.15
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "depth": 0.1
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.9,
+        0.6
+      ]
+    }
+  ],
+  "bus": {
+    "delay.time": "3/16",
+    "delay.feedback": 0.45,
+    "reverb.time": 4.0,
+    "lowcut": 200
+  },
+  "steps": {
+    "lfo1": [
+      0,
+      7,
+      12,
+      3,
+      10,
+      7,
+      15,
+      12
+    ],
+    "lfo2": [
+      12,
+      7,
+      3,
+      14,
+      10,
+      5
+    ],
+    "lfo4": [
+      0,
+      -5,
+      3,
+      -2
+    ]
+  }
+}

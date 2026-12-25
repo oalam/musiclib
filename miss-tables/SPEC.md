@@ -3747,6 +3747,74 @@ les essais actuels **à part**.
   plutôt dans l'app.
 - `loadPatchFile` remonte jusqu'au premier dossier `tables/`.
 
+### Lot `exp/` et changement de patch au clavier (2026-12-25)
+
+Exemple : `patches/exp/maree.json`, trois emplacements de matrice (côte
+à côte, deux anneaux, chaîne) parcourus par un LFO lent, sur les tables
+`ocean-swift-synthesis/crossing-things-3`, `philippe-favre/tones-tones-26`
+et `emu/vintage-synths-fm2000-otherworld`.
+
+Origine : demande de l'utilisateur du 2026-12-25, « des instruments à
+tonalité chaude, très expérimentaux, en utilisant la matrice et les
+tables tierces », et « changer de patch avec les flèches du clavier ».
+
+**Arbitré par l'utilisateur le 2026-12-25** : geste `Ctrl` + flèches ;
+changer de patch sans sauver (les retouches sont perdues) ; nouveau
+dossier `patches/exp/` ; premier lot de 8.
+
+**Posé en codant, à confirmer** :
+
+- `Ctrl` + haut / bas : patch voisin du dossier, ordre alphabétique, en
+  boucle. `Ctrl` + gauche / droite : premier patch du dossier voisin
+  (l'utilisateur a choisi le modificateur, pas le rôle des deux axes).
+- macOS réserve par défaut `Ctrl` + flèches à Mission Control
+  (Réglages Système, Clavier, Raccourcis clavier, Mission Control) :
+  tant que ces raccourcis sont cochés, l'app ne reçoit pas les touches.
+  Constaté à l'essai du 2026-12-25 (« Ctrl + flèche ne marche pas »,
+  raccourcis actifs sur le Mac de l'utilisateur) : `Alt` + flèches fait
+  le même geste, `Ctrl` reste accepté. À essayer.
+- Choix des tables : mesure de chaque table de `tables/tiers/` hors
+  `akwf` (235 tables de 4 à 256 cycles lisibles) : centre de gravité du
+  spectre en rang d'harmonique et chemin parcouru d'un cycle à l'autre.
+  Retenues, les tables graves qui bougent : `tnmg/spectra-voice`,
+  `emu/vintage-synths-fm2000-otherworld` et `-string`, `emu/oneshot-ep`,
+  `emu-vsco/string-sus-harp`, `a-liv/droplet-droplet-1`,
+  `a-liv/tape-wave-tape-wave-3`, `a-liv/crust-pd-*`,
+  `a-liv/crust-wave-crust-wave-9` et `-10`,
+  `philippe-favre/resonances-resonance-35` et `tones-tones-26`,
+  `ocean-swift-synthesis/crossing-things-3`.
+- Les 8 patchs du premier jet : `braise` (nappe-drone), `tourbe`
+  (basse liée), `vitrail` (touches), `larsen` (lead en sync), `maree`
+  (nappe à trois câblages), `bugle` (cuivre mou), `ronron` (drone en
+  anneau lent), `chaman` (voix, filtre `Vowel`, cordes sympathiques). Chacun a une
+  liste de 2 ou 3 matrices ; la pression, la molette, la vélocité ou un
+  LFO lent promène `matrix.position`.
+- Écrits sans écoute. Mesure des rendus (x2, phrase de l'outil) : crête
+  0,16 à 0,38 ; part d'énergie au-dessus de 2 kHz : `bugle` -15 dB,
+  `vitrail` et `larsen` -25 dB, `tourbe` -34 dB, `maree` -40 dB,
+  `braise` et `chaman` -42 dB, `ronron` -49 dB.
+- `tables/tiers/` est hors git : ces patchs ne se chargent pas sur une
+  machine qui n'a pas les banques.
+
+**Retour d'écoute du 2026-12-25** : « pas mal » ; `ronron` et `tourbe`
+« pas terribles », retirés. Inspiration donnée par l'utilisateur : le
+tutoriel « ASM Hydrasynth: Experimental Sound Design Tutorial » de Sarah
+Belle Reid (https://www.youtube.com/watch?v=Nx9y7bwjhvA), cinq
+techniques résumées par lui. Quatre patchs en sont tirés (lot à 10) :
+
+| Technique de la vidéo | Dans miss-tables | Patch |
+|---|---|---|
+| 1. réinjection dans les mutants, en série et croisée | cases croisées 1 > 2 et 2 > 1, diagonale, mutant `FOLD` dans la boucle, ratios bas, profondeurs faibles | `boucle` |
+| 2. hasard tiré une fois par note | 4 LFO `random` en `HLD`, vitesses différentes, vers positions de table, `matrix.position`, cutoff, panoramiques | `loterie` |
+| 3. LFO à pas en séquenceur | approché : LFO `square` en `TRG` vers `opN.ratio` (profondeur 0,5 / 31,75 : la note et son octave), deux cadences (4 et 3 par mesure) | `carillon` |
+| 4. enveloppe redéclenchée par un LFO | approché : LFO `saw` en `TRG` vers le cutoff d'un `LP Gate` ; la pression accélère le LFO et réduit la route | `rebond` |
+| 5. unisson détourné | pas d'unisson dans le moteur ; un accord donne déjà une valeur de hasard par voix | aucun |
+
+**Ce que la vidéo demande et que le moteur n'a pas** (non cadré, à
+arbitrer) : forme de LFO à pas avec écarts en demi-tons (technique 3),
+déclenchement d'une enveloppe par un LFO (technique 4), unisson
+(technique 5, déjà en question ouverte).
+
 ## Patchs (arbitré le 2026-12-23)
 
 **Patch et projet (arbitré le 2026-12-23).** Le patch porte le son

@@ -1,0 +1,111 @@
+{
+  "name": "rebond",
+  "params": {
+    "op1.level": 1.0,
+    "op2.table": "a-liv/droplet-droplet-1",
+    "op2.position": 0.3,
+    "op2.level": 0.7,
+    "op2.ratio": 2.0,
+    "op3.ratio": 0.5,
+    "op3.level": 0.6,
+    "op4.ratio": 3.5,
+    "op4.level": 0.4,
+    "filter1.type": "LP Gate",
+    "filter1.cutoff": 90,
+    "filter1.res": 0.2,
+    "filter1.key": 0.3,
+    "amp.attack": 0.002,
+    "amp.sustain": 1.0,
+    "amp.release": 0.4,
+    "amp.level": 0.9,
+    "lfo1.shape": "saw",
+    "lfo1.mode": "TRG",
+    "lfo1.speed": 32,
+    "lfo1.mult": "BPM16",
+    "lfo2.shape": "random",
+    "lfo2.mode": "HLD",
+    "lfo2.speed": 43,
+    "lfo2.mult": "BPM16",
+    "lfo3.speed": 5,
+    "lfo3.mult": "BPM2",
+    "resonator.type": "MODAL",
+    "resonator.mix": 0.2,
+    "resonator.damping": 0.4,
+    "resonator.brightness": 0.3,
+    "resonator.structure": 0.3,
+    "fx1.type": "DLY",
+    "fx1.value": 0.2,
+    "fx2.type": "REV",
+    "fx2.value": 0.3
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.5
+    },
+    {
+      "source": "pressure",
+      "dest": "lfo1.speed",
+      "depth": 0.25
+    },
+    {
+      "source": "pressure",
+      "dest": "route1.depth",
+      "depth": -0.15
+    },
+    {
+      "source": "lfo2",
+      "dest": "lfo1.speed",
+      "depth": 0.06
+    },
+    {
+      "source": "lfo2",
+      "dest": "op1.pan",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo3",
+      "dest": "op2.position",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo1",
+      "dest": "op2.level",
+      "depth": 0.2
+    },
+    {
+      "source": "velocity",
+      "dest": "route1.depth",
+      "depth": 0.1
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 4,
+          "to": 1,
+          "depth": 0.12
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.1
+        }
+      ],
+      "out": [
+        1,
+        0.5,
+        0.7,
+        0
+      ]
+    }
+  ],
+  "bus": {
+    "delay.time": "1/8",
+    "delay.feedback": 0.35,
+    "reverb.time": 3.0,
+    "lowcut": 200
+  }
+}

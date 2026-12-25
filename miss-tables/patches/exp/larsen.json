@@ -1,0 +1,135 @@
+{
+  "name": "larsen",
+  "params": {
+    "op1.table": "a-liv/droplet-droplet-1",
+    "op1.ratio": 1.5,
+    "op1.position": 0.3,
+    "op2.level": 0.9,
+    "op3.table": "a-liv/crust-pd-sine-symmetric",
+    "op3.position": 0.2,
+    "op3.level": 0.7,
+    "op3.detune": -8,
+    "op4.ratio": 0.5,
+    "op4.level": 0.6,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.09,
+    "filter1.type": "LP MS20",
+    "filter1.cutoff": 1100,
+    "filter1.res": 0.3,
+    "filter1.drive": 0.3,
+    "filter1.env": 0.15,
+    "filter1.key": 0.7,
+    "env1.attack": 0.05,
+    "env1.decay": 0.8,
+    "env1.sustain": 0.5,
+    "amp.attack": 0.02,
+    "amp.sustain": 0.9,
+    "amp.release": 0.35,
+    "amp.level": 0.9,
+    "lfo1.speed": 20,
+    "lfo1.mult": "BPM8",
+    "lfo1.fade": -0.35,
+    "lfo2.speed": 6,
+    "lfo2.mult": "BPM2",
+    "lfo2.shape": "triangle",
+    "fx1.type": "DIST",
+    "fx1.value": 0.15,
+    "fx.dist.mix": 0.4,
+    "fx2.type": "DLY",
+    "fx2.value": 0.25,
+    "fx3.type": "REV",
+    "fx3.value": 0.2
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "voice.pitch",
+      "depth": 0.004
+    },
+    {
+      "source": "lfo2",
+      "dest": "op1.ratio",
+      "depth": 0.03
+    },
+    {
+      "source": "lfo2",
+      "dest": "op1.position",
+      "depth": 0.3
+    },
+    {
+      "source": "wheel",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "pressure",
+      "dest": "matrix.position",
+      "depth": 0.14
+    },
+    {
+      "source": "env1",
+      "dest": "op3.position",
+      "depth": 0.4
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 1.0,
+          "type": "sync"
+        },
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.15
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.6,
+        0.4
+      ]
+    },
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 1.0,
+          "type": "sync"
+        },
+        {
+          "from": 1,
+          "to": 1,
+          "depth": 0.3
+        },
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.4
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.4,
+          "type": "ring"
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.5,
+        0.4
+      ]
+    }
+  ],
+  "bus": {
+    "delay.time": "3/16",
+    "delay.feedback": 0.45,
+    "lowcut": 200
+  }
+}
