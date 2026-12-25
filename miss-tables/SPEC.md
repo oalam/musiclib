@@ -1111,3 +1111,11 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     décrites ici comme le comportement de l'outil ; leur liste, slice par
     slice, est dans ARBITRAGES.md (« Posé en codant », « Posé sans
     arbitrage »).
+38. **Source dans la matrice** (notée le 2026-12-25) : la source
+    (modèle de Plaits, `SWARMER`, `FM DRUM`) n'a ni ligne ni colonne
+    dans la matrice 4 x 4 ; elle ne fait que s'additionner aux
+    opérateurs à l'entrée du filtre 1. Lui donner une cinquième ligne
+    (la source module un opérateur en `PHASE`, `SYNC` ou `RING`), une
+    cinquième colonne (un opérateur module la source), ou les deux ?
+    Obstacle : la matrice calcule les 4 opérateurs échantillon par
+    échantillon, la source tourne par tranches de 16.
