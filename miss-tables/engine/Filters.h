@@ -61,6 +61,7 @@ namespace misstables
         std::array<float, size> outRight{};
         bool active = false;
         bool fresh = false; // premier bloc d'une note : l'etat des filtres repart de zero
+        bool restart = false; // ... sauf si la note a repris une voix qui sonnait : l'etat est garde (pas de clic)
     };
 
     class FilterModel; // engine/blocks/FilterModel.h

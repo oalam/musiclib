@@ -184,6 +184,7 @@ namespace misstables
         VoiceBus::Resonance resonance_{};
         VoiceBus::Source source_{};
         bool fresh_ = false;
+        bool restart_ = false; // la note en cours a repris la voix pendant qu'elle sonnait
         int note_ = -1;
         std::uint64_t age_ = 0;
     };

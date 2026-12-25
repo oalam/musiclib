@@ -201,14 +201,18 @@ TEST_CASE("MONO : relacher la derniere note rend la main a la precedente encore 
 
 TEST_CASE("LEGATO : une note liee ne relance pas l'enveloppe, une note detachee si")
 {
-    // Attaque lente : une enveloppe relancee repart de zero et s'entend.
+    // Tenue basse apres une chute courte : une enveloppe relancee remonte a
+    // fond et s'entend. Elle remonte de la ou elle est, pas de zero (pas de
+    // clic sur une voix qui sonne encore).
     const auto level = [](voice::Mode mode, bool tied) {
         Synth synth;
         Patch p = monoPatch(mode);
-        p.params[static_cast<std::size_t>(param::ampAttack)] = 0.5f;
+        p.params[static_cast<std::size_t>(param::ampAttack)] = 0.005f;
+        p.params[static_cast<std::size_t>(param::ampDecay)] = 0.1f;
+        p.params[static_cast<std::size_t>(param::ampSustain)] = 0.2f;
         synth.loadPatch(p);
         synth.noteOn(57, 1.0f);
-        testing::run(synth, 600); // 0,8 s : attaque finie
+        testing::run(synth, 600); // 0,8 s : chute finie, niveau de tenue
         if (!tied)
         {
             synth.noteOff(57);
@@ -218,9 +222,10 @@ TEST_CASE("LEGATO : une note liee ne relance pas l'enveloppe, une note detachee 
         return testing::rms(testing::run(synth, 30)); // 40 ms
     };
     const float tied = level(voice::legato, true);
-    CHECK(tied > 0.08f); // sinus a 0,2 de crete, au centre : 0,2 x 0,707 x 0,707 = 0,1
-    CHECK(level(voice::legato, false) < 0.2f * tied);
-    CHECK(level(voice::mono, true) < 0.2f * tied);
+    CHECK(tied > 0.015f); // sinus a 0,2 de crete x tenue 0,2, au centre : 0,02
+    CHECK(tied < 0.03f);
+    CHECK(level(voice::legato, false) > 2.0f * tied);
+    CHECK(level(voice::mono, true) > 2.0f * tied);
 }
 
 TEST_CASE("LEGATO : la note liee glisse vers sa hauteur en voice.glide secondes")
@@ -425,4 +430,30 @@ TEST_CASE("etat joue : celui de la derniere voix declenchee parmi celles qui son
     const Live now = liveOf(synth);
     REQUIRE(now.sounding);
     REQUIRE(now.values[0] == first);
+}
+
+TEST_CASE("MONO : une note jouee sur une voix qui sonne encore ne fait pas de clic")
+{
+    // Sinus seul, tenu ; la seconde note arrive sans silence. Le plus grand
+    // saut entre deux echantillons autour de la reprise reste de l'ordre de
+    // celui du sinus lui-meme (avant : enveloppe et phase remises a zero).
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::voiceMode)] = static_cast<float>(voice::mono);
+    p.params[static_cast<std::size_t>(param::ofFilter(0, flt::type))] = static_cast<float>(flt::ldr24);
+    p.params[static_cast<std::size_t>(param::ofFilter(0, flt::cutoff))] = 2000.0f;
+    Synth synth;
+    synth.loadPatch(p);
+    synth.noteOn(45, 1.0f);
+    const auto before = testing::run(synth, 40);
+    float steady = 0.0f;
+    for (std::size_t i = before.size() / 2 + 1; i < before.size(); ++i)
+        steady = std::max(steady, std::abs(before[i] - before[i - 1]));
+    synth.noteOn(52, 1.0f);
+    const auto after = testing::run(synth, 4);
+    float jump = std::abs(after[0] - before.back());
+    for (std::size_t i = 1; i < after.size(); ++i)
+        jump = std::max(jump, std::abs(after[i] - after[i - 1]));
+    REQUIRE(steady > 0.0f);
+    CHECK(jump < 3.0f * steady); // la quinte au-dessus : pente 1,5 fois plus raide, pas davantage
+    CHECK(synth.activeVoices() == 1);
 }

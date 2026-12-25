@@ -1095,6 +1095,16 @@ jusqu'après le départ de la suivante glissent.
 - **Anciens patchs** : aucun réglage neuf n'agit à sa valeur par défaut.
   Non vérifié par comparaison de rendus avant / après.
 
+**Révisé le 2026-12-25 (v0.42.1), sur retour d'écoute de l'utilisateur**
+(« certaines basses font des clics au changement de note ») : une note
+qui reprend une voix encore sonnante ne la remet plus à zéro.
+Enveloppes relancées depuis leur niveau courant, phases gardées même en
+`RESET`, état des filtres gardé. Conséquence posée en codant, à
+confirmer : en `MONO`, une tenue à 1 ne laisse plus entendre de creux
+entre deux notes, et `RESET` ne vaut que pour une voix au repos.
+Variante écartée pour l'instant : fondu court vers une seconde voix, qui
+garderait le `RESET` à chaque note.
+
 #### Slice 6.C : repli et distorsion de phase (arbitrée et codée le 2026-12-23)
 
 Exemple : patch `cassure`, un sinus dont `PD` est poussé par

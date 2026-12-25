@@ -193,7 +193,7 @@ namespace misstables
                 bus[lane] = &buses[g * voicesPerGroup + l];
                 const bool active = bus[lane]->active;
                 // Fin ou debut de note : l'etat de la voie repart de zero.
-                if ((group.wasActive[l] && !active) || (active && bus[lane]->fresh))
+                if ((group.wasActive[l] && !active) || (active && bus[lane]->fresh && !bus[lane]->restart))
                     for (std::size_t f = 0; f < numFilters; ++f)
                     {
                         Impl::clearLane(group.units[f], lane);

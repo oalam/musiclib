@@ -30,6 +30,12 @@ namespace misstables
                       const Controls& controls)
     {
         const float* params = patch.params.data();
+        // La note reprend une voix qui sonne encore (MONO sans silence entre
+        // deux notes, voix volee) : repartir de zero ferait un clic. Les
+        // enveloppes remontent de la ou elles sont, les oscillateurs gardent
+        // leur phase, les filtres leur etat, les niveaux glissent.
+        const bool running = active();
+        restart_ = running;
         mod_ = patch.params;
         note_ = note;
         velocity_ = velocity;
@@ -47,14 +53,17 @@ namespace misstables
             auto& op = ops_[static_cast<std::size_t>(o)];
             // RESET : phase a zero a chaque note. FREE : l'oscillateur de la
             // voix repart d'ou il s'etait arrete.
-            if (params[param::ofOp(o, op::phase)] < 0.5f)
-                op.phase = 0.0;
-            op.dcIn = 0.0f;
-            op.dcOut = 0.0f;
+            if (!running)
+            {
+                if (params[param::ofOp(o, op::phase)] < 0.5f)
+                    op.phase = 0.0;
+                op.dcIn = 0.0f;
+                op.dcOut = 0.0f;
+                op.last = 0.0f;
+                op.before = 0.0f;
+                op.env.reset();
+            }
             op.morphTable = nullptr;
-            op.last = 0.0f;
-            op.before = 0.0f;
-            op.env.reset();
             op.env.set(params[param::ofOp(o, op::attack)], params[param::ofOp(o, op::decay)],
                        params[param::ofOp(o, op::sustain)], params[param::ofOp(o, op::release)], rate);
             op.env.gate(true);
@@ -62,7 +71,8 @@ namespace misstables
         for (int e = 0; e < numEnvs; ++e)
         {
             auto& env = envs_[static_cast<std::size_t>(e)];
-            env.reset();
+            if (!running)
+                env.reset();
             // L'accent raccourcit la chute de l'enveloppe 1, celle des filtres.
             const float cut = e == 0 ? 1.0f - accent::decayCut * accent_ : 1.0f;
             env.set(params[param::ofEnv(e, env::attack)], params[param::ofEnv(e, env::decay)] * cut,
@@ -83,7 +93,8 @@ namespace misstables
             lfo.held = static_cast<float>(lfo.seed >> 8) / 8388608.0f - 1.0f;
             lfo.sampled = lfoShape(l, static_cast<float>(lfo.phase - std::floor(lfo.phase))); // HLD
         }
-        amp_.reset();
+        if (!running)
+            amp_.reset();
         amp_.set(params[param::ampAttack], params[param::ampDecay], params[param::ampSustain],
                  params[param::ampRelease], rate);
         amp_.gate(true);
@@ -97,12 +108,15 @@ namespace misstables
             auto& op = ops_[static_cast<std::size_t>(o)];
             op.procAmount = {mod_[static_cast<std::size_t>(param::ofOp(o, op::proc1Amount))],
                              mod_[static_cast<std::size_t>(param::ofOp(o, op::proc2Amount))]};
+            if (running)
+                continue;
             op.curLevel = op.level;
             op.curLeft = op.left;
             op.curRight = op.right;
             op.curShare = op.share;
         }
-        curGain_ = gain_;
+        if (!running)
+            curGain_ = gain_;
         heard_ = patch.matrices.at(mod_[param::matrixPosition]);
     }
 
@@ -387,6 +401,7 @@ namespace misstables
         bus.resonance = resonance_;
         bus.source = source_;
         bus.fresh = fresh_;
+        bus.restart = fresh_ && restart_;
         fresh_ = false;
     }
 

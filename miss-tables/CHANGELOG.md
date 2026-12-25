@@ -56,6 +56,21 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.42.1] - 2026-12-25
+
+### Corrigé
+
+- [6.B] **Clic au changement de note** sur une voix encore sonnante
+  (basses en `MONO`, entendu par l'utilisateur sur `bass/reese` ; aussi
+  une voix reprise en `POLY`). `Voice::start` remettait à zéro
+  l'enveloppe d'ampli, les phases des opérateurs et l'état des filtres
+  pendant que la voix sonnait. Maintenant les enveloppes remontent de
+  leur niveau courant, les phases et l'état des filtres sont gardés,
+  les niveaux glissent sur un bloc. Une voix au repos repart de zéro
+  comme avant. 1 test ajouté, le test du `LEGATO` réécrit sur ce
+  comportement (255 tests). Les rendus de référence des patchs en
+  `MONO` ou `LEGATO` changent.
+
 ## [0.42.0] - 2026-12-25
 
 ### Ajouté

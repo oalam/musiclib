@@ -108,6 +108,14 @@ vélocité : 0.787 = 100 sur 127.
 
 Pièges :
 
+- **Une note qui tombe sur une voix encore sonnante ne repart pas de
+  zéro** (note suivante en `MONO` sans silence entre les deux, ou voix
+  reprise en `POLY` quand les 16 sont prises) : les enveloppes remontent
+  de là où elles sont, les oscillateurs gardent leur phase même en
+  `RESET`, les filtres leur état. Sans cela, la reprise claque. Une
+  phase en `RESET` ne repart donc de zéro que sur une voix au repos :
+  pour une basse qui retape toujours pareil, garder un relâchement plus
+  court que l'écart entre deux notes.
 - **En `MONO` et `LEGATO`, relâcher la note entendue fait rejouer la
   précédente** si elle est encore tenue. Un jeu lié « sale » au clavier
   fait donc revenir des notes.
