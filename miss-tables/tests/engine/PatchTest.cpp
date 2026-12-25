@@ -326,3 +326,43 @@ TEST_CASE("sauver un patch ecrit la liste de pas changee et garde les autres", "
     CHECK(written.steps[3].count == 2);
     CHECK(stepOf(written, lfo::stepId(3, 1)) == 7.0f);
 }
+
+TEST_CASE("cases de la source : lues par leur rang ou par leur nom, une seule fois", "[source]")
+{
+    const Patch p = parsePatch(R"({
+        "params": { "source.m7": 0.3, "source.m1": 0.2, "source.timbre": 0.9, "source.model": "KICK" },
+        "routes": [ { "source": "lfo1", "dest": "source.m7", "depth": 0.5 },
+                    { "source": "lfo2", "dest": "source.m2", "depth": 0.1 } ] })");
+    CHECK(p.params[static_cast<std::size_t>(param::ofSourceCase(6))] == 0.3f);
+    CHECK(p.params[static_cast<std::size_t>(param::srcHarmonics)] == 0.2f);
+    CHECK(p.params[static_cast<std::size_t>(param::srcTimbre)] == 0.9f);
+    CHECK(p.params[static_cast<std::size_t>(param::srcMorph)] == 0.5f);             // absente : son defaut
+    CHECK(p.params[static_cast<std::size_t>(param::ofSourceCase(7))] == 0.0f);
+    CHECK(p.routes[0].dest == param::ofSourceCase(6));
+    CHECK(p.routes[1].dest == param::srcTimbre);
+
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.m1": 0.2, "source.harmonics": 0.4 } })"), PatchError); // deux fois la case 1
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.model": "KICK", "source.sdep": 0.3 } })"), PatchError); // nom d'aucune case du modele
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.m33": 0.3 } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.m7": 1.5 } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "routes": [ { "source": "lfo1", "dest": "source.sdep", "depth": 0.1 } ] })"), PatchError);
+}
+
+TEST_CASE("sauver : une case de la source s'ecrit sous un seul nom", "[source]")
+{
+    const std::string text = R"({ "params": { "source.model": "GRAIN", "source.m1": 0.2, "source.m9": 0.1, "source.morph": 0.7 } })";
+    Patch edited = parsePatch(text);
+    edited.params[static_cast<std::size_t>(param::srcHarmonics)] = 0.6f;
+    edited.params[static_cast<std::size_t>(param::ofSourceCase(8))] = 0.4f;
+    edited.params[static_cast<std::size_t>(param::ofSourceCase(11))] = 0.25f;
+    edited.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::swarm); // de Plaits a Plaits : les cases sont gardees
+
+    const std::string out = updatePatchJson(text, edited);
+    CHECK(out.find("\"source.harmonics\": 0.6") != std::string::npos); // le nom de Plaits de la case 1...
+    CHECK(out.find("source.m1\"") == std::string::npos);               // ... a la place de l'autre forme
+    CHECK(out.find("\"source.m9\": 0.4") != std::string::npos);
+    CHECK(out.find("\"source.m12\": 0.25") != std::string::npos);
+    CHECK(out.find("\"source.morph\": 0.7") != std::string::npos);     // non touchee : gardee
+    CHECK(out.find("\"source.model\": \"SWARM\"") != std::string::npos);
+    CHECK(parsePatch(out).params == edited.params);
+}

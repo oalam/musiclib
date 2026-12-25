@@ -4251,7 +4251,7 @@ Résultat du tri : 4 358 fichiers, 1 710 gardés dans 53 dossiers, 2 648
 État : 298 tests verts. Jamais essayé dans la fenêtre, tri jamais
 écouté.
 
-## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25, à coder)
+## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25 ; 13.A codée le 2026-12-25)
 
 D'où ça vient : la veille [DIGITONE.md](DIGITONE.md) (manuel du
 Digitone II OS 1.12, vidéos d'Elektron, de loopop, de J5 Music) et ses
@@ -4354,6 +4354,70 @@ l'ampli de la voix, comme sur le Digitone.
     rendus de référence identiques (critère de la 13.A). Ces rendus
     n'existent pas encore dans `tests/engine/SourceTest.cpp` : ils sont
     produits avant de toucher au moteur, premier pas de la 13.A.
+
+#### État de la 13.A (codée le 2026-12-25, v0.51.0)
+
+Fait : les 10 points, sauf le geste `MDL` du point 5 (voir plus bas).
+307 tests verts (298 + 9). Critère du point 10 tenu : 34 empreintes
+(17 modèles en x1 et x2) relevées avant la modification et inchangées
+après ; 620 rendus (155 patchs en x1, x2, x4 et `--acid`) identiques à
+l'octet avant et après.
+
+Où : `engine/Block.h` (`CaseInfo`, `BlockInfo::cases`, `checkCases`,
+`caseStep`), `engine/Source.h` (`Frame::gate`, `Frame::cases`,
+`sourceInfo`, espace `srccase`), `engine/Params.h`
+(`param::srcCaseFirst`, `ofSourceCase`, `isSourceCase`),
+`engine/Patch.cpp` (lecture et écriture des noms de case).
+
+Posé en codant, à confirmer :
+
+1. **Le rang de la déclaration donne la case.** La première case
+   déclarée par une machine est la case 1 (`source.m1`), la deuxième la
+   case 2, sans trou ; la place (page, encodeur) est un attribut à part.
+   `TUNE` ne dépense donc pas de case, et `SWARMER` occupera les cases 1
+   à 7. Conséquence pour le point 6 : une route « garde sa case » par
+   rang de déclaration, pas par place à l'écran. Passer de `SWARMER`
+   (case 1 = `SWRM`, encodeur B) à `FM DRUM` (case 1 = `STIM`,
+   encodeur B) garde la place ; plus loin dans les pages, rang et place
+   peuvent diverger. L'autre lecture possible (case = place, la case de
+   `TUNE` laissée vide) collerait au Digitone à la lettre.
+2. **Valeur d'une case dans le patch : toujours de 0 à 1**, y compris
+   pour une case à crans (`"source.moct": 0.5`), et pas la valeur
+   affichée (0 à 127, 0 / -1 / -2). Les crans partagent la course en
+   parts égales (`caseStep`).
+3. **Une case que la machine ne déclare pas** vaut 0 par défaut et
+   s'écrit `source.mN`.
+4. **Noms refusés à une machine** : `model`, `pitch`, `level`, les
+   quatre noms de Plaits, `m1` à `m32` ; minuscules et chiffres
+   seulement (`moct`, pas `m.oct`).
+5. **Une case citée deux fois** dans un patch (`source.m1` et
+   `source.harmonics`) est une faute (`PatchError`), pas « la dernière
+   l'emporte ».
+6. **Sauver après un changement de modèle** où une machine est en jeu :
+   toutes les clés de case du texte sont retirées, puis chaque case qui
+   diffère du défaut du nouveau modèle est écrite sous son nom. D'un
+   modèle de Plaits à un autre, rien ne change : seules les cases
+   modifiées sont écrites.
+7. **Ordre des paramètres** : `source.level` vient après les 32 cases
+   dans la table (les indices ne sortent pas du processus).
+
+Reporté :
+
+- **Geste `MDL`** (point 5) : le moteur donne le défaut d'une case par
+  modèle (`srccase::def`), la façade ne remet encore rien aux défauts.
+  `Facade::turn` rend un seul changement par cran et il en faut 33 ;
+  sans machine dans la table le geste ne changerait rien d'observable.
+  À faire en 13.B, avec les pages par modèle.
+- **Scène qui saute une case à crans** (point 6) : pas de scènes dans le
+  moteur ; `CaseInfo::steps` porte l'information.
+- **Lecture et écriture d'un patch de machine de bout en bout** : les
+  règles sont essayées sur une machine d'essai (noms, défauts, porte,
+  case 4), pas par `parsePatch`, qui ne connaît que la table en
+  service. À essayer avec `SWARMER` en 13.C.
+- Charge non mesurée au banc (32 valeurs copiées par voix et par bloc).
+- Les empreintes sont relevées sur Mac (arm64, clang) : à relever de
+  nouveau sur le Pi 5, où la bibliothèque mathématique peut différer
+  d'un dernier bit.
 
 ### 13.B : pages par modèle
 

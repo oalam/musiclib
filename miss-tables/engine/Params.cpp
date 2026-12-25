@@ -130,7 +130,7 @@ namespace misstables
             t.push_back({"resonator.mix", 0.0f, 1.0f, 0.5f, true});         // 0 : son direct, 1 : resonne seul
         }
 
-        // Source Plaits par voix (SPEC.md, slice 6.E).
+        // Source par voix (SPEC.md, slice 6.E ; 32 cases : ARBITRAGES.md, slice 13.A).
         void declareSource(std::vector<ParamInfo>& t)
         {
             // Les valeurs viennent de la table des sources (slice 6.F.1).
@@ -140,6 +140,9 @@ namespace misstables
             t.push_back({"source.timbre", 0.0f, 1.0f, 0.5f, true});
             t.push_back({"source.morph", 0.0f, 1.0f, 0.5f, true});
             t.push_back({"source.aux", 0.0f, 1.0f, 0.0f, true});   // 0 : sortie principale, 1 : auxiliaire
+            // Cases 5 a 32 (slice 13.A) : sans effet tant que le modele ne s'en sert pas.
+            for (int c = 4; c < numSourceCases; ++c)
+                t.push_back({"source.m" + std::to_string(c + 1), 0.0f, 1.0f, 0.0f, true});
             t.push_back({"source.level", 0.0f, 1.0f, 0.8f, true});
         }
 

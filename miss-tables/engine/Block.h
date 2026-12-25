@@ -12,6 +12,23 @@
 // traitement = ecrire une classe et l'ajouter en fin de table.
 namespace misstables
 {
+    // Une case de reglage qu'une machine declare (ARBITRAGES.md, slice 13.A).
+    // Une machine est un modele de source a pages propres : jusqu'a 32 cases
+    // de 0 a 1, nommees par elle. Le rang de la declaration donne la case :
+    // la premiere declaree est la case 1 (source.m1).
+    struct CaseInfo
+    {
+        std::string_view key;   // nom de patch, apres « source. » : minuscules et chiffres, unique dans la machine
+        std::string_view label; // nom court, sous le dessin : 4 lettres, 5 avec un point (M.OCT)
+        std::string_view title; // nom long, dans le bandeau
+        float shownMin = 0.0f;  // plage affichee : la case a 0 et a 1
+        float shownMax = 127.0f;
+        float def = 0.0f;       // valeur par defaut de la case, de 0 a 1
+        int steps = 0;          // 0 : continue ; sinon nombre de crans (au moins 2)
+        int page = 1;           // place : page de 1 a 4, encodeur de 0 (A) a 7 (H)
+        int encoder = 0;
+    };
+
     struct BlockInfo
     {
         std::string_view name; // valeur du reglage type / model, citee par les patchs
@@ -19,7 +36,27 @@ namespace misstables
         // famille ; vide : la classe ne se sert pas du reglage. Lus par
         // l'ecran d'edition seulement.
         std::vector<std::string_view> labels;
+        // Machine seulement : ses cases, dans l'ordre des cases. Vide : la
+        // classe s'en tient aux reglages fixes de son emplacement.
+        std::vector<CaseInfo> cases{};
+
+        bool machine() const { return !cases.empty(); }
     };
+
+    // Cran d'une case a crans pour une valeur de 0 a 1 : de 0 a steps - 1,
+    // par parts egales (1 tombe dans le dernier cran).
+    constexpr int caseStep(float value, int steps)
+    {
+        const int at = static_cast<int>(value * static_cast<float>(steps));
+        return at < 0 ? 0 : at >= steps ? steps - 1 : at;
+    }
+
+    // Controle de la declaration d'une machine : texte de la premiere faute,
+    // vide si tout est en regle. Noms de patch en minuscules et chiffres,
+    // uniques, hors des noms que reserved cite ; nom court de 4 caracteres au
+    // plus (5 avec un point) ; defaut de 0 a 1 ; crans a 0 ou au moins 2 ;
+    // place dans les 4 pages de 8, une case par place ; maxCases au plus.
+    std::string checkCases(const BlockInfo& info, const std::vector<std::string_view>& reserved, int maxCases);
 
     // Libelle du reglage id pour la valeur type du reglage type / model de
     // son emplacement. Vide : reglage hors emplacement, valeur OFF ou hors

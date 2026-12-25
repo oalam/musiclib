@@ -1,5 +1,6 @@
 #include "engine/Patch.h"
 
+#include "engine/Source.h"
 #include "engine/TableBank.h"
 
 #include <nlohmann/json.hpp>
@@ -70,41 +71,83 @@ namespace misstables
             return s;
         }
 
+        constexpr std::string_view sourcePrefix = "source.";
+
+        // Rang du parametre que nomme name, -1 s'il n'existe pas. Une case de
+        // la source se cite aussi par les noms que srccase::find accepte pour
+        // le modele en service (slice 13.A).
+        int resolveParam(std::string_view name, const BlockInfo* model)
+        {
+            const int id = findParam(name);
+            if (id >= 0 || name.substr(0, sourcePrefix.size()) != sourcePrefix)
+                return id;
+            const int c = srccase::find(model, name.substr(sourcePrefix.size()));
+            return c < 0 ? -1 : param::ofSourceCase(c);
+        }
+
+        const BlockInfo* sourceModelOf(const Patch& patch)
+        {
+            return sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
+        }
+
+        void parseParam(const std::string& name, const json& value, int id, Patch& patch, const std::filesystem::path& tableFolder);
+
         void parseParams(const json& params, Patch& patch, const std::filesystem::path& tableFolder)
         {
+            // source.model d'abord, quel que soit l'ordre des cles : il nomme
+            // les cases de la source et leur donne leurs valeurs par defaut.
+            if (const auto model = params.find("source.model"); model != params.end())
+                parseParam("source.model", *model, param::srcModel, patch, tableFolder);
+            const BlockInfo* source = sourceModelOf(patch);
+            if (source != nullptr && source->machine())
+                for (int c = 0; c < numSourceCases; ++c)
+                    patch.params[static_cast<std::size_t>(param::ofSourceCase(c))] = srccase::def(source, c);
+            std::array<bool, numSourceCases> written{};
             for (const auto& [name, value] : params.items())
             {
-                const int id = findParam(name);
+                const int id = resolveParam(name, source);
                 if (id < 0)
                     throw PatchError("parametre inconnu : " + name);
-                const auto& info = paramTable()[static_cast<std::size_t>(id)];
-                float v = 0.0f;
-                const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
-                if (isTable && value.is_string()) // table d'usine ou de fichier, par son nom
+                if (param::isSourceCase(id))
                 {
-                    try
-                    {
-                        v = static_cast<float>(tableBank().resolve(value.get<std::string>(), tableFolder));
-                    }
-                    catch (const TableError& e)
-                    {
-                        throw PatchError(name + " : " + e.what());
-                    }
+                    bool& seen = written[static_cast<std::size_t>(id - param::srcCaseFirst)];
+                    if (seen)
+                        throw PatchError("case de la source ecrite deux fois : " + name);
+                    seen = true;
                 }
-                else if (value.is_string()) // parametre a choix : la valeur se cite par son nom
-                {
-                    const auto text = value.get<std::string>();
-                    const auto it = std::find(info.values.begin(), info.values.end(), text);
-                    if (it == info.values.end())
-                        throw PatchError("valeur inconnue pour " + name + " : " + text);
-                    v = static_cast<float>(it - info.values.begin());
-                }
-                else
-                    v = value.get<float>();
-                if (v < info.min || v > info.max)
-                    throw PatchError("valeur hors plage pour " + name);
-                patch.params[static_cast<std::size_t>(id)] = v;
+                parseParam(name, value, id, patch, tableFolder);
             }
+        }
+
+        void parseParam(const std::string& name, const json& value, int id, Patch& patch, const std::filesystem::path& tableFolder)
+        {
+            const auto& info = paramTable()[static_cast<std::size_t>(id)];
+            float v = 0.0f;
+            const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
+            if (isTable && value.is_string()) // table d'usine ou de fichier, par son nom
+            {
+                try
+                {
+                    v = static_cast<float>(tableBank().resolve(value.get<std::string>(), tableFolder));
+                }
+                catch (const TableError& e)
+                {
+                    throw PatchError(name + " : " + e.what());
+                }
+            }
+            else if (value.is_string()) // parametre a choix : la valeur se cite par son nom
+            {
+                const auto text = value.get<std::string>();
+                const auto it = std::find(info.values.begin(), info.values.end(), text);
+                if (it == info.values.end())
+                    throw PatchError("valeur inconnue pour " + name + " : " + text);
+                v = static_cast<float>(it - info.values.begin());
+            }
+            else
+                v = value.get<float>();
+            if (v < info.min || v > info.max)
+                throw PatchError("valeur hors plage pour " + name);
+            patch.params[static_cast<std::size_t>(id)] = v;
         }
     }
 
@@ -123,7 +166,7 @@ namespace misstables
                 const int src = findSource(sourceText);
                 if (src == source::none)
                     throw PatchError("source de modulation inconnue : " + sourceText);
-                const int dest = findParam(destText);
+                const int dest = resolveParam(destText, sourceModelOf(patch)); // une case de la source par son nom
                 if (dest < 0)
                     throw PatchError("destination de modulation inconnue : " + destText);
                 if (!paramTable()[static_cast<std::size_t>(dest)].continuous)
@@ -341,13 +384,46 @@ namespace misstables
             auto root = nlohmann::ordered_json::parse(text);
             if (!root.contains("name"))
                 root["name"] = edited.name;
+            // Cases de la source (slice 13.A) : une seule forme ecrite par
+            // case, le nom que lui donne le modele de `edited`. Quand le
+            // modele change et qu'une machine est en jeu, les noms et les
+            // defauts des cases changent avec lui : elles sont toutes recrites.
+            const BlockInfo* sourceBefore = sourceModelOf(base);
+            const BlockInfo* sourceNow = sourceModelOf(edited);
+            const bool recase = sourceNow != sourceBefore
+                                && ((sourceNow != nullptr && sourceNow->machine()) || (sourceBefore != nullptr && sourceBefore->machine()));
+            // Retire du texte les cles qui citent la case `id` (toutes les
+            // cases si id < 0) sous un autre nom que `keep`.
+            const auto dropCase = [&root, sourceBefore](int id, const std::string& keep) {
+                if (!root.contains("params"))
+                    return;
+                auto& params = root["params"];
+                for (auto it = params.begin(); it != params.end();)
+                {
+                    const int cited = resolveParam(it.key(), sourceBefore);
+                    const bool hit = id < 0 ? param::isSourceCase(cited) : cited == id;
+                    it = hit && it.key() != keep ? params.erase(it) : std::next(it);
+                }
+            };
+            if (recase)
+                dropCase(-1, {});
             const auto& table = paramTable();
             for (std::size_t i = 0; i < table.size(); ++i)
             {
                 const float v = edited.params[i];
+                const int id = static_cast<int>(i);
+                if (param::isSourceCase(id))
+                {
+                    const int c = id - param::srcCaseFirst;
+                    if (recase ? v == srccase::def(sourceNow, c) : v == base.params[i])
+                        continue;
+                    const std::string name = std::string(sourcePrefix) + srccase::name(sourceNow, c);
+                    dropCase(id, name);
+                    root["params"][name] = shortest(v);
+                    continue;
+                }
                 if (v == base.params[i])
                     continue;
-                const int id = static_cast<int>(i);
                 if (id >= param::routeFirst && id < param::routeFirst + numRoutes)
                 {
                     // La profondeur d'une route vit dans sa route, qui l'emporte a la lecture.

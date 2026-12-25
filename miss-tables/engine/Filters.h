@@ -49,12 +49,13 @@ namespace misstables
         {
             int model = 0;      // 0 : OFF
             float note = 60.0f; // note MIDI, glissement et voice.pitch compris
-            float harmonics = 0.5f;
-            float timbre = 0.5f;
-            float morph = 0.5f;
-            float aux = 0.0f;   // 0 : sortie principale du modele, 1 : sortie auxiliaire
+            // Les 32 cases de reglage (slice 13.A). Modele de Plaits : cases 1
+            // a 3 = harmonics, timbre, morph ; case 4 = fondu de sa sortie
+            // principale (0) a sa sortie auxiliaire (1).
+            std::array<float, numSourceCases> cases{0.5f, 0.5f, 0.5f};
             float level = 0.0f;
             float accent = 0.0f; // velocite
+            bool gate = false;   // la note est tenue (pas encore relachee)
         };
         Source source{};
         std::array<float, size> outLeft{};

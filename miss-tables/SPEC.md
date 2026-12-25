@@ -347,12 +347,20 @@ blocs et pas encore affichés : la page `SRC` écrit `HARM`, `TIMB`,
   module met un limiteur.
 - Réglages modulables par voix, relus par bloc.
 
-**Cible (slice 13)** : deux machines de plus dans la famille, `SWARMER`
+- **32 cases de réglage** (slice 13.A) : les cases 1 à 4 sont
+  `source.harmonics`, `source.timbre`, `source.morph` et `source.aux`,
+  les suivantes `source.m5` à `source.m32`. Un modèle de Plaits ne se
+  sert que des quatre premières. Une machine nomme les cases dont elle
+  se sert ; un patch les cite alors par ce nom (`source.sdep`), et une
+  case absente prend le défaut de la machine. Le modèle reçoit aussi la
+  porte : note tenue, puis relâchée.
+
+**Cible (slice 13, suite)** : deux machines dans la famille, `SWARMER`
 (1 oscillateur + 6 désaccordés) et `FM DRUM` (corps FM à 3 opérateurs,
-bruit, transitoire), d'après le Digitone II. La source passe de 4 à
-32 cases de réglage nommées par le modèle, le module `SRC` montre les
+bruit, transitoire), d'après le Digitone II ; le module `SRC` montre les
 pages du modèle choisi. Une machine passe par l'ampli de la voix, comme
-les modèles de Plaits.
+les modèles de Plaits. La prise à machines du moteur est en service
+(13.A), sans machine dans la table pour l'instant.
 Cadrage : ARBITRAGES.md, « Slice 13 » ; relevé : [DIGITONE.md](DIGITONE.md).
 
 ## Filtres (en service)
@@ -1067,7 +1075,8 @@ ARBITRAGES.md, sous le même nom.
 | 11.A | LFO à pas, `opN.pitch` | 0.45.0 | fait ; jamais écouté |
 | 11.B | édition des pas dans l'app | 0.48.0 | codé ; à essayer |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL` par dossier, retrait des tables inutilisées, tri de la banque akwf | 0.50.0 | codé ; à essayer dans la fenêtre |
-| 13.A à 13.E | machines `FM DRUM` et `SWARMER` dans `SRC` élargi (32 cases par source, pages par modèle), d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
+| 13.A | prise à machines dans le moteur : 32 cases par source, déclaration d'une machine, porte, noms de cases dans le patch | 0.51.0 | fait ; aucune machine dans la table, rien à écouter |
+| 13.B à 13.E | pages par modèle dans `SRC`, machines `SWARMER` et `FM DRUM`, patchs et manuel, d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
 | 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

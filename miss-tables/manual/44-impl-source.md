@@ -42,7 +42,12 @@ Gains de sortie, repris de `plaits/dsp/voice.cc` : 0,8 pour la plupart,
    par tranches de 16 échantillons.
 2. La note frappe le modèle à la première tranche, puis la porte reste
    ouverte. `CHIPTUNE` ne reçoit pas de frappe : il tient son accord.
-3. Les deux sorties sont mêlées par `source.aux`.
+   Le modèle reçoit aussi les 32 cases, bornées de 0 à 1, et la porte de
+   la note (tenue, puis relâchée) ; les modèles de Plaits ne lisent que
+   les trois premières cases et ignorent la porte.
+3. Les deux sorties sont mêlées par `source.aux`. Pour une machine
+   (modèle qui déclare ses cases), la case 4 est une case comme les
+   autres : seule la sortie principale est entendue.
 4. En x2 ou x4, le signal remonte à la cadence du moteur par une droite
    entre deux échantillons.
 5. Le résultat, multiplié par `source.level` et par 0,71, s'ajoute au

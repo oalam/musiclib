@@ -208,14 +208,18 @@ namespace misstables
         inline constexpr int resoDamping = resoType + 4;
         inline constexpr int resoPosition = resoType + 5;
         inline constexpr int resoMix = resoType + 6;
-        // Source Plaits par voix (SPEC.md, slice 6.E).
+        // Source par voix (SPEC.md, slice 6.E) : modele, hauteur, 32 cases de
+        // reglage (ARBITRAGES.md, slice 13.A), niveau. Les cases 1 a 4 gardent
+        // leurs noms de Plaits ; les suivantes s'appellent source.m5 a
+        // source.m32. Le modele en service nomme les cases dont il se sert.
         inline constexpr int srcModel = resoMix + 1;
         inline constexpr int srcPitch = srcModel + 1;
-        inline constexpr int srcHarmonics = srcModel + 2;
-        inline constexpr int srcTimbre = srcModel + 3;
-        inline constexpr int srcMorph = srcModel + 4;
-        inline constexpr int srcAux = srcModel + 5;
-        inline constexpr int srcLevel = srcModel + 6;
+        inline constexpr int srcCaseFirst = srcModel + 2;
+        inline constexpr int srcHarmonics = srcCaseFirst;
+        inline constexpr int srcTimbre = srcCaseFirst + 1;
+        inline constexpr int srcMorph = srcCaseFirst + 2;
+        inline constexpr int srcAux = srcCaseFirst + 3;
+        inline constexpr int srcLevel = srcCaseFirst + numSourceCases;
         // Effets de la partie (SPEC.md, slice 7.B) : 8 cases, puis les reglages hors case.
         inline constexpr int fxFirst = srcLevel + 1;
         inline constexpr int fxFiltRes = fxFirst + efx::cases * efx::count;
@@ -239,6 +243,8 @@ namespace misstables
         constexpr int ofLfo(int l, lfo::Param p) { return lfoFirst + l * lfo::count + static_cast<int>(p); }
         constexpr int ofMacro(int m) { return macroFirst + m; }
         constexpr int ofRoute(int r) { return routeFirst + r; }
+        constexpr int ofSourceCase(int c) { return srcCaseFirst + c; } // c de 0 a numSourceCases - 1
+        constexpr bool isSourceCase(int id) { return id >= srcCaseFirst && id < srcCaseFirst + numSourceCases; }
         constexpr int ofFx(int c, efx::Param p) { return fxFirst + c * efx::count + static_cast<int>(p); }
         constexpr int ofFilter(int f, flt::Param p) { return filterFirst + f * flt::count + static_cast<int>(p); }
     }

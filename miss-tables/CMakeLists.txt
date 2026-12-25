@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.50.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.51.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -207,6 +207,9 @@ add_executable(miss-tables-tests
     tests/host/SessionTest.cpp
     tests/host/TableCatalogTest.cpp)
 target_link_libraries(miss-tables-tests PRIVATE miss-tables-host miss-tables-facade miss-tables-icons-draw Catch2::Catch2WithMain)
+# SourceTest fixe la graine du tirage au hasard de Plaits (stmlib), pour ses rendus de reference.
+target_include_directories(miss-tables-tests SYSTEM PRIVATE $<TARGET_PROPERTY:miss-tables-mutable,INTERFACE_INCLUDE_DIRECTORIES>)
+target_compile_definitions(miss-tables-tests PRIVATE $<TARGET_PROPERTY:miss-tables-mutable,INTERFACE_COMPILE_DEFINITIONS>)
 target_compile_definitions(miss-tables-tests PRIVATE MISSTABLES_PATCHES="${CMAKE_CURRENT_SOURCE_DIR}/patches")
 target_compile_options(miss-tables-tests PRIVATE ${MISSTABLES_WARNINGS})
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)

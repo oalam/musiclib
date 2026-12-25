@@ -70,6 +70,40 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.51.0] - 2026-12-25
+
+### Ajouté
+
+- **Prise à machines dans le moteur** (ARBITRAGES.md, « Slice 13 »,
+  « 13.A : prise à machines ») : la source passe de 4 à 32 cases de
+  réglage. Les cases 1 à 4 gardent leurs noms (`source.harmonics`,
+  `source.timbre`, `source.morph`, `source.aux`), les suivantes
+  s'appellent `source.m5` à `source.m32` ; toutes sont des destinations
+  de route, relues par bloc. Aucune machine n'est encore dans la table :
+  `SWARMER` vient en 13.C, `FM DRUM` en 13.D. [13.A]
+- Déclaration d'une machine : `CaseInfo` dans `engine/Block.h` (nom de
+  patch, nom court, nom long, plage affichée, défaut, crans, place),
+  `BlockInfo::cases`, contrôle par `checkCases` et `srccase::check`,
+  `caseStep` pour une case à crans. [13.A]
+- Un modèle de source reçoit la porte (`Frame::gate` : note tenue, puis
+  relâchée) et les 32 cases (`Frame::cases`). Pour une machine, la
+  case 4 n'est plus le fondu vers la sortie auxiliaire. [13.A]
+- Patch : une case de la source se lit par son rang (`source.m1` à
+  `source.m32`), par son nom de Plaits (cases 1 à 4) ou par le nom que
+  lui donne la machine en service ; `source.model` est lu avant les
+  autres réglages ; une case absente prend le défaut de la machine ;
+  une case citée deux fois lève `PatchError`. Une route désigne sa
+  destination de la même façon. À l'écriture, une seule forme par
+  case. [13.A]
+- Essais : empreintes de référence des 17 modèles de Plaits en x1 et x2
+  (`tests/engine/SourceTest.cpp`), relevées avant la prise à machines et
+  inchangées après, comme les 620 rendus des 155 patchs du dépôt. [13.A]
+
+### Modifié
+
+- `Sources` prend la table de ses modèles à la construction
+  (`sourceTable()` par défaut), pour les essais. [13.A]
+
 ## [0.50.0] - 2026-12-25
 
 ### Ajouté

@@ -18,5 +18,6 @@ namespace misstables
     inline constexpr int numMacros = 8;
     inline constexpr int numRoutes = 32; // routes de modulation par patch
     inline constexpr int numFilters = 2; // filtres par voix
+    inline constexpr int numSourceCases = 32; // cases de reglage d'une source : 4 pages de 8 (slice 13.A)
     inline constexpr int voicesPerGroup = 4; // voix filtrees par un meme calcul a 4 voies
 }

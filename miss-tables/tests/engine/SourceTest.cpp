@@ -1,9 +1,16 @@
 #include "engine/Synth.h"
+#include "engine/Voice.h"
 
 #include "Helpers.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+#include "stmlib/utils/random.h"
+
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
 
 using Catch::Approx;
 using namespace misstables;
@@ -205,4 +212,275 @@ TEST_CASE("source : le modele choisi en jeu (setParam) s'entend, note tenue ou n
         edited.noteOn(50, 1.0f);
         CHECK(testing::run(plain, 60) != testing::run(edited, 60));
     }
+}
+
+namespace
+{
+    // Empreinte d'un rendu : FNV-1a sur les bits de chaque echantillon.
+    std::uint64_t fingerprint(const std::vector<float>& x)
+    {
+        std::uint64_t h = 1469598103934665603ull;
+        for (const float s : x)
+        {
+            std::uint32_t bits = 0;
+            std::memcpy(&bits, &s, sizeof bits);
+            for (int b = 0; b < 4; ++b)
+            {
+                h ^= (bits >> (8 * b)) & 0xffu;
+                h *= 1099511628211ull;
+            }
+        }
+        return h;
+    }
+
+    // Deux notes d'un modele, reglages hors de leurs defauts, fondu des deux
+    // sorties compris. Le tirage au hasard de Plaits, commun au processus,
+    // repart de la meme graine : l'empreinte ne depend pas des essais d'avant.
+    std::uint64_t modelFingerprint(int model, int os)
+    {
+        stmlib::Random::Seed(0x13a13au);
+        Synth synth(os);
+        Patch p = sourceOnly(static_cast<src::Model>(model));
+        p.params[static_cast<std::size_t>(param::srcHarmonics)] = 0.4f;
+        p.params[static_cast<std::size_t>(param::srcTimbre)] = 0.6f;
+        p.params[static_cast<std::size_t>(param::srcMorph)] = 0.3f;
+        p.params[static_cast<std::size_t>(param::srcAux)] = 0.25f;
+        p.params[static_cast<std::size_t>(param::srcPitch)] = 3.0f;
+        synth.loadPatch(p);
+        synth.noteOn(48, 0.9f);
+        auto x = testing::run(synth, 60);
+        synth.noteOff(48);
+        const auto tail = testing::run(synth, 20);
+        synth.noteOn(55, 0.6f);
+        const auto next = testing::run(synth, 40);
+        x.insert(x.end(), tail.begin(), tail.end());
+        x.insert(x.end(), next.begin(), next.end());
+        return fingerprint(x);
+    }
+}
+
+// Rendus de reference des 17 modeles de Plaits (ARBITRAGES.md, slice 13.A,
+// point 10), pris avant la prise a machines : elle ne doit pas changer un
+// echantillon. Empreintes relevees sur Mac (arm64, clang) ; sur une autre
+// cible, un ecart de dernier bit de la bibliotheque mathematique les
+// changerait sans que le son change : les y relever de nouveau.
+TEST_CASE("modeles de Plaits : rendus de reference identiques a l'echantillon")
+{
+    // Par modele, dans l'ordre de la table : sans surechantillonnage, puis en x2.
+    const std::uint64_t reference[][2]{
+            {0xbb23959614fef630ull, 0xf5819ad08ef6b815ull},
+            {0x7f20883862c72a1full, 0x695b29de2cae3501ull},
+            {0x34b28469d2d350aeull, 0xa5851f585085dde5ull},
+            {0xd9aa30a7e3068928ull, 0x01b822a18196905full},
+            {0x908a23bd4aa15f2cull, 0xa1d54c2430674949ull},
+            {0xfb1b884153832f4full, 0xb048c24ec0962c00ull},
+            {0xfdd4eefe1fb84bd6ull, 0x1e453ba1855c2981ull},
+            {0x8e8d72f722c30afaull, 0x8601abe798d72c13ull},
+            {0x7e66a1ac6dcba2d2ull, 0x8822eef6385f1398ull},
+            {0xa121fd873d187d56ull, 0x5272064428a12abbull},
+            {0xcd60a4ee2e992006ull, 0xaafefb52f224602dull},
+            {0x8758d79b641c7f2aull, 0x00c476c95a5f86e5ull},
+            {0x3b5c5f8a1eca0ab6ull, 0x6818b971d01dc65eull},
+            {0xccd57e056b338c6dull, 0xba2a81f2e1289faaull},
+            {0x2b22b02b8abb7295ull, 0x43c636c0a29dc552ull},
+            {0x57750067a6081f29ull, 0x6d6c30f6b4f6e61full},
+            {0x00d54ee47bffb2e8ull, 0x66b59908a936c79bull},
+    };
+    for (int m = src::kick; m < src::modelCount; ++m)
+    {
+        INFO("modele " << m);
+        CHECK(modelFingerprint(m, 1) == reference[m - 1][0]);
+        CHECK(modelFingerprint(m, 2) == reference[m - 1][1]);
+    }
+}
+
+namespace
+{
+    // Machine d'essai : note ce qu'elle recoit, sort 0,5 en principale et 1 en
+    // auxiliaire.
+    struct Seen
+    {
+        int renders = 0;
+        int strikes = 0;
+        bool gate = false;
+        std::array<float, numSourceCases> cases{};
+    };
+    Seen seen;
+
+    class Probe final : public SourceModel
+    {
+    public:
+        void reset() override {}
+        void render(const Frame& frame, float* out, float* aux, int n) override
+        {
+            ++seen.renders;
+            seen.strikes += frame.strike ? 1 : 0;
+            seen.gate = frame.gate;
+            std::copy_n(frame.cases, numSourceCases, seen.cases.begin());
+            std::fill_n(out, n, 0.5f);
+            std::fill_n(aux, n, 1.0f);
+        }
+        static std::unique_ptr<SourceModel> make() { return std::make_unique<Probe>(); }
+    };
+
+    BlockInfo probeMachine()
+    {
+        return {"PROBE", {}, {{"swrm", "SWRM", "Swarm Waveform", 0.0f, 127.0f, 0.63f, 0, 1, 1},
+                              {"det", "DET", "Swarm Detune", 0.0f, 127.0f, 0.5f, 0, 1, 2},
+                              {"moct", "M.OCT", "Main Octave", 0.0f, -2.0f, 0.0f, 3, 1, 4}}};
+    }
+
+    // Un bloc de la voix 0 a travers une banque de sources, cote gauche.
+    std::vector<float> throughSources(Sources& sources, std::array<VoiceBus, numVoices>& buses, bool fresh)
+    {
+        buses[0].active = true;
+        buses[0].fresh = fresh;
+        buses[0].left[0].fill(0.0f);
+        buses[0].right[0].fill(0.0f);
+        sources.process(buses, blockSize, 1);
+        return {buses[0].left[0].begin(), buses[0].left[0].begin() + blockSize};
+    }
+}
+
+TEST_CASE("prise a machines : la machine recoit la porte et ses 32 cases, sa case 4 n'est pas un fondu")
+{
+    const std::vector<SourceEntry> machines{{probeMachine(), &Probe::make}};
+    const std::vector<SourceEntry> plain{{{"PLAIN", {"A", "B", "C", "D"}}, &Probe::make}};
+    auto buses = std::make_unique<std::array<VoiceBus, numVoices>>();
+    VoiceBus::Source& source = (*buses)[0].source;
+    source.model = 1;
+    source.level = 1.0f;
+    source.gate = true;
+    for (int c = 0; c < numSourceCases; ++c)
+        source.cases[static_cast<std::size_t>(c)] = static_cast<float>(c) / 31.0f;
+    source.cases[3] = 1.0f;  // un modele de Plaits n'entendrait que sa sortie auxiliaire
+    source.cases[31] = 1.5f; // hors plage : bornee
+
+    seen = {};
+    Sources sources(machines);
+    const auto held = throughSources(sources, *buses, true);
+    CHECK(seen.renders == blockSize / Sources::chunk);
+    CHECK(seen.strikes == 1);
+    CHECK(seen.gate);
+    CHECK(seen.cases[6] == 6.0f / 31.0f);
+    CHECK(seen.cases[30] == 30.0f / 31.0f);
+    CHECK(seen.cases[31] == 1.0f);
+    CHECK(held.back() == Catch::Approx(0.5f * 0.7071f)); // sortie principale seule, au centre
+
+    // Relachement : la machine le voit, sans nouvelle frappe.
+    source.gate = false;
+    throughSources(sources, *buses, false);
+    CHECK_FALSE(seen.gate);
+    CHECK(seen.strikes == 1);
+
+    // Le meme modele sans cases declarees : la case 4 fond vers l'auxiliaire.
+    Sources blended(plain);
+    CHECK(throughSources(blended, *buses, true).back() == Catch::Approx(1.0f * 0.7071f));
+}
+
+TEST_CASE("la voix donne a la source sa porte et ses cases, routes de modulation comprises")
+{
+    Patch p = sourceOnly(src::kick);
+    p.params[static_cast<std::size_t>(param::ofSourceCase(6))] = 0.3f;
+    p.params[static_cast<std::size_t>(param::ofMacro(0))] = 1.0f;
+    p.routes[0] = {source::macro1, param::ofSourceCase(20)};
+    p.params[static_cast<std::size_t>(param::ofRoute(0))] = 0.25f;
+    Voice voice;
+    auto bus = std::make_unique<VoiceBus>();
+    voice.start(60, 1.0f, p, sampleRate, 1);
+    voice.process(*bus, blockSize, p, {});
+    CHECK(bus->source.gate);
+    CHECK(bus->source.cases[0] == 0.5f); // harmonics, a son defaut
+    CHECK(bus->source.cases[6] == 0.3f);
+    CHECK(bus->source.cases[20] == Approx(0.25f)); // une case est une destination comme les autres
+    voice.release();
+    voice.process(*bus, blockSize, p, {});
+    CHECK_FALSE(bus->source.gate);
+}
+
+TEST_CASE("cases de la source : noms acceptes, nom ecrit, valeur par defaut")
+{
+    const BlockInfo machine = probeMachine();
+    const BlockInfo& kick = sourceTable()[src::kick - 1].info;
+
+    // Lecture : mN partout, les quatre noms de Plaits pour les cases 1 a 4, les noms de la machine.
+    CHECK(srccase::find(&kick, "m7") == 6);
+    CHECK(srccase::find(nullptr, "m32") == 31);
+    CHECK(srccase::find(&kick, "m33") == -1);
+    CHECK(srccase::find(&kick, "m0") == -1);
+    CHECK(srccase::find(&kick, "m07") == -1);
+    CHECK(srccase::find(&kick, "morph") == 2);
+    CHECK(srccase::find(&machine, "aux") == 3);
+    CHECK(srccase::find(&machine, "det") == 1);
+    CHECK(srccase::find(&machine, "moct") == 2);
+    CHECK(srccase::find(&kick, "det") == -1); // nom d'une autre machine
+    CHECK(srccase::find(&machine, "DET") == -1);
+
+    // Ecriture : une seule forme par case.
+    CHECK(srccase::name(&machine, 0) == "swrm");
+    CHECK(srccase::name(&machine, 3) == "m4"); // case que la machine ne declare pas
+    CHECK(srccase::name(&kick, 0) == "harmonics");
+    CHECK(srccase::name(&kick, 3) == "aux");
+    CHECK(srccase::name(&kick, 4) == "m5");
+    CHECK(srccase::name(nullptr, 31) == "m32");
+    for (int c = 0; c < numSourceCases; ++c) // le nom ecrit se relit
+    {
+        CHECK(srccase::find(&machine, srccase::name(&machine, c)) == c);
+        CHECK(srccase::find(&kick, srccase::name(&kick, c)) == c);
+    }
+
+    // Defaut : celui de la machine, 0 pour une case qu'elle ne declare pas ; sinon celui de la table.
+    CHECK(srccase::def(&machine, 0) == 0.63f);
+    CHECK(srccase::def(&machine, 3) == 0.0f);
+    CHECK(srccase::def(&kick, 0) == 0.5f);
+    CHECK(srccase::def(&kick, 3) == 0.0f);
+    CHECK(srccase::def(nullptr, 10) == 0.0f);
+
+    // Nom court : celui de la machine a la place des libelles de Plaits (table en service : Plaits seul).
+    CHECK(blockLabel(param::ofSourceCase(4), src::kick).empty());
+    CHECK(sourceInfo(src::off) == nullptr);
+    CHECK(sourceInfo(src::modelCount) == nullptr);
+    CHECK(sourceInfo(src::kick) == &kick);
+}
+
+TEST_CASE("declaration d'une machine : controlee, et toute la table est en regle")
+{
+    for (const SourceEntry& entry : sourceTable())
+        CHECK(srccase::check(entry.info) == "");
+    CHECK(srccase::check(probeMachine()) == "");
+
+    const auto broken = [](auto&& change) {
+        BlockInfo info = probeMachine();
+        change(info);
+        return !srccase::check(info).empty();
+    };
+    CHECK(broken([](BlockInfo& i) { i.cases[1].key = "swrm"; }));     // nom en double
+    CHECK(broken([](BlockInfo& i) { i.cases[1].key = "Det"; }));      // majuscule
+    CHECK(broken([](BlockInfo& i) { i.cases[1].key = ""; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[1].key = "level"; }));    // reglage commun
+    CHECK(broken([](BlockInfo& i) { i.cases[1].key = "timbre"; }));   // nom de Plaits
+    CHECK(broken([](BlockInfo& i) { i.cases[1].key = "m12"; }));      // nom d'une case numerotee
+    CHECK(broken([](BlockInfo& i) { i.cases[1].label = "DETUN"; }));  // 5 lettres sans point
+    CHECK(broken([](BlockInfo& i) { i.cases[1].label = ""; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[1].title = ""; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[1].def = 1.2f; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[2].steps = 1; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[1].page = 5; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[1].encoder = 8; }));
+    CHECK(broken([](BlockInfo& i) { i.cases[1].encoder = 1; }));      // place de la case 1
+    CHECK(broken([](BlockInfo& i) {
+        for (int c = 3; c <= numSourceCases; ++c)
+            i.cases.push_back({"x", "X", "X", 0.0f, 1.0f, 0.0f, 0, 1 + c / 8, c % 8});
+    })); // 33 cases
+}
+
+TEST_CASE("case a crans : la course de 0 a 1 se partage en parts egales")
+{
+    CHECK(caseStep(0.0f, 3) == 0);
+    CHECK(caseStep(0.33f, 3) == 0);
+    CHECK(caseStep(0.34f, 3) == 1);
+    CHECK(caseStep(0.67f, 3) == 2);
+    CHECK(caseStep(1.0f, 3) == 2);
+    CHECK(caseStep(-0.2f, 3) == 0);
+    CHECK(caseStep(1.4f, 7) == 6);
 }

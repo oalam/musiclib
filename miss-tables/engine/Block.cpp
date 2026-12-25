@@ -7,6 +7,8 @@
 #include "engine/Resonator.h"
 #include "engine/Source.h"
 
+#include <algorithm>
+
 namespace misstables
 {
     namespace
@@ -21,11 +23,56 @@ namespace misstables
         }
     }
 
+    std::string checkCases(const BlockInfo& info, const std::vector<std::string_view>& reserved, int maxCases)
+    {
+        const std::string who = std::string(info.name) + " : ";
+        if (static_cast<int>(info.cases.size()) > maxCases)
+            return who + "plus de " + std::to_string(maxCases) + " cases";
+        for (std::size_t i = 0; i < info.cases.size(); ++i)
+        {
+            const CaseInfo& c = info.cases[i];
+            const std::string what = who + "case " + std::to_string(i + 1) + " (" + std::string(c.key) + ") : ";
+            if (c.key.empty())
+                return what + "nom de patch vide";
+            for (const char ch : c.key)
+                if (!((ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9')))
+                    return what + "nom de patch hors minuscules et chiffres";
+            if (std::find(reserved.begin(), reserved.end(), c.key) != reserved.end())
+                return what + "nom de patch reserve";
+            const auto dots = std::count(c.label.begin(), c.label.end(), '.');
+            if (c.label.empty() || c.label.size() > (dots == 1 ? 5u : 4u))
+                return what + "nom court vide ou trop long";
+            if (c.title.empty())
+                return what + "nom long vide";
+            if (c.def < 0.0f || c.def > 1.0f)
+                return what + "defaut hors de 0 a 1";
+            if (c.steps < 0 || c.steps == 1)
+                return what + "nombre de crans a 0 ou au moins 2";
+            if (c.page < 1 || c.page > 4 || c.encoder < 0 || c.encoder > 7)
+                return what + "place hors des 4 pages de 8";
+            for (std::size_t j = 0; j < i; ++j)
+            {
+                if (info.cases[j].key == c.key)
+                    return what + "nom de patch en double";
+                if (info.cases[j].page == c.page && info.cases[j].encoder == c.encoder)
+                    return what + "place deja prise";
+            }
+        }
+        return {};
+    }
+
     std::string_view blockLabel(int id, int type)
     {
-        // Source : harmonics, timbre, morph, aux.
-        if (id >= param::srcHarmonics && id <= param::srcAux)
-            return labelIn(sourceTable(), type, id - param::srcHarmonics);
+        // Source : le nom court de la case pour une machine ; harmonics,
+        // timbre, morph, aux pour un modele de Plaits.
+        if (param::isSourceCase(id))
+        {
+            const int index = id - param::srcCaseFirst;
+            const BlockInfo* info = sourceInfo(type);
+            if (info != nullptr && info->machine())
+                return index < static_cast<int>(info->cases.size()) ? info->cases[static_cast<std::size_t>(index)].label : std::string_view{};
+            return labelIn(sourceTable(), type, index);
+        }
         // Resonateur : structure, brightness, damping, position.
         if (id >= param::resoStructure && id <= param::resoPosition)
             return labelIn(resonatorTable(), type, id - param::resoStructure);

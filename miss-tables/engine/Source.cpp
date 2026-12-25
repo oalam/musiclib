@@ -1,5 +1,7 @@
 #include "engine/Source.h"
 
+#include "engine/Params.h"
+
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -16,20 +18,103 @@ namespace misstables
             float level = 0.0f; // niveau a la fin du bloc precedent
             bool wasActive = false;
 
-            Unit()
+            explicit Unit(const std::vector<SourceEntry>& table)
             {
-                for (const SourceEntry& entry : sourceTable())
+                for (const SourceEntry& entry : table)
                     models.push_back(entry.make());
             }
         };
 
-        std::vector<Unit> units{static_cast<std::size_t>(numVoices)};
+        explicit Impl(const std::vector<SourceEntry>& table)
+        {
+            units.reserve(static_cast<std::size_t>(numVoices));
+            for (int v = 0; v < numVoices; ++v)
+                units.emplace_back(table);
+            for (const SourceEntry& entry : table)
+                machine.push_back(entry.info.machine());
+        }
+
+        std::vector<Unit> units;
+        std::vector<bool> machine; // par modele : vrai pour une machine (une seule sortie)
         std::array<float, blockSize> out{};
         std::array<float, blockSize> aux{};
     };
 
-    Sources::Sources() : impl_(std::make_unique<Impl>()) {}
+    Sources::Sources(const std::vector<SourceEntry>& table) : impl_(std::make_unique<Impl>(table)) {}
     Sources::~Sources() = default;
+
+    const BlockInfo* sourceInfo(int model)
+    {
+        const auto& table = sourceTable();
+        return model < 1 || model > static_cast<int>(table.size()) ? nullptr : &table[static_cast<std::size_t>(model - 1)].info;
+    }
+
+    namespace srccase
+    {
+        namespace
+        {
+            constexpr std::array<std::string_view, 4> plaits{"harmonics", "timbre", "morph", "aux"};
+
+            // Rang de la case que nomme « mN », -1 si key n'a pas cette forme.
+            int numbered(std::string_view key)
+            {
+                if (key.size() < 2 || key.size() > 3 || key[0] != 'm')
+                    return -1;
+                int n = 0;
+                for (const char ch : key.substr(1))
+                {
+                    if (ch < '0' || ch > '9')
+                        return -1;
+                    n = n * 10 + (ch - '0');
+                }
+                return key[1] != '0' && n >= 1 && n <= numSourceCases ? n - 1 : -1;
+            }
+        }
+
+        const std::vector<std::string_view>& reserved()
+        {
+            static const std::vector<std::string_view> names{"model", "pitch", "level", plaits[0], plaits[1], plaits[2], plaits[3]};
+            return names;
+        }
+
+        std::string check(const BlockInfo& model)
+        {
+            for (const CaseInfo& c : model.cases)
+                if (numbered(c.key) >= 0)
+                    return std::string(model.name) + " : nom de patch reserve (" + std::string(c.key) + ")";
+            return checkCases(model, reserved(), numSourceCases);
+        }
+
+        int find(const BlockInfo* model, std::string_view key)
+        {
+            if (const int n = numbered(key); n >= 0)
+                return n;
+            for (std::size_t i = 0; i < plaits.size(); ++i)
+                if (key == plaits[i])
+                    return static_cast<int>(i);
+            if (model != nullptr)
+                for (std::size_t i = 0; i < model->cases.size(); ++i)
+                    if (key == model->cases[i].key)
+                        return static_cast<int>(i);
+            return -1;
+        }
+
+        std::string name(const BlockInfo* model, int index)
+        {
+            const auto i = static_cast<std::size_t>(index);
+            if (model != nullptr && model->machine())
+                return i < model->cases.size() ? std::string(model->cases[i].key) : "m" + std::to_string(index + 1);
+            return i < plaits.size() ? std::string(plaits[i]) : "m" + std::to_string(index + 1);
+        }
+
+        float def(const BlockInfo* model, int index)
+        {
+            const auto i = static_cast<std::size_t>(index);
+            if (model != nullptr && model->machine())
+                return i < model->cases.size() ? model->cases[i].def : 0.0f;
+            return paramTable()[static_cast<std::size_t>(param::ofSourceCase(index))].def;
+        }
+    }
 
     void Sources::process(std::array<VoiceBus, numVoices>& buses, int n, int factor)
     {
@@ -59,12 +144,17 @@ namespace misstables
             u.model = model;
             u.wasActive = true;
 
+            std::array<float, numSourceCases> cases;
+            for (std::size_t c = 0; c < cases.size(); ++c)
+                cases[c] = std::clamp(bus.source.cases[c], 0.0f, 1.0f);
             SourceModel::Frame p{};
             p.note = std::clamp(bus.source.note, 0.0f, 127.0f);
-            p.harmonics = std::clamp(bus.source.harmonics, 0.0f, 1.0f);
-            p.timbre = std::clamp(bus.source.timbre, 0.0f, 1.0f);
-            p.morph = std::clamp(bus.source.morph, 0.0f, 1.0f);
+            p.harmonics = cases[0];
+            p.timbre = cases[1];
+            p.morph = cases[2];
             p.accent = std::clamp(bus.source.accent, 0.0f, 1.0f);
+            p.gate = bus.source.gate;
+            p.cases = cases.data();
             for (int at = 0; at < frames; at += chunk)
             {
                 // La note frappe le modele a sa premiere tranche, puis le tient.
@@ -72,9 +162,10 @@ namespace misstables
                 engine.render(p, impl.out.data() + at, impl.aux.data() + at, std::min(chunk, frames - at));
             }
 
-            // Melange des deux sorties du modele, puis retour a la cadence du
-            // moteur par interpolation lineaire.
-            const float blend = std::clamp(bus.source.aux, 0.0f, 1.0f);
+            // Melange des deux sorties du modele (pour une machine, la case 4
+            // est une case comme les autres : sortie principale seule), puis
+            // retour a la cadence du moteur par interpolation lineaire.
+            const float blend = impl.machine[static_cast<std::size_t>(model - 1)] ? 0.0f : cases[3];
             const float levelStep = (bus.source.level - u.level) / static_cast<float>(frames * factor);
             const float inv = 1.0f / static_cast<float>(factor);
             int s = 0;
