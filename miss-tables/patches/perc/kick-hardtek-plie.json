@@ -1,0 +1,38 @@
+{
+  "name": "kick-hardtek-plie",
+  "params": {
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.pitch": -12,
+    "amp.attack": 0.0,
+    "amp.sustain": 0.0,
+    "voice.mode": "MONO",
+    "op1.proc1.type": "FOLD",
+    "op1.proc1.amount": 0.15,
+    "env2.decay": 0.04,
+    "env3.decay": 0.3,
+    "amp.decay": 0.5,
+    "amp.release": 0.1,
+    "amp.level": 0.6,
+    "fx1.type": "DIST",
+    "fx1.value": 0.5,
+    "fx2.type": "DIST2",
+    "fx2.value": 0.5417,
+    "fx.dist.mix": 0.7,
+    "fx.dist.filter": "POST",
+    "fx.dist.freq": 5000
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.55
+    },
+    {
+      "source": "env3",
+      "dest": "op1.proc1.amount",
+      "depth": 0.5
+    }
+  ]
+}

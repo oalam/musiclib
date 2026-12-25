@@ -36,9 +36,6 @@ entrée balise sa slice de SPEC.md entre crochets.
   renvois se font par titre. La table des paramètres de « Écrire un
   patch » est répartie dans les fiches ; l'assemblage la reconstitue en
   annexe.
-
-### Modifié
-
 - Documentation : les traitements d'opérateur s'appellent « mutants »
   dans le manuel (choix du 2026-12-24). Notes renommées
   `manual/13-mutants.md` et `manual/42-impl-mutants.md`, section
@@ -72,6 +69,36 @@ entrée balise sa slice de SPEC.md entre crochets.
   (image du cycle calculé, durée du `MODAL` selon la cadence, aigu de
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
+
+## [0.49.0] - 2026-12-25
+
+### Ajouté
+
+- **Second lot d'instruments** (SPEC.md, « Second lot d'instruments ») :
+  24 patchs dans les dossiers de famille, 71 instruments en tout
+  (47 + 24). Dix kicks dans `perc/`, du tribe au hardtek
+  (`kick-tribe-rond`, `kick-tribe-sec`, `kick-tribe-rebond`,
+  `kick-piou`, `kick-fm`, `kick-creux`, `kick-mental`,
+  `kick-mental-acide`, `kick-hardtek`, `kick-hardtek-plie`), plus
+  `clap`, `rim`, `conga` ; `bass/offbeat`, `bass/rumble`,
+  `bass/hardtek` ; `acid/mental`, `acid/tordu` ; `lead/stab-rave`,
+  `lead/laser` ; `keys/donk` ; `pad/brume` ; `fx/alarme`, `fx/vortex`.
+  Tables d'usine seulement. Écrits sans écoute, niveaux recalés sur la
+  crête mesurée : à trier à l'oreille. [10]
+- Manuel, « Écrire un patch » : table des dix kicks (terrain, chute de
+  hauteur, durée, saturation) et repères pour les régler. [10]
+
+### Modifié
+
+- Manuel mis à niveau : « État d'avancement » cite la 8.F, la 11.B et
+  les deux lots d'instruments, avec la liste de ce qui reste à écouter
+  et de ce qui manque ; « Vue d'ensemble », « Ce qu'il n'a pas encore »
+  ne dit plus qu'il manque le delay, la réverbe et la seconde partie.
+  SPEC.md : ligne de la slice 10 du tableau des phases à jour. [10]
+- README : paragraphe « État » réécrit (il s'arrêtait à la v0.12.0).
+  Manuel : « Mesurer la charge » et l'implémentation des effets ne
+  disent plus que la seconde partie n'existe pas ; « Filtres » : les
+  patchs d'écoute sont notés écoutés. [9] [4]
 
 ## [0.48.1] - 2026-12-25
 

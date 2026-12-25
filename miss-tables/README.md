@@ -4,11 +4,15 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État : slices 0, 1.A, 1.B, 2, 3.A à 3.C, 4 et 5.A faites (v0.12.0). Le
-synthé se joue en MIDI dans une app Mac ; deux filtres par voix, effets
-d'insert par partie depuis la slice 7.B, bus delay / réverbe depuis la
-7.C, effets calés sur la clock MIDI depuis la 7.D, pas de page d'édition (le patch se règle dans son fichier
-JSON). Le fonctionnement du moteur (table d'onde, opérateur, matrice,
+État (v0.49.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
+Mac) faite sauf la matrice (8.G, cadrée) ; slices 9 (deux parties), 10
+(71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer. Le
+synthé se joue en MIDI dans une app Mac : 4 opérateurs à table, matrice
+4 x 4, source Plaits, deux filtres par voix, résonateur, effets d'insert
+par partie, bus delay / réverbe, deux parties. Un patch se règle dans la
+fenêtre, au clavier du Mac, sauf la matrice qui s'écrit dans le fichier
+JSON ; pas encore de page d'édition à la MK2 ni de version Pi 5. Le
+détail slice par slice est dans manual/31-etat.md. Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
 manual/40-moteur.md, « Comprendre le moteur ».
 
@@ -23,7 +27,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) |
-| `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (47 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
+| `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (71 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
 

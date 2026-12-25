@@ -1,0 +1,24 @@
+{
+  "name": "clap",
+  "params": {
+    "amp.release": 0.15,
+    "source.model": "SNARE",
+    "source.pitch": 12,
+    "source.harmonics": 0.9,
+    "source.timbre": 0.7,
+    "source.morph": 0.3,
+    "source.level": 1.0,
+    "fx1.type": "REV",
+    "fx1.value": 0.2
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

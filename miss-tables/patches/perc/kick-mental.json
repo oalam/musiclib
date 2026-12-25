@@ -1,0 +1,36 @@
+{
+  "name": "kick-mental",
+  "params": {
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.pitch": -12,
+    "amp.attack": 0.0,
+    "amp.sustain": 0.0,
+    "voice.mode": "MONO",
+    "op1.proc1.type": "DRIVE",
+    "op1.proc1.amount": 0.3,
+    "env2.decay": 0.03,
+    "env3.decay": 0.25,
+    "amp.decay": 0.55,
+    "amp.release": 0.1,
+    "fx1.type": "DIST",
+    "fx1.value": 0.6,
+    "fx2.type": "DIST2",
+    "fx2.value": 0.2083,
+    "fx.dist.filter": "POST",
+    "fx.dist.freq": 4500
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.65
+    },
+    {
+      "source": "env3",
+      "dest": "voice.pitch",
+      "depth": 0.12
+    }
+  ]
+}
