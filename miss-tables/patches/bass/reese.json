@@ -2,34 +2,61 @@
   "name": "reese",
   "params": {
     "op1.table": "saw",
-    "op1.detune": -14,
-    "op1.pan": -0.2,
+    "op1.detune": -19,
+    "op1.pan": -0.35,
+    "op1.phase": "FREE",
     "op2.table": "saw",
-    "op2.detune": 14,
-    "op2.pan": 0.2,
-    "op3.ratio": 0.5,
-    "op3.level": 0.8,
-    "op4.level": 0.0,
+    "op2.detune": 17,
+    "op2.pan": 0.35,
+    "op2.phase": "FREE",
+    "op3.table": "saw",
+    "op3.detune": 3,
+    "op3.level": 0.7,
+    "op3.phase": "FREE",
+    "op4.ratio": 0.5,
+    "op4.level": 0.9,
     "voice.pitch": -12,
     "voice.mode": "MONO",
     "voice.glide": 0.04,
     "filter1.type": "LP Fat24",
-    "filter1.cutoff": 500,
-    "filter1.res": 0.15,
-    "filter1.drive": 0.3,
+    "filter1.cutoff": 750,
+    "filter1.res": 0.12,
+    "filter1.drive": 0.6,
+    "filter1.env": 0.15,
+    "env1.attack": 0.02,
+    "env1.decay": 0.5,
+    "env1.sustain": 0.5,
     "lfo1.speed": 16,
     "lfo1.mult": "BPM4",
     "lfo1.shape": "triangle",
+    "lfo2.speed": 11,
+    "lfo2.mult": "BPM4",
+    "lfo2.phase": 0.3,
     "amp.release": 0.08,
-    "amp.level": 0.6,
-    "fx1.type": "CHOR",
-    "fx1.value": 0.25
+    "amp.level": 0.5,
+    "fx1.type": "DIST",
+    "fx1.value": 0.35,
+    "fx2.type": "DIST2",
+    "fx2.value": 0.0417,
+    "fx.dist.mix": 0.7,
+    "fx3.type": "CHOR",
+    "fx3.value": 0.3
   },
   "routes": [
     {
       "source": "lfo1",
       "dest": "filter1.cutoff",
-      "depth": 0.12
+      "depth": 0.1
+    },
+    {
+      "source": "lfo2",
+      "dest": "op3.detune",
+      "depth": 0.06
+    },
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.08
     }
   ]
 }

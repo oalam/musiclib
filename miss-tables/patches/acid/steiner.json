@@ -2,9 +2,9 @@
   "name": "steiner",
   "params": {
     "op1.table": "saw",
-    "op2.table": "saw",
-    "op2.ratio": 2.0,
-    "op2.level": 0.3,
+    "op2.table": "square",
+    "op2.ratio": 0.5,
+    "op2.level": 0.35,
     "op3.level": 0.0,
     "op4.level": 0.0,
     "voice.mode": "LEGATO",
@@ -13,12 +13,13 @@
     "amp.decay": 0.3,
     "amp.sustain": 0.6,
     "amp.release": 0.06,
-    "filter1.type": "BP Stn12",
-    "filter1.cutoff": 500,
-    "filter1.res": 0.75,
-    "filter1.env": 0.45,
-    "filter1.key": 0.5,
-    "env1.decay": 0.2
+    "filter1.type": "LP Stn12",
+    "filter1.cutoff": 520,
+    "filter1.res": 0.5,
+    "filter1.env": 0.55,
+    "filter1.key": 0.3,
+    "env1.decay": 0.24,
+    "filter1.drive": 0.35
   },
   "routes": [
     {

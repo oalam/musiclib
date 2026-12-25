@@ -1,36 +1,49 @@
 {
   "name": "cri-fm",
   "params": {
-    "op2.ratio": 3.5,
-    "op2.level": 0.6,
+    "op2.ratio": 1.0,
+    "op2.level": 0.35,
     "op3.ratio": 1.0,
-    "op3.level": 0.5,
-    "op4.ratio": 7.0,
-    "op4.level": 0.3,
-    "op2.env.decay": 0.6,
-    "op2.env.sustain": 0.4,
+    "op3.level": 0.8,
+    "op4.ratio": 2.0,
+    "op4.level": 0.25,
+    "op2.env.decay": 0.5,
+    "op2.env.sustain": 0.5,
     "voice.mode": "MONO",
     "voice.glide": 0.03,
-    "amp.release": 0.2,
-    "amp.level": 0.5,
-    "fx1.type": "DLY",
-    "fx1.value": 0.3
+    "amp.release": 0.25,
+    "amp.level": 0.6,
+    "fx1.type": "CHOR",
+    "fx1.value": 0.3,
+    "op3.detune": 7,
+    "op4.env.decay": 0.3,
+    "op4.env.sustain": 0.3,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 1800,
+    "filter1.res": 0.1,
+    "filter1.env": 0.3,
+    "filter1.drive": 0.3,
+    "env1.decay": 0.35,
+    "env1.sustain": 0.3,
+    "amp.attack": 0.006,
+    "fx2.type": "DLY",
+    "fx2.value": 0.25
   },
   "routes": [
     {
       "source": "pressure",
       "dest": "op2.level",
-      "depth": 0.4
+      "depth": 0.3
     },
     {
       "source": "wheel",
-      "dest": "op4.level",
-      "depth": 0.5
+      "dest": "filter1.cutoff",
+      "depth": 0.2
     }
   ],
   "matrices": [
     {
-      "preset": "STACK FB"
+      "preset": "2 X 2"
     }
   ]
 }
