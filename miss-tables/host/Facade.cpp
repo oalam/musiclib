@@ -189,6 +189,43 @@ namespace misstables::host
                 return std::nullopt;
             return Change{id, next};
         }
+        if (id == param::srcPitch)
+        {
+            // TUNE, PIT (slice 13.C), comme sur le Digitone : un demi-ton entier
+            // par cran ; `fine` : un centieme tous les `notch / fineDivider`
+            // pas ; `alt` (FUNC) : d'octave en octave, sur les multiples de 12.
+            const int per = fine && !alt ? notch / fineDivider : notch;
+            int& rest = rest_[e];
+            if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne
+                rest = 0;
+            rest += steps;
+            const int notches = rest / per;
+            rest -= notches * per;
+            if (notches == 0)
+                return std::nullopt;
+            const ParamInfo& pitch = icon::infoOf(id);
+            const float now = icon::valueOf(patch, id);
+            float moved;
+            if (alt)
+            {
+                // Hors d'une octave juste, le premier cran rejoint la plus proche dans le sens du geste.
+                const float octaves = now / 12.0f;
+                const float from = notches > 0 ? std::floor(octaves) : std::ceil(octaves);
+                moved = 12.0f * (from + static_cast<float>(notches));
+            }
+            else if (fine)
+                moved = std::round((now + 0.01f * static_cast<float>(notches)) * 100.0f) / 100.0f;
+            else
+            {
+                // Hors d'un demi-ton juste, le premier cran rejoint le voisin dans le sens du geste.
+                const float from = notches > 0 ? std::floor(now) : std::ceil(now);
+                moved = from + static_cast<float>(notches);
+            }
+            const float next = std::clamp(moved, pitch.min, pitch.max);
+            if (next == now)
+                return std::nullopt;
+            return Change{id, next};
+        }
         const bool isTable = id < numOps * param::perOp && id % param::perOp == op::table;
         if (alt && !isTable)
         {

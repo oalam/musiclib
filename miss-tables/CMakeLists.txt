@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.52.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.53.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -94,6 +94,7 @@ add_library(miss-tables-engine STATIC
     engine/blocks/Processors.cpp
     engine/blocks/Resonators.cpp
     engine/blocks/Sources.cpp
+    engine/blocks/Swarmer.cpp
     engine/Bus.cpp
     engine/Decimator.cpp
     engine/Effects.cpp

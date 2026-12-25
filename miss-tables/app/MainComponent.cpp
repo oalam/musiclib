@@ -439,7 +439,7 @@ void MainComponent::updateLabels()
                         juce::dontSendNotification);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified (0) || host.modified (1) ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type   Space: note   Tab: play   arrows: module, page   Alt+arrows: patch, folder"
+    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave   Space: note   Tab: play   arrows: module, page   Alt+arrows: patch, folder"
                                : "keys: PLAY   1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),

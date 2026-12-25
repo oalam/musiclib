@@ -407,7 +407,7 @@ TEST_CASE("source en barres, resonateur : extinction, pente du spectre, point su
     };
     CHECK(peak(0.1f) < peak(0.5f));
     CHECK(peak(0.5f) < peak(0.9f));
-    CHECK(icon::label(param::srcPitch, patch) == "+0");
+    CHECK(icon::label(param::srcPitch, patch) == "+0.00");
 }
 
 // ---- Valeurs jouees (slice 8.D) ------------------------------------------
@@ -803,4 +803,73 @@ TEST_CASE("cases de la source : un pictogramme par libelle, valeur de 0 a 127", 
     CHECK(icon::label(param::srcMorph, patch) == "64");
     CHECK(icon::label(param::srcHarmonics, patch).empty()); // RATIO : le nombre est dans le cadre
     CHECK(icon::label(param::ofSourceCase(9), patch).empty());
+}
+
+TEST_CASE("TUNE et PIT : regle graduee, valeur a deux decimales dans le cadre, nom seul dessous", "[icons][source]")
+{
+    Patch patch = defaultPatch();
+    REQUIRE(icon::kindOf(param::srcPitch) == icon::Kind::level);
+    const auto image = [&](float semitones) {
+        set(patch, param::srcPitch) = semitones;
+        return drawn(param::srcPitch, patch);
+    };
+    const Screen zero = image(0.0f);
+    CHECK(lit(zero, X, Y, icon::width, icon::height) > 40);
+    CHECK(litAll(zero) == lit(zero, X, Y, icon::width, icon::height));
+    CHECK_FALSE(same(zero, image(12.0f)));
+    CHECK_FALSE(same(image(12.0f), image(12.5f))); // le centieme se lit dans le cadre
+    CHECK_FALSE(same(image(-48.0f), image(48.0f)));
+    set(patch, param::srcPitch) = 3.49f;
+    CHECK(icon::label(param::srcPitch, patch) == "+3.49");
+    set(patch, param::srcPitch) = -24.0f;
+    CHECK(icon::label(param::srcPitch, patch) == "-24.00");
+}
+
+TEST_CASE("SWARMER : sa page, le dessin large DET MIX, ses pictogrammes", "[icons][source][swarmer]")
+{
+    const auto& pages = icon::sourcePages(src::swarmer);
+    REQUIRE(pages.size() == 2);
+    CHECK(pages[0]->module == "SWARMER 1/1");
+    const char* names[]{"TUNE", "SWRM", "DET", "MIX", "M.OCT", "MAIN", "ANIM", "N.MOD"};
+    for (std::size_t i = 0; i < 8; ++i)
+        CHECK(pages[0]->names[i] == names[i]);
+    CHECK(pages[0]->ids[0] == param::srcPitch);
+    for (int i = 1; i < 8; ++i)
+        CHECK(pages[0]->ids[static_cast<std::size_t>(i)] == param::ofSourceCase(i));
+    REQUIRE(pages[0]->groups.size() == 1);
+    CHECK(pages[0]->groups[0].first == 2);
+    CHECK(pages[0]->groups[0].count == 2);
+    CHECK(pages[1]->ids == std::array<int, 8>{param::srcModel, -1, -1, -1, -1, -1, -1, param::srcLevel});
+
+    CHECK(icon::signOf("SWRM") == icon::Sign::wave);
+    CHECK(icon::signOf("MAIN") == icon::Sign::wave);
+    CHECK(icon::signOf("N.MOD") == icon::Sign::noise);
+
+    // La page entiere : les sept barres suivent DET et MIX, la forme suit SWRM.
+    Patch patch = defaultPatch();
+    set(patch, param::srcModel) = static_cast<float>(src::swarmer);
+    const auto sheet = [&](int c, float v) {
+        for (int k = 0; k < numSourceCases; ++k)
+            set(patch, param::ofSourceCase(k)) = srccase::def(sourceInfo(src::swarmer), k);
+        set(patch, param::ofSourceCase(c)) = v;
+        Screen left(Screen::maxWidth);
+        Screen right(Screen::maxWidth);
+        icon::drawPage(left, right, *pages[0], patch);
+        std::vector<bool> pixels;
+        for (const Screen* s : {&left, &right})
+            for (int y = 0; y < Screen::height; ++y)
+                for (int x = 0; x < Screen::maxWidth; ++x)
+                    pixels.push_back(s->get(x, y));
+        return pixels;
+    };
+    for (int c = 1; c <= 7; ++c)
+    {
+        INFO("case " << c + 1);
+        CHECK(sheet(c, 0.0f) != sheet(c, 1.0f));
+    }
+    // Valeurs en clair : de 0 a 127, M.OCT en octaves.
+    set(patch, param::ofSourceCase(4)) = 1.0f;
+    CHECK(icon::label(param::ofSourceCase(4), patch) == "-2");
+    set(patch, param::ofSourceCase(1)) = 80.0f / 127.0f;
+    CHECK(icon::label(param::ofSourceCase(1), patch) == "80");
 }

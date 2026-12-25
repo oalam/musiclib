@@ -366,3 +366,31 @@ TEST_CASE("sauver : une case de la source s'ecrit sous un seul nom", "[source]")
     CHECK(out.find("\"source.model\": \"SWARM\"") != std::string::npos);
     CHECK(parsePatch(out).params == edited.params);
 }
+
+TEST_CASE("SWARMER : un patch de machine se lit et s'ecrit par ses noms de case", "[source][swarmer]")
+{
+    // source.model est lu d'abord, quel que soit l'ordre des cles ; une case absente prend le defaut de la machine.
+    const std::string text = R"({ "params": { "source.det": 0.25, "source.moct": 0.5, "source.model": "SWARMER", "source.pitch": -12 },
+        "routes": [ { "source": "lfo1", "dest": "source.det", "depth": 0.2 } ] })";
+    const Patch p = parsePatch(text);
+    const auto at = [&](int c) { return p.params[static_cast<std::size_t>(param::ofSourceCase(c))]; };
+    CHECK(p.params[static_cast<std::size_t>(param::srcModel)] == static_cast<float>(src::swarmer));
+    CHECK(p.params[static_cast<std::size_t>(param::srcPitch)] == -12.0f);
+    CHECK(at(2) == 0.25f);                         // DET : page 1, encodeur C
+    CHECK(at(4) == 0.5f);                          // M.OCT
+    CHECK(at(1) == Catch::Approx(80.0f / 127.0f)); // SWRM absent : la scie
+    CHECK(at(3) == Catch::Approx(100.0f / 127.0f));
+    CHECK(p.routes[0].dest == param::ofSourceCase(2));
+    CHECK(parsePatch(R"({ "params": { "source.model": "SWARMER", "source.m3": 0.25 } })").params[static_cast<std::size_t>(param::ofSourceCase(2))] == 0.25f);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.model": "SWARMER", "source.sdep": 0.3 } })"), PatchError);
+
+    // A l'ecriture : le nom de patch de la case.
+    Patch edited = p;
+    edited.params[static_cast<std::size_t>(param::ofSourceCase(6))] = 0.5f; // ANIM
+    const std::string out = updatePatchJson(text, edited);
+    CHECK(out.find("\"source.anim\": 0.5") != std::string::npos);
+    CHECK(out.find("\"source.det\": 0.25") != std::string::npos);
+    CHECK(out.find("source.m7") == std::string::npos);
+    const Patch again = parsePatch(out);
+    CHECK(again.params == edited.params);
+}

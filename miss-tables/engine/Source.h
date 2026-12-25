@@ -54,6 +54,8 @@ namespace misstables
     // La table de la famille (engine/blocks/Sources.cpp) : source.model vaut
     // 0 pour OFF, puis le rang dans la table plus 1.
     const std::vector<SourceEntry>& sourceTable();
+    // Machine SWARMER (engine/blocks/Swarmer.cpp, slice 13.C).
+    SourceEntry swarmerEntry();
     // Le modele de rang model dans la table ; nul pour OFF ou hors table.
     const BlockInfo* sourceInfo(int model);
 

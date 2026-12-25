@@ -15,6 +15,7 @@
 // Rejouer la liste reecrit les memes fichiers a l'octet pres.
 
 #include "engine/Icons.h"
+#include "engine/Source.h"
 
 #include <cstdio>
 #include <filesystem>
@@ -85,7 +86,11 @@ namespace
             throw ListError("reglage force mal forme (attendu nom=valeur) : " + setting);
         const std::string name = setting.substr(0, equals);
         const std::string text = setting.substr(equals + 1);
-        const int id = findParam(name);
+        int id = findParam(name);
+        // Case de la source, par son rang (source.m7) ou par son nom dans le modele du patch (source.det).
+        if (id < 0 && name.rfind("source.", 0) == 0)
+            if (const int index = srccase::find(sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])), name.substr(7)); index >= 0)
+                id = param::ofSourceCase(index);
         if (id < 0)
             throw ListError("reglage inconnu : " + name);
         const ParamInfo& info = paramTable()[static_cast<std::size_t>(id)];

@@ -70,6 +70,35 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.53.0] - 2026-12-25
+
+### Ajouté
+
+- **Machine `SWARMER`** (ARBITRAGES.md, « 13.C : `SWARMER` »), première
+  machine de la prise : un oscillateur principal et un essaim de
+  6 oscillateurs désaccordés en 3 paires, d'après le Digitone II. Une
+  page : `TUNE`, `SWRM`, `DET`, `MIX`, `M.OCT`, `MAIN`, `ANIM`, `N.MOD`.
+  Course de `DET` réglée à l'écoute : l'essaim se resserre sous 110 Hz.
+  Dans le patch : `source.model` `SWARMER`, cases `source.swrm`,
+  `source.det`, `source.mix`, `source.moct`, `source.main`,
+  `source.anim`, `source.nmod`. `engine/blocks/Swarmer.cpp`,
+  `src::swarmer`. Patch d'essai `patches/essais/swarmer.json`. [13.C]
+- **Dessins de `SWARMER`** : forme d'onde continue pour `SWRM` et `MAIN`
+  (`icon::Sign::wave`), dessin large des sept barres pour `DET` et `MIX`
+  (groupe posé par `icon::buildSourcePages`), fader de bruit pour
+  `N.MOD`, pictogramme du modèle dans la case `MDL`. [13.C]
+- `miss-tables-icons` : une valeur forcée peut citer une case par son
+  nom dans le modèle du patch (`source.det=0.5`). [13.C]
+
+### Modifié
+
+- **`TUNE` et `PIT` (`source.pitch`) à la manière du Digitone** : un
+  demi-ton entier par cran d'encodeur, un centième de demi-ton avec
+  `Maj`, une octave avec `Ctrl` (`Facade::turn`) ; valeur à deux
+  décimales (`+12.00`) ; dessin en cadre et règle graduée par octave, à
+  la place du nombre en gros. Avant : réglage continu de 0,094 demi-ton
+  par pas (96 / 1024), affiché arrondi à l'entier. [13.C]
+
 ## [0.52.0] - 2026-12-25
 
 ### Ajouté

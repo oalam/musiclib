@@ -301,7 +301,7 @@ Elle ne module pas les opérateurs et n'est pas modulée par eux.
 
 | Réglage | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `source.model` | modèle ; `OFF` : aucun coût | `OFF` et 17 modèles | `OFF` |
+| `source.model` | modèle ; `OFF` : aucun coût | `OFF`, 17 modèles de Plaits et la machine `SWARMER` | `OFF` |
 | `source.pitch` | hauteur par rapport à la note, en demi-tons | -48 à 48 | 0 |
 | `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages de Plaits, au sens propre à chaque modèle | 0 à 1 | 0,5 |
 | `source.aux` | fondu de la sortie principale du modèle vers sa sortie auxiliaire | 0 à 1 | 0 |
@@ -355,12 +355,34 @@ blocs et pas encore affichés : la page `SRC` écrit `HARM`, `TIMB`,
   case absente prend le défaut de la machine. Le modèle reçoit aussi la
   porte : note tenue, puis relâchée.
 
-**Cible (slice 13, suite)** : deux machines dans la famille, `SWARMER`
-(1 oscillateur + 6 désaccordés) et `FM DRUM` (corps FM à 3 opérateurs,
-bruit, transitoire), d'après le Digitone II ; le module `SRC` montre les
-pages du modèle choisi. Une machine passe par l'ampli de la voix, comme
-les modèles de Plaits. La prise à machines du moteur est en service
-(13.A), sans machine dans la table pour l'instant.
+**Machine `SWARMER`** (slice 13.C), d'après le Digitone II : un
+oscillateur principal et un essaim de 6 oscillateurs désaccordés par
+paires. Une page, `TUNE` (`source.pitch`) sur l'encodeur A.
+
+| Enc. | Case | Dans le patch | Rôle | Affiché | Défaut |
+|---|---|---|---|---|---|
+| B | `SWRM` | `source.swrm` | forme de l'essaim : sinus 0, triangle 40, scie 80, carré 120, fondus entre eux | 0 à 127 | 80 |
+| C | `DET` | `source.det` | désaccord de l'essaim : 0,3 demi-ton à 64 et 0,8 à fond pour la paire la plus large, resserré de moitié par octave sous 110 Hz | 0 à 127 | 64 |
+| D | `MIX` | `source.mix` | niveau de l'essaim ; 0 : le principal seul | 0 à 127 | 100 |
+| E | `M.OCT` | `source.moct` | octave du principal, trois crans | 0, -1, -2 | 0 |
+| F | `MAIN` | `source.main` | forme du principal, comme `SWRM` | 0 à 127 | 80 |
+| G | `ANIM` | `source.anim` | un LFO lent par paire, qui l'écarte et la resserre | 0 à 127 | 0 |
+| H | `N.MOD` | `source.nmod` | bruit lent sur la hauteur de chaque oscillateur de l'essaim | 0 à 127 | 0 |
+
+Dans le patch, une case vaut de 0 à 1 (`"source.swrm": 0.63` pour 80).
+À la frappe, le principal repart de zéro et l'essaim de phases tirées
+au hasard. Les sept oscillateurs ne prennent qu'une voix.
+
+**`TUNE` et `PIT`** (slice 13.C) : la hauteur `source.pitch` se règle
+comme sur le Digitone. Un cran d'encodeur vaut un demi-ton entier ;
+`Maj` tenue, un centième de demi-ton ; `Ctrl` tenue (le `FUNC` du
+Digitone), une octave. La valeur s'écrit à deux décimales (`+12.00`)
+dans le cadre du dessin, au-dessus d'une règle graduée par octave où
+glisse un repère.
+
+**Cible (slice 13, suite)** : la machine `FM DRUM` (corps FM à
+3 opérateurs, bruit, transitoire), d'après le Digitone II. Une machine
+passe par l'ampli de la voix, comme les modèles de Plaits.
 Cadrage : ARBITRAGES.md, « Slice 13 » ; relevé : [DIGITONE.md](DIGITONE.md).
 
 ## Filtres (en service)
@@ -1078,7 +1100,8 @@ ARBITRAGES.md, sous le même nom.
 | 13.A | prise à machines dans le moteur : 32 cases par source, déclaration d'une machine, porte, noms de cases dans le patch | 0.51.0 | fait ; aucune machine dans la table, rien à écouter |
 | 13.B (socle) | pages du module `SRC` selon le modèle, page commune (`MDL`, `PIT`, `LVL` en dernière case), geste `MDL`, crans des cases | 0.52.0 | codé ; à essayer dans la fenêtre |
 | 13.B (suite) | points de page, encodeur touché (nom long au bandeau, valeur sous le dessin), case vide sans cadre, pictogrammes des machines | | cadré ; à coder |
-| 13.C à 13.E | machines `SWARMER` et `FM DRUM`, patchs et manuel, d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
+| 13.C | machine `SWARMER` ; `TUNE` et `PIT` à la manière du Digitone (demi-ton par cran, centième en fin, octave avec `Ctrl`, deux décimales, règle graduée) ; dessin large `DET` / `MIX` | 0.53.0 | codé ; à écouter et à essayer dans la fenêtre |
+| 13.D, 13.E | machine `FM DRUM`, patchs et manuel, d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
 | 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

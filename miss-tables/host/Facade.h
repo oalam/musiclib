@@ -83,6 +83,9 @@ namespace misstables::host
         // (lfo::lengthId, lfo::stepId) : l'hote l'ecrit par setStep.
         //  - case a crans d'une machine (slice 13.B) : un cran tous les
         //    `notch` pas, comme un reglage a choix.
+        //  - TUNE et PIT (source.pitch, slice 13.C) : un demi-ton entier par
+        //    cran ; `fine` : un centieme de demi-ton tous les
+        //    `notch / fineDivider` pas ; `alt` : d'octave en octave.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);
 
         // Geste MDL (slice 13.A, point 5) : les reglages a ecrire avec

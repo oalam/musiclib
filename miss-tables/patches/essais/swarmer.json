@@ -1,0 +1,10 @@
+{
+  "name": "swarmer",
+  "params": {
+    "op1.level": 0.0, "op2.level": 0.0, "op3.level": 0.0, "op4.level": 0.0,
+    "amp.attack": 0.02, "amp.decay": 0.3, "amp.sustain": 1.0, "amp.release": 0.4,
+    "source.model": "SWARMER", "source.level": 0.8,
+    "source.swrm": 0.63, "source.det": 0.5, "source.mix": 0.79, "source.moct": 0.0,
+    "source.main": 0.63, "source.anim": 0.25, "source.nmod": 0.0
+  }
+}

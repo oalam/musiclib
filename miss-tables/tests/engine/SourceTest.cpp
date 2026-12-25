@@ -160,7 +160,7 @@ TEST_CASE("table des sources : source.model en tire ses valeurs, dans l'ordre de
     REQUIRE(model.values.size() == table.size() + 1);
     CHECK(model.values[0] == "OFF");
     const char* names[]{"KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE",
-                         "CHORD", "ADDITIVE", "STRING", "MODAL", "FM6 A", "FM6 B", "FM6 C", "CHIPTUNE", "STRING MACHINE"};
+                         "CHORD", "ADDITIVE", "STRING", "MODAL", "FM6 A", "FM6 B", "FM6 C", "CHIPTUNE", "STRING MACHINE", "SWARMER"};
     for (int m = src::kick; m < src::modelCount; ++m)
     {
         CHECK(table[static_cast<std::size_t>(m - 1)].info.name == names[m - 1]);
@@ -174,7 +174,7 @@ TEST_CASE("libelles de la source : un par reglage du modele en service, rien ail
     CHECK(blockLabel(param::srcMorph, src::kick) == "DECAY");
     CHECK(blockLabel(param::srcTimbre, src::swarm) == "DENSITY");
     CHECK(blockLabel(param::srcAux, src::particle) == "RAW");
-    for (int m = src::kick; m < src::modelCount; ++m)
+    for (int m = src::kick; m <= src::stringMachine; ++m) // les modeles de Plaits
         for (int id = param::srcHarmonics; id <= param::srcAux; ++id)
         {
             // FM6 : les deux sorties sont les memes, source.aux ne sert pas.
@@ -286,7 +286,7 @@ TEST_CASE("modeles de Plaits : rendus de reference identiques a l'echantillon")
             {0x57750067a6081f29ull, 0x6d6c30f6b4f6e61full},
             {0x00d54ee47bffb2e8ull, 0x66b59908a936c79bull},
     };
-    for (int m = src::kick; m < src::modelCount; ++m)
+    for (int m = src::kick; m <= src::stringMachine; ++m)
     {
         INFO("modele " << m);
         CHECK(modelFingerprint(m, 1) == reference[m - 1][0]);
@@ -526,4 +526,108 @@ TEST_CASE("case d'une machine : valeur affichee sur sa plage, par crans pour une
     for (const int steps : {2, 3, 7, 91})
         for (int k = 0; k < steps; ++k)
             CHECK(caseStep(caseValue(k, steps), steps) == k);
+}
+
+// ---- SWARMER (ARBITRAGES.md, slice 13.C) ------------------------------------
+
+namespace
+{
+    Patch swarmer(std::initializer_list<std::pair<const char*, float>> cases = {})
+    {
+        Patch p = sourceOnly(src::swarmer);
+        const BlockInfo* info = sourceInfo(src::swarmer);
+        for (int c = 0; c < numSourceCases; ++c)
+            p.params[static_cast<std::size_t>(param::ofSourceCase(c))] = srccase::def(info, c);
+        for (const auto& [key, value] : cases)
+        {
+            const int index = srccase::find(info, key);
+            REQUIRE(index >= 0);
+            p.params[static_cast<std::size_t>(param::ofSourceCase(index))] = value;
+        }
+        return p;
+    }
+
+    std::vector<float> heard(const Patch& p, int note = 48, int blocks = 200)
+    {
+        Synth synth;
+        synth.loadPatch(p);
+        synth.noteOn(note, 1.0f);
+        return testing::run(synth, blocks);
+    }
+}
+
+TEST_CASE("SWARMER : une page, TUNE en A puis sept cases aux places du Digitone", "[source][swarmer]")
+{
+    const BlockInfo* info = sourceInfo(src::swarmer);
+    REQUIRE(info != nullptr);
+    CHECK(info->name == "SWARMER");
+    REQUIRE(info->machine());
+    CHECK(srccase::check(*info).empty());
+    const char* labels[]{"SWRM", "DET", "MIX", "M.OCT", "MAIN", "ANIM", "N.MOD"};
+    const char* keys[]{"swrm", "det", "mix", "moct", "main", "anim", "nmod"};
+    const float defaults[]{80.0f, 64.0f, 100.0f, 0.0f, 80.0f, 0.0f, 0.0f};
+    CHECK(caseAt(*info, 0) == nullptr); // la place de TUNE : source.pitch, pas une case
+    for (int c = 1; c <= 7; ++c)
+    {
+        const CaseInfo* declared = caseAt(*info, c);
+        REQUIRE(declared != nullptr);
+        CHECK(declared->label == labels[c - 1]);
+        CHECK(declared->key == keys[c - 1]);
+        CHECK(declared->page == 1);
+        CHECK(srccase::def(info, c) == Approx(defaults[c - 1] / 127.0f));
+        CHECK(blockLabel(param::ofSourceCase(c), src::swarmer) == labels[c - 1]);
+    }
+    CHECK(info->cases.size() == 7);
+    const CaseInfo* octave = caseAt(*info, 4);
+    CHECK(octave->steps == 3);
+    CHECK(caseShown(*octave, 0.0f) == 0.0f);
+    CHECK(caseShown(*octave, 0.5f) == -1.0f);
+    CHECK(caseShown(*octave, 1.0f) == -2.0f);
+}
+
+TEST_CASE("SWARMER : MIX a 0 ne laisse que le principal, DET et l'essaim n'y changent rien", "[source][swarmer]")
+{
+    const auto alone = heard(swarmer({{"mix", 0.0f}}));
+    CHECK(testing::rms(alone) > 0.01f);
+    CHECK(alone == heard(swarmer({{"mix", 0.0f}, {"det", 1.0f}, {"swrm", 0.0f}, {"anim", 1.0f}, {"nmod", 1.0f}})));
+    CHECK(alone != heard(swarmer({{"mix", 1.0f}})));
+    // Le principal change de forme avec MAIN.
+    CHECK(alone != heard(swarmer({{"mix", 0.0f}, {"main", 0.0f}})));
+    // De 120 a 127, le carre est tenu.
+    CHECK(heard(swarmer({{"mix", 0.0f}, {"main", 120.0f / 127.0f}})) == heard(swarmer({{"mix", 0.0f}, {"main", 1.0f}})));
+}
+
+TEST_CASE("SWARMER : M.OCT descend le principal d'une puis de deux octaves, TUNE transpose", "[source][swarmer]")
+{
+    // Principal seul : M.OCT a -1 sonne comme la note une octave plus bas.
+    const auto low = heard(swarmer({{"mix", 0.0f}}), 36);
+    CHECK(heard(swarmer({{"mix", 0.0f}, {"moct", 0.5f}}), 48) == low);
+    CHECK(heard(swarmer({{"mix", 0.0f}, {"moct", 1.0f}}), 60) == low);
+    // TUNE (source.pitch) a -12 aussi.
+    Patch tuned = swarmer({{"mix", 0.0f}});
+    tuned.params[static_cast<std::size_t>(param::srcPitch)] = -12.0f;
+    CHECK(heard(tuned, 48) == low);
+}
+
+TEST_CASE("SWARMER : DET, ANIM et N.MOD font bouger l'essaim", "[source][swarmer]")
+{
+    // Niveau du son par dixiemes de seconde : sans desaccord il est stable, avec il bat.
+    const auto wobble = [](const std::vector<float>& x) {
+        const std::size_t part = x.size() / 10;
+        float low = 1.0e9f, high = 0.0f;
+        for (std::size_t k = 0; k < 10; ++k)
+        {
+            const float r = testing::rms(std::vector<float>(x.begin() + static_cast<std::ptrdiff_t>(k * part), x.begin() + static_cast<std::ptrdiff_t>((k + 1) * part)));
+            low = std::min(low, r);
+            high = std::max(high, r);
+        }
+        return high / std::max(low, 1.0e-6f);
+    };
+    const auto still = heard(swarmer({{"det", 0.0f}}), 48, 800);
+    CHECK(wobble(still) < 1.05f);
+    CHECK(wobble(heard(swarmer({{"det", 1.0f}}), 48, 800)) > 1.2f);
+    CHECK(still != heard(swarmer({{"det", 0.0f}, {"anim", 1.0f}}), 48, 800));
+    CHECK(still != heard(swarmer({{"det", 0.0f}, {"nmod", 1.0f}}), 48, 800));
+    for (const float s : heard(swarmer({{"det", 1.0f}, {"anim", 1.0f}, {"nmod", 1.0f}, {"mix", 1.0f}}), 96, 400))
+        REQUIRE(std::isfinite(s));
 }

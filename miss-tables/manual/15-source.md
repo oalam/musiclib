@@ -73,6 +73,14 @@ La seconde, la page commune `SRC`, est la même pour tous les modèles :
 dessous), la hauteur `PIT` en demi-tons, et le niveau `LVL` en dernière
 case.
 
+`PIT` se règle comme le `TUNE` d'une machine Elektron : un cran
+d'encodeur vaut un demi-ton entier, `Maj` tenue un centième de
+demi-ton, `Ctrl` tenue une octave. La valeur s'écrit à deux décimales
+dans le cadre du dessin (`+12.00`), au-dessus d'une règle graduée par
+octave où glisse un repère. Sur la page d'une machine (`SWARMER`), le
+même réglage s'appelle `TUNE` et prend la première case ; il quitte
+alors la page commune.
+
 ![Page commune SRC du patch grains](img/15-icone-page-source.svg)
 
 Changer de modèle à l'encodeur `MDL` change les pages du module ; la

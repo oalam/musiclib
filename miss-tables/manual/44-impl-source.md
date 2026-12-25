@@ -15,7 +15,8 @@ qui diffère du module. L'usage est dans « Source Plaits ».
 | Fichier | Rôle |
 |---|---|
 | `engine/Source.h`, `.cpp` | une source par voix : choix du modèle, frappe, retour à la cadence du moteur |
-| `engine/blocks/Sources.cpp` | la table des 17 modèles, seul fichier qui inclut le code de Plaits |
+| `engine/blocks/Sources.cpp` | la table des 17 modèles de Plaits et des machines, seul fichier qui inclut le code de Plaits |
+| `engine/blocks/Swarmer.cpp` | la machine `SWARMER` : 7 oscillateurs lus dans les tables d'usine `sine`, `triangle`, `saw`, `square` |
 | `third_party/mutable/plaits/` | les moteurs de Plaits, copiés sans modification (licence MIT) |
 
 ## Ce qui est repris, ce qui ne l'est pas

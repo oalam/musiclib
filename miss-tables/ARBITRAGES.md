@@ -4489,7 +4489,8 @@ panoramiques en -64 à 63), et décider si le patch reste en unités
 propres (0 à 1, secondes, Hz) ou passe lui aussi en pas de 0 à 127.
 
 Reste de la 13.B : points de page (point 2), encodeur touché (point 3),
-pictogrammes (point 4, livrés avec chaque machine en 13.C et 13.D),
+pictogrammes (point 4, livrés avec chaque machine : ceux de `SWARMER`
+faits en 13.C, ceux de `FM DRUM` en 13.D),
 case vide sans cadre (point 5 : une case vide écrit encore `--`).
 Non essayé faute de machine dans la table : cran d'encodeur sur une
 case à crans et retour aux défauts de bout en bout (règles essayées à
@@ -4531,6 +4532,82 @@ Choix maison, le Digitone ne les documente pas (à régler à l'oreille) :
 - Ondes lues dans une table d'usine à 4 cycles par le lecteur de tables
   du moteur (bande limitée déjà faite), pas de nouvel oscillateur.
 - Sortie au centre, comme toute source.
+
+#### État de la 13.C (codée le 2026-12-25, v0.53.0)
+
+Fait : la machine (`engine/blocks/Swarmer.cpp`, dernière de la table
+des sources, `src::swarmer`), sa page, ses dessins, et les quatre
+points sur `TUNE` demandés le 2026-12-25. 321 tests verts (313 + 8) ;
+les 34 empreintes des modèles de Plaits sont inchangées. Les 620 rendus
+de référence n'ont pas été rejoués. Jamais écoutée, jamais essayée dans
+la fenêtre : dessins regardés en aperçu (`miss-tables-icons`), son
+rendu en fichier (`patches/essais/swarmer.json`, crête 0,185 sur
+l'accord tenu, 0,122 avec `--acid`).
+
+**`TUNE` et `PIT` comme sur le Digitone** *(arbitré le 2026-12-25 : les
+quatre points, pour `TUNE` et pour `PIT`)* :
+
+1. **Encodeur** : un demi-ton entier par cran (`Facade::notch`) ; `Maj`
+   tenue, un centième tous les `notch / 8` pas. Hors d'un demi-ton
+   juste, le premier cran rejoint le voisin dans le sens du geste
+   (-1,97 monte à -1, descend à -2). C'est la règle des pas de LFO
+   (11.B) ; le relevé ne dit pas ce que fait l'encodeur seul sur le
+   Digitone : choix maison, à confronter à la machine.
+2. **`Ctrl` + encodeur** (le `FUNC` du Digitone) : d'octave en octave,
+   sur les multiples de 12 ; hors d'une octave juste, le premier cran
+   rejoint la plus proche dans le sens du geste (+7 descend à 0).
+3. **Affichage** : deux décimales (`+12.00`, `-17.25`).
+4. **Dessin** : la valeur dans un cadre, une règle graduée par octave
+   dessous (9 graduations de -48 à +48, celle du zéro plus haute), un
+   repère qui glisse. Le nom reste seul sous le dessin.
+
+Posé en codant, à confirmer :
+
+1. **Le cadre porte la valeur entière** (`+12.00`), pas l'octave en
+   gros chiffre comme sur le Digitone : à 58 pixels de large, les six
+   signes ne tiennent qu'en petit corps.
+2. **`resonator.pitch`** (`PIT` de la page `RESO`) n'est pas touché :
+   il reste continu et affiché en entier. À aligner ou non en slice 14.
+3. **Pas de table d'usine à 4 cycles** : la machine lit les quatre
+   tables d'usine à un cycle (`sine`, `triangle`, `saw`, `square`) et
+   fond deux voisines. Le résultat est celui d'une table à 4 cycles lue
+   en mélange, sans onzième table dans la banque ni dans la liste
+   `TBL`.
+4. **Écarts des paires** : 1, 0,62 et 0,27 fois l'écart de la plus
+   large. `DET` *(réglé à l'écoute du 2026-12-26)* : 1,2 x d² demi-ton
+   jusqu'à 64 (0,3 demi-ton à 64), puis droit jusqu'à 0,8 demi-ton à
+   127, et non plus 1 demi-ton comme au cadrage. Sous le la 2 (note 45,
+   110 Hz, `TUNE` compris), l'essaim se resserre de moitié par octave,
+   jusqu'au quart. Écoute de l'utilisateur sur l'accord du rendu (vers
+   55 Hz) : ± 36 centièmes y est du bruit, le bon écart est entre ± 10
+   et ± 20 ; une octave plus haut, ± 36 passe. Le réglage donne donc
+   ± 15 à 55 Hz et ± 30 à partir de 110 Hz pour `DET` 64.
+5. **`ANIM`** : LFO sinus à 0,31, 0,53 et 0,83 Hz, phases de départ au
+   hasard ; à fond, l'écart d'une paire bouge de la moitié de sa valeur
+   plus 0,08 demi-ton (`ANIM` s'entend donc même à `DET` 0), resserré
+   dans le grave comme `DET`.
+6. **`N.MOD`** : bruit passe-bas à 30 Hz par oscillateur de l'essaim,
+   dose au carré, de l'ordre de 1 demi-ton efficace à fond.
+7. **Niveaux** : principal à 0,4 ; essaim à `MIX` fois 0,4 / racine
+   de 6, soit la puissance du principal à `MIX` 127. `MIX` glisse sur
+   la tranche de 16 échantillons, les autres cases sautent d'une
+   tranche à l'autre.
+8. **Hauteur relue par tranche** (16 échantillons, 3 kHz), pas par
+   échantillon : un glissement de note monte en marches de 0,3 ms.
+9. **Tirage au hasard propre à chaque voix**, graine fixe : deux
+   rendus du même patch sont identiques.
+10. **Dessins** : `SWRM` et `MAIN` montrent un cycle de la forme
+    (`icon::Sign::wave`) ; `DET` et `MIX` partagent un dessin large,
+    les sept barres (écart = `DET`, hauteur = `MIX`, des points à 0) ;
+    `M.OCT` et `ANIM` gardent le cadran, `N.MOD` prend le fader de
+    bruit. Pictogramme du modèle dans la case `MDL` : les sept barres.
+11. **`miss-tables-icons`** accepte une case par son nom dans une
+    valeur forcée (`source.det=0.5`).
+
+Reste : écoute et réglage à l'oreille des choix 4 à 7, essai dans la
+fenêtre, charge au banc (7 oscillateurs, jusqu'à 14 lectures de table
+par échantillon et par voix), repliement à écouter dans l'aigu (point 9
+de la 13.A). Patchs et chapitre du manuel : 13.E.
 
 ### 13.D : `FM DRUM`
 

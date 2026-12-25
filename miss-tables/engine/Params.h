@@ -150,7 +150,7 @@ namespace misstables
     namespace src
     {
         enum Model { off, kick, snare, hat, grain, swarm, speech, noise, particle,
-                     chord, additive, pluckedString, modal, fm6a, fm6b, fm6c, chiptune, stringMachine, modelCount };
+                     chord, additive, pluckedString, modal, fm6a, fm6b, fm6c, chiptune, stringMachine, swarmer, modelCount };
     }
 
     // Effets de la partie (SPEC.md, slice 7.B) : 8 cases, une case = un

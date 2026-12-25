@@ -164,6 +164,8 @@ namespace misstables
             {{"FM6 C", {"PATCH", "BRIGHT", "ENV", ""}}, &Fm6CModel::make},
             {{"CHIPTUNE", {"CHORD", "INVERSION", "SHAPE", "BASS"}}, &ChiptuneModel::make},
             {{"STRING MACHINE", {"CHORD", "CHORUS", "REGISTER", "RIGHT"}}, &StringMachineModel::make},
+            // Machines (slice 13) : pages propres, cases declarees.
+            swarmerEntry(),
         };
         return table;
     }

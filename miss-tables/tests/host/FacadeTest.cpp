@@ -350,3 +350,72 @@ TEST_CASE("facade : d'un modele de Plaits a un autre, MDL ne remet aucune case a
     CHECK(Facade::alongWith({param::srcModel, static_cast<float>(src::off)}, patch).empty());
     CHECK(Facade::alongWith({param::srcLevel, 0.3f}, patch).empty());
 }
+
+TEST_CASE("facade : TUNE par demi-ton entier, au centieme en reglage fin, par octave avec Ctrl", "[facade][source][swarmer]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::swarmer);
+    goTo(facade, "SRC");
+    facade.follow(patch);
+    while (facade.page().module != "SWARMER 1/1")
+        facade.stepPage(1);
+    REQUIRE(facade.page().names[0] == "TUNE");
+    const auto ctrl = [&](int steps) {
+        const auto change = facade.turn(0, steps, false, patch, true);
+        if (change)
+            patch.params[static_cast<std::size_t>(change->id)] = change->value;
+        return change.has_value();
+    };
+
+    // Un cran, un demi-ton ; rien avant le cran.
+    CHECK_FALSE(turn(facade, patch, 0, Facade::notch - 1));
+    REQUIRE(turn(facade, patch, 0, 1));
+    CHECK(value(patch, param::srcPitch) == 1.0f);
+    REQUIRE(turn(facade, patch, 0, -3 * Facade::notch));
+    CHECK(value(patch, param::srcPitch) == -2.0f);
+    // Reglage fin : un centieme tous les notch / 8 pas.
+    REQUIRE(turn(facade, patch, 0, 3 * Facade::notch / Facade::fineDivider, true));
+    CHECK(value(patch, param::srcPitch) == Approx(-1.97f));
+    // Retour au cran : le demi-ton voisin dans le sens du geste, sans sauter par-dessus.
+    REQUIRE(turn(facade, patch, 0, Facade::notch));
+    CHECK(value(patch, param::srcPitch) == -1.0f);
+    patch.params[static_cast<std::size_t>(param::srcPitch)] = -1.97f;
+    REQUIRE(turn(facade, patch, 0, -Facade::notch));
+    CHECK(value(patch, param::srcPitch) == -2.0f);
+
+    // Ctrl (FUNC sur le Digitone) : d'octave en octave, sur les multiples de 12.
+    REQUIRE(ctrl(Facade::notch));
+    CHECK(value(patch, param::srcPitch) == 0.0f);
+    REQUIRE(ctrl(2 * Facade::notch));
+    CHECK(value(patch, param::srcPitch) == 24.0f);
+    patch.params[static_cast<std::size_t>(param::srcPitch)] = 7.0f;
+    REQUIRE(ctrl(-Facade::notch));
+    CHECK(value(patch, param::srcPitch) == 0.0f);
+    // Bornes : -48 et +48.
+    REQUIRE(ctrl(10 * Facade::notch));
+    CHECK(value(patch, param::srcPitch) == 48.0f);
+    CHECK_FALSE(turn(facade, patch, 0, Facade::notch));
+    REQUIRE(ctrl(-20 * Facade::notch));
+    CHECK(value(patch, param::srcPitch) == -48.0f);
+
+    // M.OCT : trois crans. DET : toute la course en 1024 pas.
+    REQUIRE(turn(facade, patch, 4, Facade::notch));
+    CHECK(value(patch, param::ofSourceCase(4)) == 0.5f);
+    patch.params[static_cast<std::size_t>(param::ofSourceCase(2))] = 0.0f;
+    REQUIRE(turn(facade, patch, 2, Facade::course / 2));
+    CHECK(value(patch, param::ofSourceCase(2)) == Approx(0.5f));
+
+    // PIT, la meme hauteur sur la page commune d'un modele de Plaits : memes regles.
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::kick);
+    patch.params[static_cast<std::size_t>(param::srcPitch)] = 0.0f;
+    facade.follow(patch);
+    while (facade.page().module != "SRC")
+        facade.stepPage(1);
+    REQUIRE(facade.page().names[1] == "PIT");
+    REQUIRE(turn(facade, patch, 1, Facade::notch));
+    CHECK(value(patch, param::srcPitch) == 1.0f);
+    const auto octave = facade.turn(1, Facade::notch, false, patch, true);
+    REQUIRE(octave);
+    CHECK(octave->value == 12.0f);
+}

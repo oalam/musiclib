@@ -933,6 +933,12 @@ namespace misstables::icon
                         for (int x = 6; x < W - 6; ++x)
                             pen.set(x, y + static_cast<int>(std::lround(1.5f * std::sin(static_cast<float>(x) * 0.45f))));
                     break;
+                case src::swarmer: // essaim : la barre du principal et ses six voisines, par paires
+                    pen.fill(cx - 1, 2, 3, H - 4);
+                    for (int k = 1; k <= 3; ++k)
+                        for (const int side : {-1, 1})
+                            pen.fill(cx + side * (2 + k * k * 2) - 1, 6 + k * 3, 3, H - 8 - k * 3);
+                    break;
                 default: pen.dots(H / 2); break; // OFF
             }
         }
@@ -1078,6 +1084,8 @@ namespace misstables::icon
         }
         if (id == param::ampLevel || id == param::srcLevel || id == param::resoMix)
             return Kind::level;
+        if (id == param::srcPitch) // TUNE, PIT : la regle graduee (slice 13.C)
+            return Kind::level;
         return Kind::none;
     }
 
@@ -1104,7 +1112,7 @@ namespace misstables::icon
         static constexpr Entry vocabulary[]{
             // Niveaux et bruits.
             {"ATTACK", Sign::fader}, {"LEV", Sign::fader}, {"LEVEL", Sign::fader}, {"TLEV", Sign::fader},
-            {"NOISE", Sign::noise}, {"NLEV", Sign::noise},
+            {"NOISE", Sign::noise}, {"NLEV", Sign::noise}, {"N.MOD", Sign::noise},
             // Chutes et durees.
             {"DECAY", Sign::decay}, {"DEC", Sign::decay}, {"NDEC", Sign::decay}, {"LENGTH", Sign::decay}, {"ENV", Sign::decay},
             // Filtres, formants, brillance.
@@ -1119,6 +1127,8 @@ namespace misstables::icon
             {"ROOT", Sign::mix}, {"ORGAN", Sign::mix}, {"EXCITER", Sign::mix}, {"BASS", Sign::mix}, {"RIGHT", Sign::mix}, {"MIX", Sign::mix},
             // Numeros et rapports.
             {"RATIO", Sign::number}, {"PATCH", Sign::number},
+            // Formes d'onde continues (SWARMER).
+            {"SWRM", Sign::wave}, {"MAIN", Sign::wave},
         };
         for (const Entry& entry : vocabulary)
             if (entry.label == label)
@@ -1217,6 +1227,30 @@ namespace misstables::icon
                     }
                     break;
                 }
+                case Sign::wave:
+                {
+                    // Un cycle : sinus a 0, triangle a 40, scie a 80, carre a 120 sur 127,
+                    // fondus entre eux (les reperes de SWARMER).
+                    const float at = std::min(v * 127.0f, 120.0f) / 40.0f;
+                    const int first = std::min(static_cast<int>(at), 2);
+                    const float blend = at - static_cast<float>(first);
+                    const auto shape = [](int which, float x)
+                    {
+                        switch (which)
+                        {
+                            case 0: return std::sin(6.2831853f * x);
+                            case 1: return x < 0.25f ? 4.0f * x : (x < 0.75f ? 2.0f - 4.0f * x : 4.0f * x - 4.0f);
+                            case 2: return 1.0f - 2.0f * x;
+                            default: return x < 0.5f ? 1.0f : -1.0f;
+                        }
+                    };
+                    pen.curve([&](float x)
+                    {
+                        const float a = shape(first, x);
+                        return 0.5f + 0.42f * (a + (shape(first + 1, x) - a) * blend);
+                    });
+                    break;
+                }
                 case Sign::number:
                 {
                     // La valeur en gros dans un cadre ouvert en haut.
@@ -1231,6 +1265,50 @@ namespace misstables::icon
                     break;
                 }
             }
+        }
+    }
+
+    namespace
+    {
+        // TUNE et PIT (source.pitch), a la maniere du Digitone : la valeur dans
+        // un cadre, en demi-tons a deux decimales, et une regle graduee ou
+        // glisse un repere. Une graduation par octave, celle du zero plus haute.
+        void drawTune(const Pen& pen, float semitones, float span)
+        {
+            constexpr int cx = W / 2;
+            constexpr int left = 4, right = W - 5, base = H - 3;
+            const std::string text = number("%+.2f", static_cast<double>(semitones));
+            constexpr int frameW = 44, frameH = 13;
+            pen.frame(cx - frameW / 2, 0, frameW, frameH);
+            pen.screen.text(pen.x0 + cx - Screen::textWidth(text) / 2, pen.y0 + 3, text);
+            pen.fill(left, base, right - left + 1, 1);
+            const int octaves = static_cast<int>(span / 12.0f);
+            for (int k = -octaves; k <= octaves; ++k)
+            {
+                const int x = cx + static_cast<int>(std::lround(static_cast<float>(k) * 12.0f / span * static_cast<float>(right - cx)));
+                pen.fill(x, base - (k == 0 ? 4 : 2), 1, k == 0 ? 4 : 2);
+            }
+            const int at = cx + static_cast<int>(std::lround(std::clamp(semitones / span, -1.0f, 1.0f) * static_cast<float>(right - cx)));
+            pen.fill(at - 1, base - 8, 3, 11);
+        }
+
+        // DET et MIX de SWARMER en un dessin large : la barre du principal au
+        // centre, les six de l'essaim par paires, qui s'ecartent avec DET et
+        // dont la hauteur suit MIX (a 0, il n'en reste que des points).
+        void drawSwarmBars(const Pen& pen, float det, float mix)
+        {
+            const int cx = pen.w / 2;
+            pen.fill(cx - 1, 1, 3, H - 2);
+            const float reach = static_cast<float>(pen.w / 2 - 6);
+            const int rows = static_cast<int>(std::lround(mix * static_cast<float>(H - 6)));
+            constexpr float spread[]{0.27f, 0.62f, 1.0f}; // les ecarts inegaux des trois paires
+            for (int k = 0; k < 3; ++k)
+                for (const int side : {-1, 1})
+                {
+                    // Serrees contre le principal a DET 0, la paire la plus large au bord a fond.
+                    const int x = cx + side * (4 * (k + 1) + static_cast<int>(std::lround(spread[k] * det * (reach - 12.0f))));
+                    pen.fill(x - 1, H - 2 - std::max(rows, 1), 3, std::max(rows, 1));
+                }
         }
     }
 
@@ -1271,6 +1349,8 @@ namespace misstables::icon
         const bool wide = w > W;
         if (wide && (id == param::fxDistFreq || id == param::fxDistRes))
             return drawDistFilter(pen, patch);
+        if (wide && param::isSourceCase(id)) // DET et MIX d'une machine, groupes par buildSourcePages
+            return drawSwarmBars(pen, std::clamp(value(patch, id), 0.0f, 1.0f), std::clamp(value(patch, id + 1), 0.0f, 1.0f));
         const Target t = targetOf(id);
         switch (kindOf(id))
         {
@@ -1309,6 +1389,11 @@ namespace misstables::icon
                         drawSign(pen, signOf(name), std::clamp(value(patch, id), 0.0f, 1.0f));
                         break;
                     }
+                if (id == param::srcPitch)
+                {
+                    drawTune(pen, value(patch, id), infoOf(id).max);
+                    break;
+                }
                 drawLevel(pen, normalized(id, patch));
                 break;
             case Kind::pan: drawPan(pen, normalized(id, patch)); break;
@@ -1392,7 +1477,9 @@ namespace misstables::icon
         }
         if (id == param::fxDistFreq)
             return shown(hertz(v));
-        if (id == param::srcPitch || id == param::resoPitch)
+        if (id == param::srcPitch) // demi-tons a deux decimales, comme TUNE sur le Digitone
+            return shown(number("%+.2f", static_cast<double>(v)));
+        if (id == param::resoPitch)
             return shown(number("%+.0f", static_cast<double>(v))); // demi-tons
         // Case d'une machine : sa valeur sur la plage affichee (slice 13.B).
         if (param::isSourceCase(id))
@@ -1492,7 +1579,8 @@ namespace misstables::icon
                 effectName = "OFF";
             name = effectName;
         }
-        const std::string text = label(id, patch);
+        // TUNE, PIT : la valeur est deja dans le cadre du dessin, le nom reste seul dessous.
+        const std::string text = id == param::srcPitch ? std::string{} : label(id, patch);
         if (kindOf(id) == Kind::none)
         {
             // Pas de dessin : la valeur en gros dans la zone de la vignette.
@@ -1615,6 +1703,11 @@ namespace misstables::icon
                 page.ids[static_cast<std::size_t>(c.encoder)] = param::ofSourceCase(caseIndex(c));
                 page.names[static_cast<std::size_t>(c.encoder)] = c.label;
             }
+            // DET suivi de MIX : un dessin large (les sept barres), sur un meme ecran.
+            for (Page& page : built)
+                for (int i = 0; i < 7; ++i)
+                    if (i != 3 && page.names[static_cast<std::size_t>(i)] == "DET" && page.names[static_cast<std::size_t>(i + 1)] == "MIX")
+                        page.groups.push_back({i, 2});
             if (built[0].ids[0] < 0)
             {
                 built[0].ids[0] = param::srcPitch;
