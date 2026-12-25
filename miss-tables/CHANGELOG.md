@@ -56,6 +56,35 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.46.0] - 2026-12-25
+
+### Ajouté
+
+- **Moteur à deux parties** (SPEC.md, « Slice 9 : deux parties »). [9.A]
+  - `Synth` tient deux parties, chacune avec son patch, ses molettes,
+    ses banques (source, filtres, résonateur), ses effets, son niveau
+    et son panoramique. Bus delay / réverbe, limiteur, tempo et
+    réservoir de 16 voix restent communs.
+  - La partie 2 est éteinte tant qu'elle n'a pas reçu de patch
+    (`loadPatch(1, …)`), `clearPart(1)` l'éteint. Éteinte, le moteur
+    rend ce qu'il rendait : 381 rendus (127 patchs en x2, `--acid` et
+    x4 `--sweep --tail 2`) identiques à l'octet avant et après.
+  - Vol de voix : une partie ne prend pas de voix à l'autre quand
+    celle-ci n'en a plus que 4 (`partFloor`).
+  - `voice.mode` `MONO` / `LEGATO` : la partie prend une voix du
+    réservoir au lieu de « la voix 1 ».
+  - Seul le patch de la partie 1 change les réglages du bus. Changer le
+    patch d'une partie ne coupe que ses notes.
+  - Les méthodes de `Synth` sans rang de partie visent la partie 1 :
+    l'hôte et l'app sont inchangés, tous les canaux MIDI jouent encore
+    la partie 1 (le canal par partie vient en 9.B).
+  - `miss-tables-render --part2 <patch.json>` : la partie 2 rejoue la
+    ligne en canon, une croche plus tard et une octave plus haut.
+  - `miss-tables-bench parts` : 16 voix dans une partie, puis 8 + 8.
+    En x2, 54,6 µs contre 57,0 µs par bloc (2,4 µs de plus).
+  - 11 tests (`[parts]`), 276 verts. Manuel : « Comprendre le moteur »
+    (section 6), « Mesurer la charge », « État d'avancement ».
+
 ## [0.45.0] - 2026-12-25
 
 ### Ajouté
@@ -87,7 +116,6 @@ entrée balise sa slice de SPEC.md entre crochets.
   patch quitté sont perdues, comme avec `Reload`. `host/PatchBrowser`
   (sans JUCE), 3 tests. `Alt` double `Ctrl` parce que macOS
   garde par défaut `Ctrl` + flèches pour Mission Control. [8.C]
-
 - `patches/exp/` : 10 instruments chauds et expérimentaux sur les tables
   de `tables/tiers/` et des listes de matrices. Six du premier jet
   (`braise`, `vitrail`, `larsen`, `maree`, `bugle`, `chaman`), quatre

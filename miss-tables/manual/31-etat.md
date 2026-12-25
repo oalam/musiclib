@@ -25,7 +25,8 @@ CHANGELOG.md.
 | 8.E.2 | pages des effets et du bus sur les écrans, effet d'une case changé au clavier | « Effets », « Bus : delay et réverbe », « Jouer le synthé sur le Mac » |
 | 8.C (suite) | patch et dossier voisins par `Alt` + flèches | « Jouer le synthé sur le Mac » |
 | 10 (lot `exp/`) | 10 instruments chauds et expérimentaux sur les tables tierces et les listes de matrices | « Écrire un patch » |
+| 9.A | moteur à deux parties : un patch chacune, réservoir de 16 voix partagé, plancher de 4 voix, niveau et panoramique par partie ; rendu à deux patchs | « Comprendre le moteur », « Deux parties » |
 | 11.A | LFO à pas (`step`, objet `steps` du patch), hauteur par opérateur `opN.pitch` | « Modulation », « Le LFO à pas » |
 
-Pas encore là : page d'édition à la MK2, seconde partie. Voir
+Pas encore là : page d'édition à la MK2, seconde partie dans l'app (deux patchs chargés, un canal MIDI chacun). Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

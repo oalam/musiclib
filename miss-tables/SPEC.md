@@ -926,6 +926,116 @@ Conséquences :
 - `miss-tables` et `miss-track` ne sont pas sur la même carte dans la
   boîte (décision 6) : aucun lien audio direct entre eux.
 
+#### Slice 9 : deux parties, un patch et un canal chacune (cadrée le 2026-12-25)
+
+Exemple : l'app est lancée sur `patches/bass/rolling.json`. Touche `2`,
+`Ctrl` + flèches jusqu'à `patches/lead/cri-fm.json` : la partie 2 reçoit
+ce patch et s'allume. Dans `mr-brain`, la ligne d'`ASEQ` joue sur la
+track 17 et sa seconde voix sur la 18 (tranche 30.G) : la basse sort de
+la partie 1, la réponse de la partie 2, une octave plus haut. Touche
+`1` : le clavier et les pages règlent de nouveau la basse.
+
+Demandée le 2026-12-25 pour la seconde voix d'`ASEQ` : charger deux
+patchs qui écoutent deux canaux MIDI. C'est la première tranche de
+« Deux voies » ; le réservoir de 16 voix, le vol de voix et le plancher
+de 4 voix par partie y sont déjà arbitrés.
+
+**Arbitré le 2026-12-25 (réponses de l'utilisateur)** :
+
+- **Canal réglable par partie.** La partie 2 est éteinte au départ :
+  tant qu'elle n'a pas de patch, tous les canaux jouent la partie 1,
+  comme aujourd'hui. Dès qu'elle a un patch, elle prend son canal et la
+  partie 1 garde tous les autres.
+- **Cette slice passe avant la 30.G** de `mr-brain`, pour que la seconde
+  voix s'essaie tout de suite avec deux timbres.
+- Les tracks 17 et 18 de `mr-brain` se cadrent en même temps (slice 33
+  de `mr-brain/SPEC.md`), sans `LINK`, split ni `FREEZE`.
+
+**Ce qui manque aujourd'hui** (relevé du 2026-12-25) :
+
+- `engine::Synth` tient un seul patch, une seule table de paramètres et
+  un seul `PartFx` ; `noteOn(note, velocity)` ne dit pas de partie.
+- `host::Player` jette le canal des messages MIDI : toutes les notes
+  vont à la partie unique.
+- L'app garde un seul chemin dans `last-patch.txt`. Les pages, le
+  clavier et `Cmd` + `S` visent ce patch.
+
+**Propositions** (1, 3 et 5 à 6 confirmées par l'utilisateur le
+2026-12-25 ; les autres à valider à l'essai) :
+
+1. **Canaux de départ : 13 pour la partie 1, 14 pour la partie 2.** Ce
+   sont les tracks de la doctrine pour les deux voix mélodiques. En
+   `play --synth` de `mr-brain`, où les tracks 1 à 16 vont aussi au
+   synthé, les tracks 13 et 14 sonnent donc comme la 17 et la 18. Le
+   canal de la partie 1 ne sert qu'à `mr-brain` (track 17) : la partie 1
+   écoute tout sauf le canal de la partie 2.
+2. **Ce qui est par partie** : patch, paramètres, modulations (pression,
+   molettes et bend du canal), inserts (`PartFx`), niveau et panoramique
+   (`part.level`, `part.pan`, hors du patch). **Ce qui est commun** : le
+   réservoir de 16 voix, le bus delay / réverbe, le limiteur, la clock
+   et le tempo.
+3. **Bus** : chaque partie y envoie par ses propres départs. Les
+   réglages du bus restent au moteur ; un patch chargé dans la partie 2
+   ne les change pas, même s'il porte un objet `bus` (sinon charger la
+   réponse changerait l'écho de la ligne).
+4. **`voice.mode` `MONO` ou `LEGATO`** : la partie prend une seule voix
+   du réservoir, au lieu de « la voix 1 ».
+5. **Dans la fenêtre du Mac** : touches `1` et `2` choisissent la partie
+   visée. Pages, clavier dessiné, `Ctrl` + flèches (patch, dossier),
+   `Reload` et `Cmd` + `S` agissent sur elle. L'écran gauche montre
+   `P1` ou `P2` devant le nom du patch.
+6. **Éteindre la partie 2** : `Shift` + `2`. Ses notes sont coupées et
+   la partie 1 reprend tous les canaux.
+7. **Canal d'une partie** : deux réglages de l'app (`CH 1`, `CH 2`),
+   dans la fenêtre des réglages audio et MIDI. Pas dans le patch : un
+   patch doit pouvoir se charger dans l'une ou l'autre partie.
+8. **Gardé d'un lancement à l'autre** : `last-patch.txt` devient
+   `session.json` (les deux chemins, les deux canaux, niveau et
+   panoramique de chaque partie). L'ancien fichier est relu une fois
+   s'il existe seul.
+9. **Changement de patch d'une partie** : seules ses notes sont coupées,
+   l'autre partie continue de sonner.
+10. **Unisson** : hors de cette slice ; son coût dans le réservoir reste
+    à préciser dans « Deux voies ».
+
+**Découpage** :
+
+| Tranche | Contenu | Ce qu'on peut vérifier à la fin |
+|---|---|---|
+| **9.A** | Moteur : `Synth` à deux parties, `noteOn(part, …)`, réservoir partagé, vol de voix et plancher de 4, inserts et niveau par partie ; tests ; rendu hors ligne à deux patchs | les rendus de référence à une partie identiques à l'octet ; un rendu à deux patchs à écouter |
+| **9.B** | Hôte et app : canal vers partie dans `host::Player`, `session.json`, touches `1` / `2`, repère `P1` / `P2`, réglages `CH 1` / `CH 2` ; manuel | deux patchs joués depuis `mr-brain` sur deux canaux |
+
+**Critère de fin** : partie 2 éteinte, rien ne change (rendus de
+référence identiques, toutes les notes dans la partie 1). Deux patchs
+chargés : une note sur le canal de la partie 2 sonne dans son patch,
+une note sur tout autre canal dans celui de la partie 1. Les deux
+parties tenues à 12 notes chacune : aucune ne tombe sous 4 voix. Le
+banc donne la charge de 16 voix réparties sur deux patchs.
+
+**État de la 9.A (codée le 2026-12-25, v0.46.0, à écouter)** :
+
+- `engine::Synth` tient deux `Part` (patch, molettes, banques de source,
+  de filtres et de résonateurs, décimateurs, `PartFx`, niveau,
+  panoramique) ; `owner_` dit à quelle partie va chaque voix. Les
+  banques sont par partie : deux patchs gardent chacun leurs types.
+- Partie 2 éteinte : 381 rendus identiques à l'octet avant et après
+  (127 patchs x 3 rendus : x2, `--acid`, x4 `--sweep --tail 2`).
+- 11 tests `[parts]`, 276 verts. Banc `parts` : en x2, 16 voix dans une
+  partie 54,6 µs, 8 + 8 dans deux 57,0 µs.
+- Rendu à écouter :
+  `~/Desktop/miss-tables-patchs/deux-parties/rolling+cri-fm.wav`
+  (`bass/rolling` et `lead/cri-fm` en canon).
+- **Posé sans arbitrage** : panoramique en balance (au centre, les deux
+  côtés à plein) ; le niveau d'une partie vaut aussi pour ses envois au
+  bus ; charger un patch ne remet le bus et le limiteur à zéro que si
+  l'autre partie est éteinte ; la voix du jeu `MONO` est celle de même
+  rang que la partie si elle est libre, sinon une voix du réservoir.
+- **Non fait** : l'hôte et l'app ne connaissent pas la partie 2 (9.B).
+
+**Hors périmètre** : `LINK`, `STACK`, split, `FREEZE` et « LIVE REC du
+Pi », mode d'édition sur la MK2, deux paires de sorties, plus de deux
+parties, hôte du Pi 5.
+
 ### Scènes sur les paramètres du synthé (voulu sur le principe, 2026-12-23)
 
 « Pourquoi pas, ça peut être très créatif. » Le principe des scènes et
@@ -3973,7 +4083,8 @@ même temps que son code, la partie correspondante de
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; **essai complet fait par l'utilisateur le 2026-12-25** : « à affiner, mais pour le moment ça me convient » ; trois retours : page `SRC` sans effet à l'oreille (le nom du modèle change, pas le son ; non reproduit dans le moteur ni dans l'hôte, 2 tests ajoutés, à reprendre dans l'app), matrice impossible à essayer (8.G), vignettes redondantes (8.F) ; 8.F et 8.G cadrées le 2026-12-25 |
 | 8.F | Vignettes larges à la manière Elektron : un dessin pour plusieurs cases (filtre, enveloppes, échos du bus, filtre de la saturation, forme du LFO) | 8 | cadrée le 2026-12-25, groupes arbitrés (« tous les doublons ») ; **codée le 2026-12-25** (v0.40.0, puis v0.41.0 : un pictogramme par modèle de source et de résonateur, 254 tests verts, planches du manuel rejouées, regardées par le codeur), à regarder à l'écran par l'utilisateur ; ordre des cases changé sur 4 pages, à confirmer |
 | 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
-| 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 9 | Deux parties : un patch et un canal MIDI chacune, réservoir de 16 voix partagé ; 9.A moteur, 9.B hôte et app | 8 | cadrée le 2026-12-25 (« Slice 9 : deux parties »), canal réglable par partie arbitré, propositions principales confirmées le 2026-12-25 ; **9.A faite le 2026-12-25** (v0.46.0, 276 tests verts, 381 rendus identiques, rendu à deux patchs à écouter) ; 9.B à coder, avant la 30.G de `mr-brain` |
+| suivantes | `LINK` / split, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 | 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré ; **faite le 2026-12-25** (v0.42.0, 254 tests verts) : 74 essais déplacés, 47 instruments écrits sans écoute, niveaux recalés sur mesure, rendus dans `~/Desktop/miss-tables-patchs/` ; reste le tri à l'oreille par l'utilisateur |
 | 11 | LFO à pas : forme `step`, objet `steps` du patch, `opN.pitch` ; 11.A moteur et vignette, 11.B édition des pas dans l'app | 3.B | 11.A faite le 2026-12-25 (v0.45.0), jamais écoutée ; 11.B à cadrer |
 

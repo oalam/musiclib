@@ -265,8 +265,57 @@ namespace
     }
 }
 
+namespace
+{
+    // Deux parties (slice 9) : 16 voix tenues, d'abord dans un seul patch,
+    // puis 8 et 8 dans deux patchs. La seconde partie ajoute ses effets, sa
+    // decimation et un second passage dans les banques de filtres.
+    void runParts(double seconds)
+    {
+        const Case stack{"STACK FB", 4};
+        const Case filtered{"Ldr24 + SVF", 200 + flt::ldr24};
+        struct Split { const char* name; const Case* second; };
+        const std::array<Split, 3> splits{{{"16 + 0", nullptr}, {"8 + 8 meme patch", &stack}, {"8 + 8 Ldr24 + SVF", &filtered}}};
+        std::printf("miss-tables-bench parts : 16 voix, partie 1 en STACK FB, %.0f s par situation\n", seconds);
+        for (const int os : {1, 2, 4})
+            for (const auto& split : splits)
+            {
+                Synth synth(os);
+                synth.loadPatch(0, patchFor(stack));
+                if (split.second != nullptr)
+                    synth.loadPatch(1, patchFor(*split.second));
+                for (int v = 0; v < numVoices; ++v)
+                    synth.noteOn(split.second != nullptr && v >= numVoices / 2 ? 1 : 0, 36 + 2 * v, 0.8f);
+                std::array<float, blockSize> l{};
+                std::array<float, blockSize> r{};
+                const int blocks = static_cast<int>(seconds * sampleRate / blockSize);
+                double total = 0.0;
+                double worst = 0.0;
+                for (int b = 0; b < blocks; ++b)
+                {
+                    const auto t0 = std::chrono::steady_clock::now();
+                    synth.process(l.data(), r.data(), blockSize);
+                    const auto t1 = std::chrono::steady_clock::now();
+                    const double micros = std::chrono::duration<double, std::micro>(t1 - t0).count();
+                    total += micros;
+                    worst = std::max(worst, micros);
+                }
+                const double blockMicros = 1.0e6 * blockSize / sampleRate;
+                const double mean = total / blocks;
+                std::printf("x%d  %-18s voix %2d + %2d  moyenne %7.1f us (%5.1f %%)  pire %7.1f us (%5.1f %%)\n", os, split.name,
+                            synth.activeVoices(0), synth.activeVoices(1), mean, 100.0 * mean / blockMicros, worst,
+                            100.0 * worst / blockMicros);
+            }
+    }
+}
+
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::strcmp(argv[1], "parts") == 0)
+    {
+        runParts(argc > 2 ? std::atof(argv[2]) : 5.0);
+        return 0;
+    }
     if (argc > 1 && std::strcmp(argv[1], "live") == 0)
     {
         runLive();

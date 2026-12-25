@@ -457,3 +457,235 @@ TEST_CASE("MONO : une note jouee sur une voix qui sonne encore ne fait pas de cl
     CHECK(jump < 3.0f * steady); // la quinte au-dessus : pente 1,5 fois plus raide, pas davantage
     CHECK(synth.activeVoices() == 1);
 }
+
+// Slice 9 : deux parties, un patch chacune, reservoir de voix partage.
+
+namespace
+{
+    double hzOf(int note) { return 440.0 * std::pow(2.0, (note - 69) / 12.0); }
+
+    // Sinus seul, assez bas pour que le limiteur de sortie reste a 1 avec 16 voix.
+    Patch quietSine()
+    {
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ampLevel)] *= 0.1f;
+        return p;
+    }
+}
+
+TEST_CASE("deux parties : la partie 2 est eteinte tant qu'elle n'a pas de patch", "[parts]")
+{
+    Synth synth;
+    CHECK(synth.partOn(0));
+    CHECK_FALSE(synth.partOn(1));
+    synth.noteOn(1, 60, 0.8f);
+    CHECK(synth.activeVoices() == 0);
+    CHECK(testing::rms(testing::run(synth, 20)) == 0.0f);
+
+    synth.loadPatch(1, testing::singleSine());
+    CHECK(synth.partOn(1));
+    synth.noteOn(1, 60, 0.8f);
+    CHECK(synth.activeVoices(1) == 1);
+    CHECK(synth.activeVoices(0) == 0);
+    synth.noteOn(7, 60, 0.8f); // rang de partie inconnu : sans effet
+    CHECK(synth.activeVoices() == 1);
+}
+
+TEST_CASE("deux parties : chaque note sonne dans le patch de sa partie", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(0, testing::singleSine());
+    Patch high = testing::singleSine();
+    high.params[static_cast<std::size_t>(param::voicePitch)] = 12.0f; // une octave au-dessus
+    synth.loadPatch(1, high);
+
+    synth.noteOn(0, 57, 0.8f); // la 220 Hz
+    synth.noteOn(1, 64, 0.8f); // mi 329,6 Hz, joue a 659,3 Hz par le patch de la partie 2
+    const auto x = testing::run(synth, 300);
+    CHECK(testing::tone(x, hzOf(57), sampleRate, 1920) > 0.05f);
+    CHECK(testing::tone(x, hzOf(76), sampleRate, 1920) > 0.05f);
+    CHECK(testing::tone(x, hzOf(64), sampleRate, 1920) < 0.005f);
+    CHECK(testing::tone(x, hzOf(69), sampleRate, 1920) < 0.005f);
+
+    // Relacher une note d'une partie ne touche pas la meme note de l'autre.
+    synth.noteOn(1, 57, 0.8f);
+    synth.noteOff(0, 57);
+    testing::run(synth, 300);
+    CHECK(synth.activeVoices(0) == 0);
+    CHECK(synth.activeVoices(1) == 2);
+}
+
+TEST_CASE("deux parties : chacune garde un plancher de 4 voix", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(0, quietSine());
+    synth.loadPatch(1, quietSine());
+    for (int n = 0; n < numVoices; ++n)
+        synth.noteOn(0, 36 + n, 0.8f);
+    testing::run(synth, 4);
+    CHECK(synth.activeVoices(0) == numVoices);
+
+    // La partie 2 prend 12 voix a la partie 1, puis se vole elle-meme.
+    for (int n = 0; n < numVoices; ++n)
+        synth.noteOn(1, 60 + n, 0.8f);
+    testing::run(synth, 4);
+    CHECK(synth.activeVoices(0) == partFloor);
+    CHECK(synth.activeVoices(1) == numVoices - partFloor);
+    CHECK(synth.activeVoices() == numVoices);
+
+    // Et dans l'autre sens.
+    for (int n = 0; n < numVoices; ++n)
+        synth.noteOn(0, 36 + n, 0.8f);
+    testing::run(synth, 4);
+    CHECK(synth.activeVoices(1) == partFloor);
+    CHECK(synth.activeVoices(0) == numVoices - partFloor);
+}
+
+TEST_CASE("deux parties : 12 notes tenues de chaque cote, aucune partie sous 4 voix", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(0, quietSine());
+    synth.loadPatch(1, quietSine());
+    for (int n = 0; n < 12; ++n)
+    {
+        synth.noteOn(0, 36 + n, 0.8f);
+        synth.noteOn(1, 60 + n, 0.8f);
+        testing::run(synth, 2);
+        CHECK(synth.activeVoices(0) >= std::min(n + 1, partFloor));
+        CHECK(synth.activeVoices(1) >= std::min(n + 1, partFloor));
+    }
+    CHECK(synth.activeVoices() == numVoices);
+}
+
+TEST_CASE("deux parties : changer le patch d'une partie ne coupe pas l'autre", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(0, testing::singleSine());
+    synth.loadPatch(1, testing::singleSine());
+    synth.noteOn(0, 57, 0.8f);
+    synth.noteOn(1, 76, 0.8f);
+    testing::run(synth, 50);
+
+    synth.loadPatch(1, testing::singleSine());
+    CHECK(synth.activeVoices(1) == 0);
+    CHECK(synth.activeVoices(0) == 1);
+    const auto x = testing::run(synth, 200);
+    CHECK(testing::tone(x, hzOf(57), sampleRate, 1920) > 0.05f);
+    CHECK(testing::tone(x, hzOf(76), sampleRate, 1920) < 0.005f);
+
+    synth.noteOn(1, 76, 0.8f);
+    synth.loadPatch(0, testing::singleSine());
+    CHECK(synth.activeVoices(0) == 0);
+    CHECK(synth.activeVoices(1) == 1);
+}
+
+TEST_CASE("deux parties : eteindre la partie 2 coupe ses notes, pas celles de la partie 1", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(1, testing::singleSine());
+    synth.noteOn(0, 57, 0.8f);
+    synth.noteOn(1, 76, 0.8f);
+    testing::run(synth, 20);
+    synth.clearPart(1);
+    CHECK_FALSE(synth.partOn(1));
+    CHECK(synth.activeVoices(1) == 0);
+    CHECK(synth.activeVoices(0) == 1);
+    synth.clearPart(0); // la partie 1 ne s'eteint pas
+    CHECK(synth.partOn(0));
+    CHECK(synth.activeVoices(0) == 1);
+}
+
+TEST_CASE("deux parties : un reglage ne touche que le patch de sa partie", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(1, defaultPatch());
+    const float before = synth.param(0, param::ampLevel);
+    synth.setParam(1, param::ampLevel, 0.25f);
+    CHECK(synth.param(1, param::ampLevel) == 0.25f);
+    CHECK(synth.param(0, param::ampLevel) == before);
+    CHECK(synth.param(param::ampLevel) == before); // sans rang : la partie 1
+}
+
+TEST_CASE("deux parties : niveau et panoramique d'une partie", "[parts]")
+{
+    const auto level = [](float partLevel, float pan, bool right) {
+        Synth synth;
+        synth.loadPatch(0, quietSine());
+        synth.setLevel(0, partLevel);
+        synth.setPan(0, pan);
+        synth.noteOn(0, 69, 0.8f);
+        std::vector<float> out;
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        for (int b = 0; b < 150; ++b)
+        {
+            synth.process(l.data(), r.data(), blockSize);
+            out.insert(out.end(), right ? r.begin() : l.begin(), right ? r.end() : l.end());
+        }
+        return testing::tone(out, 440.0, sampleRate, 1920);
+    };
+    const float full = level(1.0f, 0.0f, false);
+    CHECK(full > 0.005f);
+    CHECK(level(0.5f, 0.0f, false) == Approx(0.5f * full).epsilon(0.01));
+    CHECK(level(1.0f, 1.0f, false) < 0.0001f);                               // tout a droite : rien a gauche
+    CHECK(level(1.0f, 1.0f, true) == Approx(level(1.0f, 0.0f, true)).epsilon(0.01)); // et la droite intacte
+    CHECK(level(1.0f, -0.5f, true) == Approx(0.5f * level(1.0f, 0.0f, true)).epsilon(0.01));
+}
+
+TEST_CASE("deux parties : une partie en MONO ne prend qu'une voix et laisse l'autre jouer", "[parts]")
+{
+    Synth synth;
+    synth.loadPatch(0, testing::singleSine());
+    Patch mono = testing::singleSine();
+    mono.params[static_cast<std::size_t>(param::voiceMode)] = static_cast<float>(voice::mono);
+    synth.loadPatch(1, mono);
+
+    synth.noteOn(0, 48, 0.8f);
+    synth.noteOn(0, 52, 0.8f);
+    synth.noteOn(1, 72, 0.8f);
+    synth.noteOn(1, 76, 0.8f);
+    synth.noteOn(1, 79, 0.8f);
+    testing::run(synth, 20);
+    CHECK(synth.activeVoices(0) == 2);
+    CHECK(synth.activeVoices(1) == 1);
+
+    synth.noteOff(1, 79); // rend la main a la 76
+    const auto x = testing::run(synth, 200);
+    CHECK(synth.activeVoices(1) == 1);
+    CHECK(testing::tone(x, hzOf(76), sampleRate, 1920) > 0.03f);
+    CHECK(testing::tone(x, hzOf(48), sampleRate, 1920) > 0.03f);
+}
+
+TEST_CASE("deux parties : seul le patch de la partie 1 regle le bus", "[parts]")
+{
+    Synth synth;
+    const float before = synth.bus(0);
+    const auto& info = busTable()[0];
+    const float other = before == info.max ? info.min : info.max;
+    Patch p = defaultPatch();
+    p.bus = defaultBus();
+    (*p.bus)[0] = other;
+
+    synth.loadPatch(1, p);
+    CHECK(synth.bus(0) == before);
+    synth.loadPatch(0, p);
+    CHECK(synth.bus(0) == other);
+}
+
+TEST_CASE("deux parties : l'etat joue est celui de la partie regardee", "[parts][live]")
+{
+    Synth synth;
+    synth.loadPatch(1, defaultPatch());
+    synth.watch(0, param::ampLevel);
+    synth.setParam(1, param::ampLevel, 0.25f);
+    synth.noteOn(0, 60, 0.8f);
+    testing::run(synth, 4);
+
+    Live first;
+    synth.live(first, 0);
+    CHECK(first.sounding);
+    Live second;
+    synth.live(second, 1);
+    CHECK_FALSE(second.sounding);
+    CHECK(second.values[0] == 0.25f);
+}

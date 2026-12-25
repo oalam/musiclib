@@ -88,6 +88,7 @@ de `tests/host/PlayerTest.cpp` portent les tags `[host]`, `[midi]` et
 ```bash
 ~/.cache/miss-tables/build/miss-tables-bench [secondes par situation]
 ~/.cache/miss-tables/build/miss-tables-bench live   # relevé de l'état joué seul
+~/.cache/miss-tables/build/miss-tables-bench parts  # 16 voix dans une partie, puis 8 + 8 dans deux (slice 9)
 ```
 
 48 kHz, blocs de 64, soit 64 / 48 000 = 1 333 µs par bloc. La charge est le
@@ -217,6 +218,7 @@ mêmes fichiers à l'octet près.
 
 ```bash
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/stack.json /tmp/stack.wav --os 2
+~/.cache/miss-tables/build/miss-tables-render patches/bass/rolling.json /tmp/deux.wav --os 2 --part2 patches/lead/cri-fm.json   # deux parties : la partie 2 rejoue la ligne en canon, une croche plus tard, une octave plus haut
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/glide.json /tmp/glide.wav --os 2 --sweep
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync

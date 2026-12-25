@@ -1,14 +1,17 @@
 // miss-tables-render : rendu hors ligne d'un patch dans un fichier WAV, pour
 // ecouter le moteur avant que l'app existe (SPEC.md, critere de fin de la 1.A).
 //
-//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes]
+//   miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes] [--part2 <patch.json>]
 //
 // Joue une phrase fixe a 160 BPM : 16 croches sur une octave grave, puis un
 // accord tenu. --sweep fait glisser matrix.position du premier au dernier
 // emplacement utilise sur la duree du rendu. --acid joue a la place 4 mesures
 // de doubles-croches avec accents et notes liees (slice 6.B). --tail ajoute
 // du silence joue apres la phrase, pour entendre finir la queue du bus delay /
-// reverbe (slice 7.C).
+// reverbe (slice 7.C). --part2 charge un second patch dans la partie 2
+// (slice 9) : elle rejoue la ligne de croches en canon, une croche plus tard
+// et une octave plus haut, puis tient la note du haut sur l'accord. Sans
+// effet avec --acid.
 
 #include "engine/Synth.h"
 
@@ -60,13 +63,14 @@ int main(int argc, char** argv)
 {
     if (argc < 3)
     {
-        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes]\n");
+        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes] [--part2 <patch.json>]\n");
         return 2;
     }
     int os = 1;
     bool sweep = false;
     bool acid = false;
     double tail = 0.0;
+    const char* second = nullptr;
     for (int i = 3; i < argc; ++i)
     {
         if (std::strcmp(argv[i], "--acid") == 0)
@@ -75,6 +79,8 @@ int main(int argc, char** argv)
             sweep = true;
         else if (std::strcmp(argv[i], "--os") == 0 && i + 1 < argc)
             os = std::atoi(argv[++i]);
+        else if (std::strcmp(argv[i], "--part2") == 0 && i + 1 < argc)
+            second = argv[++i];
         else if (std::strcmp(argv[i], "--tail") == 0 && i + 1 < argc)
             tail = std::clamp(std::atof(argv[++i]), 0.0, 60.0);
     }
@@ -87,6 +93,8 @@ int main(int argc, char** argv)
         const Patch patch = loadPatchFile(argv[1]);
         slots = std::max(1, patch.matrices.usedCount());
         synth.loadPatch(patch);
+        if (second != nullptr)
+            synth.loadPatch(1, loadPatchFile(second));
     }
     catch (const PatchError& e)
     {
@@ -144,6 +152,18 @@ int main(int argc, char** argv)
         else if (at - phrase < blockSize)
             for (const int note : chord)
                 synth.noteOn(note, 0.7f);
+        // Partie 2 : la meme ligne, une croche plus tard et une octave plus
+        // haut ; sa derniere note tombe sur l'accord et tient avec lui.
+        if (second != nullptr && !acid && at >= eighth && at < phrase + eighth)
+        {
+            const int late = at - eighth;
+            const int note = line[static_cast<std::size_t>((late / eighth) % 8)] + 12;
+            const bool last = late / eighth == 15;
+            if (late % eighth < blockSize)
+                synth.noteOn(1, note, 0.8f);
+            else if (!last && late % eighth >= eighth * 3 / 4 && late % eighth < eighth * 3 / 4 + blockSize)
+                synth.noteOff(1, note);
+        }
         else if (at - phrase >= 2 * static_cast<int>(sampleRate) && at - phrase < 2 * static_cast<int>(sampleRate) + blockSize)
             synth.allNotesOff();
 

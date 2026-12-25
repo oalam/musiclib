@@ -321,3 +321,72 @@ audio »).
 
 Il n'y a ni unisson ni empilement de voix pour l'instant : une note =
 une voix.
+
+## 6. Deux parties : deux patchs dans le même réservoir
+
+Jusqu'ici, toutes les voix lisent le même patch : le synthé est un seul
+instrument. Une **partie** est un instrument complet, avec son patch.
+Le moteur en tient deux, pour jouer par exemple une basse et sa réponse
+dans deux timbres. Elles ne doublent pas le synthé : elles se partagent
+les mêmes 16 voix, comme deux musiciens qui piochent dans la même
+réserve de mains.
+
+Exemple : la partie 1 joue `bass/rolling`, la partie 2 `lead/cri-fm`.
+Une note pour la partie 1 prend une voix libre et lui fait lire le
+patch de la basse ; une note pour la partie 2 prend une autre voix, qui
+lit le patch du lead. Les deux sons se mêlent à la sortie.
+
+```
+  partie 1 : patch, molettes --> ses voix --> filtres, résonateur --> ses effets --> niveau, pan --+
+                                                                                                    +--> bus delay / réverbe --> limiteur --> sortie
+  partie 2 : patch, molettes --> ses voix --> filtres, résonateur --> ses effets --> niveau, pan --+
+                 (éteinte tant qu'elle n'a pas de patch)
+```
+
+| Par partie | Commun aux deux |
+|---|---|
+| patch et ses réglages | réservoir de 16 voix |
+| molettes, bend, pression | bus delay / réverbe et ses réglages |
+| types de filtre, de source et de résonateur | limiteur de sortie |
+| effets (les 8 cases) et leurs envois au bus | tempo et position de la clock |
+| niveau et panoramique | |
+
+- **La partie 2 est éteinte au départ.** Tant qu'elle n'a pas reçu de
+  patch, ses notes sont ignorées et le moteur rend exactement ce qu'il
+  rendait à une partie : 381 rendus comparés avant et après, identiques
+  à l'octet.
+- **Niveau et panoramique** se règlent hors du patch, après les effets
+  de la partie. Le niveau vaut aussi pour ses envois au bus : baisser
+  une partie baisse aussi son écho. Au neutre (niveau 1, centre), le
+  son n'est pas touché.
+- **Le bus appartient au moteur.** Seul le patch de la partie 1 peut
+  changer ses réglages (objet `bus`) : charger un lead dans la partie 2
+  ne change pas l'écho de la basse.
+- **Changer le patch d'une partie** coupe ses notes et laisse l'autre
+  sonner.
+- **Jeu à une voix** (`voice.mode` `MONO` ou `LEGATO`) : la partie
+  prend une seule voix du réservoir et la garde.
+
+**Qui cède quand le réservoir est plein.** La règle de la section 5
+vaut toujours (la relâchée la plus ancienne, sinon la tenue la plus
+ancienne), avec un garde-fou : une partie ne prend pas de voix à
+l'autre quand celle-ci n'en a plus que 4. Il reste donc
+16 - 4 - 4 = 8 voix que les parties se disputent.
+
+| Situation | Partie 1 | Partie 2 |
+|---|---|---|
+| la partie 1 tient 16 notes | 16 | 0 |
+| la partie 2 joue alors 12 notes | 4 | 12 |
+| elle en joue 4 de plus | 4 | 12 (elle se vole elle-même) |
+
+**Ce que la seconde partie coûte.** Les voix sont les mêmes 16 ; ce qui
+s'ajoute est un second passage dans les filtres, un second retour à
+48 kHz et une seconde chaîne d'effets. Mesuré sur le Mac en x2 avec le
+même patch `STACK FB` des deux côtés : 54,6 µs pour 16 voix dans une
+partie, 57,0 µs pour 8 + 8, soit 57,0 - 54,6 = 2,4 µs de plus par bloc
+(0,2 % des 1 333 µs).
+
+**Où ça s'entend aujourd'hui.** Dans le rendu en fichier, avec
+`--part2` (voir « Quoi écouter »). L'app ne charge encore qu'un patch
+et joue tous les canaux MIDI dans la partie 1 ; le canal par partie
+vient avec la tranche suivante.

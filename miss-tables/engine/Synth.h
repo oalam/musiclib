@@ -15,10 +15,15 @@
 #include <array>
 #include <cstdint>
 
-// Le moteur : une partie, un reservoir de 16 voix, modulation par voix,
-// 2 filtres par voix calcules par groupes de 4 voix, effets de la partie
-// (slices 7.B et 7.D), bus delay / reverbe (slice 7.C) et limiteur de sortie. Sans
-// JUCE ni acces au materiel.
+// Le moteur : deux parties (slice 9), un reservoir de 16 voix qu'elles se
+// partagent, modulation par voix, 2 filtres par voix calcules par groupes de
+// 4 voix, effets de chaque partie (slices 7.B et 7.D), bus delay / reverbe
+// commun (slice 7.C) et limiteur de sortie. Sans JUCE ni acces au materiel.
+//
+// Chaque partie a son patch, ses molettes, ses effets, son niveau et son
+// panoramique. La partie 2 (rang 1) est eteinte tant qu'elle n'a pas recu de
+// patch : le moteur rend alors exactement ce qu'il rendait a une partie. Les
+// methodes sans rang de partie visent la partie 1 (rang 0).
 namespace misstables
 {
     class Synth
@@ -30,11 +35,28 @@ namespace misstables
         // oversampling : 1, 2 ou 4 (toute autre valeur vaut 1).
         explicit Synth(int oversampling = 1);
 
-        void loadPatch(const Patch& patch);
+        // Coupe les notes de la partie et lui donne ce patch. Charger un
+        // patch dans la partie 2 l'allume. L'autre partie continue de sonner.
+        // Seul le patch de la partie 1 peut changer les reglages du bus.
+        void loadPatch(const Patch& patch) { loadPatch(0, patch); }
+        void loadPatch(int part, const Patch& patch);
+        // Eteint la partie 2 et coupe ses notes ; sans effet sur la partie 1.
+        void clearPart(int part);
+        bool partOn(int part) const { return valid(part) && parts_[static_cast<std::size_t>(part)].on; }
 
         // Valeur bornee a la plage du parametre ; indice hors table : sans effet.
-        void setParam(int id, float value);
-        float param(int id) const;
+        void setParam(int id, float value) { setParam(0, id, value); }
+        void setParam(int part, int id, float value);
+        float param(int id) const { return param(0, id); }
+        float param(int part, int id) const;
+
+        // Niveau (0 a 1, 1 au depart) et panoramique (-1 a 1, 0 au depart)
+        // d'une partie, apres ses effets. Le niveau vaut aussi pour ses envois
+        // au bus. Hors du patch.
+        void setLevel(int part, float value);
+        void setPan(int part, float value);
+        float level(int part) const { return valid(part) ? parts_[static_cast<std::size_t>(part)].level : 0.0f; }
+        float pan(int part) const { return valid(part) ? parts_[static_cast<std::size_t>(part)].pan : 0.0f; }
 
         // Reglages du bus delay / reverbe (bus::Param), bornes a leur plage.
         // Ils sont au moteur : loadPatch ne les change que si le patch porte
@@ -44,31 +66,49 @@ namespace misstables
         // Vrai tant que le delay ou la reverbe du bus sonne.
         bool busRinging() const { return bus_.ringing(); }
 
-        // voice.mode MONO ou LEGATO : la voix 1 joue seule la derniere note
-        // enfoncee ; la relacher rend la main a la precedente encore tenue.
-        // velocity de 0 a 1. Reservoir plein : la voix relachee la plus ancienne
-        // cede, sinon la plus ancienne tenue.
-        void noteOn(int note, float velocity);
-        void noteOff(int note);
+        // voice.mode MONO ou LEGATO : une seule voix de la partie joue la
+        // derniere note enfoncee ; la relacher rend la main a la precedente
+        // encore tenue. velocity de 0 a 1. Reservoir plein : la voix relachee
+        // la plus ancienne cede, sinon la plus ancienne tenue ; une partie ne
+        // prend pas de voix a l'autre quand celle-ci n'en a plus que
+        // partFloor. Une note pour une partie eteinte est ignoree.
+        void noteOn(int note, float velocity) { noteOn(0, note, velocity); }
+        void noteOn(int part, int note, float velocity);
+        void noteOff(int note) { noteOff(0, note); }
+        void noteOff(int part, int note);
+        // Relache toutes les notes, des deux parties.
         void allNotesOff();
+        void allNotesOff(int part);
 
         // Pression d'une note tenue, ou de toutes (pression de canal), de 0 a 1.
-        void pressure(int note, float value);
-        void channelPressure(float value);
+        void pressure(int note, float value) { pressure(0, note, value); }
+        void pressure(int part, int note, float value);
+        void channelPressure(float value) { channelPressure(0, value); }
+        void channelPressure(int part, float value);
         // Molette de modulation (0 a 1) et de hauteur (-1 a 1) : des sources
         // de modulation, sans effet tant qu'aucune route ne les lit.
-        void setWheel(float value) { controls_.wheel = value; }
-        void setBend(float value) { controls_.bend = value; }
-        // Tempo des LFO cales, en BPM (120 sans clock).
-        void setTempo(double bpm) { controls_.tempo = bpm < 30.0 ? 30.0 : (bpm > 300.0 ? 300.0 : bpm); }
-        double tempo() const { return controls_.tempo; }
+        void setWheel(float value) { setWheel(0, value); }
+        void setWheel(int part, float value) { if (valid(part)) parts_[static_cast<std::size_t>(part)].controls.wheel = value; }
+        void setBend(float value) { setBend(0, value); }
+        void setBend(int part, float value) { if (valid(part)) parts_[static_cast<std::size_t>(part)].controls.bend = value; }
+        // Tempo des LFO cales, en BPM (120 sans clock) ; commun aux parties.
+        void setTempo(double bpm)
+        {
+            for (auto& part : parts_)
+                part.controls.tempo = bpm < 30.0 ? 30.0 : (bpm > 300.0 ? 300.0 : bpm);
+        }
+        double tempo() const { return parts_[0].controls.tempo; }
         // Position de la clock, en tics (24 par noire) depuis le Start : GATE,
         // DROP et FLNG s'y calent (slice 7.D). Elle avance seule au tempo, a
         // 120 BPM sans clock ; l'hote la recale a chaque top.
         void setPosition(double tick) { position_ = tick; }
         double position() const { return position_; }
         // Seuil du calcul des LFO par echantillon, en Hz (voir Controls).
-        void setFastLfoHz(double hz) { controls_.fastLfoHz = hz < 0.0 ? 0.0 : hz; }
+        void setFastLfoHz(double hz)
+        {
+            for (auto& part : parts_)
+                part.controls.fastLfoHz = hz < 0.0 ? 0.0 : hz;
+        }
 
         // frames <= blockSize (borne sinon). Ecrit left et right.
         void process(float* left, float* right, int frames);
@@ -77,50 +117,78 @@ namespace misstables
         // la case slot (0 a 7) de la page affichee ; -1 ou un rang hors de la
         // table : rien. live : l'etat de la derniere voix declenchee parmi
         // celles qui sonnent ; sans voix, sounding est faux et les valeurs
-        // sont celles du patch. Du fil audio, sans allocation.
+        // sont celles du patch. Du fil audio, sans allocation. part : la
+        // partie regardee.
         void watch(int slot, int id);
-        void live(Live& out) const;
+        void live(Live& out, int part = 0) const;
 
         int activeVoices() const;
+        // Voix qui sonnent pour cette partie.
+        int activeVoices(int part) const;
         // Voix dont le resonateur sonne encore, note finie ou non.
-        int ringingVoices() const { return resonators_.ringing(); }
+        int ringingVoices() const { return parts_[0].resonators.ringing() + parts_[1].resonators.ringing(); }
         int oversampling() const { return factor_; }
 
     private:
         struct Held { int note; float velocity; };
 
-        void noteOnMono(int note, float velocity, bool legato);
-        bool noteOffMono(int note, bool legato); // faux : note inconnue de la pile
-        // Routes vers fxN.value (slice 7.E) : fxShift_ recoit ce qu'elles
-        // ajoutent a chaque case. Faux : aucune route ne vise une case.
-        bool modulateFx();
+        // Une partie : son patch et tout ce qui traite ses voix. Les banques
+        // sont par partie, pour que deux patchs gardent chacun leurs types de
+        // filtre, de source et de resonateur.
+        struct Part
+        {
+            explicit Part(int factor) : left(factor), right(factor) {}
 
-        // Notes tenues en MONO / LEGATO, de la plus ancienne a la derniere.
-        std::array<Held, numVoices> stack_{};
-        int stackCount_ = 0;
+            bool on = false;
+            Patch patch;
+            Controls controls;
+            // Notes tenues en MONO / LEGATO, de la plus ancienne a la derniere.
+            std::array<Held, numVoices> stack{};
+            int stackCount = 0;
+            int lead = -1; // voix du jeu MONO / LEGATO ; -1 : aucune
+            Sources sources;
+            FilterBank filters;
+            Resonators resonators;
+            Decimator left;
+            Decimator right;
+            PartFx fx;
+            // Sources des routes vers les effets : celles de la derniere note
+            // jouee, tenues quand elle est finie ; molettes et macros en direct.
+            std::array<float, source::count> fxSources{};
+            std::array<float, efx::cases> fxShift{};
+            float level = 1.0f;
+            float pan = 0.0f;
+            std::array<float, blockSize> delaySend{};
+            std::array<float, blockSize> reverbSend{};
+        };
+
+        static bool valid(int part) { return part >= 0 && part < numParts; }
+        // Voix libre, sinon la voix qui cede ; elle passe a la partie.
+        int allocate(int part);
+        // Voix du jeu MONO / LEGATO de la partie : la sienne, sinon une prise au reservoir.
+        int takeLead(int part);
+        void noteOnMono(int part, int note, float velocity, bool legato);
+        bool noteOffMono(int part, int note, bool legato); // faux : note inconnue de la pile
+        // Routes vers fxN.value (slice 7.E) : fxShift recoit ce qu'elles
+        // ajoutent a chaque case. Faux : aucune route ne vise une case.
+        bool modulateFx(int part);
+        // Voix, filtres, resonateur et effets d'une partie ; ecrit left, right
+        // et les envois de la partie.
+        void renderPart(int part, float* left, float* right, int frames, double ticksPerSample);
+
         int factor_;
         double rate_;
-        Patch patch_;
-        Controls controls_;
+        std::array<Part, numParts> parts_;
         std::array<Voice, numVoices> voices_;
+        std::array<int, numVoices> owner_{}; // partie de chaque voix
         std::array<VoiceBus, numVoices> buses_;
-        Sources sources_;
-        FilterBank filters_;
-        Resonators resonators_;
         std::uint64_t clock_ = 0;
         std::array<int, Live::cases> watched_{-1, -1, -1, -1, -1, -1, -1, -1};
         double position_ = 0.0;
-        Decimator left_;
-        Decimator right_;
-        PartFx fx_;
-        // Sources des routes vers les effets : celles de la derniere note
-        // jouee, tenues quand elle est finie ; molettes et macros en direct.
-        std::array<float, source::count> fxSources_{};
-        std::array<float, efx::cases> fxShift_{};
         FxBus bus_;
         BusParams busParams_ = defaultBus();
-        std::array<float, blockSize> delaySend_{};
-        std::array<float, blockSize> reverbSend_{};
+        std::array<float, blockSize> scratchLeft_{}; // sortie de la partie 2, avant le melange
+        std::array<float, blockSize> scratchRight_{};
         fx::Limiter limiter_; // toujours en circuit : gain 1 sous le plein niveau
         std::array<float, blockSize * maxOversampling> bufferLeft_{};
         std::array<float, blockSize * maxOversampling> bufferRight_{};

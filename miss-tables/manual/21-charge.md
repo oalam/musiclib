@@ -18,6 +18,26 @@ actives), modulation (routes, LFO en bande audio) et filtres (« F type »
 moyenne, le pire bloc et la charge : temps de calcul rapporté aux
 1 333 µs d'un bloc. C'est le pire bloc qui compte.
 
+## Deux parties
+
+```bash
+~/.cache/miss-tables/build/miss-tables-bench parts 5
+```
+
+16 voix tenues, d'abord dans un seul patch, puis 8 et 8 dans deux
+parties. Mesure du 2026-12-25 sur le Mac, moyenne par bloc :
+
+| | x1 | x2 | x4 |
+|---|---|---|---|
+| 16 voix, une partie (`STACK FB`) | 27,8 µs | 54,6 µs | 108,7 µs |
+| 8 + 8, même patch | 27,8 µs | 57,0 µs | 112,5 µs |
+| 8 + 8, partie 2 en `Ldr24 + SVF` | 71,7 µs | 139,2 µs | 277,2 µs |
+
+La seconde partie elle-même ne coûte presque rien : 57,0 - 54,6 =
+2,4 µs en x2. La troisième ligne coûte plus parce que ses 8 voix
+passent dans deux filtres chers, pas parce qu'elles sont dans une autre
+partie. Pire bloc relevé : 384,6 µs en x4 (28,8 % d'un bloc).
+
 ## Effets de la partie
 
 La ligne `FX plein` du banc joue `STACK FB` avec les 8 cases prises

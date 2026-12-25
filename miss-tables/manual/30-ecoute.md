@@ -26,3 +26,15 @@ fine :
 
 Avec les filtres et la modulation, le goût se juge aussi. Pour les filtres, une sixième question : la résonance et le drive
 sont-ils utilisables sur toute leur course, ou seulement sur un bout ?
+
+## Deux parties
+
+```bash
+~/.cache/miss-tables/build/miss-tables-render patches/bass/rolling.json /tmp/deux.wav --os 2 --part2 patches/lead/cri-fm.json
+```
+
+`--part2` charge un second patch dans la partie 2. Elle rejoue la ligne
+de croches en canon, une croche plus tard et une octave plus haut, puis
+tient sa dernière note sur l'accord final. À écouter : les deux timbres
+restent distincts, la basse ne perd pas de notes quand le lead entre,
+et l'écho du bus est celui du premier patch. Sans effet avec `--acid`.

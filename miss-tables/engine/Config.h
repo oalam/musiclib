@@ -8,6 +8,8 @@ namespace misstables
     inline constexpr int numOps = 4;
     inline constexpr int numCells = numOps * numOps;
     inline constexpr int numVoices = 16;
+    inline constexpr int numParts = 2;  // parties : un patch et un canal MIDI chacune (slice 9)
+    inline constexpr int partFloor = 4; // voix qu'une partie garde quand l'autre lui en prend
     inline constexpr int numSlots = 8; // emplacements de matrice par patch
     inline constexpr int maxWaveSlots = 8; // formes dans la liste d'un operateur
     inline constexpr int maxOversampling = 4;

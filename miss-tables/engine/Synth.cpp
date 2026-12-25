@@ -12,39 +12,79 @@ namespace misstables
     }
 
     Synth::Synth(int oversampling)
-        : factor_(validFactor(oversampling)), rate_(sampleRate * factor_), left_(factor_), right_(factor_)
+        : factor_(validFactor(oversampling)), rate_(sampleRate * factor_), parts_{{Part(factor_), Part(factor_)}}
     {
         Wavetable::prepareMorph();
         tableBank(); // les tables d'usine se calculent ici, pas a la premiere note
-        loadPatch(defaultPatch());
+        parts_[1].patch = defaultPatch();
+        loadPatch(0, defaultPatch());
     }
 
-    void Synth::loadPatch(const Patch& patch)
+    void Synth::loadPatch(int part, const Patch& patch)
     {
-        for (auto& v : voices_)
-            v.kill();
-        stackCount_ = 0;
-        resonators_.clear();
-        fx_.prepare(sampleRate);
-        bus_.prepare(sampleRate);
-        limiter_.prepare(sampleRate);
-        fxSources_.fill(0.0f);
-        patch_ = patch;
-        if (patch.bus)
+        if (!valid(part))
+            return;
+        Part& target = parts_[static_cast<std::size_t>(part)];
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part || !voices_[v].active())
+                voices_[v].kill();
+        target.stackCount = 0;
+        target.lead = -1;
+        target.resonators.clear();
+        target.fx.prepare(sampleRate);
+        target.fxSources.fill(0.0f);
+        // Le bus et le limiteur sont communs : ils ne repartent de zero que
+        // si l'autre partie ne joue pas, pour ne pas couper sa queue.
+        if (!parts_[static_cast<std::size_t>(1 - part)].on)
+        {
+            bus_.prepare(sampleRate);
+            limiter_.prepare(sampleRate);
+        }
+        target.patch = patch;
+        target.on = true;
+        if (part == 0 && patch.bus)
             busParams_ = *patch.bus;
     }
 
-    void Synth::setParam(int id, float value)
+    void Synth::clearPart(int part)
     {
-        if (id < 0 || id >= param::count)
+        if (part != 1)
             return;
-        const auto& info = paramTable()[static_cast<std::size_t>(id)];
-        patch_.params[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
+        Part& target = parts_[1];
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part)
+                voices_[v].kill();
+        target.stackCount = 0;
+        target.lead = -1;
+        target.resonators.clear();
+        target.on = false;
     }
 
-    float Synth::param(int id) const
+    void Synth::setParam(int part, int id, float value)
     {
-        return id < 0 || id >= param::count ? 0.0f : patch_.params[static_cast<std::size_t>(id)];
+        if (!valid(part) || id < 0 || id >= param::count)
+            return;
+        const auto& info = paramTable()[static_cast<std::size_t>(id)];
+        parts_[static_cast<std::size_t>(part)].patch.params[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
+    }
+
+    float Synth::param(int part, int id) const
+    {
+        if (!valid(part) || id < 0 || id >= param::count)
+            return 0.0f;
+        return parts_[static_cast<std::size_t>(part)].patch.params[static_cast<std::size_t>(id)];
+    }
+
+    void Synth::setLevel(int part, float value)
+    {
+        if (valid(part))
+            parts_[static_cast<std::size_t>(part)].level = std::clamp(value, 0.0f, 1.0f);
+    }
+
+    void Synth::setPan(int part, float value)
+    {
+        if (valid(part))
+            parts_[static_cast<std::size_t>(part)].pan = std::clamp(value, -1.0f, 1.0f);
     }
 
     void Synth::setBus(int id, float value)
@@ -60,174 +100,266 @@ namespace misstables
         return id < 0 || id >= bus::count ? 0.0f : busParams_[static_cast<std::size_t>(id)];
     }
 
-    void Synth::noteOnMono(int note, float velocity, bool legato)
+    int Synth::allocate(int part)
     {
+        int chosen = -1;
+        for (std::size_t v = 0; v < numVoices && chosen < 0; ++v)
+            if (!voices_[v].active())
+                chosen = static_cast<int>(v);
+        if (chosen < 0)
+        {
+            // Reservoir plein : une voix de l'autre partie ne cede que si
+            // celle-ci en garde au moins partFloor.
+            std::array<int, numParts> count{};
+            for (std::size_t v = 0; v < numVoices; ++v)
+                ++count[static_cast<std::size_t>(owner_[v])];
+            const auto older = [&](std::size_t v) {
+                return chosen < 0 || voices_[v].age() < voices_[static_cast<std::size_t>(chosen)].age();
+            };
+            const auto mayYield = [&](std::size_t v) {
+                return owner_[v] == part || count[static_cast<std::size_t>(owner_[v])] > partFloor;
+            };
+            for (std::size_t v = 0; v < numVoices; ++v) // la relachee la plus ancienne
+                if (mayYield(v) && !voices_[v].held() && older(v))
+                    chosen = static_cast<int>(v);
+            if (chosen < 0)
+                for (std::size_t v = 0; v < numVoices; ++v) // sinon la tenue la plus ancienne
+                    if (mayYield(v) && older(v))
+                        chosen = static_cast<int>(v);
+        }
+        owner_[static_cast<std::size_t>(chosen)] = part;
+        return chosen;
+    }
+
+    int Synth::takeLead(int part)
+    {
+        Part& target = parts_[static_cast<std::size_t>(part)];
+        if (target.lead >= 0 && owner_[static_cast<std::size_t>(target.lead)] == part)
+            return target.lead;
+        // La voix de meme rang que la partie si elle est libre ou deja a elle
+        // (a une partie : toujours la voix 1), sinon une voix du reservoir.
+        const auto own = static_cast<std::size_t>(part);
+        if (owner_[own] == part || !voices_[own].active())
+        {
+            owner_[own] = part;
+            target.lead = part;
+        }
+        else
+            target.lead = allocate(part);
+        return target.lead;
+    }
+
+    void Synth::noteOnMono(int part, int note, float velocity, bool legato)
+    {
+        Part& target = parts_[static_cast<std::size_t>(part)];
         // La note reprend sa place en haut de la pile ; pile pleine : la plus
         // ancienne sort.
         int kept = 0;
-        for (int i = 0; i < stackCount_; ++i)
-            if (stack_[static_cast<std::size_t>(i)].note != note)
-                stack_[static_cast<std::size_t>(kept++)] = stack_[static_cast<std::size_t>(i)];
+        for (int i = 0; i < target.stackCount; ++i)
+            if (target.stack[static_cast<std::size_t>(i)].note != note)
+                target.stack[static_cast<std::size_t>(kept++)] = target.stack[static_cast<std::size_t>(i)];
         if (kept == numVoices)
         {
-            std::copy(stack_.begin() + 1, stack_.end(), stack_.begin());
+            std::copy(target.stack.begin() + 1, target.stack.end(), target.stack.begin());
             --kept;
         }
         const bool tied = kept > 0;
-        stack_[static_cast<std::size_t>(kept)] = {note, velocity};
-        stackCount_ = kept + 1;
+        target.stack[static_cast<std::size_t>(kept)] = {note, velocity};
+        target.stackCount = kept + 1;
 
-        Voice& lead = voices_[0];
-        for (std::size_t v = 1; v < numVoices; ++v) // restes d'un jeu en POLY
-            if (voices_[v].held())
+        const auto leadAt = static_cast<std::size_t>(takeLead(part));
+        Voice& lead = voices_[leadAt];
+        for (std::size_t v = 0; v < numVoices; ++v) // restes d'un jeu en POLY
+            if (v != leadAt && owner_[v] == part && voices_[v].held())
                 voices_[v].release();
         if (legato && tied && lead.held())
             lead.glideTo(note);
         else
-            lead.start(note, velocity, patch_, rate_, ++clock_, controls_);
+            lead.start(note, velocity, target.patch, rate_, ++clock_, target.controls);
     }
 
-    bool Synth::noteOffMono(int note, bool legato)
+    bool Synth::noteOffMono(int part, int note, bool legato)
     {
+        Part& target = parts_[static_cast<std::size_t>(part)];
         int at = -1;
-        for (int i = 0; i < stackCount_; ++i)
-            if (stack_[static_cast<std::size_t>(i)].note == note)
+        for (int i = 0; i < target.stackCount; ++i)
+            if (target.stack[static_cast<std::size_t>(i)].note == note)
                 at = i;
         if (at < 0)
             return false;
-        const bool top = at == stackCount_ - 1;
-        std::copy(stack_.begin() + at + 1, stack_.begin() + stackCount_, stack_.begin() + at);
-        --stackCount_;
+        const bool top = at == target.stackCount - 1;
+        std::copy(target.stack.begin() + at + 1, target.stack.begin() + target.stackCount, target.stack.begin() + at);
+        --target.stackCount;
         if (!top)
             return true;
-        Voice& lead = voices_[0];
-        if (stackCount_ == 0)
+        if (target.stackCount == 0)
         {
-            if (lead.held())
-                lead.release();
+            // La voix a pu etre prise par l'autre partie : rien a relacher.
+            if (target.lead >= 0 && owner_[static_cast<std::size_t>(target.lead)] == part
+                && voices_[static_cast<std::size_t>(target.lead)].held())
+                voices_[static_cast<std::size_t>(target.lead)].release();
             return true;
         }
-        const Held& back = stack_[static_cast<std::size_t>(stackCount_ - 1)];
+        const Held& back = target.stack[static_cast<std::size_t>(target.stackCount - 1)];
+        Voice& lead = voices_[static_cast<std::size_t>(takeLead(part))];
         if (legato && lead.held())
             lead.glideTo(back.note);
         else
-            lead.start(back.note, back.velocity, patch_, rate_, ++clock_, controls_);
+            lead.start(back.note, back.velocity, target.patch, rate_, ++clock_, target.controls);
         return true;
     }
 
-    void Synth::noteOn(int note, float velocity)
+    void Synth::noteOn(int part, int note, float velocity)
     {
+        if (!partOn(part))
+            return;
+        Part& target = parts_[static_cast<std::size_t>(part)];
         velocity = std::clamp(velocity, 0.0f, 1.0f);
-        const int mode = static_cast<int>(patch_.params[param::voiceMode]);
+        const int mode = static_cast<int>(target.patch.params[param::voiceMode]);
         if (mode != voice::poly)
         {
-            noteOnMono(note, velocity, mode == voice::legato);
+            noteOnMono(part, note, velocity, mode == voice::legato);
             return;
         }
-        stackCount_ = 0;
-        Voice* chosen = nullptr;
-        for (auto& v : voices_)
-            if (!v.active())
-            {
-                chosen = &v;
-                break;
-            }
-        if (chosen == nullptr)
-            for (auto& v : voices_) // la relachee la plus ancienne
-                if (!v.held() && (chosen == nullptr || v.age() < chosen->age()))
-                    chosen = &v;
-        if (chosen == nullptr)
-            for (auto& v : voices_) // sinon la tenue la plus ancienne
-                if (chosen == nullptr || v.age() < chosen->age())
-                    chosen = &v;
-        chosen->start(note, std::clamp(velocity, 0.0f, 1.0f), patch_, rate_, ++clock_, controls_);
+        target.stackCount = 0;
+        voices_[static_cast<std::size_t>(allocate(part))].start(note, velocity, target.patch, rate_, ++clock_, target.controls);
     }
 
-    void Synth::noteOff(int note)
+    void Synth::noteOff(int part, int note)
     {
-        const int mode = static_cast<int>(patch_.params[param::voiceMode]);
-        if (mode != voice::poly && noteOffMono(note, mode == voice::legato))
+        if (!partOn(part))
             return;
-        for (auto& v : voices_)
-            if (v.held() && v.note() == note)
-                v.release();
+        const int mode = static_cast<int>(parts_[static_cast<std::size_t>(part)].patch.params[param::voiceMode]);
+        if (mode != voice::poly && noteOffMono(part, note, mode == voice::legato))
+            return;
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].held() && voices_[v].note() == note)
+                voices_[v].release();
     }
 
     void Synth::allNotesOff()
     {
-        stackCount_ = 0;
-        for (auto& v : voices_)
-            if (v.held())
-                v.release();
+        for (int part = 0; part < numParts; ++part)
+            allNotesOff(part);
     }
 
-    void Synth::pressure(int note, float value)
+    void Synth::allNotesOff(int part)
     {
-        for (auto& v : voices_)
-            if (v.held() && v.note() == note)
-                v.setPressure(std::clamp(value, 0.0f, 1.0f));
+        if (!valid(part))
+            return;
+        parts_[static_cast<std::size_t>(part)].stackCount = 0;
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].held())
+                voices_[v].release();
     }
 
-    void Synth::channelPressure(float value)
+    void Synth::pressure(int part, int note, float value)
     {
-        for (auto& v : voices_)
-            if (v.held())
-                v.setPressure(std::clamp(value, 0.0f, 1.0f));
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].held() && voices_[v].note() == note)
+                voices_[v].setPressure(std::clamp(value, 0.0f, 1.0f));
     }
 
-    void Synth::process(float* left, float* right, int frames)
+    void Synth::channelPressure(int part, float value)
     {
-        frames = std::clamp(frames, 0, blockSize);
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].held())
+                voices_[v].setPressure(std::clamp(value, 0.0f, 1.0f));
+    }
+
+    void Synth::renderPart(int part, float* left, float* right, int frames, double ticksPerSample)
+    {
+        Part& target = parts_[static_cast<std::size_t>(part)];
+        const auto& params = target.patch.params;
         const int n = frames * factor_;
         std::fill_n(bufferLeft_.begin(), n, 0.0f);
         std::fill_n(bufferRight_.begin(), n, 0.0f);
 
-        // Chaque voix remplit son bus ; la banque filtre les voix par groupes
-        // de 4, applique l'ampli et ajoute au melange.
+        // Chaque voix de la partie remplit son bus ; la banque filtre les voix
+        // par groupes de 4, applique l'ampli et ajoute au melange.
         for (std::size_t v = 0; v < numVoices; ++v)
         {
-            buses_[v].active = n > 0 && voices_[v].active();
+            buses_[v].active = n > 0 && owner_[v] == part && voices_[v].active();
             if (buses_[v].active)
-                voices_[v].process(buses_[v], n, patch_, controls_);
+                voices_[v].process(buses_[v], n, target.patch, target.controls);
         }
         // Source de chaque voix, ajoutee a l'entree de son filtre 1.
-        if (static_cast<int>(patch_.params[param::srcModel]) != src::off)
-            sources_.process(buses_, n, factor_);
-        const std::array<int, numFilters> types{static_cast<int>(patch_.params[param::ofFilter(0, flt::type)]),
-                                                static_cast<int>(patch_.params[param::ofFilter(1, flt::type)])};
+        if (static_cast<int>(params[param::srcModel]) != src::off)
+            target.sources.process(buses_, n, factor_);
+        const std::array<int, numFilters> types{static_cast<int>(params[param::ofFilter(0, flt::type)]),
+                                                static_cast<int>(params[param::ofFilter(1, flt::type)])};
         // Resonateur en service : la banque rend chaque voix a part, le
         // resonateur de la voix la melange a sa version resonnee.
-        const bool resonant = static_cast<int>(patch_.params[param::resoType]) != reso::off;
-        filters_.process(buses_, types, patch_.params[param::filterRouting] > 0.5f, rate_, n, bufferLeft_.data(),
-                         bufferRight_.data(), resonant);
-        resonators_.process(buses_, static_cast<int>(patch_.params[param::resoType]), rate_, n, bufferLeft_.data(), bufferRight_.data());
+        const bool resonant = static_cast<int>(params[param::resoType]) != reso::off;
+        target.filters.process(buses_, types, params[param::filterRouting] > 0.5f, rate_, n, bufferLeft_.data(),
+                               bufferRight_.data(), resonant);
+        target.resonators.process(buses_, static_cast<int>(params[param::resoType]), rate_, n, bufferLeft_.data(),
+                                  bufferRight_.data());
 
-        left_.process(bufferLeft_.data(), left, frames);
-        right_.process(bufferRight_.data(), right, frames);
+        target.left.process(bufferLeft_.data(), left, frames);
+        target.right.process(bufferRight_.data(), right, frames);
         for (int i = 0; i < frames; ++i)
         {
             left[i] *= headroom;
             right[i] *= headroom;
         }
-        // Effets de la partie, bus delay / reverbe, puis le limiteur de
-        // sortie, a la cadence de sortie.
-        const double ticksPerSample = controls_.tempo * 24.0 / (60.0 * sampleRate);
-        const bool routed = modulateFx();
-        fx_.process(left, right, frames, patch_.params, delaySend_.data(), reverbSend_.data(), position_, ticksPerSample,
-                    routed ? &fxShift_ : nullptr);
+        // Effets de la partie, a la cadence de sortie.
+        const bool routed = modulateFx(part);
+        target.fx.process(left, right, frames, params, target.delaySend.data(), target.reverbSend.data(), position_,
+                          ticksPerSample, routed ? &target.fxShift : nullptr);
+        // Niveau et panoramique (balance) de la partie ; au neutre, rien n'est touche.
+        if (target.level != 1.0f || target.pan != 0.0f)
+        {
+            const float gainLeft = target.level * (target.pan > 0.0f ? 1.0f - target.pan : 1.0f);
+            const float gainRight = target.level * (target.pan < 0.0f ? 1.0f + target.pan : 1.0f);
+            for (int i = 0; i < frames; ++i)
+            {
+                left[i] *= gainLeft;
+                right[i] *= gainRight;
+                target.delaySend[static_cast<std::size_t>(i)] *= target.level;
+                target.reverbSend[static_cast<std::size_t>(i)] *= target.level;
+            }
+        }
+    }
+
+    void Synth::process(float* left, float* right, int frames)
+    {
+        frames = std::clamp(frames, 0, blockSize);
+        const double ticksPerSample = parts_[0].controls.tempo * 24.0 / (60.0 * sampleRate);
+        renderPart(0, left, right, frames, ticksPerSample);
+        Part& first = parts_[0];
+        if (parts_[1].on)
+        {
+            const Part& second = parts_[1];
+            renderPart(1, scratchLeft_.data(), scratchRight_.data(), frames, ticksPerSample);
+            for (int i = 0; i < frames; ++i)
+            {
+                const auto k = static_cast<std::size_t>(i);
+                left[i] += scratchLeft_[k];
+                right[i] += scratchRight_[k];
+                first.delaySend[k] += second.delaySend[k];
+                first.reverbSend[k] += second.reverbSend[k];
+            }
+        }
         position_ += static_cast<double>(frames) * ticksPerSample;
-        bus_.process(left, right, delaySend_.data(), reverbSend_.data(), frames, busParams_, controls_.tempo);
+        // Bus delay / reverbe commun, puis le limiteur de sortie.
+        bus_.process(left, right, first.delaySend.data(), first.reverbSend.data(), frames, busParams_, parts_[0].controls.tempo);
         for (int i = 0; i < frames; ++i)
             limiter_.process(left[i], right[i], true);
     }
 
-    bool Synth::modulateFx()
+    bool Synth::modulateFx(int part)
     {
         const auto isCase = [](int dest) {
             return dest >= param::fxFirst && dest < param::fxFirst + efx::cases * efx::count
                    && (dest - param::fxFirst) % efx::count == efx::value;
         };
         const auto live = [](const Route& route) { return route.source != source::none && route.dest >= 0; };
+        Part& target = parts_[static_cast<std::size_t>(part)];
+        const Patch& patch_ = target.patch;
+        const Controls& controls_ = target.controls;
+        auto& fxSources_ = target.fxSources;
+        auto& fxShift_ = target.fxShift;
         const auto& routes = patch_.routes;
         if (std::none_of(routes.begin(), routes.end(), [&](const Route& route) { return live(route) && isCase(route.dest); }))
             return false;
@@ -235,9 +367,9 @@ namespace misstables
         // Sources de voix : celles de la derniere note jouee tant qu'elle
         // sonne, puis leur derniere valeur. Molettes et macros : en direct.
         const Voice* last = nullptr;
-        for (const auto& v : voices_)
-            if (v.age() > 0 && (last == nullptr || v.age() > last->age()))
-                last = &v;
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].age() > 0 && (last == nullptr || voices_[v].age() > last->age()))
+                last = &voices_[v];
         if (last != nullptr && last->active())
             fxSources_ = last->sources();
         fxSources_[source::wheel] = controls_.wheel;
@@ -281,25 +413,34 @@ namespace misstables
             watched_[static_cast<std::size_t>(slot)] = id;
     }
 
-    void Synth::live(Live& out) const
+    void Synth::live(Live& out, int part) const
     {
         out = {};
         out.ids = watched_;
         const Voice* last = nullptr;
-        for (const auto& v : voices_)
-            if (v.active() && (last == nullptr || v.age() > last->age()))
-                last = &v;
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].active() && (last == nullptr || voices_[v].age() > last->age()))
+                last = &voices_[v];
         if (last != nullptr)
         {
             last->live(out);
             return;
         }
         for (std::size_t k = 0; k < out.ids.size(); ++k)
-            out.values[k] = param(out.ids[k]);
+            out.values[k] = param(part, out.ids[k]);
     }
 
     int Synth::activeVoices() const
     {
         return static_cast<int>(std::count_if(voices_.begin(), voices_.end(), [](const Voice& v) { return v.active(); }));
+    }
+
+    int Synth::activeVoices(int part) const
+    {
+        int count = 0;
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].active())
+                ++count;
+        return count;
     }
 }
