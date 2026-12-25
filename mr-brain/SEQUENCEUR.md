@@ -274,7 +274,8 @@ dessin, pas dans ses réglages. DUPLICATE avant de chercher le protège.
 
 Demandé le 2026-12-15 : du groove, et de temps en temps un changement de
 signature rythmique. Geste proposé, à confirmer : appui bref sur SWING ;
-SWING tenu + encodeur maître garde son rôle actuel.
+SWING tenu + encodeur maître garde son rôle actuel. Codée le 2026-12-25,
+cf. « État de la 30.I ».
 
 | Encodeur | Valeurs | Départ | Effet |
 |---|---|---|---|
@@ -779,7 +780,7 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 | **30.E** | `PLS`, `ROT`, `RND`, `RAND` | chercher et varier |
 | **30.F** | `ACC`, `MAX`, `MOD` | les montées ; après essai des précédentes |
 | **30.G** (codée le 2026-12-25) | seconde voix : page `VOX`, échange des rôles, d'un bloc | canon, hoquet, miroir, sur deux tracks de la DT2 ou deux patchs de `miss-tables` ; après la slice 33 |
-| **30.I** | page `TIME` : groove et accidents de rythme ; après la 30.E | casser la boucle toutes les 4 ou 8 mesures |
+| **30.I** (codée le 2026-12-25) | page `TIME` : groove et accidents de rythme ; après la 30.E | casser la boucle toutes les 4 ou 8 mesures |
 | **30.H** | dessins animés de la maquette ; possible dès que la slice 29 est faite | lire la ligne et les réglages d'un coup d'oeil |
 
 La 30.A prépare la 30.G : elle garde les 16 derniers pas joués par A
@@ -971,10 +972,70 @@ au premier temps, chaque track dans son registre ; A sur `S1` et B sur
   comparer avec `docs/maquette-aseq.html`.
 - **Échange annulé** : un second SHIFT + NAVIGATE avant la mesure retire
   l'échange en attente (`SWAP OFF`).
+- **`RAND` en page `VOX`** (ajouté le 2026-12-25, v0.67.0, demande de
+  l'utilisateur d'avoir du hasard sur les deux voix) : PATTERN tenu + NOTE
+  REPEAT y tire la seconde voix (`RHY`, `DLY`, `MEL`, `INT`, `HITS`, `VEL`)
+  au lieu de la ligne, tout de suite, coupures rendues. La ligne et `PREV`
+  ne bougent pas ; pas de retour en arrière pour B.
 
 **Non fait** : la boucle de gestes n'enregistre pas les encodeurs de
 `VOX` ; le journal de session note les coups de B (`src` `vox`) mais pas
 ses réglages.
+
+### État de la 30.I (codée le 2026-12-25, v0.67.0, à essayer)
+
+Toute la section « Faire bouger le rythme » est codée, sauf le bandeau
+inversé (voir plus bas). Les règles sont dans `timing.py` (pur : réglages
+`Time`, `feel` pour le groove, `accident` pour ce qui change), la lecture
+dans `engine._arp_tick`. Le calcul est repris de la maquette, chiffre pour
+chiffre. 22 tests, 491 verts. Rien n'a été joué sur la MK2, sur la DT2 ni
+dans `miss-tables`.
+
+Vérifié par les tests : `RAMP`, `LEN`, `DPTH` 100 % donne 12, 7, 5 puis 3
+pas aux mesures 4, 8, 12 et 16 ; sur la ligne de l'exemple, la mesure 4
+joue les pas 1, 4, 7, 11, 13 et 16, la mesure 5 repart du pas 1 ; `DIV`
+passe une mesure de 16 à 24 coups puis revient ; `DRAG` à 100 % retarde le
+deuxième quart de temps de 0,6 tick et le joue à 70 % ; `PUSH` l'avance de
+0,48 tick ; la seconde voix suit l'accident.
+
+**Posé sans arbitrage, à valider à l'essai** :
+
+- **Ouverture** : appui bref sur SWING (question 5, codée comme proposée) ;
+  un second appui bref revient à la page `SEQ`. SWING tenu + encodeur
+  maître garde son rôle et n'ouvre pas la page. BROWSE depuis `TIME` se
+  comporte comme depuis `SEQ`. La LED SWING est pleine tant que la page est
+  ouverte. Hors `ASEQ`, l'appui bref ne fait rien.
+- **Pads de la page `TIME`** : les 16 pas, comme en page `SEQ`.
+- **Rangés dans la séquence** : les sept réglages (`GRV` à `DPTH`) sont un
+  champ de la séquence. Ils suivent donc la session, la capture, la banque
+  et `PREV`. `RAND` les garde. ERASE bref remet les pas à plat mais garde
+  la page `TIME`. `SWNG` reste le swing du Pi, hors de la séquence.
+- **Groove en `ASEQ` seulement** : l'`ARPG`, le note repeat et les pads
+  joués à la main ne le reçoivent pas.
+- **Avance de `GALO` et `PUSH`** : le pas est demandé à l'ordonnanceur à sa
+  date avancée. L'avance la plus forte fait 0,72 tick, soit 11 ms à
+  160 BPM (0,72 x 60 000 / (160 x 24)), sous les 20 ms de `play.horizon_ms`.
+- **Vélocité du groove** : appliquée à la voix A. B la reçoit par ce
+  qu'elle relit de A (`FOLW`, `ACNT`, `CALL`) ; en `EUCL`, `GAPS` et `HALF`
+  elle garde sa vélocité propre. Le retard, lui, touche les deux voix.
+- **`HUMN`** : tiré par rang de pas, donc rejouable comme `RAND`.
+- **Compte des pas pendant l'accident** : depuis son pas 1, pour le
+  rythme, la mélodie, `CND` et l'accumulation `ACC`. Après la barre de
+  mesure, le compte reprend depuis le Start : avec `LEN` à 16 en 1/16 la
+  ligne repart du pas 1, avec un `LEN` qui tourne contre la mesure elle
+  reprend où elle en serait sans l'accident.
+- **Seconde voix** : au début et à la fin d'un accident, B oublie les pas
+  de A qu'elle gardait ; un canon se tait donc pendant ses `DLY` premiers
+  pas de chaque côté.
+- **Réglage changé pendant un accident** : la lecture reprend au premier
+  pas de la grille du moment, sans note en double.
+- **À l'écran** : une étiquette en vidéo inverse en haut à droite du
+  bandeau droit (`SIG 7/16`, `ROT +3`, `DIV 1/32`, `PLS 9`). Le bandeau
+  entier inversé et les dessins des encodeurs viennent en 30.H. Les pads
+  montrent toujours les pas écrits, pas ceux que l'accident joue.
+
+**Non fait** : la boucle de gestes n'enregistre pas les encodeurs de
+`TIME` ; le journal de session ne note pas les accidents.
 
 ### État de la 30.F (codée le 2026-12-25, v0.63.0, à essayer)
 
@@ -1049,7 +1110,8 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
 4. **Silence et ordre des notes** : ici un silence ne consomme pas de
    note. Le comportement du Digitone n'est pas lisible dans la vidéo ; avec
    plusieurs notes tenues, la mélodie peut différer de la sienne.
-5. **Page `TIME`** : appui bref sur SWING pour l'ouvrir ?
+5. **Page `TIME`** : appui bref sur SWING pour l'ouvrir ? Codé ainsi en
+   30.I, à confirmer à l'essai.
 
 ## Hors périmètre
 

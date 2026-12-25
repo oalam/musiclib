@@ -24,6 +24,7 @@ from mr_brain.project import Bank, Project
 from mr_brain.quantize import QUANTIZE_CYCLE
 from mr_brain.selection import Entry, Selector
 from mr_brain.session import Session
+from mr_brain.timing import Time
 
 PAD1 = 12  # index HID du pad 1 (constat slice 0)
 MS = 1_000_000
@@ -2740,3 +2741,175 @@ def test_vox_pads_show_b_and_the_link_to_a(cfg: Config) -> None:
     btn(eng, "BROWSE_LEFT")  # page SEQ : le pas éteint où B joue prend sa couleur
     eng.vox.cuts[2] = False
     assert eng.seq_page and eng.leds().pads[_index(15)] not in (a, (0, 0, 0))
+
+
+# --- séquenceur : page TIME, groove et accidents (slice 30.I) --------------------------
+
+
+def _swing_tap(eng: Engine, t: int = 0) -> None:
+    btn(eng, "SWING", t=t)
+    btn(eng, "SWING", False, t=t)
+
+
+def _attacks(eng: Engine, first: int, last: int, channel: int = 0) -> list[tuple[float, int]]:
+    """(position en ticks, vélocité) des notes d'un canal, du tick `first` au tick `last`."""
+    found: list[tuple[float, int]] = []
+    eng.tick((first - 1) * TICK - 10 * MS)  # ce qui précède, rattrapé d'un coup
+    for k in range(first, last):
+        for tt, m in eng.tick(k * TICK - 10 * MS):
+            if isinstance(m, NoteOn) and m.channel == channel and tt / TICK >= first - 0.9:
+                found.append((round(tt / TICK, 2), m.velocity))
+    return found
+
+
+def test_swing_tap_opens_the_time_page(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    _swing_tap(eng)
+    assert eng.time_page and eng.seq_menu and eng.last_control == "page TIME"
+    assert eng.seq_view() == [
+        *(("SWNG", "50%"), ("GRV", "OFF"), ("AMT", "60%"), ("SRC", "OFF")),
+        *(("HOLD", "1B"), ("EVRY", "4B"), ("DEST", "LEN"), ("DPTH", "60%")),
+    ]
+    assert eng.leds().buttons["SWING"] == LED_MAX
+    step = cfg.arp.raw_per_choice
+    eng.handle(EncoderEvent(1, 8 * step, 0), SECOND)
+    eng.handle(EncoderEvent(2, 1 * step, 0), SECOND)
+    eng.handle(EncoderEvent(4, 3 * step, 0), SECOND)
+    assert (eng.swing, eng.seq.time.grv, eng.seq.time.src) == (58, "TRIB", "RAMP")
+    assert eng.last_control == "TIME SRC RAMP"
+    _tap(eng, 16)  # les pads restent les pas
+    assert not eng.seq.on[3]
+    btn(eng, "BROWSE_RIGHT")  # depuis TIME, comme depuis SEQ
+    assert eng.vox_page and not eng.time_page
+    _swing_tap(eng)
+    _swing_tap(eng)
+    assert eng.seq_page and not eng.time_page and not eng.vox_page
+
+
+def test_swing_held_with_master_keeps_its_role(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    btn(eng, "SWING")
+    turn_master(eng, 4)
+    btn(eng, "SWING", False)
+    assert eng.swing == 54 and not eng.time_page
+    eng2 = Engine(cfg, running_clock())  # hors ASEQ : pas de page TIME
+    _swing_tap(eng2)
+    assert not eng2.time_page
+
+
+def test_len_accident_shortens_the_loop_then_gives_the_line_back(cfg: Config) -> None:
+    """`RAMP`, `LEN`, `DPTH` 100 % : la mesure 4 tourne en 12 pas, la 5 repart du pas 1."""
+    eng, _ = aseq(cfg)
+    eng.seq.on = [i in LINE for i in range(16)]
+    eng.seq.time = Time(src="RAMP", dpth=100)
+    played = _voices(eng, 32, 79)[0]
+    assert sorted(n - 32 for n in played if n < 48) == list(LINE)
+    assert sorted(n - 48 for n in played if 48 <= n < 64) == [0, 3, 6, 10, 12, 15]
+    assert sorted(n - 64 for n in played if n >= 64) == list(LINE)
+    assert eng.fx is None and eng.seq.length == 16  # rattrapé, rien d'écrit
+
+
+def test_accident_label_shows_while_it_lasts(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    eng.seq.time = Time(src="RAMP", dpth=100)
+    _voices(eng, 40, 50)
+    assert eng.fx is not None and eng.fx.label == "SIG 12/16"
+    eng.seq.time.src = "OFF"  # `SRC` à `OFF` rend la ligne
+    _voices(eng, 51, 52)
+    assert eng.fx is None
+
+
+def test_div_accident_changes_the_grid_for_one_bar(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    eng.seq.time = Time(src="RAMP", dest="DIV", dpth=100)  # 1/16 vers 1/16T
+    at = [p for p, _ in _attacks(eng, 2 * BAR, 5 * BAR)]
+    assert [p for p in at if p < 3 * BAR] == [2 * BAR + 6.0 * i for i in range(16)]
+    assert [p for p in at if 3 * BAR <= p < 4 * BAR] == [3 * BAR + 4.0 * i for i in range(24)]
+    assert [p for p in at if p >= 4 * BAR] == [4 * BAR + 6.0 * i for i in range(16)]
+
+
+def test_setting_changed_mid_accident_lands_back_on_the_grid(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    btn(eng, "DISPLAY_3")  # 1/8T : 8 ticks
+    eng.seq.time = Time(src="RAMP", dest="DIV", dpth=100)  # accident en 1/16 : 6 ticks
+    _attacks(eng, 3 * BAR - 8, 3 * BAR + 8)
+    eng.seq.time.hold = "1/2"  # l'accident ne couvre plus que la fin de la mesure
+    at = [p for p, _ in _attacks(eng, 3 * BAR + 9, 5 * BAR)]
+    assert [p for p in at if p >= 4 * BAR] == [4 * BAR + 8.0 * i for i in range(12)]
+
+
+def test_groove_delays_pushes_and_softens(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    flat = _attacks(eng, BAR, BAR + 24)
+    eng.seq.time = Time(grv="DRAG", amt=100)
+    drag = _attacks(eng, 2 * BAR, 2 * BAR + 24)
+    assert [p - 2 * BAR for p, _ in drag] == pytest.approx([0.0, 6.6, 12.84, 18.48])
+    assert drag[0][1] == flat[0][1] and drag[1][1] == round(flat[1][1] * 0.7)
+    eng.seq.time = Time(grv="PUSH", amt=100)  # en avance : calculé avant son heure
+    push = _attacks(eng, 3 * BAR, 3 * BAR + 24)
+    assert [p - 3 * BAR for p, _ in push] == pytest.approx([0.0, 5.52, 11.28, 17.64])
+
+
+def test_second_voice_follows_the_accident(cfg: Config) -> None:
+    eng, _ = vox_engine(cfg)
+    eng.vox.dly = 2
+    eng.seq.time = Time(src="RAMP", dpth=100)
+    played = _voices(eng, 48, 79)
+    assert sorted(n - 48 for n in played[2] if n < 64) == [2, 5, 8, 12, 14]
+    assert sorted(n - 64 for n in played[2] if n >= 64) == [2, 5, 8, 12, 14]
+
+
+def test_time_page_is_kept_with_the_sequence(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    eng.seq.time = Time(grv="GALO", src="SINE", evry=8)
+    saved = eng.snapshot().seq
+    assert saved is not None and saved.time == eng.seq.time  # session
+    btn(eng, "ERASE")
+    btn(eng, "ERASE", False)
+    assert eng.seq.on == [True] * 16 and eng.seq.time.grv == "GALO"  # à plat, TIME gardée
+    btn(eng, "PATTERN")
+    btn(eng, "NOTE_REPEAT")  # RAND
+    btn(eng, "NOTE_REPEAT", False)
+    btn(eng, "PATTERN", False)
+    line = eng._seq_pending[0].seq if eng._seq_pending else eng.seq
+    assert line.time == Time(grv="GALO", src="SINE", evry=8)
+
+
+# --- `play --random` : deux voix au hasard dès le lancement ----------------------------
+
+
+def test_randomize_starts_two_voices_on_the_synth(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(300))
+    eng.set_synth(True)
+    eng._rng.seed(7)
+    shown = eng.randomize()
+    assert shown.startswith("A S1, B S2 : RHY ")
+    assert eng.aseq and eng.vox_on and (eng.vox_lead, eng.vox_track) == (17, 18)
+    assert eng.seq.on[0] and not eng._arp_notes  # la note attend le premier tick
+    played = _voices(eng, 60, 123)  # quatre mesures : même `CALL` ou `HALF` s'y entendent
+    assert set(played) == {16, 17}
+
+
+def test_randomize_without_the_synth_takes_two_dt2_tracks(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(300))
+    eng.track = 16  # AUTO CHANNEL : A va sur la 13
+    for seed in range(20):  # toute seconde voix tirée fait sonner les deux tracks
+        eng._rng.seed(seed)
+        assert eng.randomize().startswith("A T13, B T14")
+        first = 60 + seed * 64
+        assert set(_voices(eng, first, first + 63)) == {12, 13}, eng.vox
+
+
+def test_rand_on_the_vox_page_draws_the_second_voice(cfg: Config) -> None:
+    eng, _ = vox_engine(cfg)
+    line, before = eng.seq.model_copy(deep=True), eng.vox.model_copy(deep=True)
+    drawn = set()
+    for _ in range(12):
+        btn(eng, "PATTERN")
+        btn(eng, "NOTE_REPEAT")
+        btn(eng, "NOTE_REPEAT", False)
+        btn(eng, "PATTERN", False)
+        drawn.add((eng.vox.rhy, eng.vox.mel, eng.vox.dly))
+    assert len(drawn) > 3 and eng.vox != before
+    assert eng.seq == line and eng._seq_pending is None and eng.aseq  # la ligne ne bouge pas
+    assert eng.last_control.startswith("VOX RAND ")

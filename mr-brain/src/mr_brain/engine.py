@@ -64,7 +64,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from mr_brain import voice
+from mr_brain import timing, voice
 from mr_brain.arp import (
     BARS,
     BARS_TICKS,
@@ -163,6 +163,7 @@ from mr_brain.quantize import (
 from mr_brain.repeat import DIVISION_TICKS, DIVISIONS, GATE
 from mr_brain.selection import Selector
 from mr_brain.session import FaderValue, Session
+from mr_brain.timing import Accident
 from mr_brain.voice import Vox
 
 NOTE_OFF_MIN_NS = 5_000_000  # note off au moins 5 ms après sa note on
@@ -213,6 +214,7 @@ MODIFIERS = ("MUTE", "SELECT")  # + pad : commande, pas de note
 # slice 33 : boutons des tracks 17 et 18 (étiquetés SYN 1 et SYN 2 sur la MK2)
 SYN_BUTTONS = {"ALL": SYNTH_TRACKS[0], "AUTO_WRITE": SYNTH_TRACKS[1]}
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
+RANDOM_VELOCITY = 100  # note tenue de `play --random`
 SEQ_ACCENT = 0.5  # LED d'un pas accentué : blanc à mi-force, le pas lu reste le plus vif
 SEQ_HISTORY = 16  # lignes remplacées par RAND que PREV peut rendre
 KEY_MIN, KEY_MAX = -5, 6  # `KEY` : demi-tons depuis la tonalité de la bank, au plus près
@@ -368,6 +370,12 @@ class Engine:
         # `OFF` ; `vox_lead` : track de A tant que B est active (sinon la track choisie).
         self.vox = Vox()
         self.vox_page = False  # page VOX sous les encodeurs, après SEQ
+        # slice 30.I : page TIME (appui bref sur SWING), groove et accident en cours
+        self.time_page = False
+        self.fx: Accident | None = None  # l'accident qui joue, pour l'écran
+        self._swing_down: tuple[int, bool] | None = None  # (appui, encodeur maître tourné)
+        self._groove = (0.0, 1.0)  # du pas en cours : décalage en ticks, vélocité
+        self._seed_note = False  # `play --random` : la note tenue attend le transport
         self.vox_track: int | None = None
         self.vox_lead = 13
         self._vox_swapped = False  # SHIFT + NAVIGATE : la ligne sur la track de B
@@ -593,7 +601,7 @@ class Engine:
     def seq_menu(self) -> bool:
         """Page SEQ à l'écran et sous les encodeurs : ASEQ, hors config de l'arpège. Un pad
         de pas tenu l'impose depuis les pages de la track : les encodeurs règlent ce pas."""
-        shown = self.seq_page or self.vox_page or bool(self._seq_down)
+        shown = self.seq_page or self.vox_page or self.time_page or bool(self._seq_down)
         return self.aseq and shown and not self.arp_menu
 
     @property
@@ -625,12 +633,28 @@ class Engine:
             ("VEL", f"{vox.vel}%"),
         ]
 
+    def time_view(self) -> list[tuple[str, str]]:
+        """Page TIME (30.I), encodeurs 1-8 : swing du Pi, groove, puis l'accident."""
+        time = self.seq.time
+        return [
+            ("SWNG", f"{self.swing}%"),
+            ("GRV", time.grv),
+            ("AMT", f"{time.amt}%"),
+            ("SRC", time.src),
+            ("HOLD", f"{time.hold}B"),
+            ("EVRY", f"{time.evry}B"),
+            ("DEST", time.dest),
+            ("DPTH", f"{time.dpth}%"),
+        ]
+
     def seq_view(self) -> list[tuple[str, str]]:
         """Page SEQ, encodeurs 1-8 : (abrégé, valeur). Un pad tenu : les réglages de son pas
-        (le dernier appuyé). Page VOX sans pad tenu : les réglages de la seconde voix."""
+        (le dernier appuyé). Pages VOX et TIME sans pad tenu : leurs réglages."""
         seq = self.seq
         if self.vox_page and not self._seq_down:
             return self.vox_view()
+        if self.time_page and not self._seq_down:
+            return self.time_view()
         if self._seq_down:
             step = self._held_step(max(self._seq_down, key=lambda p: self._seq_down[p][0]))
             return [
@@ -794,6 +818,36 @@ class Engine:
             self.track = 1
         self.leds_dirty = True
 
+    def randomize(self) -> str:
+        """`play --random` : `ASEQ` à deux voix dès le lancement, tout tiré au hasard. A
+        sur `S1` et B sur `S2` avec le synthé ; sinon A sur la track choisie (la 13 si
+        c'est la 16) et B sur la suivante. Une ligne de `RAND`, une seconde voix de
+        `voice.generate`, la tonique de la gamme tenue dès que le transport tourne.
+        Rend le résumé à afficher."""
+        if self.synth:
+            lead, other = SYNTH_TRACKS
+        else:
+            lead = self.track if self.track < self.cfg.midi.auto_channel else 13
+            other = lead + 1 if lead + 1 < self.cfg.midi.auto_channel else lead - 1
+        self.track, self.mpc, self.arp = lead, False, True
+        self.repeat_held = False
+        self._repeats.clear()
+        self.aseq = self.arp_hold = self.seq_page = True
+        self.vox_page = self.time_page = False
+        self.seq, self.seq_slot = generate(self.seq, self._rng), None
+        self.vox = voice.generate(self._rng)
+        self.vox_lead, self.vox_track = lead, other
+        self._vox_swapped = self._vox_swap_pending = False
+        self._vox_hist.clear()
+        self._arp_clear()
+        self._seed_note = True
+        self.leds_dirty = True
+        vox = self.vox
+        return (
+            f"A {track_label(lead)}, B {track_label(other)} : RHY {vox.rhy}, DLY {vox.dly}, "
+            f"MEL {vox.mel}, INT {vox.interval:+d}, HITS {vox.hits_label}, VEL {vox.vel}%"
+        )
+
     def _select_synth(self, track: int) -> None:
         """SYN n : la track 17 ou 18 choisie. Les pads passent en clavier (pas de kit en
         tranches sur le synthé) ; arpège et séquence en cours gardent leur track."""
@@ -846,6 +900,8 @@ class Engine:
                     self.selector.scroll(ev.delta)
                 elif "SWING" in self._held_buttons:
                     self.swing = clamp_swing(self.swing + ev.delta)
+                    if self._swing_down is not None:  # le relâché n'ouvrira pas la page TIME
+                        self._swing_down = (self._swing_down[0], True)
                 else:
                     self._turn_menu(ev.delta)
                 return []
@@ -1092,25 +1148,58 @@ class Engine:
         `x` est atténué (`arp.unaccented`) ; les liées qui suivent allongent la note."""
         out: list[Timed] = []
         steps = None if self.aseq else self.arp_steps  # ASEQ : le rythme remplace le motif
-        while self._arp_notes and self._arp_pos is not None:
-            t = self._time_of(self._arp_pos)
-            if t is None or t >= horizon:
-                break
-            if self._bar_pending and self._arp_pos % TICKS_PER_BAR < 0.01:
-                self._seq_bar()  # premier temps de la mesure : ce qui attendait prend effet
-                div = DIVISION_TICKS[self.division]
-                continue
-            step_n = round(self._arp_pos / div)  # pas de la division depuis le départ
-            pos = self._arp_pos
-            out += self._arp_play(step_n, t, now, div, steps)
-            if self.vox_on:
-                out += self._vox_step(step_n, pos, now, div)
+        try:
+            while self._arp_notes and self._arp_pos is not None:
+                # accident de la page TIME (30.I) : sa grille part de son pas 1
+                fx = self._accident(self._arp_pos) if self.aseq else None
+                grid = DIVISION_TICKS[fx.division] if fx is not None and fx.division else div
+                base = fx.origin if fx is not None else 0.0
+                rank = (self._arp_pos - base) / grid
+                if self.aseq and abs(rank - round(rank)) > 1e-6:
+                    # réglage changé en cours d'accident : le pas suivant de la grille du moment
+                    self._arp_pos = base + math.ceil(rank) * grid
+                    continue
+                step_n = round(rank)  # pas de la division, depuis le départ ou l'accident
+                if self.aseq:  # groove : `_time_of` déplace tout le pas
+                    self._groove = timing.feel(
+                        self.seq.time, self._arp_pos, round(self._arp_pos / grid)
+                    )
+                t = self._time_of(self._arp_pos)
+                if t is None or t >= horizon:
+                    break
+                if self._bar_pending and self._arp_pos % TICKS_PER_BAR < 0.01:
+                    self._groove = (0.0, 1.0)
+                    self._seq_bar()  # premier temps de la mesure : ce qui attendait prend effet
+                    div = DIVISION_TICKS[self.division]
+                    continue
+                if fx != self.fx:  # l'accident commence ou finit : B ne relit pas l'autre grille
+                    self.fx = fx
+                    self._vox_hist.clear()
+                    self.leds_dirty = True
+                pos, live = self._arp_pos, self.seq
+                if fx is not None:
+                    self.seq = live.during(fx)  # le temps du pas : les deux voix le suivent
+                try:
+                    out += self._arp_play(step_n, t, now, grid, steps)
+                    if self.vox_on:
+                        out += self._vox_step(step_n, pos, now, grid)
+                finally:
+                    self.seq = live
+        finally:
+            self._groove = (0.0, 1.0)
         if not (self.aseq and self._arp_notes and self._arp_pos is not None and self.running):
             out += self._seq_tail_end(now)  # mode quitté, notes vidées, transport arrêté
             out += self._vox_tail_end(now)
+            self.fx = None
         elif not self.vox_on:
             out += self._vox_tail_end(now)  # `TRK` revenu à `OFF`
         return out
+
+    def _accident(self, position: float) -> Accident | None:
+        """L'accident de la page TIME qui couvre `position`, pour la ligne en cours."""
+        seq = self.seq
+        bar = position / TICKS_PER_BAR
+        return timing.accident_at(seq.time, bar, seq.length, seq.pulses, self.division)
 
     def _arp_play(
         self, step_n: int, t: int, now: int, div: float, steps: str | None
@@ -1185,6 +1274,8 @@ class Engine:
         vel = entry.velocity
         if kind is not None and not accented(kind):  # pas ordinaire : atténué
             vel = max(1, round(vel * self.cfg.arp.unaccented / 100))
+        if self._groove[1] != 1.0:  # groove de la page TIME : vélocité du quart de temps
+            vel = max(1, min(127, round(vel * self._groove[1])))
         count = hits(kind) if kind is not None else 1  # ratchet : la note rejouée dans le pas
         part = div / count
         gate, long = self.arp_gate, 1
@@ -1376,6 +1467,39 @@ class Engine:
         self.last_touch = (index, now)
         self.leds_dirty = True
 
+    def _time_turn(self, index: int, steps: int, now: int) -> None:
+        """Encodeurs de la page TIME (30.I), aucun pad tenu."""
+        time = self.seq.time
+        if index == 1:
+            self.swing = clamp_swing(self.swing + steps)
+            shown = f"SWNG {self.swing}%"
+        elif index == 2:
+            shown = f"GRV {time.turn_grv(steps)}"
+        elif index == 3:
+            shown = f"AMT {time.turn_amt(steps)}%"
+        elif index == 4:
+            shown = f"SRC {time.turn_src(steps)}"
+        elif index == 5:
+            shown = f"HOLD {time.turn_hold(steps)}B"
+        elif index == 6:
+            shown = f"EVRY {time.turn_evry(steps)}B"
+        elif index == 7:
+            shown = f"DEST {time.turn_dest(steps)}"
+        elif index == 8:
+            shown = f"DPTH {time.turn_dpth(steps)}%"
+        else:
+            return
+        self.last_control = f"TIME {shown}"
+        self.last_touch = (index, now)
+        self.leds_dirty = True
+
+    def _time_toggle(self) -> None:
+        """SWING, appui bref en ASEQ : ouvre la page TIME, ou revient à la page SEQ."""
+        self.time_page = not self.time_page
+        self.seq_page, self.vox_page = not self.time_page, False
+        self.last_control = f"page {'TIME' if self.time_page else 'SEQ'}"
+        self.leds_dirty = True
+
     def _vox_swap(self) -> None:
         """SHIFT + NAVIGATE : la ligne passe sur la track de B et la réponse sur celle de
         A, au premier temps de la mesure suivante ; tout de suite si rien ne joue."""
@@ -1389,6 +1513,12 @@ class Engine:
         `PREV`, la ligne d'avant. À la mesure suivante ; tout de suite si rien ne joue. Un
         second appui avant la mesure remplace la ligne en attente."""
         self._pattern_used()
+        if not back and self.vox_page:  # page VOX : c'est la seconde voix qui est tirée
+            self.vox = voice.generate(self._rng)
+            self._vox_cut()
+            self._note(f"VOX RAND {self.vox.rhy} {self.vox.mel}")
+            self.leds_dirty = True
+            return
         if back:
             if not self._seq_history:
                 self._note("PREV EMPTY")
@@ -1572,7 +1702,7 @@ class Engine:
             self.repeat_held = False
             self._repeats.clear()
         self.aseq = self.arp_hold = self.seq_page = True  # notes toujours maintenues
-        self.vox_page = False
+        self.vox_page = self.time_page = False
         if not self._arp_notes:
             self.last_control = "NOTES ?"
         self._seq_cursor = None
@@ -1643,6 +1773,9 @@ class Engine:
         seq = self.seq
         if self.vox_page and not held:
             self._vox_turn(index, steps, now)
+            return
+        if self.time_page and not held:
+            self._time_turn(index, steps, now)
             return
         if held:
             if not 1 <= index <= 8:
@@ -2589,6 +2722,10 @@ class Engine:
                 self._rec_toggle(now)
             if name == "NAVIGATE":
                 self._navigate_released(now)
+            if name == "SWING":
+                down, self._swing_down = self._swing_down, None
+                if self.aseq and down is not None and not down[1] and now - down[0] < SEQ_TAP_NS:
+                    self._time_toggle()
             if name == "DUPLICATE":
                 down, self._dup_down = self._dup_down, None
                 brief = down is not None and not down[1] and now - down[0] < SEQ_TAP_NS
@@ -2601,7 +2738,7 @@ class Engine:
                     self.vox.cuts = [False] * SEQ_STEPS
                     self._note("VOX CUTS CLEAR")
                 elif not self._seq_erase_used:  # bref, sans pad : la séquence à plat
-                    self.seq = Sequence()
+                    self.seq = Sequence(time=self.seq.time)  # la page TIME reste
                     self._note("SEQ CLEAR")
             if name == "ERASE" and self._erase_alone:
                 self._erase_alone = False
@@ -2616,6 +2753,8 @@ class Engine:
             return
         self._held_buttons.add(name)
         held = self._held_buttons
+        if name == "SWING":
+            self._swing_down = (now, False)
         shift = "SHIFT" in held
         if self.poweroff_enabled and name in ("SHIFT", "ERASE") and {"SHIFT", "ERASE"} <= held:
             self._poweroff_since = now
@@ -2677,6 +2816,8 @@ class Engine:
             step = -1 if name == "BROWSE_LEFT" else 1
             # ASEQ : SEQ, VOX, puis les pages de la track, en boucle dans les deux sens
             page = self.faders.page_index
+            if self.aseq and self.time_page:  # depuis TIME : comme depuis SEQ
+                self.time_page, self.seq_page = False, True
             if self.aseq and self.seq_page:
                 self.seq_page, self.vox_page = False, step > 0
             elif self.aseq and self.vox_page:
@@ -2859,6 +3000,10 @@ class Engine:
                 out.append((max(gate, now + NOTE_OFF_MIN_NS), NoteOff(rep.channel, rep.note)))
                 self.last_played = (self._real(pad), rep.note, vel)
                 rep.next_pos += div
+        if self._seed_note and (ticks := self.clock.ticks_at(now)) is not None:
+            self._seed_note = False  # `play --random` : la tonique entre, comme frappée
+            channel, note = self.target(1)
+            self._arp_add(1, channel, note, RANDOM_VELOCITY, ticks)
         if self._bar_pending and not self._seq_live:
             self._seq_bar()  # la ligne s'est tue en attendant la mesure : tout de suite
         out += self._arp_tick(now, horizon, div)
@@ -2922,7 +3067,8 @@ class Engine:
             self.leds_dirty = True
 
     def _time_of(self, position: float) -> int | None:
-        t = self.clock.position_time(position + swing_offset(position, self.swing))
+        late = swing_offset(position, self.swing) + self._groove[0]
+        t = self.clock.position_time(position + late)
         return None if t is None else int(t)
 
     def target(self, pad: int) -> tuple[int, int]:
@@ -3085,7 +3231,7 @@ class Engine:
             "NAVIGATE": LED_MAX if self.aseq else low,
             # capture d'ASEQ : allumée tant qu'elle existe, clignote en attendant son retour
             "DUPLICATE": LED_MAX if snap and (beat or not self._snap_back) else 0,
-            "SWING": LED_MAX if self.swing > 50 else 0,
+            "SWING": LED_MAX if self.swing > 50 or (self.aseq and self.time_page) else 0,
             "PLAY": LED_MAX if st is not None and st.half_beat_on else 0,  # au tempo
             "PAD_MODE": low if self.mpc else LED_MAX,
             "SOLO": LED_MAX if self.perform_lock else low,

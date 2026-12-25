@@ -114,3 +114,18 @@ def test_every_control_is_drawn_once_inside_the_window() -> None:
         assert x >= 0 and x + w <= WIDTH and y >= 0 and y + h <= HEIGHT
         for ox, oy, ow, oh in rects[i + 1 :]:
             assert x + w <= ox or ox + ow <= x or y + h <= oy or oy + oh <= y
+
+
+def test_ctrl_plays_the_rand_gesture_at_once() -> None:
+    """Raccourci de la fenêtre : PATTERN tenu + NOTE REPEAT, d'une touche ou d'un clic."""
+    from mr_brain.sim import KEY_RAND, Target
+
+    panel = SimPanel(2000)
+    chord = [("PATTERN", True), ("NOTE_REPEAT", True), ("NOTE_REPEAT", False), ("PATTERN", False)]
+    events = panel.key(KEY_RAND, True, 0)
+    assert [(e.name, e.pressed) for e in events if isinstance(e, ButtonEvent)] == chord
+    assert panel.key(KEY_RAND, False, 0) == []
+    x, y, w, h = panel.rects[Target("macro", "PREV")]
+    events = panel.mouse(x + w // 2, y + h // 2, 1, True)
+    names = [e.name for e in events if isinstance(e, ButtonEvent) and e.pressed]
+    assert names == ["SHIFT", "PATTERN", "NOTE_REPEAT"]

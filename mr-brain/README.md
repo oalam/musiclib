@@ -104,6 +104,7 @@ la tonique et le mode affichés ; en design, celle choisie par GROUP.
 .venv/bin/mr-brain play --sim         # sans MK2 : fenêtre et clavier du Mac (cf. « Sans la MK2 »)
 .venv/bin/mr-brain play --synth --bpm 160   # sans DT2 : clock interne, notes vers l'app miss-tables
 .venv/bin/mr-brain play --sim --synth --project projects/solaris.yaml   # rien de branché
+.venv/bin/mr-brain play --sim --synth --random --project projects/solaris.yaml   # deux voix d'ASEQ tirées au hasard, qui jouent dès le lancement
 .venv/bin/mr-brain play --raw-per-step 8   # essai d'une course d'encodeur fixe, sans accélération
                                       # ni toucher à encoders.raw_per_step (8 : 0-127 en un tour)
 .venv/bin/mr-brain play --show-speed  # console : vitesse de l'encodeur tourné (brut/s), pour
@@ -160,12 +161,21 @@ Clavier AZERTY, touches lues à leur place physique, fenêtre au premier plan :
 | Octave du clavier (flèches de transport) | flèches bas et haut | clic |
 | Frappe forte (vélocité 127 au lieu de 100) | Alt tenu | |
 | Transport de la clock interne | Espace | |
+| Pages d'encodeurs (BROWSE gauche et droite) | les deux touches du bord gauche, `@` et `<` | clic |
+| SWING (page `TIME` d'`ASEQ`) | Échap | clic |
+| `RAND` d'`ASEQ` (PATTERN tenu + NOTE REPEAT) | Ctrl gauche ; avec Maj : `PREV` | clic sur `RAND` ou `PREV` |
 | Autres boutons | | clic, clic droit = tenu |
+
+Les boutons sont rangés comme sur la MK2 (blocs de gauche, colonne des
+modes le long des pads). Chaque touche est écrite en pastille claire sur sa
+commande ; autour d'un encodeur, la touche de gauche baisse, celle de
+droite monte. La ligne jaune du bas dit ce qu'on peut faire dans le mode
+en cours.
 
 Pas de pression continue au clavier : l'aftertouch garde la valeur de la
 frappe.
 
-Essayer `ASEQ` (slices 30.A à 30.F, [SEQUENCEUR.md](SEQUENCEUR.md)) : `B` (ARPG),
+Essayer `ASEQ` (slices 30.A à 30.F et 30.I, [SEQUENCEUR.md](SEQUENCEUR.md)) : `B` (ARPG),
 `;` (maintien), une touche de pad, `N` (NAVIGATE) ; sans le maintien, garder
 la touche de pad enfoncée pendant l'appui sur `N`. Les 16 touches de pad sont alors
 les 16 pas : appui bref = allumé ou éteint, touche tenue + `T` / `G` =
@@ -185,6 +195,12 @@ copiée sur les suivantes.
 brève : retour en `ARPG`. `B` tenue : `U` / `J` `KEY`, `I` / `K` `SCAL`
 (effet à la mesure suivante), Retour arrière : tonalité et gamme de la
 bank ; `B` et Maj tenues, `I` / `K` : `MOT`, le motif copié dans le rythme.
+Clic sur SWING (30.I) : la page `TIME` ; nouveau clic : retour à `SEQ`.
+`T` / `G` `SWNG`, `Y` / `H` `GRV`, `U` / `J` `AMT`, `I` / `K` `SRC`, `O` /
+`L` `HOLD`, `P` / `M` `EVRY`, `^` / `ù` `DEST`, `$` et la touche du dessous
+`DPTH`. Pour entendre un accident : `SRC` à `RAMP`, `EVRY` à `2B`, `DPTH`
+à 100 % ; la seconde mesure de chaque paire tourne en 12, 7, 5 puis 3 pas,
+et `SIG 12/16` s'écrit en haut de l'écran droit.
 `,` brève (30.D) : capture, puis retour à la mesure suivante ; Maj + `,` :
 capture oubliée. `B` et Maj tenues + touche de pad : la séquence sauvée
 dans cet emplacement ; `B` tenue + touche de pad : son rappel.

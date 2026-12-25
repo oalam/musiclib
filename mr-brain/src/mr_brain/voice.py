@@ -11,6 +11,7 @@ Compte des pas : `n` est le pas de la division depuis le départ du transport, c
 
 from __future__ import annotations
 
+import random
 from collections.abc import Set
 
 from pydantic import BaseModel, Field, model_validator
@@ -89,6 +90,27 @@ class Vox(BaseModel):
     @property
     def hits_label(self) -> str:
         return "ALL" if self.hits == HITS_ALL else str(self.hits)
+
+
+# Tirage de `play --random` : valeurs où les deux voix s'entendent, posées sans écoute.
+RANDOM_DLY = (2, 3, 4, 6, 8)  # `FOLW` et `ACNT` : jamais 0, B ne double pas A
+RANDOM_INT = (-7, -3, 0, 2, 4, 7)
+RANDOM_HITS = (3, 4, 5, 6, 7)  # `EUCL` et `GAPS`
+RANDOM_VEL = (70, 80, 90, 100)
+
+
+def generate(rng: random.Random) -> Vox:
+    """Une seconde voix tirée au hasard : rythme, mélodie, retard, écart, nombre de coups."""
+    rhy = rng.choice(RHYTHMS)
+    vox = Vox(rhy=rhy, mel=rng.choice(MELODIES), interval=rng.choice(RANDOM_INT))
+    if rhy in (FOLW, ACNT):
+        vox.dly = rng.choice(RANDOM_DLY)
+    elif rhy in (HALF, EUCL):
+        vox.dly = rng.choice((0, *RANDOM_DLY))
+    if rhy in (EUCL, GAPS):
+        vox.hits = rng.choice(RANDOM_HITS)
+    vox.vel = rng.choice(RANDOM_VEL)
+    return vox
 
 
 def _feeds(seq: Sequence, vox: Vox, step: int) -> bool:

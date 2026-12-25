@@ -561,6 +561,16 @@ def _sequence(d: ImageDraw.ImageDraw, seq: Sequence, gate: int) -> None:
         d.line((i * SEQ_CELL, SEQ_RULE - 3, i * SEQ_CELL, SEQ_RULE), fill=1)
 
 
+FX_BOX: Box = (WIDTH - 74, 3, WIDTH - 3, 14)  # en haut à droite, sous la rangée de B
+
+
+def _accident_tag(d: ImageDraw.ImageDraw, label: str) -> None:
+    """Accident en cours : ce qui a changé (`SIG 7/16`, `ROT +3`...), en vidéo inverse."""
+    d.rectangle((FX_BOX[0] - 2, FX_BOX[1] - 1, FX_BOX[2] + 2, FX_BOX[3] + 1), fill=0)
+    d.rectangle(FX_BOX, fill=1)
+    _centered(d, FX_BOX, label, _fit(d, label, FX_BOX[2] - FX_BOX[0] - 4, (SMALL, 10)), 0)
+
+
 def _vox_row(d: ImageDraw.ImageDraw, seq: Sequence, vox: Vox) -> None:
     """Seconde voix (30.G) : une rangée fine en haut du bandeau, un trait de 2 px par coup
     de B, un point pour un coup coupé au pad."""
@@ -745,6 +755,8 @@ def right(engine: Engine, now: int) -> Image.Image:
         _sequence(d, engine.seq, engine.arp_gate)
         if engine.vox_on:
             _vox_row(d, engine.seq, engine.vox)
+        if engine.fx is not None:  # accident de la page TIME (30.I), tant qu'il dure
+            _accident_tag(d, engine.fx.label)
     else:
         _right_band(d, engine, now)
     d.line((0, BAND, WIDTH - 1, BAND), fill=1)

@@ -19,6 +19,7 @@ from collections.abc import Set
 from pydantic import BaseModel, Field, model_validator
 
 from mr_brain.arp import ACCENT, CHANCE, NOTE, RATCHETS, REST, TIE, shift, ties_after
+from mr_brain.timing import Accident, Time
 
 STEPS = 16
 OFS_MIN, OFS_MAX = -14, 14  # décalage d'un pas, en degrés de la gamme
@@ -82,6 +83,7 @@ class Sequence(BaseModel):
     amp: int = Field(100, ge=0, le=AMP_MAX)
     rnd: int = Field(0, ge=0, le=100)  # hasard joué, jamais écrit dans les pas
     rot: int = Field(0, ge=0, lt=STEPS)  # rotation affichée, depuis le dernier `PLS`
+    time: Time = Field(default_factory=Time)  # page `TIME` (30.I) : groove et accidents
 
     @model_validator(mode="after")
     def _steps(self) -> Sequence:
@@ -116,6 +118,18 @@ class Sequence(BaseModel):
     def cycle(self) -> int:
         """Pas avant le retour au point de départ : ppcm des deux longueurs."""
         return math.lcm(self.length, self.melody_length)
+
+    def during(self, fx: Accident) -> Sequence:
+        """La séquence telle qu'elle joue pendant l'accident `fx` (30.I) : boucle raccourcie,
+        coups tournés ou répartis autrement. Les pas écrits ne bougent pas : c'est une vue,
+        à lire sans l'éditer."""
+        on = list(self.on)
+        for i in range(self.length):
+            if fx.rot:
+                on[i] = self.on[(i - fx.rot) % self.length]
+            elif fx.pulses is not None:
+                on[i] = (i * fx.pulses) % self.length < fx.pulses
+        return self.model_copy(update={"length": fx.length or self.length, "on": on})
 
     def plays(self, n: int) -> bool:
         return self.on[n % self.length]
@@ -304,11 +318,13 @@ class Sequence(BaseModel):
 
 
 def generate(seq: Sequence, rng: random.Random) -> Sequence:
-    """`RAND` : une nouvelle ligne, les réglages de la séquence (`LEN`, `TRS`, `AMP`, `RND`)
-    gardés. Une cellule de 4 ou 8 pas au rythme réparti comme `PLS`, répétée avec quelques
-    variations ; le pas 1 allumé, accentué, sur la note tenue. Quelques notes longues dans
-    les trous, parfois un ratchet, un `PRB`, un `CND`, et une mélodie plus courte."""
+    """`RAND` : une nouvelle ligne, les réglages de la séquence (`LEN`, `TRS`, `AMP`, `RND`,
+    page `TIME`) gardés. Une cellule de 4 ou 8 pas au rythme réparti comme `PLS`, répétée
+    avec quelques variations ; le pas 1 allumé, accentué, sur la note tenue. Quelques notes
+    longues dans les trous, parfois un ratchet, un `PRB`, un `CND`, et une mélodie plus
+    courte."""
     new = Sequence(length=seq.length, trs=seq.trs, amp=seq.amp, rnd=seq.rnd)
+    new.time = seq.time.model_copy()
     cell = rng.choice(RAND_CELLS)
     count = max(2, round(cell * (0.35 + rng.random() * 0.35)))
     turn = rng.randrange(cell)

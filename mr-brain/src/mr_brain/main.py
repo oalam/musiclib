@@ -237,6 +237,7 @@ def cmd_play(
     show_speed: bool = False,
     sim: bool = False,
     synth: bool = False,
+    randomize: bool = False,
     bpm: float | None = None,
 ) -> int:
     """`sim` : fenêtre à la place de la MK2. `synth` : clock interne à `bpm` et sortie
@@ -336,6 +337,8 @@ def cmd_play(
             print(f"port {cfg.sim.synth_port!r} absent : tracks 17 et 18 muettes")
     router = Router(out, synth_out, cfg.synth.channels)
     engine.set_synth(synth_out is not None)  # SYN 1 et SYN 2 : seulement avec le synthé
+    if randomize:  # après la session : elle ne doit pas reprendre la main
+        print(f"--random : {engine.randomize()}")
     sched: Scheduler[Wire] | None = Scheduler(router.send) if out is not None else None
     window: SimSurface | None = None
     dev: Surface
@@ -474,6 +477,10 @@ def cmd_play(
             engine.log.clear()
             if engine.leds_dirty:
                 dev.send_leds(engine.leds())
+                if window is not None:
+                    from mr_brain.sim import hint
+
+                    window.hint = hint(engine)
             if now - last_draw < FRAME_NS:
                 continue
             last_draw = now
@@ -674,6 +681,11 @@ def main(argv: list[str] | None = None) -> int:
         "--bpm", type=float, default=None, help="tempo de la clock interne (sim.bpm sinon)"
     )
     pp.add_argument(
+        "--random",
+        action="store_true",
+        help="ASEQ à deux voix dès le lancement, ligne et seconde voix tirées au hasard",
+    )
+    pp.add_argument(
         "--project",
         type=Path,
         default=None,
@@ -715,6 +727,7 @@ def main(argv: list[str] | None = None) -> int:
                 show_speed=args.show_speed,
                 sim=args.sim,
                 synth=args.synth,
+                randomize=args.random,
                 bpm=args.bpm,
             )
         if args.cmd == "convert":

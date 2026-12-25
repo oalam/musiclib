@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from mr_brain import display
 from mr_brain.hid_mk2 import (
@@ -32,6 +32,9 @@ from mr_brain.hid_mk2 import (
     PadEvent,
     pad_label,
 )
+
+if TYPE_CHECKING:
+    from mr_brain.engine import Engine
 
 # --- Clavier : scancodes USB (place physique), légendes AZERTY -------------------
 
@@ -59,13 +62,23 @@ BUTTON_KEYS: dict[int, tuple[str, str]] = {
     54: ("NOTE_REPEAT", ";"),
     55: ("SELECT", ":"),
     56: ("MUTE", "="),
-    42: ("ERASE", "Ret.arr"),
+    42: ("ERASE", "Ret"),
     225: ("SHIFT", "Maj"),
     229: ("SHIFT", "Maj"),
-    40: ("MASTER_PUSH", "Entrée"),
+    40: ("MASTER_PUSH", "Ent"),
     81: ("TRANSPORT_LEFT", "bas"),  # octave du clavier
     82: ("TRANSPORT_RIGHT", "haut"),
+    53: ("BROWSE_LEFT", "@"),  # pages d'encodeurs : les deux touches du bord gauche
+    100: ("BROWSE_RIGHT", "<"),
+    41: ("SWING", "Ech"),  # page TIME d'ASEQ
 }
+# Raccourcis de la fenêtre : un geste de la MK2 à plusieurs boutons, joué d'un coup.
+# (nom, touche écrite, boutons tenus dans l'ordre, bouton frappé)
+MACROS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
+    ("RAND", "Ctrl", ("PATTERN",), "NOTE_REPEAT"),
+    ("PREV", "M+Ctrl", ("SHIFT", "PATTERN"), "NOTE_REPEAT"),
+)
+KEY_RAND = 224  # Ctrl gauche ; avec Maj tenue, le moteur y lit `PREV`
 KEY_MASTER_LEFT = 80
 KEY_MASTER_RIGHT = 79
 KEY_TRANSPORT = 44  # Espace
@@ -88,7 +101,7 @@ WIDTH = SCREEN_X[1] + SCREEN_W + MARGIN
 LOWER_Y = 250
 HEIGHT = 650
 
-Kind = Literal["button", "pad", "encoder"]
+Kind = Literal["button", "pad", "encoder", "macro"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,19 +117,65 @@ class SimError(Exception):
     """Fenêtre impossible à ouvrir (pygame absent)."""
 
 
+# Boutons rangés comme sur la MK2 : les blocs de gauche par rangées, la colonne des modes
+# le long des pads. Un bouton absent de ces tables est posé en dessous.
+BUTTON_ROWS: tuple[tuple[int, tuple[str, ...]], ...] = (
+    (LOWER_Y, ("CONTROL", "STEP", "BROWSE", "SAMPLING")),
+    (LOWER_Y + 36, ("BROWSE_LEFT", "BROWSE_RIGHT", "ALL", "AUTO_WRITE")),
+    (LOWER_Y + 90, ("VOLUME", "SWING", "TEMPO", "NOTE_REPEAT")),
+    (LOWER_Y + 126, ("MASTER_LEFT", "MASTER_RIGHT", "ENTER", "MASTER_PUSH")),
+    (LOWER_Y + 180, ("RESTART", "TRANSPORT_LEFT", "TRANSPORT_RIGHT", "GRID")),
+    (LOWER_Y + 216, ("PLAY", "REC", "ERASE", "SHIFT")),
+)
+MODE_COLUMN = (
+    *("SCENE", "PATTERN", "PAD_MODE", "NAVIGATE"),
+    *("DUPLICATE", "SELECT", "SOLO", "MUTE"),
+)
+SECTIONS = (
+    (LOWER_Y + 76, "MASTER"),
+    (LOWER_Y + 166, "TRANSPORT"),
+    (LOWER_Y + 256, "ASEQ : hasard (la ligne ; page VOX : la voix B)"),
+)
+MACRO_Y = LOWER_Y + 270
+SPARE_Y = LOWER_Y + 306
+BUTTON_W, BUTTON_PITCH = 100, 106
+# Noms écrits sur les boutons : ce qu'ils font ici, quand l'identifiant est trop long.
+BUTTON_NAMES = {
+    "BROWSE_LEFT": "PAGE <",
+    "BROWSE_RIGHT": "PAGE >",
+    "TRANSPORT_LEFT": "OCT -",
+    "TRANSPORT_RIGHT": "OCT +",
+    "MASTER_LEFT": "M <",
+    "MASTER_RIGHT": "M >",
+    "MASTER_PUSH": "M PUSH",
+    "NOTE_REPEAT": "NOTE REP",
+    "AUTO_WRITE": "AUTO WR",
+}
+
+
 def _layout() -> dict[Target, Rect]:
     rects: dict[Target, Rect] = {}
     for k in range(N_ENCODERS):
         x = SCREEN_X[k // 4] + (k % 4) * (SCREEN_W // 4)
         rects[Target("button", f"DISPLAY_{k + 1}")] = (x + 2, MARGIN, SCREEN_W // 4 - 4, 28)
         rects[Target("encoder", k + 1)] = (x + 2, SCREEN_Y + SCREEN_H + 6, SCREEN_W // 4 - 4, 56)
-    others = [b for b in BUTTONS if not b.startswith(("DISPLAY_", "GROUP_"))]
-    for i, name in enumerate(others):
-        rects[Target("button", name)] = (MARGIN + (i % 4) * 116, LOWER_Y + (i // 4) * 36, 110, 30)
-    rects[Target("encoder", 0)] = (490, LOWER_Y, 200, 70)
+    for y, names in BUTTON_ROWS:
+        for i, name in enumerate(names):
+            rects[Target("button", name)] = (MARGIN + i * BUTTON_PITCH, y, BUTTON_W, 30)
+    for i, name in enumerate(MODE_COLUMN):
+        rects[Target("button", name)] = (598, LOWER_Y + i * 45, 94, 39)
+    for i, (name, *_) in enumerate(MACROS):
+        rects[Target("macro", name)] = (MARGIN + i * BUTTON_PITCH, MACRO_Y, BUTTON_W, 30)
+    placed = {str(t.key) for t in rects}
+    spare = [b for b in BUTTONS if b not in placed and not b.startswith("GROUP_")]
+    for i, name in enumerate(spare):
+        rects[Target("button", name)] = (
+            MARGIN + (i % 4) * BUTTON_PITCH, SPARE_Y + (i // 4) * 36, BUTTON_W, 30,
+        )  # fmt: skip
+    rects[Target("encoder", 0)] = (440, LOWER_Y, 150, 70)
     for g, letter in enumerate(GROUPS):
         rects[Target("button", f"GROUP_{letter}")] = (
-            490 + (g % 4) * 50, LOWER_Y + 90 + (g // 4) * 42, 44, 36,
+            440 + (g % 4) * 38, LOWER_Y + 90 + (g // 4) * 42, 34, 36,
         )  # fmt: skip
     for index in range(N_PADS):
         rects[Target("pad", index)] = (700 + (index % 4) * 90, LOWER_Y + (index // 4) * 90, 84, 84)
@@ -148,6 +207,9 @@ class SimPanel:
         self.labels[Target("encoder", 0)] = "< >"
         for n, name in enumerate(("ALL", "AUTO_WRITE"), 1):  # étiquettes de la MK2 (slice 33)
             self.labels[Target("button", name)] = f"SYN {n}"
+        for name, label, *_ in MACROS:
+            self.labels[Target("macro", name)] = label
+        self._keys[KEY_RAND] = Target("macro", MACROS[0][0])
         self._holders: dict[Target, set[str]] = {}
         self._turning: dict[int, int] = {}  # scancode tenu → heure du prochain pas
         self._raw = [0] * (N_ENCODERS + 1)
@@ -257,6 +319,15 @@ class SimPanel:
         if bool(holders) == was:
             return []
         self.dirty = True
+        if target.kind == "macro":  # tout le geste à l'appui, rien au relâché
+            if not down:
+                return []
+            _, _, held, hit = next(m for m in MACROS if m[0] == target.key)
+            chord = [*held, hit]
+            return [
+                *(ButtonEvent(name, True) for name in chord),
+                *(ButtonEvent(name, False) for name in reversed(chord)),
+            ]
         if target.kind == "pad":
             pressure = HARD_PRESSURE if self._hard > 0 else self.pressure
             return [PadEvent(int(target.key), down, pressure if down else 0)]
@@ -266,9 +337,40 @@ class SimPanel:
 # --- Fenêtre ---------------------------------------------------------------------
 
 HELP = (
-    "pads & é \" ' / A Z E R / Q S D F / W X C V   encodeurs T..$ (+) G..` (-)   "
-    "Maj SHIFT   Alt fort   bas / haut octave   Espace transport   clic droit = tenu"
+    "Touches en clair sur chaque commande   |   Espace = transport   Alt = frappe forte   "
+    "clic droit = tenu   molette = encodeur"
 )
+CAP = (236, 232, 214)  # touche du clavier : pastille claire, lisible sur toute LED
+HINT_INK = (255, 200, 0)
+
+
+def hint(engine: Engine) -> str:
+    """Ce qu'on peut faire maintenant, dit en touches : la ligne d'aide du bas de la fenêtre."""
+    if engine.selector is not None:
+        return "Projet : flèches gauche / droite pour choisir, Entrée pour charger"
+    if engine.aseq:
+        if engine.vox_page and engine.vox_track is None:
+            page = "page VOX : tenir T (TRK) fait entrer la voix B, G la retire"
+        elif engine.vox_page:
+            page = "page VOX : Ctrl = voix B au hasard, Y RHY, U DLY, I MEL   Maj + N échange"
+        elif engine.time_page:
+            page = "page TIME : Y GRV et U AMT le groove, I SRC lance les accidents"
+        elif engine.seq_page:
+            page = "page SEQ : Ctrl = ligne au hasard, Maj + Ctrl = la précédente, pad = pas"
+        else:
+            page = "page de la track"
+        return f"ASEQ, {page}   |   pages : @ et < (SEQ, VOX, track), Ech (TIME)"
+    if engine.arp:
+        return (
+            "ARPG : ; pour le maintien, une touche de pad pour la note, puis N = ASEQ "
+            "(le séquenceur)   |   B tenu : réglages de l'arpège"
+        )
+    return (
+        "Pour le séquenceur : B (ARPG), ; (maintien), une touche de pad, N (ASEQ)   |   "
+        "clic SYN 1 ou SYN 2 : jouer miss-tables   |   Espace : transport"
+    )
+
+
 FLIP_NS = 16_000_000  # fenêtre redessinée au plus 60 fois par seconde
 
 
@@ -288,6 +390,8 @@ class SimSurface:
         self._win = pygame.display.set_mode((WIDTH, HEIGHT))
         pygame.display.set_caption("mr-brain : MK2 simulée")
         self._font = pygame.font.SysFont("menlo,dejavusansmono,courier", 11)
+        self._cap_font = pygame.font.SysFont("menlo,dejavusansmono,courier", 12, bold=True)
+        self.hint = ""  # aide du moment (`hint(engine)`), écrite par la boucle de `play`
         self.panel = SimPanel(pressure)
         self.closed = False
         self._leds = LedState.off()
@@ -340,6 +444,16 @@ class SimSurface:
     def _text(self, text: str, x: int, y: int, color: tuple[int, int, int]) -> None:
         self._win.blit(self._font.render(text, True, color), (x, y))
 
+    def _cap(self, text: str, x: int, y: int, right: bool = False) -> None:
+        """Touche du clavier, en pastille. `right` : `x` est son bord droit."""
+        if not text:
+            return
+        image = self._cap_font.render(text, True, (20, 20, 20))
+        width = image.get_width() + 8
+        left = x - width if right else x
+        self._pg.draw.rect(self._win, CAP, (left, y, width, 16), border_radius=3)
+        self._win.blit(image, (left + 4, y + 1))
+
     def _color(self, target: Target) -> tuple[int, int, int]:
         if target.kind == "pad":
             rgb = self._leds.pads[int(target.key)]
@@ -358,27 +472,37 @@ class SimSurface:
             pg.draw.rect(win, (0, 0, 0), (SCREEN_X[s], SCREEN_Y, SCREEN_W, SCREEN_H))
             if surf is not None:
                 win.blit(surf, (SCREEN_X[s], SCREEN_Y))
+        for y, title in SECTIONS:
+            self._text(title, MARGIN, y, (110, 110, 110))
         for target, rect in panel.rects.items():
             x, y, w, h = rect
             label = panel.labels.get(target, "")
-            if target.kind == "encoder":
-                pg.draw.circle(win, (70, 70, 70), (x + w // 2, y + h // 2 - 6), 18, 2)
+            if target.kind == "encoder":  # touche de gauche : moins ; de droite : plus
+                cx, cy = x + w // 2, y + h // 2 - 4
+                pg.draw.circle(win, (90, 90, 90), (cx, cy), 18, 2)
                 name = "MASTER" if target.key == 0 else str(target.key)
-                self._text(f"{name}  {label}", x + 4, y + h - 13, (150, 150, 150))
+                self._text(name, cx - 3 * len(name), cy - 6, (150, 150, 150))
+                down, _, up = label.partition(" ")
+                self._cap(down, cx - 26, cy - 8, right=True)
+                self._cap(up, cx + 26, cy - 8)
                 continue
             color = self._color(target)
             pg.draw.rect(win, color, rect, border_radius=4)
             if panel.held(target):
-                pg.draw.rect(win, (255, 200, 0), rect, 3, border_radius=4)
+                pg.draw.rect(win, HINT_INK, rect, 3, border_radius=4)
             ink = (0, 0, 0) if sum(color) > 380 else (220, 220, 220)
             if target.kind == "pad":
                 self._text(str(pad_label(int(target.key))), x + 5, y + 4, ink)
-                self._text(label, x + 5, y + h - 16, ink)
-            else:
-                name = str(target.key).removeprefix("DISPLAY_").removeprefix("GROUP_")
-                self._text(name.replace("_", " "), x + 4, y + 2, ink)
-                if label:
-                    self._text(label, x + 4, y + h - 14, ink)
+                self._cap(label, x + 5, y + h - 21)
+                continue
+            key = str(target.key)
+            name = BUTTON_NAMES.get(key, key.removeprefix("DISPLAY_").removeprefix("GROUP_"))
+            self._text(name.replace("_", " "), x + 4, y + 2, ink)
+            if label.startswith("SYN"):  # sous-titre de la MK2, pas une touche
+                self._text(label, x + 4, y + h - 14, ink)
+            elif label:
+                self._cap(label, x + w - 4, y + h - 18, right=True)
+        self._text(self.hint, MARGIN, HEIGHT - 36, HINT_INK)
         self._text(HELP, MARGIN, HEIGHT - 20, (150, 150, 150))
         pg.display.flip()
         panel.dirty = False

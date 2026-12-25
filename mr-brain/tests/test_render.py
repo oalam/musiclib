@@ -430,3 +430,17 @@ def test_second_voice_row_on_the_right_screen(cfg: Config) -> None:
     assert not shown.getpixel((1 * 16 + 4, 0))
     eng.vox.cuts[2] = True
     assert not render.right(eng, 0).getpixel((2 * 16 + 4, 0))
+
+
+def test_accident_tag_on_the_right_screen(cfg: Config) -> None:
+    """Slice 30.I : tant que l'accident dure, ce qui change est écrit en vidéo inverse."""
+    from mr_brain.timing import Accident
+
+    eng = Engine(cfg)
+    eng.arp = eng.aseq = True
+    plain = render.right(eng, 0)
+    eng.fx = Accident(0, 0.0, "SIG 7/16", length=7)
+    shown = render.right(eng, 0)
+    box = render.FX_BOX
+    assert shown.getpixel((box[0], box[1])) and shown.getpixel((box[2], box[3]))
+    assert shown.tobytes() != plain.tobytes()

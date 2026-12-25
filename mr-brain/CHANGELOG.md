@@ -3,6 +3,54 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.67.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.I] Page `TIME` d'`ASEQ` : groove et accidents de rythme**
+  (SEQUENCEUR.md § Faire bouger le rythme).
+  - Module pur `timing.py` : réglages `Time`, groove par quart de temps
+    (`feel` : `TRIB`, `GALO`, `PUSH`, `DRAG`, `HUMN`, dosés par `AMT`),
+    accident de fin de groupe de mesures (`accident` : `SRC` `RAND`,
+    `SINE`, `RAMP` ; `DEST` `LEN`, `ROT`, `DIV`, `PLS`, `ANY`). Calcul de
+    la maquette, hasard rejouable par numéro de mesure.
+  - Appui bref sur SWING en `ASEQ` : la page `TIME` sous les 8 encodeurs
+    (`SWNG`, `GRV`, `AMT`, `SRC`, `HOLD`, `EVRY`, `DEST`, `DPTH`) ; second
+    appui : retour à `SEQ`. SWING tenu + encodeur maître inchangé.
+  - Pendant un accident la ligne se compte depuis son pas 1, sur sa
+    longueur, sa rotation, sa division ou son nombre de coups du moment ;
+    à la barre de mesure elle reprend. Les pas écrits ne bougent pas
+    (`Sequence.during` rend une vue). La seconde voix suit.
+  - Le groove déplace le pas entier (avance comprise, dans l'horizon de
+    l'ordonnanceur) et règle la vélocité de la voix A.
+  - Écran droit : l'accident en cours en vidéo inverse (`SIG 7/16`,
+    `ROT +3`, `DIV 1/32`, `PLS 9`).
+  - Les réglages sont un champ de la séquence : session, capture, banque
+    et `PREV` les gardent, `RAND` et ERASE bref aussi.
+  - 22 tests (491 en tout). Jamais essayé sur la MK2 ni à l'oreille.
+- **`play --random`** : `ASEQ` à deux voix dès le lancement, sans geste.
+  Une ligne de `RAND`, une seconde voix tirée au hasard
+  (`voice.generate` : `RHY`, `DLY`, `MEL`, `INT`, `HITS`, `VEL`), la
+  tonique de la gamme tenue dès que le transport tourne. A sur `S1` et B
+  sur `S2` avec le port `miss-tables` ; sinon A sur la track choisie (la
+  13 si c'est la 16) et B sur la suivante. Le tirage est écrit dans la
+  console. La session reprise est remplacée sur ces points. 2 tests (493
+  en tout).
+
+### Modifié
+
+- **Fenêtre `--sim` plus lisible** : boutons rangés comme sur la MK2
+  (blocs CONTROL, MASTER, TRANSPORT, colonne des modes le long des pads),
+  touches du clavier en pastilles claires sur chaque commande, noms
+  courts (`PAGE <`, `OCT +`), ligne d'aide jaune selon le mode
+  (`sim.hint`). Trois touches de plus : `@` et `<` pour les pages
+  d'encodeurs, Échap pour SWING.
+- **Raccourcis de hasard dans la fenêtre `--sim`** : Ctrl gauche (ou clic
+  sur `RAND`) joue d'un coup PATTERN tenu + NOTE REPEAT ; avec Maj (ou
+  clic sur `PREV`), la ligne d'avant.
+- **`RAND` en page `VOX`** tire la seconde voix (`voice.generate`) au
+  lieu de la ligne, tout de suite ; la ligne et `PREV` ne bougent pas.
+
 ## [0.66.0] - 2026-12-25
 
 ### Ajouté
