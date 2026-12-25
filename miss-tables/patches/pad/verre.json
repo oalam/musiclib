@@ -1,0 +1,44 @@
+{
+  "name": "verre",
+  "params": {
+    "op1.table": "harmo",
+    "op1.position": 0.2,
+    "op1.pan": -0.4,
+    "op2.table": "harmo",
+    "op2.position": 0.6,
+    "op2.detune": 6,
+    "op2.pan": 0.4,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "amp.attack": 0.6,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.8,
+    "amp.release": 1.8,
+    "amp.level": 0.5,
+    "lfo1.speed": 6,
+    "lfo1.mult": "BPM4",
+    "lfo2.speed": 5,
+    "lfo2.mult": "BPM4",
+    "lfo2.phase": 0.5,
+    "filter1.type": "SVF LBH",
+    "filter1.cutoff": 2500,
+    "filter1.morph": 0.2,
+    "filter1.res": 0.2,
+    "fx1.type": "CHOR",
+    "fx1.value": 0.4,
+    "fx2.type": "REV",
+    "fx2.value": 0.45
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.position",
+      "depth": 0.2
+    },
+    {
+      "source": "lfo2",
+      "dest": "op2.position",
+      "depth": 0.3
+    }
+  ]
+}

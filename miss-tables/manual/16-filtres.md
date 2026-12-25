@@ -9,13 +9,13 @@ synthèse. Chaque circuit célèbre a son caractère, d'où la longue liste
 de types. Les deux filtres viennent après les opérateurs et la source,
 avant l'ampli.
 
-Exemple : `patches/filtre.json` passe deux scies dans un `LP MS20` fermé
+Exemple : `patches/essais/filtre.json` passe deux scies dans un `LP MS20` fermé
 à 180 Hz. `filter1.env` à 0.45 laisse l'enveloppe 1 l'ouvrir de
 4,5 octaves à chaque note, et la vélocité l'ouvre d'une octave de plus
 par une route.
 
 ```bash
-~/.cache/miss-tables/build/miss-tables-render patches/filtre.json ~/Desktop/filtre.wav --os 2
+~/.cache/miss-tables/build/miss-tables-render patches/essais/filtre.json ~/Desktop/filtre.wav --os 2
 ```
 
 ## Chemin du signal
@@ -31,7 +31,7 @@ OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
   puis dans le filtre 2. `opN.filter2` est sans effet.
 - **Sur `PAR`** : chaque opérateur se partage entre les deux filtres par
   `opN.filter2` (0 = tout au filtre 1, 1 = tout au filtre 2), et les deux
-  sorties s'additionnent. Exemple : `patches/deux-filtres.json`.
+  sorties s'additionnent. Exemple : `patches/essais/deux-filtres.json`.
 - Un filtre sur `OFF` (défaut) laisse passer le signal tel quel : un
   patch qui ne cite aucun filtre sonne comme s'il n'y avait pas de filtre.
 
@@ -85,7 +85,7 @@ Les deux filtres choisissent dans la même liste.
 | `LP Stn12`, `BP Stn12`, `HP Stn12` | Steiner 12 dB | résonance écrêtée ; à 1, le filtre chante seul |
 | `LP 1 Pole` | passe-bas 6 dB | `res` sans effet |
 | `LP 8 Pole` | passe-bas 48 dB | coupe très raide |
-| `LP Gate` | passe-bas dont le cutoff ouvre aussi le niveau | 20 Hz = silence, 20 kHz = direct ; avec `env` haut et une enveloppe 1 courte, chaque note est frappée (`patches/porte.json`) |
+| `LP Gate` | passe-bas dont le cutoff ouvre aussi le niveau | 20 Hz = silence, 20 kHz = direct ; avec `env` haut et une enveloppe 1 courte, chaque note est frappée (`patches/essais/porte.json`) |
 | `Vowel` | 3 formants | `morph` : voyelle, de A (0) à U (1) par E, I, O. Cutoff au maximum : formants à leur place ; plus bas, ils descendent (2 octaves à 20 Hz). `res` les resserre. Niveau de sortie bas |
 | `SVF LBH` | état variable 12 dB | `morph` : 0 passe-bas, 0.5 passe-bande, 1 passe-haut |
 | `SVF LNH` | état variable 12 dB | `morph` : 0 passe-bas, 0.5 notch, 1 passe-haut |

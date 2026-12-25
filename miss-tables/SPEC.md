@@ -3271,7 +3271,7 @@ Les 11 propositions du cadrage, telles quelles :
 
 ### 8.C : fenêtre du Mac et clavier (cadrée et confirmée le 2026-12-24, codée, à essayer)
 
-Exemple : l'app est lancée sur `patches/fx-dist.json`. La fenêtre montre
+Exemple : l'app est lancée sur `patches/essais/fx-dist.json`. La fenêtre montre
 les deux écrans de la MK2 agrandis 2 fois, sur la page `OP1`. `Tab`
 passe le clavier en réglage : la touche `Z` tenue tourne l'encodeur 2,
 la case `POS` se redessine et le son change pendant que la barre
@@ -3718,6 +3718,25 @@ les essais actuels **à part**.
    distincts ; rendus d'écoute sortis dans `~/Desktop/miss-tables-patchs/`,
    un dossier par famille, la même phrase pour tous à 160 BPM.
 
+**Fait le 2026-12-25 (v0.42.0), posé en codant** :
+
+- 47 instruments : `bass/` 7, `acid/` 6, `lead/` 6, `pad/` 6, `keys/` 7,
+  `perc/` 8, `fx/` 7 (liste dans la note 20 du manuel).
+- **Tables d'usine seulement** : `tables/tiers/` n'est pas versionné, un
+  patch qui cite une banque tierce ne se lirait pas sur une autre
+  machine. Les banques tierces restent à exploiter dans des patchs
+  personnels.
+- **Proposition 2 non suivie** : pas de champ `"tags"` ni de terrain dans
+  les noms ; le classement par rôle suffit pour l'instant.
+- Niveaux recalés sur la crête mesurée du rendu : `pad/sympathique`
+  saturait (résonateur `SYMPA`), ramené à -12,8 dB ; 11 patchs trop
+  faibles remontés, 3 trop forts sur un accord baissés. Restent les plus
+  faibles : `acid/pli` (-25 dB) et `bass/rolling` (-24 dB).
+- Rendus : la phrase de l'outil pour tous, `--acid` pour `acid/`. Les
+  basses et les percussions y sont jouées comme des mélodies : à juger
+  plutôt dans l'app.
+- `loadPatchFile` remonte jusqu'au premier dossier `tables/`.
+
 ## Patchs (arbitré le 2026-12-23)
 
 **Patch et projet (arbitré le 2026-12-23).** Le patch porte le son
@@ -3840,7 +3859,7 @@ même temps que son code, la partie correspondante de
 | 8.F | Vignettes larges à la manière Elektron : un dessin pour plusieurs cases (filtre, enveloppes, échos du bus, filtre de la saturation, forme du LFO) | 8 | cadrée le 2026-12-25, groupes arbitrés (« tous les doublons ») ; **codée le 2026-12-25** (v0.40.0, puis v0.41.0 : un pictogramme par modèle de source et de résonateur, 254 tests verts, planches du manuel rejouées, regardées par le codeur), à regarder à l'écran par l'utilisateur ; ordre des cases changé sur 4 pages, à confirmer |
 | 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
-| 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré, 3 propositions à confirmer ; à faire |
+| 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré ; **faite le 2026-12-25** (v0.42.0, 254 tests verts) : 74 essais déplacés, 47 instruments écrits sans écoute, niveaux recalés sur mesure, rendus dans `~/Desktop/miss-tables-patchs/` ; reste le tri à l'oreille par l'utilisateur |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,

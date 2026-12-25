@@ -1,0 +1,46 @@
+{
+  "name": "hoover",
+  "params": {
+    "op1.table": "saw",
+    "op1.detune": -22,
+    "op1.pan": -0.4,
+    "op2.table": "saw",
+    "op2.detune": 22,
+    "op2.pan": 0.4,
+    "op3.table": "pwm",
+    "op3.position": 0.3,
+    "op3.ratio": 0.5,
+    "op3.level": 0.8,
+    "op4.table": "saw",
+    "op4.ratio": 2.0,
+    "op4.level": 0.4,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.12,
+    "env2.attack": 0.0,
+    "env2.decay": 0.12,
+    "lfo1.speed": 20,
+    "lfo1.mult": "BPM8",
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 5000,
+    "filter1.res": 0.1,
+    "amp.attack": 0.01,
+    "amp.release": 0.25,
+    "amp.level": 0.45,
+    "fx1.type": "CHOR",
+    "fx1.value": 0.5,
+    "fx2.type": "REV",
+    "fx2.value": 0.2
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": -0.1
+    },
+    {
+      "source": "lfo1",
+      "dest": "op3.position",
+      "depth": 0.3
+    }
+  ]
+}

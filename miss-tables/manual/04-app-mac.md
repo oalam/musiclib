@@ -9,7 +9,7 @@ notes, régler un son et le sauver.
 ```bash
 cd miss-tables
 cmake --preset default && cmake --build --preset default
-open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --args "$PWD/patches/stack.json"
+open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --args "$PWD/patches/essais/stack.json"
 ```
 
 L'app sort sur la sortie audio courante du Mac. Sans chemin en argument,
@@ -61,7 +61,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 2. `Tab` : la ligne `keys` passe à `EDIT`.
 3. Tenir la barre d'espace (une note sonne) et tenir `S` : la coupure
    descend, la courbe de la case `CUT` glisse vers la gauche.
-4. `Cmd` + `S` : le réglage est écrit dans `patches/fx-dist.json`.
+4. `Cmd` + `S` : le réglage est écrit dans `patches/essais/fx-dist.json`.
 
 | Touche | Rôle |
 |---|---|
@@ -125,7 +125,7 @@ jettent les réglages non sauvés sans demander.
 
 Exemple : raccourcir la brillance du patch `stack`.
 
-1. Ouvrir `patches/stack.json` dans un éditeur de texte, à côté de l'app.
+1. Ouvrir `patches/essais/stack.json` dans un éditeur de texte, à côté de l'app.
 2. Baisser `op2.decay`, enregistrer.
 3. Cliquer `Reload`, jouer.
 

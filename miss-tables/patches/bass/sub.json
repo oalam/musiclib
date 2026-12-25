@@ -1,0 +1,20 @@
+{
+  "name": "sub",
+  "params": {
+    "op2.table": "triangle",
+    "op2.ratio": 2.0,
+    "op2.level": 0.15,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "op1.proc1.type": "DRIVE",
+    "op1.proc1.amount": 0.3,
+    "voice.pitch": -12,
+    "voice.mode": "MONO",
+    "filter1.type": "LP 1 Pole",
+    "filter1.cutoff": 300,
+    "amp.attack": 0.004,
+    "amp.decay": 0.4,
+    "amp.sustain": 0.8,
+    "amp.release": 0.06
+  }
+}

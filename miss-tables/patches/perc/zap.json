@@ -1,0 +1,21 @@
+{
+  "name": "zap",
+  "params": {
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "env2.decay": 0.07,
+    "amp.attack": 0.0,
+    "amp.decay": 0.12,
+    "amp.sustain": 0.0,
+    "amp.release": 0.03,
+    "voice.pitch": 12
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.9
+    }
+  ]
+}

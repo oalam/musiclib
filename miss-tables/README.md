@@ -23,7 +23,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) |
-| `patches/` | un fichier JSON par patch |
+| `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (47 instruments), `essais/` (74 patchs d'essai des slices) |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
 
@@ -50,7 +50,7 @@ cmake --preset default -DFETCHCONTENT_SOURCE_DIR_JUCE=$HOME/.cache/mr-trackz/bui
 ## Lancer l'app
 
 ```bash
-open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --args "$PWD/patches/stack.json"
+open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --args "$PWD/patches/essais/stack.json"
 ```
 
 Sortie audio courante du Mac, notes par le port MIDI virtuel `miss-tables`,
@@ -214,44 +214,44 @@ mêmes fichiers à l'octet près.
 ## Écouter un patch
 
 ```bash
-~/.cache/miss-tables/build/miss-tables-render patches/stack.json /tmp/stack.wav --os 2
-~/.cache/miss-tables/build/miss-tables-render patches/glide.json /tmp/glide.wav --os 2 --sweep
-~/.cache/miss-tables/build/miss-tables-render patches/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu
-~/.cache/miss-tables/build/miss-tables-render patches/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync
-~/.cache/miss-tables/build/miss-tables-render patches/cloche.json /tmp/cloche.wav --os 2        # LFO en bande audio sur un niveau
-~/.cache/miss-tables/build/miss-tables-render patches/filtre.json /tmp/filtre.wav --os 2        # passe-bas MS20 ouvert par l'enveloppe 1
-~/.cache/miss-tables/build/miss-tables-render patches/deux-filtres.json /tmp/deux.wav --os 2    # deux filtres en parallele
-~/.cache/miss-tables/build/miss-tables-render patches/poles.json /tmp/poles.wav --os 2          # LP Ldr12 a gauche, LP 8 Pole a droite
-~/.cache/miss-tables/build/miss-tables-render patches/steiner.json /tmp/steiner.wav --os 2      # Steiner, resonance forte
-~/.cache/miss-tables/build/miss-tables-render patches/porte.json /tmp/porte.wav --os 2          # LP Gate frappe par l'enveloppe 1
-~/.cache/miss-tables/build/miss-tables-render patches/voyelles.json /tmp/voyelles.wav --os 2    # Vowel, voyelle promenee par un LFO
-~/.cache/miss-tables/build/miss-tables-render patches/acide.json /tmp/acide.wav --os 2          # diode ladder
-~/.cache/miss-tables/build/miss-tables-render patches/peigne.json /tmp/peigne.wav --os 2        # peigne qui suit la note
-~/.cache/miss-tables/build/miss-tables-render patches/balayage.json /tmp/balayage.wav --os 2    # table harmo ouverte par l'enveloppe 1
-~/.cache/miss-tables/build/miss-tables-render patches/largeur.json /tmp/largeur.wav --os 2      # table pwm, deux LFO
-~/.cache/miss-tables/build/miss-tables-render patches/repli.json /tmp/repli.wav --os 2          # table fold frappee par l'enveloppe 1
-~/.cache/miss-tables/build/miss-tables-render patches/formant.json /tmp/formant.wav --os 2      # table formant promenee par un LFO
-~/.cache/miss-tables/build/miss-tables-render patches/formes.json /tmp/formes.wav --os 2        # liste de 8 formes parcourue par un LFO
-~/.cache/miss-tables/build/miss-tables-render patches/etirement.json /tmp/etirement.wav --os 2  # STRETCH frappe par l'enveloppe 1
-~/.cache/miss-tables/build/miss-tables-render patches/brouillage.json /tmp/brouillage.wav --os 2 # SMEAR promene par un LFO
-~/.cache/miss-tables/build/miss-tables-render patches/decalage.json /tmp/decalage.wav --os 2    # FORMANT, deux operateurs en sens contraires
-~/.cache/miss-tables/build/miss-tables-render patches/slide.json /tmp/slide.wav --os 2 --acid   # une voix, notes liees et accents
-~/.cache/miss-tables/build/miss-tables-render patches/pli.json /tmp/pli.wav --os 2              # FOLD frappe par l'enveloppe 1
-~/.cache/miss-tables/build/miss-tables-render patches/cassure.json /tmp/cassure.wav --os 2      # PD : du sinus vers la scie
-~/.cache/miss-tables/build/miss-tables-render patches/resonance.json /tmp/resonance.wav --os 2  # RESO : resonance sans filtre
-~/.cache/miss-tables/build/miss-tables-render patches/grain.json /tmp/grain.wav --os 2          # DRIVE promene par un LFO
-~/.cache/miss-tables/build/miss-tables-render patches/corde.json /tmp/corde.wav --os 2          # resonateur de Rings : corde pincee
-~/.cache/miss-tables/build/miss-tables-render patches/corde-retard.json /tmp/corde-retard.wav --os 2 # resonateur STRING : corde a retard
-~/.cache/miss-tables/build/miss-tables-render patches/sympathiques.json /tmp/sympa.wav --os 2      # resonateur SYMPA : 8 cordes sympathiques (aussi cordes-accord, SYMPA Q)
-~/.cache/miss-tables/build/miss-tables-render patches/voix-fm.json /tmp/voix-fm.wav --os 2          # resonateur FM : voix FM declenchee par le son de la voix
-~/.cache/miss-tables/build/miss-tables-render patches/corde-reverbe.json /tmp/corde-reverbe.wav --os 2 # resonateur STRING REV : la corde dans la reverbe de Rings
-~/.cache/miss-tables/build/miss-tables-render patches/plaque.json /tmp/plaque.wav --os 2        # resonateur : partiels ecartes
-~/.cache/miss-tables/build/miss-tables-render patches/caisse.json /tmp/caisse.wav --os 2        # pile FM tenue dans le resonateur
-~/.cache/miss-tables/build/miss-tables-render patches/grosse-caisse.json /tmp/kick.wav --os 2   # source Plaits : KICK (aussi caisse-claire, charley)
-~/.cache/miss-tables/build/miss-tables-render patches/essaim.json /tmp/essaim.wav --os 2        # source Plaits : SWARM (aussi grains, parole, souffle, poussiere)
-~/.cache/miss-tables/build/miss-tables-render patches/fm6.json /tmp/fm6.wav --os 2              # source Plaits : FM6 A (aussi accord, orgue, pincee, lame, puce, nappe)
-~/.cache/miss-tables/build/miss-tables-render patches/fx-delay.json /tmp/delay.wav --os 2 --tail 6  # bus delay / reverbe : 6 s de plus pour la queue
-~/.cache/miss-tables/build/miss-tables-render patches/fx-porte.json /tmp/porte-clock.wav --os 2     # GATE cale sur les 160 BPM du rendu (aussi fx-trous, fx-flanger)
+~/.cache/miss-tables/build/miss-tables-render patches/essais/stack.json /tmp/stack.wav --os 2
+~/.cache/miss-tables/build/miss-tables-render patches/essais/glide.json /tmp/glide.wav --os 2 --sweep
+~/.cache/miss-tables/build/miss-tables-render patches/essais/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu
+~/.cache/miss-tables/build/miss-tables-render patches/essais/sync.json /tmp/sync.wav --os 2 --sweep    # du son libre au hard sync
+~/.cache/miss-tables/build/miss-tables-render patches/essais/cloche.json /tmp/cloche.wav --os 2        # LFO en bande audio sur un niveau
+~/.cache/miss-tables/build/miss-tables-render patches/essais/filtre.json /tmp/filtre.wav --os 2        # passe-bas MS20 ouvert par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/essais/deux-filtres.json /tmp/deux.wav --os 2    # deux filtres en parallele
+~/.cache/miss-tables/build/miss-tables-render patches/essais/poles.json /tmp/poles.wav --os 2          # LP Ldr12 a gauche, LP 8 Pole a droite
+~/.cache/miss-tables/build/miss-tables-render patches/essais/steiner.json /tmp/steiner.wav --os 2      # Steiner, resonance forte
+~/.cache/miss-tables/build/miss-tables-render patches/essais/porte.json /tmp/porte.wav --os 2          # LP Gate frappe par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/essais/voyelles.json /tmp/voyelles.wav --os 2    # Vowel, voyelle promenee par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/essais/acide.json /tmp/acide.wav --os 2          # diode ladder
+~/.cache/miss-tables/build/miss-tables-render patches/essais/peigne.json /tmp/peigne.wav --os 2        # peigne qui suit la note
+~/.cache/miss-tables/build/miss-tables-render patches/essais/balayage.json /tmp/balayage.wav --os 2    # table harmo ouverte par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/essais/largeur.json /tmp/largeur.wav --os 2      # table pwm, deux LFO
+~/.cache/miss-tables/build/miss-tables-render patches/essais/repli.json /tmp/repli.wav --os 2          # table fold frappee par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/essais/formant.json /tmp/formant.wav --os 2      # table formant promenee par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/essais/formes.json /tmp/formes.wav --os 2        # liste de 8 formes parcourue par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/essais/etirement.json /tmp/etirement.wav --os 2  # STRETCH frappe par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/essais/brouillage.json /tmp/brouillage.wav --os 2 # SMEAR promene par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/essais/decalage.json /tmp/decalage.wav --os 2    # FORMANT, deux operateurs en sens contraires
+~/.cache/miss-tables/build/miss-tables-render patches/essais/slide.json /tmp/slide.wav --os 2 --acid   # une voix, notes liees et accents
+~/.cache/miss-tables/build/miss-tables-render patches/essais/pli.json /tmp/pli.wav --os 2              # FOLD frappe par l'enveloppe 1
+~/.cache/miss-tables/build/miss-tables-render patches/essais/cassure.json /tmp/cassure.wav --os 2      # PD : du sinus vers la scie
+~/.cache/miss-tables/build/miss-tables-render patches/essais/resonance.json /tmp/resonance.wav --os 2  # RESO : resonance sans filtre
+~/.cache/miss-tables/build/miss-tables-render patches/essais/grain.json /tmp/grain.wav --os 2          # DRIVE promene par un LFO
+~/.cache/miss-tables/build/miss-tables-render patches/essais/corde.json /tmp/corde.wav --os 2          # resonateur de Rings : corde pincee
+~/.cache/miss-tables/build/miss-tables-render patches/essais/corde-retard.json /tmp/corde-retard.wav --os 2 # resonateur STRING : corde a retard
+~/.cache/miss-tables/build/miss-tables-render patches/essais/sympathiques.json /tmp/sympa.wav --os 2      # resonateur SYMPA : 8 cordes sympathiques (aussi cordes-accord, SYMPA Q)
+~/.cache/miss-tables/build/miss-tables-render patches/essais/voix-fm.json /tmp/voix-fm.wav --os 2          # resonateur FM : voix FM declenchee par le son de la voix
+~/.cache/miss-tables/build/miss-tables-render patches/essais/corde-reverbe.json /tmp/corde-reverbe.wav --os 2 # resonateur STRING REV : la corde dans la reverbe de Rings
+~/.cache/miss-tables/build/miss-tables-render patches/essais/plaque.json /tmp/plaque.wav --os 2        # resonateur : partiels ecartes
+~/.cache/miss-tables/build/miss-tables-render patches/essais/caisse.json /tmp/caisse.wav --os 2        # pile FM tenue dans le resonateur
+~/.cache/miss-tables/build/miss-tables-render patches/essais/grosse-caisse.json /tmp/kick.wav --os 2   # source Plaits : KICK (aussi caisse-claire, charley)
+~/.cache/miss-tables/build/miss-tables-render patches/essais/essaim.json /tmp/essaim.wav --os 2        # source Plaits : SWARM (aussi grains, parole, souffle, poussiere)
+~/.cache/miss-tables/build/miss-tables-render patches/essais/fm6.json /tmp/fm6.wav --os 2              # source Plaits : FM6 A (aussi accord, orgue, pincee, lame, puce, nappe)
+~/.cache/miss-tables/build/miss-tables-render patches/essais/fx-delay.json /tmp/delay.wav --os 2 --tail 6  # bus delay / reverbe : 6 s de plus pour la queue
+~/.cache/miss-tables/build/miss-tables-render patches/essais/fx-porte.json /tmp/porte-clock.wav --os 2     # GATE cale sur les 160 BPM du rendu (aussi fx-trous, fx-flanger)
 ```
 
 Détail dans [manual/](manual/_index.md).

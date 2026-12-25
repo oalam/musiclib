@@ -1,0 +1,29 @@
+{
+  "name": "hat-ferme",
+  "params": {
+    "amp.release": 0.05,
+    "amp.level": 1.0,
+    "source.level": 1.0,
+    "source.model": "HAT",
+    "source.harmonics": 0.7,
+    "source.timbre": 0.7,
+    "source.morph": 0.15
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "source.morph",
+      "depth": 0.2
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

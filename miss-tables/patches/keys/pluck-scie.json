@@ -1,0 +1,29 @@
+{
+  "name": "pluck-scie",
+  "params": {
+    "op1.table": "saw",
+    "op2.table": "saw",
+    "op2.detune": 8,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 250,
+    "filter1.res": 0.2,
+    "filter1.env": 0.5,
+    "env1.decay": 0.18,
+    "amp.decay": 0.5,
+    "amp.sustain": 0.0,
+    "amp.release": 0.25,
+    "fx1.type": "DLY",
+    "fx1.value": 0.35,
+    "fx2.type": "REV",
+    "fx2.value": 0.15
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.15
+    }
+  ]
+}

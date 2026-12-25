@@ -1,0 +1,34 @@
+{
+  "name": "impact",
+  "params": {
+    "op1.level": 0.8,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.pitch": -24,
+    "env2.decay": 0.3,
+    "amp.attack": 0.0,
+    "amp.decay": 1.5,
+    "amp.sustain": 0.0,
+    "amp.release": 1.0,
+    "source.model": "PARTICLE",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.8,
+    "source.morph": 0.6,
+    "source.level": 0.5,
+    "fx1.type": "DIST",
+    "fx1.value": 0.4,
+    "fx2.type": "REV",
+    "fx2.value": 0.7
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.4
+    }
+  ],
+  "bus": {
+    "reverb.time": 6.0
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "sympathique",
+  "params": {
+    "op1.table": "saw",
+    "op1.level": 0.15,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "amp.attack": 0.2,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.8,
+    "amp.release": 1.8,
+    "amp.level": 0.25,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 2000,
+    "resonator.type": "SYMPA",
+    "resonator.structure": 0.4,
+    "resonator.brightness": 0.45,
+    "resonator.damping": 0.55,
+    "resonator.position": 0.3,
+    "resonator.mix": 0.25,
+    "fx1.type": "REV",
+    "fx1.value": 0.4
+  }
+}

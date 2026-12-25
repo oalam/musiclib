@@ -28,7 +28,7 @@ réglage, et finit toujours par la fiche « Réglages ».
 | `SPEC`, `LP Ldr24` | valeur d'un réglage à choix, écrite telle quelle dans le patch |
 | `OP 1`, `LFO 2` | un module, dans le texte |
 | 2 > 1 | une case de la matrice : `OP 2` agit sur `OP 1` |
-| patch `stack` | un patch livré, fichier `patches/stack.json` |
+| patch `stack` | un patch livré, fichier `patches/essais/stack.json` |
 | `--os 2` | une option des outils en ligne de commande |
 | « Filtres » | renvoi à une note du manuel, par son titre |
 | 0,25 et `0.25` | virgule dans le texte, point dans un patch |

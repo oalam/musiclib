@@ -56,6 +56,28 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.42.0] - 2026-12-25
+
+### Ajouté
+
+- [10] **Bibliothèque de patchs par instrument** : 47 patchs neufs dans
+  `patches/bass/` (7), `acid/` (6), `lead/` (6), `pad/` (6), `keys/`
+  (7), `perc/` (8), `fx/` (7). Tables d'usine seulement. Écrits sans
+  écoute ; niveaux recalés sur la mesure de crête de leur rendu (de -26
+  à -7 dB selon le jeu, aucun ne sature). Rendus d'écoute dans
+  `~/Desktop/miss-tables-patchs/`, un dossier par famille. Table des
+  instruments dans la note 20 du manuel.
+
+### Modifié
+
+- [10] Les 74 patchs d'essai passent dans `patches/essais/` ; le
+  manuel, le README, `manual/img/icones.txt` et les tests suivent.
+- [10] `loadPatchFile` cherche les tables dans le premier dossier
+  `tables/` rencontré en remontant depuis le patch, au lieu du seul
+  dossier voisin : un patch peut vivre dans un sous-dossier.
+- [10] Le test d'aller-retour de sauvegarde parcourt les sous-dossiers
+  (121 patchs).
+
 ## [0.41.0] - 2026-12-25
 
 ### Ajouté

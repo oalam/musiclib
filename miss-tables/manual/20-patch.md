@@ -41,6 +41,33 @@ garde sa valeur par défaut.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
 
+## La bibliothèque de patchs
+
+`patches/` est rangé par rôle de l'instrument dans un morceau. Le bouton
+`Patch...` de l'app ouvre sur le dossier du patch en cours : de là, on
+remonte d'un cran pour changer de famille.
+
+| Dossier | Instruments |
+|---|---|
+| `bass/` | `reese` (deux scies désaccordées), `sub` (sinus), `rolling` (basse courte qui roule), `growl-fm` (FM qui grogne), `wobble` (filtre balancé à la croche), `kickbass` (sinus à chute de hauteur, longue queue), `pulse` (largeur d'impulsion qui bouge) |
+| `acid/` | `diode-saw`, `diode-square` (les deux formes de la 303), `ms20-cri`, `core` (diode puis saturation dure), `pli` (sinus replié par l'enveloppe), `steiner` (passe-bande) |
+| `lead/` | `sync`, `hoover`, `cri-fm`, `voyelle`, `pwm`, `supersaw` |
+| `pad/` | `verre`, `cordes`, `choeur`, `drone-anneau`, `balayage`, `sympathique` |
+| `keys/` | `epiano-fm`, `cloche-fm`, `pluck-scie`, `orgue`, `marimba`, `harpe`, `clav` |
+| `perc/` | `kick-tribe`, `snare`, `hat-ferme`, `hat-ouvert`, `tom-fm`, `zap`, `bois`, `metal` |
+| `fx/` | `montee`, `descente`, `impact`, `souffle`, `sirene`, `grains`, `drone-sombre` |
+| `essais/` | les 74 patchs d'essai des slices, un par réglage ou par bloc à écouter ; le manuel les cite |
+
+Repères de jeu : les basses et les acides sont en `MONO` ou `LEGATO` ;
+les basses sonnent une octave sous la note jouée (`voice.pitch` à -12) ;
+`montee` et `descente` durent 4 mesures (LFO en mode `ONE`) ; la molette
+ouvre `sync`, `voyelle`, `cri-fm` et `orgue`. Ces patchs n'utilisent que
+les tables d'usine. Ils ont été écrits sans écoute, niveaux recalés sur
+mesure : à trier à l'oreille.
+
+Un patch rangé dans un sous-dossier trouve les tables dans le premier
+dossier `tables/` rencontré en remontant.
+
 ## Paramètres
 
 Chaque module porte la fiche de ses réglages (nom, rôle, plage, valeur

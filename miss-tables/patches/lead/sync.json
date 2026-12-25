@@ -1,0 +1,50 @@
+{
+  "name": "sync",
+  "params": {
+    "op1.level": 0.0,
+    "op2.table": "saw",
+    "op2.ratio": 2.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.04,
+    "env2.attack": 0.0,
+    "env2.decay": 0.5,
+    "env2.sustain": 0.3,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 6000,
+    "amp.release": 0.15,
+    "fx1.type": "DLY",
+    "fx1.value": 0.25
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "op2.ratio",
+      "depth": 0.08
+    },
+    {
+      "source": "wheel",
+      "dest": "op2.ratio",
+      "depth": 0.1
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 1,
+          "to": 2,
+          "depth": 1.0,
+          "type": "sync"
+        }
+      ],
+      "out": [
+        0.0,
+        1.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -62,9 +62,9 @@ TEST_CASE("un patch fautif leve PatchError")
 TEST_CASE("les patchs du depot se lisent")
 {
     const std::filesystem::path dir = MISSTABLES_PATCHES;
-    CHECK(loadPatchFile(dir / "para.json").name == "para");
-    CHECK(loadPatchFile(dir / "stack.json").name == "stack");
-    CHECK(loadPatchFile(dir / "glide.json").matrices.usedCount() == 3);
+    CHECK(loadPatchFile(dir / "essais" / "para.json").name == "para");
+    CHECK(loadPatchFile(dir / "essais" / "stack.json").name == "stack");
+    CHECK(loadPatchFile(dir / "essais" / "glide.json").matrices.usedCount() == 3);
 }
 
 TEST_CASE("le mode de phase d'un operateur se cite par son nom")
@@ -175,11 +175,11 @@ TEST_CASE("sauver : aller-retour sur tous les patchs du depot")
 {
     const std::filesystem::path dir = MISSTABLES_PATCHES;
     int seen = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(dir))
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(dir))
     {
         if (entry.path().extension() != ".json")
             continue;
-        INFO(entry.path().filename().string());
+        INFO(entry.path().string());
         std::ifstream file(entry.path());
         std::ostringstream text;
         text << file.rdbuf();

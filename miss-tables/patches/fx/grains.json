@@ -1,0 +1,43 @@
+{
+  "name": "grains",
+  "params": {
+    "amp.attack": 0.3,
+    "amp.release": 2.0,
+    "source.model": "GRAIN",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.5,
+    "source.morph": 0.4,
+    "filter1.type": "S&H",
+    "filter1.cutoff": 3000,
+    "filter1.res": 0.3,
+    "lfo1.speed": 5,
+    "lfo1.mult": "BPM4",
+    "lfo1.shape": "random",
+    "fx1.type": "DLY",
+    "fx1.value": 0.4,
+    "fx2.type": "REV",
+    "fx2.value": 0.5
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.harmonics",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

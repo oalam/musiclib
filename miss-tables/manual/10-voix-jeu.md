@@ -19,7 +19,7 @@ Exemple, patch `slide` : une scie dans `LP Diode24`, `voice.mode` =
 `LEGATO`, `voice.glide` = 0.06, `accent.amount` = 0.8.
 
 ```bash
-~/.cache/miss-tables/build/miss-tables-render patches/slide.json ~/Desktop/slide.wav --os 2 --acid
+~/.cache/miss-tables/build/miss-tables-render patches/essais/slide.json ~/Desktop/slide.wav --os 2 --acid
 ```
 
 | `voice.mode` | Ce que fait une note |

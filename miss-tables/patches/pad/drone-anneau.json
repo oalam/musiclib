@@ -1,0 +1,40 @@
+{
+  "name": "drone-anneau",
+  "params": {
+    "op2.ratio": 1.5,
+    "op3.ratio": 0.5,
+    "op4.ratio": 2.01,
+    "op1.pan": -0.5,
+    "op3.pan": 0.5,
+    "amp.attack": 1.5,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.8,
+    "amp.release": 3.0,
+    "amp.level": 0.5,
+    "lfo1.speed": 3,
+    "lfo1.mult": "BPM2",
+    "lfo2.speed": 5,
+    "lfo2.mult": "BPM2",
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 1800,
+    "fx1.type": "REV",
+    "fx1.value": 0.5
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op2.detune",
+      "depth": 0.1
+    },
+    {
+      "source": "lfo2",
+      "dest": "op4.detune",
+      "depth": 0.15
+    }
+  ],
+  "matrices": [
+    {
+      "preset": "RING"
+    }
+  ]
+}

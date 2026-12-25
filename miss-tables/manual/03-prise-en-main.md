@@ -12,7 +12,7 @@ module OP 2 qui module OP 1).
 ```bash
 cd miss-tables
 cmake --preset default && cmake --build --preset default
-~/.cache/miss-tables/build/miss-tables-render patches/stack.json ~/Desktop/stack.wav --os 2
+~/.cache/miss-tables/build/miss-tables-render patches/essais/stack.json ~/Desktop/stack.wav --os 2
 ```
 
 Le fichier contient 16 croches graves à 160 BPM puis un accord tenu 2 s,

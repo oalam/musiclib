@@ -1,0 +1,22 @@
+{
+  "name": "snare",
+  "params": {
+    "amp.release": 0.2,
+    "source.model": "SNARE",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.5,
+    "source.morph": 0.4,
+    "fx1.type": "REV",
+    "fx1.value": 0.12
+  },
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

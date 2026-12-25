@@ -1,0 +1,41 @@
+{
+  "name": "balayage",
+  "params": {
+    "op1.table": "saw",
+    "op1.detune": -9,
+    "op1.pan": -0.5,
+    "op2.table": "saw",
+    "op2.detune": 9,
+    "op2.pan": 0.5,
+    "op3.table": "saw",
+    "op3.ratio": 0.5,
+    "op3.level": 0.6,
+    "op4.level": 0.0,
+    "amp.attack": 0.6,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.8,
+    "amp.release": 1.8,
+    "amp.level": 0.5,
+    "op1.phase": "FREE",
+    "op2.phase": "FREE",
+    "lfo1.speed": 8,
+    "lfo1.mult": "BPM2",
+    "lfo1.shape": "triangle",
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 900,
+    "filter1.res": 0.3,
+    "fx1.type": "FLNG",
+    "fx1.value": 0.4,
+    "fx2.type": "FLNG2",
+    "fx2.value": 0.25,
+    "fx3.type": "REV",
+    "fx3.value": 0.3
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    }
+  ]
+}

@@ -53,7 +53,7 @@ de 1 :
 | `formant` | une bosse d'harmoniques qui monte dans le spectre, de l'harmonique 1 à l'harmonique 40 | `formant` (promené par un LFO) |
 
 ```bash
-~/.cache/miss-tables/build/miss-tables-render patches/balayage.json ~/Desktop/balayage.wav --os 2
+~/.cache/miss-tables/build/miss-tables-render patches/essais/balayage.json ~/Desktop/balayage.wav --os 2
 ```
 
 **Liste de formes.** Un opérateur peut lire, au lieu d'une

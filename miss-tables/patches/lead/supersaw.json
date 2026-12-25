@@ -1,0 +1,31 @@
+{
+  "name": "supersaw",
+  "params": {
+    "op1.table": "saw",
+    "op1.detune": -19,
+    "op1.pan": -0.7,
+    "op2.table": "saw",
+    "op2.detune": -6,
+    "op2.pan": -0.25,
+    "op3.table": "saw",
+    "op3.detune": 6,
+    "op3.pan": 0.25,
+    "op4.table": "saw",
+    "op4.detune": 19,
+    "op4.pan": 0.7,
+    "op1.phase": "FREE",
+    "op2.phase": "FREE",
+    "op3.phase": "FREE",
+    "op4.phase": "FREE",
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 4500,
+    "filter1.env": 0.2,
+    "env1.decay": 0.5,
+    "env1.sustain": 0.5,
+    "amp.attack": 0.005,
+    "amp.release": 0.3,
+    "amp.level": 0.3,
+    "fx1.type": "REV",
+    "fx1.value": 0.2
+  }
+}

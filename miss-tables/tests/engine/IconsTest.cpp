@@ -88,7 +88,7 @@ TEST_CASE("forme d'onde : le cycle lu, qui suit la position et les traitements",
     REQUIRE(top(sine, 3 * icon::width / 4) >= icon::height - 4); // creux aux trois quarts
 
     // Liste de 8 formes : la position change la forme.
-    Patch list = loadPatchFile(std::string(MISSTABLES_PATCHES) + "/formes.json");
+    Patch list = loadPatchFile(std::string(MISSTABLES_PATCHES) + "/essais/formes.json");
     set(list, param::ofOp(0, op::position)) = 0.0f;
     const Screen first = drawn(param::ofOp(0, op::position), list);
     set(list, param::ofOp(0, op::position)) = 3.0f / 7.0f; // quatrieme forme : la dent de scie

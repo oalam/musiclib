@@ -1,0 +1,35 @@
+{
+  "name": "souffle",
+  "params": {
+    "amp.attack": 1.0,
+    "amp.release": 1.5,
+    "source.model": "NOISE",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.4,
+    "source.morph": 0.6,
+    "lfo1.speed": 8,
+    "lfo1.mult": "BPM2",
+    "lfo1.shape": "triangle",
+    "fx1.type": "FLNG",
+    "fx1.value": 0.5,
+    "fx2.type": "REV",
+    "fx2.value": 0.4
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.timbre",
+      "depth": 0.4
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

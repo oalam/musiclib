@@ -1,0 +1,36 @@
+{
+  "name": "pli",
+  "params": {
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.06,
+    "accent.amount": 0.7,
+    "amp.decay": 0.3,
+    "amp.sustain": 0.6,
+    "amp.release": 0.06,
+    "op1.proc1.type": "FOLD",
+    "op1.proc1.amount": 0.35,
+    "amp.level": 1.0,
+    "filter1.type": "LP Ldr24",
+    "filter1.cutoff": 1200,
+    "filter1.res": 0.5,
+    "filter1.env": 0.2,
+    "filter1.drive": 0.4,
+    "env1.decay": 0.22,
+    "env2.decay": 0.18
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "op1.proc1.amount",
+      "depth": 0.35
+    },
+    {
+      "source": "velocity",
+      "dest": "op1.proc1.amount",
+      "depth": 0.15
+    }
+  ]
+}

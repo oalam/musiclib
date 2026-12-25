@@ -1,0 +1,29 @@
+{
+  "name": "metal",
+  "params": {
+    "op2.ratio": 1.41,
+    "op3.ratio": 2.76,
+    "op4.ratio": 5.4,
+    "op3.level": 0.7,
+    "amp.attack": 0.0,
+    "amp.decay": 0.25,
+    "amp.sustain": 0.0,
+    "amp.release": 0.15,
+    "amp.level": 1.0,
+    "voice.pitch": 12,
+    "filter1.type": "HP 3-Ler",
+    "filter1.cutoff": 1500
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "amp.decay",
+      "depth": 0.05
+    }
+  ],
+  "matrices": [
+    {
+      "preset": "RING"
+    }
+  ]
+}

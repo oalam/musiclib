@@ -350,6 +350,21 @@ namespace misstables
             throw PatchError("fichier de patch introuvable : " + path.string());
         std::ostringstream text;
         text << file.rdbuf();
-        return parsePatch(text.str(), std::filesystem::absolute(path).parent_path().parent_path() / "tables");
+        // Les tables sont dans le dossier `tables` voisin du dossier des
+        // patchs. Un patch range dans un sous-dossier (patches/bass/) remonte
+        // jusqu'au premier parent qui en a un ; a defaut, le voisin direct.
+        std::filesystem::path folder = std::filesystem::absolute(path).parent_path();
+        std::filesystem::path tables = folder.parent_path() / "tables";
+        for (std::filesystem::path up = folder.parent_path(); !up.empty(); up = up.parent_path())
+        {
+            if (std::filesystem::is_directory(up / "tables"))
+            {
+                tables = up / "tables";
+                break;
+            }
+            if (up == up.root_path())
+                break;
+        }
+        return parsePatch(text.str(), tables);
     }
 }

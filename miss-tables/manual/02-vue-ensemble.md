@@ -181,7 +181,7 @@ Pour les entendre l'un après l'autre :
 
 ```bash
 for p in filtre stack corde; do
-  ~/.cache/miss-tables/build/miss-tables-render patches/$p.json ~/Desktop/$p.wav --os 2
+  ~/.cache/miss-tables/build/miss-tables-render patches/essais/$p.json ~/Desktop/$p.wav --os 2
 done
 ```
 

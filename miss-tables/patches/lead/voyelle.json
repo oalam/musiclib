@@ -1,0 +1,31 @@
+{
+  "name": "voyelle",
+  "params": {
+    "op1.table": "saw",
+    "op2.table": "square",
+    "op2.detune": 7,
+    "op2.level": 0.6,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.05,
+    "filter1.type": "Vowel",
+    "filter1.res": 0.7,
+    "filter1.morph": 0.3,
+    "env2.decay": 0.4,
+    "env2.sustain": 0.4,
+    "amp.release": 0.15
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "filter1.morph",
+      "depth": 0.5
+    },
+    {
+      "source": "wheel",
+      "dest": "filter1.morph",
+      "depth": 0.5
+    }
+  ]
+}

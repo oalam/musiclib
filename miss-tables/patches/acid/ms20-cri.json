@@ -1,0 +1,32 @@
+{
+  "name": "ms20-cri",
+  "params": {
+    "op1.table": "saw",
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.06,
+    "accent.amount": 0.7,
+    "amp.decay": 0.3,
+    "amp.sustain": 0.6,
+    "amp.release": 0.06,
+    "filter1.type": "LP MS20",
+    "filter1.cutoff": 450,
+    "filter1.res": 0.9,
+    "filter1.env": 0.45,
+    "filter1.drive": 0.6,
+    "filter2.type": "HP MS20",
+    "filter2.cutoff": 120,
+    "filter2.res": 0.4,
+    "env1.decay": 0.16,
+    "amp.level": 0.6
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "filter1.res",
+      "depth": 0.1
+    }
+  ]
+}

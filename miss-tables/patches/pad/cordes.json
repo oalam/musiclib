@@ -1,0 +1,41 @@
+{
+  "name": "cordes",
+  "params": {
+    "amp.attack": 0.6,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.8,
+    "amp.release": 1.8,
+    "amp.level": 1.0,
+    "source.model": "STRING MACHINE",
+    "source.harmonics": 0.35,
+    "source.timbre": 0.6,
+    "source.morph": 0.5,
+    "source.aux": 0.5,
+    "source.level": 1.0,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 3000,
+    "lfo1.speed": 8,
+    "lfo1.mult": "BPM4",
+    "fx1.type": "CHOR",
+    "fx1.value": 0.5,
+    "fx2.type": "REV",
+    "fx2.value": 0.35
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.timbre",
+      "depth": 0.15
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

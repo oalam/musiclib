@@ -1,0 +1,37 @@
+{
+  "name": "pwm",
+  "params": {
+    "op1.table": "pwm",
+    "op1.position": 0.4,
+    "op2.table": "pwm",
+    "op2.position": 0.6,
+    "op2.detune": 9,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "lfo1.speed": 10,
+    "lfo1.mult": "BPM8",
+    "lfo2.speed": 13,
+    "lfo2.mult": "BPM8",
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 3500,
+    "filter1.res": 0.2,
+    "filter1.env": 0.2,
+    "env1.decay": 0.3,
+    "amp.release": 0.2,
+    "amp.level": 0.6,
+    "fx1.type": "DLY",
+    "fx1.value": 0.3
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.position",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo2",
+      "dest": "op2.position",
+      "depth": 0.3
+    }
+  ]
+}

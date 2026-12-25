@@ -1,0 +1,45 @@
+{
+  "name": "choeur",
+  "params": {
+    "op1.table": "formant",
+    "op1.position": 0.3,
+    "op2.table": "formant",
+    "op2.position": 0.5,
+    "op2.detune": 8,
+    "op1.pan": -0.3,
+    "op2.pan": 0.3,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "amp.attack": 0.6,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.8,
+    "amp.release": 1.8,
+    "amp.level": 1.0,
+    "lfo1.speed": 7,
+    "lfo1.mult": "BPM4",
+    "lfo2.speed": 4,
+    "lfo2.mult": "BPM4",
+    "filter1.type": "Vowel",
+    "filter1.res": 0.3,
+    "filter1.morph": 0.5,
+    "fx1.type": "REV",
+    "fx1.value": 0.5
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op1.position",
+      "depth": 0.25
+    },
+    {
+      "source": "lfo1",
+      "dest": "op2.position",
+      "depth": -0.25
+    },
+    {
+      "source": "lfo2",
+      "dest": "filter1.morph",
+      "depth": 0.3
+    }
+  ]
+}
