@@ -56,6 +56,18 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.48.1] - 2026-12-25
+
+### Corrigé
+
+- App : un chemin de patch refusé en ligne de commande (fichier
+  introuvable, patch mal formé) n'efface plus la session. L'erreur
+  s'affiche et la partie 1 reprend le patch gardé dans `session.json`.
+  Avant, la partie 1 restait sur le patch par défaut et `session.json`
+  était réécrit avec un chemin vide : le dernier patch était perdu à
+  chaque lancement. Un patch gardé dont le fichier manque garde aussi
+  son chemin. [9.B]
+
 ## [0.48.0] - 2026-12-25
 
 ### Ajouté

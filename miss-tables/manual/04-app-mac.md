@@ -16,7 +16,9 @@ L'app sort sur la sortie audio courante du Mac. Sans chemin en argument,
 elle reprend les patchs du dernier lancement ; au tout premier lancement,
 le patch par défaut du moteur (`PARA`). Un chemin en argument remplace le
 patch de la partie 1 ; la partie 2 reprend quand même le sien (voir
-« Deux parties »).
+« Deux parties »). Si ce chemin est refusé (fichier introuvable, patch
+mal formé), l'erreur s'affiche en rouge et la partie 1 reprend le patch
+du dernier lancement.
 
 ## D'où viennent les notes
 

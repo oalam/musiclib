@@ -117,12 +117,21 @@ juce::String SynthHost::restore (const host::Session& saved, const juce::File& f
     juce::String error;
     for (int part = 0; part < numParts; ++part)
     {
+        // Le chemin garde reste garde meme si son fichier manque aujourd'hui (disque
+        // absent, patch deplace) : un lancement rate n'efface pas la session.
         const auto& path = saved.parts[index (part)].patch;
-        const auto file = part == 0 && firstPatch != juce::File() ? firstPatch
-                        : path.empty() ? juce::File() : juce::File (juce::String::fromUTF8 (path.c_str()));
-        // Un fichier disparu depuis le dernier lancement : la partie garde son etat de depart.
-        if (file.existsAsFile() || (part == 0 && firstPatch != juce::File()))
-            if (const auto refused = loadPatch (part, file); refused.isNotEmpty())
+        state.parts[index (part)].patch = path;
+        const auto kept = path.empty() ? juce::File() : juce::File (juce::String::fromUTF8 (path.c_str()));
+        // Chemin de la ligne de commande pour la partie 1 : s'il est refuse (fichier
+        // introuvable, patch mal forme), l'erreur s'affiche et le patch garde est repris.
+        if (part == 0 && firstPatch != juce::File())
+        {
+            error = loadPatch (part, firstPatch);
+            if (error.isEmpty())
+                continue;
+        }
+        if (kept.existsAsFile())
+            if (const auto refused = loadPatch (part, kept); refused.isNotEmpty() && error.isEmpty())
                 error = refused;
     }
     return error;
