@@ -15,7 +15,9 @@ l'arpège restent décrits dans SPEC.md (slices 11 à 21).
 v0.62.0, à essayer ; cf. « Découpage »). La 30.E est passée avant la 30.C
 et la 30.D à la demande de l'utilisateur. Le préalable de la 30.G (jouer
 les exercices de KT25 avant de coder) est levé par l'utilisateur le
-2026-12-25 : tout se code dans l'ordre et s'ajuste à l'usage. Chaque règle est soit **arbitrée** (deux listes
+2026-12-25 : tout se code dans l'ordre et s'ajuste à l'usage. La 30.G est
+recadrée le 2026-12-25 : d'un bloc, avec les tracks 17 et 18 de
+`miss-tables`, après la slice 33. Chaque règle est soit **arbitrée** (deux listes
 ci-dessous), soit **proposée** (tout le reste), à confirmer avant ou
 pendant le code. Les six propositions de la 30.A (pads, LED, page `SEQ`,
 sorties, notes maintenues, silence qui ne consomme pas de note) ont été
@@ -545,6 +547,16 @@ Demandée le 2026-12-15 d'après la fiche KT25 (contrepoint). **Arbitré** :
 la voix B est **déduite de la voix A**, ce n'est pas une seconde séquence à
 écrire. Si A change, B change avec elle. Le reste est proposé.
 
+**Arbitré le 2026-12-25 (réponses de l'utilisateur)** :
+
+- **La tranche se code d'un bloc** : les 8 encodeurs de `VOX`, les 6
+  rythmes, les 6 mélodies, `COR`, l'échange et les pads de la page `VOX`.
+- **Les deux voix peuvent jouer dans deux patchs de `miss-tables`** : les
+  tracks 17 et 18 s'ajoutent au choix de `TRK` (slice 33 de
+  [SPEC.md](SPEC.md)).
+- **Ordre** : slice 9 de `miss-tables` (deux parties, un canal chacune),
+  puis slice 33 (tracks 17 et 18), puis la 30.G.
+
 Exemple : banque D (la# phrygien), la séquence joue sur la track 13, coups
 aux pas 1, 4, 7, 11 et 13. Page `VOX`, `TRK` à 14, `DLY` à 2, `INT` à +7 :
 la même ligne revient sur la 14, deux pas plus tard et une octave plus
@@ -559,7 +571,7 @@ Juste après `SEQ`, par BROWSE. Pad tenu ou non, elle règle la voix B.
 
 | Encodeur | Valeurs | Départ | Effet |
 |---|---|---|---|
-| 1 `TRK` | `OFF`, 1 à 15 | `OFF` | track de B ; `OFF` = une seule voix. **SHIFT tenu : track de A**, 1 à 15 |
+| 1 `TRK` | `OFF`, 1 à 15, `S1`, `S2` | `OFF` | track de B ; `OFF` = une seule voix. **SHIFT tenu : track de A**, 1 à 15, `S1`, `S2` |
 | 2 `RHY` | `FOLW`, `GAPS`, `HALF`, `EUCL`, `ACNT`, `CALL` | `FOLW` | rythme de B (table ci-dessous) |
 | 3 `DLY` | 0 à 15 pas | 0 | retard de B sur A ; sans effet en `GAPS` et `CALL` |
 | 4 `MEL` | `FOLW`, `MIRR`, `REVR`, `PEDL`, `CHRD`, `LAST` | `FOLW` | mélodie de B (table plus bas) |
@@ -573,6 +585,12 @@ Juste après `SEQ`, par BROWSE. Pad tenu ou non, elle règle la voix B.
 track ne peut pas porter les deux voix : l'encodeur saute celle de l'autre.
 La 16 est exclue : son canal est celui de l'AUTO CHANNEL. Changer de track
 pendant qu'une note sonne la coupe sur l'ancienne track.
+
+**`S1` et `S2` sont les tracks 17 et 18**, les deux parties de
+`miss-tables` (arbitré le 2026-12-25). Les deux voix se mêlent
+librement : A sur la 13 de la DT2 et B sur `S2`, ou A sur `S1` et B sur
+`S2` pour deux patchs du synthé. Sans le port `miss-tables`, l'encodeur
+saute `S1` et `S2` (proposé).
 
 ### Ce que joue B
 
@@ -656,7 +674,8 @@ pas de quintes parallèles) ne sont pas garanties ; l'oreille tranche.
   de A passe sur la track de B et inversement. **Chaque track garde son
   registre** : `INT` reste attaché à la track choisie par `TRK`, sinon la
   voix haute tomberait dans la bande de l'autre.
-- **Faire entrer ou taire une voix** : MUTE + pad, comme d'habitude. C'est
+- **Faire entrer ou taire une voix** : MUTE + pad, comme d'habitude ; MUTE
+  + `SYN 1` ou `SYN 2` pour une voix du synthé (slice 33). C'est
   aussi le test de KT25 : une voix coupée, l'autre doit tenir seule.
 - **Tracks fixées** : avec une seule voix, A joue sur la track choisie par
   SELECT + pad, comme en `ARPG`. Dès que B est active, les deux voix restent
@@ -679,9 +698,12 @@ pas de quintes parallèles) ne sont pas garanties ; l'oreille tranche.
   Les coupures de B suivent ces réglages. ERASE bref en `SEQ` ne les
   touche pas.
 
-**Préalable** : jouer les quatre premiers exercices de KT25 sur la DT2,
-comme la fiche le demande. Ils diront quelles relations méritent leur
-encodeur, avant de coder.
+**Préalable levé le 2026-12-25** : les quatre premiers exercices de KT25
+ne sont plus demandés avant le code. Les relations se trient à l'usage.
+
+**À construire en 30.G** (reporté de la 30.A) : la mémoire des 16
+derniers pas joués par A (type, durée, note de la source, décalage,
+vélocité), dont `FOLW`, `ACNT` et `LAST` ont besoin.
 
 ## Écrans
 
@@ -756,7 +778,7 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 | **30.D** | capture et retour (DUPLICATE bref), banque de 16 séquences, `PREV` | une ligne par morceau, casser et revenir |
 | **30.E** | `PLS`, `ROT`, `RND`, `RAND` | chercher et varier |
 | **30.F** | `ACC`, `MAX`, `MOD` | les montées ; après essai des précédentes |
-| **30.G** | seconde voix : page `VOX`, échange des rôles | canon, hoquet, miroir ; après les exercices de KT25 |
+| **30.G** | seconde voix : page `VOX`, échange des rôles, d'un bloc | canon, hoquet, miroir, sur deux tracks de la DT2 ou deux patchs de `miss-tables` ; après la slice 33 |
 | **30.I** | page `TIME` : groove et accidents de rythme ; après la 30.E | casser la boucle toutes les 4 ou 8 mesures |
 | **30.H** | dessins animés de la maquette ; possible dès que la slice 29 est faite | lire la ligne et les réglages d'un coup d'oeil |
 
@@ -954,8 +976,10 @@ DT2 lancée à 160 BPM, un pad tenu en `ARPG`, puis NAVIGATE :
   Start le remet à 0.
 - **30.G** : l'exemple de la seconde voix donne les pas annoncés ; en
   `GAPS`, aucune attaque commune ; chaque voix coupée laisse l'autre
-  intacte ; l'échange tombe sur un premier temps, sans note bloquée ; les
-  deux tracks s'enregistrent ensemble en LIVE REC.
+  intacte ; l'échange tombe sur un premier temps, sans note bloquée ; sur
+  deux tracks de la DT2, elles s'enregistrent ensemble en LIVE REC ; A sur
+  `S1` et B sur `S2`, chaque voix sonne dans son patch de `miss-tables`
+  (rien ne les enregistre pour l'instant, cf. slice 33).
 - **Partout** : un tour capté en LIVE REC relit la même ligne.
 
 ## Questions ouvertes
