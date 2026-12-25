@@ -126,7 +126,7 @@ pas la note, l'accord de ces partiels change d'une note à l'autre.
 | `BPM2K` à 160 BPM | speed x 10,7 Hz : la vitesse suit le tempo |
 
 - **Destinations suivies à l'échantillon** : `voice.pitch`, `opN.ratio`,
-  `opN.detune`, `opN.level`, `amp.level`, `opN.position`. Les autres
+  `opN.detune`, `opN.pitch`, `opN.level`, `amp.level`, `opN.position`. Les autres
   (position de matrice, panoramique) restent calculées par bloc et
   sonnent en escalier sous un LFO rapide.
 - **À partir de 20 Hz.** Plus lent, le LFO garde le calcul par bloc,
@@ -212,7 +212,7 @@ La modulation est calculée 750 fois par seconde. Entre deux valeurs :
 |---|---|
 | niveaux, panoramiques, `amp.level`, matrice, cutoffs, doses de `FOLD` / `PD` / `RESO` / `DRIVE` | glissent : aucune marche |
 | position en `SPEC`, doses de `STRETCH` / `SMEAR` / `FORMANT` | fondu d'un bloc entre deux timbres |
-| hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`) | saute par marches de 1,33 ms, sauf LFO à 20 Hz ou plus |
+| hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`, `opN.pitch`) | saute par marches de 1,33 ms, sauf LFO à 20 Hz ou plus |
 | temps d'enveloppe (`*.attack`, `.decay`, `.sustain`, `.release`) | lus à la note dans le patch : une route vers eux est sans effet |
 | vitesse, fondu et phase d'un LFO | modulables, avec un bloc de retard |
 

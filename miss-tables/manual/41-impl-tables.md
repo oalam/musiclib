@@ -66,7 +66,7 @@ moitié de la cadence. En x1 (48 kHz) :
 - **Le changement de copie est sec** en lecture simple : une note qui
   glisse à travers un seuil change de copie d'un bloc au suivant, sans
   fondu. La fréquence comptée est celle de l'opérateur (note,
-  glissement, `voice.pitch`, `opN.ratio`, `opN.detune`).
+  glissement, `voice.pitch`, `opN.ratio`, `opN.detune`, `opN.pitch`).
 
 ## Lecture simple
 

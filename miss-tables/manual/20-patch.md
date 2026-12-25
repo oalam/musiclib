@@ -1,9 +1,11 @@
 # Écrire un patch
 
 Un patch est la mémoire d'un son : la liste de tous ses réglages. Sur
-une machine, on l'enregistre d'un bouton ; ici, en attendant une page
-d'édition, c'est un fichier texte qu'on écrit à la main, où ne figurent
-que les réglages qui s'écartent de leur valeur par défaut. Cette note
+une machine, on l'enregistre d'un bouton ; ici c'est un fichier texte,
+que la fenêtre de l'app écrit quand on sauve (« Jouer le synthé sur le
+Mac ») et qu'on peut aussi écrire à la main : les cases d'une matrice,
+les routes et les macros ne se règlent encore que là. N'y figurent que
+les réglages qui s'écartent de leur valeur par défaut. Cette note
 donne la forme du fichier ; le sens de chaque réglage est dans la note
 de son module.
 
@@ -52,21 +54,45 @@ remonte d'un cran pour changer de famille.
 
 | Dossier | Instruments |
 |---|---|
-| `bass/` | `reese` (deux scies désaccordées), `sub` (sinus), `rolling` (basse courte qui roule), `growl-fm` (FM qui grogne), `wobble` (filtre balancé à la croche), `kickbass` (sinus à chute de hauteur, longue queue), `pulse` (largeur d'impulsion qui bouge) |
-| `acid/` | `diode-saw`, `diode-square` (les deux formes de la 303), `ms20-cri`, `core` (diode puis saturation dure), `pli` (sinus replié par l'enveloppe), `steiner` (passe-bande) |
-| `lead/` | `sync`, `hoover`, `cri-fm`, `voyelle`, `pwm`, `supersaw` |
-| `pad/` | `verre`, `cordes`, `choeur`, `drone-anneau`, `balayage`, `sympathique` |
-| `keys/` | `epiano-fm`, `cloche-fm`, `pluck-scie`, `orgue`, `marimba`, `harpe`, `clav` |
-| `perc/` | `kick-tribe`, `snare`, `hat-ferme`, `hat-ouvert`, `tom-fm`, `zap`, `bois`, `metal` |
-| `fx/` | `montee`, `descente`, `impact`, `souffle`, `sirene`, `grains`, `drone-sombre` |
+| `bass/` | `reese` (deux scies désaccordées), `sub` (sinus), `rolling` (basse courte qui roule), `growl-fm` (FM qui grogne), `wobble` (filtre balancé à la croche), `kickbass` (sinus à chute de hauteur, longue queue), `pulse` (largeur d'impulsion qui bouge), `offbeat` (donk FM court, pour le contretemps tribe), `rumble` (grave saturé puis coupé à 160 Hz), `hardtek` (scie et carré dans un `LP MS20` poussé) |
+| `acid/` | `diode-saw`, `diode-square` (les deux formes de la 303), `ms20-cri`, `core` (diode puis saturation dure), `pli` (sinus replié par l'enveloppe), `steiner` (passe-bande), `mental` (carré, diode très résonante, fuzz `STOMP`), `tordu` (`LP RWarp` et repli) |
+| `lead/` | `sync`, `hoover`, `cri-fm`, `voyelle`, `pwm`, `supersaw`, `stab-rave` (accord mineur sur une note), `laser` (chute de hauteur, Steiner qui suit la note) |
+| `pad/` | `verre`, `cordes`, `choeur`, `drone-anneau`, `balayage`, `sympathique`, `brume` (sombre, tables `formant` et `harmo`) |
+| `keys/` | `epiano-fm`, `cloche-fm`, `pluck-scie`, `orgue`, `marimba`, `harpe`, `clav`, `donk` (FM frappée) |
+| `perc/` | `kick-tribe`, `snare`, `hat-ferme`, `hat-ouvert`, `tom-fm`, `zap`, `bois`, `metal`, `clap`, `rim`, `conga`, et dix kicks (table ci-dessous) |
+| `fx/` | `montee`, `descente`, `impact`, `souffle`, `sirene`, `grains`, `drone-sombre`, `alarme` (deux notes alternées à la noire), `vortex` (bruit en passe-bande promené, flanger) |
+| `exp/` | 10 instruments expérimentaux sur les tables de `tables/tiers/` et les listes de matrices ; ils ne se chargent pas sur une machine qui n'a pas ces banques |
 | `essais/` | les 74 patchs d'essai des slices, un par réglage ou par bloc à écouter ; le manuel les cite |
+
+Les kicks de `perc/`, du plus rond au plus dur. Tous partent d'un sinus
+(`OP 1`) dont la hauteur chute à l'attaque (`env2` vers `voice.pitch`),
+puis passent dans `DIST` ; ils sonnent une octave sous la note jouée et
+sont en `MONO` (une frappe coupe la queue de la précédente).
+
+| Kick | Terrain | Chute de hauteur | Durée (`amp.decay`) | Saturation | Particularité |
+|---|---|---|---|---|---|
+| `kick-tribe-rond` | tribe | 24 demi-tons en 0,05 s, puis 4 en 0,18 s | 0,38 s | `SOFT` 0.3 | deux chutes : claque puis corps qui descend |
+| `kick-tribe-sec` | tribe | 34 demi-tons en 0,025 s | 0,16 s | `HARD` 0.45, passe-bas 6 kHz | court, laisse la place à une basse |
+| `kick-tribe-rebond` | tribe | 19 demi-tons en 0,09 s | 0,3 s | `TUBE` 0.4 | chute lente, qui s'entend comme une note |
+| `kick-piou` | tribe, acid | 41 demi-tons en 0,16 s | 0,3 s | `SOFT` 0.35 | grand glissement, kick « qui chante » |
+| `kick-fm` | tribe, mental | 26 demi-tons en 0,04 s | 0,3 s | `OVDR` 0.35 | `OP 2` (ratio 3,5) module l'attaque : clic métallique |
+| `kick-creux` | mental | 26 demi-tons en 0,04 s | 0,32 s | `ZERO SQ` 0.5, passe-bas 3,5 kHz | timbre creux et nasal |
+| `kick-mental` | mental | 31 demi-tons en 0,03 s, puis 6 en 0,25 s | 0,55 s | mutant `DRIVE`, puis `HARD` 0.6, passe-bas 4,5 kHz | longue queue saturée |
+| `kick-mental-acide` | mental, acid | 29 demi-tons en 0,035 s | 0,5 s | `LP MS20` résonant ouvert par `env1`, puis `DIODE` 0.55 | la queue passe dans un filtre qui se referme |
+| `kick-hardtek` | hardtek | 29 demi-tons en 0,04 s, puis 5 en 0,2 s | 0,45 s | `HARD` 0.8, passe-bas 3 kHz résonant | sinus plaqué en carré |
+| `kick-hardtek-plie` | hardtek | 26 demi-tons en 0,04 s | 0,5 s | mutant `FOLD` ouvert par `env3`, puis `SIN FOLD` 0.5 | attaque repliée qui se nettoie dans la queue |
+
+Chute en demi-tons : profondeur de la route x 48 (0,5 x 48 = 24). Pour
+régler un kick : `env2.decay` et la profondeur de sa route pour la
+claque, `amp.decay` pour la longueur, la case `DIST` pour la dureté.
 
 Repères de jeu : les basses et les acides sont en `MONO` ou `LEGATO` ;
 les basses sonnent une octave sous la note jouée (`voice.pitch` à -12) ;
 `montee` et `descente` durent 4 mesures (LFO en mode `ONE`) ; la molette
-ouvre `sync`, `voyelle`, `cri-fm` et `orgue`. Ces patchs n'utilisent que
-les tables d'usine. Ils ont été écrits sans écoute, niveaux recalés sur
-mesure : à trier à l'oreille.
+ouvre `sync`, `voyelle`, `cri-fm` et `orgue`. Hors `exp/`, ces patchs
+n'utilisent que les tables d'usine. Ils ont été écrits sans écoute, niveaux recalés sur
+mesure : à trier à l'oreille. Le second lot (24 patchs, dont les dix
+kicks) est dans le même cas.
 
 Un patch rangé dans un sous-dossier trouve les tables dans le premier
 dossier `tables/` rencontré en remontant.

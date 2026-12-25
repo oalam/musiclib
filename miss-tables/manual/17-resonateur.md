@@ -167,7 +167,7 @@ pincée se prolonge en halo.
 
 - **Pas de réglage de réverbe à part** : pour une corde longue dans
   peu de réverbe, prendre `STRING` et un envoi vers la réverbe du bus
-  quand les effets seront là.
+  (case `REV`, voir « Bus : delay et réverbe »).
 - **`damping` en deux temps** : jusqu'à 0,68 la corde s'allonge, plus
   vite qu'en `STRING` au même réglage ; au-dessus elle ne bouge plus,
   seule la réverbe s'allonge. La queue s'éteint toujours, en moins de

@@ -1,7 +1,7 @@
 # État d'avancement
 
-Chaque slice de SPEC.md livre sa partie du manuel. Détail et versions dans
-CHANGELOG.md.
+Chaque slice de SPEC.md (table « Phases ») livre sa partie du manuel.
+Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 
 | Slice | Ce qu'elle a livré | Note du manuel |
 |---|---|---|
@@ -9,8 +9,9 @@ CHANGELOG.md.
 | 1.B | app Mac jouée en MIDI | « Jouer le synthé sur le Mac » |
 | 2 | types de case (phase, sync, anneau), phase à la note | « La matrice », « Opérateurs » |
 | 3.A à 3.C | routes, enveloppes libres, LFO, LFO en bande audio | « Modulation » |
-| 4 | deux filtres par voix, 29 types | « Filtres » |
+| 4 | deux filtres par voix, 28 types | « Filtres » |
 | 5.A à 5.C | tables à plusieurs cycles, morphing spectral, liste de formes | « Tables d'onde » |
+| 5.D | tables lues dans des fichiers WAV de `tables/` | « Tables d'onde », « Tes propres tables » |
 | 6.A, 6.C | mutants | « Mutants » |
 | 6.B | jeu à une voix, glissement, accent | « Voix et jeu » |
 | 6.D, 6.H.1 à 6.H.4 | résonateur : `MODAL`, `STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV` | « Résonateur » |
@@ -18,16 +19,23 @@ CHANGELOG.md.
 | 7.B | effets de la partie sans clock (`FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`), limiteur de sortie | « Effets » |
 | 7.C | bus commun : delay et réverbe, envois `DLY` et `REV`, réglages `bus.*` | « Bus : delay et réverbe » |
 | 7.D | effets calés sur la clock (`GATE`, `DROP`, `FLNG`), position comptée depuis le Start MIDI | « Effets », « Les effets calés sur la clock » |
+| 7.E | modulation des effets : case `LFO` calée sur la clock, routes vers `fxN.value` | « Effets », « Moduler un effet » |
 | 7.F | saturation à 12 types : `DIST`, `DIST2`, filtre avant ou après, biais, mélange | « Effets », « La saturation `DIST` » |
 | 8.C | fenêtre à deux écrans, réglage des pages au clavier du Mac, sauvegarde du patch | « Jouer le synthé sur le Mac » |
 | 8.D | valeurs jouées sur les écrans : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation | « Jouer le synthé sur le Mac », « Les valeurs jouées » |
 | 8.E.3 | pages de la source et du résonateur sur les écrans | « Source Plaits », « Résonateur » |
 | 8.E.2 | pages des effets et du bus sur les écrans, effet d'une case changé au clavier | « Effets », « Bus : delay et réverbe », « Jouer le synthé sur le Mac » |
 | 8.C (suite) | patch et dossier voisins par `Alt` + flèches | « Jouer le synthé sur le Mac » |
+| 8.F | vignettes larges à la manière Elektron : un dessin pour plusieurs cases, un pictogramme par modèle de source et de résonateur | « Jouer le synthé sur le Mac » |
+| 10 (lot 1) | bibliothèque rangée par rôle : 47 instruments dans `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` ; les 74 patchs d'essai dans `essais/` | « Écrire un patch », « La bibliothèque de patchs » |
 | 10 (lot `exp/`) | 10 instruments chauds et expérimentaux sur les tables tierces et les listes de matrices | « Écrire un patch » |
 | 9.A | moteur à deux parties : un patch chacune, réservoir de 16 voix partagé, plancher de 4 voix, niveau et panoramique par partie ; rendu à deux patchs | « Comprendre le moteur », « Deux parties » |
 | 9.B | deux parties dans l'app : canal MIDI par partie, touches `1` / `2`, repère `P1` / `P2`, `session.json` | « Jouer le synthé sur le Mac », « Deux parties » |
 | 11.A | LFO à pas (`step`, objet `steps` du patch), hauteur par opérateur `opN.pitch` | « Modulation », « Le LFO à pas » |
+| 11.B | édition des pas d'un LFO dans la fenêtre : module `STEPS`, case `LEN` | « Modulation », « Le LFO à pas » |
+| 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 
-Pas encore là : page d'édition à la MK2, niveau et panoramique d'une partie réglables dans la fenêtre. Voir
+À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), la clock MIDI sur la DT2 elle-même.
+
+Pas encore là : la matrice dans la fenêtre (8.G, cadrée), la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

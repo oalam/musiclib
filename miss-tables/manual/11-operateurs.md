@@ -33,8 +33,8 @@ l'octave et la quinte avec une enveloppe plus courte encore.
 Une page de 8 cases, une par encodeur : la vignette, le nom dessous, la
 valeur à droite quand elle en dit plus que le dessin. `LVL`, toujours
 en première case, est une barre ; `TBL` et `POS` partagent un seul
-dessin large, un cycle de la forme lue, mutants compris ; `RAT` et
-`DET`, sur l'écran de droite, partagent le leur : la forme répétée
+dessin large, un cycle de la forme lue, mutants compris ; `RAT`, `DET`
+et `PIT`, sur l'écran de droite, partagent le leur : la forme répétée
 selon le `ratio`. Quand plusieurs cases règlent le même objet, il est
 dessiné une fois sur toute leur largeur, à la manière des écrans
 Elektron ; chaque encodeur garde son nom et sa valeur dessous. `POS` écrit sa valeur en centièmes : sur une table à une seule
@@ -46,8 +46,8 @@ le son part se remplit depuis le centre, jusqu'au trait de position.
 ![Vignette de op2.pan à mi-course à gauche](img/11-icone-pan.svg)
 
 Les deux mutants de l'opérateur ont leur page, `OP1MUT` à `OP4MUT`
-(voir « Mutants »). Ces vignettes sont celles des écrans de la façade, qui ne
-sont pas encore branchés : le manuel les tire du même code de dessin.
+(voir « Mutants »). Ces vignettes sont celles des écrans, tels que la
+fenêtre du Mac les montre : le manuel les tire du même code de dessin.
 
 ## Trajet du signal
 
@@ -212,8 +212,8 @@ reste, une durée très courte gardant 3 colonnes pour rester visible.
 - **L'enveloppe est aussi une source** de modulation, `op1.env` à
   `op4.env` : celle d'un modulateur peut ouvrir un filtre en même
   temps que la brillance.
-- **Une voix reprise repart de zéro** : l'enveloppe ne continue pas
-  depuis son niveau du moment.
+- **Sur une voix reprise encore sonnante**, l'enveloppe repart de son
+  niveau du moment, pas de zéro (« Voix et jeu », « Pièges »).
 
 ## Recettes
 

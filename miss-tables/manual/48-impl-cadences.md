@@ -100,9 +100,10 @@ revenir dans l'audible (sous 20 kHz), il doit dépasser
 ## Niveau de sortie
 
 Les voix sont additionnées puis multipliées par 0,25 (-12 dB) : 4 voix
-à pleine crête en phase atteignent 1. Rien ne limite au-delà : 16 voix
-fortes, un résonateur tenu ou une résonance de filtre peuvent
-dépasser.
+à pleine crête en phase atteignent 1. Au-delà (16 voix fortes, un
+résonateur tenu, une résonance de filtre), c'est le limiteur de sortie
+qui retient le son, après les effets et le bus (« Implémentation :
+effets »).
 
 ## Pour le sound design
 

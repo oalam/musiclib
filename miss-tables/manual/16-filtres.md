@@ -179,8 +179,8 @@ clic est possible.
 | `acide` | `LP Diode24` |
 | `peigne` | `Comb +` qui suit la note |
 
-Écoutés et jugés bons : `filtre` et `deux-filtres`. Les six autres n'ont
-pas encore été écoutés. Sans patch d'écoute : les 3-Ler, `LP Ldr24`,
+Écoutés et jugés bons : `filtre` et `deux-filtres`. Les six autres ont
+été écoutés par l'utilisateur (dit le 2026-12-25), sans retour détaillé. Sans patch d'écoute : les 3-Ler, `LP Ldr24`,
 `HP MS20`, `SVF LNH`, `LP 1 Pole`, les warps, `S&H`, `AP`.
 
 ## Réglages

@@ -35,5 +35,5 @@
 18c-icone-page-bus.svg      ../../patches/essais/fx-delay.json  page:BUS
 
 # 15 Source, 17 Resonateur
-15-icone-page-source.svg    ../../patches/essais/grain.json     page:SRC
+15-icone-page-source.svg    ../../patches/essais/grains.json    page:SRC
 17-icone-page-resonateur.svg ../../patches/essais/corde.json    page:RESO

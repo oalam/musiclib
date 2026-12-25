@@ -107,6 +107,12 @@ mesure repart des deux derniers tops. `PartFx` donne à chaque échantillon sa p
   `fx.flng.feedback` x valeur, prise après un passe-haut à 150 Hz. Le
   retard rejoint sa cible en 20 échantillons : un recalage de la clock
   ne claque pas.
+- Case `LFO` (`libs/fx/Lfo.h`) : valeur visée de la case placée juste
+  avant = sa valeur + profondeur x la moitié de sa course x forme de
+  `fx.lfo.wave` lue à la position modulo la période (768 à 6 tics, de
+  8 mesures à 1/16), bornée à la plage de la cible. Le lissage de 15 ms
+  des valeurs passe après. Sans effet si la case d'avant est libre ou
+  tient `LFO` ou `LFO2`.
 
 ## Bus
 
@@ -157,11 +163,15 @@ gain vaut 1 et la multiplication ne change aucun bit.
 
 ## Limites
 
-- Un seul bus et une seule partie pour l'instant. Avec deux parties, le
-  niveau auquel les échos entrent dans la réverbe reste à définir (il
-  suit aujourd'hui l'envoi `REV` de la partie).
+- Un seul bus pour les deux parties ; seul le patch de la partie 1 en
+  change les réglages (voir « Deux parties » dans « Comprendre le
+  moteur »). Le niveau auquel les échos entrent dans la réverbe reste à
+  définir avec deux parties (il a été posé sur l'envoi `REV` quand il
+  n'y en avait qu'une).
 - Le bus n'a pas de niveau de retour : les envois sont le seul dosage.
-- Les valeurs sont lues dans le patch : aucune route ne les module.
+- Les réglages du bus (`bus.*`) sont lus dans le patch : aucune route
+  ne les module. Les cases, elles, se modulent par la case `LFO` et par
+  les routes vers `fxN.value` (« Effets », « Moduler un effet »).
 - Le motif de `DROP` ne change jamais. Stop et Continue MIDI sont
   ignorés : sans Start, le début de mesure est arbitraire.
 - Changer `fxN.type` en cours de jeu fait glisser l'ancien effet vers

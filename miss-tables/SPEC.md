@@ -6,16 +6,31 @@ cree: 2026-12-23
 
 # SPEC — miss-tables : synthé à tables d'onde joué par mr-brain
 
-Références : [HYDRASYNTH.md](HYDRASYNTH.md) (la machine dont on part),
-[VEILLE.md](VEILLE.md) (formats, algorithmes, sources ouvertes),
-[DUAL-VCO.md](DUAL-VCO.md) (machine du Syntakt, usage d'EZBOT).
+Ce document décrit l'outil : ce qu'il fait aujourd'hui (v0.49.0) et la
+cible. Chaque section dit si elle est **en service** ou **cible** (non
+codée).
+
+Ce qui n'est pas de la description vit ailleurs :
+
+- [ARBITRAGES.md](ARBITRAGES.md) : les cadrages slice par slice, les
+  décisions datées, ce qui a été posé en codant sans confirmation, les
+  mesures du banc, les retours d'écoute. Les titres de l'ancienne spec y
+  sont gardés mot pour mot : un renvoi « SPEC.md, « Slice 9 : deux
+  parties » » du code, du CHANGELOG ou du manuel se lit là.
+- [README.md](README.md) : construire, lancer, chiffres du banc.
+- [CHANGELOG.md](CHANGELOG.md) : ce que chaque version a livré.
+- [manual/](manual/_index.md) : le manuel utilisateur (ce qui marche).
+- [HYDRASYNTH.md](HYDRASYNTH.md) (la machine dont on part),
+  [VEILLE.md](VEILLE.md) (formats, algorithmes, sources ouvertes),
+  [DUAL-VCO.md](DUAL-VCO.md) (machine du Syntakt, usage d'EZBOT).
 
 ## En une phrase
 
 Un moteur de synthé à tables d'onde en C++, dans l'esprit de l'Hydrasynth
-Desktop en plus évolué. C'est un instrument MIDI, comme la DT2 :
-`mr-brain` le joue et l'édite depuis la MK2. Le même moteur tourne sur le
-Mac (app) et dans une boîte autonome (Pi 5).
+Desktop en plus évolué (vers le Leviasynth : opérateurs reliés par une
+matrice, traitements venus d'autres synthés). C'est un instrument MIDI,
+comme la DT2 : `mr-brain` le joue et l'édite depuis la MK2. Le même
+moteur tourne sur le Mac (app) et dans une boîte autonome (Pi 5).
 
 ```
 MK2 --HID--> mr-brain (Python) --MIDI--> DT2
@@ -31,139 +46,147 @@ DT2 MAIN OUT --> miss-track (C++) --> sono
                  boucle, transitions, effets
 ```
 
-**Liaison `mr-brain` ↔ `miss-tables` : tout en MIDI (arbitré le
-2026-12-23).** Sur le port virtuel passent les notes, la pression, les
-NRPN, la clock et le Start / Stop relayés par `mr-brain` (pour les LFO
-calés sur le tempo), et des SysEx pour ce qui n'est pas un paramètre :
-charger un patch, créer une route, copier un emplacement de matrice,
-décrire la liste des paramètres, renvoyer les écrans. Modèle : les
-tables de `miss-track` (sa slice 1 pour les commandes, sa 4.D pour les
-écrans). La table des SysEx est à écrire à la slice d'édition.
+**Liaison `mr-brain` ↔ `miss-tables` : tout en MIDI**, par un port
+virtuel nommé `miss-tables`.
 
-## D'où on part
+- En service : notes, pression, molettes, clock et Start.
+- Cible : NRPN pour les paramètres, SysEx pour ce qui n'est pas un
+  paramètre (charger un patch, créer une route, copier un emplacement de
+  matrice, décrire la liste des paramètres, renvoyer les écrans), sur le
+  modèle des tables de `miss-track`. Les deux tables restent à écrire
+  (question 26).
 
-- **`miss-track`** : moteur C++ sans JUCE, deux hôtes (app JUCE sur le
-  Mac, binaire JACK sur le Pi), bibliothèque `mk2` (HID, LED, écrans),
-  effets (`LoopFx`), dessin des écrans de la MK2.
-- **`mr-brain`** : façade MK2 en Python, clock suivie, arpège, accords,
-  progressions, boucle de gestes, mode `trackz` qui pilote `miss-track`.
-- **Notes de lecture et veille** : HYDRASYNTH.md (architecture de
-  référence), VEILLE.md (formats de tables, filtres ouverts), DUAL-VCO.md
-  (machine du Syntakt, usage d'EZBOT).
-- **Pi 3B** : `miss-track` y tient en 8 % d'un coeur, mais la sortie audio
-  et l'USB n'y sont pas fiables (slice 8 de `miss-track`, banc Overwitch).
-
-## Décisions arbitrées (2026-12-23)
+## Principes
 
 1. **`mr-brain` est seul maître de la MK2.** `miss-tables` n'ouvre jamais
-   la MK2 en HID. Notes, pression et paramètres lui arrivent en MIDI ; les
-   pages d'édition du synthé sont un mode de `mr-brain`.
-2. **Deux modes : Mac et boîte autonome**, avec le même moteur et le même
-   câblage logique (port MIDI virtuel des deux côtés).
-3. **La boîte autonome est un Pi 5.** À acheter par l'utilisateur. Pas de
-   Daisy pour `miss-tables`.
-4. **Bibliothèque partagée dans `music/libs/`, déplacée tout de suite**
-   (pas de phase où `miss-tables` lierait les cibles de `miss-track` en
-   place). C'est la slice 0.
-5. **Pas de plugin VST3** (abandonné le 2026-12-23, après avoir été
-   envisagé le matin : l'utilisateur ne veut pas de contrainte pour ça).
-   Le moteur reste sans JUCE ni accès au matériel, comme celui de
-   `miss-track`, parce qu'il a deux hôtes (Mac et Pi).
-6. **Dans la boîte, `miss-track` tourne sur la Daisy et `miss-tables`
-   sur le Pi 5** (confirmé le 2026-12-23 ; remplace « deux processus
-   audio sur le Pi, reliés par JACK »). La Daisy est celle de la boîte
-   réduite de `miss-track` (sa slice 9) : entrée depuis la DT2, sortie
-   vers la sono. Le Pi 5 porte `mr-brain` et `miss-tables`, avec une
-   seule carte son en sortie : le DAC Sabre I2S de l'utilisateur, vers
-   les entrées de la DT2. Une carte, une horloge, pas de pont.
+   la MK2 en HID ; les pages d'édition du synthé sont un mode de
+   `mr-brain`. `miss-tables` dessine les écrans, `mr-brain` les affiche.
+2. **Deux modes, un moteur** : app sur le Mac, boîte autonome sur un
+   Pi 5, même câblage logique (port MIDI virtuel des deux côtés). Le
+   moteur est sans JUCE ni accès au matériel. Pas de plugin.
+3. **Dans la boîte**, `miss-tables` et `mr-brain` tournent sur le Pi 5,
+   `miss-track` sur une Daisy. Une seule carte son côté Pi : le DAC Sabre
+   I2S, vers les entrées audio de la DT2. Pas de lien audio direct entre
+   `miss-tables` et `miss-track` : le synthé passe par la boucle et les
+   transitions de `miss-track` via la DT2.
+4. **La voix est un assemblage de blocs interchangeables.** Sources,
+   traitements d'opérateur, filtres, résonateurs et effets sont des
+   classes inscrites dans une table par famille. Ajouter un modèle = une
+   classe et une ligne en fin de table, sans toucher au moteur ni au
+   format de patch.
+5. **Paramètres déclarés, pas câblés.** Chaque paramètre a un nom stable,
+   une plage, une valeur par défaut, et dit s'il est continu. Patchs,
+   pages d'édition et modulation se construisent sur cette liste. Les
+   numéros NRPN viendront d'une table fixe tenue à la main, pas de
+   l'ordre de déclaration.
+6. **Le séquenceur est celui de `mr-brain`** : pas d'arpégiateur dans le
+   moteur. Le LFO à pas reste dans le moteur, il module par voix.
+7. **Hors périmètre** : ducking du synthé par le kick (affaire de la DT2
+   et de `miss-track`), MPE, entrée audio, édition pas à pas d'un pattern.
 
-## Orientations et arbitrages du 2026-12-23
+## État en un coup d'œil
 
-Chaque sous-section dit ce qui est arbitré. Ce qui reste en proposition
-ou à préciser est repris en fin de document (« Questions ouvertes »).
+| En service (Mac) | Cible |
+|---|---|
+| moteur complet : 16 voix, 4 opérateurs, matrice, mutants, source, 2 filtres, résonateur, modulation, 2 parties, effets et bus | hôte du Pi 5 |
+| app Mac : jeu en MIDI, deux écrans de la MK2 dessinés, réglage et sauvegarde au clavier de l'ordinateur | mode d'édition dans `mr-brain`, affichage sur la MK2 |
+| outils hors ligne : rendu, banc, export des vignettes vers le manuel | `LINK`, split, « LIVE REC du Pi » |
+| bibliothèque de 71 instruments et dossier d'essais | scènes, NRPN et SysEx, unisson, matrice lue à la note, `BEND` |
+| | cellules de la matrice réglables dans la fenêtre (8.G) |
 
-### « Plus évolué » : vers le Leviasynth, et ouvert aux traitements d'autres synthés
+## Format audio et cadences (en service)
 
-Repère, d'après la page produit du Leviasynth Desktop
-(https://www.ashunsoundmachines.com/leviasynth-desk, lue le 2026-12-23 ;
-la page se contredit sur certains chiffres de modulation) :
+- 48 kHz, blocs de 64 échantillons : 64 / 48 000 = 1,33 ms par bloc.
+- **Suréchantillonnage x1, x2 ou x4** du calcul des voix (opérateurs,
+  matrice, filtres, résonateur `MODAL`) ; x2 au lancement de l'app. Sync,
+  repli et formes à arêtes ne sont pas limités en bande : le repliement
+  est laissé au suréchantillonnage.
+- À 48 kHz quel que soit le facteur : la source (par tranches de 16
+  échantillons, remontée par interpolation), les résonateurs à cordes et
+  FM (pont de cadence), les effets de partie et le bus.
+- **Modulation une fois par bloc**, par voix ; niveaux, panoramiques,
+  gain et matrice glissent sur le bloc. Exception : une route dont la
+  source est un LFO à 20 Hz ou plus se calcule par échantillon quand elle
+  vise la hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`,
+  `opN.pitch`), un niveau (`opN.level`, `amp.level`) ou
+  `opN.position`.
+- Effets : coefficients refaits tous les 16 échantillons, valeurs des
+  cases lissées sur 15 ms.
+- Pas de seuil de charge fixé avant la mesure du Pi 5. Chiffres du Mac :
+  README.md.
 
-| | Hydrasynth | Leviasynth |
-|---|---|---|
-| Voix | 8 | 16 |
-| Oscillateurs par voix | 3, plus 4 Mutants en chaîne fixe | 8, reliés par un algorithme |
-| Liaisons entre oscillateurs | une source FM ou sync par Mutant | plus de 140 algorithmes, algorithme libre gardé dans le patch, fondu entre 8 algorithmes |
-| Traitements par oscillateur | 8 modes de Mutant | 7 types : PM, FM, PW, HTE Sync, trois distorsions de phase |
-| Formes d'onde | 219 | plus de 300 |
-| Filtres | 2 numériques, série ou parallèle | 1 numérique (18 modèles) puis 1 analogique 4 pôles |
-| Enveloppes | 5 | 13 (une par oscillateur, plus les autres) |
-| Parties | 1 | 2 couches, empilées ou en split, 16 voix partagées |
-| Effets | 4 blocs communs | 4 blocs par partie |
-| Séquenceur | arpégiateur | 3 pistes de 128 pas, plus l'arpégiateur |
+## Trajet du signal (en service)
 
-Conséquence d'architecture (confirmée le 2026-12-23) : la voix n'est pas
-une chaîne figée mais un assemblage de blocs interchangeables.
+```
+par voix (16 voix, réservoir commun aux deux parties)
 
-- **Opérateurs et algorithme.** Une voix = N opérateurs (un oscillateur à
-  table, 2 emplacements de traitement en série, son enveloppe de niveau ;
-  2 x 4 = 8 traitements par voix, arbitré le 2026-12-23) et un algorithme qui
-  dit qui module qui et qui sort au mixeur. La structure de l'Hydrasynth
-  (3 oscillateurs, 2 Mutants en chaîne sur deux d'entre eux) devient un
-  algorithme parmi d'autres.
-- **Traitements enfichables.** Chaque traitement (Mutant, mode de phase,
-  filtre, effet) déclare ses paramètres de la même manière. Deux
-  interfaces de calcul (arbitré le 2026-12-23) : **par échantillon**
-  pour les traitements d'opérateur, **par bloc** pour les filtres et les
-  effets. Ajouter un traitement venu d'un autre synthé = ajouter
-  une classe et l'inscrire dans une table, sans toucher au moteur ni au
-  format de patch.
-- **Paramètres déclarés, pas câblés.** Pages d'édition de `mr-brain`,
-  matrice de modulation, NRPN et patch se construisent sur la liste
-  déclarée par les blocs.
-- **Identité des paramètres (arbitré le 2026-12-23).** Chaque paramètre
-  a un identifiant stable, son nom. Patchs et patterns figés du LIVE REC
-  du Pi citent ce nom. Les numéros NRPN viennent d'une table fixe tenue
-  à la main, pas de l'ordre de déclaration : ajouter un traitement
-  n'en décale aucun.
-- **Calcul de la matrice (arbitré le 2026-12-23).** Une matrice libre
-  admet les cycles (1 > 2 et 2 > 1) et la réinjection. Les 4 opérateurs
-  d'une voix se calculent donc ensemble, échantillon par échantillon ;
-  chaque case lit la sortie de l'échantillon précédent de son opérateur
-  source.
-- **Format audio (arbitré le 2026-12-23)** : 48 kHz, blocs de 64
-  échantillons, soit 64 / 48 000 = 1,33 ms par bloc.
+  4 opérateurs <-> matrice 4 x 4        source (Plaits)
+  table, 2 mutants, enveloppe                 |
+        | niveau de sortie, panoramique,      | au centre
+        | part vers le filtre 2               v
+        +-----------------------------> filtre 1 / filtre 2
+                                        (série ou parallèle)
+                                              |
+                                            ampli
+                                              |
+                                        résonateur (Rings)
 
-### Algorithme : matrice libre 4 x 4, préréglages, glissement (arbitré le 2026-12-23)
+par partie
 
-Demande de l'utilisateur : une matrice libre avec préréglages, en grille
-4 x 4, couplée à un paramètre qui glisse d'un préréglage à l'autre,
-« pour bien garder le live comme focus principal ».
+  somme des voix -> décimation (48 kHz) -> 8 cases d'insert -> GAIN
+                 -> niveau et panoramique de la partie -> P
 
-- **4 opérateurs par voix** (découle de la grille 4 x 4 ; le banc de
-  charge dira si ça tient, pas l'inverse).
-- **Matrice** : une case par couple « opérateur source vers opérateur
-  cible », avec une profondeur. 4 x 4 = 16 cases = les 16 pads de la MK2.
-  La diagonale est la réinjection d'un opérateur sur lui-même.
-- **Préréglages** : des matrices toutes faites (schémas classiques, dont
-  celui de l'Hydrasynth).
-- **Glissement** : un paramètre passe d'une matrice à la suivante. Comme
-  une matrice n'est que 16 profondeurs, glisser = interpoler 16 nombres :
-  le coût est négligeable, contrairement à un fondu entre deux moteurs.
-- **Une case = une profondeur et un type (arbitré le 2026-12-23)** :
-  modulation de phase, sync ou anneau. Le pad montre le type par sa
-  couleur et la profondeur par sa luminosité.
-- **Sync progressif (arbitré le 2026-12-23).** La profondeur dose le
-  sync : à 0 rien, à fond un hard sync ; entre les deux, à chaque cycle
-  de la source, la phase de la cible n'est ramenée que d'une fraction
-  vers zéro. Le glissement reste continu, comme pour la phase et
-  l'anneau. Sur la diagonale, le type sync est sans effet.
-- **Anneau (arbitré le 2026-12-23).** Fondu du direct vers l'anneau :
-  sortie de la cible = cible x ((1 - d) + d x source). À d = 0,5, moitié
-  direct, moitié anneau ; à 1, anneau pur. Sur la diagonale, l'anneau
-  est calculé : l'opérateur est multiplié par lui-même (octave
-  au-dessus) et un passe-haut retire la tension continue.
+commun
 
-### Liste de matrices et glissement (arbitré le 2026-12-23)
+  P ----------------------------------------------> (+) -> limiteur -> sortie
+  P x envoi DLY -> coupe-bas -> delay -> D --------> (+)
+  (P + D) x envoi REV -> coupe-bas -> réverbe -----> (+)
+```
+
+Une seule paire de sorties : les deux parties y sont mêlées.
+
+## Opérateurs (en service)
+
+Quatre opérateurs par voix. Un opérateur = un oscillateur à table, deux
+emplacements de traitement (« mutants ») en série, une enveloppe de
+niveau ADSR.
+
+| Réglage (N = 1 à 4) | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `opN.table` | table lue, citée par son nom dans le patch | tables de la banque | `sine` |
+| `opN.position` | place dans la table, du premier au dernier cycle | 0 à 1 | 0 |
+| `opN.morph` | fondu entre deux cycles voisins : `MIX` mélange simple, `SPEC` morphing spectral | `MIX`, `SPEC` | `SPEC` |
+| `opN.ratio` | rapport de fréquence à la note | 0,25 à 32 | 1 |
+| `opN.detune` | désaccord, en centièmes de demi-ton | -100 à 100 | 0 |
+| `opN.pitch` | décalage en demi-tons, en plus de `ratio` et `detune` | -24 à 24 | 0 |
+| `opN.phase` | `RESET` : phase remise à zéro à la note ; `FREE` : l'oscillateur continue d'où il s'était arrêté | `RESET`, `FREE` | `RESET` |
+| `opN.level` | niveau avant l'enveloppe | 0 à 1 | 1 |
+| `opN.pan` | panoramique, avant les filtres | -1 à 1 | 0 |
+| `opN.filter2` | part envoyée au filtre 2, en parallèle | 0 à 1 | 0 |
+| `opN.env.attack`, `.decay`, `.release` | durées de l'enveloppe de niveau, en secondes | 0 à 10 | 0,001 / 0,2 / 0,05 |
+| `opN.env.sustain` | tenue | 0 à 1 | 1 |
+| `opN.proc1.type`, `opN.proc2.type` | mutant de l'emplacement | `OFF` et 7 types | `OFF` |
+| `opN.proc1.amount`, `opN.proc2.amount` | dose du mutant, 0 = sans effet | -1 à 1 | 0 |
+
+- **Morphing spectral** (`SPEC`) : amplitude de chaque harmonique
+  interpolée en ligne droite, phase par le plus court chemin, transformée
+  inverse ; recalculé une fois par bloc quand la position ou l'octave
+  bouge, ancien et nouveau cycle fondus sur le bloc. En `SPEC`, une route
+  rapide vers `opN.position` est lue par bloc ; `MIX` garde le calcul par
+  échantillon.
+- **Note qui reprend une voix encore sonnante** : la voix n'est pas
+  remise à zéro. Les enveloppes repartent de leur niveau courant, les
+  phases sont gardées même en `RESET`, l'état des filtres aussi. `RESET`
+  ne vaut que pour une voix au repos.
+- Une voix compte 8 enveloppes : 4 d'opérateur, 1 d'ampli, 3 libres.
+
+## Matrice (en service)
+
+Une matrice dit quel opérateur module quel autre, et lesquels
+s'entendent. Les 4 opérateurs d'une voix se calculent ensemble,
+échantillon par échantillon ; chaque case lit la sortie de l'échantillon
+précédent de son opérateur source, ce qui admet les cycles (1 > 2 et
+2 > 1) et la réinjection.
 
 Exemple : emplacement 1 = quatre opérateurs en parallèle, sans
 modulation ; emplacement 2 = pile FM, 4 module 3 qui module 2 qui module
@@ -172,52 +195,28 @@ sorties de 2, 3 et 4 sont à moitié, les modulations à moitié. Position
 2.0 : un seul timbre FM. Un LFO lent sur la position fait respirer le
 son entre les deux.
 
-- **8 emplacements par patch**, position de 1.0 à 8.0. Un emplacement
-  vide est sauté : les suivants remontent, comme dans la liste de formes
-  de l'Hydrasynth.
-- **Un emplacement = 16 cases + 4 niveaux de sortie**, soit
-  16 + 4 = 20 nombres qui glissent ensemble (plus les 16 types). Les
-  niveaux de sortie disent quels opérateurs s'entendent. Le `MIXER`
-  garde le panoramique de chaque opérateur et le niveau général.
-- **Changement de type : passage par zéro.** Quand deux emplacements
-  voisins ont un type différent dans une case, la profondeur descend à
-  zéro jusqu'à mi-course, le type change là, puis la profondeur remonte.
-  Pas de saut de timbre, même coût de calcul. Ceci remplace la « bascule
-  à mi-course » retenue plus tôt le même jour.
-- **La position** est un paramètre comme un autre : destination de
-  modulation (LFO, enveloppe, pression), paramètre de scène, enregistrée
-  par le LIVE REC du Pi.
-
-Disposition des pads dans le module `MATRIX` : une rangée
-par opérateur source, `OP 1` en haut comme dans la répartition des
-modules ; une colonne par opérateur cible. La diagonale est la
-réinjection.
-
-```
-              cible
-           OP1  OP2  OP3  OP4
-source OP1 [13] [14] [15] [16]     13, 10, 7, 4 : réinjection
-       OP2 [ 9] [10] [11] [12]     pad 9 : OP 2 module OP 1
-       OP3 [ 5] [ 6] [ 7] [ 8]
-       OP4 [ 1] [ 2] [ 3] [ 4]
-```
-
-Confirmé par l'utilisateur le 2026-12-23 (disposition des pads
-ci-dessus comprise) :
-
-- **Édition** : dans `MATRIX`, un encodeur règle la position (ce qu'on
-  entend), un autre choisit l'emplacement édité (ce que montrent les
-  pads). Pad tenu + encodeur : profondeur de la case ; un autre
-  encodeur : son type. Les 4 niveaux de sortie sont sur 4 encodeurs de
-  la même page.
-- **Préréglages** : une liste de 8 matrices d'usine qu'on copie dans un
-  emplacement, choisies à l'encodeur (liste arbitrée le 2026-12-23,
-  ci-dessous).
-- **Copier un emplacement** vers un autre, pour partir d'une variante.
-
-**Les 8 préréglages d'usine (arbitrés le 2026-12-23).** « 2 > 1 » se
-lit « OP 2 module OP 1 ». Les noms courts et les profondeurs d'usine
-sont des propositions, à régler à l'écoute.
+- **16 cases** : une par couple « source vers cible ». La diagonale est
+  la réinjection d'un opérateur sur lui-même.
+- **Une case = une profondeur et un type** :
+  - `PHASE` : modulation de phase, jusqu'à 2 cycles d'indice à
+    profondeur 1 ; la réinjection est lissée sur deux échantillons.
+  - `SYNC` : sync progressif. À chaque cycle de la source, la phase de la
+    cible est ramenée d'une fraction vers zéro : rien à 0, hard sync à
+    fond. Le sync suit le cycle nu de la source, pas sa phase modulée.
+    Sans effet sur la diagonale.
+  - `RING` : fondu du direct vers l'anneau, cible x ((1 - d) + d x
+    source). Sur la diagonale, l'opérateur est multiplié par lui-même
+    (octave au-dessus) et un passe-haut à 20 Hz retire le continu.
+- **8 emplacements par patch.** Un emplacement = 16 cases + 4 niveaux de
+  sortie, soit 16 + 4 = 20 nombres qui glissent ensemble, plus les
+  16 types. Un emplacement vide est sauté.
+- **`matrix.position`** (1 à 8) glisse d'un emplacement au suivant en
+  interpolant les 20 nombres. Quand une case change de type entre deux
+  emplacements, sa profondeur descend à zéro jusqu'à mi-course, le type
+  change là, puis elle remonte. La position est un paramètre comme un
+  autre (destination de modulation), calculée par voix.
+- **Préréglages d'usine**, qu'un emplacement peut citer par leur nom.
+  « 2 > 1 » se lit « OP 2 module OP 1 ».
 
 | N° | Nom | Cases actives | Opérateurs qui sortent |
 |---|---|---|---|
@@ -228,1042 +227,42 @@ sont des propositions, à régler à l'écoute.
 | 5 | `3 > 1` | 2 > 1, 3 > 1, 4 > 1 en phase | 1 |
 | 6 | `2 > 1 + 1` | 2 > 1, 3 > 1 en phase | 1, 4 |
 | 7 | `RING` | 2 > 1, 4 > 3 en anneau | 1, 3 |
-| 8 | `HYDRA` | 4 > 1 en phase (Mutant FM-Lin), 1 > 2 en sync à fond (Mutant OSC Sync), 2 > 3 en anneau à 0,5 (ring mod mêlé au direct) ; arbitré le 2026-12-23 | 1, 2, 3 |
+| 8 | `HYDRA` | 4 > 1 en phase (Mutant FM-Lin), 1 > 2 en sync à fond (Mutant OSC Sync), 2 > 3 en anneau à 0,5 (ring mod mêlé au direct) | 1, 2, 3 |
 
-### Modulation : 32 routes (arbitré le 2026-12-23)
+**Cible** : lecture `GLIDE` (comportement actuel) ou `NOTE` (position
+lue au déclenchement de la note et tenue) ; copie d'un emplacement vers
+un autre ; édition des cases sur les 16 pads de la MK2, une rangée par
+source, `OP 1` en haut :
 
-Une liste de 32 routes par patch : source, destination, profondeur,
-comme l'Hydrasynth (sources et destinations de référence dans
-HYDRASYNTH.md). Une route se crée par le geste « pad source tenu +
-paramètre touché ». Une route peut en moduler une autre.
+```
+              cible
+           OP1  OP2  OP3  OP4
+source OP1 [13] [14] [15] [16]     13, 10, 7, 4 : réinjection
+       OP2 [ 9] [10] [11] [12]     pad 9 : OP 2 module OP 1
+       OP3 [ 5] [ 6] [ 7] [ 8]
+       OP4 [ 1] [ 2] [ 3] [ 4]
+```
 
-**Arbitré le 2026-12-23 pour la slice 3 :**
+## Mutants : traitements d'opérateur (en service)
 
-- **Découpage.** 3.A : routes, enveloppes libres, LFO simples (`FRE`,
-  `TRG`), vélocité, pression, suivi de clavier, molettes, macros.
-  3.B : modes `HLD` / `ONE` / `HLF`, fondu, phase de départ, calage sur
-  le tempo. 3.C : LFO en bande audio.
-- **LFO toujours par voix**, même en `FRE` : chaque note a le sien, qui
-  repart d'où la voix l'avait laissé. Pas de LFO commun à la partie.
-- **Enveloppes libres en ADSR**, comme celles des opérateurs et de
-  l'ampli. Retard, tenue, courbes et boucle de l'Hydrasynth : plus tard,
-  sans casser les patchs.
-- **`voice.pitch`**, de -24 à +24 demi-tons, commun aux 4 opérateurs :
-  la destination d'un vibrato ou d'une chute de hauteur.
+« Mutants » est le nom du manuel ; les réglages et le code disent
+« traitement » (`opN.procK.*`, `engine/Processor.h`).
 
-Posé en codant la 3.A, à confirmer :
+Traitements spectraux, appliqués au spectre du cycle (un opérateur qui en
+porte un passe par le cycle calculé, même sur une table d'un seul
+cycle) :
 
-- **Règle d'une route** : valeur = base + profondeur x source x plage du
-  paramètre, bornée à la plage. Profondeur de -1 à 1.
-- **Profondeur = paramètre `routeN.depth`**, donc destination possible ;
-  un seul niveau de route sur route.
-- **Sources** : `env1`-`3`, `lfo1`-`4`, `op1.env`-`op4.env`, `amp.env`,
-  `velocity`, `pressure`, `key`, `wheel`, `bend`, `macro1`-`8` (25 ; ni
-  LFO unipolaires, ni vélocité de relâchement, ni CC libres).
-- **Destinations** : tout paramètre continu. Durées des enveloppes : la
-  valeur de base est lue à la note, une route dessus est sans effet
-  aujourd'hui.
-- **Calcul une fois par bloc** (1,33 ms), par voix ; niveaux,
-  panoramiques, gain et matrice glissent sur le bloc. Position de
-  matrice par voix (répond en partie à la question ouverte 6).
-- **LFO** : 6 formes ; `random` tire une valeur à chaque cycle. (La
-  vitesse en Hz de la 3.A a été remplacée en 3.B.)
-- **Suivi de clavier** : 0 à la note 60, plus ou moins 1 à 4 octaves.
-- **Molette de hauteur** : source seulement, aucun câblage d'office.
-- **Macros sans commande MIDI** en attendant la table NRPN (question 26).
-
-**Arbitré le 2026-12-23 pour la 3.B :**
-
-- **Le calage sur le tempo entre dans la 3.B**, avec la clock MIDI :
-  l'hôte mesure le tempo (24 tops par noire) et retombe sur 120 BPM
-  sans clock.
-- **Vitesse en SPD x MULT, comme Elektron** : `lfoN.speed` (-64 à 63)
-  x `lfoN.mult` (x1 à x2k, calé sur le tempo ou sur la base fixe de
-  120 BPM). Remplace la vitesse en Hz de la 3.A.
-
-Posé en codant la 3.B, à confirmer :
-
-- **speed x mult = 128 = un cycle par mesure de 4 temps** (règle du
-  manuel Elektron, citée de mémoire : à vérifier sur la DT2). Vitesse en
-  Hz = speed x mult / 128 x tempo / 240.
-- **Noms** `BPM1` à `BPM2K` et `FIX1` à `FIX2K` ; défaut 32 x `BPM16`
-  (un cycle par temps).
-- **`HLD`** : le LFO de la voix tourne, sa valeur est prise à la note.
-  **`ONE` / `HLF`** : arrêt sur la valeur de fin de course.
-- **Fondu** : durée de fade² x 10 s, linéaire, compté depuis la note
-  dans tous les modes.
-- **Phase de départ** de 0 à 1, pour `TRG`, `ONE`, `HLF`. Pas de `SLEW`
-  pour `random`.
-- **Clock** : intervalle lissé (un dixième par top), tempos de 30 à
-  300 BPM, retour à 120 après 2 s sans top. Start / Stop ignorés.
-
-**Arbitré le 2026-12-23 pour la 3.C :**
-
-- **Destinations calculées par échantillon** : la hauteur
-  (`voice.pitch`, `opN.ratio`, `opN.detune`), les niveaux (`opN.level`,
-  `amp.level`) et la position de table (`opN.position`). Le panoramique,
-  la position de matrice et le reste restent par bloc.
-- **Bascule décidée sur le banc** : le calcul par échantillon d'un LFO
-  lent coûte trop (8 routes, 16 voix, x2 : 51 µs par bloc, 86 µs par
-  échantillon), d'où un seuil de vitesse.
-
-Posé en codant la 3.C, à confirmer :
-
-- **Seuil à 20 Hz** (`Controls::fastLfoHz`, `Synth::setFastLfoHz`) : le
-  bas de la bande audio. Il se lit sur la vitesse courante du LFO, bloc
-  par bloc ; un LFO dont la vitesse est modulée passe d'un calcul à
-  l'autre en route.
-- **Seules les routes dont la source est un LFO** sont rapides. Les
-  enveloppes et les autres sources restent par bloc ; la profondeur
-  d'une route rapide aussi (une valeur par bloc, sans glissement).
-- **Bornes** : la somme des routes rapides d'une destination s'ajoute à
-  la valeur du bloc, puis le tout est borné à la plage du paramètre.
-- **Hauteur en demi-tons** : la fréquence suit 2^(profondeur x LFO), sa
-  moyenne monte avec la profondeur (440 Hz devient 442,1 Hz à plus ou
-  moins 2,4 demi-tons). La modulation de fréquence qui tient la note
-  reste l'affaire des cases de phase de la matrice.
-- **Copie de la table** : celle de la note la plus haute atteinte dans
-  le bloc, une seule par bloc.
-- **Formes à arêtes** (`square`, `ramp`, `saw`, `random`) sans
-  limitation de bande, comme le sync : repliement laissé à x2 / x4.
-
-**8 macros (arbitré le 2026-12-23).** Une macro est une source de plus
-dans les 32 routes, pas un second système de modulation : elle n'a pas
-de destinations à elle. Les 8 macros sont les 8 encodeurs d'une page du
-module `PERF`. **En mode jeu, les 8 encodeurs de la MK2 sont les
-8 macros du patch** de la track du synthé choisie (arbitré le
-2026-12-23) : une seule page, chaque patch décide de ce qu'ils règlent.
-
-### Filtres : slice 4 (cadrage du 2026-12-23)
-
-Où on en est : la voix sort ses 4 opérateurs droit vers l'ampli. La
-slice 4 pose entre les deux les 2 filtres par voix déjà arbitrés.
-
-**Arbitré le 2026-12-23 :**
-
-- **Tous les types de l'Hydrasynth** : les 16 du filtre 1 (ladder 12 et
-  24 dB, les mêmes compensés dans le grave, LP Gate, MS20 passe-bas et
-  passe-haut, 3-Ler et Steiner en passe-bas / passe-bande / passe-haut,
-  1 pôle, 8 pôles, Vowel) et l'état variable à morph du filtre 2.
-- **Code : `sst-filters`** (Surge), plutôt qu'une écriture maison.
-  Conséquence : `miss-tables` devient GPL-3.0 s'il est diffusé (répond à
-  la question ouverte 2).
-- **Enveloppe et clavier câblés comme l'Hydrasynth** : `filterN.env`
-  (profondeur de `env1`, bipolaire) et `filterN.key` (suivi de clavier)
-  par filtre, sans route. LFO, vélocité et le reste passent par les
-  32 routes.
-- **Des types en plus, en complément de `miss-track`** (remarque de
-  l'utilisateur). `miss-track` n'a qu'un filtre à état variable maison
-  (`Svf` dans `LoopFx.h` : passe-bas / passe-haut de `FILT`, bandes de
-  `KILL`, garde-fous des effets), sans modèle de caractère. Les modèles
-  de caractère vivent donc ici.
-
-**Relevé de `sst-filters`** (commit 83ca02c du 2026-12-20, cloné et lu,
-rien de compilé) :
-
-- En-têtes seuls, C++20, GPL-3.0. **Dépend de `sst-basic-blocks`**
-  (GPL-3.0, pris sur `main` par défaut) et, hors x86, de **`simde`**
-  (MIT) : la bibliothèque est écrite en SSE. Le Mac (M4) et le Pi 5 sont
-  tous deux en ARM, `simde` est donc requis partout.
-- **Calcule 4 voies à la fois** (`QuadFilterUnit`) ; les coefficients se
-  refont par bloc et glissent, ce qui colle à l'arbitrage « filtres par
-  bloc ». Une interface plus récente existe (`filters_plus_plus`), non
-  lue.
-
-| Type Hydrasynth | Dans `sst-filters` | Sinon |
+| Type | Ce qu'il fait | `amount` |
 |---|---|---|
-| LP Ldr12 / Ldr24, LP Fat12 / Fat24 | Vintage Ladder, Legacy Ladder | |
-| LP MS20, HP MS20 | K35 | |
-| LP / BP / HP 3-Ler | Tri-Pole | |
-| Filtre 2 (état variable à morph) | OB-Xd 12 dB ou Cytomic SVF | |
-| LP / BP / HP Stn12 | absent | à écrire |
-| LP Gate | absent | à écrire |
-| LP 1 Pole, LP 8 Pole | absent tels quels | cascades à écrire |
-| Vowel | absent | à écrire |
-| hors Hydrasynth | diode ladder (303), peigne + et -, échantillonneur-bloqueur, cutoff warp, resonance warp, passe-tout | |
-
-**Découpage confirmé le 2026-12-23** (il s'écarte de « tous les modèles
-d'un coup » : 6 types sur 16 sont à écrire à la main) :
-
-| Slice | Contenu |
-|---|---|
-| 4.A | Socle : les trois dépendances épinglées par commit ; 2 filtres par voix, en stéréo ; série ou parallèle ; part filtre 1 / filtre 2 par opérateur ; `filterN.type`, `.cutoff`, `.res`, `.drive`, `.env`, `.key` ; les types que `sst-filters` fournit (ladders, MS20, 3-Ler, état variable à morph) ; coût au banc |
-| 4.B | Les types à écrire : Steiner, LP Gate, 1 pôle, 8 pôles, Vowel |
-| 4.C | Les types hors Hydrasynth : diode ladder, peignes, échantillonneur-bloqueur, warps |
-
-Arbitré le 2026-12-23, avant de coder la 4.A :
-
-- **Les deux filtres choisissent dans la même liste** de types (sur
-  l'Hydrasynth, le filtre 2 n'a que l'état variable).
-- **`filterN.cutoff` en Hz** dans le patch (20 à 20 000), et non en
-  demi-tons comme proposé. La modulation se convertit à chaque bloc :
-  une route vers un paramètre en Hz compte en octaves (profondeur 1 =
-  toute la plage, soit 10 octaves), l'enveloppe et le clavier aussi.
-- **Filtres en stéréo, 4 voix regroupées par calcul** (et non 2 voies
-  sur 4 par voix, comme proposé) : le panoramique par opérateur est
-  avant les filtres ; un calcul à 4 voies traite le côté gauche de
-  4 voix, un autre leur côté droit. La boucle des voix est revue : une
-  voix écrit ses deux entrées de filtre et le gain de son ampli dans un
-  bus, la banque de filtres (`engine/Filters`) fait le reste.
-- **`sst-basic-blocks` épinglé sur un commit**, pas sur `main`.
-- **Partage avec `miss-track`** : non prévu. La boîte porte `miss-track`
-  sur la Daisy (Cortex-M7), où du SSE traduit et la GPL pèsent ; à
-  rouvrir si l'app Mac de `miss-track` veut ces filtres.
-
-**Fait en 4.A (v0.7.0, 2026-12-23), à savoir pour la suite :**
-
-- Dépendances épinglées : `sst-filters` 83ca02c, `sst-basic-blocks`
-  492c27f, `simde` 587e10c (archive avec empreinte SHA-256).
-- Paramètres : `filterN.type`, `.cutoff`, `.res`, `.drive`, `.morph`,
-  `.env`, `.key` (N = 1, 2), `filter.routing` (`SER`, `PAR`),
-  `opN.filter2` (part de l'opérateur envoyée au filtre 2, en parallèle).
-  **Posés sans confirmation** : les noms `filter.routing` et
-  `opN.filter2`, le paramètre `filterN.morph` (requis par l'état
-  variable), le type `OFF` par défaut (un patch sans filtre sonne comme
-  avant, au bit près), `filterN.env` à 1 = 10 octaves, `filterN.key`
-  de -2 à 2 centré sur le do 4, en série les deux entrées passent
-  ensemble dans le filtre 1.
-- Types livrés (10) : `OFF`, `LP Ldr24` (Vintage Ladder type 1),
-  `LP Fat12` et `LP Fat24` (Legacy Ladder, dont le grave est compensé),
-  `LP MS20` et `HP MS20` (K35, saturation légère), `BP 3-Ler` et
-  `HP 3-Ler` (Tri-Pole), `SVF LBH` et `SVF LNH` (SVF de Cytomic, avec
-  des coefficients de mélange faits ici pour le morph).
-- **Écarts avec le relevé sur papier**, constatés à la mesure :
-  - **`LP 3-Ler` n'est pas livré.** Le Tri-Pole de `sst-filters` ne
-    donne aucun passe-bas exploitable : ses variantes « Low -> Low ->
-    Low » laissent passer l'aigu (cutoff à 1 kHz : entre +1 et +3 dB à
-    8 kHz, à 48 comme à 96 kHz). Renvoyé à la 4.B. Les variantes
-    retenues pour `BP 3-Ler` (High -> Low -> High, sortie 2) et
-    `HP 3-Ler` (High -> High -> High, sortie 3) ont été choisies sur
-    mesure ; la résonance déplace la bosse du passe-bande vers l'aigu.
-  - **`LP Ldr12` n'est pas livré** : `sst-filters` n'a pas de ladder
-    12 dB sans compensation du grave (le Vintage Ladder n'existe qu'en
-    24 dB). Renvoyé à la 4.B.
-- **Drive** : gain d'entrée jusqu'à 24 dB puis écrêteur doux, fondu avec
-  le direct, avant chaque filtre. Posé sans écoute, comme la saturation
-  légère des MS20.
-- Le Legacy Ladder plafonne son cutoff à 0,187 x la fréquence de calcul
-  (9 kHz en x1, 18 kHz en x2).
-- Coût au banc : voir README.md. Les types chers sont `LP Ldr24`
-  (environ 5 µs par voix et par bloc en x1) et les 3-Ler (3 µs) ; les
-  autres ne se distinguent pas du bruit de mesure.
-- Écoute : rendus hors ligne de `filtre` et `deux-filtres` jugés bons
-  par l'utilisateur le 2026-12-23. Les autres types (`LP Ldr24`, 3-Ler,
-  `HP MS20`, `SVF LNH`) n'ont pas de patch d'écoute.
-
-**96 kHz si le Pi 5 suit (orientation de l'utilisateur, 2026-12-23).**
-Rien à coder avant la mesure du Pi 5. Le banc donne déjà le repère : le
-facteur x2 calcule opérateurs, matrice et filtres à 96 kHz. À préciser
-le moment venu : calcul à 96 kHz avec sortie à 48 kHz (c'est le x2
-actuel), ou format de sortie à 96 kHz.
-
-#### Slice 4.B : les types à écrire (cadrage du 2026-12-23)
-
-Où on en est : 10 types livrés en 4.A. Il en manque 9 pour couvrir
-l'Hydrasynth : `LP Ldr12`, `LP Gate`, `LP 3-Ler`, `LP Stn12`,
-`BP Stn12`, `HP Stn12`, `LP 1 Pole`, `LP 8 Pole`, `Vowel`.
-
-**Mesuré avant de cadrer** (cutoff 1 kHz, sinus à 0,1, 48 kHz, gain en
-dB), pour savoir ce que `sst-filters` peut encore fournir :
-
-| Modèle de `sst-filters` | 100 Hz | 1 kHz | 4 kHz | 16 kHz | Lecture |
-|---|---|---|---|---|---|
-| Legacy Ladder 6 dB | -0,2 | -3,0 | -12,2 | -22,4 | vrai 1 pôle, mais la résonance y fait une bosse (+15 dB à 0,7) |
-| Legacy Ladder 18 dB | -0,2 | -9,0 | -36,6 | -67,4 | vrai 3 pôles, grave compensé |
-| Clean 24 dB SVF | -0,1 | -6,0 | -49,0 | -113,8 | 24 dB propre ; deux à la suite font 48 dB |
-| OB-Xd 24 dB, sorties 6 / 12 / 18 dB | -28,8 | -28,7 à -34,7 | -28,7 à -53,6 | -28,7 à -85,5 | niveau 29 dB trop bas, sortie 6 dB plate : inutilisable tel quel |
-| OB-Xd Xpander LP1 / LP3 | -28,8 | -28,7 / -34,7 | -28,7 / -53,6 | -28,7 / -85,5 | même défaut |
-
-**Modèles retenus** (proposés le 2026-12-23 ; l'utilisateur a répondu aux
-trois questions ci-dessous sans objection sur le tableau) :
-
-| Type | Modèle proposé | Écrit ici ? |
-|---|---|---|
-| `LP 1 Pole` | un pôle à zéro retard, sans résonance (`filterN.res` sans effet, comme sur l'Hydrasynth) | oui, 10 lignes |
-| `LP 8 Pole` | deux Clean 24 dB SVF de `sst-filters` à la suite, résonance sur le second seulement | non, assemblage |
-| `LP 3-Ler` | Legacy Ladder 18 dB de `sst-filters` : 3 pôles, mais ce n'est pas le circuit Threeler | non |
-| `LP Ldr12` | ladder 4 pôles à zéro retard, sortie prise au 2e pôle, sans compensation du grave | oui |
-| `LP Stn12`, `BP Stn12`, `HP Stn12` | Steiner-Parker : Sallen-Key 2 pôles à zéro retard d'après Zavalishin, écrêtage à diodes dans la boucle de résonance, les trois entrées du circuit donnant les trois réponses | oui, le plus gros morceau |
-| `LP Gate` | passe-bas 2 pôles dont le cutoff et le gain suivent ensemble `filterN.cutoff` (fermé = silence et sourd, ouvert = fort et clair), `filterN.res` léger | oui |
-| `Vowel` | 3 passe-bande en parallèle (formants) ; `filterN.morph` parcourt A-E-I-O-U, `filterN.cutoff` décale les formants, `filterN.res` les resserre | oui |
-
-- **Les types écrits ici le sont à 4 voies**, avec la même signature que
-  ceux de `sst-filters` (`QuadFilterUnitState`, coefficients glissés) :
-  la banque de la 4.A les appelle sans cas particulier.
-- **`Vowel` : `filterN.morph` sert de position de voyelle** plutôt qu'un
-  paramètre `Control` de plus ; l'ordre des voyelles (`Vow Order`, 8
-  ordres sur l'Hydrasynth) n'est pas repris, un seul ordre A-E-I-O-U.
-- **Découpage** : 4.B1 les types sans écriture lourde (`LP 1 Pole`,
-  `LP 8 Pole`, `LP 3-Ler`, `LP Ldr12`) ; 4.B2 Steiner ; 4.B3 `LP Gate`
-  et `Vowel`. Chacune avec ses tests de réponse, son coût au banc et un
-  patch d'écoute.
-
-Arbitré le 2026-12-23 :
-
-1. **`LP 3-Ler` = Legacy Ladder 18 dB** : accepté, bien que ce ne soit
-   pas le circuit Threeler.
-2. **`LP Gate` : `filterN.cutoff` ouvre la porte.**
-3. **Ordre** laissé libre : 4.B1, puis 4.B2 (Steiner), puis 4.B3.
-
-**Fait en 4.B1 (v0.8.0, 2026-12-23)** : `LP 1 Pole` et `LP Ldr12`
-écrits dans `engine/Filters.cpp` à 4 voies, `LP 8 Pole` (second étage
-d'état par filtre) et `LP 3-Ler`. Posé sans écoute dans `LP Ldr12` :
-réinjection de 3,9 à résonance 1 (juste sous l'auto-oscillation) et
-écrêteur doux à l'entrée de l'échelle. Coût au banc : aucun des quatre
-ne se distingue du bruit de mesure (README.md). Patch d'écoute `poles`
-(`LP Ldr12` à gauche, `LP 8 Pole` à droite), rendu sans écrêtage, à
-écouter.
-
-**Fait en 4.B2 (v0.9.0, 2026-12-23)** : `LP Stn12`, `BP Stn12`,
-`HP Stn12`. **Écart avec le cadrage** : le coeur n'est pas le
-Sallen-Key de Zavalishin mais un état variable à zéro retard (mêmes
-réponses 12 dB pour les trois sorties), dont la boucle de résonance est
-écrêtée : l'état de la bande passe par un écrêteur doux (niveau 2). La
-résonance à fond dépasse l'amortissement nul (facteur 1,03) : le filtre
-chante seul, borné par l'écrêteur (testé). Niveau d'écrêtage et
-dépassement posés sans écoute. À reprendre en vrai Sallen-Key si le
-caractère ne convient pas à l'écoute. Patch `steiner`.
-
-**Fait en 4.B3 (v0.10.0, 2026-12-23)** : `LP Gate` et `Vowel`.
-
-- `LP Gate` : passe-bas 2 pôles, niveau = carré de la position du cutoff
-  dans sa plage (20 Hz : silence ; 632 Hz, milieu de la plage : un
-  quart ; 20 kHz : direct). `filterN.env` en fait une porte frappée par
-  l'enveloppe 1. Courbe du niveau posée sans écoute. Patch `porte`.
-- `Vowel` : 3 passe-bande en parallèle, niveaux 1, 1/2, 1/4, formants
-  d'école (voix d'homme) pour A, E, I, O, U. `filterN.morph` va de A (0)
-  à U (1), I au milieu. **`filterN.cutoff` à fond (défaut) laisse les
-  formants à leur place ; plus bas, ils descendent, jusqu'à 2 octaves à
-  20 Hz** : choix fait ici, le cadrage disait seulement « décale ».
-  `filterN.res` resserre les formants. Le niveau de sortie est bas
-  (patch `voyelles` : crête à -17 dBFS) : pas de compensation, à voir à
-  l'écoute.
-- Coût au banc : Steiner, `LP Gate` et `Vowel` restent dans le bruit de
-  mesure (README.md).
-
-La 4.B est complète : 19 types, soit les 16 du filtre 1 de l'Hydrasynth
-(dont `LP 3-Ler` par un autre circuit), les deux états variables du
-filtre 2 et `OFF`.
-
-#### Slice 4.C : les types hors Hydrasynth (cadrage du 2026-12-23)
-
-Où on en est : `sst-filters` porte des modèles que l'Hydrasynth n'a pas.
-Ils demandent peu de code : la banque de la 4.A les appelle tels quels,
-sauf les peignes, qui veulent une ligne à retard par voie.
-
-**Mesuré avant de cadrer** (cutoff 1 kHz, sinus à 0,1, 48 kHz, gain en
-dB à 100 Hz / 1 kHz / 4 kHz) :
-
-| Modèle | Résonance 0 | Résonance 0,7 | Lecture |
-|---|---|---|---|
-| Diode Ladder 24 dB | -2,8 / -29,3 / -66,8 | -7,2 / -13,7 / -54,1 | passe-bas net ; coupe bien plus bas que le cutoff demandé (-17,8 dB à 500 Hz sans résonance) |
-| Diode Ladder 12 dB | -5,2 / -23,2 / -41,8 | -9,6 / -7,6 / -29,0 | idem |
-| Cutoff Warp passe-bas, 1 étage tanh | 3,0 / -13,5 / -26,4 | 5,5 / 11,7 / -17,5 | fonctionne |
-| Cutoff Warp passe-bas, 4 étages OJD | 13,0 / -55,1 / -106,3 | -8,6 / 16,0 / -96,8 | fonctionne, niveau très variable (+13 dB dans le grave) |
-| Resonance Warp passe-bas, 1 étage tanh | -3,4 / -20,0 / -32,8 | -0,1 / 7,9 / -23,9 | fonctionne |
-| Passe-tout | 0 / 0 / 0 | 0 / 0 / 0 | fonctionne (phase seule) |
-
-Peignes et échantillonneur-bloqueur non mesurés (le premier veut ses
-lignes à retard, le second ne se lit pas sur un sinus).
-
-**Propositions, à confirmer avant de coder** :
-
-| Type | Modèle de `sst-filters` | Remarque |
-|---|---|---|
-| `LP Diode` | Diode Ladder 24 dB | le filtre de la famille « acide type 303 » ; son cutoff décalé vers le grave est laissé tel quel |
-| `Comb +`, `Comb -` | peignes à réinjection positive et négative, mélange continu | `filterN.cutoff` = hauteur du peigne, `filterN.res` = réinjection, `filterN.morph` = part du signal retardé ; avec `filterN.key` à 1 le peigne suit la note |
-| `S&H` | échantillonneur-bloqueur | `filterN.cutoff` = cadence de l'échantillonnage |
-| `LP CWarp`, `BP CWarp` | Cutoff Warp, 2 étages tanh | un type par réponse, saturateur fixe |
-| `LP RWarp`, `BP RWarp` | Resonance Warp, 2 étages tanh | idem |
-| `AP` | passe-tout 12 dB | utile surtout en parallèle avec l'autre filtre (phaser) |
-
-- **Peignes** : une ligne de 2 048 échantillons par voie, soit
-  2 filtres x 2 côtés x 16 voix x 8 ko = 512 ko, allouée une fois à la
-  construction. Note la plus grave : 48 000 / 2 048 = 23 Hz en x1,
-  47 Hz en x2, 94 Hz en x4.
-- **En une seule slice** : 9 types, sans écriture de modèle.
-
-Arbitré le 2026-12-23 :
-
-1. **Warps : 4 types** (passe-bas et passe-bande de chaque famille,
-   2 étages tanh).
-2. **Diode : 24 dB et 12 dB** (`LP Diode24`, `LP Diode12`).
-3. **`AP` gardé.**
-
-**Fait en 4.C (v0.11.0, 2026-12-23)** : 10 types, `LP Diode24`,
-`LP Diode12`, `Comb +`, `Comb -`, `S&H`, `LP CWarp`, `BP CWarp`,
-`LP RWarp`, `BP RWarp`, `AP`. 94 tests verts.
-
-- **Peignes, `filterN.morph`** : 0 = direct et retardé à parts égales
-  (le peigne classique), 1 = retardé seul. Le cadrage disait « part du
-  signal retardé » : à 0 le peigne n'aurait rien fait, d'où ce choix.
-  La ligne à retard repart de zéro à chaque note.
-- Coût au banc : README.md.
-- Patchs d'écoute `acide` (`LP Diode24`) et `peigne` (`Comb +` qui suit
-  la note). Warps, `S&H` et `AP` sans patch d'écoute.
-
-La slice 4 est complète : 29 types de filtre, `OFF` compris.
-
-### Tables à plusieurs cycles : slice 5 (cadrage du 2026-12-23)
-
-**D'où on part.** Depuis la 1.A, `Wavetable` sait garder N cycles et
-fondre de l'un à l'autre (`opN.position`, calculée par échantillon
-depuis la 3.C), mais les 6 tables d'usine n'ont qu'un cycle : la
-position ne s'entend pas. La slice 5 apporte les tables.
-
-**Arbitré le 2026-12-23 :**
-
-- **Trois sources de tables** : fichiers WAV 2048 x N, tables d'usine
-  calculées, liste de 8 formes par opérateur à la manière de la
-  Wavelist de l'Hydrasynth.
-- **Dossier `miss-tables/tables/`**, à côté de `patches/`, dans le
-  dépôt. Le sous-dossier `tables/tiers/` est ignoré par git : il reçoit
-  les tables de banques sous droit d'auteur (Serum, packs).
-- **4 tables d'usine calculées, 64 cycles chacune** :
-
-  | Nom | Balayage de la position 0 à 1 |
-  |---|---|
-  | `harmo` | du sinus vers la scie : les harmoniques entrent un à un, de 1 à 64 |
-  | `pwm` | impulsion dont la largeur va de 50 % (carré) à 3 % |
-  | `fold` | sinus replié de plus en plus fort |
-  | `formant` | une bosse d'harmoniques qui monte dans le spectre |
-
-- **Morphing spectral entre deux cycles, calculé en direct par voix**
-  (et non cuit au chargement). Le fondu se fait sur les amplitudes et
-  les phases des harmoniques. Conséquence acceptée : en morphing
-  spectral, `opN.position` ne suit plus un LFO audio à l'échantillon.
-
-**Découpage.**
-
-| Sous-slice | Contenu |
-|---|---|
-| 5.A | Banque de tables : fichiers WAV de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom dans le patch. Lecture par le mélange simple qui existe. |
-| 5.B | Morphing spectral en direct : réglage par opérateur, calcul par voix, mesure au banc. |
-| 5.C | Liste de 8 formes par opérateur. |
-| 5.D | Lecture des vraies tables : taille de cycle écrite dans le fichier, cycle ramené à 2 048, reste ignoré (ajoutée le 2026-12-24). |
-
-**5.A, propositions (posées en codant, à confirmer ou retirer).**
-
-- **Fichier** : WAV mono (premier canal d'un fichier stéréo), PCM 16,
-  24 ou 32 bits ou flottant 32 bits, de 1 à 256 cycles de
-  2 048 échantillons mis bout à bout. Une longueur qui n'est pas un
-  multiple de 2 048 est refusée (le fichier n'est pas à ce format). La
-  fréquence d'échantillonnage du fichier est ignorée. Pas de mise à
-  niveau : le fichier est lu tel quel, sa composante continue retirée.
-- **Nom** : celui du fichier sans `.wav`. `"op1.table": "basse01"` lit
-  `tables/basse01.wav`, sinon `tables/tiers/basse01.wav`. Un nom d'usine
-  l'emporte sur un fichier du même nom.
-- **Où est `tables/`** : à côté du dossier du patch
-  (`patches/x.json` lit `tables/`).
-- **Lecture au chargement du patch**, hors du fil audio. Une table lue
-  reste en mémoire jusqu'à la fin du programme ; un fichier modifié
-  n'est relu qu'au lancement suivant. 256 tables au plus par lancement.
-- **Mémoire** : 11 copies par cycle x 2 049 valeurs x 4 octets = 90 ko
-  par cycle, soit 5,8 Mo pour 64 cycles et 23 Mo pour 256.
-- **Erreur** : table introuvable ou fichier refusé = patch refusé, avec
-  le motif, comme pour un paramètre inconnu.
-- **Tables d'usine calculées** : chaque cycle est ramené à une crête
-  de 1.
-- **`opN.table` n'a pas de numéro stable** au-delà des tables d'usine :
-  seul le nom compte. À reprendre avec la table NRPN (question 26).
-
-**Fait en 5.A, à savoir pour la suite.**
-
-- **`engine/TableBank`** : la banque du processus, tables d'usine en
-  tête. `opN.table` est un indice dans la banque (plage 0 à 255) ; le
-  patch cite un nom, résolu au chargement.
-- **Coût** (Mac, `STACK FB`, 16 voix, les 4 opérateurs entre deux
-  cycles) : 56,9 µs contre 51,4 en x2, 114,1 contre 105,2 en x4.
-- **Anciens patchs** : rendu de `stack` identique à l'octet près avant
-  et après.
-- **Posé sans écoute** : courbes des 4 tables d'usine (repli de pi / 2
-  à 4 pi, bosse de formant large de 1 + centre / 8 harmoniques,
-  fondamental tenu à 0,3 au moins).
-- **Aucun fichier de table dans le dépôt** : la lecture des WAV n'est
-  couverte que par les tests (fichiers écrits par le test).
-- **Essai sur de vraies tables le 2026-12-24** : 57 fichiers WAV du
-  dépôt de Surge XT (6 par dossier), 7 posés dans `tables/tiers/` et
-  rendus avec `balayage` (`~/Desktop/miss-tables-tables/`).
-  - Lus correctement : les tables à cycles de 2 048, qu'elles le
-    déclarent par un bloc `clm ` (Serum : Venus Theory, Qonundrai) ou
-    par un bloc `srge` (Surge : TNMG). Ocean Swift, d'abord compté ici,
-    était lu de travers : ses cycles font 1 024, écrits dans la boucle
-    du bloc `smpl` (constat de la 5.D).
-  - Refusés : 20 fichiers sur 57, dont la longueur n'est pas un
-    multiple de 2 048 (cycles de 128 ou 256 des E-mu, 32 échantillons
-    en trop après 24 cycles chez Philippe Favre, tables `Generated` et
-    `Sampled` de Surge).
-  - **Lus de travers, sans erreur** : les tables à cycles de 4 096
-    (A.Liv, `srge` 4096) sont prises pour deux fois plus de cycles de
-    2 048 ; de même tout fichier à cycles de 128, 256, 512 ou 1 024
-    dont la longueur tombe sur un multiple de 2 048 (2 E-mu sur 6).
-  - Le lecteur ignorait la taille de cycle écrite dans le fichier
-    (`clm `, `srge`, boucle du bloc `smpl`) : corrigé en 5.D.
-
-**5.D faite le 2026-12-24** (v0.39.0, 247 tests verts dont 4 nouveaux),
-demandée par l'utilisateur après l'essai ci-dessus : « code les 3
-points », sans cadrage à part.
-
-1. **Taille du cycle lue dans le fichier** : bloc `clm ` (texte
-   `<!>2048 ...`), sinon bloc `srge` (version puis taille), sinon
-   première boucle du bloc `smpl` (fin - début + 1).
-2. **Cycle ramené à 2 048 par son spectre** : transformée directe du
-   cycle sur ses `min((taille - 1) / 2, 1 023)` premiers harmoniques,
-   posés dans un spectre de 2 048 points, transformée inverse. La forme
-   ne change pas ; un cycle de plus de 2 048 perd ce qui dépasse, sans
-   repliement.
-3. **Reste en fin de fichier ignoré** quand la taille est écrite.
-
-- **Essai** : sur les 490 WAV du dépôt de Surge XT, 468 lus (avant
-  la 5.D, sur l'échantillon de 57 : 20 refusés, et une partie des 37
-  acceptés lus de travers). Les 22 refus sont justes : 21 sons d'un coup des dossiers
-  `Oneshot` des E-mu (pas des tables) et une table de plus de
-  256 cycles (A.Liv, `crust-wave-6`).
-- **Rendus de référence** : les 288 sont identiques à l'octet (aucun
-  patch du dépôt ne lit de fichier).
-- **Tables posées dans `tables/tiers/`** (ignoré par git, rien n'est
-  redistribué) : les 468 de Surge XT (GPL-3.0, collections A.Liv, E-mu,
-  Ocean Swift, Philippe Favre, Qonundrai, TNMG, Venus Theory) et les
-  4 358 formes AKWF d'Adventure Kid (CC0, cycles isolés de 1 024 du
-  dossier `AKWF--Surge/AKWF-1024`, toutes lues), soit 4 826 fichiers. Un
-  sous-dossier par banque (demande de l'utilisateur, v0.39.1) : `a-liv`
-  44, `akwf` 4 358, `emu` 31, `emu-vsco` 117, `ocean-swift-synthesis`
-  50, `philippe-favre` 127, `qonundrai` 22, `surge` 10 (tables de base
-  de Surge), `tnmg` 17, `venus-theory` 50. La table se cite avec son
-  dossier : `venus-theory/acid-vt-acid-1`, `akwf/0001`. Les
-  banques derrière Gumroad ou un e-mail (Devoted Cycles, KRC Mathwaves,
-  kimura taro, Roikat) et les tables de Vital (format interne, compte)
-  ne sont pas prises.
-- **Posé en codant la 5.D**, à confirmer :
-  - sans taille écrite : 2 048 si la longueur en est un multiple, sinon
-    un fichier de 16 à 4 096 échantillons est un cycle isolé, sinon
-    refus ;
-  - tailles lues : de 16 à 8 192 échantillons par cycle ;
-  - `clm ` l'emporte sur `srge`, `srge` sur `smpl` ;
-  - plus de 256 cycles : toujours refusé, pas de table tronquée ;
-  - une banque WaveEdit (64 x 256 sans taille écrite, 16 384
-    échantillons) reste lue de travers comme 8 cycles de 2 048 : rien
-    dans le fichier ne permet de le savoir ;
-  - les fichiers `.wt` de Surge et `.vitaltable` de Vital ne sont pas
-    lus ;
-  - un nom de table peut porter des sous-dossiers (`banque/nom`, tout
-    niveau), dans `tables/` comme dans `tables/tiers/` ; il ne sort
-    jamais du dossier (`..`, segment vide et barre inverse refusés) ;
-    le nom de la table dans la banque est le nom complet, dossier
-    compris.
-- Rendus d'écoute avec le patch `balayage` dans
-  `~/Desktop/miss-tables-tables/` (7 tables, dont les 4 cas lus de
-  travers ou refusés avant).
-
-**5.B, cadrage (à confirmer avant de coder).**
-
-- **Réglage `opN.morph`** : `MIX` (mélange simple des deux cycles
-  voisins, lecture d'aujourd'hui, position à l'échantillon) ou `SPEC`
-  (morphing spectral). Garder `MIX` laisse comparer à l'oreille et ne
-  coûte rien aux tables d'un seul cycle. Valeur par défaut : à choisir.
-- **Calcul** : pour chaque harmonique, amplitude interpolée en ligne
-  droite, phase interpolée par le plus court chemin ; une transformée
-  inverse donne le cycle entendu. Une fois par bloc, et seulement si la
-  position ou l'octave de la note a bougé. Le cycle précédent et le
-  nouveau sont fondus sur la durée du bloc, pour qu'aucune marche ne
-  s'entende.
-- **Taille de la transformée selon la note** : 2 048 points dans le
-  grave, moins dans l'aigu (il y a moins d'harmoniques à garder).
-- **Coût** : inconnu. Le banc le mesure d'abord (16 voix, 4 opérateurs
-  balayés) ; si un coeur n'y suffit pas, mise à jour un bloc sur deux
-  ou sur quatre.
-- **Écart attendu avec `MIX`** : nul sur `harmo` et `formant`, dont
-  tous les harmoniques gardent la même phase d'un cycle à l'autre ;
-  audible sur `pwm`, `fold` et les tables de fichier.
-- **Transformée** : celle du moteur, reprise pour le temps réel (sans
-  allocation, tables de sinus précalculées). Une bibliothèque (pffft)
-  seulement si la mesure le demande.
-
-**Fait en 5.B, à savoir pour la suite.**
-
-- **Codé tel que cadré ci-dessus**, sur le « go » de l'utilisateur, sans
-  confirmation point par point. `opN.morph` vaut `SPEC` par défaut ; les
-  patchs de la 5.A sonnent donc en morphing spectral.
-- **Écoute du 2026-12-23 (rendus hors ligne, x2)** : `largeur` en `SPEC`
-  jugé plus riche qu'en `MIX`, sans zézaiement pendant le balayage ;
-  `SPEC` préféré, donc gardé par défaut. `repli`, `balayage` et
-  `formant` sans retour ; notes hautes et x1 non comparés.
-- **Coût mesuré, bien sous l'estimation du cadrage** (Mac M4 Pro,
-  `STACK FB`, 16 voix, 4 opérateurs sur `pwm`, moyenne par bloc de
-  1 333 µs) :
-
-  | | x1 | x2 | x4 |
-  |---|---|---|---|
-  | une table d'un cycle | 24,1 µs | 50,9 µs | 102,6 µs |
-  | `MIX`, entre deux cycles | 27,4 µs | 54,6 µs | 110,3 µs |
-  | `SPEC`, position fixe | 25,8 µs | 52,7 µs | 109,4 µs |
-  | `SPEC`, position promenée par un LFO | 78,4 µs | 165,8 µs (12,4 %) | 321,1 µs (24,1 %) |
-
-  Une position fixe ne coûte rien (aucun recalcul). Promenée, les
-  64 cycles recalculés par bloc coûtent (165,8 - 52,7) / 64 = 1,8 µs
-  l'un en x2, 3,3 µs en x4. Pire bloc 380,9 µs en x4 (28,6 %).
-- **Une mise à jour par bloc** (`Voice::morphBlocks = 1`) ; passer à 2
-  ou 4 si le Pi 5 le demande : le fondu s'allonge d'autant.
-- **Taille du cycle calculé** : 4 points par période de l'harmonique le
-  plus haut (le cadrage ne fixait pas le chiffre), de 64 à 2 048 points.
-  La lecture en mélange en a davantage dans l'aigu : à comparer à
-  l'écoute sur des notes hautes.
-- **Bande du cycle** : celle de la copie par octave qu'aurait lue le
-  mélange, pas une coupe exacte à la note.
-- **Route d'un LFO audio vers `opN.position` en `SPEC`** : lue une fois
-  par bloc (750 fois par seconde), donc repliée au-dessus de 375 Hz.
-  `MIX` garde le calcul par échantillon.
-- **Phases opposées à mi-chemin** (cas limite) : la phase saute de celle
-  du premier cycle à celle du second.
-- **Transformée maison**, complexe, tables précalculées ; pas de pffft.
-- **Mémoire** : 2 cycles de 2 049 valeurs par opérateur et par voix,
-  soit 16 voix x 4 x 2 x 2 049 x 4 octets = 1 Mo, alloué à la
-  construction ; par table à plusieurs cycles, 12 octets par harmonique
-  et par cycle (0,8 Mo pour 64 cycles).
-
-**5.C, cadrage (à confirmer avant de coder).**
-
-- 8 emplacements par opérateur ; chacun cite une table et un cycle, ou
-  reste vide ; les vides sont sautés, comme dans la liste de matrices.
-- `opN.position` parcourt alors la liste de la première à la dernière
-  forme.
-- Écrit dans le patch, par opérateur ; un opérateur sans liste lit sa
-  table `opN.table` comme avant.
-
-**Fait en 5.C, à savoir pour la suite.**
-
-- **Codé tel que cadré**, sur le « continue » de l'utilisateur, sans
-  confirmation point par point.
-- **Dans le patch** : `"wavelists": { "op1": [ { "table": "saw" },
-  null, { "table": "harmo", "cycle": 32 } ] }`. `cycle` se compte à
-  partir de 1 et vaut 1 par défaut. Une liste l'emporte sur `opN.table`.
-- **La liste devient une table du patch** (`Patch::wavelists`), faite
-  au chargement à partir des spectres piochés ; elle se lit comme une
-  table de fichier, en `SPEC` ou en `MIX`.
-- **`opN.position` reste de 0 à 1**, de la première à la dernière forme
-  (et non de 1.0 à 8.0 comme le WaveScan de l'Hydrasynth) : avec
-  8 formes, un pas de 1 / 7 = 0,143 par forme.
-- **La liste n'est pas un paramètre** : elle ne se règle pas en jeu, pas
-  de scène ni de NRPN. À reprendre avec la page d'édition `OP`.
-- **Niveau** : chaque forme garde le niveau de sa table d'origine.
-- **Écoute du 2026-12-23 (rendus hors ligne, x2, patch `formes`)** :
-  les formes se reconnaissent au passage ; en `MIX` le son se creuse
-  peut-être légèrement entre deux formes et le niveau y baisse un peu,
-  pas en `SPEC`.
-
-### Deux voies : deux instruments joués en même temps (arbitré le 2026-12-23)
-
-Deux parties, chacune avec son patch, jouées en même temps par
-`mr-brain` sur deux canaux MIDI. **16 voix partagées (arbitré le
-2026-12-23)** : un réservoir commun réparti à la demande entre les deux
-parties, comme le Leviasynth. **Vol de voix (arbitré le 2026-12-23)** :
-quand le réservoir est plein, la voix relâchée la plus ancienne cède
-d'abord, puis la plus ancienne tenue ; chaque partie garde un plancher
-de 4 voix que l'autre ne peut pas lui prendre (4 + 4 = 8 voix
-réservées, 16 - 8 = 8 voix libres). À préciser : le coût de l'unisson
-dans ce réservoir. Une seule paire de sorties
-physiques pour l'instant (« peut-être », dit l'utilisateur) : les deux
-parties y sont mêlées et la paire entre dans les entrées audio de la DT2.
-
-**Jeu depuis la MK2 (arbitré le 2026-12-23)** : parties empilées ou en
-split de notes, comme les modes du Leviasynth. Empilées : un pad joue les
-deux parties. Split : la partie dépend du pad joué (détail plus bas,
-« Split »).
-
-**Tracks 17 et 18 dans `mr-brain` (arbitré le 2026-12-23).** Les deux
-parties sont deux tracks de plus dans la sélection de `mr-brain` :
-track 17 = partie 1, track 18 = partie 2. Elles se jouent avec les mêmes
-gestes que les 16 tracks de la DT2. Raison donnée par l'utilisateur :
-c'est cohérent avec le fait que le synthé entre dans la DT2 par l'entrée
-audio, il n'est pas une track de la DT2. Ceci remplace la réponse du
-même jour « le synthé est une track de la DT2, on reste à 16 ».
-
-Conséquences :
-
-- La DT2 ne séquence pas le synthé. Ce qui se joue sur les tracks 17 et
-  18 s'enregistre et se rejoue dans `mr-brain`, par des patterns figés
-  qui suivent ceux de la DT2 (voir « LIVE REC du Pi »).
-- Les notes vont de `mr-brain` à `miss-tables` par le port MIDI virtuel,
-  un canal par partie.
-- **Réglage `LINK` du projet (arbitré le 2026-12-23)**, trois valeurs :
-  `OFF` (la track choisie joue sa partie seule, valeur par défaut),
-  `STACK` (17 ou 18 joue les deux parties), `SPLIT` (les pads du bas
-  jouent la partie 1, ceux du haut la partie 2).
-
-**Split (arbitré le 2026-12-23)**
-
-Exemple : limite après la rangée 1, track 17 choisie, arpège tenu. Les
-4 pads du bas tiennent une basse arpégée sur la partie 1, deux octaves
-plus bas ; les 12 pads du haut jouent un lead en direct sur la partie 2.
-
-- **Limite réglable par rangée**, 8 / 8 par défaut : après la rangée 1,
-  2 ou 3, soit 4 / 12, 8 / 8 ou 12 / 4 pads.
-- **Chaque zone repart de la tonique, avec sa propre octave.** Une zone
-  est un petit clavier dans la gamme de la banque ; l'octave se règle
-  par zone.
-- **L'arpège, le maintien et les encodeurs agissent sur la zone de la
-  track choisie** ; l'autre zone se joue en direct.
-
-La limite et les deux octaves se règlent dans le module `PART`, avec
-`LINK` (arbitré le 2026-12-23). À préciser : la couleur des pads de
-chaque zone.
-
-**Choisir les tracks 17 et 18.** Dans `mr-brain`, une track se choisit
-par SELECT + pad n, et les 16 pads sont pris par les 16 tracks de la
-DT2. Les tracks 17 et 18 ont chacune leur bouton, `SYN 1` et `SYN 2`
-(voir « Gestes sur la MK2 »).
-
-**Pression (arbitré le 2026-12-23)** : pression polyphonique simple, une
-valeur par note sur le canal de la partie. Pas de MPE.
-
-Conséquences :
-
-- Le synthé passe par la boucle et les transitions de `miss-track`
-  **via la DT2**, comme le reste du set. Pas de liaison audio directe
-  entre `miss-tables` et `miss-track`.
-- Chaque partie a son niveau et son panoramique dans le synthé, puisque
-  la DT2 ne reçoit qu'un mélange.
-- `miss-tables` et `miss-track` ne sont pas sur la même carte dans la
-  boîte (décision 6) : aucun lien audio direct entre eux.
-
-#### Slice 9 : deux parties, un patch et un canal chacune (cadrée le 2026-12-25)
-
-Exemple : l'app est lancée sur `patches/bass/rolling.json`. Touche `2`,
-`Ctrl` + flèches jusqu'à `patches/lead/cri-fm.json` : la partie 2 reçoit
-ce patch et s'allume. Dans `mr-brain`, la ligne d'`ASEQ` joue sur la
-track 17 et sa seconde voix sur la 18 (tranche 30.G) : la basse sort de
-la partie 1, la réponse de la partie 2, une octave plus haut. Touche
-`1` : le clavier et les pages règlent de nouveau la basse.
-
-Demandée le 2026-12-25 pour la seconde voix d'`ASEQ` : charger deux
-patchs qui écoutent deux canaux MIDI. C'est la première tranche de
-« Deux voies » ; le réservoir de 16 voix, le vol de voix et le plancher
-de 4 voix par partie y sont déjà arbitrés.
-
-**Arbitré le 2026-12-25 (réponses de l'utilisateur)** :
-
-- **Canal réglable par partie.** La partie 2 est éteinte au départ :
-  tant qu'elle n'a pas de patch, tous les canaux jouent la partie 1,
-  comme aujourd'hui. Dès qu'elle a un patch, elle prend son canal et la
-  partie 1 garde tous les autres.
-- **Cette slice passe avant la 30.G** de `mr-brain`, pour que la seconde
-  voix s'essaie tout de suite avec deux timbres.
-- Les tracks 17 et 18 de `mr-brain` se cadrent en même temps (slice 33
-  de `mr-brain/SPEC.md`), sans `LINK`, split ni `FREEZE`.
-
-**Ce qui manque aujourd'hui** (relevé du 2026-12-25) :
-
-- `engine::Synth` tient un seul patch, une seule table de paramètres et
-  un seul `PartFx` ; `noteOn(note, velocity)` ne dit pas de partie.
-- `host::Player` jette le canal des messages MIDI : toutes les notes
-  vont à la partie unique.
-- L'app garde un seul chemin dans `last-patch.txt`. Les pages, le
-  clavier et `Cmd` + `S` visent ce patch.
-
-**Propositions** (1, 3 et 5 à 6 confirmées par l'utilisateur le
-2026-12-25 ; les autres à valider à l'essai) :
-
-1. **Canaux de départ : 13 pour la partie 1, 14 pour la partie 2.** Ce
-   sont les tracks de la doctrine pour les deux voix mélodiques. En
-   `play --synth` de `mr-brain`, où les tracks 1 à 16 vont aussi au
-   synthé, les tracks 13 et 14 sonnent donc comme la 17 et la 18. Le
-   canal de la partie 1 ne sert qu'à `mr-brain` (track 17) : la partie 1
-   écoute tout sauf le canal de la partie 2.
-2. **Ce qui est par partie** : patch, paramètres, modulations (pression,
-   molettes et bend du canal), inserts (`PartFx`), niveau et panoramique
-   (`part.level`, `part.pan`, hors du patch). **Ce qui est commun** : le
-   réservoir de 16 voix, le bus delay / réverbe, le limiteur, la clock
-   et le tempo.
-3. **Bus** : chaque partie y envoie par ses propres départs. Les
-   réglages du bus restent au moteur ; un patch chargé dans la partie 2
-   ne les change pas, même s'il porte un objet `bus` (sinon charger la
-   réponse changerait l'écho de la ligne).
-4. **`voice.mode` `MONO` ou `LEGATO`** : la partie prend une seule voix
-   du réservoir, au lieu de « la voix 1 ».
-5. **Dans la fenêtre du Mac** : touches `1` et `2` choisissent la partie
-   visée. Pages, clavier dessiné, `Ctrl` + flèches (patch, dossier),
-   `Reload` et `Cmd` + `S` agissent sur elle. L'écran gauche montre
-   `P1` ou `P2` devant le nom du patch.
-6. **Éteindre la partie 2** : `Shift` + `2`. Ses notes sont coupées et
-   la partie 1 reprend tous les canaux.
-7. **Canal d'une partie** : deux réglages de l'app (`CH 1`, `CH 2`),
-   dans la fenêtre des réglages audio et MIDI. Pas dans le patch : un
-   patch doit pouvoir se charger dans l'une ou l'autre partie.
-8. **Gardé d'un lancement à l'autre** : `last-patch.txt` devient
-   `session.json` (les deux chemins, les deux canaux, niveau et
-   panoramique de chaque partie). L'ancien fichier est relu une fois
-   s'il existe seul.
-9. **Changement de patch d'une partie** : seules ses notes sont coupées,
-   l'autre partie continue de sonner.
-10. **Unisson** : hors de cette slice ; son coût dans le réservoir reste
-    à préciser dans « Deux voies ».
-
-**Découpage** :
-
-| Tranche | Contenu | Ce qu'on peut vérifier à la fin |
-|---|---|---|
-| **9.A** | Moteur : `Synth` à deux parties, `noteOn(part, …)`, réservoir partagé, vol de voix et plancher de 4, inserts et niveau par partie ; tests ; rendu hors ligne à deux patchs | les rendus de référence à une partie identiques à l'octet ; un rendu à deux patchs à écouter |
-| **9.B** | Hôte et app : canal vers partie dans `host::Player`, `session.json`, touches `1` / `2`, repère `P1` / `P2`, réglages `CH 1` / `CH 2` ; manuel | deux patchs joués depuis `mr-brain` sur deux canaux |
-
-**Critère de fin** : partie 2 éteinte, rien ne change (rendus de
-référence identiques, toutes les notes dans la partie 1). Deux patchs
-chargés : une note sur le canal de la partie 2 sonne dans son patch,
-une note sur tout autre canal dans celui de la partie 1. Les deux
-parties tenues à 12 notes chacune : aucune ne tombe sous 4 voix. Le
-banc donne la charge de 16 voix réparties sur deux patchs.
-
-**État de la 9.A (codée le 2026-12-25, v0.46.0, à écouter)** :
-
-- `engine::Synth` tient deux `Part` (patch, molettes, banques de source,
-  de filtres et de résonateurs, décimateurs, `PartFx`, niveau,
-  panoramique) ; `owner_` dit à quelle partie va chaque voix. Les
-  banques sont par partie : deux patchs gardent chacun leurs types.
-- Partie 2 éteinte : 381 rendus identiques à l'octet avant et après
-  (127 patchs x 3 rendus : x2, `--acid`, x4 `--sweep --tail 2`).
-- 11 tests `[parts]`, 276 verts. Banc `parts` : en x2, 16 voix dans une
-  partie 54,6 µs, 8 + 8 dans deux 57,0 µs.
-- Rendu à écouter :
-  `~/Desktop/miss-tables-patchs/deux-parties/rolling+cri-fm.wav`
-  (`bass/rolling` et `lead/cri-fm` en canon).
-- **Posé sans arbitrage** : panoramique en balance (au centre, les deux
-  côtés à plein) ; le niveau d'une partie vaut aussi pour ses envois au
-  bus ; charger un patch ne remet le bus et le limiteur à zéro que si
-  l'autre partie est éteinte ; la voix du jeu `MONO` est celle de même
-  rang que la partie si elle est libre, sinon une voix du réservoir.
-- **Non fait** : l'hôte et l'app ne connaissent pas la partie 2 (9.B).
-
-**État de la 9.B (codée le 2026-12-25, v0.47.0, à essayer)** :
-
-- `host::Player` : le canal de la partie 2 va à la partie 2 quand elle
-  est allumée, tout le reste à la partie 1. `host::Event` porte le canal
-  du message (`channel`) ou la partie visée par la fenêtre (`part`).
-- `host::Session` (sans JUCE) lit et écrit `session.json` ; l'ancien
-  `last-patch.txt` est relu tant que `session.json` n'existe pas.
-- App : touches `1` / `2`, `Maj` + `2`, repère `P1` / `P2`, listes
-  `CH 1` / `CH 2` dans `Audio / MIDI...`, ligne `patch` à deux parties.
-- 11 tests `[parts]` et `[session]`, 287 verts. La fenêtre n'a pas été
-  lancée : touches, repère, listes de canaux et `session.json` sont à
-  essayer, puis deux patchs depuis `mr-brain` sur les canaux 13 et 14.
-- **Posé sans arbitrage** :
-  - le repère `P1` / `P2` est au bout du bandeau de l'écran gauche ; le
-    nom du patch est sur l'écran droit, le repère ne peut pas être
-    « devant » lui sur l'écran gauche comme l'écrit la proposition 5 ;
-  - un relâchement suit la partie de l'enfoncement (pas de note collée
-    quand la partie 2 s'allume ou change de canal, note tenue) ;
-  - « tout relâcher » (CC 120, 123) ne relâche que la partie de son
-    canal ;
-  - un chemin en ligne de commande remplace le patch de la partie 1, la
-    partie 2 reprend celui de la session ;
-  - partie 2 visée et éteinte : `Alt` + flèches partent du patch de la
-    partie 1, encodeurs et sauvegarde sans effet, écran `OFF` ;
-  - `Maj` + `2` jette les réglages non sauvés de la partie 2 sans
-    demander, comme `Reload` ;
-  - un réglage du bus touché s'écrit dans le patch de la partie visée à
-    ce moment-là ;
-  - `1` et `2` sont lues par leur place sur le clavier (30 fois par
-    seconde), pas par leur caractère : en AZERTY elles donnent `&` et
-    `é`, et `Maj` + `2` donne `2`.
-- **Non fait** : `level` et `pan` d'une partie n'ont pas de réglage dans
-  la fenêtre ; ils se lisent dans `session.json` (hors du contenu de la
-  tranche). L'hôte du Pi 5 ne lit pas encore `session.json`.
-
-**Hors périmètre** : `LINK`, `STACK`, split, `FREEZE` et « LIVE REC du
-Pi », mode d'édition sur la MK2, deux paires de sorties, plus de deux
-parties, hôte du Pi 5.
-
-### Scènes sur les paramètres du synthé (voulu sur le principe, 2026-12-23)
-
-« Pourquoi pas, ça peut être très créatif. » Le principe des scènes et
-verrous de `miss-track` (fondu entre deux jeux de valeurs) s'applique
-aux paramètres d'une partie. À cadrer plus tard, hors des premières
-slices. Conséquence dès maintenant : chaque paramètre déclare s'il est
-continu ou non. **Seuls les paramètres continus entrent dans une scène
-(arbitré le 2026-12-23)** ; les autres (type de filtre, table, mode de
-LFO) gardent la valeur du patch, pour qu'un fondu ne fasse pas sauter
-le timbre.
-
-### Traitements venus d'autres synthés (familles arbitrées le 2026-12-23)
-
-Les quatre familles proposées sont retenues par l'utilisateur, dans
-l'ordre du tableau (ordre arbitré le 2026-12-23).
-
-| Ordre | Famille | Contenu | Remarque |
-|---|---|---|---|
-| 1 | Spectral, à la Vital | étirement inharmonique, brouillage des phases, décalage de formants | impose de garder le spectre de chaque cycle : à décider dès la slice 1, d'où sa place en tête |
-| 2 | Acide type 303 | filtre diode ladder, accent, slide, saturation dans la boucle du filtre | accent et slide touchent aussi le jeu depuis `mr-brain` |
-| 3 | Repli d'onde et distorsion de phase | wavefolder côte Ouest, formes résonantes du Casio CZ | peu coûteux en calcul |
-| 4 | Modèles Mutable Instruments | oscillateurs de Plaits, résonateur de Rings | code des modules STM32 sous licence MIT (vérifié le 2026-12-23 dans le README de pichenettes/eurorack) ; test du principe « enfichable » avec du code repris |
-
-Conséquence : le format de table garde le spectre de chaque cycle
-(proposition de VEILLE.md, point 1), sauf mesure contraire sur le banc.
-
-### Traitements d'opérateur : slice 6 (cadrage du 2026-12-23)
-
-Nom d'usage depuis le 2026-12-24 (choix de l'utilisateur) : « mutants ».
-Le manuel les appelle ainsi (`manual/13-mutants.md`). Arbitré le même
-jour : le nom ne sort pas du manuel. Les réglages `opN.procK.*`, le
-code (`engine/Processor.h`) et le texte de cette section gardent
-« traitement ».
-
-Slice 6 choisie par l'utilisateur le 2026-12-23, première famille :
-spectral, à la Vital (ordre des familles arbitré plus haut).
-
-| Sous-slice       | Contenu                                                                                                                                                                       |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 6.A              | Socle : 2 emplacements de traitement en série par opérateur ; famille spectrale : `STRETCH`, `SMEAR`, `FORMANT`                                                               |
-| 6.B              | Famille acide : jeu à une voix (`voice.mode`, `voice.glide`) et accent. Le filtre diode et sa saturation existent depuis la 4.C (`LP Diode24`, `LP Diode12`, `filterN.drive`) |
-| 6.C              | Famille repli et distorsion de phase, par échantillon : `FOLD`, `PD`, `RESO`, plus `DRIVE`                                                                                    |
-| 6.D              | Famille Mutable, premier bloc : résonateur de Rings par voix, après les filtres                                                                                               |
-| 6.E              | Source Plaits par voix : percussions, grains et essaim, parole, bruit et particules                                                                                           |
-| 6.F              | Interface enfichable par classe : sources, résonateur, traitements d'opérateur, filtres (6.F.1 à 6.F.4)                                                                       |
-| 6.G              | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) : faite                                         |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`) : 6.H.1 (`STRING`) et 6.H.2 (`SYMPA`, `SYMPA Q`) faites, 6.H.3 (`FM`) et 6.H.4 (`STRING REV`) faites |
-
-**6.A, posé en codant sur le « tout dans cette session » de
-l'utilisateur, à confirmer ou retirer.**
-
-- **Réglages** : `opN.proc1.type`, `opN.proc1.amount`, `opN.proc2.type`,
-  `opN.proc2.amount`. `type` : `OFF`, `STRETCH`, `SMEAR`, `FORMANT`.
-  `amount` de -1 à 1, 0 = sans effet, destination de modulation.
-  `proc1` passe avant `proc2`.
-- **Les traitements spectraux agissent sur le spectre du cycle**, là où
-  la 5.B le recalcule : un opérateur qui en porte un passe par le cycle
-  calculé, même sur une table d'un seul cycle. Ce n'est pas l'interface
-  « par échantillon » prévue pour les traitements d'opérateur : elle
-  viendra avec la famille repli / distorsion de phase.
-
-  | Type | Ce qu'il fait | `amount` |
-  |---|---|---|
-  | `STRETCH` | étire ou resserre le spectre : l'harmonique k va en k^e, le fondamental ne bouge pas | e = 2^amount, de 0,5 à 2 |
-  | `SMEAR` | brouille les phases : l'harmonique k tourne de amount x 2 pi x (k - 1)² / 256, les niveaux ne changent pas | à 1, l'harmonique 17 fait un tour |
-  | `FORMANT` | décale l'enveloppe du spectre sans toucher à la note | 2^amount : une octave vers le bas ou vers le haut |
-
-- **Le son reste périodique** : `STRETCH` range les niveaux sur d'autres
-  harmoniques, il ne crée pas de partiels inharmoniques (un cycle ne
-  peut pas en contenir).
-- **Avec `opN.morph` en `MIX`** et un traitement : le fondu entre deux
-  cycles reste un mélange simple, calculé sur les spectres ; la position
-  est alors relue par bloc, comme en `SPEC`.
-- **Énergie gardée** : après `STRETCH` ou `FORMANT`, les harmoniques
-  entendus sont ramenés à l'énergie qu'ils avaient avant (gain borné
-  à 4). Sans cela le patch `etirement` écrêtait (crête à +0,7 dBFS).
-- **Coût** : nul tant que rien ne bouge ; à mesurer quand `amount` est
-  modulé.
-
-**Fait en 6.A, à savoir pour la suite.**
-
-- **Dans `Wavetable::morph`** (`MorphOptions`, `MorphWork`) : les
-  traitements passent sur les amplitudes et les phases des harmoniques,
-  entre le fondu des deux cycles et la transformée inverse. Toute table
-  garde maintenant amplitudes et phases, même à un cycle.
-- **Coût mesuré** (Mac M4 Pro, `STACK FB`, 16 voix, les 4 opérateurs
-  sur `saw` avec `STRETCH` puis `SMEAR`, les deux modulés par un LFO,
-  moyenne par bloc de 1 333 µs) : 104,2 µs en x1 (7,8 %), 216,2 µs en
-  x2 (16,2 %), 449,3 µs en x4 (33,7 %, pire bloc 647 µs, 48,5 %).
-  Contre 24,5, 49,7 et 100,8 µs sans traitement. Avant de limiter le
-  calcul aux harmoniques utiles, la même situation coûtait 489,8 µs en
-  x1.
-- **Le x4 avec 64 traitements modulés est lourd** : à surveiller sur le
-  Pi 5 (`Voice::morphBlocks`, ou `STRETCH` sans puissance par
-  harmonique).
-- **Anciens patchs** : `stack` et `formes` rendent à l'identique, à
-  l'octet près.
-- **Posé sans écoute** : les trois courbes (exposant de `STRETCH`,
-  tour à l'harmonique 17 de `SMEAR`, une octave de `FORMANT`), la phase
-  prise au plus fort des deux voisins quand un niveau est lu entre deux
-  harmoniques.
-- **Écoute du 2026-12-23 (rendus à réglage fixe sur une scie, x2)** :
-  `FORMANT` à +1 sonne plus fort que la scie nue et que `FORMANT` à -1
-  (l'énergie est la même, mais elle monte là où l'oreille est plus
-  sensible ; crête 0,360 contre 0,250) : rattrapage codé le même jour
-  (v0.15.1, `proc::formantTrimDb`), 3 dB de moins à `amount` = 1, au
-  prorata entre 0 et 1, rien en dessous de 0 ; crête ramenée à 0,255.
-  3 dB confirmé à l'écoute par l'utilisateur (contre 2 et 4 dB). `SMEAR`
-  fixe à 0,5 donne une différence de timbre jugée plutôt plaisante : il
-  garde sa place.
-- **`SMEAR` ne change pas les niveaux** : seul, sur un opérateur
-  entendu directement, il s'entend surtout quand il bouge ; il change
-  davantage le son d'un opérateur qui en module un autre ou qui entre
-  dans un filtre poussé.
-
-#### Slice 6.B : famille acide (arbitrée et codée le 2026-12-23)
-
-Exemple : patch `slide`, une scie dans `LP Diode24`, `voice.mode` =
-`LEGATO`, `voice.glide` = 0,06 s, `accent.amount` = 0,8. Sur la ligne de
-`--acid`, les notes jouées à la vélocité 1 claquent, les notes tenues
-jusqu'après le départ de la suivante glissent.
-
-**Arbitré par l'utilisateur le 2026-12-23.**
-
-- **Slide = mode `LEGATO` + temps de glissement.** Deux notes liées
-  glissent sans relancer les enveloppes, comme sur une 303 ; une note
-  détachée attaque normalement.
-- **Accent = seuil de vélocité + un seul réglage**, qui pousse ensemble
-  le niveau, l'ouverture du filtre et raccourcit sa chute. Pas de source
-  `ACC` dans les routes.
-
-**Posé en codant, à confirmer ou retirer.**
-
-| Réglage | Rôle | Plage | Défaut |
-|---|---|---|---|
-| `voice.mode` | `POLY` : 16 voix. `MONO` : une voix, chaque note relance les enveloppes, sans glissement. `LEGATO` : une voix, note liée = glissement sans relance | `POLY`, `MONO`, `LEGATO` | `POLY` |
-| `voice.glide` | temps du glissement (99 % du chemin, courbe exponentielle), entendu en `LEGATO` seulement | 0 à 2 s | 0 |
-| `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 100 / 127 = 0,787 |
-| `accent.amount` | dose de l'accent ; 0 = pas d'accent | 0 à 1 | 0 |
-
-- **Effets de l'accent à `amount` = 1**, au prorata en dessous : +2 dB
-  de niveau ; +24 demi-tons d'ouverture des deux filtres, portés par
-  l'enveloppe 1 (en plus de `filterN.env`, même à 0) ; chute de
-  l'enveloppe 1 multipliée par 1 - 0,75 = 0,25.
-- **L'accent se décide à la note** : seuil et dose sont lus au départ de
-  la note, pas ensuite.
-- **Note liée** : seule la hauteur change. Vélocité et accent restent
-  ceux de la note qui a ouvert la phrase ; une note liée jouée fort
-  n'accentue donc pas. Sur une 303 l'accent d'une note liée agit : écart
-  assumé, à revoir à l'écoute.
-- **Pile de notes** : en `MONO` et `LEGATO`, relâcher la note entendue
-  rend la main à la précédente encore tenue (relancée en `MONO`, par
-  glissement en `LEGATO`). 16 notes au plus, la plus ancienne sort.
-- **Une seule voix** : la voix 1. Les voix d'un jeu en `POLY` encore
-  tenues au passage en `MONO` sont relâchées à la première note.
-- **Glissement** : calculé par bloc, comme une route lente vers la
-  hauteur ; le suivi de clavier des filtres glisse avec lui, la source
-  `key` des routes saute à la note visée.
-- **Écoute du 2026-12-23 (rendus `6B-*.wav`)** : glissement à 0,06 s
-  assez rapide. Accent jugé trop fort à +6 dB (la vélocité de la note
-  accentuée ajoute déjà son niveau : 1 contre 0,6 = 4,4 dB) : ramené à
-  +2 dB, choisi par l'utilisateur contre 0 et 3 dB. Chute raccourcie
-  gardée, bien qu'inaudible sur des notes de 47 ms ; elle sert sur des
-  notes longues ou liées.
-- **Le vrai accent d'une 303** (condensateur qui s'empile d'un accent
-  au suivant) n'est pas reproduit.
-- **Anciens patchs** : aucun réglage neuf n'agit à sa valeur par défaut.
-  Non vérifié par comparaison de rendus avant / après.
-
-**Révisé le 2026-12-25 (v0.42.1), sur retour d'écoute de l'utilisateur**
-(« certaines basses font des clics au changement de note ») : une note
-qui reprend une voix encore sonnante ne la remet plus à zéro.
-Enveloppes relancées depuis leur niveau courant, phases gardées même en
-`RESET`, état des filtres gardé. Conséquence posée en codant, à
-confirmer : en `MONO`, une tenue à 1 ne laisse plus entendre de creux
-entre deux notes, et `RESET` ne vaut que pour une voix au repos.
-Variante écartée pour l'instant : fondu court vers une seconde voix, qui
-garderait le `RESET` à chaque note.
-
-#### Slice 6.C : repli et distorsion de phase (arbitrée et codée le 2026-12-23)
-
-Exemple : patch `cassure`, un sinus dont `PD` est poussé par
-l'enveloppe 1 ; à chaque note le son part en scie puis revient au sinus.
-
-**Arbitré par l'utilisateur le 2026-12-23.**
-
-- **Quatre types** ajoutés à `opN.proc1.type` / `opN.proc2.type` :
-  `FOLD`, `PD`, `RESO`, et `DRIVE` (hors du tableau des familles, en
-  plus).
-- **Repliement laissé au suréchantillonnage**, comme le sync de la
-  slice 2 : aucune correction dans le traitement.
-
-**Posé en codant, à confirmer ou retirer.**
+| `STRETCH` | étire ou resserre le spectre : l'harmonique k va en k^e, le fondamental ne bouge pas | e = 2^amount, de 0,5 à 2 |
+| `SMEAR` | brouille les phases : l'harmonique k tourne de amount x 2 pi x (k - 1)² / 256, les niveaux ne changent pas | à 1, l'harmonique 17 fait un tour |
+| `FORMANT` | décale l'enveloppe du spectre sans toucher à la note | 2^amount : une octave vers le bas ou vers le haut |
+
+Le son reste périodique. Après `STRETCH` ou `FORMANT`, les harmoniques
+sont ramenés à l'énergie d'avant (gain borné à 4) ; `FORMANT` perd en
+plus jusqu'à 3 dB à `amount` = 1.
+
+Traitements par échantillon, sur la phase ou sur l'onde lue :
 
 | Type | Où | `amount` positif | `amount` négatif |
 |---|---|---|---|
@@ -1272,246 +271,44 @@ l'enveloppe 1 ; à chaque note le son part en scie puis revient au sinus.
 | `RESO` | sur la phase, plus une fenêtre | table relue 1 + 15 x amount fois par cycle (16 à 1), fenêtre en dent de scie | mêmes relectures, fenêtre en triangle |
 | `DRIVE` | sur l'onde lue | tanh, gain 8 x amount, crête gardée à 1 | écrêtage dur, gain 1 + 7 x amount |
 
-- **C'est l'interface « par échantillon »** prévue pour les traitements
-  d'opérateur : deux fonctions de `Voice` (`procPhase`, `procWave`),
-  appelées dans la boucle de la voix. Pas encore de classe par
-  traitement ni de table d'inscription : à faire avec la famille
-  Mutable, qui apportera du code repris. *Depuis la 6.F.3 : une classe
-  par traitement dans `engine/blocks/Processors.cpp`, `procPhase` et
-  `procWave` n'existent plus.*
-- **Ordre dans un opérateur** : traitements spectraux (cycle calculé),
-  puis traitements de phase à la lecture, puis traitements d'onde ;
-  `proc1` avant `proc2` à l'intérieur de chaque sorte. L'ordre des deux
-  emplacements ne compte donc qu'entre deux traitements de même sorte.
-- **Avant l'enveloppe et le niveau de l'opérateur** : la dose de `FOLD`
-  ou de `DRIVE` ne dépend pas de `opN.level`. Sur un vrai repli côte
-  Ouest, le niveau d'entrée règle le repli ; ici c'est `amount` seul.
-- **Neutres à 0**, exactement. Les formes qui ne le sont pas d'elles-mêmes
-  (repli en sinus, fenêtre de `RESO`) arrivent sur le premier huitième de
-  la course d'`amount`.
-- **Dose** : relue par bloc et glissée sur le bloc ; pas de route rapide
-  (LFO en bande audio) vers `amount`.
-- **Coût mesuré** (Mac M4 Pro, `STACK FB`, 16 voix, les 4 opérateurs sur
-  `saw` avec `FOLD` en sinus puis `RESO`, moyenne par bloc de 1 333 µs) :
-  90,0 µs en x1 (6,8 %), 181,9 µs en x2 (13,6 %), 369,9 µs en x4
-  (27,7 %, pire bloc 487,7 µs, 36,6 %). Contre 25,0, 52,8 et 104,0 µs
-  sans traitement. Sinus et tanh de la bibliothèque standard, non
-  optimisés.
-- **Posé sans écoute** : gains (8), 16 relectures, bornes de la cassure,
-  premier huitième.
-- **Écoute du 2026-12-23 (rendus `6C-*.wav`)** : `FOLD` chante, `RESO`
-  rappelle bien un filtre résonant : gardés tels quels. `PD` non jugé
-  sur le patch `cassure` (rendus à dose fixe faits, en attente).
-  `DRIVE` durcit : le patch `grain` promenait `amount` de -0,4 à 0,4 et
-  passait donc la moitié du temps en écrêtage dur ; patch corrigé (dose
-  de 0,1 à 0,4, tanh seul), rendus à dose fixe faits, en attente.
+- **Ordre dans un opérateur** : spectraux, puis phase, puis onde ;
+  `proc1` avant `proc2` à l'intérieur de chaque sorte.
+- Ils passent **avant l'enveloppe et le niveau** de l'opérateur : la dose
+  ne dépend pas de `opN.level`.
+- Neutres à 0, exactement. La dose est relue par bloc et glissée ; pas
+  de route rapide vers `amount`.
+- Libellé de `amount` par traitement, déclaré dans la table des blocs.
+  Il n'est pas encore affiché : la page `OPnMUT` écrit `AMT1` et `AMT2`
+  quel que soit le traitement.
 
-#### Slice 6.D : résonateur de Rings (arbitrée et codée le 2026-12-23)
+| Traitement | `amount` |
+|---|---|
+| `STRETCH` | `STRETCH` |
+| `SMEAR` | `SMEAR` |
+| `FORMANT` | `SHIFT` |
+| `FOLD` | `FOLD` |
+| `PD` | `KNEE` |
+| `RESO` | `RATIO` |
+| `DRIVE` | `DRIVE` |
 
-Exemple : patch `corde`, une impulsion de scie de 30 ms dans le
-résonateur seul (`resonator.mix` = 1) ; on n'entend plus la scie mais
-une corde pincée à la hauteur de la note, qui sonne après la fin de la
-voix.
+## Source (en service)
 
-**Arbitré par l'utilisateur le 2026-12-23.**
-
-- **Rings seul** pour commencer ; les oscillateurs de Plaits attendent.
-- **Un bloc à part après les filtres**, par voix, avec ses propres
-  réglages (ni un type de filtre, ni un effet de partie).
-
-**Posé en codant, à confirmer ou retirer.**
+Une source par voix, reprise des oscillateurs de Plaits (Mutable
+Instruments), mélangée aux opérateurs à l'entrée du filtre 1, au centre.
+Elle ne module pas les opérateurs et n'est pas modulée par eux.
 
 | Réglage | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `resonator.type` | `OFF` : bloc absent, aucun coût. `MODAL` : résonateur modal de Rings | `OFF`, `MODAL` | `OFF` |
-| `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
-| `resonator.structure` | rapport entre les partiels : corde, barre, plaque, cloche | 0 à 1 | 0,25 |
-| `resonator.brightness` | part des partiels aigus | 0 à 1 | 0,5 |
-| `resonator.damping` | durée : 0 s'éteint vite, 1 sonne longtemps | 0 à 1 | 0,3 |
-| `resonator.position` | point d'excitation : creuse certains partiels | 0 à 1 | 0,25 |
-| `resonator.mix` | 0 : son direct, 1 : son résonné seul | 0 à 1 | 0,5 |
-
-- **Code repris, pas réécrit** : `rings/dsp/resonator.cc` et ce dont il
-  a besoin (`rings/resources.cc`, 6 en-têtes de `stmlib`), copiés sans
-  modification dans `third_party/mutable/`, commits notés dans son
-  README. Copie plutôt que téléchargement au build : le dépôt
-  `eurorack` est lourd (plans des modules) pour 180 Ko utiles. Aucune
-  conséquence de licence : MIT, compatible avec la GPL-3.0 déjà imposée
-  par `sst-filters`.
-- **`engine/Resonator`** : seul fichier du moteur à inclure ce code ;
-  un résonateur de 64 modes par voix. La banque de filtres rend chaque
-  voix à part (`VoiceBus::outLeft` / `outRight`) quand le bloc est en
-  service.
-- **Entrée mono** (demi-somme des deux côtés de la voix, après filtres
-  et ampli), **sortie stéréo** : modes impairs à gauche, pairs à droite,
-  comme la sortie stéréo de Rings.
-- **Queue** : le résonateur d'une voix continue après la fin de sa
-  note, jusqu'à passer sous 1e-4 de crête sur un bloc. Une voix reprise
-  par une nouvelle note garde son résonateur en l'état (la corde est
-  refrappée, pas étouffée). `Synth::activeVoices` ne compte pas les
-  queues, `ringingVoices` si.
-- **Réglages modulables par voix** (destinations de routes), relus par
-  bloc ; seule la position est glissée par le code de Rings.
-- **Calculé à la cadence suréchantillonnée**, comme les filtres : le
-  coût double en x2.
-- **Niveau** : son résonné multiplié par 1,5 (`Resonators::wetGain`),
-  réglé sur la crête des rendus (4 saturait), pas à l'oreille.
-- **L'interface enfichable par classe** n'est toujours pas écrite : le
-  résonateur est un bloc à part, branché à la main dans `Synth`.
-- **Coût mesuré** (Mac M4 Pro, `STACK FB`, 16 voix dans le résonateur,
-  moyenne par bloc de 1 333 µs) : 74,0 µs en x1 (5,6 %), 146,6 µs en x2
-  (11,0 %), 291,2 µs en x4 (21,8 %, pire bloc 369,5 µs, 27,7 %). Contre
-  25,3, 51,1 et 104,0 µs sans résonateur. À mesurer sur le Pi 5 ; le
-  nombre de modes (64) peut se réduire (`set_resolution`).
-- **Écoute du 2026-12-23 (rendus `6D-*.wav`)** : `corde` sonne presque
-  comme une corde, `plaque` est métallique, `caisse` gagne un corps.
-  Le bloc est gardé tel quel. Niveau et valeurs par défaut sans
-  remarque ; seuil de fin de queue non jugé.
-
-#### Slice 6.E : source Plaits (arbitrée et codée le 2026-12-23)
-
-Exemple : patch `grosse-caisse`, `source.model` = `KICK`, opérateurs
-muets ; chaque note frappe la grosse caisse modélisée de Plaits, à la
-hauteur de la note.
-
-**Arbitré par l'utilisateur le 2026-12-23.**
-
-- **Oscillateurs de Plaits**, choisis contre les autres modèles de
-  Rings et contre l'interface enfichable.
-- **Quatre groupes de modèles** : percussions (`KICK`, `SNARE`, `HAT`),
-  grains et essaim (`GRAIN`, `SWARM`), parole (`SPEECH`), bruit et
-  particules (`NOISE`, `PARTICLE`).
-- **Une source par voix, mélangée aux opérateurs avant les filtres**,
-  calculée par bloc : elle ne module pas les opérateurs et n'est pas
-  modulée par eux.
-
-**Posé en codant, à confirmer ou retirer.**
-
-| Réglage | Rôle | Plage | Défaut |
-|---|---|---|---|
-| `source.model` | modèle ; `OFF` : aucun coût | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE` | `OFF` |
+| `source.model` | modèle ; `OFF` : aucun coût | `OFF` et 17 modèles | `OFF` |
 | `source.pitch` | hauteur par rapport à la note, en demi-tons | -48 à 48 | 0 |
 | `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages de Plaits, au sens propre à chaque modèle | 0 à 1 | 0,5 |
 | `source.aux` | fondu de la sortie principale du modèle vers sa sortie auxiliaire | 0 à 1 | 0 |
 | `source.level` | niveau de la source | 0 à 1 | 0,8 |
 
-- **Code repris, pas réécrit** : 8 moteurs de `plaits/dsp/engine/` et
-  ce dont ils ont besoin (56 fichiers de plus, 936 Ko avec Rings),
-  copiés sans modification, mêmes commits que la 6.D. La voix complète
-  de Plaits (porte passe-bas, enveloppe, limiteur) n'est pas reprise.
-- **`engine/Plaits`** : les 8 moteurs existent pour chacune des
-  16 voix (16 Ko de mémoire de travail par moteur, soit
-  16 x 8 x 16 Ko = 2 Mo), créés au lancement.
-- **Calculée à 48 kHz** (cadence fixée dans le code de Plaits), par
-  tranches de 16 échantillons, puis ramenée à la cadence du moteur par
-  interpolation linéaire : en x2 et x4 la source ne gagne rien au
-  suréchantillonnage, les filtres si.
-- **Entrée du filtre 1**, au centre ; pas de part vers le filtre 2.
-- **Frappe** : chaque note frappe le modèle (percussions, mots de
-  `SPEECH`). Une note liée en `LEGATO` ne refrappe pas. L'accent du
-  modèle reçoit la vélocité.
-- **Enveloppe** : la source passe par l'ampli de la voix comme les
-  opérateurs ; une percussion demande donc `amp.sustain` à 1 et un
-  relâchement assez long pour ne pas être coupée.
-- **Niveaux de sortie** : ceux du module ; là où le module met un
-  limiteur (`SWARM`, `SPEECH`, `NOISE`, `PARTICLE`), un tanh.
-- **Réglages modulables par voix**, relus par bloc.
-- **Coût mesuré** (Mac M4 Pro, `STACK FB` plus la source, 16 voix, x2,
-  moyenne par bloc de 1 333 µs, 52,2 µs sans source) : `KICK` 84,9 µs
-  (6,4 %), `GRAIN` 73,9 µs (5,5 %), `SWARM` 68,9 µs (5,2 %), `SPEECH`
-  58,8 µs (4,4 %), `PARTICLE` 80,4 µs (6,0 %). Soit de 6,6 à 32,7 µs de
-  plus pour 16 voix.
-- **Écoute du 2026-12-23 (rendus `6E-*.wav`)** : `grosse-caisse`,
-  `caisse-claire` et `parole` pas mal ; `grains` (riche) et `souffle`
-  aimés ; `charley` à affiner (précision attendue) ; `essaim` beaucoup
-  trop bruité ; `poussiere` sonne comme des bulles. Patchs `essaim`
-  (grains longs qui se recouvrent, `morph` à 1, désaccord réduit) et
-  `poussiere` (`morph` à 0,15, plus dense) retouchés ; rendus `-v2`
-  réécoutés : « ça va dans le bon sens ». Rien de changé dans le moteur.
-- **Posé avant écoute** : tout (niveaux, tanh, interpolation, les
-  8 patchs, sens des trois réglages par modèle non documenté ici : voir
-  le manuel de Plaits).
-
-#### Slice 6.F : interface enfichable par classe (cadrée le 2026-12-23)
-
-Exemple : ajouter le modèle `CHORD` de Plaits = écrire une classe
-`ChordModel` dans `engine/blocks/` et l'ajouter à la table des sources.
-`source.model` gagne la valeur `CHORD`, le patch peut la citer, l'écran
-d'édition lit ses libellés. Rien d'autre ne bouge : ni `Synth`, ni
-`Params`, ni le format de patch, ni la table NRPN.
-
-**Arbitré par l'utilisateur le 2026-12-23.**
-
-- **Contenu** : l'interface enfichable, choisie contre les autres
-  modèles de Rings et de Plaits. Aucun son nouveau.
-- **Emplacement fixe et libellés.** Les réglages restent ceux de
-  l'emplacement (`source.harmonics`, `opN.proc1.amount`,
-  `resonator.structure`, `filterN.morph`...). Une classe donne son nom,
-  qui devient une valeur du réglage `type` ou `model` de l'emplacement,
-  et un libellé par réglage de l'emplacement. Écarté : des réglages
-  propres à chaque classe.
-- **Quatre familles** passent sur l'interface : sources (8 modèles de
-  Plaits), résonateur (`MODAL`), traitements d'opérateur (`STRETCH`,
-  `SMEAR`, `FORMANT`, `FOLD`, `PD`, `RESO`, `DRIVE`), filtres
-  (29 types).
-- **Suite voulue** : les modèles de Plaits restants (`CHORD`,
-  `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING
-  MACHINE`), cochés le 2026-12-23, viendront en 6.G sur cette interface.
-
-**Critère de fin, pour chaque sous-slice** : les 180 rendus de référence
-(45 patchs en x1, x2, x4 et phrase `--acid` en x2, pris sur v0.19.0)
-sortent identiques à l'octet ; le banc ne montre pas de surcoût.
-
-| Sous-slice | Contenu |
-|---|---|
-| 6.F.1 | Socle (`engine/Block.h` : nom, libellés, table par famille) et famille des sources : une classe par modèle de Plaits |
-| 6.F.2 | Famille du résonateur : une classe par type |
-| 6.F.3 | Famille des traitements d'opérateur : une classe par traitement, spectral ou par échantillon |
-| 6.F.4 | Famille des filtres : une classe par type |
-
-**Proposé, à confirmer ou retirer.**
-
-- **Une table par famille**, tenue à la main dans un seul fichier par
-  famille ; l'ordre de la table est l'ordre des valeurs du réglage
-  `type`. Une classe s'ajoute en fin de table : les valeurs déjà
-  écrites dans les patchs (par nom) et dans les NRPN (par rang) ne
-  bougent pas. Pas d'inscription automatique au chargement (ordre non
-  garanti d'une unité de compilation à l'autre).
-- **Libellés** : `blockLabel(réglage, valeur de type)` rend le libellé
-  d'un réglage pour la classe en service, chaîne vide si la classe ne
-  s'en sert pas. Les libellés ne sont lus que par l'écran d'édition
-  (slice 7 et suivantes) ; le moteur et les patchs gardent les noms de
-  réglage.
-- **Appel par bloc** (sources, résonateur, filtres) : fonction
-  virtuelle, une fois par voix et par bloc.
-- **Appel par échantillon** (traitements d'opérateur) : pas de fonction
-  virtuelle dans la boucle des voix. La classe expose des fonctions
-  statiques, la table garde leurs adresses ; si le banc montre un
-  surcoût face au branchement actuel, le branchement reste et la classe
-  ne porte que nom, libellés et calcul appelé par le branchement.
-- **Les énumérations** `src::Model`, `reso::Type`, `proc::Type`,
-  `flt::Type` restent pour les essais ; un test vérifie qu'elles
-  suivent l'ordre des tables.
-
-**6.F.1, faite le 2026-12-23 (v0.20.0).**
-
-- **`engine/Block.h`** : `BlockInfo` (nom, libellés), `blockLabel`,
-  `blockNames` (les valeurs d'un réglage `type` : `OFF` puis les noms
-  de la table).
-- **`engine/Source`** : interface `SourceModel` (`reset`, `render` par
-  tranche de 16 échantillons à 48 kHz, deux sorties), table
-  `sourceTable()`, banque `Sources` (ex `PlaitsBank` de
-  `engine/Plaits`, fichiers renommés). La banque ne connaît plus
-  Plaits : elle crée un modèle par ligne de la table pour chacune des
-  16 voix.
-- **`engine/blocks/Sources.cpp`** : la table et les 8 modèles. Un
-  moteur de Plaits passe derrière l'interface par un gabarit
-  (`PlaitsModel`), qui porte aussi le gain de sortie du module et
-  l'écrêteur doux ; ajouter un moteur de Plaits = un `#include`, une
-  ligne de nom de classe, une ligne de table.
-- **`source.model`** tire ses valeurs et sa borne de la table.
-- **Libellés posés de mémoire d'après le manuel de Plaits, à
-  vérifier** (ordre : `harmonics`, `timbre`, `morph`, `aux`) :
+Les 17 modèles et le libellé de leurs réglages (ordre : `harmonics`,
+`timbre`, `morph`, `aux`). Ces libellés sont déclarés dans la table des
+blocs et pas encore affichés : la page `SRC` écrit `HARM`, `TIMB`,
+`MRPH`, `AUX` pour tous les modèles.
 
 | Modèle | `harmonics` | `timbre` | `morph` | `aux` |
 |---|---|---|---|---|
@@ -1524,116 +321,75 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
 | `NOISE` | `FILTER` | `CLOCK` | `RES` | `2 BANDS` |
 | `PARTICLE` | `SPREAD` | `DENSITY` | `FILTER` | `RAW` |
 
-- **Vérifié** : 139 tests verts ; les 180 rendus de référence sortent
-  identiques à l'octet (empreintes MD5 avant / après).
-- **Banc** (Mac M4 Pro, 16 voix, x2, moyenne par bloc ; entre
-  parenthèses la mesure de la 6.E) : `STACK FB` 53,5 µs (52,2),
-  `P. KICK` 89,9 (84,9), `P. GRAIN` 76,9 (73,9), `P. SWARM` 72,4
-  (68,9), `P. SPEECH` 63,0 (58,8), `P. PARTICLE` 83,6 (80,4),
-  `Resonateur` 151,4 (146,6). Écarts de 1,3 à 5,0 µs, du même ordre
-  sur le résonateur, que la 6.F.1 ne touche pas : pas de surcoût
-  distinguable du bruit de mesure.
+| `source.model` | Moteur de Plaits | `harmonics` | `timbre` | `morph` | `aux` | Patch |
+|---|---|---|---|---|---|---|
+| `CHORD` | `chord_engine` | `CHORD` | `INVERSION` | `WAVE` | `ROOT` | `accord` |
+| `ADDITIVE` | `additive_engine` | `BUMPS` | `HARMONIC` | `SHAPE` | `ORGAN` | `orgue` |
+| `STRING` | `string_engine` | `MATERIAL` | `BRIGHT` | `DECAY` | `EXCITER` | `pincee` |
+| `MODAL` | `modal_engine` | `MATERIAL` | `BRIGHT` | `DECAY` | `EXCITER` | `lame` |
+| `FM6 A`, `FM6 B`, `FM6 C` | `six_op_engine` | `PATCH` | `BRIGHT` | `ENV` | (sans effet) | `fm6` |
+| `CHIPTUNE` | `chiptune_engine` | `CHORD` | `INVERSION` | `SHAPE` | `BASS` | `puce` |
+| `STRING MACHINE` | `string_machine_engine` | `CHORD` | `CHORUS` | `REGISTER` | `RIGHT` | `nappe` |
 
-**6.F.2, faite le 2026-12-23 (v0.21.0).**
+- **Frappe** : chaque note frappe le modèle ; une note liée en `LEGATO`
+  ne refrappe pas. L'accent du modèle reçoit la vélocité.
+- **Enveloppe** : la source passe par l'ampli de la voix. Une percussion
+  ou une corde demande `amp.sustain` à 1 et un relâchement assez long.
+- `FM6 A`, `FM6 B`, `FM6 C` : une valeur par banque de 32 patchs DX7 du
+  module ; `source.harmonics` choisit le patch. Le relâchement du patch
+  DX7 ne s'entend pas (l'ampli de la voix ferme).
+- `CHIPTUNE` tient un accord ; l'arpège du module n'est pas repris.
+  `STRING` et `MODAL` sont frappés à chaque note, sans excitation
+  continue.
+- Niveaux de sortie : ceux du module, avec un écrêteur doux là où le
+  module met un limiteur.
+- Réglages modulables par voix, relus par bloc.
 
-- **`engine/Resonator`** : interface `ResonatorModel` (`reset`,
-  `process` d'un bloc mono vers deux côtés), table
-  `resonatorTable()` ; la banque `Resonators` reçoit `resonator.type`
-  au lieu d'un « en service » et garde ce qui est commun à tous les
-  types : entrée mono, mélange, `wetGain`, queue, garde-fou.
-- **`engine/blocks/Resonators.cpp`** : la table et `ModalResonator`,
-  qui porte le code de Rings et ses bornes (0,9995).
-- **`resonator.type`** tire ses valeurs et sa borne de la table.
-- **Libellés** de `MODAL` pour `structure`, `brightness`, `damping`,
-  `position` : `STRUCT`, `BRIGHT`, `DAMPING`, `POSITION`.
-- **Posé sans arbitrage** : un changement de type en cours de son
-  coupe la queue de l'ancien type et fait partir le nouveau du silence
-  (sans objet tant que `MODAL` est seul).
-- **Vérifié** : 140 tests verts ; 180 rendus identiques à l'octet.
-- **Banc** (16 voix, moyenne par bloc ; entre parenthèses la mesure de
-  la 6.D) : `Resonateur` 76,0 µs en x1 (74,0), 150,4 en x2 (146,6),
-  301,9 en x4 (291,2) ; `STACK FB` 25,6 / 53,3 / 106,9 (25,3 / 51,1 /
-  104,0). Écart de 2 à 4 %, du même ordre sur `STACK FB` que la 6.F.2
-  ne touche pas.
+## Filtres (en service)
 
-**6.F.3, faite le 2026-12-23 (v0.22.0).**
+Deux filtres par voix, en stéréo, qui choisissent dans la même liste de
+types. Code : `sst-filters` (Surge) pour 16 types, écriture maison pour
+les autres.
 
-- **`engine/Processor.h`** : l'espace `proc` (ex `engine/Wavetable.h`),
-  la ligne de table `ProcessorEntry` et `processorTable()`,
-  `processorAt(type)`. Une ligne porte le nom, le libellé de `amount` et
-  quatre adresses de fonctions statiques, absentes si la classe n'agit
-  pas à cet endroit : `spectrum` (sur le spectre du cycle, une fois par
-  calcul de cycle), `reach` (rang le plus haut que `spectrum` lit),
-  `phase` (par échantillon, avant la lecture de la table), `wave` (par
-  échantillon, après la lecture).
-- **`engine/blocks/Processors.cpp`** : la table et les 7 classes
-  (`Stretch`, `Smear`, `Formant`, `Fold`, `PhaseDistortion`, `Reso`,
-  `Drive`), chacune avec ses constantes. Ajouter un traitement = une
-  classe et une ligne de table ; `Wavetable` et `Voice` ne citent plus
-  aucun traitement par son nom.
-- **`opN.proc1.type` et `opN.proc2.type`** tirent leurs valeurs et leur
-  borne de la table.
-- **Pas de fonction virtuelle, adresses gardées** (proposition du
-  cadrage tenue) : la voix relève par bloc les adresses `phase` et
-  `wave` de chaque emplacement et les appelle à chaque échantillon. Le
-  repli prévu (garder le branchement) n'a pas servi.
-- **Libellés de `amount`**, confirmés par l'utilisateur le 2026-12-23 :
+| Réglage (N = 1, 2) | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `filterN.type` | type du filtre | `OFF` et 28 types | `OFF` |
+| `filterN.cutoff` | coupure, en Hz ; modulée en octaves (profondeur 1 = 10 octaves) | 20 à 20 000 | 20 000 |
+| `filterN.res` | résonance | 0 à 1 | 0 |
+| `filterN.drive` | gain d'entrée jusqu'à 24 dB puis écrêteur doux, fondu avec le direct | 0 à 1 | 0 |
+| `filterN.morph` | selon le type (tableau des libellés) | 0 à 1 | 0 |
+| `filterN.env` | profondeur de l'enveloppe libre 1 sur la coupure ; 1 = 10 octaves | -1 à 1 | 0 |
+| `filterN.key` | suivi de clavier, centré sur le do 4 ; 1 = la coupure suit la note | -2 à 2 | 0 |
+| `filter.routing` | `SER` : filtre 1 puis filtre 2 ; `PAR` : côte à côte | `SER`, `PAR` | `SER` |
 
-| Traitement | `amount` |
-|---|---|
-| `STRETCH` | `STRETCH` |
-| `SMEAR` | `SMEAR` |
-| `FORMANT` | `SHIFT` |
-| `FOLD` | `FOLD` |
-| `PD` | `KNEE` |
-| `RESO` | `RATIO` |
-| `DRIVE` | `DRIVE` |
+LFO, vélocité et le reste passent par les routes. En série, les deux
+entrées passent ensemble dans le filtre 1 ; en parallèle, `opN.filter2`
+dit la part de chaque opérateur qui va au filtre 2.
 
-- **Écart trouvé en route, corrigé** : après le déplacement du code, 8
-  rendus sur 180 (`decalage` et `etirement`, soit `FORMANT` et
-  `STRETCH`) sortaient avec 50 à 100 échantillons décalés d'un pas de
-  quantification 16 bits. Cause : la somme d'énergie de `keepEnergy`
-  (`after += m * m`) est arrondie une fois si le compilateur garde la
-  boucle telle quelle, deux fois s'il la vectorise, et ce choix a changé
-  avec le fichier. La somme est maintenant écrite avec `std::fma`
-  (arrondi unique, celui de la référence) : le résultat ne dépend plus
-  du compilateur. À savoir pour le Pi : les rendus à l'octet ne valent
-  que pour une même construction.
-- **Vérifié** : 143 tests verts (140 + 3 : table, nature spectrale ou
-  par échantillon, libellés) ; 180 rendus identiques à l'octet.
-- **Banc** (Mac M4 Pro, 16 voix, moyenne par bloc de 3 passes
-  alternées, ancienne construction entre parenthèses) : `FOLD + RESO`
-  94,4 µs en x1 (93,1), 190,2 en x2 (189,6), 381,3 en x4 (381,8) ;
-  `2 trait.` (spectraux) 239,8 en x2 (236,6) ; `STACK FB` 56,0 en x2
-  (54,2). Écarts de -0,1 à +1,4 % sur les traitements, +3 % sur
-  `STACK FB` qui n'en a pas : pas de surcoût distinguable du bruit de
-  mesure.
+| Famille | `filterN.type` | Modèle |
+|---|---|---|
+| Hors circuit | `OFF` | un patch sans filtre sonne comme s'il n'y en avait pas |
+| Ladder | `LP Ldr24` | Vintage Ladder de `sst-filters` |
+| | `LP Fat12`, `LP Fat24` | Legacy Ladder, grave compensé ; coupure plafonnée à 0,187 x la fréquence de calcul |
+| | `LP Ldr12` | maison : ladder 4 pôles à zéro retard, sortie au 2e pôle |
+| MS20 | `LP MS20`, `HP MS20` | K35, saturation légère |
+| 3-Ler | `LP 3-Ler` | Legacy Ladder 18 dB (3 pôles, pas le circuit Threeler) |
+| | `BP 3-Ler`, `HP 3-Ler` | Tri-Pole |
+| État variable | `SVF LBH`, `SVF LNH` | SVF de Cytomic ; `morph` va du passe-bas au passe-haut par la bande ou par le notch |
+| Steiner | `LP Stn12`, `BP Stn12`, `HP Stn12` | maison : état variable à zéro retard, boucle de résonance écrêtée ; chante seul à fond |
+| Pôles | `LP 1 Pole` | maison, sans résonance |
+| | `LP 8 Pole` | deux Clean 24 dB SVF à la suite, résonance sur le second |
+| Porte | `LP Gate` | maison : passe-bas 2 pôles dont le niveau suit le carré de la position de la coupure (20 Hz : silence ; 20 kHz : direct) |
+| Voyelles | `Vowel` | maison : 3 passe-bande ; `morph` va de A à U ; coupure à fond = formants en place, plus bas ils descendent jusqu'à 2 octaves ; `res` les resserre |
+| Diode | `LP Diode24`, `LP Diode12` | Diode Ladder ; coupe plus bas que la coupure demandée |
+| Peignes | `Comb +`, `Comb -` | coupure = hauteur du peigne, `res` = réinjection, `morph` 0 = direct et retardé à parts égales, 1 = retardé seul ; ligne de 2 048 échantillons, note la plus grave 23 Hz en x1, 47 Hz en x2, 94 Hz en x4 |
+| Échantillonneur | `S&H` | coupure = cadence de l'échantillonnage |
+| Warps | `LP CWarp`, `BP CWarp`, `LP RWarp`, `BP RWarp` | Cutoff Warp et Resonance Warp, 2 étages tanh |
+| Passe-tout | `AP` | 12 dB ; utile en parallèle avec l'autre filtre |
 
-**6.F.4, faite le 2026-12-23 (v0.23.0).** La slice 6.F est complète.
-
-- **`engine/blocks/FilterModel.h`**, en-tête privé du moteur (il cite
-  sst-filters) : interface `FilterModel`. Une classe de filtre n'a pas
-  d'état, celui des 4 voix d'un groupe reste dans la banque. Elle donne
-  `run()` (le calcul à 4 voies, appelé à chaque échantillon par son
-  adresse, comme avant), `make()` (coefficients d'une voix, fonction
-  virtuelle appelée une fois par voix et par bloc), `twoStage()` et
-  `comb()`.
-- **`engine/blocks/Filters.cpp`** : la table des 28 types (29 valeurs
-  avec `OFF`) et 9 classes. `SstFilter` sert les 16 types repris tels
-  quels de sst-filters (une ligne par type : modèle et variante) ;
-  `CombFilter`, `EightPoleFilter`, `MorphFilter`, `OnePoleFilter`,
-  `Ladder12Filter`, `SteinerFilter`, `GateFilter`, `VowelFilter` portent
-  le reste. Ajouter un modèle de sst-filters = une instance et une
-  ligne de table.
-- **`engine/Filters`** : `filterTable()`, `filterAt(type)` ; la banque
-  `FilterBank` garde ce qui est commun (groupes de 4 voix, drive,
-  série / parallèle, lignes à retard prêtées aux peignes) et ne cite
-  plus aucun type.
-- **`filter1.type` et `filter2.type`** tirent leurs valeurs et leur
-  borne de la table.
-- **Libellés**, confirmés par l'utilisateur le 2026-12-23 (ordre : `cutoff`, `res`, `morph` ;
-  `drive`, `env`, `key` sont communs à tous les types). Par défaut
-  `CUTOFF`, `RES`, rien pour `morph`. Exceptions :
+Libellés par type, déclarés dans la table des blocs et pas encore
+affichés (la page `FILTERn` écrit `CUT`, `RES`, `MRPH` pour tous les
+types) : `CUTOFF`, `RES`, rien pour `morph`, sauf :
 
 | Type | `cutoff` | `res` | `morph` |
 |---|---|---|---|
@@ -1645,605 +401,216 @@ sortent identiques à l'octet ; le banc ne montre pas de surcoût.
 | `Comb +`, `Comb -` | `PITCH` | `FEEDBACK` | `MIX` |
 | `S&H` | `RATE` | `RES` | (rien) |
 
-- **Vérifié** : 145 tests verts (143 + 2 : table, libellés) ; 180
-  rendus identiques à l'octet. Les 45 patchs ne citent que 10 des 28
-  types de filtre ; un rendu de plus couvre les 28 : chaque type en
-  filtre 1 (résonance, drive, morph et enveloppe engagés), seul en
-  série puis en parallèle avec un `SVF LNH`, en x1 et x2, soit
-  28 x 2 x 2 = 112 fichiers, identiques à l'octet entre le code de la
-  6.F.3 et celui de la 6.F.4.
-- **Banc** (16 voix, 3 passes alternées, construction de la 6.F.3 en
-  référence) : sur les 75 mesures de filtre (25 situations en x1, x2,
-  x4), écart de -2,8 à +1,9 %, moyenne -0,4 % ; sur les 57 autres, de
-  -4,7 à +2,0 %, moyenne -0,8 %. En x2 : `F Ldr24` 223,0 µs (221,8),
-  `F SVF LBH` 62,5 (63,2), `F 8 Pole` 68,3 (68,7), `F Vowel` 65,6
-  (66,0), `F Comb +` 69,4 (70,0). Pas de surcoût.
+## Résonateur (en service)
 
-#### Slice 6.G : modèles de Plaits restants (codée et écoutée le 2026-12-23)
+Un bloc par voix après les filtres et l'ampli, repris de Rings (Mutable
+Instruments). Entrée mono, sortie stéréo. Le son de la voix l'excite ; le
+pinceur interne de Rings n'est pas repris.
 
-Exemple : patch `fm6`, `source.model` = `FM6 A`, opérateurs muets ;
-chaque note frappe un des 32 patchs DX7 de la première banque du
-module, choisi par `source.harmonics`.
-
-**Arbitré par l'utilisateur le 2026-12-23** : les sept modèles cochés
-(`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`,
-`STRING MACHINE`), sur l'interface de la 6.F.
-
-**Fait.** Neuf classes ajoutées en fin de table des sources
-(`engine/blocks/Sources.cpp`), rien d'autre ne bouge dans le moteur :
-ni `Synth`, ni `Params`, ni le format de patch. Les valeurs déjà
-écrites (par nom dans les patchs, par rang dans les NRPN) ne changent
-pas.
-
-| `source.model` | Moteur de Plaits | `harmonics` | `timbre` | `morph` | `aux` | Patch |
-|---|---|---|---|---|---|---|
-| `CHORD` | `chord_engine` | `CHORD` | `INVERSION` | `WAVE` | `ROOT` | `accord` |
-| `ADDITIVE` | `additive_engine` | `BUMPS` | `HARMONIC` | `SHAPE` | `ORGAN` | `orgue` |
-| `STRING` | `string_engine` | `MATERIAL` | `BRIGHT` | `DECAY` | `EXCITER` | `pincee` |
-| `MODAL` | `modal_engine` | `MATERIAL` | `BRIGHT` | `DECAY` | `EXCITER` | `lame` |
-| `FM6 A`, `FM6 B`, `FM6 C` | `six_op_engine` | `PATCH` | `BRIGHT` | `ENV` | (sans effet) | `fm6` |
-| `CHIPTUNE` | `chiptune_engine` | `CHORD` | `INVERSION` | `SHAPE` | `BASS` | `puce` |
-| `STRING MACHINE` | `string_machine_engine` | `CHORD` | `CHORUS` | `REGISTER` | `RIGHT` | `nappe` |
-
-**Posé en codant, à confirmer ou retirer.**
-
-- **FM 6 opérateurs en trois valeurs**, `FM6 A`, `FM6 B`, `FM6 C` :
-  une par banque de 32 patchs DX7 du module (3 x 32 = 96 patchs),
-  comme les trois emplacements du module. `source.harmonics` choisit le
-  patch dans la banque. Autre choix possible : une seule valeur `FM6`
-  et une seule banque.
-- **Noms à espace** (`FM6 A`, `STRING MACHINE`), comme ceux des filtres
-  (`LP Ldr24`).
-- **`CHIPTUNE` tient un accord** (prise TRIG du module débranchée) :
-  `source.harmonics` choisit l'accord, `source.timbre` son
-  renversement. L'arpège du module, qui avance d'une note à chaque
-  frappe, n'est pas repris : chaque voix a son propre modèle, l'arpège
-  n'avancerait que voix par voix. Son enveloppe interne n'est pas
-  reprise non plus (celle de l'ampli de la voix sert).
-- **`STRING` et `MODAL` sont frappés à chaque note** (corde pincée,
-  coup de mailloche) ; l'excitation continue du module (prise TRIG
-  débranchée) n'est pas reprise. Comme une percussion, ils passent par
-  l'ampli de la voix : allonger `amp.release` pour garder la queue.
-- **FM 6 opérateurs** : la porte du moteur reste ouverte tant que la
-  voix sonne ; au relâchement c'est l'ampli de la voix qui ferme, le
-  relâchement du patch DX7 ne s'entend pas. Le moteur calcule ses deux
-  voix internes une tranche sur deux et veut des tranches de taille
-  fixe : il est rendu par tranches entières de 16 échantillons, lues au
-  fil de la demande (retard d'au plus 16 échantillons à 48 kHz, soit
-  0,33 ms, quand un bloc n'est pas multiple de 16). `source.aux` est
-  sans effet (les deux sorties du moteur sont les mêmes), libellé vide.
-- **Niveaux de sortie** : ceux du module ; écrêteur doux sur la sortie
-  principale de `STRING` et `MODAL`, là où le module met un limiteur.
-- **Libellés** posés d'après le code des moteurs et de mémoire du
-  manuel de Plaits, à vérifier dans le manuel comme ceux de la 6.F.1.
-- **Noms dans l'énumération des essais** : `src::pluckedString` pour
-  `STRING`, `src::stringMachine` pour `STRING MACHINE`.
-
-**Code repris, pas réécrit** : 41 fichiers de plus dans
-`third_party/mutable/plaits/` (177 Ko, soit 1 188 Ko avec le reste),
-copiés sans modification au même commit que la 6.E. Un avertissement de
-compilation dans `chiptune_engine.cc` (comparaison d'un flottant à une
-énumération), laissé puisque le fichier n'est pas modifié.
-
-**Mémoire** : 17 modèles x 16 voix x 16 Ko = 4 352 Ko, soit 4,3 Mo de
-mémoire de travail créée au lancement (2 Mo avant).
-
-**Coût mesuré** (Mac M4 Pro, `STACK FB` plus la source, 16 voix, x2,
-moyenne par bloc de 1 333 µs, 54,9 µs sans source) :
-
-| Modèle | Moyenne | Part du bloc | De plus que sans source |
+| Réglage | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `CHORD` | 75,6 µs | 5,7 % | 75,6 - 54,9 = 20,7 µs |
-| `ADDITIVE` | 76,0 µs | 5,7 % | 76,0 - 54,9 = 21,1 µs |
-| `STRING` | 82,2 µs | 6,2 % | 82,2 - 54,9 = 27,3 µs |
-| `MODAL` | 75,6 µs | 5,7 % | 75,6 - 54,9 = 20,7 µs |
-| `FM6 A` | 73,2 µs | 5,5 % | 73,2 - 54,9 = 18,3 µs |
-| `CHIPTUNE` | 73,7 µs | 5,5 % | 73,7 - 54,9 = 18,8 µs |
-| `STRING MACHINE` | 76,0 µs | 5,7 % | 76,0 - 54,9 = 21,1 µs |
+| `resonator.type` | type ; `OFF` : bloc absent, aucun coût | `OFF` et 6 types | `OFF` |
+| `resonator.pitch` | hauteur du résonateur par rapport à la note, en demi-tons | -24 à 24 | 0 |
+| `resonator.structure` | rapport entre les partiels : corde, barre, plaque, cloche | 0 à 1 | 0,25 |
+| `resonator.brightness` | part des partiels aigus | 0 à 1 | 0,5 |
+| `resonator.damping` | durée : 0 s'éteint vite, 1 sonne longtemps | 0 à 1 | 0,3 |
+| `resonator.position` | point d'excitation : creuse certains partiels | 0 à 1 | 0,25 |
+| `resonator.mix` | 0 : son direct, 1 : son résonné seul | 0 à 1 | 0,5 |
 
-Même ordre de grandeur que les modèles de la 6.E (`KICK` 90,5 µs dans
-la même mesure).
-
-**Vérifié** : 147 tests verts ; les 180 rendus de référence (45 patchs
-d'avant la slice en x1, x2, x4 et `--acid` en x2) sortent identiques à
-l'octet avant et après.
-
-**Écoute du 2026-12-23 (rendus `6G-*.wav`)** : `accord` un peu sale,
-`puce` pas très agréable, les `fm6-patch` aimés, le reste (`orgue`,
-`pincee`, `lame`, `fm6`, `nappe`) bien. Rien de changé dans le moteur.
-Patchs retouchés, rendus `-v2` à réécouter :
-
-- `accord` : accord mineur à trois sons (`harmonics` 0,3, était entre
-  mineur et mineur 7), registre plus creux, proche du carré (`morph`
-  0,42, était 0,3 : deux scies superposées), LFO sur `morph` retiré.
-- `puce` : quinte au lieu d'un accord mineur (`harmonics` 0,1), carré
-  franc (`morph` 0,5, était 0,3 : carré synchronisé, nasal), accord non
-  renversé (`timbre` 0), basse un peu moins forte (`aux` 0,2).
-
-Réécoute des `-v2` : « très noisy les deux encore ». Cause probable,
-mesurée sur les rendus, pas dans le moteur : la phrase de l'outil de
-rendu est une ligne de basse (notes 31 à 45, soit 49 à 110 Hz) suivie
-d'un accord de 4 notes, et ces deux modèles jouent déjà un accord par
-note, avec des voix une octave sous la note. Raies les plus fortes du
-rendu de `puce` entre 15 et 31 Hz, de `accord` entre 40 et 66 Hz.
-`source.pitch` passé à + 24 dans les deux patchs, rendus `-v3` à
-réécouter. Si le bruit reste, chercher dans le moteur.
-
-Réécoute des `-v3` : « c'est mieux ». Les deux patchs restent ainsi.
-
-Niveaux bas comme en 6.E (crêtes de 0,07 à 0,24), sans remarque.
-
-#### Slice 6.H : autres modèles de Rings (cadrée le 2026-12-23)
-
-Exemple : patch `corde` de la 6.D, `resonator.type` passé de `MODAL` à
-`STRING` : la même impulsion de scie de 30 ms excite une ligne à retard
-au lieu de 64 passe-bandes ; `resonator.structure` désaccorde les
-partiels de la corde vers ceux d'une barre.
-
-**Arbitré par l'utilisateur le 2026-12-23** : les quatre modèles
-proposés sont retenus, `STRING`, cordes sympathiques, voix FM, corde
-plus réverbe. Écarté : l'ensemble de cordes caché de Rings, doublon du
-`STRING MACHINE` de la 6.G.
-
-| Sous-slice | `resonator.type` | Modèle de Rings | Ce que c'est |
+| `resonator.type` | Ce que c'est | `structure` | `position` |
 |---|---|---|---|
-| 6.H.1 | `STRING` | `rings::String` | une corde à retard par voix, inharmonicité réglable |
-| 6.H.2 | `SYMPA`, `SYMPA Q` | plusieurs `rings::String` | cordes sympathiques accordées autour de la note ; `SYMPA Q` : accordées en accords |
-| 6.H.3 | `FM` | `rings::FMVoice` | oscillateur FM à 2 opérateurs dont le niveau suit l'enveloppe du son entrant |
-| 6.H.4 | `STRING REV` | `rings::String` + `rings::Reverb` | la corde de `STRING` dans la réverbe de Rings |
+| `MODAL` | 64 modes par voix | `STRUCT` : corde, barre, plaque, cloche | `POSITION` : point d'excitation |
+| `STRING` | une corde à retard | `INHARM` : sous 0,24 chevalet courbe (sitar), vers 0,25 corde idéale, au-dessus partiels écartés | `POSITION` : micro de la corde |
+| `SYMPA` | 8 cordes sympathiques accordées autour de la note | `INTERVAL` | `POSITION` |
+| `SYMPA Q` | 8 cordes accordées en accord, 11 accords (octaves, quintes, sus4, m, m7, m9, m11, 69, M9, M7, M) | `CHORD` : rang = arrondi de `structure` x 10 | `POSITION` |
+| `FM` | oscillateur FM à 2 opérateurs dont le niveau et la brillance suivent le son entrant | `RATIO` : de -12 à +36 demi-tons, paliers sur les rapports simples | `FEEDBACK` : nulle à 0,5 |
+| `STRING REV` | la corde de `STRING` suivie de la réverbe de Rings, une par voix | `INHARM` | `POSITION` |
 
-Ce qui ne change pas : l'emplacement de la 6.D (après les filtres, par
-voix, entrée mono, sortie stéréo, queue après la note, `resonator.mix`)
-et l'interface de la 6.F.2 (une classe par type, en fin de table de
-`engine/blocks/Resonators.cpp`). Pas de réglage nouveau.
+Les deux autres réglages se lisent `BRIGHT` et `DAMPING` pour tous les
+types. Ces libellés sont déclarés dans la table des blocs et pas encore
+affichés : la page `RESO` écrit `STRC`, `BRT`, `DAMP`, `POS` pour tous
+les types.
 
-**Proposé, à confirmer ou retirer.**
+- **Queue** : le résonateur d'une voix continue après la fin de sa note,
+  jusqu'à passer sous 1e-4 de crête sur un bloc. Une voix reprise garde
+  son résonateur en l'état (la corde est refrappée, pas étouffée).
+- **Cadence** : `MODAL` suit le suréchantillonnage ; les cinq autres
+  tournent à 48 kHz derrière un pont de cadence, durée et timbre
+  identiques en x1, x2 et x4.
+- **Durées** : `FM` va de 0,1 s à 14,7 s (pas d'oscillateur tenu).
+  `STRING REV` s'éteint toujours (moins de 30 s à `damping` 1) ;
+  `damping` y allonge à la fois la corde et la réverbe. `STRING` seule ne
+  s'éteint pas à `damping` 1 (question 30).
+- **Pas de limiteur dans le bloc** : un son tenu dans `MODAL` ou une
+  corde, `mix` à 1 et `damping` haut, sort très au-dessus du plein niveau
+  (question 31).
+- Réglages modulables par voix, relus par bloc.
 
-- **Libellés** (ordre : `structure`, `brightness`, `damping`,
-  `position`) :
+## Ampli et jeu (en service)
 
-| Type | `structure` | `brightness` | `damping` | `position` |
-|---|---|---|---|---|
-| `STRING`, `STRING REV` | `INHARM` | `BRIGHT` | `DAMPING` | `POSITION` |
-| `SYMPA` | `INTERVAL` | `BRIGHT` | `DAMPING` | `POSITION` |
-| `SYMPA Q` | `CHORD` | `BRIGHT` | `DAMPING` | `POSITION` |
-| `FM` | `RATIO` | `BRIGHT` | `DAMPING` | `FEEDBACK` |
+| Réglage | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `amp.attack`, `.decay`, `.release` | enveloppe d'ampli, en secondes | 0 à 10 | 0,002 / 0,2 / 0,05 |
+| `amp.sustain` | tenue | 0 à 1 | 1 |
+| `amp.level` | niveau de la voix | 0 à 1 | 0,8 |
+| `voice.pitch` | hauteur commune aux 4 opérateurs, en demi-tons | -24 à 24 | 0 |
+| `voice.mode` | `POLY` : 16 voix. `MONO` : une voix, chaque note relance les enveloppes, sans glissement. `LEGATO` : une voix, note liée = glissement sans relance | `POLY`, `MONO`, `LEGATO` | `POLY` |
+| `voice.glide` | temps du glissement (99 % du chemin, courbe exponentielle), entendu en `LEGATO` seulement | 0 à 2 s | 0 |
+| `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 100 / 127 = 0,787 |
+| `accent.amount` | dose de l'accent ; 0 = pas d'accent | 0 à 1 | 0 |
 
-- **Excitation par le son de la voix seulement**, comme en 6.D : le
-  pinceur interne de Rings (salve de bruit à chaque note) n'est pas
-  repris. Dans ce cas Rings fait vibrer toutes les cordes sympathiques
-  par le son entrant, sans corde principale.
-- **Code repris, pas réécrit, pour les classes** : `rings/dsp/string`,
-  `fm_voice`, `follower.h`, `fx/reverb.h`, `fx/fx_engine.h`, copiés
-  sans modification au même commit ; les en-têtes de `stmlib` dont ils
-  ont besoin sont déjà là.
-- **Réglages des cordes réécrits d'après `rings/dsp/part.cc`.** Le
-  passage des quatre réglages aux cordes (courbe d'inharmonicité,
-  accordage et désaccord des cordes sympathiques, table des 11 accords,
-  réglages de la réverbe) vit dans la classe `Part` de Rings, qui porte
-  aussi sa polyphonie, son pinceur et son limiteur. `Part` n'est pas
-  reprise : ces quelques dizaines de lignes sont recopiées dans les
-  classes de `Resonators.cpp`, avec la mention de leur origine.
-- **`SYMPA` : 8 cordes par voix**, comme Rings en monophonie. Mémoire :
-  une corde = (2 048 + 1 024) échantillons x 4 octets = 12 288 octets ;
-  8 cordes x 16 voix x 12 288 = 1 573 Ko. Le coût est celui de
-  8 cordes : à mesurer au banc avant de garder 8 ; repli à 4 cordes.
-- **`SYMPA Q`** : `structure` choisit un des 11 accords de Rings (dans
-  le module c'est une entrée à part, absente de l'emplacement) ;
-  l'inharmonicité, que `structure` règle dans les autres types à
-  cordes, y reste nulle.
-- **`STRING REV` : une réverbe par voix**, puisque le bloc est par voix.
-  Mémoire : 32 768 échantillons x 2 octets = 64 Ko par voix, 1 024 Ko
-  pour 16 voix. Dans Rings la réverbe est commune aux voix ; une
-  réverbe commune ici sortirait du modèle « bloc par voix » et
-  reviendrait aux effets de `miss-track` dans le synthé, cadrés à part.
-  Coût à mesurer ; si la réverbe par voix coûte trop, `STRING REV` est
-  retiré plutôt que bricolé.
-- **Cadence : les modèles tournent à 48 kHz** (arbitré par
-  l'utilisateur le 2026-12-23, à la place de la correction
-  d'amortissement proposée au cadrage). Les durées de Rings sont écrites
-  en échantillons à 48 kHz. Corriger `damping` ne tenait pas : dans
-  `string.cc` ce réglage pilote aussi le passe-bas de la boucle (à
-  `damping` 0,6 en x2 la coupure montait d'environ 14 demi-tons) et la
-  durée plafonne à 17,9 s / facteur (palier mort dès 0,64 en x2, dès
-  0,50 en x4). Retenu : un pont de cadence dans la classe (`RateBridge`
-  de `Resonators.cpp`) ramène l'entrée de la voix à 48 kHz (`Decimator`),
-  le modèle y tourne, ses deux sorties remontent à la cadence du bloc
-  (`Interpolator`, même passe-bas). Durée et timbre identiques en x1,
-  x2, x4 ; le coût du modèle ne suit plus le suréchantillonnage ;
-  l'excitation perd ce qui dépasse 21,6 kHz (0,45 x 48 000). Vaut pour
-  les quatre sous-slices. Le `MODAL` de la 6.D n'est pas touché.
-- **Notes graves.** Une corde tient 2 048 échantillons : sous
-  48 000 / 2 048 = 23 Hz en x1 (47 Hz en x2, 94 Hz en x4) le code de
-  Rings fait tourner la corde à cadence réduite plutôt que de la
-  raccourcir. Rien à écrire, à vérifier à l'écoute sur une note grave
-  en x4.
-- **Niveaux** : gains de Rings par modèle (1,4 pour `STRING` et
-  `STRING REV`, 1,0 pour les cordes sympathiques, 0,7 pour `FM`),
-  rapportés au `wetGain` de 1,5 du `MODAL` (1,4 dans Rings), puis
-  recalés sur la crête des rendus.
-- **Un patch et un rendu par type**, `6H-*.wav` dans
-  `~/Desktop/miss-tables-slice6/` ; une situation au banc par type.
+Marge de sortie de 0,25 après la somme des voix.
 
-**Critère de fin, pour chaque sous-slice** : les rendus de référence
-d'avant la slice (52 patchs en x1, x2, x4 et `--acid` en x2, soit
-52 x 4 = 208 rendus) sortent identiques à l'octet ; tests verts ; coût
-mesuré au banc et noté ici.
+**Famille acide.** Exemple : une scie dans `LP Diode24`, `voice.mode` =
+`LEGATO`, `voice.glide` = 0,06 s, `accent.amount` = 0,8 : les notes
+jouées fort claquent, les notes liées glissent.
 
-**Questions ouvertes de la slice.**
+- **Slide** = `LEGATO` + temps de glissement. Deux notes liées glissent
+  sans relancer les enveloppes ; une note détachée attaque normalement.
+- **Accent** : une note dont la vélocité atteint `accent.threshold` est
+  accentuée. À `accent.amount` = 1, au prorata en dessous : +2 dB de
+  niveau, +24 demi-tons d'ouverture des deux filtres portés par
+  l'enveloppe libre 1, chute de cette enveloppe multipliée par 0,25.
+  L'accent se décide au départ de la note ; une note liée garde celui de
+  la note qui a ouvert la phrase.
+- **Pile de notes** en `MONO` et `LEGATO` : relâcher la note entendue
+  rend la main à la précédente encore tenue. 16 notes au plus.
+- En `MONO` ou `LEGATO`, la partie prend une seule voix du réservoir.
 
-- `FM` : le module sort la porteuse et une seconde sortie ; laquelle va
-  à gauche, laquelle à droite, à voir en lisant `fm_voice.cc`. Lu en
-  6.H.3 : voir « Sortie stéréo » de cette sous-slice, à confirmer.
-- Mémoire totale du bloc si tout est gardé : `STRING` 16 x 12 288 =
-  197 Ko, `SYMPA` et `SYMPA Q` 1 573 Ko chacun (une instance par type
-  et par voix), `STRING REV` 197 + 1 024 = 1 221 Ko, soit
-  197 + 2 x 1 573 + 1 221 = 4 564 Ko créés au lancement. Sans objet sur
-  le Mac ; à regarder sur le Pi 5 avec le reste.
+**Cible** : `BEND` (enveloppe de hauteur courte à un seul réglage),
+unisson, gamme, dérive.
 
-##### 6.H.1 : `STRING` (codée le 2026-12-23, v0.25.0)
+## Modulation (en service)
 
-Exemple : patch `corde-retard`, le patch `corde` avec `resonator.type`
-= `STRING`. Rendus `6H-corde-retard*.wav` dans
-`~/Desktop/miss-tables-slice6/` : le patch, puis `structure` à 0,7
-(`-raide`), à 0,05 (`-sitar`), et deux octaves plus bas en x4
-(`-grave-x4`, notes de 9,7 à 22 Hz, sous la limite de la corde). Les
-rendus d'écoute du 2026-12-23 sont à `brightness` 0,5.
+**32 routes par patch** : source, destination, profondeur.
 
-- **Fait comme cadré** : `rings/dsp/string.cc` et `string.h` copiés
-  sans modification ; classe `StringResonator` en fin de table ;
-  libellés `INHARM`, `BRIGHT`, `DAMPING`, `POSITION` ; corde à gauche,
-  micro placé à `position` à droite (les deux sorties du module) ; pas
-  de réglage nouveau.
-- **Recopié de `part.cc`** (`Part::Process` et
-  `Part::RenderStringVoice`, une corde, sans pinceur) : la courbe de
-  `structure` (sous 0,24 chevalet courbe, type sitar ; de 0,24 à 0,26
-  corde idéale ; au-dessus partiels écartés, puis bruit au-delà de
-  0,75 de dispersion), et l'entrée de la corde.
-- **Entrée de la corde, confirmée à l'écoute le 2026-12-24** : elle
-  reprend aussi ce que Rings fait d'une entrée externe, que le `MODAL`
-  de la 6.D ne fait pas : niveau 1 / racine de 2, passe-bas
-  d'excitation réglé par `brightness` (4 kHz à 0,5, 19 kHz à 1),
-  coupe-continu à 10 Hz. Attaque jugée un peu sourde à `brightness`
-  0,5 ; comparé avec et sans passe-bas, monter `brightness` suffit : le
-  passe-bas est gardé, le patch passe à 0,75.
-- **Interface** : `ResonatorModel::Setting` reçoit `factor` (le
-  suréchantillonnage du bloc), dont le pont de cadence a besoin.
-  `Decimator::design` rend le passe-bas, partagé avec la classe
-  `Interpolator` ajoutée dans `engine/Decimator` ; `reset()` sur les
-  deux.
-- **Générateur aléatoire commun.** La corde tire dans
-  `stmlib::Random`, que les modèles de bruit de Plaits utilisent aussi.
-  Créer les 16 cordes au lancement décalait leur suite (24 rendus de
-  référence changeaient) : le tirage de l'initialisation est rendu.
-  Reste qu'un patch qui joue à la fois `STRING` et un modèle de bruit
-  de Plaits mêle leurs tirages ; sans effet audible attendu.
-- **Niveau** : crête du patch `corde-retard` 0,380 (-8,4 dBFS ; 0,361
-  à `brightness` 0,5) contre 0,343 pour `corde` en `MODAL` ; `wetGain`
-  de 1,5 gardé, rien à recaler.
-- **Cadence vérifiée** : niveau efficace de la queue par tranches de
-  250 ms identique à 0,001 près en x1, x2 et x4 (crêtes 0,355, 0,361,
-  0,361) ; un test le tient à 10 % près.
-- **Constat, son tenu** : comme le `MODAL`, la corde n'a pas le
-  limiteur de Rings. Une scie tenue 7 s, `mix` 1, sort à 14 dBFS de
-  crête à `damping` 0,3, 28 dBFS à 0,6, 42 dBFS à 1 (`MODAL` : 3, 25,
-  42 dBFS). Rien de changé ici ; à traiter pour tout le bloc si ça
-  gêne (limiteur par voix repris de `rings/dsp/limiter.h`).
-- **Écoute du 2026-12-24** : notes justes, extinction en douceur,
-  niveau proche du `MODAL`, image stéréo centrée, graves acceptés.
-  L'attaque n'est pas plus pincée que celle du `MODAL`, le son est
-  « plus chaud ». `structure` 0,7 : partiels désaccordés entendus.
-  Chevalet courbe (`structure` bas) : pas flagrant sur l'impulsion de
-  30 ms, perceptible avec `amp.decay` à 0,09 (rendus `6H-sitar-fort`
-  et `-temoin`) ; l'effet dépend du niveau qui entre dans la corde.
-- **Critère de fin** : 208 rendus de référence identiques à l'octet ;
-  153 tests verts (147 + 6) ; coût : Mac M4 Pro, `STACK FB`, 16 voix dans la
-  corde, moyenne par bloc de 1 333 µs : 50,4 µs en x1 (3,8 %),
-  126,2 µs en x2 (9,5 %), 240,0 µs en x4 (18,0 %, pire bloc 269,5 µs),
-  contre 77,2, 152,7 et 307,0 µs pour le `MODAL` et 26,6, 54,1 et
-  110,1 µs sans résonateur. La corde seule coûte 50,4 - 26,6 =
-  23,8 µs ; le pont de cadence coûte plus qu'elle : 126,2 - 54,1 -
-  23,8 = 48,3 µs en x2, 240,0 - 110,1 - 23,8 = 106,1 µs en x4 (trois
-  passe-bas de 63 ou 127 coefficients par voix). À alléger si besoin
-  (filtres demi-bande) avant les 8 cordes de la 6.H.2, qui passeront
-  par un seul pont.
+- Valeur = base + profondeur x source x plage du paramètre, bornée à la
+  plage. Profondeur de -1 à 1.
+- La profondeur est le paramètre `routeN.depth` : une route peut en
+  moduler une autre, sur un seul niveau.
+- **Sources** (25) : `env1` à `env3`, `lfo1` à `lfo4`, `op1.env` à
+  `op4.env`, `amp.env`, `velocity`, `pressure`, `key`, `wheel`, `bend`,
+  `macro1` à `macro8`.
+- **Destinations** : tout paramètre continu. Une route vers une durée
+  d'enveloppe est sans effet (la durée est lue à la note). Une route vers
+  un paramètre en Hz compte en octaves.
+- `key` : 0 à la note 60, plus ou moins 1 à 4 octaves. `bend` : source
+  seulement, aucun câblage d'office.
 
-##### 6.H.2 : `SYMPA` et `SYMPA Q` (codée le 2026-12-24, v0.26.0)
+**3 enveloppes libres** en ADSR (`envN.attack`, `.decay`, `.sustain`,
+`.release` ; tenue à 0 par défaut). L'enveloppe 1 est aussi câblée aux
+filtres (`filterN.env`) et à l'accent.
 
-Exemple : patch `sympathiques`, l'impulsion de scie de `corde-retard`
-dans 8 cordes écartées par `structure` à 0,4 ; patch `cordes-accord`,
-la même dans 8 cordes accordées en accord mineur (`structure` 0,3).
-Les deux jouent une octave plus haut (`voice.pitch` 12) : la corde la
-plus grave est une octave sous la note. Rendus `6H-sympathiques*.wav`
-(`structure` 0,4, puis 0,0 et 0,8) et `6H-cordes-accord-*.wav`
-(`-mineur`, `-octaves`, `-quintes`, `-six-neuf`, `-majeur`).
+**4 LFO, toujours par voix** : chaque note a le sien.
 
-- **Fait comme cadré** : classe `SympatheticResonator`, deux entrées en
-  fin de table ; 8 cordes de `rings::String` par voix, sans dispersion ;
-  libellés `INTERVAL` et `CHORD` ; toutes les cordes reçoivent le son
-  de la voix (pas de corde principale) ; somme des cordes à gauche, de
-  leurs micros à droite.
-- **Recopié de `part.cc`** :
-  `Part::ComputeSympatheticStringsNotes` (cordes posées le long d'une
-  échelle d'octaves et de quintes justes, 3 des 8 doublées à 0,7 à
-  1,7 centième de demi-ton), l'amortissement qui monte de corde en
-  corde vers 0,95 (la huitième tient toujours longtemps), le niveau
-  d'entrée 1 / racine de 16 = 0,25.
-- **Table d'accords** : celle de Bryan Noll, que le module compile
-  (`BRYAN_CHORDS` dans `rings/dsp/dsp.h`), ligne à 8 cordes. Dans
-  l'ordre de `structure` : octaves, quintes, sus4, m, m7, m9, m11, 69,
-  M9, M7, M. Rang = arrondi de `structure` x 10 ; dans le module c'est
-  bien le bouton `structure` qui choisit l'accord.
-- **Posé sans arbitrage, à confirmer** : pas d'hystérésis sur le choix
-  de l'accord (le module en a une) : une route qui module `structure`
-  près d'une frontière fait alterner deux accords. La « tonique » de
-  Rings (première case de l'échelle) vaut la note.
-- **Code** : l'entrée des cordes (`Excitation`) et la remise à zéro
-  d'une corde (`initString`) sont partagées avec `STRING` ; un seul
-  pont de cadence par voix pour les 8 cordes.
-- **Niveau** : gain du modèle 1,0 / 1,4 = 0,71, recalé à 0,55 sur la
-  crête des rendus. À la même hauteur que `corde-retard` : 0,436
-  (`sympathiques`) et 0,330 (`cordes-accord`) contre 0,380. Une octave
-  plus haut tous les types sortent plus fort : `corde` 0,777,
-  `corde-retard` 0,716, `sympathiques` 0,859, `cordes-accord` 0,464.
-- **Cadence vérifiée** : niveau efficace par tranches de 500 ms
-  identique à 0,005 près en x1, x2 et x4 ; un test le tient à 15 %.
-- **Mémoire** : 8 cordes x 12 288 octets x 16 voix x 2 types =
-  3 146 Ko, comme prévu au cadrage.
-- **Écoute du 2026-12-24** : `SYMPA` à `structure` 0 fait bien un
-  chorus de cordes ; en montant, des notes s'ajoutent dans un halo qui
-  reste précis ; queue longue sans gêne. `SYMPA Q` : mineur et majeur
-  très différents, les 11 accords valent leurs positions, l'empilement
-  d'accords est utilisable ; attaque claire, niveau cohérent avec
-  `STRING`. Justesse jugée incertaine à l'oreille : vérifiée par un
-  test, chaque corde de l'accord majeur sort 10 à 20 fois plus fort à
-  sa fréquence qu'à 30 centièmes de demi-ton de part et d'autre.
-- **Critère de fin** : 212 rendus de référence identiques à l'octet
-  (53 patchs x 4) ; 158 tests verts (153 + 5) ; coût (Mac M4 Pro,
-  `STACK FB`, 16 voix, moyenne par bloc de 1 333 µs) : `SYMPA` 83,0 µs
-  en x1 (6,2 %), 164,5 µs en x2 (12,3 %, pire bloc 247,2 µs), 268,1 µs
-  en x4 (20,1 %) ; `SYMPA Q` 84,2, 158,2 et 266,8 µs. Au même passage :
-  sans résonateur 25,6, 53,1 et 107,0 µs ; `STRING` 49,6, 124,4 et
-  229,9 µs ; `MODAL` 74,0, 145,9 et 295,9 µs. Les 8 cordes coûtent
-  83,0 - 25,6 = 57,4 µs, soit 7,2 µs par corde (sans dispersion) contre
-  49,6 - 25,6 = 24,0 µs pour la corde de `STRING`. **8 cordes gardées**,
-  pas de repli à 4 : en x2 et x4 le type coûte autant ou moins que le
-  `MODAL`.
+| Réglage (N = 1 à 4) | Rôle | Valeurs | Défaut |
+|---|---|---|---|
+| `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random`, `step` | `sine` |
+| `lfoN.speed` | vitesse | -64 à 63 | 32 |
+| `lfoN.mult` | multiplicateur, calé sur le tempo ou sur 120 BPM fixe | `BPM1` à `BPM2K`, `FIX1` à `FIX2K` | `BPM16` |
+| `lfoN.mode` | `FRE` libre, `TRG` relancé à la note, `HLD` valeur prise à la note et tenue, `ONE` un cycle, `HLF` un demi-cycle | | `FRE` |
+| `lfoN.fade` | fondu, compté depuis la note : positif sortant, négatif entrant ; durée fade² x 10 s | -1 à 1 | 0 |
+| `lfoN.phase` | phase de départ, pour `TRG`, `ONE`, `HLF` | 0 à 1 | 0 |
 
-##### 6.H.3 : `FM` (codée le 2026-12-24, v0.27.0)
+- Vitesse en Hz = speed x mult / 128 x tempo / 240 : speed x mult = 128
+  fait un cycle par mesure de 4 temps. Le défaut (32 x 16) fait un cycle
+  par temps.
+- `random` tire une valeur à chaque cycle. `ONE` et `HLF` s'arrêtent sur
+  la valeur de fin de course.
+- Au-dessus de 20 Hz le LFO passe en bande audio (voir « Format audio et
+  cadences ») ; le seuil se lit bloc par bloc sur sa vitesse courante.
 
-Exemple : patch `voix-fm`, l'impulsion de scie de 30 ms de
-`corde-retard` avec `resonator.type` = `FM`, `structure` à 0,475
-(modulateur une octave au-dessus de la porteuse). On n'entend pas la
-scie : elle déclenche un oscillateur FM qui sonne à la note et
-s'éteint en 2 s. Rendus `6H-voix-fm*.wav` dans
-`~/Desktop/miss-tables-slice6/` : le patch, puis `-sourd` et
-`-brillant` (`brightness` 0,15 et 0,85), `-rapport-1`, `-rapport-3`,
-`-rapport-libre` (`structure` 0,235, 0,65, 0,4), `-court` et `-long`
-(`damping` 0,3 et 1), `-reinjection-bas` et `-haut` (`position` 0,1 et
-0,9), `-tenu` (scie tenue), `-x4`.
+**LFO à pas** (`shape` = `step`). Exemple :
+`"steps": { "lfo1": [0, 7, 12, 3] }`, route de `lfo1` vers `op1.pitch` à
+0,5 : la touche tenue fait jouer à `OP 1` la note, sa quinte, son
+octave, sa tierce mineure, en boucle.
 
-- **Ce que fait le modèle.** Le son de la voix ne traverse pas le
-  bloc : un suiveur d'enveloppe (`follower.h`) en tire un niveau et une
-  brillance (répartition entre trois bandes : sous 160 Hz, de 160 à
-  1 600 Hz, au-dessus), qui règlent le niveau de l'oscillateur et sa
-  quantité de modulation. Un son entrant aigu donne donc une FM plus
-  brillante qu'un son grave.
-- **Fait comme cadré** : `rings/dsp/fm_voice.cc`, `fm_voice.h` et
-  `follower.h` copiés sans modification ; classe `FmResonator` en fin
-  de table ; libellés `RATIO`, `BRIGHT`, `DAMPING`, `FEEDBACK` ; pont
-  de cadence (le modèle tourne à 48 kHz) ; pas de réglage nouveau.
-- **Recopié de `part.cc`** (`Part::RenderFMVoice`, sans l'enveloppe
-  interne du pinceur) : `structure` va au rapport, `position` à la
-  réinjection, le son entre tel quel (pas de passe-bas d'excitation ni
-  de coupe-continu, que Rings ne met que devant ses cordes).
-- **Les quatre réglages.** `structure` : écart du modulateur à la
-  porteuse, de -12 à +36 demi-tons, avec des paliers sur les rapports
-  simples (0,5 à 0 ; 1 vers 0,235 ; 2 vers 0,475 ; 3 vers 0,65 ; 4 vers
-  0,75 ; 8 à 1) et des rapports inharmoniques entre les paliers.
-  `brightness` : quantité de modulation. `damping` : durée de
-  l'extinction. `position` : réinjection, nulle à 0,5 ; en dessous elle
-  module la fréquence du modulateur par la porteuse, au-dessus la phase
-  du modulateur.
-- **Posé sans arbitrage, à confirmer : pas d'oscillateur tenu.** Dans
-  Rings, `damping` au-dessus de 0,9 fait passer le modèle en
-  oscillateur permanent, qui sonne sans entrée. Ici une voix libérée
-  sonnerait sans fin, jusqu'au changement de patch. La course du
-  réglage est ramenée de 0 à 1 vers 0 à 0,9 : durée de
-  0,1 x 2^(0,9 x 8 x `damping`) s, soit 0,1 s à 0, 2,0 s à 0,6, 14,7 s
-  à 1.
-- **Posé sans arbitrage, à confirmer : sortie stéréo** (question
-  ouverte de la slice). Rings sort « porteuse + demi-modulateur » d'un
-  côté et « demi-modulateur » de l'autre : repris tel quel, la porteuse
-  ne serait qu'à gauche. Retenu : porteuse au centre, modulateur en
-  opposition de phase sur les côtés (gauche = porteuse +
-  demi-modulateur, droite = porteuse - demi-modulateur). En mono il
-  reste la porteuse seule. Au rapport 1 les deux côtés n'ont pas le
-  même niveau (crêtes 0,382 et 0,485 sur `-rapport-1-v2`), sans que
-  l'image penche à l'écoute.
-- **`Init` laisse `previous_sample_` sans valeur** (mémoire de la
-  réinjection) : la classe met l'objet à zéro avant `Init`.
-- **Gain d'entrée du suiveur, ajouté après l'écoute du 2026-12-24.**
-  Le suiveur de Rings attend un son proche de la pleine échelle : sa
-  mesure de brillance est multipliée par 2 x niveau x (2 - niveau). Une
-  voix lui arrivait vers 0,13 et la modulation ne s'ouvrait presque
-  pas (`brightness` 0,15 et 0,5 jugés identiques à l'oreille). L'entrée
-  est multipliée par 4 puis bornée à 1. Centroïde de la première note
-  des rendus `-v2` : 119 Hz à `brightness` 0,15, 284 Hz à 0,5, 812 Hz
-  à 0,85 (120, 148 et 512 Hz avant).
-- **Niveau** : gain du modèle 0,7 / 1,4 = 0,5, celui de Rings, gardé
-  tel quel avec le gain d'entrée : crête de `voix-fm` 0,502 contre
-  0,380 pour `corde-retard` (jugé trop faible à 0,376 avant le gain
-  d'entrée). Le niveau suit celui du son entrant.
-- **Son tenu** : pas d'emballement, à la différence des cordes. Scie
-  tenue sur la phrase de l'outil de rendu : crête 1,336 (+2,5 dBFS,
-  accord final de plusieurs voix compris), contre +28 dBFS pour
-  `STRING` à `damping` 0,6. Le fichier `-tenu` écrête donc : c'est le
-  grésillement entendu dans l'accord, à vérifier sur `-tenu-bas-v2`
-  (`amp.level` 0,3, crête 0,693).
-- **Écoute du 2026-12-24 (première version)** : note juste, image
-  centrée, rapports distincts, `-rapport-1` ne penche pas, réinjection
-  utilisable des deux côtés. `brightness` sans effet et niveau faible :
-  corrigés par le gain d'entrée, à réécouter. Durée : « on peut
-  rallonger un peu », à préciser (14,7 s est le plafond du code de
-  Rings avant l'oscillateur tenu).
-- **Cadence vérifiée** : un test tient le niveau efficace de x1, x2
-  et x4 à 10 %.
-- **Mémoire** : négligeable (un oscillateur et un suiveur par voix,
-  sans ligne à retard).
-- **Critère de fin** : 220 rendus de référence identiques à l'octet
-  (55 patchs x 4) ; 164 tests verts (158 + 6) ; coût (Mac M4 Pro,
-  `STACK FB`, 16 voix, moyenne par bloc de 1 333 µs) : `FM` 44,0 µs en
-  x1 (3,3 %), 120,3 µs en x2 (9,0 %, pire bloc 158,8 µs), 229,4 µs en
-  x4 (17,2 %). Au même passage : sans résonateur 26,8, 53,7 et
-  109,5 µs ; `STRING` 51,0, 128,9 et 235,0 µs ; `MODAL` 77,3, 152,4 et
-  299,5 µs. La voix FM seule coûte 44,0 - 26,8 = 17,2 µs ; en x2 et x4
-  le pont de cadence fait l'essentiel (120,3 - 53,7 - 17,2 = 49,4 µs
-  en x2).
-- **Écoute du 2026-12-24 (rendus `-v2`)** : niveau cohérent avec
-  `corde-retard`, plus de grésillement sur `-tenu-bas-v2` (c'était
-  l'écrêtage du fichier), réinjection haute plus forte et marquée, pas
-  désagréable. `brightness` : 0,15 un peu plus sourd, 0,5 et 0,85
-  encore très proches.
-- **Course de `brightness`, mesurée.** Dans `fm_voice.cc` le réglage
-  est mis au carré : sous 0,71 il ne règle que la modulation apportée
-  par l'attaque du son entrant, qui retombe en une demi-seconde ;
-  au-dessus il ajoute une modulation qui tient. Centroïde de l'accord
-  final, à l'attaque puis 0,5 s après (rendus `6H-voix-fm-echelle-*`) :
-  270 et 317 Hz à 0 ; 386 et 323 Hz à 0,25 ; 1 054 et 343 Hz à 0,5 ;
-  2 220 et 652 Hz à 0,75 ; 4 466 et 2 821 Hz à 1. Le son tenu ne
-  s'éclaire donc que dans le dernier quart de course.
-- **Écoute de l'échelle, 2026-12-24** : différence entre 0 et 1 jugée
-  peu franche au casque, l'utilisateur précisant que son oreille est
-  peu fiable dans l'aigu. La mesure tranche : première note à
-  `brightness` 0, tout sous 150 Hz (partiels à -68 dB) ; à 1, -4 dB
-  entre 1 500 et 5 000 Hz. La course de Rings est gardée telle quelle.
-- **Reste** : durée maximale gardée à 14,7 s, à reprendre si elle
-  manque à l'usage.
+- Un pas s'écrit en demi-tons, de -24 à 24 ; le LFO sort pas / 24. Une
+  route de profondeur 0,5 vers une hauteur (plage de 48 demi-tons) donne
+  les demi-tons exacts.
+- Un cycle du LFO = toute la liste. 64 pas au plus, sans fondu entre deux
+  pas. Un LFO en `step` sans liste rend 0.
 
-##### 6.H.4 : `STRING REV` (codée le 2026-12-24, v0.28.0)
+**8 macros** (`macro1` à `macro8`) : une macro est une source de plus
+dans les routes, sans destinations à elle. Cible : en mode jeu, les
+8 encodeurs de la MK2 sont les 8 macros du patch de la track choisie.
+Elles n'ont pas encore de commande MIDI (table NRPN).
 
-Exemple : patch `corde-reverbe`, le patch `corde-retard` avec
-`resonator.type` = `STRING REV` : la même corde, suivie de la réverbe
-de Rings. Rendus `6H-corde-reverbe*.wav` dans
-`~/Desktop/miss-tables-slice6/` : le patch, puis `-temoin-string` (la
-corde seule, mêmes réglages), `-court` et `-temoin-string-court`
-(`damping` 0,3), `-long` (0,85), `-sourd` et `-brillant` (`brightness`
-0,4 et 1), `-position-0` et `-position-1`, `-raide` (`structure` 0,7),
-`-tenu` (scie tenue, `amp.level` 0,03), `-x4`, `-inverse-rings` (côté
-droit inversé, comme le module) : tous de la première version. Version
-retenue : `-v3`, `-court-v3`, `-long-v3`.
+## Tables d'onde (en service)
 
-- **Fait comme cadré** : `rings/dsp/fx/reverb.h` et `fx/fx_engine.h`
-  copiés sans modification au même commit ; classe
-  `StringReverbResonator` en fin de table ; libellés `INHARM`,
-  `BRIGHT`, `DAMPING`, `POSITION` ; une réverbe par voix, derrière le
-  pont de cadence (corde et réverbe tournent à 48 kHz) ; pas de réglage
-  nouveau.
-- **Recopié de `part.cc`** (`Part::RenderStringVoice` et la fin de
-  `Part::Process`) : la course de `damping` est courbée pour la corde
-  (d x (2 - d)) ; réverbe : durée 0,35 + 0,63 x `damping`,
-  passe-bas 0,3 + 0,6 x `brightness`, diffusion 0,625, gain d'entrée
-  0,2. Un seul réglage, `damping`, allonge donc à la fois la corde et
-  la réverbe et monte la part de réverbe.
-- **Écarts avec Rings, arbitrés à l'écoute du 2026-12-24** (trois
-  passes de rendus : première version, `-v2`, `-v3`) :
-  - **Image stéréo.** Rings croise les deux sorties de la corde selon
-    `position` et inverse sa seconde sortie après la réverbe. Repris
-    tel quel : corrélation gauche / droite -0,70, somme en mono à
-    -8,2 dB (`-inverse-rings`), mais jugé « nettement plus large et
-    meilleur » que sans inversion (+0,70, -0,7 dB). Retenu : corde et
-    micro à parts égales des deux côtés (son direct au centre), seule
-    la réverbe est inversée à droite. Sur le patch : corrélation
-    -0,05, mono à -3,2 dB ; jugé « bien large ».
-  - **`position`** : le croisement ne changeait pas l'image de façon
-    utile ; le réglage ne place plus que le micro de la corde.
-  - **Part de réverbe** : 0,3 + 0,3 x `damping` au lieu de
-    0,1 + 0,5 x `damping` (réverbe pas entendue à `damping` 0,3 avec
-    la course de Rings, entendue ensuite).
-  - **Course de la corde plafonnée à 0,9** : min(d x (2 - d), 0,9),
-    atteint à `damping` 0,68. Avec la course entière de Rings,
-    `damping` 0,85 donnait une bouillie (`-long`) ; sans la courbe
-    (`-long-v2a`) la bouillie partait mais le réglage moyen perdait
-    des harmoniques (`-v2` contre `-v2-corde-longue`, « plus riche »).
-    Le plafond garde la courbe en bas et au milieu ; au-dessus seule
-    la réverbe s'allonge. Confirmé à l'écoute : `-long-v3` « plutôt
-    moins en bouillie » que `-long-v2a`.
-  - **Niveau 1,8**, recalé sur la crête : 0,348 pour le patch (0,380
-    pour `corde-retard`), 0,253 à `damping` 0,3, 0,495 à 0,85.
-- **La queue s'éteint toujours** : avec le plafond, moins de 30 s à
-  `damping` 1 (un test le tient). Avant le plafond la corde entrait
-  dans le maintien de Rings et ne s'éteignait pas à 1.
-- **Constat sur `STRING`, à trancher** : `STRING` seule ne s'éteint
-  pas à `damping` 1 (crête 0,113 à 30 s, 0,086 à 180 s) ; le manuel
-  le dit (« Implémentation : résonateur »), la 6.H.1 ne l'avait pas
-  mesuré. Une voix laissée ainsi sonne jusqu'au
-  changement de patch ou de type. Rien de changé ; borner la course
-  comme en `FM` et ici, ou garder le maintien comme effet.
-- **Son tenu** : pas de limiteur, comme `STRING`. La mémoire de la
-  réverbe est en 16 bits et borne ce qui y tourne, pas le son direct.
-- **`Init` de la réverbe laisse les mémoires des deux passe-bas de la
-  boucle sans valeur** : la classe met l'objet à zéro avant `Init`.
-- **Cadence vérifiée** : un test tient le niveau efficace de x1, x2 et
-  x4 à 10 % ; crêtes du patch 0,346 en x2 et en x4.
-- **Mémoire** : 16 voix x 32 768 échantillons x 2 octets = 1 024 Ko
-  pour les réverbes, plus 16 x 12 288 = 197 Ko de cordes, comme prévu
-  au cadrage.
-- **Critère de fin** : 224 rendus de référence identiques à l'octet
-  (56 patchs x 4) ; 169 tests verts (164 + 5) ; coût (Mac M4 Pro,
-  `STACK FB`, 16 voix, moyenne par bloc de 1 333 µs, code final) :
-  `STRING REV` 57,7 µs en x1 (4,3 %), 133,7 µs en x2 (10,0 %, pire
-  bloc 248,5 µs), 244,9 µs en x4 (18,4 %). Au même passage : sans
-  résonateur 25,6, 53,0 et 107,6 µs ; `STRING` 49,3, 125,3 et
-  235,8 µs ; `MODAL` 73,7, 147,5 et 299,9 µs. Les 16 réverbes coûtent
-  57,7 - 49,3 = 8,4 µs :
-  **réverbe par voix gardée**, `STRING REV` n'est pas retiré.
-### Banc de charge (arbitré le 2026-12-23)
+Un cycle fait 2 048 échantillons ; une table en garde de 1 à 256, avec le
+spectre (amplitudes et phases) de chacun.
 
-Le nombre d'opérateurs par voix se décide sur un banc, d'abord sur le
-Mac, puis sur le Pi 5 quand il est là.
+- **10 tables d'usine.** Un cycle : `sine`, `triangle`, `saw`, `square`,
+  `sinesaw`, `skewsine`. 64 cycles :
 
-Le banc de la slice 1 mesure aussi (arbitré le 2026-12-23, d'après
-DUAL-VCO.md) :
+| Nom | Balayage de la position 0 à 1 |
+|---|---|
+| `harmo` | du sinus vers la scie : les harmoniques entrent un à un, de 1 à 64 |
+| `pwm` | impulsion dont la largeur va de 50 % (carré) à 3 % |
+| `fold` | sinus replié de plus en plus fort |
+| `formant` | une bosse d'harmoniques qui monte dans le spectre |
 
-- **le suréchantillonnage** du bloc opérateurs + matrice en x1, x2 et
-  x4 : modulation de phase et anneau créent du repliement. Le facteur
-  retenu se décide sur la mesure et à l'écoute ;
-- **les LFO calculés à chaque échantillon** plutôt que par bloc (voir
-  « Apports de la veille DUAL-VCO »).
+- **Fichiers WAV** de `miss-tables/tables/`, cités par leur nom sans
+  `.wav`, sous-dossiers compris (`venus-theory/acid-vt-acid-1`). Le
+  sous-dossier `tables/tiers/` est ignoré par git : il reçoit les banques
+  sous droit d'auteur. Un nom d'usine l'emporte sur un fichier.
+  - WAV mono (premier canal d'un stéréo), PCM 16, 24, 32 bits ou flottant.
+  - Taille du cycle lue dans le fichier : bloc `clm ` (Serum), sinon
+    `srge` (Surge), sinon première boucle du bloc `smpl` ; de 16 à 8 192
+    échantillons. Sans taille écrite : 2 048 si la longueur en est un
+    multiple, sinon un fichier de 16 à 4 096 échantillons est un cycle
+    isolé, sinon refus.
+  - Le cycle est ramené à 2 048 par son spectre ; le reste en fin de
+    fichier est ignoré ; la composante continue est retirée. Plus de
+    256 cycles : refus.
+  - Non lus : `.wt` de Surge, `.vitaltable` de Vital. Une banque WaveEdit
+    (64 x 256 sans taille écrite) est lue de travers.
+- **Lecture au chargement du patch**, hors du fil audio. Une table lue
+  reste en mémoire jusqu'à la fin du programme ; 256 tables au plus par
+  lancement. `loadPatchFile` remonte du dossier du patch jusqu'au premier
+  dossier `tables/`.
+- **Erreur** : table introuvable ou fichier refusé = patch refusé, avec
+  le motif.
+- **Liste de 8 formes par opérateur** (`wavelists`), à la manière de la
+  Wavelist de l'Hydrasynth :
+  `"wavelists": { "op1": [ { "table": "saw" }, null, { "table": "harmo", "cycle": 32 } ] }`.
+  `cycle` se compte à partir de 1. Les vides sont sautés ; la liste
+  devient une table du patch, que `opN.position` parcourt de 0 à 1, et
+  l'emporte sur `opN.table`. Elle ne se règle pas en jeu.
 
-### Les effets de `miss-track` dans le synthé (arbitré le 2026-12-23)
+## Parties (en service)
 
-- **Inserts par partie** : chaque partie a ses blocs d'insert
-  (distorsion, lo-fi, chorus, flanger, filtre...).
-- **Bus commun** : delay et reverb sont partagés, avec un niveau d'envoi
-  par partie.
-- Les effets viennent de `miss-track` par `libs/fx/`.
+Deux parties, chacune avec son patch, jouées sur deux canaux MIDI.
 
-Constat du 2026-12-23 : `engine/LoopFx` est une seule classe de
-839 lignes qui porte tous les effets et ne dépend que de
-`engine/Params.h`. Les partager demande de la découper en un effet par
-classe, sur l'interface des traitements enfichables. C'est plus qu'un
-déplacement de fichiers : à faire sans changer le son de `miss-track`
-(tests de non-régression sur le rendu).
+- **Par partie** : patch, paramètres, modulations (pression, molettes et
+  bend de son canal), inserts, niveau et panoramique (`part.level`,
+  `part.pan`, hors du patch). **Commun** : le réservoir de voix, le bus
+  delay / réverbe, le limiteur, la clock et le tempo.
+- **16 voix partagées**, réparties à la demande. Réservoir plein : la
+  voix relâchée la plus ancienne cède d'abord, puis la plus ancienne
+  tenue. Chaque partie garde un plancher de 4 voix que l'autre ne peut
+  pas lui prendre (4 + 4 = 8 réservées, 16 - 8 = 8 libres).
+- **Canaux** : la partie 2 est éteinte au départ, tous les canaux jouent
+  la partie 1. Dès qu'elle a un patch, elle prend son canal (14 par
+  défaut) et la partie 1 garde tous les autres ; le canal de la partie 1
+  (13 par défaut) ne sert qu'à `mr-brain`. Les canaux sont des réglages
+  de l'app (`CH 1`, `CH 2`), pas du patch.
+- **Bus** : chaque partie y envoie par ses propres cases. Un patch chargé
+  dans la partie 2 ne change pas les réglages du bus.
+- Changer le patch d'une partie ne coupe que ses notes. « Tout relâcher »
+  (CC 120, 123) ne relâche que la partie de son canal.
+- Pression polyphonique simple, une valeur par note. La pression de
+  canal est lue aussi : elle pose la même valeur sur toutes les notes
+  tenues de la partie.
 
-**Inserts : le gabarit de 8 cases de `miss-track`, par partie (arbitré
-le 2026-12-23).** Chaque partie reprend le gabarit d'effets de la
-slice 10 de `miss-track` : 8 cases, une par encodeur. C'est la formule
-la plus lourde ; le banc de charge mesure deux gabarits pleins en plus
-des voix.
+## Effets (en service)
 
-**Cases `DLY` et `REV` : des envois ; pas d'effets de boucle (arbitré le
-2026-12-23).** Dans une partie, `DLY` et `REV` sont les niveaux d'envoi
-vers le bus commun. Les effets de `miss-track` qui travaillent sur la
-boucle enregistrée (`FRZ`, `RTRG`, `SCAT`, `GRAIN`) ne sont pas proposés
-dans une partie, qui n'a pas de boucle : le synthé passe de toute façon
-par la boucle de `miss-track` via la DT2.
+Les effets viennent de `libs/fx/`, partagés avec `miss-track` : une
+classe par effet.
 
-#### Slice 7 : effets (cadrée le 2026-12-24)
-
-Exemple visé, dans un patch : une saturation légère, un chorus lent,
-puis deux envois vers le bus.
+**8 cases d'insert par partie**, dans le patch : `fx1.type` à `fx8.type`
+et `fx1.value` à `fx8.value`. Exemple :
 
 ```json
 "fx1.type": "LOFI",  "fx1.value": 0.3,
@@ -2253,498 +620,73 @@ puis deux envois vers le bus.
 "fx5.type": "REV",   "fx5.value": 0.25
 ```
 
-Trajet du son :
+- Une case tient un paramètre. Le principal met l'effet en circuit et lui
+  donne sa place dans la chaîne ; le second (`COMB2`, `GATE2`...) le
+  règle.
+- `value` va de 0 à 1 ; de -1 à 1 pour `FILT`, `GAIN` et `LFO`. Un second
+  à crans découpe 0 à 1 en crans égaux : la case reste continue.
+- Un effet une seule fois par partie ; un second sans son principal est
+  sans effet ; l'ordre des inserts est celui des cases ; la place de
+  `GAIN`, `DLY` et `REV` ne change rien au son.
+- Changer `fxN.type` fait glisser l'ancien effet vers son neutre en
+  15 ms ; ce n'est pas un geste de jeu.
 
-```
-16 voix -> somme -> décimation (48 kHz) -> inserts de la partie,
-                                           dans l'ordre des cases
-        -> GAIN -> P
-
-P --------------------------------------------> (+) -> limiteur -> sortie
-P x envoi DLY -> coupe-bas -> delay -> D -----> (+)
-(P + D) x envoi REV -> coupe-bas -> réverbe --> (+)
-```
-
-**Relevé du 2026-12-24 dans `miss-track`** (`engine/LoopFx.h` 282 lignes,
-`LoopFx.cpp` 839 lignes, `Params.h`) :
-
-- `LoopFx` porte 10 inserts (`LOFI`, `FILT`, `KILL`, `GATE`, `DUCK`,
-  `DROP`, `COMB`, `NOISE`, `FLNG`, `CHOR`), puis le delay (avec `FRZ` et
-  `RISE`), la réverbe (envoi mono, 8 lignes à retard, durée fixe de
-  3 s), `GAIN` et un limiteur. Tout se calcule échantillon par
-  échantillon ; les coefficients sont refaits tous les 16 échantillons.
-- Il dépend de `Params.h` (liste des paramètres, crans des seconds), de
-  la position de la clock en tics (`GATE`, `DROP`, balayage de `FLNG`,
-  temps du delay), du direct (`DUCK`) et de 8 réglages du menu FX
-  (résonance, temps et retour du delay, coupe-bas, niveau / durée /
-  résonance de `NOISE`, réinjection de `FLNG`).
-- Hors de `LoopFx` : `RTRG`, `SPD`, `SCAT` (lecture de la boucle),
-  `GRAIN` (`GrainCloud`) et la case `LFO` (calculée dans le moteur, elle
-  déplace la valeur de la case voisine).
-- `LoopFx` et `Svf` sont cités par `Engine.h` et `Mk2Icons.cpp`.
-  52 cas de test dans `tests/engine/LoopFxTest.cpp`. `miss-track` n'a
-  pas d'outil de rendu hors ligne : la référence de non-régression est
-  à écrire.
-- `host/Player` de `miss-tables` mesure le tempo sur la clock MIDI mais
-  ne tient pas la position (ni tics comptés, ni Start).
-
-**Effets proposés dans une partie.** Une case tient un paramètre, comme
-dans `miss-track` : le principal met l'effet en circuit et lui donne sa
-place dans la chaîne, le second le règle.
-
-| Paramètre | Rôle dans `miss-track` | Dans une partie |
+| `fxN.type` (dans l'ordre des rangs) | Effet | Second |
 |---|---|---|
-| `FILT` | passe-bas à gauche, passe-haut à droite | repris (7.B) |
-| `KILL` | passe-haut 24 dB | repris (7.B) |
-| `LOFI` | saturation puis réduction | repris (7.B) |
-| `COMB`, `COMB2` | peigne accordé, note | repris (7.B) |
-| `CHOR`, `CHOR2` | chorus, vitesse | repris (7.B) |
-| `NOISE`, `NOISE2` | souffle ajouté, forme | repris (7.B) |
-| `GAIN` | de -12 à +12 dB | repris (7.B), niveau de la partie avant les envois |
-| `DLY`, `REV` | retour du delay, envoi à la réverbe | envois au bus (arbitré), 7.C |
-| `GATE`, `GATE2` | porte calée sur la clock, division | repris (7.D) |
-| `DROP` | trous tirés par double croche | repris (7.D) |
-| `FLNG`, `FLNG2` | flanger balayé sur la clock, durée | repris (7.D) |
-| `RISE` | second de `DLY` : hauteur de la réinjection | réglage du bus, pas une case (le delay est commun) |
-| `DUCK`, `DUCK2` | effacement par le grave du direct | écarté : pas de direct, ducking hors périmètre (arbitré) |
-| `LFO`, `LFO2` | module la case voisine | repris (7.E), arbitré le 2026-12-24 |
-| `FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN` et leurs seconds | effets de boucle | écartés (arbitré) |
+| `FILT` | passe-bas à gauche, passe-haut à droite | |
+| `KILL` | passe-haut 24 dB | |
+| `LOFI` | saturation puis réduction | |
+| `COMB` | peigne accordé | `COMB2` : note |
+| `CHOR` | chorus | `CHOR2` : vitesse |
+| `NOISE` | souffle ajouté | `NOISE2` : forme |
+| `GAIN` | de -12 à +12 dB, après les inserts | |
+| `DLY`, `REV` | niveaux d'envoi vers le bus | |
+| `DIST` | saturation à types, drive | `DIST2` : type, 12 crans |
+| `GATE` | porte calée sur la clock | `GATE2` : division |
+| `DROP` | trous tirés par double croche, motif fixe | |
+| `FLNG` | flanger balayé sur la clock | `FLNG2` : durée du balayage |
+| `LFO` | module la case placée juste avant elle, calé sur la clock | `LFO2` : période |
 
-Soit 19 valeurs de `fxN.type` après `OFF`.
+Soit 21 valeurs après `OFF`. Les effets de boucle de `miss-track`
+(`FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN`) et `DUCK` n'existent pas dans une
+partie.
 
-**Arbitré par l'utilisateur le 2026-12-24** (les 9 propositions du
-cadrage, revues une par une) :
+Réglages hors case, dans le patch : `fx.filt.res` (0,2),
+`fx.noise.level` (0,25), `fx.noise.res` (Q de 0,5 à 16, défaut 4),
+`fx.flng.feedback` (0 à 0,9, défaut 0,6), `fx.lfo.wave` (`TRI`, `SAW`,
+`SQR`, `RND`), et les six `fx.dist.*`.
 
-1. **Réglages d'une partie** (confirmé) : `fx1.type` à `fx8.type`
-   (choix, `OFF` par défaut) et `fx1.value` à `fx8.value`, dans le
-   patch. `value` va de 0 à 1, de -1 à 1 pour `FILT`, `GAIN` et `LFO`
-   (0 = neutre, sans la zone morte de l'encodeur). Un second à crans
-   (`GATE2`, `COMB2`, `FLNG2`, `NOISE2`, `LFO2`) découpe 0 à 1 en crans
-   égaux comme dans `miss-track` (`GATE2` à 0,3 = `3/16`) : la case
-   reste un paramètre continu, utilisable dans une scène.
-2. **Règles du gabarit reprises de `miss-track`** (confirmé) : un effet
-   une seule fois par partie ; un second sans son principal est sans
-   effet ; l'ordre des inserts est celui des cases ; la place de `GAIN`,
-   `DLY` et `REV` dans les cases ne change rien au son.
-3. **Réglages hors case** (voulus dès la 7.B), dans le patch, aux
-   valeurs par défaut de `miss-track` : `fx.filt.res` (0,2),
-   `fx.flng.feedback` (0,6), `fx.noise.level`, `fx.noise.res`. La durée
-   minimum de `NOISE` n'est pas reprise (elle retenait un fader poussé
-   d'un coup).
-4. **Bus** : `bus.delay.time` (crans 1/16, 1/8, 3/16, 1/4 de mesure ;
-   3/16 par défaut), `bus.delay.feedback` (0,5), `bus.delay.rise` (-12 à
-   +12 demi-tons, 0), `bus.lowcut` (Hz, 0 = hors circuit),
-   `bus.reverb.time` (3 s par défaut). L'envoi dose ce qui entre dans le
-   delay, pas son retour : baisser `DLY` laisse la queue finir.
-   - **La durée de la réverbe glisse en jeu** (choix de l'utilisateur) :
-     `fx::Reverb` reçoit un réglage de durée hors de `prepare` (les
-     gains des 8 lignes sont recalculés, sans réallocation). `miss-track`
-     garde 3 s ; sa référence `miss-track-fxref` doit rester identique.
-   - **Les échos du delay passent dans la réverbe, comme dans
-     `miss-track`** (choix de l'utilisateur) : le retour du delay est
-     envoyé à la réverbe avec la partie, au niveau de l'envoi `REV`.
-5. **Limiteur toujours en circuit** (choix de l'utilisateur, contre la
-   proposition « seulement si une case l'est ») : un seul, en sortie,
-   après la somme de la partie et des retours du bus. Sous le plein
-   niveau son gain vaut 1 et la sortie ne change pas d'un bit ; un patch
-   qui dépassait le plein niveau sort maintenant aplati. Critère de la
-   7.B revu en conséquence (table ci-dessous).
-6. **Cadence** (sans objection) : effets à 48 kHz après la décimation,
-   quel que soit le suréchantillonnage, coefficients refaits tous les
-   16 échantillons (cadence de `LoopFx`, pas le bloc de 64 du synthé).
-7. **Modulation des effets voulue** (choix de l'utilisateur, contre la
-   proposition « pas de destination de modulation »), par les deux
-   moyens, en 7.E :
-   - **Routes vers `fxN.value`.** Une des 32 routes peut viser la
-     valeur d'une case. Macros, molette, molette de hauteur et pression
-     de canal sont lues telles quelles ; LFO, enveloppes, vélocité,
-     pression de note et suivi de clavier sont lus sur la dernière note
-     jouée. Un LFO libre peut donc sauter de phase d'une note à l'autre.
-   - **Case `LFO`** de `miss-track` : elle module la case placée juste
-     avant elle, calée sur la clock, indépendante des notes ; `LFO2`
-     règle sa période. Son calcul vit dans le moteur de `miss-track`
-     (`param::lfoShape`, `Engine`) : à déplacer dans `libs/fx/` sans
-     changer le son de `miss-track`.
-   Changer `fxN.type` remet l'effet à zéro ; ce n'est pas un geste de
-   jeu, ni une destination.
-8. **Clock** (7.D, « fais au mieux ») : `host/Player` compte les tics
-   depuis le Start (0xFA) et donne la position au moteur à chaque bloc.
-   Sans clock, la position court à 120 BPM depuis le lancement. Le
-   balayage de `FLNG` part du Start (dans `miss-track` : du départ de la
-   butée A).
-9. **Famille enfichable** (confirmé) : les effets sont la cinquième
-   famille de la 6.F (`engine/blocks/Effects.cpp`, table tenue à la
-   main, `OFF` puis les 19 noms). Le texte d'une valeur à crans (`3/16`,
-   `F2`) attend la slice 8, qui en a besoin à l'écran.
+**Moduler un effet.** Une route peut viser `fxN.value` : macros et
+molettes sont lues telles quelles ; LFO, enveloppes, vélocité, pression
+et suivi de clavier sont lus sur la dernière voix déclenchée (ses valeurs
+sont tenues quand elle est finie). La case `LFO`, elle, ne dépend pas
+des notes : son origine est le Start de la clock.
 
-Restent à préciser en codant, à lister dans « Posé en codant » de
-chaque sous-slice : forme du LFO de la case (`miss-track` en a quatre,
-choisies au menu), règle quand la dernière note est finie (proposition :
-la dernière valeur lue est tenue), plage et pas de `bus.reverb.time`.
+**Saturation `DIST`.** Elle tourne toujours à x4 (192 kHz), quel que
+soit le suréchantillonnage des voix, et retarde la partie de
+35 échantillons (0,73 ms) quand elle est en circuit. Drive à 0 : hors
+circuit, son intact au bit près.
 
-**`libs/fx/` (7.A), proposition :**
+| Rang | `DIST2` | Forme |
+|---|---|---|
+| 0 | `TUBE` | tangente hyperbolique, alternance négative à 70 % du gain |
+| 1 | `SOFT` | tangente hyperbolique symétrique |
+| 2 | `HARD` | borne à -1 / +1 |
+| 3 | `DIODE` | exponentielle d'une diode en positif, négative à 30 % du niveau |
+| 4 | `OVDR` | le grave (sous 250 Hz) reçoit les trois quarts des dB du drive, écrêtage doux, passe-bas après |
+| 5 | `LIN FOLD` | repli en triangle |
+| 6 | `SIN FOLD` | sinus de (pi / 2 x d) |
+| 7 | `ASYM` | écrêtage doux en haut, dur en bas |
+| 8 | `RECT` | fondu vers la valeur absolue quand le drive monte |
+| 9 | `ZERO SQ` | fondu vers un carré calé sur les passages à zéro, au niveau suivi du signal |
+| 10 | `SIN SHP` | sinus de (pi / 2 x (1 + 2 x drive) x tanh(d)) |
+| 11 | `STOMP` | gain x 4, écrêtage à -0,6 / +1, médium creusé de moitié à 800 Hz |
 
-- Dossier `libs/fx/`, espace de noms `fx`, cible CMake `oalam-fx`. Une
-  classe par effet : `Svf`, `Lofi`, `DjFilter` (`FILT`), `Kill`, `Gate`,
-  `Duck`, `Drop`, `Comb`, `Noise`, `Flanger`, `Chorus`, `Delay` (avec
-  `RISE` et le gel), `Reverb`, `Limiter`. `GrainCloud` reste dans
-  `miss-track`.
-- Même forme pour toutes : `prepare (sampleRate)` alloue, des réglages
-  en valeurs jouées (0 à 1, Hz, tics), `process (left, right)` par
-  échantillon. Pas de fonction virtuelle dans la boucle (leçon de la
-  6.F.3), pas d'allocation hors de `prepare`, aucune dépendance hors de
-  la bibliothèque standard : la question 25 (Daisy) reste ouverte mais
-  rien ne s'y oppose ; pas de compilation pour la Daisy dans cette
-  slice.
-- Les constantes d'un effet (crans de `GATE2`, plage de `COMB2`,
-  retards de `FLNG`, vitesses de `CHOR`) partent avec lui dans
-  `libs/fx/` ; `misstrack::param` garde la liste des paramètres, les
-  gabarits, les neutres et le texte des valeurs, et les cite.
-- `LoopFx` reste dans `miss-track`, avec la même interface publique : il
-  assemble les classes de `libs/fx/`, garde le lissage des valeurs,
-  l'ordre des inserts et la règle du limiteur. `Engine` et les tests ne
-  changent pas.
-- **Critère de fin** : les tests de `miss-track` passent sans être
-  modifiés, et une référence de rendus prise avant le découpage reste
-  identique à l'octet. Cette référence est un petit outil à écrire
-  (`miss-track-fxref` : un signal calculé passé dans `LoopFx`, chaque
-  paramètre seul à trois valeurs, le gabarit d'origine, clock lancée ;
-  somme md5 par cas). Piège connu : une somme `x += a * b` déplacée
-  d'un fichier à l'autre peut changer un dernier bit (6.F.3).
-- Versions : `libs/` v0.2.0, `miss-track` v0.45.0. `miss-track-pi` n'est
-  pas reconstruit sur le Pi.
-
-**7.A faite le 2026-12-24** (`libs/` v0.2.0, `miss-track` v0.45.0),
-comme cadrée :
-
-- `libs/fx/` : 14 classes en 11 paires de fichiers (`Kill` avec
-  `DjFilter`, `Drop` avec `Gate`, `Limiter` avec `Reverb`), cible
-  `oalam-fx`. Les crans et plages vivent dans l'en-tête de leur effet
-  (`fx::gate::ticks`, `fx::comb::notes`, `fx::noise::Type`...) ;
-  `misstrack::param` y renvoie sous ses anciens noms.
-- `LoopFx.cpp` passe de 839 à 170 lignes, interface publique inchangée.
-- **Critère tenu** : les 273 tests de `miss-track` passent sans
-  retouche ; les 106 empreintes de `miss-track-fxref`
-  (`miss-track/tools/FxRef.cpp`) sont identiques avant et après. Pas
-  d'écart d'un dernier bit à corriger.
-- Forme des classes : `prepare`, `update (valeurs jouées)` à la cadence
-  de l'appelant, `process` par échantillon. Le lissage des valeurs reste
-  à l'appelant : la 7.B l'écrit pour `miss-tables`.
-- `Reverb::prepare (sampleRate, seconds)` : la durée est fixée à la
-  préparation (elle alloue). `bus.reverb.time` ne pourra donc pas glisser
-  en jeu sans retouche de la classe : à voir en 7.C.
-- Non fait : `miss-track-pi` non reconstruit sur le Pi, app Mac
-  construite mais non écoutée (le critère est l'identité des rendus).
-
-**7.B faite le 2026-12-24** (`miss-tables` v0.29.0, 178 tests verts,
-écoutée le même jour) :
-
-- `engine/Effects` (`PartFx`) : 8 cases, lissage des valeurs sur 15 ms,
-  ordre des inserts par les cases, `GAIN` après les inserts.
-  `engine/blocks/Effects.cpp` : table de la famille (10 valeurs après
-  `OFF` : `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`,
-  `NOISE`, `NOISE2`, `GAIN` ; les suivantes s'ajoutent en fin de table
-  dans les sous-slices 7.C à 7.E).
-- Limiteur dans `Synth`, après la marge de sortie et les effets.
-- **Critère tenu** : les 228 rendus de référence (57 patchs en x1, x2,
-  x4 et `--acid`) sont identiques à l'octet ; aucun ne dépassait le
-  plein niveau, donc aucun ne change.
-- **Banc** (Mac, 16 voix, `STACK FB`) : un gabarit plein ajoute 20,7 µs
-  en x1, 20,9 µs en x2, 25,4 µs en x4, soit 1,6 % du bloc.
-  **Chiffres faux, corrigés en 7.F.2** : le cas du banc ajoutait une
-  source Plaits ; un gabarit plein coûte 4,6 µs en x1.
-- **Constat sur le limiteur** : 16 voix tenues au niveau par défaut
-  dépassent le plein niveau. Le limiteur les baisse d'environ 15 dB
-  (mesuré dans le test « réservoir plein » : 0,45 par note avant,
-  0,08 après) et ne remonte que de 1 dB en 1,1 s. Le test a été ramené
-  au dixième du niveau. À juger à l'écoute : temps de retour de
-  `miss-track` (10 s pour toute la course) gardé tel quel.
-- **Posé en codant la 7.B**, à confirmer :
-  - `fx.flng.feedback` n'est pas déclaré : il viendra avec `FLNG` (7.D) ;
-  - `fx.noise.res` est un Q de 0,5 à 16, défaut 4 (`miss-track` n'a
-    que deux crans, 4 et 0,707) ; `fx.noise.level` vaut 0,25 par défaut
-    (1 d'abord, ramené après l'écoute : le souffle s'ajoute après la
-    marge de sortie de 0,25, il sortait 12 dB plus fort par rapport au
-    son que dans `miss-track`) ;
-  - libellés de la valeur : `LP / HP`, `LOW CUT`, `AMOUNT`, `NOTE`,
-    `RATE`, `SWEEP`, `TYPE`, `GAIN` ;
-  - un paramètre absent des cases vaut son neutre de `miss-track`
-    (`COMB2` fa 2, `CHOR2` 0,6 Hz, `NOISE2` `UP`) ;
-  - changer `fxN.type` fait glisser l'ancien effet vers son neutre en
-    15 ms plutôt que de le couper net ;
-  - recharger un patch remet les effets et le limiteur à zéro ;
-  - `fxN.value` est déclaré continu : une route qui le vise est
-    acceptée par le lecteur de patch mais reste sans effet avant la 7.E ;
-  - note du manuel rangée en `manual/18b-effets.md`, entre « Ampli » et
-    « Modulation », sans renommer les notes voisines.
-- **Écoute du 2026-12-24** (rendus par paires) : `fx-lofi`,
-  `fx-filtre` (résonance 0,8 sans sifflement), `fx-chorus` et
-  `fx-peigne` validés. `fx-souffle` trop fort et devant : défaut de
-  `fx.noise.level` ramené à 0,25, patch à 0,07 (variante v3 retenue).
-  `fx-broyeur` un peu aigre (repliement : à `LOFI` 0,8 la cadence tombe
-  à 10,8 kHz, le filtre de l'effet coupe à 7 kHz) : `FILT` -0,35 ajouté
-  après le `LOFI` dans le patch (variante v2 retenue) ; `fx::Lofi`,
-  partagé avec `miss-track`, n'est pas retouché.
-- Patchs `fx-lofi`, `fx-broyeur`, `fx-filtre`, `fx-chorus`,
-  `fx-peigne`, `fx-souffle` ; rendus par paires avec et sans effet
-  dans `~/Desktop/miss-tables-slice7/` (`7B-*.wav`, `7B-*-sans.wav`).
-
-**7.C faite le 2026-12-24** (`miss-tables` v0.30.0, `libs/` v0.3.0,
-191 tests verts, écoutée et validée par l'utilisateur le même jour) :
-
-- `engine/Bus` (`FxBus`) : un `fx::Delay` et un `fx::Reverb`, placés
-  dans `Synth` entre `PartFx` et le limiteur. `PartFx` rend la valeur
-  lissée des cases `DLY` et `REV` par échantillon. Table de la famille :
-  `DLY` et `REV` en fin (12 valeurs après `OFF`).
-- `fx::Reverb::setSeconds` dans `libs/fx/` : `prepare` passe par lui.
-  Les 106 empreintes de `miss-track-fxref` et les tests de `miss-track`
-  sont inchangés.
-- Réglages du bus hors de la table des paramètres du patch
-  (`busTable()`, `Synth::setBus`), lus dans l'objet `"bus"` du patch.
-- **Critère tenu** : dans `miss-tables-render --tail 6`, la queue sonne
-  après la dernière note. `fx-reverbe` (notes relâchées à 5 s) : -47 dB
-  de 5,5 à 6,5 s, -66 dB de 7 à 8 s, contre le silence sans le bus.
-  `fx-delay` (dernier son à 3,1 s) : -44 dB de 3,5 à 4 s, -56 dB de 4 à
-  4,5 s. Les 252 rendus de référence (63 patchs en x1, x2, x4 et
-  `--acid`) sont identiques à l'octet : bus éteint, rien ne change.
-- **Banc** (Mac, 16 voix, 2 s par situation) : `FX + bus` (6 inserts,
-  `DLY`, `REV`, `delay.rise` 7, `lowcut` 200) coûte 50,9 - 27,0 =
-  23,9 µs de plus que `STACK FB` en x1, 27,4 µs en x2, 33,6 µs en x4.
-  **Deux gabarits pleins et le bus ne sont pas mesurables** : la seconde
-  partie n'existe pas. Estimation par somme d'un gabarit plein et de
-  `FX + bus` : (50,0 - 27,0) + 23,9 = 46,9 µs en x1 (3,5 % du bloc),
-  (136,7 - 108,2) + 33,6 = 62,1 µs en x4 (4,7 %). À refaire quand les
-  deux parties existent. **Chiffres faux, corrigés en 7.F.2** (même
-  erreur du banc) : `FX + bus` coûte 5,8 µs en x1, deux gabarits et le
-  bus 10,4 µs estimés.
-- **Posé en codant la 7.C**, à confirmer :
-  - dans l'objet `"bus"`, les noms s'écrivent sans préfixe
-    (`"delay.time"`, `"lowcut"`, `"reverb.time"`) ;
-  - un patch sans objet `"bus"` laisse les réglages du bus tels quels ;
-    un objet `"bus"` partiel remet les réglages non cités à leur
-    défaut ; charger un patch vide toujours les queues ;
-  - plages : `bus.delay.feedback` 0 à 0,95, `bus.lowcut` 0 à 1 000 Hz
-    continu (`miss-track` : 4 crans), `bus.reverb.time` 0,3 à 12 s
-    continu, sans pas ;
-  - la durée de la réverbe rejoint son réglage en 50 ms quand la queue
-    sonne (le gain d'une ligne agit d'un coup sur le niveau de la
-    queue), d'un coup quand elle est éteinte ;
-  - le retour du bus sort à plein niveau, sans réglage de retour ;
-  - le bus s'éteint (lignes vidées, calcul arrêté) quand l'envoi est à
-    0 et que la crête récente passe sous -100 dBFS, comme la réverbe de
-    `miss-track` ; le delay de `miss-track`, lui, tourne toujours ;
-  - sous 60 BPM le temps `1/4` est borné par la ligne d'une seconde de
-    `fx::Delay` (non retouchée) ;
-  - le gel du delay (`FRZ`) n'est pas branché ;
-  - `--tail` dans l'outil de rendu ; aucune option de tempo (160 BPM) ;
-  - note du manuel rangée en `manual/18c-bus.md` ;
-  - **avec deux parties**, le niveau auquel les échos entrent dans la
-    réverbe n'est pas défini (aujourd'hui l'envoi `REV` de la partie) :
-    à trancher avec la slice des deux parties.
-- Patchs `fx-delay`, `fx-reverbe`, `fx-echo-montant` ; rendus par
-  paires dans `~/Desktop/miss-tables-slice7/` (`7C-*.wav`,
-  `7C-*-sans.wav`).
-
-**7.D faite le 2026-12-24** (`miss-tables` v0.34.0, `libs/` inchangée,
-206 tests verts dont 9 nouveaux, rendus faits, **écoutée et validée par
-l'utilisateur le même jour, pas encore essayée sur une vraie clock
-MIDI**). La version est 0.34.0 :
-les 0.31.0 à 0.33.0 ont été prises par la 7.F.2 et la slice 8.
-
-- Table de la famille : `GATE`, `GATE2`, `DROP`, `FLNG`, `FLNG2` en fin
-  (rangs 15 à 19 de `fxN.type`, 19 valeurs après `OFF` ; la case `LFO`
-  de la 7.E viendra après). `PartFx` tient un `fx::Gate`, un `fx::Drop`
-  et un `fx::Flanger`, non retouchés. Réglage `fx.flng.feedback` (0 à
-  0,9, défaut 0,6) en fin de table des paramètres.
-- **Position dans le moteur** : `Synth::setPosition (tics)`. La position
-  avance seule à chaque bloc, au tempo du moteur (120 BPM sans clock) :
-  tempo x 24 / 60 / 48 000 tics par échantillon, soit 1 tic tous les
-  750 échantillons à 160 BPM. `PartFx::process` la reçoit avec son
-  avancée par échantillon.
-- **Position dans `host/Player`** : `fromMidi` rend un événement `start`
-  pour 0xFA. Au Start la position revient à 0 et le top suivant porte
-  le rang 0 ; chaque top recale la position du moteur sur son rang, à
-  sa place dans le bloc.
-- **Critère** : tenu par un test plutôt que par l'outil de rendu.
-  `PlayerTest` joue une note tenue sous `GATE` à fond en `1/4`, envoie
-  un Start et 8 noires de tops à 160 BPM après 0,3 s de course libre,
-  et mesure sur chaque noire le premier quart (ouvert) et le reste
-  (fermé à moins de 1 % du niveau ouvert). `EffectsTest` vérifie que
-  `DROP` coupe des doubles croches entières, les mêmes d'une mesure à
-  l'autre. Les rendus `7D-*.wav` sont calés eux aussi (mesuré sur
-  l'accord tenu : niveau intact sur le premier quart de chaque double
-  croche, nul ensuite pour `fx-porte` ; doubles croches entières ou
-  nulles pour `fx-trous`), mais par la position qui court seule à
-  160 BPM, sans top simulé.
-- **Rendus de référence** : les 276 rendus (69 patchs en x1, x2, x4 et
-  `--acid`) sont identiques à l'octet avant et après.
-- **Banc** (Mac, 16 voix, 2 s par situation) : `FX clock` (`GATE`,
-  `GATE2`, `DROP`, `FLNG`, `FLNG2`) coûte 30,5 - 27,8 = 2,7 µs de plus
-  que `STACK FB` en x1, 59,4 - 56,3 = 3,1 µs en x2, 117,0 - 110,8 =
-  6,2 µs en x4.
-- **Posé en codant la 7.D**, à confirmer :
-  - neutres des seconds repris de `miss-track` : `GATE2` `3/16`,
-    `FLNG2` 4 mesures ;
-  - libellés de la valeur : `DEPTH`, `DIVISION`, `HOLES`, `AMOUNT`,
-    `SWEEP` ;
-  - le motif de `DROP` est fixe : le même à chaque lancement et après
-    chaque chargement de patch. `miss-track` en tire un nouveau quand on
-    retouche `DROP` ; ici rien ne le retire ;
-  - clock prise en route, sans Start : le compte des tops part du tic
-    entier le plus proche de la position du moteur (pas de saut), le
-    début de mesure est donc arbitraire jusqu'au prochain Start ;
-  - Stop (0xFC) et Continue (0xFB) sont ignorés ; quand la clock
-    s'arrête, la position continue seule, à 120 BPM après 2 s ;
-  - la position est celle du moteur : charger un patch ne la remet pas
-    à 0 ;
-  - le premier top après un Start n'a pas encore de tempo mesuré : la
-    position court au tempo précédent pendant un tic, puis est recalée ;
-  - l'outil de rendu n'a pas d'option de clock : sa position part de 0
-    avec la phrase, à 160 BPM. Le passer par `host/Player` découperait
-    les blocs autrement et changerait les rendus de référence ;
-  - le temps du delay du bus (7.C) reste calé sur le tempo, pas sur la
-    position.
-- Patchs `fx-porte`, `fx-trous`, `fx-flanger` ; rendus par paires dans
-  `~/Desktop/miss-tables-slice7/` (`7D-*.wav`, `7D-*-sans.wav`).
-
-**7.E codée le 2026-12-24** (`miss-tables` v0.38.0, `libs/` v0.9.0,
-`miss-track` v0.45.5, 243 tests verts dont 7 nouveaux, rendus faits,
-**écoutée et validée par l'utilisateur le même jour**). La version est 0.38.0 et non 0.32.0 : les
-versions suivantes ont été prises par les 7.F.2, 7.D et la slice 8.
-
-- **`libs/fx/Lfo.h`** (en-tête seul, `fx::lfo`) : périodes, formes et
-  `shape` venus de `miss-track/engine/Params.h`, qui garde ses noms
-  (`param::lfoShape`...) et y renvoie. `miss-track` : 274 tests verts
-  sans retouche. `miss-track-fxref` n'a pas été rejoué : il rend
-  `LoopFx`, que la retouche ne touche pas (le LFO vit dans `Engine`).
-- **Case `LFO`** : `LFO` et `LFO2` en fin de table (rangs 20 et 21 de
-  `fxN.type`, 21 valeurs après `OFF`). `PartFx` ajoute à la cible de la
-  case d'avant `profondeur x 0,5 x course x forme`, tous les
-  16 échantillons, à la position de la clock, avant le lissage de 15 ms
-  (ordre de `miss-track`).
-- **Routes** : `Synth::modulateFx`, à chaque bloc, donne à `PartFx` ce
-  que les routes ajoutent à chaque case. `Voice::sources()` rend les
-  sources de la voix au dernier bloc.
-- **Critère tenu** : `7E-fx-lfo.wav` (`FILT` promené par un `LFO` en
-  triangle, une période par mesure) et `7E-fx-route.wav` (macro 1 vers
-  `LOFI`, enveloppe 1 vers `FILT`). Mesuré sur une première version de
-  `fx-lfo` (`FILT` -0,1, `LFO` 0,45) : l'écart au rendu sans LFO suit la
-  mesure, 0,070 / 0,060 / 0,009 / 0,012 efficace par quart de mesure,
-  les mêmes à la mesure suivante. Les 288 rendus de référence (72 patchs
-  en x1, x2, x4 et `--acid`) sont identiques à l'octet avant et après.
-- **Banc** : non refait, la 7.E n'en demandait pas. La case `LFO` coûte
-  un calcul de forme tous les 16 échantillons, les routes une passe sur
-  les 32 routes par bloc quand l'une vise une case.
-- **Posé en codant la 7.E**, à confirmer :
-  - forme du LFO : réglage hors case `fx.lfo.wave` (`TRI` par défaut,
-    `SAW`, `SQR`, `RND`), à crans, hors des scènes ;
-  - libellés de la valeur : `DEPTH`, `PERIOD` ; neutre de `LFO2` repris
-    de `miss-track` (1 mesure) ;
-  - la case `LFO` est sans cible en case 1, après une case libre, après
-    `LFO2`, et après une case en double (ignorée) ; elle peut viser un
-    second, qui saute alors de cran en cran ;
-  - l'origine du LFO est le Start de la clock (dans `miss-track` : le
-    départ de la butée A) ; sans tempo il est hors circuit, ce qui
-    n'arrive pas dans le moteur (120 BPM sans clock) ;
-  - dernière note jouée = la dernière voix déclenchée, même si une note
-    plus ancienne sonne encore ; quand elle est finie, ses valeurs sont
-    tenues (proposition du cadrage) ; charger un patch les remet à 0 ;
-  - la pression de canal passe par la source `pressure` de la dernière
-    note : il n'y a pas de source de canal à part ;
-  - une route vise la case, pas l'effet ; les routes s'ajoutent avant
-    la case `LFO`, qui peut elle-même être la destination d'une route
-    (sa profondeur) ;
-  - une route rapide (LFO en bande audio) vers une case est lue une
-    fois par bloc de 64 échantillons, puis lissée sur 15 ms ;
-  - pas de vignette propre à `LFO` et `LFO2` sur les écrans : la valeur
-    en barre, comme les autres effets sans dessin (à reprendre dans la
-    slice 8) ;
-  - note du manuel : section « Moduler un effet » de
-    `manual/18b-effets.md`.
-- Patchs `fx-lfo`, `fx-route` ; rendus par paires dans
-  `~/Desktop/miss-tables-slice7/` (`7E-*.wav`, `7E-*-sans.wav`).
-
-**Découpage :**
-
-| Sous-slice | Contenu | Version | Critère |
-|---|---|---|---|
-| 7.A | `libs/fx/` tiré de `LoopFx`, sans son nouveau | `libs/` 0.2.0, `miss-track` 0.45.0 | tests verts sans retouche, référence identique à l'octet ; faite le 2026-12-24 |
-| 7.B | Inserts d'une partie sans clock : `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, leurs seconds, limiteur toujours en circuit ; `fxN.type`, `fxN.value`, réglages hors case, lissage des valeurs | `miss-tables` 0.29.0 | rendus des patchs existants identiques à l'octet quand ils restent sous le plein niveau, liste de ceux qui changent (limiteur) ; banc avec un gabarit plein ; faite le 2026-12-24 |
-| 7.C | Bus : delay et réverbe, envois `DLY` et `REV`, échos envoyés à la réverbe, réglages `bus.*` (objet `"bus"` du patch), durée de la réverbe qui glisse en jeu (`libs/` 0.3.0), temps du delay sur le tempo mesuré | 0.30.0 | la queue du bus sonne après la dernière note dans l'outil de rendu ; banc avec deux gabarits pleins et le bus (mesure arbitrée le 2026-12-23) ; faite le 2026-12-24 (banc : un gabarit et le bus mesurés, deux gabarits estimés) |
-| 7.D | Position de la clock dans `host/Player` ; `GATE`, `DROP`, `FLNG` et leurs seconds | 0.34.0 (0.31.0 au cadrage) | porte et trous calés sur le temps dans un rendu à clock simulée ; faite le 2026-12-24, écoutée ; reste l'essai sur une vraie clock MIDI |
-| 7.E | Modulation des effets : routes vers `fxN.value` (sources de voix lues sur la dernière note), case `LFO` et `LFO2` tirée du moteur de `miss-track` | 0.38.0 (0.32.0 au cadrage) | un rendu où une macro et un LFO de case déplacent un effet ; référence `miss-track-fxref` et tests de `miss-track` inchangés ; faite le 2026-12-24, écoutée |
-
-Chaque sous-slice livre ses patchs d'essai, ses rendus par paires avec
-et sans effet, et sa part du manuel : une note « Effets » et une note
-« Bus » avec leur fiche « Réglages », une ligne dans « État
-d'avancement ». Leur rang dans `manual/` est à poser (les rangs 10 à 19
-sont pris).
-
-**Tranché par l'utilisateur le 2026-12-24 :**
-
-- **Case `LFO` de `miss-track`** : d'abord écartée de la slice 7, puis
-  reprise le même jour quand l'utilisateur a demandé la modulation des
-  effets (point 7 ci-dessus, sous-slice 7.E).
-- **Réglages du bus avant qu'un projet existe** : réglages `bus.*` du
-  moteur, lus dans un objet `"bus"` facultatif du patch par l'outil de
-  rendu et l'app. Ils passent dans le projet quand il existe (arbitrage
-  du 2026-12-23 inchangé).
-
-#### Slice 7.F : saturation à types (cadrée le 2026-12-24)
-
-Exemple visé, dans un patch : une basse repliée en sinus, dont on
-retire l'aigu après coup, mêlée à moitié au son direct.
-
-```json
-"fx1.type": "DIST",  "fx1.value": 0.6,
-"fx2.type": "DIST2", "fx2.value": 0.54,
-"fx.dist.filter": "POST", "fx.dist.freq": 3000, "fx.dist.mix": 0.5
-```
-
-`DIST2` à 0,54 : cran 6 sur 12 (`SIN FOLD`), (6 + 0,5) / 12 = 0,54.
-
-Demande de l'utilisateur du 2026-12-24 : une saturation « dans le même
-registre que celle de Serum 2 ». Aujourd'hui une partie n'a que `LOFI`
-(tangente hyperbolique, puis écrêtage, bits et cadence réduits) et le
-`drive` des filtres, qui est par voix. Le module de distorsion de
-Serum propose une liste de formes, un drive, un mélange et un filtre
-placé avant ou après ; Serum 2 y ajoute un mode overdrive et un biais
-continu (notes de version de Xfer). La liste exacte des modes de
-Serum 2 n'a pas été vérifiée dans son manuel : la liste ci-dessous
-est la nôtre, écrite d'après le Serum d'origine.
-
-**Arbitré par l'utilisateur le 2026-12-24 :**
-
-1. **12 types**, proches de ceux de Serum, un cran de `DIST2` par
-   type.
-2. **Suréchantillonnage x4 dans l'effet, toujours** : la distorsion
-   tourne à 192 kHz quel que soit le suréchantillonnage des voix.
-3. **`DIST` = drive** (0 : hors circuit), niveau de sortie compensé ;
-   le mélange traité / direct est un réglage hors case, `fx.dist.mix`,
-   à 1 par défaut.
-4. **Filtre avant ou après la distorsion et biais continu** dans la
-   slice, en réglages hors case.
-
-**Les 12 types** (rang = cran de `DIST2`, de 0 à 11). `d` est le
-signal après le gain de drive. Les formes sont des propositions de
-départ, à régler à l'écoute.
-
-| Rang | Nom | Forme proposée | Caractère |
-|---|---|---|---|
-| 0 | `TUBE` | tangente hyperbolique, alternance négative moins poussée | chaud, harmoniques pairs |
-| 1 | `SOFT` | tangente hyperbolique symétrique | écrêtage doux |
-| 2 | `HARD` | borne à -1 / +1 | écrêtage dur |
-| 3 | `DIODE` | exponentielle d'une diode sur l'alternance positive, négative presque linéaire | mordant, très asymétrique |
-| 4 | `OVDR` | coupe-bas vers 700 Hz avant un écrêtage doux, passe-bas après : le grave reste propre | pédale d'overdrive |
-| 5 | `LIN FOLD` | repli en triangle : ce qui dépasse 1 est renvoyé vers 0 | repli net, aigu riche |
-| 6 | `SIN FOLD` | sinus de (pi / 2 x d) | repli rond |
-| 7 | `ASYM` | écrêtage doux en haut, dur en bas | asymétrique |
-| 8 | `RECT` | fondu vers la valeur absolue quand le drive monte | octave au-dessus |
-| 9 | `ZERO SQ` | fondu vers un carré calé sur les passages à zéro, au niveau suivi du signal | carré creux |
-| 10 | `SIN SHP` | d + sinus de (2 pi x d), niveau borné | harmoniques qui tournent avec le drive |
-| 11 | `STOMP` | gain fort, écrêtage dur asymétrique, médium creusé | fuzz |
-
-**Réglages :**
+Drive : de 0 à +36 dB ; de +12 à +30 dB pour les deux replis ; +12 dB au
+plus pour `RECT`. Le niveau de sortie est compensé sur un sinus de
+référence à 0,1 : une note seule sort à 3 dB près de son niveau sans
+effet ; un son plus fort que la référence sort plus bas. Les replis à
+fond sont faits pour une note, pas pour un accord.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
@@ -2757,394 +699,169 @@ départ, à régler à l'écoute.
 | `fx.dist.shape` | forme du filtre : passe-bas, passe-bande, passe-haut | `LP`, `BP`, `HP` | `LP` |
 | `fx.dist.bias` | continu ajouté avant la forme (asymétrie), retiré en sortie par un coupe-bas à 10 Hz | -1 à 1 | 0 |
 
-`DIST` et `DIST2` s'ajoutent en fin de table des effets : 21 valeurs
-de `fxN.type` après `OFF` une fois les 7.D et 7.E faites. `DIST` est
-un insert : sa place dans les cases compte, il se combine avec `LOFI`,
-`FILT` et les autres.
+Le filtre de `DIST` est un état variable 12 dB à 48 kHz ; il n'est en
+circuit qu'avec la saturation et agit sur tout ce qui traverse l'insert,
+son direct compris.
 
-**Propositions de détail, confirmées par l'utilisateur le 2026-12-24**
-(avec une réserve : si le x4 retarde trop, passer au x2 ; la mesure de
-la 7.F.1 montre que le x2 ne gagnerait que 6 échantillons) :
+**Bus commun** : un delay et une réverbe. L'envoi dose ce qui entre, pas
+le retour : baisser `DLY` laisse la queue finir. Les échos du delay
+passent dans la réverbe. Le retour sort à plein niveau. Le bus s'éteint
+quand l'envoi est à 0 et que sa crête passe sous -100 dBFS.
 
-1. **Classe `fx::Dist` dans `libs/fx/`**, de la forme des autres
-   (`prepare`, `update`, `process` par échantillon), sans toucher
-   `fx::Lofi`. `miss-track` ne reçoit pas l'effet dans cette slice :
-   ses tests et `miss-track-fxref` restent identiques.
-2. **Suréchantillonnage** : deux étages demi-bande à phase linéaire
-   en montée et en descente, écrits dans `libs/fx/` (`libs/` ne peut
-   pas dépendre du `Decimator` de `miss-tables`). Conséquence : l'effet
-   retarde le son de quelques dizaines d'échantillons (moins d'une
-   milliseconde). Le son direct du mélange est retardé d'autant, pour
-   que `fx.dist.mix` ne creuse pas de peigne. La partie entière est en
-   retard d'autant quand `DIST` est en circuit.
-3. **Compensation de niveau** : par type, une courbe de gain de sortie
-   en fonction du drive, mesurée sur un signal de référence (comme
-   `LOFI`), pour tenir le niveau à 2 dB près sur la course.
-4. **Le filtre** est un état variable 12 dB (`fx::Svf`), à 48 kHz, hors
-   de la partie suréchantillonnée. `fx.dist.freq` est en Hz, modulé en
-   octaves.
-5. **Un changement de type saute** d'un cran à l'autre sans fondu,
-   comme les autres seconds à crans.
-6. **Découpage** en deux sous-slices (table ci-dessous).
-7. **Critères mesurés** : repliement (un sinus de 5 kHz à plein niveau
-   dans `LIN FOLD`, drive à fond : aucune raie hors des harmoniques
-   au-dessus de -60 dB sous la fondamentale), niveau tenu à 2 dB près,
-   coût au banc.
-
-| Sous-slice | Contenu | Version | Critère |
+| Réglage (objet `"bus"` du patch, noms sans préfixe) | Rôle | Plage | Défaut |
 |---|---|---|---|
-| 7.F.1 | `fx::Dist` dans `libs/fx/` : 12 types, x4, biais, mélange, compensation ; tests de forme | `libs/` mineure suivante | repliement et niveau mesurés par les tests ; `miss-track` et `miss-track-fxref` inchangés |
-| 7.F.2 | Insert `DIST` / `DIST2` dans une partie, filtre `PRE` / `POST`, réglages `fx.dist.*`, patchs d'essai, rendus par paires, manuel | `miss-tables` mineure suivante (0.33.0 si les 7.D et 7.E sont faites) | rendus de référence identiques à l'octet, banc avec `DIST` en circuit, écoute des 12 types |
+| `delay.time` | temps, en fraction de mesure, sur le tempo mesuré | 1/16, 1/8, 3/16, 1/4 | 3/16 |
+| `delay.feedback` | réinjection | 0 à 0,95 | 0,5 |
+| `delay.rise` | hauteur de la réinjection, en demi-tons | -12 à 12 | 0 |
+| `lowcut` | coupe-bas des envois, en Hz ; 0 = hors circuit | 0 à 1 000 | 0 |
+| `reverb.time` | durée de la réverbe, en secondes ; glisse en jeu | 0,3 à 12 | 3 |
 
-**7.F.1 faite le 2026-12-24** (`libs/` v0.4.0, 42 tests verts dont 8
-pour `Dist`, jamais écoutée : aucun insert ne la branche encore) :
+Un patch sans objet `"bus"` laisse le bus tel quel ; un objet partiel
+remet les réglages non cités à leur défaut. Cible : ces réglages passent
+dans le projet quand il existe.
 
-- `libs/fx/Dist` : `fx::Dist` (12 types, drive, biais, mélange,
-  compensation) et `fx::HalfBand` (passe-bas demi-bande à phase
-  linéaire, fenêtre de Kaiser, 80 dB). Deux étages : 59 coefficients
-  entre 48 et 96 kHz, 23 entre 96 et 192 kHz.
-- **Retard mesuré : 35 échantillons, 0,73 ms** (29 pour le premier
-  étage, 6 pour le second), entier, vérifié par un test. Le x2 seul
-  retarderait de 29 échantillons (0,60 ms) : passer au x2 ne gagnerait
-  que 6 échantillons, le retard vient du premier étage. Le x4 est
-  gardé.
-- **Coût** : 6,1 µs par bloc de 64 sur le Mac (0,5 % du bloc), mesuré
-  hors du synthé sur `SIN FOLD`.
-- **Niveau** : un sinus de 1 kHz au niveau de référence (0,25) sort à
-  moins de 0,1 dB de son niveau d'entrée sur toute la course pour 9
-  types ; `OVDR` de -1,1 à -0,4 dB, `STOMP` de -1,9 à -1,5 dB, `ZERO SQ`
-  -0,1 dB. Dans le grave (110 Hz) : `OVDR` jusqu'à -4,6 dB, `STOMP`
-  +2,0 dB. Test : 2,5 dB près à 1 kHz.
-- **Critère de repliement non tenu tel qu'écrit.** Sinus de 5 kHz,
-  énergie sous 20 kHz hors des harmoniques, par rapport à la
-  fondamentale, x4 contre la même forme sans suréchantillonnage :
+**Limiteur** : un seul, en sortie, toujours en circuit. Sous le plein
+niveau son gain vaut 1 et la sortie ne change pas d'un bit.
 
-  | Type | Niveau | Drive 0,5 | Drive 0,75 | Drive 1 | Sans x4, drive 1 |
-  |---|---|---|---|---|---|
-  | `LIN FOLD` | 0,25 | -139 dB | -40 dB | -29 dB | -2 dB |
-  | `LIN FOLD` | 1 | -28 dB | -13 dB | -12 dB | +7 dB |
-  | `SIN FOLD` | 0,25 | -141 dB | -113 dB | -79 dB | -3 dB |
-  | `SIN FOLD` | 1 | -79 dB | -68 dB | -53 dB | +8 dB |
-  | `HARD` | 0,25 | -55 dB | -49 dB | -35 dB | -14 dB |
-  | `HARD` | 1 | -39 dB | -31 dB | -27 dB | -14 dB |
-  | `SOFT` | 0,25 | -117 dB | -89 dB | -40 dB | -15 dB |
-  | `SOFT` | 1 | -66 dB | -34 dB | -27 dB | -14 dB |
+## Clock (en service)
 
-  Le x4 gagne de 13 à 80 dB, mais le cas du critère (`LIN FOLD`,
-  5 kHz à plein niveau, drive à fond) sort à -12 dB, loin des -60 dB
-  visés : une forme à angles vifs (repli en triangle, écrêtage dur)
-  produit des harmoniques qui ne décroissent qu'en 1 / n ou 1 / n², et
-  aucun suréchantillonnage raisonnable ne les contient. Après la marge
-  de sortie la partie entre vers 0,25, et un son réel a sa fondamentale
-  bien sous 5 kHz : le repliement entendu sera plus bas que ces
-  chiffres. **À arbitrer** : accepter ces chiffres, ou ajouter aux types
-  à angles (`LIN FOLD`, `HARD`, `ASYM`, `STOMP`) un calcul par primitive
-  (antidérivée, « ADAA »), qui gagne en général 20 à 30 dB de plus pour
-  un demi-échantillon de retard à 192 kHz.
-  **Tranché par l'utilisateur le 2026-12-24** : on garde ces chiffres
-  pour l'instant et on juge à l'écoute en 7.F.2 ; le calcul par
-  primitive ne s'ajoute que si l'écoute le demande.
-- **Posé en codant la 7.F.1**, à confirmer :
-  - drive maximum par type : +36 dB, +24 dB pour `LIN FOLD` et
-    `SIN FOLD` (au-delà, du bruit), +12 dB pour `RECT` (poussé plus
-    fort, le signal redressé devient un continu, que la sortie retire) ;
-  - `RECT`, `ZERO SQ` et `SIN SHP` lisent aussi le drive comme une
-    quantité (part redressée, part carrée, nombre de tours) ;
-  - `SIN SHP` : sinus de (pi / 2 x (1 + 2 x drive) x tanh(d)), au lieu
-    de « d + sinus de (2 pi d) » du cadrage (qui s'annulait à fond) ;
-  - `TUBE` : alternance négative à 70 % du gain ; `DIODE` : négative à
-    30 % du niveau ; `STOMP` : gain x 4, écrêtage à -0,6 / +1, creux de
-    moitié à 800 Hz ;
-  - `OVDR` : le grave (sous 700 Hz) reçoit la moitié des dB du drive
-    au lieu d'aucun, sinon la compensation le faisait tomber de 10 dB ;
-  - compensation calculée à chaque réglage sur un sinus de référence à
-    0,25 (64 points), au lieu d'une courbe mesurée par type ; un son
-    plus faible que la référence sort plus fort (+3 à +5 dB à 0,06 pour
-    la plupart, +16 dB pour `SIN SHP`), un son plus fort sort plus bas ;
-  - entrée et sortie du circuit par un fondu de 5 ms entre le son direct
-    et le son retardé (drive à 0 : hors circuit, sans retard, intact au
-    bit près) ;
-  - coupe-bas de sortie à 10 Hz toujours en service sur le son traité.
+- `host/Player` suit la clock MIDI (24 tops par noire) avec le suiveur
+  de `libs/host/`, de 30 à 300 BPM ; sans top depuis 2 s, retour à
+  120 BPM.
+- Il compte les tics depuis le Start (0xFA) et donne la position au
+  moteur : `GATE`, `DROP`, `FLNG` et la case `LFO` s'y calent. Sans
+  clock, la position court seule à 120 BPM. Clock prise en route sans
+  Start : le début de mesure est arbitraire jusqu'au prochain Start.
+- Stop (0xFC) et Continue (0xFB) sont ignorés.
+- Les LFO de voix et le temps du delay suivent le tempo, pas la position.
 
-**7.F.2 codée le 2026-12-24** (`miss-tables` v0.31.0, `libs/` v0.4.1,
-197 tests verts dont 6 pour `DIST`, rendus faits, **écoutée et validée
-par l'utilisateur le même jour**). La version est 0.31.0 et non 0.33.0 : les 7.D et 7.E ne
-sont pas faites, `DIST` et `DIST2` prennent donc les rangs 13 et 14 de
-`fxN.type` (14 valeurs après `OFF`).
+## Patchs et projet
 
-- `PartFx` tient un `fx::Dist` et deux `fx::Svf` (un par canal).
-  `DIST` est un insert, `DIST2` son second à 12 crans (neutre :
-  `TUBE`). Réglages `fx.dist.mix`, `fx.dist.filter`, `fx.dist.freq`
-  (Hz, déclaré en octaves), `fx.dist.res`, `fx.dist.shape`,
-  `fx.dist.bias`, en fin de table des paramètres.
-- **Critère « rendus identiques » tenu** : les 264 rendus de référence
-  (66 patchs en x1, x2, x4 et `--acid`) sont identiques à l'octet avant
-  et après. Tests de `libs/` (42) et de `miss-track` (273) verts sans
-  retouche ; `miss-track-fxref` n'a pas été relancé (seul un accesseur
-  s'ajoute à `fx::Dist`, que `miss-track` ne branche pas).
-- **Banc** (Mac, 16 voix, 5 s par situation, `SIN FOLD` à 0,6, filtre
-  `POST`) : `FX DIST` coûte 35,6 - 26,8 = 8,8 µs de plus que
-  `STACK FB` en x1 (0,7 % du bloc de 1 333 µs), 64,8 - 54,7 = 10,1 µs
-  en x2, 122,3 - 108,5 = 13,8 µs en x4. `fx::Dist` seul, hors du
-  synthé : de 5,5 à 7,3 µs par bloc selon le type, 13,4 µs pour `SOFT`
-  (tangente hyperbolique).
-- **Erreur du banc trouvée et corrigée** : les cas 600 (`FX plein`) et
-  601 (`FX + bus`) passaient dans la branche « 500 + modèle » et
-  recevaient une source Plaits. Les coûts des 7.B et 7.C étaient faux.
-  Mesure corrigée, même passe : `FX plein` 31,4 - 26,8 = 4,6 µs en x1,
-  61,9 - 54,7 = 7,2 µs en x2, 119,4 - 108,5 = 10,9 µs en x4 ;
-  `FX + bus` 32,6 - 26,8 = 5,8 µs en x1, 65,0 - 54,7 = 10,3 µs en x2,
-  121,0 - 108,5 = 12,5 µs en x4. Deux gabarits pleins et le bus,
-  estimés par somme : 4,6 + 5,8 = 10,4 µs en x1 (0,8 % du bloc),
-  10,9 + 12,5 = 23,4 µs en x4 (1,8 %).
-- **Niveau sur un son réel** (basse du patch `fx-lofi` sans ses
-  effets, `--acid`, drive 0,6, niveau efficace du rendu contre
-  -24,5 dBFS sans effet) : la tenue à 2 dB près n'est pas atteinte.
-  `TUBE` +3,8 dB, `SOFT` +4,5, `HARD` +5,5, `DIODE` +4,1, `OVDR` -2,5,
-  `LIN FOLD` +2,3, `SIN FOLD` +3,5, `ASYM` +5,0, `RECT` +1,3,
-  `ZERO SQ` +4,7, `SIN SHP` +11,9, `STOMP` +9,5. Cause connue (7.F.1) :
-  la compensation est calculée sur un sinus à 0,25, la basse entre plus
-  bas. Crête la plus haute : -5,5 dBFS (`SIN SHP`), le limiteur ne
-  travaille pas. **À arbitrer après l'écoute** : laisser, ou revoir la
-  compensation de `SIN SHP` et `STOMP` dans `libs/fx/`.
-- **Posé en codant la 7.F.2**, à confirmer :
-  - le filtre n'est en circuit qu'avec la saturation : drive à 0, le
-    son sort intact au bit près, filtre compris ; il suit le fondu de
-    5 ms de `fx::Dist` (accesseur `presence()` ajouté à la classe) ;
-  - résonance : Q = 0,707 x 4^`fx.dist.res`, comme `FILT` ; le
-    passe-bande a un gain de 1 à sa coupure ;
-  - `fx.dist.freq`, `fx.dist.res`, `fx.dist.mix` et `fx.dist.bias` sont
-    lus tous les 16 échantillons sans lissage (comme `fx.filt.res`) ;
-    seul le drive est lissé sur 15 ms ;
-  - changer `fx.dist.shape`, ou passer le filtre de `OFF` à `PRE` ou
-    `POST`, vide l'état du filtre ; passer de `PRE` à `POST` saute sans
-    fondu ;
-  - `fx::Dist` n'est réglé que quand drive, type, mélange ou biais
-    changent (sa compensation recalcule 64 points de la forme) ;
-  - libellés : `DRIVE` et `TYPE` ;
-  - le filtre agit sur tout ce qui traverse l'insert, son direct
-    compris : avec `fx.dist.mix` à 0 et un filtre en circuit, le son
-    direct sort filtré ;
-  - test de niveau des 12 types à 8 dB près sur deux sinus (110 Hz et
-    5 kHz) : `OVDR` y sort à -6,2 dB.
-- Patchs `fx-dist` (l'exemple du cadrage), `fx-dist-fuzz` (`STOMP`,
-  passe-haut 150 Hz avant la forme), `fx-dist-biais` (`SOFT`, biais
-  0,4). Rendus dans `~/Desktop/miss-tables-slice7/`, en x2 :
-  `7F-fx-dist*.wav` par paires avec et sans effet (`--acid`) ;
-  `7F-type-00-TUBE.wav` à `7F-type-11-STOMP.wav` et `7F-type-sans.wav`,
-  la même basse dans les 12 types à drive 0,6 ; `7F-aigu-*.wav`, un
-  accord tenu deux octaves plus haut, drive à fond, dans les quatre
-  types à angles (`HARD`, `LIN FOLD`, `ASYM`, `STOMP`), pour juger le
-  repliement.
-- **Première écoute, 2026-12-24** (`7F-type-*`, basse en dents de scie
-  filtrée, drive 0,6) : `RECT`, `ZERO SQ`, `SIN SHP` et `STOMP` ont du
-  caractère ; `TUBE`, `SOFT` et `HARD` sont à peine perceptibles ;
-  `DIODE` à `ASYM` légers et difficiles à distinguer. Mesures faites
-  après coup :
-  - la basse entre dans l'insert à 0,22 en crête (0,06 efficace). Les
-    replis ne poussent que de 24 x 0,6 = 14,4 dB à drive 0,6, soit
-    0,22 x 5,25 = 1,17 en crête : `LIN FOLD` ne replie presque rien
-    (sur un sinus à 0,18 : 0,95, rien du tout). **Défaut de
-    calibrage**, à arbitrer : donner aux replis les +36 dB des autres
-    types, ou décaler toute la course du drive ;
-  - `TUBE`, `SOFT`, `HARD`, `ASYM` saturent bien (crête à 2,7 avant
-    la forme) mais une dent de scie écrêtée reste proche d'une dent de
-    scie, et la compensation retire l'indice du volume : part du
-    spectre de 1,5 à 6 kHz à -24,1 dB contre -24,3 dB sans effet.
-    Drive à fond : -22 dB.
-  Rendus ajoutés pour rejuger : `7F-fond-*` (même basse, drive à 1),
-  `7F-sinus-*` (basse en sinus, drive 0,6), `7F-accord-*` (accord de
-  sinus tenu, drive 0,6, où l'intermodulation s'entend).
-- **Seconde écoute, 2026-12-24** (rendus `7F-fond-*`, `7F-sinus-*`,
-  `7F-accord-*`) : seuls `OVDR`, `SIN FOLD` et `LIN FOLD` « n'amènent
-  rien ». Retouches dans `libs/fx/Dist` (`libs/` v0.4.1), posées sans
-  confirmation point par point, **à réécouter** :
-  - **replis** : course du drive de +12 à +30 dB (`dist::foldMinDb`,
-    `foldMaxDb`) au lieu de 0 à +24 dB. Rien ne se replie sous 1 et
-    une note entre vers 0,2 : le bas de l'ancienne course ne faisait
-    rien. À drive 0,6 : 12 + 18 x 0,6 = 22,8 dB, crête à 0,22 x 13,8 =
-    3,0. Conséquence : dès que le drive quitte 0, le gain vaut déjà
-    +12 dB (un accord fort replie tout de suite) ;
-  - **`OVDR`** : le grave reçoit les trois quarts des dB du drive (la
-    moitié avant) et la séparation descend de 700 à 250 Hz : les
-    harmoniques d'une basse reçoivent le plein gain ;
-  - mesure sur l'accord de sinus, part du spectre de 300 Hz à 1,5 kHz
-    (-32,4 dB sans effet) : `LIN FOLD` de -24,8 à -9,3 dB, `SIN FOLD`
-    de -23,1 à -9,5 dB, `OVDR` de -26,4 à -21,3 dB. `OVDR` reste le
-    type le plus doux ;
-  - **niveau des replis** : ils sortent maintenant 8 dB au-dessus du
-    son sans effet sur la basse (-16,7 dBFS efficace contre -24,5),
-    comme `STOMP` : la compensation ramène tout son saturé au niveau du
-    sinus de référence (0,25), plus fort qu'une note seule. À arbitrer
-    avec `SIN SHP` et `STOMP` ;
-  - **repliement des replis**, sinus de 5 kHz à 0,25 : `SIN FOLD` à
-    fond -69 dB ; `LIN FOLD` -19 dB à drive 0,75 (-40 dB avant) et
-    -14 dB à fond (-29 dB avant). Seuils du test de `libs/` recalés.
-- **Troisième écoute, 2026-12-24** : « c'est mieux » pour `OVDR` et
-  les deux replis ; les retouches sont gardées.
-- **Écoute de l'accord aigu, 2026-12-24** : `7F-aigu-05-LIN-FOLD`
-  (drive à fond) « très désagréable ». Mesure : le même repli refait
-  hors ligne à 64 fois la cadence, pris pour référence, s'écarte du
-  calcul à x4 de -54 dB seulement (-61 dB avec l'ancienne course de
-  +24 dB, -64 dB à drive 0,6 ; rééchantillonnage de scipy, ordre de
-  grandeur). Ce n'est donc pas du repliement : à fond la crête arrive
-  à 5,1 fois le seuil, chaque note est repliée plusieurs fois et les
-  notes de l'accord se modulent entre elles.
-  **Tranché par l'utilisateur** : pas de calcul par primitive ; la
-  course de +12 à +30 dB est gardée ; le manuel dit que les replis à
-  fond sont faits pour une note, pas pour un accord. Le même accord à
-  drive 0,25 et 0,5 lui plaît (`7F-aigu-05-LIN-FOLD-drive025`,
-  `-drive050`).
-- **Niveaux recalés le 2026-12-24** (`libs/` v0.5.1, `miss-tables`
-  v0.31.1, demandé par l'utilisateur). Mesure sur quatre sons (basse
-  en dents de scie, basse en sinus, accord de sinus, accord aigu) à
-  drive 0,3, 0,6 et 1 : l'excès était le même sur les quatre et
-  montait avec le drive (jusqu'à +7 à +9 dB à fond pour presque tous
-  les types). Cause : la sortie était ramenée au niveau d'un sinus à
-  0,25 (0,18 efficace), alors qu'une note seule entre à 0,06 ou 0,07
-  efficace. Correction : `dist::reference` à 0,1 (0,07 efficace),
-  `OVDR` x 1,26 (+2 dB), retouche de `STOMP` (x 1,3) retirée.
-  Résultat, écart avec le son sans effet sur les 12 mesures de chaque
-  type : moyenne de -1,0 à +0,8 dB ; pires cas `STOMP` -3,1 dB (accord
-  aigu) et `SIN SHP` +2,4 dB (basse en sinus, drive 0,6) ; tous les
-  autres entre -2,4 et +1,9 dB. Le critère « 2 dB près » est tenu sur
-  8 types (`TUBE`, `SOFT`, `HARD`, `DIODE`, `OVDR`, `ASYM`, `RECT`,
-  `ZERO SQ`) ; les replis vont jusqu'à -2,4 dB ; 3,1 dB près sur les 12.
-  **Contrepartie** : un son plus fort que la référence sort plus bas
-  (deux sinus à 0,35 efficace perdent 8 à 14 dB à drive 0,6), comme
-  toute saturation sans réglage de sortie : `GAIN` après, ou
-  `amp.level` plus bas. Tous les rendus `7F-*` ont été refaits.
-- **Reste** : réécouter les rendus `7F-*` au nouveau niveau.
+**Patch (en service).** Un fichier JSON par patch, dans
+`miss-tables/patches/`, versionné par git. Il porte le son d'une partie :
+opérateurs, matrices, filtres, modulation, macros, cases d'insert et
+niveaux d'envoi. Les paramètres y sont écrits par leur nom ; un paramètre
+à choix par le nom de sa valeur ; une table par son nom. Un paramètre
+inconnu ou une table introuvable = patch refusé, avec le motif. Format
+détaillé : `manual/20-patch.md`.
 
-Hors périmètre : distorsion par voix (elle existe : `drive` des
-filtres, mutants `FOLD` et `DRIVE`), plusieurs `DIST` dans une partie
-(un effet une seule fois, règle du gabarit), `DIST` dans `miss-track`.
+**Projet (cible).** Il porte ce qui est commun ou relève du jeu :
+réglages du bus, `LINK`, split, choix du patch de chaque partie. `LINK`
+et le split sont des comportements de `mr-brain` : ils vivent dans son
+état de projet, pas dans le moteur.
 
-### Apports de la veille DUAL-VCO (arbitrés le 2026-12-23)
+**Bibliothèque (en service)**, classée par rôle :
 
-Source : DUAL-VCO.md (machine SY DUAL VCO du Syntakt et usage d'EZBOT).
-La voix mono à 2 oscillateurs de cette veille n'est pas un second
-moteur : c'est un patch à 2 opérateurs de `miss-tables`. Huit points
-retenus par l'utilisateur ; les plages et les noms sont des
-propositions.
+| Dossier | Contenu |
+|---|---|
+| `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` | 71 instruments (10, 8, 8, 7, 8, 21, 9), sur tables d'usine seulement ; liste dans `manual/20-patch.md` |
+| `exp/` | 10 instruments expérimentaux sur les tables de `tables/tiers/` ; ne se chargent pas sur une machine qui n'a pas les banques |
+| `essais/` | 74 patchs d'essai des slices, qui servent aussi de rendus de référence |
 
-- **Modes de LFO.** Chaque LFO a un mode : `FRE` libre, `TRG` relancé à
-  la note, `HLD` valeur prise à la note et tenue, `ONE` un seul cycle,
-  `HLF` un demi-cycle. S'y ajoutent le fondu bipolaire (positif : fondu
-  sortant ; négatif : fondu entrant) et la phase de départ. Exemple de
-  la veille : LFO en rampe, mode `TRG`, vers le niveau d'un opérateur ;
-  seul le début de la rampe s'entend sur chaque note.
-- **LFO en bande audio.** Le multiplicateur de vitesse monte jusqu'à
-  x2k, calé sur le tempo ou sur une base fixe de 120 BPM. À cette
-  vitesse le LFO se calcule à chaque échantillon, pas par bloc ; le coût
-  est mesuré au banc.
-- **Matrice prise à la note.** Un réglage du module `MATRIX` : `GLIDE`
-  (la position glisse en continu, comportement de base) ou `NOTE` (la
-  position n'est lue qu'au déclenchement d'une note et tenue jusqu'à la
-  suivante). En `NOTE`, le timbre saute d'une note à l'autre : c'est
-  l'équivalent du CNFG verrouillé par pas du Syntakt. À préciser : en
-  polyphonie, chaque voix garde la position lue à sa propre note
-  (proposition).
-- **`BEND`.** Une enveloppe de hauteur courte à durée fixe (environ
-  30 ms, à régler à l'écoute), un seul paramètre de profondeur
-  bipolaire, dans le module `VOICE`. Elle ne prend ni une des
-  3 enveloppes libres ni une des 32 routes. À préciser : commune à la
-  voix ou réglable par opérateur (proposition : commune).
-- **Phase à la note.** Un réglage par opérateur : phase libre ou remise
-  à zéro à chaque note. Ce n'est pas un hard sync, qui reste un type de
-  case de la matrice. Arbitré le 2026-12-23 : paramètre `opN.phase`,
-  `RESET` (défaut) ou `FREE` (l'oscillateur de la voix continue d'où il
-  s'était arrêté), sans phase de départ réglable.
-- **Tables d'usine `sinesaw` et sinus asymétrique**, selon les
-  définitions proposées au §3.1 de DUAL-VCO.md (formes exactes du
-  Syntakt non relevées).
-- **Patchs d'essai** : les 7 patchs de validation du §11 de DUAL-VCO.md
-  (Drone RM, Basse FR, Stab, Rampe BAL, Gate, Large, Duck), écrits en
-  patchs à 2 opérateurs dans `miss-tables/patches/` à mesure que les
-  modules qu'ils demandent existent. « Duck » demande un ducking, hors
-  périmètre (ci-dessous) : il est à écarter ou à réécrire.
-- **Notes pour la slice des filtres**, consignées sans rien arbitrer :
-  décalage de cutoff gauche / droite (FPAN), types double notch et
-  passe-bas + notch, retard de l'enveloppe de filtre, modes d'enveloppe
-  AHD / AHD inversé, tenue égale à la durée de la note.
+## App Mac (en service)
 
-Écartés le 2026-12-23 :
+L'app (JUCE, `app/`) joue le moteur en MIDI et tient lieu de MK2 tant
+que le mode d'édition de `mr-brain` n'existe pas. Elle sort sur la sortie
+audio courante du Mac.
 
-- **Ducking du synthé par le kick** (enveloppe inversée ou compresseur à
-  sidechain) : hors périmètre de `miss-tables`. Il reste l'affaire de la
-  DT2 et de `miss-track`.
-- Cibles plugin, Daisy et web audio, verrous édités pas à pas et
-  changement de patch par pas (§10 et §12 de DUAL-VCO.md) : contraires
-  aux arbitrages déjà pris (plugin abandonné, Pi 5, LIVE REC du Pi sans
-  édition pas à pas, un patch par pattern).
+**Fenêtre** : les deux écrans de la MK2 agrandis 2 fois (512 x 128
+chacun), les lignes d'état (patch, audio, MIDI, charge), le mode du
+clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
+`CH 2`), `Patch...`, `Reload`, `Save`, choix du suréchantillonnage.
 
-## Conséquences à noter
+| Touches | Geste |
+|---|---|
+| `Tab` | bascule le clavier entre `PLAY` (notes) et `EDIT` (encodeurs) |
+| `A Z E R T Y U I` / `Q S D F G H J K` (par leur place) | en `EDIT`, tournent les 8 encodeurs de la page ; `Maj` : 8 fois plus fin |
+| `Ctrl` + encodeur | change le type d'une case `FX` au lieu de sa valeur |
+| barre d'espace | en `EDIT`, tient une note d'essai (la dernière jouée, do 3 à défaut) |
+| flèches haut / bas | module suivant |
+| flèches gauche / droite | page ou exemplaire suivant du module |
+| `Alt` ou `Ctrl` + haut / bas | patch voisin du dossier, en boucle (macOS réserve `Ctrl` + flèches à Mission Control par défaut) |
+| `Alt` ou `Ctrl` + gauche / droite | premier patch du dossier voisin |
+| `1`, `2` (par leur place) | partie visée par les pages, le clavier et la sauvegarde ; repère `P1` / `P2` à l'écran |
+| `Maj` + `2` | éteint la partie 2 |
+| `Cmd` + `S` | écrit le patch dans son fichier |
 
-- **Le séquenceur est celui de `mr-brain`.** Pas d'arpégiateur dans le
-  moteur (confirmé le 2026-12-23) : celui de l'Hydrasynth ferait doublon. Le LFO à
-  pas reste dans le moteur, il module par voix.
-- **`miss-track` dans la boîte passe par `mr-brain`.** Depuis sa slice
-  7.C, l'app `miss-track` tient la MK2 directement, avec `mr-brain trackz`
-  en repli. Avec un seul maître, c'est le repli qui devient la voie
-  normale dans la boîte ; la 13.E de `miss-track` (types de scène côté
-  `mr-brain trackz`) reste donc à faire.
-- **La bibliothèque `mk2` en C++ ne sert pas à `miss-tables`.** Elle reste
-  partagée pour `miss-track` sur le Mac. `miss-tables` a besoin des
-  effets, de l'hôte audio et MIDI, et du dessin des écrans.
+- **Modules et pages**, dans l'ordre : `OP 1` à `OP 4` (`OPn`, `OPnENV`,
+  `OPnMUT`), `SRC`, `MATRIX`, `MIXER`, `FILTER` (`FILTER1`, `FILTER2`),
+  `RESO`, `AMP`, `ENV` (1 à 3), `LFO` (1 à 4), `STEPS`, `FX` (`FX`,
+  `FX2`, `FXDIST`), `BUS`. Les routes (`MOD`), `PERF`, `VOICE` et `PART`
+  se règlent dans le fichier JSON.
+- **Course d'un encodeur** : touche tenue, toute la plage en 4 s
+  environ ; en octaves pour une fréquence, au cube pour une durée
+  d'enveloppe, linéaire pour le reste. Un réglage à choix avance d'un
+  cran toutes les 0,27 s.
+- **Chemin d'un réglage** : la fenêtre change sa copie du patch et empile
+  un événement dans la file de l'hôte ; le fil audio l'applique. Pas de
+  verrou, pas de rechargement.
+- **Sauver** ne réécrit que les réglages qui ont changé dans le texte du
+  fichier (`updatePatchJson`), une clé par ligne, ordre gardé. `Reload`,
+  le changement de patch et la fermeture jettent les réglages non sauvés
+  sans demander.
+- **Pas d'un LFO** : case `LEN` de la page `LFOn` (1 à 64 pas) ; module
+  `STEPS`, 8 pas par page, un cran par demi-ton, `Maj` par centième.
+- **Matrice** : seule `POS` se règle. Cible (8.G) : pages `MATRIXA` et
+  `MATRIXB`, un encodeur par cellule pour la profondeur, `Ctrl` +
+  encodeur pour le type, sur l'emplacement courant.
+- **Session** : `session.json` garde d'un lancement à l'autre les deux
+  chemins de patch, les deux canaux, niveau et panoramique de chaque
+  partie. Ces deux derniers n'ont pas de réglage dans la fenêtre.
+- La logique des pages vit hors de JUCE (`host/Facade`) : `mr-brain` et
+  l'hôte du Pi s'en serviront.
 
-## Enregistrement des tracks 17 et 18 : le « LIVE REC du Pi » (arbitré le 2026-12-23)
+### Vignettes
 
-Exemple : banque B, pattern B03 de la DT2, track 17 choisie. Une ligne
-est jouée dans la boucle de gestes sur 4 mesures, avec un mouvement du
-glissement de matrice à la mesure 3. Un geste la fige : la track 17 a
-maintenant un pattern pour B03. La DT2 passe à B04, où rien n'est figé :
-la track 17 se tait. Retour à B03 : la ligne et son mouvement de matrice
-reprennent. Le lendemain, Pi rallumé, B03 rejoue la même chose.
+Mêmes règles que `miss-track`, pour que les deux instruments se lisent
+pareil.
 
-Le constat : dans `mr-brain` tout est un brouillon en mémoire, parce que
-le LIVE REC de la DT2 fige ce qui compte. La DT2 n'enregistre rien pour
-le synthé ; le Pi tient donc ce rôle pour les tracks 17 et 18.
+- **Case** de 64 px par encodeur : vignette de 58 x 28, un bit par pixel,
+  nom dessous en 5 x 7, valeur en clair quand elle parle plus que le
+  dessin. Une page = 8 cases = les deux écrans de 256 x 64.
+- Pas de barre de valeur quand un dessin peut la dire. Un paramètre à
+  choix : le nom de la valeur en gros, sauf quand le choix est une forme.
+  Pointillé ou cadre vide au neutre.
+- **Dessins larges** : quand plusieurs cases voisines règlent le même
+  objet, un seul dessin s'étale sur elles (n x 64 - 6 pixels), chaque nom
+  sous son encodeur.
 
-Arbitré par l'utilisateur :
+| Page | Cases groupées | Dessin |
+|---|---|---|
+| `OPn` | `TBL` `POS` ; `RAT` `DET` `PIT` | la forme d'onde réellement lue ; la forme répétée selon le ratio |
+| `OPnMUT` | les 4 cases | la forme, mutants appliqués |
+| `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR, poignées carrées aux cassures |
+| `FILTERn` | `CUT` `RES` `MRPH` | courbe de réponse par famille de type |
+| `LFOn` | `SHP` `PHS` ; `SPD` `MULT` | la forme sur un cycle ; ce que le LFO parcourt en une mesure |
+| `BUS` | `TIME` `FBK` | les échos |
+| `FXDIST` | `FREQ` `RES` | courbe du filtre de la saturation |
 
-- **Patterns figés, suivant la DT2.** La boucle de gestes reste le
-  brouillon. Elle se fige en pattern pour la track 17 ou 18. Un pattern
-  est rangé par pattern de la DT2, rappelé par son Program Change, et
-  sauvé dans le projet.
-- **Les mouvements de paramètres sont gardés avec les notes** et la
-  pression, comme les p-locks que la DT2 garde en LIVE REC.
-- **Pattern vide = silence.** Si rien n'est figé pour le pattern courant
-  de la DT2, la track du synthé se tait, comme une track vide.
+- `LVL` est toujours la première case d'une page ; `PAN` se dessine en
+  nœud papillon ; `SRC` et `RESO` portent un pictogramme par modèle ;
+  `DIST` montre sa courbe de transfert ; `MATRIX` une grille 4 x 4 (carré
+  plein `PHASE`, cadre `SYNC`, damier `RING`, taille selon la
+  profondeur).
+- **Valeurs jouées** : une fois par bloc, le fil audio publie sans verrou
+  l'état de la dernière voix déclenchée parmi celles qui sonnent
+  (étape et niveau des 8 enveloppes, phase des 4 LFO, valeur modulée des
+  8 réglages de la page). La fenêtre redessine 30 fois par seconde :
+  curseur sur les enveloppes et les LFO, dessin qui suit la modulation,
+  valeur en clair qui reste celle du patch.
+- **Export vers le manuel** : les images du manuel ne sont pas dessinées
+  à la main, elles sortent du même code. La liste
+  `manual/img/icones.txt` donne une ligne par image ;
+  `manual/icones.sh` la rejoue avec l'outil `miss-tables-icons` (SVG,
+  pixel agrandi 4 fois, fond `#fbfaf7`, trait `#222`).
 
-Confirmé par l'utilisateur le 2026-12-23 :
+## Jeu et édition depuis `mr-brain` et la MK2 (cible)
 
-- Le pattern garde le résultat (notes, pression, valeurs de paramètres
-  tels qu'ils ont sonné), pas les gestes : rappelé plus tard, il ne
-  dépend plus de l'état de l'arpège.
-- Longueur 1, 2, 4 ou 8 mesures, celle de la boucle de gestes.
-- Le résultat d'une séquence `ASEQ` se fige de la même manière.
-- Pas d'édition pas à pas d'un pattern figé : on rejoue par-dessus ou on
-  efface.
-- Le pattern note quel patch joue chaque partie, pour que le bon son
-  revienne avec la ligne.
-- Fichier d'état par projet, à côté de ceux de `mr-brain`
-  (`state/...json`), écrit à chaque figement.
+Rien de cette section n'est codé dans `miss-tables`. Ce qui touche
+`mr-brain` se cadre dans `mr-brain/SPEC.md` (tracks du synthé : sa
+slice 33).
 
-Le geste qui fige, celui qui efface et le comportement à l'arrêt du
-transport sont arbitrés dans « Gestes sur la MK2 », qui porte aussi les
-constats faits dans le code de `mr-brain`.
-
-C'est une slice de `mr-brain`, pas de `miss-tables` : à numéroter et à
-résumer dans `mr-brain/SPEC.md` au moment de la cadrer en détail.
-
-## Gestes sur la MK2 (arbitrés le 2026-12-23)
-
-Relevé du 2026-12-23 dans le code de `mr-brain` (`engine.py`,
-`hid_mk2.py`) : dix boutons n'ont aucun rôle, ni codé ni cadré :
-`CONTROL`, `BROWSE` (le bouton, pas ses flèches), `ALL`, `AUTO_WRITE`,
-`VOLUME`, `TEMPO`, `MASTER_LEFT`, `MASTER_RIGHT`, `ENTER`, `RESTART`.
-Tous ont une LED. `STEP`, `NAVIGATE`, `DUPLICATE`, `SCENE` et `SAMPLING`
-sont libres dans le code mais visés par d'autres slices : à éviter.
+**Tracks 17 et 18.** Les deux parties sont deux tracks de plus dans la
+sélection de `mr-brain` : track 17 = partie 1, track 18 = partie 2, avec
+les mêmes gestes que les 16 tracks de la DT2. La DT2 ne séquence pas le
+synthé.
 
 | Besoin | Bouton d'origine | Étiquette | Geste |
 |---|---|---|---|
@@ -3156,71 +873,45 @@ sont libres dans le code mais visés par d'autres slices : à éviter.
 | Figer la boucle en pattern | `BROWSE` | `FREEZE` | appui : fige la track du synthé choisie |
 | Effacer le pattern figé | ERASE | | ERASE tenu + `SYN 1` ou `SYN 2` |
 
-- **`FREEZE` est un bouton dédié** (choix de l'utilisateur, à la place de
-  REC tenu + `SYN n`). Quand la track choisie est une track de la DT2
-  (1 à 16), `FREEZE` ne fait rien et sa LED est éteinte : il ne concerne
-  que les tracks 17 et 18 (arbitré le 2026-12-23).
-- **Arrêt du transport** : les patterns figés se taisent et repartent du
-  début au Start, comme les tracks de la DT2.
-- **Suivi automatique de la track neutralisé** quand une track du synthé
-  est choisie : tourner un bouton sur la DT2 ne fait pas quitter la 17
-  ou la 18.
-- Il reste six boutons sans rôle : `VOLUME`, `TEMPO`, `MASTER_LEFT`,
-  `MASTER_RIGHT`, `ENTER`, `RESTART`.
-- **Étiquettes** (2026-12-23) : l'utilisateur peut poser un calque
-  d'autocollants sur la MK2 pour renommer les boutons ou leur légende.
-  Le choix d'un bouton se fait donc sur sa place et sa LED, pas sur sa
-  sérigraphie. Étiquettes arbitrées : `ALL` devient `SYN 1`,
-  `AUTO_WRITE` devient `SYN 2`, `CONTROL` devient `EDIT`, `BROWSE`
-  devient `FREEZE`. La table des
-  étiquettes est tenue à un seul endroit, dans `mr-brain`, puisqu'elle
-  vaut pour les trois projets (confirmé le 2026-12-23).
-- `ALL` et `AUTO_WRITE` sont voisins sur la MK2 ; leur LED dit quelle
-  track du synthé est choisie, et pourrait clignoter quand un pattern
-  figé joue (à préciser).
-- Effacer sans SHIFT déroge à la règle de `mr-brain` « en live, tout
-  geste à risque passe par SHIFT ». Accepté : SHIFT + ERASE tenus 2 s
-  éteint déjà le Pi, on n'y ajoute pas de combinaison.
+- `FREEZE` ne concerne que les tracks 17 et 18.
+- Le suivi automatique de la track est neutralisé quand une track du
+  synthé est choisie.
+- Les étiquettes sont des autocollants : un bouton se choisit sur sa
+  place et sa LED. Leur table est tenue dans `mr-brain`.
 
-Constats du relevé, à traiter dans la slice de `mr-brain` :
+**`LINK`**, réglage du projet : `OFF` (la track choisie joue sa partie
+seule), `STACK` (17 ou 18 joue les deux parties), `SPLIT` (les pads du
+bas jouent la partie 1, ceux du haut la partie 2).
 
-- **La boucle de gestes continue bien sur sa track** quand on en choisit
-  une autre : chaque geste garde son canal (`loop.py`, `engine.py`).
-- **Une seule boucle, toutes tracks mêlées.** Figer la track 17 demande
-  de filtrer par canal.
-- **Un seul arpège, partagé.** Un arpège en boucle sur la 17 et un
-  arpège joué à la main sur une track de la DT2 se perturbent. Une fois
-  figé, le pattern ne contient que des notes : il n'en dépend plus.
-  C'est une raison de plus de figer le résultat et non les gestes.
-- **Suivi automatique de la track** : tourner un bouton sur la DT2
-  change la track choisie dans `mr-brain`, ce qui ferait quitter la 17.
-  Neutralisé quand une track du synthé est choisie (arbitré ci-dessus).
-- **Un Program Change n'arrête pas la boucle de gestes** aujourd'hui.
-- **Menu TRACK** : sa liste va de 1 à 16, à étendre à 18.
-- **Piège existant** : SHIFT + SELECT + pad 1 ou 2 annule ou rétablit au
-  lieu de sélectionner dès qu'une boucle existe.
+**Split.** Exemple : limite après la rangée 1, track 17 choisie, arpège
+tenu. Les 4 pads du bas tiennent une basse arpégée sur la partie 1 ; les
+12 pads du haut jouent un lead en direct sur la partie 2.
 
-## Édition d'un patch sur la MK2 (arbitré le 2026-12-23)
+- Limite réglable par rangée : 4 / 12, 8 / 8 (défaut) ou 12 / 4 pads.
+- Chaque zone repart de la tonique, avec sa propre octave.
+- L'arpège, le maintien et les encodeurs agissent sur la zone de la track
+  choisie ; l'autre zone se joue en direct.
 
-En mode édition de `mr-brain` :
+**« LIVE REC du Pi ».** Exemple : pattern B03 de la DT2, track 17
+choisie. Une ligne est jouée dans la boucle de gestes sur 4 mesures, avec
+un mouvement de la position de matrice. `FREEZE` la fige : la track 17 a
+un pattern pour B03. La DT2 passe à B04, où rien n'est figé : la track 17
+se tait. Retour à B03 : la ligne et son mouvement reprennent, même après
+un redémarrage du Pi.
 
-- **Un pad = un module** (opérateurs 1 à 4, matrice, mixeur, filtres,
-  enveloppes, LFO, effets). La répartition des 16 pads est à dessiner.
-- **Les 8 encodeurs règlent la page** du module ; les flèches changent de
-  page.
-- **Tenir un pad source et toucher un paramètre crée une modulation**,
-  comme sur l'Hydrasynth.
-- Dans le module matrice, les 16 pads sont les 16 cases de la matrice
-  4 x 4.
-- **Écrans : `miss-tables` dessine, `mr-brain` affiche** (arbitré le
-  2026-12-23), comme la slice 4.D de `miss-track`. Le moteur fabrique
-  l'image (formes d'onde, courbes de filtre, matrice) et l'envoie à
-  `mr-brain`. Le dessin passe par `libs/screen/`.
+- La boucle de gestes reste le brouillon ; elle se fige en pattern par
+  track du synthé, rangé par pattern de la DT2, rappelé par son Program
+  Change, sauvé dans le projet.
+- Le pattern garde le résultat (notes, pression, valeurs de paramètres
+  telles qu'elles ont sonné) et le patch de chaque partie, pas les
+  gestes. Longueur 1, 2, 4 ou 8 mesures.
+- Pattern vide = silence. Pas d'édition pas à pas : on rejoue par-dessus
+  ou on efface. À l'arrêt du transport les patterns se taisent et
+  repartent du début au Start.
 
-### Répartition des 16 pads en modules (arbitrée le 2026-12-23)
-
-Pad 1 en bas à gauche, comme sur la MK2. Une rangée = un rôle, lue de
-haut en bas dans l'ordre du signal.
+**Édition d'un patch.** En mode édition, un pad = un module, les
+8 encodeurs règlent la page, les flèches changent de page. Pad 1 en bas à
+gauche ; une rangée = un rôle, dans l'ordre du signal.
 
 ```
 +----------+----------+----------+----------+
@@ -3254,1076 +945,139 @@ haut en bas dans l'ordre du signal.
 | 3 | `VOICE` | polyphonie, unisson, glide, `BEND`, gamme, dérive |
 | 4 | `PART` | patch, niveau et panoramique de la partie, `LINK`, limite du split et octave de chaque zone, envois au bus |
 
-- **Un appui répété sur le pad passe à l'exemplaire suivant** quand un
-  module existe en plusieurs exemplaires (`ENV` 1 à 3, `LFO` 1 à 4,
-  `FILTER` 1 ou 2, pages de `MOD`). Arbitré le 2026-12-23 : appui répété
-  seulement, les boutons GROUP ne sont pas détournés (ils choisissent la
-  banque de la DT2 dans `mr-brain`).
-- **Créer une modulation** : tenir `ENV` ou `LFO` (l'exemplaire affiché
-  est la source) et toucher un paramètre. Les sources sans pad (pression,
-  vélocité, suivi de clavier) se choisissent dans la page `MOD`.
-- **Sortir du module `MATRIX`** : comme les 16 pads y sont pris par les
-  cases, il faut un geste de sortie hors des pads (bouton à choisir).
-- **Jouer pendant l'édition** : les pads ne jouent plus de notes en mode
-  édition. L'arpège tenu ou la boucle de gestes font entendre le patch ;
-  un bouton de bascule rapide édition / jeu est à prévoir.
-
-**Nombre de modules par voix (arbitré le 2026-12-23)** : 2 filtres,
-3 enveloppes libres, 4 LFO. Avec les 4 enveloppes de niveau des
-opérateurs et l'enveloppe d'ampli, une voix compte 3 + 4 + 1 =
-8 enveloppes. Le banc de charge peut faire revoir ces nombres à la
-baisse, pas à la hausse.
-
-## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.E codées le 2026-12-24, essayée par l'utilisateur le 2026-12-25 ; 8.F et 8.G cadrées le 2026-12-25)
-
-Exemple : module `OP 1` affiché. Sur les deux écrans, 8 cases, une par
-encodeur. Dans la case `POS`, un cycle de la forme d'onde lue à cette
-position de la table ; encodeur tourné, la forme se déforme. Dans la
-case `ATK`, l'enveloppe de niveau de l'opérateur, sa montée en trait
-épais. Le manuel montre la même case, au pixel près : l'image de la
-note « Opérateurs » est sortie par un outil qui appelle le même dessin.
-
-Origine : slice 8 choisie le 2026-12-24 ; demande de l'utilisateur du
-même jour : travailler les vignettes comme dans `miss-track`, et
-alimenter le manuel par leur export.
-
-### Arbitré par l'utilisateur le 2026-12-24
-
-- Les vignettes servent à deux endroits : l'interface (fenêtre du Mac,
-  puis écrans de la MK2 par `mr-brain`) et le manuel.
-- **Le manuel est alimenté par l'export** : une vignette du manuel n'est
-  pas redessinée à la main, elle sort du code de dessin.
-
-### Ce qui existe
-
-- `miss-track/engine/Mk2Icons.cpp` : 21 dessins de 58 x 28, un bit par
-  pixel, et une boîte à dessin interne (`Pen` : `fill`, `bar`, `frame`,
-  `flip`, `curve`). Règles dans `miss-track/SPEC.md`, « Slice 11 ».
-- `libs/screen/` : la classe `Screen` et sa police 5 x 7. Les dessins de
-  `miss-track` n'y sont pas, ils lisent son `Status`.
-- `miss-tables/manual/img/` : 7 schémas SVG écrits à la main, tous dans
-  la note 02.
-- `miss-tables/app/` : une fenêtre sans façade (boutons, lignes d'état,
-  clavier dessiné).
-
-### Règles
-
-Reprises de la slice 11 de `miss-track`, pour que les deux instruments
-se lisent pareil :
-
-- **Case** de 64 px par encodeur : vignette de 58 x 28, nom dessous en
-  5 x 7, valeur en clair à droite du nom quand elle parle plus que le
-  dessin. Une page de module = 8 cases = les deux écrans de 256 x 64.
-- **Un bit par pixel** : pointillé ou cadre vide au neutre, colonne
-  inversée pour un curseur.
-- Pas de barre de valeur : la valeur se lit dans le dessin.
-- Un paramètre à choix (`type`, `mode`, `model`, `shape`) : le nom de la
-  valeur en gros, sans dessin, sauf quand le choix est une forme (forme
-  du LFO, type de case de la matrice).
-- Les vignettes ne renvoient rien au moteur.
-
-Propres à `miss-tables` :
-
-- Plusieurs cases d'une page peuvent montrer **le même objet** (les 4
-  cases `ATK` `DEC` `SUS` `REL` montrent l'enveloppe entière) ; la part
-  que règle la case est en trait épais, le reste en trait fin.
-- Les valeurs dessinées sont d'abord **celles du patch** (8.B). Les
-  valeurs jouées, après modulation, viennent en 8.D.
-
-### Les dessins, par famille (lot 1)
-
-| Famille | Paramètres | Dessin |
-|---|---|---|
-| Forme d'onde | `opN.table`, `position`, `morph`, traitements `proc1`, `proc2` | un cycle de la forme réellement lue (tirée de `TableBank`, traitements appliqués) |
-| Accord | `opN.ratio`, `detune` | la forme répétée selon le ratio (ratio 2 : deux cycles), valeur en clair |
-| Enveloppe | `opN.attack` à `release`, `amp.*`, `envN.*` | tracé ADSR entier, segment de la case en trait épais |
-| LFO | `lfoN.shape`, `speed`, `mult`, `fade`, `phase` | la forme sur un cycle ; `fade` : la rampe d'entrée ; `speed` et `mult` : valeur en clair |
-| Filtre | `filterN.cutoff`, `res`, `morph`, `env`, `key` | courbe de réponse par famille de type (passe-bas, passe-bande, passe-haut, notch, peigne, voyelle), coupure en abscisse, bosse selon `res` |
-| Matrice | les 16 cases, `matrix.position` | grille 4 x 4, un carré par case, taille selon la profondeur, motif selon le type de case |
-| Niveau et place | `level`, `pan`, `toFilter2`, envois | barre posée en bas ; trait de position pour un panoramique |
-
-Lots suivants : source Plaits et résonateur Rings (lot 2), effets et bus
-(lot 3 ; `DIST` : la courbe de transfert de `fx::Dist` pour le type choisi).
-
-### Export vers le manuel
-
-- Outil `miss-tables-icons` (`tools/Icons.cpp`) : rend une vignette, ou
-  une page de 8 cases, pour un patch donné, et l'écrit en SVG.
-- Une **liste** versionnée, `manual/img/icones.txt` : une ligne par image
-  (fichier de sortie, patch, paramètre ou module, valeurs forcées).
-  Un script relit la liste et réécrit toutes les images ; le rejouer ne
-  change rien si le code de dessin n'a pas bougé.
-- SVG : un rectangle par suite de pixels allumés d'une ligne, pixel
-  agrandi 4 fois, aux couleurs du manuel (fond `#fbfaf7`, trait `#222`).
-  Image fixe : pas de curseur.
-- Dans le manuel : une planche par note de module (la page de 8 cases),
-  et une vignette seule là où le texte explique un paramètre. Fichiers
-  `NN-icone-<nom>.svg`, selon la règle de `manual/_index.md`.
-- Les 7 schémas de la note 02 restent écrits à la main.
-
-### Découpage
-
-| Slice | Contenu | Critère de fin |
-|---|---|---|
-| 8.A | `Pen` monte de `miss-track/engine/Mk2Icons.cpp` vers `libs/screen/` (taille de zone en argument, sans `Status`) ; `miss-track` s'en sert | **faite le 2026-12-24** (`libs/` v0.5.0, `miss-track` v0.45.1) : `screen::Pen` dans `libs/screen/Pen.h`, 5 tests (47 dans `libs/`) ; 274 tests de `miss-track` verts, dont une empreinte des 30 vignettes relevée avant le déplacement et identique après |
-| 8.B | Dessins du lot 1 dans `miss-tables`, outil d'export, liste, premières planches dans le manuel | **faite le 2026-12-24** (v0.32.0) : `engine/Icons`, outil `miss-tables-icons`, liste et `manual/icones.sh`, 9 images dans 5 notes du manuel, 10 tests de dessin ; vue en images par le codeur, pas encore par l'utilisateur |
-| 8.C | Fenêtre du Mac : les deux écrans agrandis, page d'un module ; jeu et réglage au clavier de l'ordinateur | **codée le 2026-12-24** (v0.33.0, `libs/` v0.6.0, `miss-track` v0.45.2) : `host/Facade`, `updatePatchJson`, événement `param`, fenêtre à deux écrans ; 4 tests de façade, 2 de sauvegarde (aller-retour sur les 69 patchs), 1 d'hôte, verts ; app lancée 5 s sans plantage, **ni jouée ni réglée à la main** : essai par l'utilisateur à faire |
-| 8.D | Valeurs jouées : état sorti du fil audio sans verrou (modèle `StatusCell` de `miss-track`), curseurs d'enveloppe et de LFO, cible de modulation qui bouge | **codée le 2026-12-24** (v0.37.0, `libs/` v0.8.0, `miss-track` v0.45.4) : `host::StatusCell<T>` dans `libs/host/`, `engine/Live.h`, `Synth::watch` et `Synth::live`, événement `watch`, `icon::draw` avec l'état joué ; 9 tests (236 en tout), 3 dans `libs/` (52), 274 tests de `miss-track` verts ; relevé + publication : 13,4 ns par bloc ; images du manuel inchangées ; app lancée 6 s sans plantage, **curseurs et dessins modulés jamais regardés à l'écran** : essai par l'utilisateur à faire |
-| 8.E | Lots 2 et 3 | cadrée le 2026-12-24 en 8.E.1 à 8.E.3, propositions 11 à 13 confirmées le 2026-12-24 ; **8.E.1 codée le 2026-12-24** (`libs/` v0.7.0, `miss-track` v0.45.3 : `screen/FxIcons.h`, 2 tests, 274 tests de `miss-track` verts dont l'empreinte des vignettes, identique) ; **8.E.2 codée le 2026-12-24** (v0.35.0 : pages `FX`, `FX2`, `FXDIST`, `BUS`, réglage du bus en jeu, 3 tests, 226 verts ; planches regardées par le codeur, rien d'écouté) ; **8.E.3 codée le 2026-12-24** (v0.36.0 : pages `SRC` et `RESO`, 1 test, 227 verts, planche du résonateur regardée par le codeur) |
-
-**Posé en codant la 8.B, à valider en regardant les images** :
-
-- Enveloppe : la tenue prend un quart de la largeur ; les trois durées
-  se partagent le reste au prorata de leur racine carrée, 3 colonnes au
-  moins chacune (une attaque de 1 ms reste visible à côté d'une chute
-  de 2 s). L'axe du temps n'est donc pas à l'échelle.
-- LFO : `SHP`, `PHS` montrent un cycle depuis la phase de départ ; `SPD`
-  et `MULT` ce que le LFO parcourt en une mesure (8 cycles au plus) ;
-  `FADE` quatre cycles sous une rampe ; `random` : 8 paliers fixes, pour
-  que l'image ne change pas d'un rendu à l'autre ; `MODE` sans dessin.
-- Filtre : 60 dB sur la hauteur, bosse de 18 dB à `res` = 1 ; `SnH` en
-  paliers ; passe-tout et `OFF` en trait plat (pointillé pour `OFF`).
-  `drive`, `env` et `key` ne changent pas la courbe : valeur en clair,
-  en centièmes.
-- Matrice : carré de 3, 5 ou 7 pixels selon la profondeur ; `PHASE`
-  plein, `SYNC` en cadre, `RING` en damier ; niveaux de sortie en 4
-  barres à droite. Une seule case (`POS`), pas une case par cellule.
-- Valeur en clair de 9 signes au plus ; trop longue pour tenir à côté du
-  nom (type de filtre `LP LDR24`), elle s'écrit seule.
-- Planche du manuel : les deux écrans côte à côte (512 x 64), affichée à
-  la moitié de la taille d'une case seule.
-- Pages déclarées pour l'export : `OPn`, `OPnENV`, `MATRIX`, `FILTERn`,
-  `AMP`, `ENVn`, `LFOn`. Ce ne sont pas encore les pages de la façade
-  (8.C) : contenu et noms courts à revoir à ce moment-là.
-- Le dessin est dans une cible à part (`miss-tables-icons-draw`) : le
-  moteur ne dépend pas de l'écran.
-
-L'affichage sur la MK2 n'est pas dans la slice 8 : il vient avec le mode
-d'édition de `mr-brain` (slices 9 et suivantes).
-
-### Confirmé par l'utilisateur le 2026-12-24
-
-Les 11 propositions du cadrage, telles quelles :
-
-1. Taille et règles de case identiques à `miss-track` (58 x 28, nom
-   dessous).
-2. `Pen` dans `libs/screen/Pen.h` (8.A).
-3. Dessins dans `miss-tables/engine/Icons.{h,cpp}`, comme `Mk2Icons`
-   dans `miss-track`.
-4. Ordre : 8.A, puis 8.B (le manuel reçoit ses images avant que la
-   fenêtre existe), puis 8.C.
-5. Filtre : courbe dessinée par famille de type, pas la réponse mesurée
-   de chacun des 29 types.
-6. Forme d'onde : la vraie forme, traitements appliqués.
-7. Enveloppe : même tracé dans les 4 cases, segment réglé en trait épais.
-8. SVG aux couleurs claires du manuel, pixel agrandi 4 fois.
-9. Liste `manual/img/icones.txt` et script qui la rejoue.
-10. Dans le manuel : une planche par note de module, vignettes seules au
-    fil du texte.
-11. Effets communs aux deux instruments (`FILT`, `KILL`, `LOFI`, `COMB`,
-    `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`) : en 8.E, déplacer leurs
-    dessins de `miss-track` vers `libs/` plutôt que les redessiner.
-
-### 8.C : fenêtre du Mac et clavier (cadrée et confirmée le 2026-12-24, codée, à essayer)
-
-Exemple : l'app est lancée sur `patches/essais/fx-dist.json`. La fenêtre montre
-les deux écrans de la MK2 agrandis 2 fois, sur la page `OP1`. `Tab`
-passe le clavier en réglage : la touche `Z` tenue tourne l'encodeur 2,
-la case `POS` se redessine et le son change pendant que la barre
-d'espace tient une note. Flèche bas : page `OP2`. `Cmd` + `S` écrit le
-patch dans son fichier.
-
-**Ce qui manque aujourd'hui** (relevé du 2026-12-24) :
-
-- `host::Event` ne porte que des notes, la pression, les molettes et la
-  clock : rien pour changer un réglage en jeu. `Synth::setParam` existe.
-- `engine/Patch.h` lit un patch (`parsePatch`, `loadPatchFile`) et ne
-  sait pas en écrire un.
-- Le clavier du Mac joue déjà les notes par le clavier dessiné de JUCE
-  (`A W S E D F T G Y H U J K`) : ce sont les touches que `miss-track`
-  donne aux encodeurs (`A Z E R T Y U I` à droite, `Q S D F G H J K` à
-  gauche). Les deux usages ne tiennent pas ensemble sans bascule.
-
-**Contenu** :
-
-- **Fenêtre** : les deux écrans (512 x 128 chacun, côte à côte), dessinés
-  par `icon::drawPage` ; dessous, les lignes d'état actuelles (patch,
-  audio, MIDI, charge), une ligne qui dit le mode du clavier et rappelle
-  ses touches, puis le clavier dessiné. Les boutons `Audio / MIDI...`,
-  `Patch...`, `Reload` et le choix du suréchantillonnage restent.
-- **Deux modes du clavier**, bascule par `Tab` :
-  - `PLAY` : les notes, comme aujourd'hui ;
-  - `EDIT` : les 16 touches de `miss-track` tournent les 8 encodeurs de
-    la page (`libs` reprend la table de `miss-track/host/Keyboard.h`,
-    lue par la place des touches). La barre d'espace tient une **note
-    d'essai** : la dernière note jouée, do 3 à défaut. Un clavier MIDI
-    branché joue dans les deux modes.
-- **Changer de page** (dans les deux modes) : flèches haut et bas, d'un
-  module au suivant dans l'ordre des pads de la MK2 (`OP 1` à `OP 4`,
-  `MATRIX`, `MIXER`, `FILTER`, `AMP`, `ENV`, `LFO`) ; flèches gauche et
-  droite, page ou exemplaire suivant du module (`OP1` puis `OP1ENV` ;
-  `LFO1` à `LFO4`).
-- **Pages de la 8.C** : celles que la 8.B déclare (`OPn`, `OPnENV`,
-  `MATRIX`, `FILTERn`, `AMP`, `ENVn`, `LFOn`), plus `MIXER` (niveau de
-  la source, panoramiques, part filtre 2 : dessins du lot 1). `FX`,
-  `BUS`, source et résonateur viennent en 8.E. `MOD` (les 32 routes),
-  `PERF`, `VOICE` et `PART` restent hors de la slice 8 : réglés dans le
-  fichier JSON, ils viennent avec le mode d'édition de `mr-brain`.
-- **Course d'un encodeur** : touche tenue, la valeur parcourt toute sa
-  plage en 4 s environ (comme `miss-track`) ; `Maj` tenue, 8 fois plus
-  fin. Un réglage à choix avance d'un cran toutes les 0,27 s.
-- **Chemin d'un réglage** : la fenêtre change sa copie du patch (celle
-  que lisent les dessins) et empile un événement `param` (rang, valeur)
-  dans la file de l'hôte ; le fil audio appelle `Synth::setParam`. Pas
-  de verrou, pas de rechargement du patch.
-- **Sauver** : `Cmd` + `S` écrit le patch dans son fichier (`writePatch`
-  dans `engine/Patch`, réglages par leur nom, relisible par
-  `parsePatch` à l'identique) ; `Reload` rend le fichier. Le titre de la
-  fenêtre marque un patch modifié non sauvé.
-- **Logique hors de JUCE** : la page courante, le passage d'une page à
-  l'autre et « encodeur n tourné de k pas » vers (rang, valeur) vivent
-  dans une classe sans JUCE (`miss-tables/host/Facade`), testée seule ;
-  `mr-brain` et l'hôte du Pi s'en serviront en slice 9.
-- **Manuel** : la note `04-app-mac.md` reçoit la fenêtre, les deux modes
-  et la table des touches ; README à jour.
-
-**Critère de fin** : tests de la façade (pages, course, bornes, choix),
-aller-retour `writePatch` / `parsePatch` sur tous les patchs de
-`patches/`, rendus de référence identiques ; puis essai par
-l'utilisateur : régler `POS`, `CUT`, `ATK` à l'oreille et sauver.
-
-**Propositions, confirmées par l'utilisateur le 2026-12-24** :
-
-1. Bascule `PLAY` / `EDIT` par `Tab`, plutôt que de déplacer les notes
-   ou les encodeurs sur d'autres touches.
-2. Note d'essai à la barre d'espace en mode `EDIT`.
-3. Flèches haut / bas = module, gauche / droite = page ou exemplaire.
-4. `MIXER` ajouté en 8.C ; `MOD`, `PERF`, `VOICE`, `PART` hors slice 8.
-5. `Cmd` + `S` écrit dans le fichier du patch, sans « enregistrer
-   sous » ; un patch par défaut (sans fichier) demande un nom.
-6. Façade sans JUCE dans `miss-tables/host/Facade`.
-7. Page `MATRIX` : en 8.C, seule `POS` se règle ; les 16 cases restent
-   dans le fichier JSON (sur la MK2, ce sont les 16 pads).
-
-**Posé en codant la 8.C, à confirmer ou retirer** :
-
-- Page `MIXER` : `PAN1` à `PAN4` et la part filtre 2 de chaque opérateur
-  (`F2 1` à `F2 4`), soit 8 cases. Le niveau de la source attend la page
-  `SRC` (8.E.3) : il n'a pas encore de dessin.
-- Course d'un réglage continu : en octaves pour une fréquence (`CUT` :
-  la moitié de la course = 632 Hz), **au cube pour une durée
-  d'enveloppe** (`ATK`, `DEC`, `REL` : un quart de la course = 156 ms,
-  pour que 1 ms et 2 s tiennent sur le même encodeur), linéaire pour le
-  reste. `Maj` ne ralentit pas un réglage à choix. Le choix d'une table
-  s'arrête à la dernière table de la banque.
-- Sauver ne réécrit pas tout le patch : `updatePatchJson` reprend le
-  texte du fichier et n'y écrit que les réglages qui ont changé (une
-  liste de formes ou un préréglage de matrice ne se reconstituent pas
-  depuis le patch en mémoire). La mise en page du fichier est refaite,
-  une clé par ligne ; l'ordre des clés est gardé. La profondeur d'une
-  route s'écrit dans sa route.
-- Un bouton `Save` à côté de `Reload`, en plus de `Cmd` + `S`.
-- `Reload`, `Patch...` et la fermeture de l'app jettent les réglages non
-  sauvés sans demander.
-- Changer de mode du clavier relâche les notes tenues.
-- La table des touches des encodeurs monte dans `libs/host/Keys.h`
-  (`miss-track/host/Keyboard.h` s'en sert) ; la façade a sa cible CMake
-  (`miss-tables-facade`), à part de l'hôte de jeu.
-
-### 8.D : valeurs jouées (cadrée et confirmée le 2026-12-24)
-
-Exemple : page `LFO1`, une note tenue. Dans la case `SHP`, une colonne
-inversée parcourt la forme à la vitesse du LFO. Page `FILTER1`, ce LFO
-routé sur la coupure : la courbe de la case `CUT` va et vient, la valeur
-en clair reste celle du patch.
-
-- **8.D.1** : `StatusCell` monte de `miss-track/host/` vers `libs/host/`,
-  en patron sur le type de l'état, sans changement de comportement
-  (tests de `miss-track` verts).
-- **8.D.2, moteur** : une fois par bloc, le fil audio publie l'état de
-  la **dernière voix déclenchée** : pour ses 8 enveloppes (3 + 4 + 1),
-  l'étape et le niveau ; pour ses 4 LFO, la phase ; et la valeur après
-  modulation des 8 réglages de la page affichée (la fenêtre dit au fil
-  audio quelle page elle montre, par un événement). Taille fixe, pas
-  d'allocation ; coût relevé au banc.
-- **8.D.3, dessins** : `icon::draw` reçoit cet état en option.
-  - Enveloppe : colonne inversée à la place courante du tracé ; rien
-    quand la voix est au repos.
-  - LFO : colonne inversée à la phase courante (`SHP`, `PHS`).
-  - Réglage modulé (forme d'onde, courbe de filtre, barre de niveau,
-    panoramique) : le dessin suit la valeur jouée ; la valeur en clair
-    reste celle du patch.
-  - La fenêtre redessine 30 fois par seconde tant qu'une voix sonne.
-- L'export du manuel n'envoie pas d'état : images fixes, sans curseur,
-  inchangées (empreinte des images de `icones.txt` identique).
-
-**Propositions, confirmées par l'utilisateur le 2026-12-24** :
-
-8. État de la dernière voix déclenchée, pas une moyenne des voix.
-9. Réglage modulé : le dessin montre la valeur jouée seule, sans
-   repère de la valeur du patch.
-10. Curseur d'enveloppe sur les 4 cases `ATK` `DEC` `SUS` `REL`, puisque
-    elles montrent le même tracé.
-
-**Mesuré le 2026-12-24** (`miss-tables-bench live`, Mac, 16 voix tenues,
-8 réglages suivis) : relevé de la voix et publication dans la case,
-13,4 ns par bloc, soit 13,4 / 1 333 300 = 0,0010 % d'un bloc de 1 333 µs.
-L'état pèse 148 octets (19 mots de 64 bits).
-
-**Posé en codant la 8.D, à confirmer ou retirer** :
-
-- **`StatusCell` en patron** (`libs/host/StatusCell.h`) : l'état est rangé
-  par mots de 64 bits, un atomique par mot, au lieu d'un atomique par
-  champ écrit à la main. Même garantie qu'avant (pas de verrou, une
-  lecture peut mêler deux blocs voisins, un champ simple se relit
-  entier). Le type doit se copier octet par octet.
-- **Dans `miss-track`, la classe s'appelle `EngineCell`**
-  (`host/EngineCell.h`) : deux fichiers `host/StatusCell.h` sur le même
-  chemin d'inclusion se masquaient. Elle garde son interface
-  (`publish (engine)`, `status()`, `overview()`).
-- **Deux écarts de comportement dans `miss-track`**, tous deux du côté de
-  ce que le moteur dit vraiment : `audioSync` (clock tirée de l'audio)
-  n'était pas recopié par l'ancienne case, il l'est maintenant, donc le
-  repère de la clock audio de l'écran s'allume dans l'app ; avant toute
-  publication, la case rend l'état par défaut du moteur (emplacements de
-  scène vides, -1) au lieu de zéros.
-- **Voix lue** : la dernière déclenchée **parmi celles qui sonnent**.
-  Quand la dernière note s'éteint et qu'une plus ancienne est encore
-  tenue, l'état revient à celle-ci au lieu de se taire.
-- **Événement `watch`** : un par case (rang de la case, rang du réglage),
-  8 par changement de page. Un réglage du bus n'a pas de valeur jouée
-  (il n'est pas modulé).
-- **Sans voix qui sonne**, la fenêtre dessine le patch, sans curseur.
-- **Enveloppe** : la place du curseur se déduit du niveau, pas du temps.
-  Chute finie, il s'arrête au début de la tenue et n'en bouge plus
-  jusqu'au relâchement. Relâchement : part du chemin depuis la tenue
-  (une note lâchée pendant la montée part du début du segment).
-- **LFO** : le curseur avance aussi en mode `HLD` (la phase tourne, la
-  valeur lue est tenue) et sur la forme `random`, dont le dessin reste
-  les 8 paliers fixes.
-- **Route rapide** (LFO à 20 Hz ou plus vers la hauteur, un niveau ou une
-  position de table) : elle n'entre pas dans la valeur publiée, le
-  dessin ne la suit pas. Trop rapide pour se lire à 30 images par
-  seconde.
-- **Le dessin suit les 8 réglages de la page**, pas ceux d'une autre
-  page dont il dépend : sur `OP1ENV`, la case `MRPH` montre la forme
-  avec la position du patch, même si la position est modulée (elle est
-  sur la page `OP1`).
-- **`CHOR` ne défile toujours pas** : `fx::Chorus` ne rend pas la phase
-  de sa modulation, et le cadrage de la 8.D ne la citait pas. À ajouter
-  si on la veut.
-- La page se redessine à chaque passage de l'horloge de la fenêtre
-  (30 par seconde) tant qu'une voix sonne, sans comparer à l'état
-  précédent.
-
-### 8.E : lots 2 et 3 (cadrée et confirmée le 2026-12-24)
-
-Exemple : page `FX` du patch `fx-dist`. Case 1, la courbe de transfert
-de `DIST` pour le type choisi, qui se plie quand la valeur monte ;
-case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
-
-- **8.E.1** : les dessins des effets communs (`FILT`, `KILL`, `LOFI`,
-  `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`) montent de
-  `miss-track/engine/Mk2Icons.cpp` vers `libs/screen/FxIcons`, valeurs
-  en arguments au lieu de `Status` (proposition 11, confirmée).
-  Empreinte des 30 vignettes de `miss-track` identique.
-- **8.E.2, lot 3** : page `FX` (les 8 cases du gabarit : chaque case
-  montre l'effet qu'elle porte, son nom dessous ; `DIST` : courbe de
-  transfert de `fx::Dist`), page `FX2` (réglages hors case : `fx.filt`,
-  `fx.noise`, `fx.dist.*`), page `BUS` (delay et réverbe communs,
-  envois `DLY` et `REV`).
-- **8.E.3, lot 2** : page `SRC` (source Plaits : nom du modèle en gros,
-  `HARM` `TIMB` `MORPH` `AUX` en barres, niveau) et page `RESO`
-  (résonateur Rings : nom du modèle en gros ; `DAMP` en courbe
-  d'extinction, `BRT` en pente de spectre, `POS` en point sur une corde,
-  `STRUCT` et `MIX` en barres).
-- Chaque sous-slice ajoute ses pages à la fenêtre (8.C), ses planches au
-  manuel (notes 15, 17, 18b, 18c) et ses lignes à `icones.txt`.
-
-**Propositions, confirmées par l'utilisateur le 2026-12-24** :
-
-11. Source Plaits en barres, sans dessin par modèle (17 modèles).
-12. Dessins du résonateur tels que ci-dessus.
-13. Type d'une case `FX` changé par l'encodeur avec `Ctrl` tenue, pour
-    ne pas le changer en réglant la valeur ; sans cette touche
-    l'encodeur règle la valeur de la case. Révisé le 2026-12-24 par
-    l'utilisateur : `Ctrl` seule au lieu de `Maj` + `Ctrl` (v0.38.1).
-
-**Posé en codant les 8.E.1 et 8.E.2, à confirmer ou retirer** :
-
-- `libs/screen/FxIcons.h` est en en-tête seul et lit les constantes de
-  `fx/Noise.h` et `fx/Comb.h` (formes du souffle, nombre de notes).
-- Les réglages hors case tiennent sur deux pages : `FX2` (`fx.filt.res`,
-  `fx.noise.level`, `fx.noise.res`, `fx.flng.feedback`) et `FXDIST` (les six `fx.dist.*`),
-  au lieu d'une seule : ils sont 10.
-- **Courbe de `DIST`** : mesurée sur `fx::Dist` lui-même (un sinus de
-  100 Hz à 0,2 traverse l'effet, entrée en abscisse, sortie en ordonnée
-  ramenée à sa crête), faute d'une fonction de transfert publique. Un
-  type à mémoire (`OVDR`, `ZERO SQ`, `STOMP`) trace une boucle fine. La
-  case `DIST2` montre la courbe au drive de `DIST`, ou à mi-course s'il
-  est à zéro. Le type s'écrit en clair sous les deux cases ; sous
-  `DIST2`, il prend la place du nom de l'effet (pas la place pour deux).
-- Une case d'effet porte le nom de son effet, pas `FX1` à `FX8`. Un
-  second montre le dessin de ce qu'il règle (`COMB2` : la réglette des
-  notes, `NOISE2` : celle des formes). `CHOR` ne défile pas avant la
-  8.D. Les effets calés sur la clock (`GATE`, `DROP`, `FLNG`, arrivés
-  avec la 7.D) n'ont pas de dessin commun : leur valeur en barre.
-- **Bus** : ses 5 réglages ne sont pas dans la table des paramètres ; les
-  pages les citent par des rangs au-delà (`icon::busFirst`). L'hôte les
-  envoie au moteur par un événement `bus`. Sauver n'écrit l'objet
-  `"bus"` que si un réglage du bus a été touché depuis la lecture du
-  fichier. Un patch sans objet `"bus"` montre le bus qui sonne (celui
-  que le patch précédent a laissé), pas les valeurs par défaut.
-- Page `BUS` : `TIME` et `FBK` montrent les mêmes échos ; `RISE` et
-  `LCUT` en clair ; `REV` la queue, plus haute quand elle dure.
-- Modules `FX` et `BUS` ajoutés à la suite de `LFO` dans la fenêtre.
-
-**Retouches demandées par l'utilisateur le 2026-12-24, après essai à l'écran** (v0.38.2) :
-
-- **`LVL` toujours en première case**, comme `LEV` sur la Digitakt II :
-  pages `OP1` à `OP4`, `AMP`, `SRC`. Les autres cases se décalent d'un
-  cran vers la droite.
-- **`PAN` en nœud papillon**, repris de l'écran de la Digitakt II
-  (capture fournie) : deux triangles en contour, pointes au centre.
-  Posé en codant : le côté vers lequel le son part se remplit depuis le
-  centre jusqu'à un trait de position ; la capture ne montrait que le
-  centre.
-- **Page `OPnMUT`** par opérateur (troisième page du module) : `MUT1`,
-  `AMT1`, `MUT2`, `AMT2`. Le type d'un mutant ne se choisissait que dans
-  le fichier ; `PR1` et `PR2` quittent la page `OPn`, qui garde 2 cases
-  libres.
-- **Enveloppes inspirées de la Digitakt II** : poignée carrée de 3 x 3 à
-  chaque point de cassure, pointillé qui descend des deux poignées du
-  segment que la case règle. Les courbes restent celles du moteur
-  (chute et relâchement exponentiels), pas des droites.
-- Posé en codant, non demandé : `POS`, `AMT1` et `AMT2` écrivent leur
-  valeur en centièmes, pour voir le réglage bouger quand le dessin ne
-  change pas (table à une forme, mutant à `OFF`).
-
-**Posé en codant la 8.E.3, à confirmer ou retirer** :
-
-- Dans la fenêtre, `SRC` vient après `OP 4` et `RESO` après `FILTER`
-  (ordre du signal). Ces deux modules n'ont pas de pad dans la
-  répartition des 16 pads de la MK2 : leur place y reste à choisir.
-- `PIT` (source et résonateur) : demi-tons en clair, sans dessin.
-- `DAMP` : exponentielle dont la pente va de 14 (s'éteint vite) à 1 ;
-  `BRT` : 12 partiels en barres ; `POS` : corde tirée entre deux
-  chevalets, un point au sommet.
-
-Ordre confirmé le 2026-12-24 : 8.C, 8.E.1, 8.E.2, 8.E.3, puis 8.D (les valeurs jouées
-arrivent sur toutes les pages d'un coup).
-
-### 8.F : vignettes larges, à la manière Elektron (cadrée le 2026-12-25)
-
-Exemple : page `FILTER1`. Les cases `CUT` et `RES` ne montrent plus
-deux fois la même courbe : une seule courbe de réponse s'étale sur les
-deux cases (122 x 28), les deux noms dessous, chacun sous son encodeur.
-Page `AMP` : un seul tracé ADSR sur les 4 cases `ATK` `DEC` `SUS`
-`REL`, comme sur l'écran de la Digitakt II (capture fournie par
-l'utilisateur le 2026-12-25).
-
-Origine : retour d'essai de l'utilisateur du 2026-12-25, « certaines
-icônes sont redondantes (fréquence du filtre et résonance), je voudrais
-quelque chose plus à la mode Elektron ».
-
-**Arbitré par l'utilisateur le 2026-12-25** : fusionner **tous les
-doublons**, pas seulement le filtre et les enveloppes.
-
-| Page | Cases fusionnées | Dessin large |
-|---|---|---|
-| `FILTERn` | `CUT` `RES` | courbe de réponse sur 2 cases |
-| `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR sur 4 cases |
-| `BUS` | `TIME` `FBK` | les échos sur 2 cases |
-| `FXDIST` | `FREQ` `RES` | courbe du filtre de la saturation sur 2 cases |
-| `LFOn` | `SHP` `PHS` | la forme sur 2 cases (les deux cases doivent devenir voisines) |
-
-Cette règle remplace, pour ces groupes, la règle « plusieurs cases
-montrent le même objet, la part réglée en trait épais » de la slice 8.
-
-**Propositions, à confirmer** :
-
-1. Une page déclare ses groupes (première case, nombre de cases) ; les
-   cases d'un groupe doivent être voisines et sur le même écran (un
-   dessin ne passe pas d'un écran à l'autre).
-2. Dessin large de n x 64 - 6 pixels (122 pour 2 cases, 250 pour 4),
-   même hauteur de 28 ; les noms restent sous chaque encodeur, la valeur
-   en clair à côté de son nom comme aujourd'hui.
-3. Enveloppe : poignées carrées aux cassures, comme aujourd'hui, sans
-   trait épais ni pointillé par case (le nom sous l'encodeur dit quel
-   segment il règle).
-4. `LFOn` : ordre des cases `SHP` `PHS` `SPD` `MULT` `MODE` `FADE`, pour
-   que `SHP` et `PHS` se touchent.
-5. Valeurs jouées (8.D) : le curseur d'enveloppe ou de LFO parcourt le
-   dessin large ; un groupe suit la modulation de toutes ses cases.
-6. Manuel : planches rejouées par `manual/icones.sh` ; une vignette
-   seule d'une case fusionnée sort le dessin large entier.
-7. Sur la MK2 (slice 9), mêmes dessins : rien de propre à la fenêtre.
-
-Critère de fin : tests de dessin (un groupe ne déborde pas, noms sous
-les encodeurs), planches du manuel rejouées, puis regard de
-l'utilisateur à l'écran.
-
-**Posé en codant la 8.F, à confirmer ou retirer** (v0.40.0) :
-
-- **Groupes en plus de ceux du tableau**, trouvés en regardant les
-  planches (toujours « tous les doublons ») : `TBL` `POS` et `RAT`
-  `DET` sur `OPn`, les 4 cases de `OPnMUT`, `SPD` `MULT` sur `LFOn` ;
-  `MRPH` rejoint `CUT` `RES` (groupe de 3).
-- **`DRV`, `ENV`, `KEY` du filtre** ne montrent plus la courbe, qu'ils
-  ne changent pas : barre pour `DRV`, nœud papillon pour `ENV` et
-  `KEY`. `TYP` garde une petite courbe, comme l'icône `TYPE` de la
-  Digitakt.
-- **Ordre des cases changé** pour qu'un groupe tienne sur un écran :
-  `OPn` = `LVL` `TBL` `POS` `PAN` | `RAT` `DET` ; `AMP` = `LVL` seul sur
-  l'écran de gauche, `ATK` `DEC` `SUS` `REL` sur celui de droite
-  (encodeurs 5 à 8, 3 cases vides à gauche) ; `FILTERn` = `TYP` `CUT`
-  `RES` `MRPH` | `DRV` `ENV` `KEY` `ROUT` ; `LFOn` = `SHP` `PHS` `SPD`
-  `MULT` | `MODE` `FADE`.
-- **Proposition 6 non suivie** : une vignette seule du manuel (une case)
-  garde son dessin de 58 pixels et, pour une enveloppe, son segment en
-  trait épais. Seules les planches montrent le dessin large.
-- La forme d'onde garde ses 58 points ; en large, ils sont reliés.
-- `DIST` et `DIST2` de la page `FX` ne sont pas fusionnées : leur place
-  dépend du gabarit du patch.
-
-**Pictogrammes des modèles (demande de l'utilisateur du 2026-12-25,
-codée le même jour, v0.41.0)** : « trouver ou inventer des icônes
-créatives pour les types de résonance, pareil pour la source ». Les
-cases `MDL` (`SRC`) et `TYP` (`RESO`) portent un dessin par modèle, le
-nom dessous. Révise la proposition 11 de la 8.E. Dessins inventés par le
-codeur, à regarder et retoucher par l'utilisateur :
-
-- Source : `KICK` grosse caisse et mailloche, `SNARE` caisse claire et
-  baguettes, `HAT` deux cymbales sur leur pied, `GRAIN` trois grains
-  sous leur fenêtre, `SWARM` nuée de chevrons, `SPEECH` bulle de parole,
-  `NOISE` hauteurs tirées au sort, `PARTICLE` grains épars, `CHORD` trois
-  notes sur une portée, `ADDITIVE` harmoniques en barres, `STRING` corde
-  tirée par un médiator, `MODAL` cloche, `FM6 A` / `B` / `C` six
-  opérateurs en trois piles de deux, deux piles de trois, pyramide (ce
-  ne sont pas les algorithmes réels des 3 banques, seulement trois
-  dessins distincts), `CHIPTUNE` arpège en marches carrées, `STRING
-  MACHINE` clavier et archets.
-- Résonateur : `MODAL` plaque et lignes de nœuds, `STRING` corde en deux
-  ventres, `SYMPA` une corde jouée et trois qui frémissent, `SYMPA Q`
-  cordes et frettes, `FM` onde dont la fréquence respire, `STRING REV`
-  corde et traînée.
-- `OFF` : pointillé au milieu de la case.
-
-### 8.G : la matrice dans la fenêtre du Mac (cadrée le 2026-12-25)
-
-Exemple : module `MATRIX`, flèche droite : page `MATRIXA`. Les 8 cases
-sont les cellules dont la source est `OP 1` (cases 1 à 4, cibles `OP 1`
-à `OP 4`) puis `OP 2` (cases 5 à 8). L'encodeur 2 règle la profondeur
-de `OP 1` vers `OP 2` ; `Ctrl` + encodeur 2 change son type (`PHASE`,
-`SYNC`, `RING`). Page `MATRIXB` : sources `OP 3` et `OP 4`.
-
-Origine : retour d'essai du 2026-12-25, « la matrice, je n'ai pas pu la
-tester ». Révise la proposition 7 de la 8.C (« seule `POS` se règle »).
-
-**Arbitré par l'utilisateur le 2026-12-25** : 2 pages de 8 cases, un
-encodeur par cellule pour la profondeur, `Ctrl` + encodeur pour le type
-(comme pour les effets), sur la matrice de l'emplacement courant.
-
-**Propositions, à confirmer** :
-
-1. « Emplacement courant » : celui que `matrix.position` désigne,
-   arrondi à l'entier le plus proche ; la bande du haut l'écrit
-   (`MATRIXA 3/8`).
-2. Les niveaux de sortie des 4 opérateurs vers le mélange (`out`) : une
-   troisième page `MATRIXOUT` de 4 cases.
-3. Un emplacement qui cite un préréglage (`"PARA"`, `"HYDRA"`) : dès
-   qu'une cellule est touchée, sauver l'écrit en 16 cellules à la place
-   du nom du préréglage.
-4. Chemin : événement `cell` de l'hôte vers le moteur (emplacement,
-   cellule, profondeur, type), appliqué sans verrou comme `param`.
-5. Dessin d'une case : le carré de la cellule (taille selon la
-   profondeur, motif selon le type, comme dans la grille de `POS`),
-   profondeur en centièmes à côté du nom `1>2`.
-
-Critère de fin : tests de façade et d'hôte, aller-retour de sauvegarde,
-puis essai à l'oreille par l'utilisateur.
-
-## Bibliothèque de patchs par instrument (slice 10, cadrée le 2026-12-25)
-
-Exemple : `patches/bass/reese.json`, `patches/acid/diode-303.json`,
-`patches/pad/verre.json`. Le bouton `Patch...` de l'app ouvre sur
-`patches/`, on y choisit une famille puis un instrument.
-
-Origine : demande de l'utilisateur du 2026-12-25, « un répertoire de
-patchs plus riche, classé par instruments thématiques, pas juste des
-essais isolés ».
-
-**Arbitré par l'utilisateur le 2026-12-25** : classement **par rôle**,
-les essais actuels **à part**.
-
-- Sous-dossiers `bass/`, `acid/`, `lead/`, `pad/`, `keys/` (plucks,
-  cloches, orgues), `perc/`, `fx/` (textures, montées).
-- Les 74 patchs actuels vont dans `patches/essais/` ; le manuel, les
-  tests et la référence de rendus suivent le déplacement.
-- Environ 6 patchs neufs par famille. Ils sont écrits sans écoute : la
-  slice n'est close qu'après le tri à l'oreille par l'utilisateur.
-
-**Propositions, à confirmer** :
-
-1. Numéro de slice 10 (la 9 reste « deux parties, `mr-brain`, Pi 5 »).
-2. Un patch d'instrument cite le terrain du set dans son nom ou dans un
-   champ `"tags"` du fichier (`tribe`, `acid`, `dnb`), lu par personne
-   pour l'instant.
-3. Déplacement des essais et écriture des instruments en deux commits
-   distincts ; rendus d'écoute sortis dans `~/Desktop/miss-tables-patchs/`,
-   un dossier par famille, la même phrase pour tous à 160 BPM.
-
-**Fait le 2026-12-25 (v0.42.0), posé en codant** :
-
-- 47 instruments : `bass/` 7, `acid/` 6, `lead/` 6, `pad/` 6, `keys/` 7,
-  `perc/` 8, `fx/` 7 (liste dans la note 20 du manuel).
-- **Tables d'usine seulement** : `tables/tiers/` n'est pas versionné, un
-  patch qui cite une banque tierce ne se lirait pas sur une autre
-  machine. Les banques tierces restent à exploiter dans des patchs
-  personnels.
-- **Proposition 2 non suivie** : pas de champ `"tags"` ni de terrain dans
-  les noms ; le classement par rôle suffit pour l'instant.
-- Niveaux recalés sur la crête mesurée du rendu : `pad/sympathique`
-  saturait (résonateur `SYMPA`), ramené à -12,8 dB ; 11 patchs trop
-  faibles remontés, 3 trop forts sur un accord baissés. Restent les plus
-  faibles : `acid/pli` (-25 dB) et `bass/rolling` (-24 dB).
-- Rendus : la phrase de l'outil pour tous, `--acid` pour `acid/`. Les
-  basses et les percussions y sont jouées comme des mélodies : à juger
-  plutôt dans l'app.
-- `loadPatchFile` remonte jusqu'au premier dossier `tables/`.
-
-### Lot `exp/` et changement de patch au clavier (2026-12-25)
-
-Exemple : `patches/exp/maree.json`, trois emplacements de matrice (côte
-à côte, deux anneaux, chaîne) parcourus par un LFO lent, sur les tables
-`ocean-swift-synthesis/crossing-things-3`, `philippe-favre/tones-tones-26`
-et `emu/vintage-synths-fm2000-otherworld`.
-
-Origine : demande de l'utilisateur du 2026-12-25, « des instruments à
-tonalité chaude, très expérimentaux, en utilisant la matrice et les
-tables tierces », et « changer de patch avec les flèches du clavier ».
-
-**Arbitré par l'utilisateur le 2026-12-25** : geste `Ctrl` + flèches ;
-changer de patch sans sauver (les retouches sont perdues) ; nouveau
-dossier `patches/exp/` ; premier lot de 8.
-
-**Posé en codant, à confirmer** :
-
-- `Ctrl` + haut / bas : patch voisin du dossier, ordre alphabétique, en
-  boucle. `Ctrl` + gauche / droite : premier patch du dossier voisin
-  (l'utilisateur a choisi le modificateur, pas le rôle des deux axes).
-- macOS réserve par défaut `Ctrl` + flèches à Mission Control
-  (Réglages Système, Clavier, Raccourcis clavier, Mission Control) :
-  tant que ces raccourcis sont cochés, l'app ne reçoit pas les touches.
-  Constaté à l'essai du 2026-12-25 (« Ctrl + flèche ne marche pas »,
-  raccourcis actifs sur le Mac de l'utilisateur) : `Alt` + flèches fait
-  le même geste, `Ctrl` reste accepté. À essayer.
-- Choix des tables : mesure de chaque table de `tables/tiers/` hors
-  `akwf` (235 tables de 4 à 256 cycles lisibles) : centre de gravité du
-  spectre en rang d'harmonique et chemin parcouru d'un cycle à l'autre.
-  Retenues, les tables graves qui bougent : `tnmg/spectra-voice`,
-  `emu/vintage-synths-fm2000-otherworld` et `-string`, `emu/oneshot-ep`,
-  `emu-vsco/string-sus-harp`, `a-liv/droplet-droplet-1`,
-  `a-liv/tape-wave-tape-wave-3`, `a-liv/crust-pd-*`,
-  `a-liv/crust-wave-crust-wave-9` et `-10`,
-  `philippe-favre/resonances-resonance-35` et `tones-tones-26`,
-  `ocean-swift-synthesis/crossing-things-3`.
-- Les 8 patchs du premier jet : `braise` (nappe-drone), `tourbe`
-  (basse liée), `vitrail` (touches), `larsen` (lead en sync), `maree`
-  (nappe à trois câblages), `bugle` (cuivre mou), `ronron` (drone en
-  anneau lent), `chaman` (voix, filtre `Vowel`, cordes sympathiques). Chacun a une
-  liste de 2 ou 3 matrices ; la pression, la molette, la vélocité ou un
-  LFO lent promène `matrix.position`.
-- Écrits sans écoute. Mesure des rendus (x2, phrase de l'outil) : crête
-  0,16 à 0,38 ; part d'énergie au-dessus de 2 kHz : `bugle` -15 dB,
-  `vitrail` et `larsen` -25 dB, `tourbe` -34 dB, `maree` -40 dB,
-  `braise` et `chaman` -42 dB, `ronron` -49 dB.
-- `tables/tiers/` est hors git : ces patchs ne se chargent pas sur une
-  machine qui n'a pas les banques.
-
-**Retour d'écoute du 2026-12-25** : « pas mal » ; `ronron` et `tourbe`
-« pas terribles », retirés. Inspiration donnée par l'utilisateur : le
-tutoriel « ASM Hydrasynth: Experimental Sound Design Tutorial » de Sarah
-Belle Reid (https://www.youtube.com/watch?v=Nx9y7bwjhvA), cinq
-techniques résumées par lui. Quatre patchs en sont tirés (lot à 10) :
-
-| Technique de la vidéo | Dans miss-tables | Patch |
-|---|---|---|
-| 1. réinjection dans les mutants, en série et croisée | cases croisées 1 > 2 et 2 > 1, diagonale, mutant `FOLD` dans la boucle, ratios bas, profondeurs faibles | `boucle` |
-| 2. hasard tiré une fois par note | 4 LFO `random` en `HLD`, vitesses différentes, vers positions de table, `matrix.position`, cutoff, panoramiques | `loterie` |
-| 3. LFO à pas en séquenceur | approché : LFO `square` en `TRG` vers `opN.ratio` (profondeur 0,5 / 31,75 : la note et son octave), deux cadences (4 et 3 par mesure) | `carillon` |
-| 4. enveloppe redéclenchée par un LFO | approché : LFO `saw` en `TRG` vers le cutoff d'un `LP Gate` ; la pression accélère le LFO et réduit la route | `rebond` |
-| 5. unisson détourné | pas d'unisson dans le moteur ; un accord donne déjà une valeur de hasard par voix | aucun |
-
-**Ce que la vidéo demande et que le moteur n'a pas** (non cadré, à
-arbitrer) : forme de LFO à pas avec écarts en demi-tons (technique 3),
-déclenchement d'une enveloppe par un LFO (technique 4), unisson
-(technique 5, déjà en question ouverte).
-
-## Patchs (arbitré le 2026-12-23)
-
-**Patch et projet (arbitré le 2026-12-23).** Le patch porte le son
-d'une partie : opérateurs, matrices, filtres, modulation, macros,
-gabarit d'inserts et niveaux d'envoi. Le projet porte ce qui est commun
-ou relève du jeu : réglages du delay et de la reverb du bus, `LINK`,
-split, choix du patch de chaque partie. `LINK` et le split sont des
-comportements de `mr-brain` : ils vivent dans son état de projet, pas
-dans le moteur.
-
-Un fichier JSON par patch, dans le dépôt (`miss-tables/patches/`),
-versionné par git. Les paramètres y sont écrits par leur nom déclaré
-par les blocs, pas par leur position : ajouter un traitement ne casse
-pas les patchs existants. Les tables d'onde ne sont pas dans le patch,
-qui les cite par leur nom.
-
-## Slice 11 : LFO à pas (cadrée et arbitrée le 2026-12-25, 11.A et 11.B codées le 2026-12-25)
-
-Exemple : `"steps": { "lfo1": [0, 7, 12, 3] }`, `lfo1.shape` à `step`,
-route de `lfo1` vers `op1.pitch` à 0,5 : la touche tenue fait jouer à
-`OP 1` la note, sa quinte, son octave, sa tierce mineure, en boucle.
-
-Origine : technique 3 du tutoriel Hydrasynth de Sarah Belle Reid (voir
-« Lot `exp/` »), demande de l'utilisateur du 2026-12-25 (« on code lfo à
-pas »).
-
-**Arbitré par l'utilisateur le 2026-12-25** :
-
-1. Nouveau réglage `opN.pitch` (-24 à 24 demi-tons) : une séquence par
-   opérateur, comme dans la vidéo.
-2. Un pas s'écrit en demi-tons, -24 à 24 ; le LFO sort pas / 24 ; une
-   route de profondeur 0,5 vers une hauteur donne les demi-tons exacts.
-3. Un cycle du LFO = toute la liste.
-4. Périmètre : fichier du patch, vignette, et édition des pas dans l'app.
-
-**Découpage** : 11.A moteur, patch, vignette (faite) ; 11.B édition des
-pas dans l'app (codée, voir « 11.B » plus bas).
-
-**Posé en codant la 11.A, à confirmer** :
-
-- 64 pas au plus ; pas de fondu ni de glissement entre deux pas.
-- Un LFO en `step` sans liste rend 0.
-- `opN.pitch` en fin des réglages d'opérateur, case `PIT` (7e) de la
-  page `OPn`, dans le groupe de `RAT` et `DET`.
-- `opN.pitch` suivi à l'échantillon pour un LFO rapide, comme
-  `voice.pitch`. Sous 20 Hz, la hauteur change par bloc (1,33 ms).
-- `updatePatchJson` garde l'objet `steps` tel qu'il est dans le fichier.
-- Vérifié : 7 tests ; 9 rendus de `patches/exp/` identiques à l'octet
-  avant et après (aucun patch existant n'emploie ces réglages).
-- Non traités : déclenchement d'une enveloppe par un LFO (technique 4),
-  unisson (technique 5).
-
-### 11.B : édition des pas dans l'app (arbitrée et codée le 2026-12-25, v0.48.0)
-
-Exemple : `lfo2.shape` à `step`, page `LFO2`, encodeur 7 (`LEN`) monté à
-12 ; flèche bas, le module `STEPS` montre `STEP2 1-8` ; l'encodeur 2
-monté de 7 crans écrit `+7` au pas 2 ; flèche droite, `STEP2 9-16`, les
-pas 13 à 16 sont vides. `Cmd` + `S` écrit `"steps": { "lfo2": [0, 7, ...] }`.
-
-**Arbitré par l'utilisateur le 2026-12-25** :
-
-1. Les pages de pas sont dans un module `STEPS` à part, après `LFO`
-   (15 modules), pas dans le cycle des pages `LFO1` à `LFO4`.
-2. Le nombre de pas se règle par une case `LEN`, 7e de la page `LFOn`,
-   1 à 64, un cran par pas. Un pas ajouté vaut 0 ; raccourcir garde les
-   valeurs en mémoire le temps de la session, le fichier n'écrit que les
-   pas comptés.
-3. Un pas tourne par demi-ton entier ; `Maj` tenue : par centième de
-   demi-ton.
-
-**Posé en codant, à confirmer** :
-
-- Le module `STEPS` ne montre que les LFO en forme `step`, et pour
-  chacun autant de pages de 8 que sa liste en demande (12 pas : 2
-  pages ; pas de liste : 1 page vide de pas). Aucun LFO en `step` : une
-  page `STEPS` à 8 cases vides. `Facade::follow(patch)` tient ces pages
-  à jour ; la fenêtre l'appelle à chaque passage (30 Hz).
-- Une case au-delà du nombre de pas se dessine vide (`--`) et son
-  encodeur ne fait rien.
-- Case d'un pas : barre depuis la ligne du zéro, pleine hauteur à +/- 24 ;
-  valeur en clair (`+7`, `+7.25`) ; nom = rang du pas. En jeu, la
-  vignette du pas que le LFO joue est inversée.
-- `LEN` s'affiche sur la page de tout LFO, en `step` ou non. Un LFO sans
-  liste montre 0 ; l'app ne ramène pas une liste à 0 pas.
-- Réglage fin : un centième tous les 8 pas bruts d'encodeur (un
-  demi-ton en 800 pas bruts, 3,3 s touche tenue). Un cran entier
-  repart du demi-ton le plus proche.
-- Rangs : les pas suivent les réglages du bus (`icon::stepFirst`),
-  hors de la table des paramètres, comme le bus. `Synth::setStep` et
-  l'évènement `step` de l'hôte portent le changement au fil audio, par
-  partie ; les voix qui sonnent l'entendent aussitôt.
-- Sauvegarde : `updatePatchJson` réécrit la liste d'un LFO quand elle
-  diffère de celle du fichier, au centième de demi-ton, un pas entier
-  sans virgule ; une liste non touchée reste telle qu'écrite.
-- `Ctrl` + encodeur sans effet sur un pas.
-- Vérifié : 7 tests, 294 verts ; l'app se construit. Jamais essayé dans
-  la fenêtre ni écouté.
-- Non traités : pages de pas dans l'outil `miss-tables-icons` et images
-  du manuel ; pas copiés, décalés ou tirés au hasard ; édition à la MK2.
-
-## Bibliothèque partagée (slice 0, faite le 2026-12-23)
+- Un appui répété sur le pad passe à l'exemplaire suivant (`ENV` 1 à 3,
+  `LFO` 1 à 4, `FILTER` 1 ou 2, pages de `MOD`).
+- Créer une modulation : tenir `ENV` ou `LFO` et toucher un paramètre.
+  Les sources sans pad se choisissent dans la page `MOD`.
+- Dans `MATRIX`, les 16 pads sont les 16 cases : pad tenu + encodeur
+  pour la profondeur, un autre pour le type. `EDIT` tenu + pad change de
+  module.
+- Les pads ne jouent pas de notes en mode édition : l'arpège tenu ou la
+  boucle de gestes font entendre le patch.
+- `SRC`, `RESO` et `STEPS` n'ont pas encore de pad (question 32).
+
+**Scènes.** Le principe des scènes et verrous de `miss-track` (fondu
+entre deux jeux de valeurs) s'appliquera aux paramètres d'une partie,
+dans le module `PERF`. Seuls les paramètres continus entrent dans une
+scène ; les autres gardent la valeur du patch. À cadrer.
+
+## Code
 
 ```
 music/
-  libs/
-    mk2/      HID, LED, écrans de la MK2          (miss-track/mk2/)
-    host/     files, hôtes audio et MIDI           (parties génériques de
-              (JUCE, JACK), clock                   miss-track/host/, pi/, app/)
-    fx/       effets, une classe par effet         (extraits de engine/LoopFx,
-                                                    slice 7.A, 2026-12-24)
-    screen/   dessin d'un écran en mémoire         (engine/Screen)
-  miss-track/   moteur, façade, app, pi
-  miss-tables/  moteur, app, pi
-  mr-brain/     Python
+  libs/           partagé avec miss-track (cibles oalam-*)
+    mk2/          HID, LED, écrans de la MK2 (ne sert pas à miss-tables)
+    host/         file sans verrou, StatusCell, table des touches, suiveur de clock
+    fx/           une classe par effet (Svf, Lofi, DjFilter, Kill, Gate, Drop, Comb,
+                  Noise, Flanger, Chorus, Delay, Reverb, Limiter, Dist, Lfo)
+    screen/       Screen, police 5 x 7, Pen, FxIcons
+  miss-tables/
+    engine/       moteur, sans JUCE ni matériel
+      blocks/     les tables de familles : Sources, Processors, Filters,
+                  Resonators, Effects
+    host/         Player (MIDI vers moteur, clock), Facade (pages), Session,
+                  PatchBrowser ; sans JUCE
+    app/          app Mac (JUCE)
+    tools/        miss-tables-render, miss-tables-icons
+    bench/        miss-tables-bench
+    patches/, tables/, manual/, tests/, third_party/
 ```
 
-**Fait le 2026-12-23** (`libs/` v0.1.0, `miss-track` v0.44.0). Le tri
-fichier par fichier donne moins de générique que le schéma ci-dessus :
-
-| Dans `libs/` | Contenu | Resté dans `miss-track` |
-|---|---|---|
-| `mk2/` | tout `miss-track/mk2/` (entrées, LED, écrans, `Device`, `Hidapi`, `mk2-probe`) et ses tests | rien |
-| `host/` | `Queue.h` seul (file sans verrou, espace de noms `host`) | `Events`, `StatusCell`, `Mk2Facade`, `Mk2Thread`, `Mk2Hidapi` : tous incluent le moteur de `miss-track` (`Engine`, `Status`, table des commandes) ; `app/` (JUCE) et `pi/` (JACK, ALSA) aussi |
-| `screen/` | classe `Screen` et sa police 5 x 7 (espace de noms `screen`) ; `Pen`, boîte à dessin des vignettes, depuis la slice 8.A | le dessin de l'état (`drawStatus`, `drawMenuLines`...), `Mk2Screens`, `Mk2Icons` |
-
-Conséquence pour la 1.B : `libs/host/` n'apporte que la file ; l'hôte
-audio et MIDI de `miss-tables` (JUCE) est écrit dans `miss-tables/app/`.
-Un hôte audio commun aux deux apps ne se justifie pas avant qu'un
-second code en ait besoin à l'identique.
-
-Cibles CMake : `oalam-mk2`, `oalam-mk2-hid`, `oalam-host`,
-`oalam-screen`, `oalam-libs-tests` (noms posés sans arbitrage).
-`miss-track` prend `libs/` par `add_subdirectory(../libs)`.
-
-Non vérifié : `miss-track-pi` n'a pas été reconstruit sur le Pi ; le Pi
-doit recevoir `libs/` à côté de `miss-track/` (README de `miss-track`).
-
-Constats faits avant la slice, en lisant `miss-track/CMakeLists.txt` :
-
-- `miss-track-host` lie aujourd'hui `miss-track-engine` : `host/` mêle du
-  générique (`Queue`, `Mk2Thread`, `Mk2Hidapi`) et du propre à
-  `miss-track` (`Events`, `Mk2Facade`). Le tri se fait fichier par
-  fichier ; je ne l'ai pas encore fait.
-- `LoopFx` : son degré de liaison à la boucle n'est pas vérifié.
-- Le build du Pi et le README de `miss-track` citent des chemins
-  (`rsync` du dossier `miss-track/` seul) qui ne suffiront plus.
-
-Critère de fin de la slice 0 : aucun changement de comportement ; les
-tests de `miss-track` passent tous ; l'app Mac et `miss-track-pi` se
-construisent ; README, CHANGELOG et SPEC de `miss-track` à jour.
-
-Préalable : les modifications en cours de `miss-track` (14.B, 14.C, non
-commitées) sont commitées avant le déplacement, pour ne pas mêler deux
-opérations dans un commit.
+- **Familles enfichables** (`engine/Block.h`) : une table par famille,
+  tenue à la main ; l'ordre de la table est l'ordre des valeurs du
+  réglage `type` ou `model`. Une classe s'ajoute en fin de table : les
+  valeurs écrites par nom dans les patchs ne bougent pas. Une classe
+  donne son nom et un libellé par réglage de son emplacement ; les
+  réglages restent ceux de l'emplacement. Pas de fonction virtuelle dans
+  une boucle par échantillon.
+- **Dépendances** : `sst-filters`, `sst-basic-blocks` (GPL-3.0) et
+  `simde` (MIT), épinglés par commit ; code de Rings et de Plaits (MIT)
+  copié sans modification dans `third_party/mutable/` ; nlohmann/json
+  (MIT) ; JUCE pour l'app. Conséquence : `miss-tables` est GPL-3.0 s'il
+  est diffusé.
+- **Non-régression** : un jeu de rendus de référence (chaque patch en x1,
+  x2, x4 et sur la phrase `--acid`) doit sortir identique à l'octet
+  avant et après une slice qui ne vise pas à changer le son. Ils ne
+  valent que pour une même construction.
+- Commandes de construction, de test et de banc : README.md.
 
 ## Matériel
 
-- **Pi 5**, 4 ou 8 Go, alimentation officielle, refroidisseur. Prix non
-  vérifiés (de mémoire : 90 à 115 € hors carte SD).
-- **Audio (arbitré le 2026-12-23)** : le DAC Sabre I2S de l'utilisateur
-  est la sortie du synthé, câblée aux entrées de la DT2. `miss-tables`
-  n'a pas d'entrée audio. Aucun DAC à ajouter.
-- **Daisy** : elle porte `miss-track` dans la boîte (décision 6), pas
-  `miss-tables`. Elle dépend de la slice 9 de `miss-track`, pas encore
-  codée.
-- **Sur le Mac (arbitré le 2026-12-23)** : pour la slice 1.B, le synthé
-  sort sur la sortie audio courante du Mac, sans passer par la DT2. Le
-  câblage vers les entrées de la DT2 se règle plus tard.
+- **Pi 5**, 4 ou 8 Go, alimentation officielle, refroidisseur ; pas
+  encore acheté.
+- **Audio** : le DAC Sabre I2S de l'utilisateur est la sortie du synthé,
+  câblée aux entrées de la DT2. Aucun DAC à ajouter.
+- **Daisy** : elle porte `miss-track` dans la boîte, pas `miss-tables`.
+- **Sur le Mac** : sortie audio courante, sans passer par la DT2.
 
 ## Phases
 
-Découpage des slices 0 et 1 arbitré le 2026-12-23.
+Chaque slice livre, avec son code, sa part du manuel. Le détail de
+chaque slice (cadrage, critères, mesures, écoutes) est dans
+ARBITRAGES.md, sous le même nom.
 
-**Manuel utilisateur (demande du 2026-12-23).** Chaque slice livre, en
-même temps que son code, la partie correspondante de
-[manual/](manual/_index.md) (une note par thème, `manual/assemble.sh` fabrique le fichier final). Le manuel décrit ce qui marche, pas la cible.
-
-| Slice | Contenu | Dépend de | Statut |
+| Slice | Contenu | Version | Statut |
 |---|---|---|---|
-| 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | fait le 2026-12-23 (v0.1.0, 35 tests verts), non écouté |
-| 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | fait le 2026-12-23 (`libs/` v0.1.0, 301 tests verts côté `miss-track`), hôte du Pi non reconstruit |
-| 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | faite le 2026-12-23 (v0.2.0, 41 tests verts) ; app lancée, aucune note jouée ni écoutée |
-| 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) |
-| 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
-| 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
-| 3.C | LFO en bande audio : routes d'un LFO vers hauteur, niveaux et position de table calculées par échantillon à partir de 20 Hz ; coût au banc | 3.B | faite le 2026-12-23 (v0.6.0, 71 tests verts) ; rendus écoutés (`cloche` et `montee` bons, sans accroc au passage des 20 Hz ; `grogne` réglé à l'écoute) |
-| 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | faite le 2026-12-23 (v0.7.0, 85 tests verts) ; rendus `filtre` et `deux-filtres` écoutés et validés ; `LP 3-Ler` et `LP Ldr12` renvoyés à la 4.B |
-| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | faite le 2026-12-23 : 4.B1 (v0.8.0), 4.B2 Steiner (v0.9.0), 4.B3 `LP Gate` et `Vowel` (v0.10.0, 90 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) ; Steiner par un état variable écrêté, pas par un Sallen-Key |
-| 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | faite le 2026-12-23 (v0.11.0, 94 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) |
-| 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) ; propositions de détail à confirmer |
-| 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
-| 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
-| 5.D | Lecture des vraies tables WAV (Serum, Surge, AKWF) : taille de cycle du fichier, cycle ramené à 2 048 par son spectre | 5.A | faite le 2026-12-24 (v0.39.0, 247 tests verts, 468 tables de Surge XT lues sur 490) ; les huit rendus écoutés et validés par l'utilisateur le 2026-12-25 |
-| 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
-| 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
-| 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
-| 6.D | Famille Mutable : résonateur modal de Rings par voix, après les filtres (`resonator.*`), code repris dans `third_party/mutable/` | 4.A | faite le 2026-12-23 (v0.18.0, 132 tests verts) ; écoutée : `corde` presque une corde, `plaque` métallique, `caisse` gagne un corps |
-| 6.E | Famille Mutable : source Plaits par voix, 8 modèles (`source.*`) | 6.D | faite le 2026-12-23 (v0.19.0, 137 tests verts) ; écoutée : 5 patchs sur 8 bien reçus, `charley` à affiner, `essaim` et `poussiere` retouchés puis jugés dans le bon sens |
-| 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
-| 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
-| 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D faite le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, écoutée et validée, reste l'essai sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 faite le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, écoutée et validée) ; **slice 7 close le 2026-12-24** : tout est écouté et validé par l'utilisateur, restent les vignettes de `LFO` / `LFO2` (slice 8) ; **clock essayée par simulation le 2026-12-25** (v0.39.2, `libs/` v0.10.0 : gigue de ± 1,5 ms, saut de tempo, arrêt et nouveau Start ; le tempo oscillait de ± 2,4 BPM, `host/Player` suit maintenant le suiveur de clock de `miss-track` monté dans `libs/host/` : ± 0,05 BPM, position à 0,4 ms), l'essai sur la DT2 elle-même reste à faire à l'occasion |
-| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; **essai complet fait par l'utilisateur le 2026-12-25** : « à affiner, mais pour le moment ça me convient » ; trois retours : page `SRC` sans effet à l'oreille (le nom du modèle change, pas le son ; non reproduit dans le moteur ni dans l'hôte, 2 tests ajoutés, à reprendre dans l'app), matrice impossible à essayer (8.G), vignettes redondantes (8.F) ; 8.F et 8.G cadrées le 2026-12-25 |
-| 8.F | Vignettes larges à la manière Elektron : un dessin pour plusieurs cases (filtre, enveloppes, échos du bus, filtre de la saturation, forme du LFO) | 8 | cadrée le 2026-12-25, groupes arbitrés (« tous les doublons ») ; **codée le 2026-12-25** (v0.40.0, puis v0.41.0 : un pictogramme par modèle de source et de résonateur, 254 tests verts, planches du manuel rejouées, regardées par le codeur), à regarder à l'écran par l'utilisateur ; ordre des cases changé sur 4 pages, à confirmer |
-| 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
-| 9 | Deux parties : un patch et un canal MIDI chacune, réservoir de 16 voix partagé ; 9.A moteur, 9.B hôte et app | 8 | cadrée le 2026-12-25 (« Slice 9 : deux parties »), canal réglable par partie arbitré, propositions principales confirmées le 2026-12-25 ; **9.A faite le 2026-12-25** (v0.46.0, 276 tests verts, 381 rendus identiques, rendu à deux patchs à écouter) ; **9.B codée le 2026-12-25** (v0.47.0, 287 tests verts, fenêtre à essayer), avant la 30.G de `mr-brain` |
-| suivantes | `LINK` / split, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
-| 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré ; **faite le 2026-12-25** (v0.42.0, 254 tests verts) : 74 essais déplacés, 47 instruments écrits sans écoute, niveaux recalés sur mesure, rendus dans `~/Desktop/miss-tables-patchs/` ; reste le tri à l'oreille par l'utilisateur |
-| 11 | LFO à pas : forme `step`, objet `steps` du patch, `opN.pitch` ; 11.A moteur et vignette, 11.B édition des pas dans l'app | 3.B | 11.A faite le 2026-12-25 (v0.45.0), jamais écoutée ; **11.B codée le 2026-12-25** (v0.48.0, 294 tests verts, module `STEPS` et case `LEN` à essayer dans la fenêtre) |
-
-**Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
-le Mac, le banc compare les variantes entre elles (coût par voix,
-x1 / x2 / x4) ; le seuil se fixe quand le Pi 5 est mesuré.
-
-Critère de fin de la 1.A (proposition) : tests verts ; le banc sort la
-charge par voix pour x1, x2 et x4 ; un rendu hors ligne en fichier WAV
-permet d'écouter les préréglages `PARA` et `STACK` avant que l'app
-existe.
-
-Fait en 1.A, à savoir pour la suite :
-
-- **Mesure du banc sur le Mac** (16 voix, moyenne par bloc de 1 333 µs) :
-  x1 de 20 à 26 µs, x2 de 18 à 50 µs, x4 de 36 à 101 µs selon la
-  matrice ; pire bloc 183 µs (13,8 %) en x4 avec 16 cases actives. Le
-  détail est dans README.md.
-- **Cases sync et anneau** : muettes en 1.A, calculées depuis la
-  slice 2.
-- **Posé sans écoute** : profondeurs d'usine 0,5 (réinjection 0,4),
-  indice maximal de 2 cycles à profondeur 1, réinjection lissée sur deux
-  échantillons, marge de sortie de 0,25, glissement de la matrice étalé
-  sur un bloc.
-- **Dépendance ajoutée** : nlohmann/json (licence MIT), pour lire les
-  patchs.
-- **Phase des opérateurs** remise à zéro à chaque note en 1.A ; réglage
-  `opN.phase` depuis la slice 2.
-
-Fait en 1.B, à savoir pour la suite :
-
-- **`host/Player`** (sans JUCE) porte la traduction du MIDI et le rendu
-  par tranches ; l'hôte du Pi 5 le reprendra tel quel. `app/` ne contient
-  que JUCE.
-- **Retard constant d'un bloc de la carte** : une note est jouée à sa
-  place dans le bloc suivant celui où elle arrive. Il s'ajoute à la
-  latence de la question 22.
-- **Tous les canaux MIDI** jouent la partie unique ; le canal par partie
-  vient avec la seconde partie.
-- **Posé sans arbitrage**, à confirmer ou retirer : x2 au lancement,
-  clavier dessiné dans la fenêtre, bouton `Reload`, aucune entrée MIDI
-  matérielle cochée au départ, port virtuel nommé `miss-tables`.
-- **Changement de patch** : sous un verrou que le fil audio essaie sans
-  attendre ; un bloc de silence au plus, notes coupées.
-
-Fait en 2, à savoir pour la suite :
-
-- **Sync sans limitation de bande.** Le retour de phase est placé à la
-  fraction d'échantillon près, mais la cassure n'est pas adoucie : le
-  repliement est laissé au suréchantillonnage. À juger à l'écoute en x1
-  et x2 ; une correction (polyBLEP ou fenêtre, comme le `Window` de
-  l'Hydrasynth) reste possible.
-- **Le sync suit le cycle nu de la source**, pas sa phase modulée ; un
-  retour de phase imposé par un sync ne compte pas comme un cycle pour
-  une autre case sync.
-- **Anneau sur la diagonale** : carré de l'échantillon courant (et non
-  produit avec l'échantillon précédent, comme les autres cases),
-  passe-haut à 20 Hz, un par opérateur.
-- **Écoute du 2026-12-23 (rendus hors ligne)** : `RING` à profondeur 1
-  jugé utilisable ; glissement du sync sans marche ; x1 grésille
-  légèrement plus que x2 sur le sync ; le patch `hydra` saturait un peu
-  sur l'accord, son `amp.level` est passé de 0,8 à 0,5 (à réécouter).
-- **Encore posé sans écoute** : coupure du passe-haut, anneau sur la
-  diagonale, `opN.phase` en `FREE`.
-- **Coût** : nul à l'échelle du banc (`HYDRA`, une case de chaque type,
-  16 voix : 22 µs par bloc en x2, contre 40 µs pour `STACK FB`).
-- **Patch d'essai « Drone RM »** de DUAL-VCO.md non écrit : il demande
-  l'équivalent du `BAL` du Syntakt, à faire correspondre.
-
-Fait en 3.A, à savoir pour la suite :
-
-- **Charge de base en hausse d'environ un quart** : `STACK FB`, 16 voix,
-  40 µs avant et 51 µs après en x2 (77 et 105 µs en x4, soit 7,8 % du
-  bloc). Cause : glissements par échantillon des niveaux, panoramiques
-  et gain, et matrice calculée par voix. 8 routes actives n'ajoutent
-  rien de mesurable (52 µs en x2).
-- **Écoute du 2026-12-23 (rendus hors ligne)** : `breathe` respire sans
-  grésillement ; chute de hauteur de `pluck` plutôt lisse, sans
-  certitude. Sans route, le rendu de `stack` est identique à celui
-  d'avant la 3.A, échantillon par échantillon (écart maximal 0 sur
-  672 000 valeurs). Molette et pression jamais essayées au contrôleur.
-- **`Voice::process`** fait un bloc complet ; `Voice::render` reste pour
-  les tests. Le synthé ne tient plus de matrice commune.
-- **Paramètres à choix** : leurs valeurs sont nommées dans la table des
-  paramètres (`values`), le patch les cite par leur nom.
-
-Fait en 3.C, à savoir pour la suite :
-
-- **Mesure du banc sur le Mac** (`STACK FB`, 16 voix, moyenne par bloc
-  de 1 333 µs) : sans route 49 µs en x2 et 103 µs en x4, inchangé ; un
-  LFO audio vers la hauteur 63 et 128 µs ; trois LFO audio (hauteur,
-  niveau, table) 87 et 173 µs (12,9 %) ; les mêmes par bloc 49 et
-  100 µs. Un LFO rapide ajoute donc de 13 à 25 µs en x2 pour 16 voix.
-- **Sous 20 Hz rien ne change** : les patchs d'avant rendent pareil.
-- **`opN.position` sans effet audible** : les 6 tables d'usine n'ont
-  qu'un cycle (vrai depuis la 1.A). Le calcul par échantillon est en
-  place, il s'entendra avec la première table à plusieurs cycles.
-- **Non optimisé** : le sinus du LFO et le 2^x de la hauteur sont ceux
-  de la bibliothèque standard, par échantillon. À reprendre si le Pi 5
-  le demande.
-
-Slice 4 = filtres, slice 5 = tables à plusieurs cycles, slice 6 = traitements d'opérateur (choix utilisateur du 2026-12-23). L'ordre des slices 7 et suivantes n'est pas arbitré.
+| 0 | `music/libs/` : `mk2`, `host`, `screen` sortis de `miss-track` | `libs/` 0.1.0 | fait ; hôte du Pi non reconstruit |
+| 1.A | moteur seul, patch JSON, banc | 0.1.0 | fait |
+| 1.B | app Mac jouée en MIDI | 0.2.0 | fait |
+| 2 | cases anneau et sync, préréglages, phase à la note | 0.3.0 | fait, écouté |
+| 3.A à 3.C | routes, enveloppes, LFO, macros ; SPD x MULT, modes, clock ; LFO en bande audio | 0.4.0 à 0.6.0 | fait, écouté |
+| 4.A à 4.C | filtres : socle `sst-filters`, types écrits ici, types hors Hydrasynth | 0.7.0 à 0.11.0 | fait, écouté |
+| 5.A à 5.D | tables à plusieurs cycles, morphing spectral, liste de formes, vraies tables WAV | 0.12.0 à 0.14.0, 0.39.0 | fait, écouté |
+| 6.A à 6.C | mutants spectraux, famille acide, mutants par échantillon | 0.15.0 à 0.17.0 | fait, écouté |
+| 6.D, 6.E | résonateur modal de Rings, source Plaits (8 modèles) | 0.18.0, 0.19.0 | fait, écouté |
+| 6.F | interface enfichable par classe | 0.20.0 à 0.23.0 | fait |
+| 6.G, 6.H | modèles de Plaits et de Rings restants | jusqu'à 0.28.0 | fait, écouté |
+| 7.A à 7.E | `libs/fx/`, inserts, bus, effets calés sur la clock, modulation des effets | 0.29.0, 0.30.0, 0.34.0, 0.38.0 | fait, écouté ; clock essayée par simulation, pas sur la DT2 |
+| 7.F | saturation à types `DIST` | 0.31.0, 0.31.1 | fait, écouté |
+| 8.A à 8.E | vignettes, export vers le manuel, fenêtre du Mac, valeurs jouées | 0.32.0 à 0.38.2 | fait, essayé : « à affiner, mais ça me convient » |
+| 8.F | vignettes larges, pictogrammes des modèles | 0.40.0, 0.41.0 | codé ; à regarder à l'écran |
+| 8.G | cellules de la matrice dans la fenêtre | | cadré ; à coder |
+| 9.A | moteur à deux parties | 0.46.0 | fait ; rendu à deux patchs à écouter |
+| 9.B | deux parties dans l'hôte et l'app | 0.47.0, 0.48.1 | codé ; fenêtre à essayer |
+| 10 | bibliothèque de patchs par instrument, lot `exp/`, second lot | 0.42.0, 0.43.0, 0.49.0 | fait ; tri à l'oreille à faire |
+| 11.A | LFO à pas, `opN.pitch` | 0.45.0 | fait ; jamais écouté |
+| 11.B | édition des pas dans l'app | 0.48.0 | codé ; à essayer |
+| à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
 
-Tranchées le 2026-12-23 et reportées dans les sections concernées :
-réglage du split dans `PART`, `FREEZE` sur une track de la DT2, table
-des étiquettes, préréglages de la matrice, cases `DLY` / `REV` et effets
-de boucle, nombre de filtres / enveloppes / LFO, macros, ordre des
-familles, format des patchs.
+Les numéros jusqu'à 28 sont ceux de l'ancienne spec, que le code et le
+journal citent ; les questions tranchées n'y figurent plus. Les numéros
+30 et suivants ont été relevés dans le corps du texte à la relecture du
+2026-12-25.
 
-1. **Sortie** : une paire suffit-elle, ou deux paires un jour ? Une
-   seule pour l'instant ; ne bloque rien.
-2. **Licence** : tranché le 2026-12-23 pour `sst-filters` (retenu,
-   `miss-tables` devient GPL-3.0 s'il est diffusé). Reste ouvert pour
-   Vital.
-3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
-   préréglages).
-4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer
-   avec le module `PERF`, hors des premières slices.
-5. **Ordre des slices** : tranché le 2026-12-24 pour les deux
-   suivantes, 7 = effets, 8 = interface Mac au clavier (table des
-   phases). Reste ouvert : l'ordre des slices 9 et suivantes, et le
-   numéro de la slice « LIVE REC du Pi » dans `mr-brain`.
+1. **Sortie** : une paire suffit-elle, ou deux paires un jour ?
+2. **Licence** : ouvert pour une reprise de code de Vital.
+4. **Scènes et verrous** sur les paramètres d'une partie : à cadrer avec
+   le module `PERF`.
+5. **Ordre des slices à venir**, et numéro de la slice « LIVE REC du
+   Pi » dans `mr-brain`.
 6. **Apports DUAL-VCO** : position de matrice par voix en lecture
    `NOTE` ; `BEND` commun ou par opérateur ; sort du patch d'essai
    « Duck ».
-
-### Points soulevés par la revue du 2026-12-23 (non arbitrés)
-
-Tranchés le 2026-12-23 et reportés plus haut : calcul de la matrice
-par échantillon (7), format audio et absence de seuil avant le Pi 5
-(8), identité des paramètres (9), découpage des slices 0 et 1 (10),
-patch JSON dès la slice 1 (11), architecture en blocs et absence
-d'arpégiateur (12), câblage audio de la boîte (13), clock et commandes
-en MIDI (14, 15), encodeurs en mode jeu (16), sync progressif (17),
-16 voix partagées et vol de voix (18), patch et projet (19),
-2 traitements par opérateur (20), paramètres non continus hors des
-scènes (21), sortie du Mac pour la 1.B (24).
-
-Restent ouverts, aucun ne bloque la slice 1.A :
-
-18. **Coût de l'unisson** dans le réservoir de 16 voix.
-22. **Latence du synthé** par rapport aux tracks de la DT2 (tampon du
-    synthé, conversion, entrée de la DT2) : à mesurer à l'essai.
+18. **Unisson** : son coût dans le réservoir de 16 voix.
+22. **Latence du synthé** par rapport aux tracks de la DT2 : à mesurer.
 23. **Couleur des pads par zone de split**, clignotement des LED
     `SYN 1` / `SYN 2`.
-25. **Effets partagés avec une Daisy** : `miss-track` sur la Daisy et
-    `miss-tables` sur le Pi compilent les mêmes effets de `libs/fx/`
-    pour deux cibles.
-26. **Table des SysEx** et **table des numéros NRPN** : à écrire à la
-    slice d'édition.
-27. **Câblage du Mac vers les entrées de la DT2**, après la 1.B.
-28. **Saturation à types** : cadrée le 2026-12-24 en slice 7.F
-    (« Slice 7.F : saturation à types »), propositions confirmées,
-    7.F.1 faite, 7.F.2 codée et écoutée. Calcul par primitive écarté
-    le 2026-12-24 (le repliement mesuré sur un accord aigu est à
-    -54 dB). Niveaux recalés le même jour (`libs/` v0.5.1) : les 12
-    types sortent à 3 dB près du son sans effet. Close, sauf retour
-    d'écoute.
+25. **Effets partagés avec une Daisy** : `libs/fx/` compilé pour deux
+    cibles.
+26. **Table des SysEx** et **table des numéros NRPN**.
+27. **Câblage du Mac vers les entrées de la DT2.**
+30. **`STRING` à `damping` 1** ne s'éteint pas : borner la course comme
+    pour `FM` et `STRING REV`, ou garder le maintien comme effet.
+31. **Limiteur par voix dans le résonateur**, pour un son tenu.
+32. **Place de `SRC`, `RESO` et `STEPS`** sur les 16 pads de la MK2 ;
+    geste de sortie du module `MATRIX` ; bascule rapide édition / jeu.
+33. **96 kHz** si le Pi 5 suit : calcul à 96 kHz avec sortie à 48 kHz
+    (le x2 actuel) ou sortie à 96 kHz.
+34. **Deux parties et bus** : niveau auquel les échos entrent dans la
+    réverbe.
+35. **Déclenchement d'une enveloppe par un LFO** (lot `exp/`).
+36. **Page `SRC` sans effet à l'oreille dans l'app** : le nom du modèle
+    change, pas le son ; non reproduit dans le moteur ni dans l'hôte.
+37. **Propositions posées en codant et jamais confirmées** : elles sont
+    décrites ici comme le comportement de l'outil ; leur liste, slice par
+    slice, est dans ARBITRAGES.md (« Posé en codant », « Posé sans
+    arbitrage »).

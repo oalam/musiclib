@@ -38,8 +38,9 @@ enveloppe 1 à son sommet : 0,3 x 119,6 = 35,9 demi-tons, soit
 200 x 2^(35,9 / 12) = 1 590 Hz.
 
 Les coefficients sont refaits une fois par bloc et par voix, puis
-glissent en ligne droite à chaque échantillon. Au début d'une note,
-l'état du filtre de la voix repart de zéro.
+glissent en ligne droite à chaque échantillon. Au début d'une note sur
+une voix au repos, l'état du filtre repart de zéro ; une voix reprise
+encore sonnante garde le sien.
 
 ## Le drive
 

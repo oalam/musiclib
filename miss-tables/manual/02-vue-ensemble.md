@@ -12,8 +12,9 @@ d'être sculptés.
 
 `miss-tables` est un synthé polyphonique à 4 opérateurs par voix : chaque
 opérateur lit une table d'onde, et une matrice 4 x 4 dit qui module qui.
-Le son passe ensuite dans deux filtres, un ampli et un résonateur, et
-presque tout se module.
+Le son passe ensuite dans deux filtres, un ampli et un résonateur, puis
+dans des effets, et presque tout se module. Deux parties, chacune avec
+son patch, se partagent les 16 voix.
 
 ## Le trajet du son dans une voix
 
@@ -29,7 +30,8 @@ Le schéma se lit de gauche à droite :
 | 4. Filtres | deux filtres retirent ou soulignent une partie du son | « Filtres » |
 | 5. Ampli | donne à la note sa forme dans le temps et sa force | « Ampli » |
 | 6. Résonateur | fait sonner le tout comme une corde ou une plaque | « Résonateur » |
-| 7. Mélange | les 16 voix sont additionnées dans une paire stéréo | « La sortie audio », plus bas |
+| 7. Mélange | les voix d'une partie sont additionnées dans une paire stéréo | « La sortie audio », plus bas |
+| 8. Effets et bus | la somme passe dans les 8 cases d'effets de la partie, puis envoie au delay et à la réverbe communs ; un limiteur tient la sortie | « Effets », « Bus : delay et réverbe » |
 
 En pointillé, la modulation : elle ne porte pas de son, elle fait bouger
 les réglages des blocs pendant la note (« Modulation »).
@@ -108,7 +110,7 @@ côte.
 - **En parallèle**, la voix se sépare en deux chemins : chaque
   opérateur dit quelle part de lui va à chaque filtre. C'est le moyen
   d'avoir deux couleurs dans une même note.
-- **Chaque filtre a 29 types**, du passe-bas classique au peigne et à
+- **Chaque filtre a 28 types**, du passe-bas classique au peigne et à
   la voyelle, et son propre drive (« Filtres »).
 
 ## La modulation : ce qui fait bouger le son
@@ -224,8 +226,7 @@ opérateur ou par filtre.
   restent muets. La carte doit tourner à 48 kHz (« Jouer le synthé sur le Mac »).
 - **Dans le montage visé** (pas encore en place) : la paire entre dans
   les entrées audio de la DT2, qui la traite comme une source externe.
-  Une seule paire est prévue même quand le synthé aura deux parties ;
-  elles y seront mêlées.
+  Il n'y a qu'une paire pour les deux parties : elles y sont mêlées.
 
 ## Comment le programme est découpé
 
@@ -288,7 +289,8 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
   `caisse-claire`, `charley`, `grains`, `essaim`, `parole`, `souffle`,
   `poussiere`.
 - **Accords, additif, corde, lame, FM à 6 opérateurs, console, ensemble
-  de cordes** : 7 autres modèles de Plaits à la même place. Patchs
+  de cordes** : 9 autres modèles de Plaits à la même place (la FM à
+  6 opérateurs en compte 3, un par banque), 17 en tout. Patchs
   `accord`, `orgue`, `pincee`, `lame`, `fm6`, `puce`, `nappe`.
 - **Cordes, barres et plaques** : une impulsion courte dans le
   résonateur de Rings, qui sonne à la hauteur de la note. Patchs
@@ -297,8 +299,22 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
   sur les notes jouées fort, dans un diode ladder. Patch `slide`.
 - **Jeu expressif** : vélocité, pression par note, molettes et 8 macros
   sont des sources de modulation comme les autres.
+- **Séquences dans une note** : un LFO à pas joue une liste de hauteurs
+  tant que la touche est tenue (« Modulation », « Le LFO à pas »).
+- **Effets et espace** : 8 cases d'effets par partie (saturations,
+  filtre, peigne, chorus, porte et flanger calés sur la clock), un delay
+  et une réverbe communs, un limiteur en sortie (« Effets », « Bus :
+  delay et réverbe »).
+- **Deux instruments à la fois** : deux parties, un patch et un canal
+  MIDI chacune, dans le même réservoir de 16 voix (« Jouer le synthé sur
+  le Mac », « Deux parties »).
 
 ## Ce qu'il n'a pas encore
 
-Pas de delay ni de réverbe (les effets d'insert sont là, voir « Effets »), une seule partie, pas de page d'édition sur la MK2, pas de version Pi 5. Un son se règle
-dans son fichier de patch (« Écrire un patch »). La cible est décrite dans SPEC.md.
+Pas de réglage de la matrice dans la fenêtre du Mac (elle s'écrit dans le
+fichier de patch), pas de `LINK` ni de split entre les deux parties, pas
+de page d'édition sur la MK2, pas de version Pi 5. Le reste d'un son se
+règle dans la fenêtre (« Jouer le synthé sur le Mac ») ou dans son
+fichier de patch (« Écrire un patch »). Le détail de ce qui est livré et
+de ce qui reste à écouter est dans « État d'avancement » ; la cible est
+décrite dans SPEC.md.

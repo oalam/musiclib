@@ -1,8 +1,8 @@
 # Prise en main
 
 Le synthé se joue sur le Mac, dans une app, par des notes MIDI (« Jouer le synthé sur le Mac »).
-Il a deux filtres par voix et 29 types de filtre (« Filtres »), mais ni effets ni page d'édition : un son se règle dans son
-fichier de patch (« Écrire un patch »). On peut aussi lui faire rendre un fichier son
+Un son se règle dans la fenêtre de l'app, au clavier de l'ordinateur, ou
+dans son fichier de patch (« Écrire un patch »). On peut aussi lui faire rendre un fichier son
 sans l'app, ce qui sert à comparer deux réglages à l'identique et à
 mesurer la charge.
 
@@ -23,3 +23,5 @@ soit 7 s. L'outil affiche la crête du rendu.
 | `--os 1`, `--os 2`, `--os 4` | suréchantillonnage du calcul ; x1 par défaut. Plus haut = moins de repliement dans l'aigu, plus de calcul |
 | `--sweep` | la position de matrice glisse du premier au dernier emplacement utilisé sur la durée du rendu |
 | `--acid` | à la place de la phrase, 4 mesures de doubles-croches avec notes accentuées et notes liées (patch `slide`) |
+| `--tail 6` | ajoute des secondes de silence en fin de rendu, pour laisser finir une queue de résonateur, de delay ou de réverbe |
+| `--part2 autre.json` | charge un second patch dans la partie 2, qui rejoue la phrase en canon (« Quoi écouter », « Deux parties ») ; sans effet avec `--acid` |

@@ -79,16 +79,21 @@ touché.
 
 ## Où vivent ces réglages
 
-Les réglages du bus appartiennent au moteur, pas à la partie : quand il
-y aura deux parties, elles partageront le même delay et la même salle.
-En attendant le projet, un patch peut les poser par un objet `"bus"`,
-à côté de `"params"`. Les noms s'y écrivent sans le préfixe `bus.`.
+Les réglages du bus appartiennent au moteur, pas à la partie : les deux
+parties partagent le même delay et la même salle, et chacune y envoie
+par ses propres cases `DLY` et `REV`. En attendant le projet, un patch
+peut poser ces réglages par un objet `"bus"`, à côté de `"params"`. Les
+noms s'y écrivent sans le préfixe `bus.`. Seul le patch de la partie 1
+est écouté : un patch chargé dans la partie 2 ne change jamais le bus,
+même s'il porte un objet `"bus"`.
 
 - Un patch **avec** objet `"bus"` : les réglages cités prennent leur
   valeur, les autres leur valeur par défaut.
 - Un patch **sans** objet `"bus"` : le bus garde ses réglages du
   moment.
-- Charger un patch vide le delay et la réverbe.
+- Charger un patch vide le delay et la réverbe quand l'autre partie
+  est éteinte. Si elle est allumée, les queues continuent : sa queue
+  n'est pas coupée.
 
 ## Pièges
 

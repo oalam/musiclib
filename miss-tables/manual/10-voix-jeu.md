@@ -62,9 +62,17 @@ raccourcie donne-t-elle le « wow » attendu.
 - **La queue du résonateur survit à la voix** : pour de longues
   résonances sans manger les voix, `amp.release` court et
   `resonator.damping` haut.
-- **Une voix reprise repart de zéro** (enveloppes, filtres) : sur un
-  son encore fort, la coupure peut s'entendre. La parade est la même :
-  des relâchements d'ampli courts.
+- **Une voix reprise n'est pas remise à zéro** : ses enveloppes
+  repartent de leur niveau du moment, ses oscillateurs et ses filtres
+  gardent leur état (voir « Pièges » plus bas). La note qui cède, elle,
+  est coupée : sur un son encore fort, cela peut s'entendre. La parade
+  est la même : des relâchements d'ampli courts.
+- **Avec deux parties**, le réservoir est commun : une partie qui joue
+  beaucoup prend des voix à l'autre, mais lui en laisse toujours 4
+  (« Comprendre le moteur », « Deux parties »). En `MONO` ou `LEGATO`,
+  une partie ne prend qu'une voix.
+- **Pile de notes** en `MONO` et `LEGATO` : 16 notes tenues au plus sont
+  gardées en mémoire pour rendre la main à la précédente.
 
 ## La hauteur de la voix
 

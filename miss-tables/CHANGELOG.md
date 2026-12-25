@@ -8,6 +8,23 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : `SPEC.md` réduite à la description de l'outil (en
+  service et cible), 4 364 lignes ramenées à 1 073. Les cadrages, les
+  décisions datées, les mesures et les retours d'écoute passent dans
+  `ARBITRAGES.md`, qui reprend l'ancien texte en entier, titres
+  inchangés : les renvois « SPEC.md, « Slice N » » du code et de ce
+  fichier s'y lisent.
+- Documentation : manuel réaligné sur la spec réécrite. Passages
+  d'avant les deux parties, les effets, le limiteur et la fenêtre
+  d'édition corrigés (notes 01 à 04, 10, 11, 17 à 21, 31, 40, 48),
+  reprise d'une voix sonnante rectifiée dans les notes 45 et 47, case
+  `LFO` décrite dans la note 49,
+  `opN.pitch` ajouté aux destinations suivies à l'échantillon, dossier
+  `exp/` et slices 5.D et 7.E ajoutés, 28 types de filtre partout. La
+  vignette de la page `SRC` est tirée du patch `grains` (elle l'était de
+  `grain`, sans source). Dans `SPEC.md` : les libellés par type sont
+  dits déclarés et pas encore affichés, la pression de canal est
+  décrite.
 - Documentation : `MANUEL.md` scindé en 19 notes thématiques dans
   `manual/` (index `manual/_index.md`). `manual/assemble.sh` fabrique le
   manuel en un seul fichier.

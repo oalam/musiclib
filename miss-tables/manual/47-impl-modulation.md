@@ -46,8 +46,10 @@ Repères, pour une chute ou un relâchement réglé à `T` secondes :
 - **La chute perçue est plus courte que le réglage** : à la moitié du
   temps affiché, il ne reste que 10 %.
 - **Relâcher pendant l'attaque** part de la valeur atteinte, sans saut.
-- **Une note qui reprend une voix** remet ses enveloppes à zéro : sur
-  une voix volée encore sonore, l'attaque repart de 0.
+- **Une note qui reprend une voix encore sonnante** (voix volée, note
+  suivante en `MONO` sans silence) ne remet pas ses enveloppes à zéro :
+  l'attaque repart du niveau du moment, sans quoi la reprise claque.
+  Sur une voix au repos, elle part de 0.
 
 Les enveloppes d'opérateur et d'ampli avancent à chaque échantillon.
 Les trois enveloppes libres avancent aussi à chaque échantillon mais
@@ -109,7 +111,7 @@ destination :
 | cutoff, résonance, morph des filtres | les coefficients glissent |
 | position de table en `MIX` | saute, sauf LFO rapide |
 | position en `SPEC`, dose d'un mutant spectral | fondu d'un bloc entre deux cycles |
-| hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`, glissement) | saute |
+| hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`, `opN.pitch`, glissement) | saute, sauf LFO rapide |
 | réglages de la source et du résonateur | repris par le modèle, à sa façon |
 
 **La hauteur saute.** Une enveloppe qui fait tomber la note d'une

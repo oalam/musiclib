@@ -245,7 +245,7 @@ jettent les réglages non sauvés sans demander.
 Exemple : raccourcir la brillance du patch `stack`.
 
 1. Ouvrir `patches/essais/stack.json` dans un éditeur de texte, à côté de l'app.
-2. Baisser `op2.decay`, enregistrer.
+2. Baisser `op2.env.decay`, enregistrer.
 3. Cliquer `Reload`, jouer.
 
 Si le fichier a une erreur (paramètre inconnu, valeur hors plage, JSON

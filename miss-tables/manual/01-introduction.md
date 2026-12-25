@@ -2,7 +2,8 @@
 
 miss-tables est un synthétiseur à tables d'onde : 16 voix, 4 opérateurs
 par voix reliés par une matrice, une source Plaits, deux filtres, un
-résonateur. Ce manuel décrit ce qui marche aujourd'hui. La cible est dans
+résonateur, des effets, un delay et une réverbe, deux parties qui se
+partagent les voix. Ce manuel décrit ce qui marche aujourd'hui. La cible est dans
 SPEC.md.
 
 ## Comment le manuel est rangé

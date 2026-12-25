@@ -57,9 +57,9 @@ patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 
 Sur les écrans, la page `SRC` : dans la case `MDL`, un pictogramme par
 modèle, son nom écrit dessous ; puis la hauteur en demi-tons et les
-réglages en barres. Ici le patch `grain` :
+réglages en barres. Ici le patch `grains` :
 
-![Page SRC du patch grain](img/15-icone-page-source.svg)
+![Page SRC du patch grains](img/15-icone-page-source.svg)
 
 | Modèle | Pictogramme |
 |---|---|

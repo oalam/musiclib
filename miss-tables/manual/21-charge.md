@@ -63,11 +63,14 @@ effets tournent à 48 kHz, une fois pour toutes les voix ; l'écart qui
 monte avec le suréchantillonnage n'est pas expliqué (le calcul des
 effets est le même dans les trois cas).
 
-Deux gabarits pleins et le bus, la formule la plus lourde prévue : la
-seconde partie n'existe pas encore, l'estimation est la somme d'un
+Deux gabarits pleins et le bus, la formule la plus lourde prévue :
+l'estimation, faite avant que la seconde partie existe, est la somme d'un
 gabarit plein et de `FX + bus`, soit 4,6 + 5,8 = 10,4 µs en x1 (0,8 %
 du bloc) et 10,9 + 12,5 = 23,4 µs en x4 (1,8 %). Bus éteint (envois à
-0, queues finies), il ne coûte rien.
+0, queues finies), il ne coûte rien. Depuis que le moteur a deux
+parties, `miss-tables-bench parts` mesure la situation réelle (16 voix
+dans un patch, puis 8 et 8 dans deux) : ses chiffres sont dans « Deux
+parties », plus haut. Il ne mesure pas encore deux gabarits pleins.
 
 Les chiffres publiés avant le 2026-12-24 au soir (21 µs pour un
 gabarit plein, 24 à 34 µs avec le bus) étaient faux : le banc ajoutait

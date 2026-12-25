@@ -317,7 +317,7 @@ audio »).
 |---|---|
 | voix | une note qui sonne ; 16 au plus |
 | voie | dans le code des filtres, une des 4 places d'un groupe (« calcul à 4 voies ») |
-| partie | un instrument complet avec son patch ; une seule aujourd'hui, deux prévues, qui se partageront les 16 voix (SPEC.md, « Deux voies ») |
+| partie | un instrument complet avec son patch ; le moteur en tient deux, qui se partagent les 16 voix (section 6) |
 
 Il n'y a ni unisson ni empilement de voix pour l'instant : une note =
 une voix.
@@ -387,6 +387,6 @@ partie, 57,0 µs pour 8 + 8, soit 57,0 - 54,6 = 2,4 µs de plus par bloc
 (0,2 % des 1 333 µs).
 
 **Où ça s'entend aujourd'hui.** Dans le rendu en fichier, avec
-`--part2` (voir « Quoi écouter »). L'app ne charge encore qu'un patch
-et joue tous les canaux MIDI dans la partie 1 ; le canal par partie
-vient avec la tranche suivante.
+`--part2` (voir « Quoi écouter »), et dans l'app, où chaque partie a
+son patch et son canal MIDI (« Jouer le synthé sur le Mac », « Deux
+parties »).

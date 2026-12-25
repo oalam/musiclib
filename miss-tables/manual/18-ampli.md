@@ -19,7 +19,8 @@ seul en 0,8 s :
 
 ```
   opérateurs, source --> filtres --> x enveloppe d'ampli x vélocité x amp.level
-                                 --> résonateur --> somme des voix --> x 0,25 --> sortie
+                                 --> résonateur --> somme des voix --> x 0,25
+                                 --> effets de la partie, bus --> limiteur --> sortie
 ```
 
 - Le niveau de chaque opérateur et sa place dans la stéréo se règlent
@@ -90,9 +91,10 @@ vélocité compte en ligne droite, sans courbe :
 **Marge de sortie.** Les voix sont additionnées puis multipliées par
 0,25. Avec un seul porteur à crête 1 et `amp.level` à 0.8 (défaut),
 une voix jouée à fond sort à 0,8 x 0,25 = 0,2 (-14 dB) ; quatre voix
-en phase à 0,8 ; au-delà, la sortie peut dépasser 1. Rien ne limite :
-quatre porteurs en `PARA`, une résonance forte, un `drive` ou un
-résonateur tenu demandent de baisser `amp.level`.
+en phase à 0,8 ; au-delà, le mélange peut dépasser 1. Le limiteur de
+sortie le retient alors, et tout le son baisse (« Effets », « Le
+limiteur de sortie ») : quatre porteurs en `PARA`, une résonance forte,
+un `drive` ou un résonateur tenu demandent de baisser `amp.level`.
 
 ## L'ampli et les voix
 
