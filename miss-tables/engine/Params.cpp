@@ -41,6 +41,7 @@ namespace misstables
                 t.push_back({q + "type", 0.0f, static_cast<float>(processorTable().size()), 0.0f, false, blockNames(processorTable())});
                 t.push_back({q + "amount", -1.0f, 1.0f, 0.0f, true});
             }
+            t.push_back({p + "pitch", -24.0f, 24.0f, 0.0f, true}); // demi-tons, en plus de ratio et detune
         }
 
         void declareAmp(std::vector<ParamInfo>& t)
@@ -79,7 +80,7 @@ namespace misstables
                         mults.push_back(std::string(base) + x);
                 t.push_back({p + "mult", 0.0f, static_cast<float>(lfo::multCount - 1), 4.0f, false, mults}); // BPM16
                 t.push_back({p + "shape", 0.0f, static_cast<float>(lfo::shapeCount - 1), 0.0f, false,
-                             {"sine", "triangle", "ramp", "saw", "square", "random"}});
+                             {"sine", "triangle", "ramp", "saw", "square", "random", "step"}});
                 t.push_back({p + "mode", 0.0f, static_cast<float>(lfo::modeCount - 1), 0.0f, false,
                              {"FRE", "TRG", "HLD", "ONE", "HLF"}});
                 t.push_back({p + "fade", -1.0f, 1.0f, 0.0f, true});  // positif : fondu sortant ; negatif : entrant

@@ -26,7 +26,7 @@ namespace misstables
 
     namespace op
     {
-        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, toFilter2, morph, proc1Type, proc1Amount, proc2Type, proc2Amount, count };
+        enum Param { ratio, detune, level, pan, table, position, attack, decay, sustain, release, phase, toFilter2, morph, proc1Type, proc1Amount, proc2Type, proc2Amount, pitch, count };
         enum Morph { morphMix, morphSpec }; // opN.morph (SPEC.md, slice 5.B)
     }
 
@@ -42,7 +42,11 @@ namespace misstables
     namespace lfo
     {
         enum Param { speed, mult, shape, mode, fade, phase, count };
-        enum Shape { sine, triangle, ramp, saw, square, random, shapeCount };
+        enum Shape { sine, triangle, ramp, saw, square, random, step, shapeCount };
+        // Forme a pas (SPEC.md, slice 11) : la liste « steps » du patch, 64 pas
+        // au plus, ecrits en demi-tons ; le LFO sort pas / stepSpan.
+        inline constexpr int maxSteps = 64;
+        inline constexpr float stepSpan = 24.0f;
         enum Mode { fre, trg, hld, one, hlf, modeCount };
 
         // lfoN.mult : 12 multiplicateurs cales sur le tempo (BPM1 a BPM2K),

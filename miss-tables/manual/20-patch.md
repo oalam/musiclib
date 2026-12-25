@@ -34,6 +34,9 @@ garde sa valeur par défaut.
 - `routes` : au plus 32 entrées, `null` laisse une route libre.
 - `wavelists` : une liste de 1 à 8 formes par opérateur (`op1` à `op4`),
   voir « Liste de formes » dans « Tables d'onde ».
+- `steps` : objet facultatif, une liste de 1 à 64 pas en demi-tons par
+  LFO (`"steps": { "lfo1": [0, 7, 12, 3] }`), lue par la forme `step`,
+  voir « Le LFO à pas » dans « Modulation ».
 - `bus` : objet facultatif, les réglages du delay et de la réverbe
   communs, écrits sans le préfixe `bus.`
   (`"bus": { "delay.time": "1/8", "reverb.time": 5 }`), voir « Bus :

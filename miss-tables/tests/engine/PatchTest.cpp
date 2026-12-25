@@ -225,3 +225,38 @@ TEST_CASE("sauver : les reglages du bus changes vont dans l'objet bus")
     REQUIRE(back.bus.has_value());
     CHECK((*back.bus)[bus::lowCut] == 120.0f);
 }
+
+TEST_CASE("les pas d'un LFO se lisent en demi-tons")
+{
+    const Patch p = parsePatch(R"({ "params": { "lfo2.shape": "step", "op3.pitch": -5 },
+                                    "steps": { "lfo2": [0, 7, 12, -24] } })");
+    CHECK(p.params[static_cast<std::size_t>(param::ofLfo(1, lfo::shape))] == static_cast<float>(lfo::step));
+    CHECK(p.params[static_cast<std::size_t>(param::ofOp(2, op::pitch))] == -5.0f);
+    CHECK(p.steps[1].count == 4);
+    CHECK(p.steps[1].values[1] == Catch::Approx(7.0f / 24.0f));
+    CHECK(p.steps[1].values[3] == -1.0f);
+    CHECK(p.steps[0].count == 0);
+}
+
+TEST_CASE("une liste de pas fautive leve PatchError")
+{
+    CHECK_THROWS_AS(parsePatch(R"({ "steps": [0, 7] })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "steps": { "lfo5": [0] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "steps": { "lfo1": [] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "steps": { "lfo1": [0, 25] } })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "steps": { "lfo1": [0, "do"] } })"), PatchError);
+    std::string many = R"({ "steps": { "lfo1": [0)";
+    for (int i = 0; i < 64; ++i)
+        many += ", 0";
+    CHECK_THROWS_AS(parsePatch(many + "] } }"), PatchError);
+}
+
+TEST_CASE("sauver un patch garde ses pas")
+{
+    const std::string text = R"({ "params": { "lfo1.shape": "step" }, "steps": { "lfo1": [0, 3, 7] } })";
+    Patch p = parsePatch(text);
+    p.params[static_cast<std::size_t>(param::ofOp(0, op::pitch))] = 7.0f;
+    const Patch back = parsePatch(updatePatchJson(text, p));
+    CHECK(back.steps[0].count == 3);
+    CHECK(back.params[static_cast<std::size_t>(param::ofOp(0, op::pitch))] == 7.0f);
+}

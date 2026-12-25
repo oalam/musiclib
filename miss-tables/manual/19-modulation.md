@@ -82,7 +82,8 @@ Un fondu entrant : le LFO part de rien et atteint sa pleine course.
   speed x mult / 256 Hz (44 x `FIX32` = 5,5 Hz, un vibrato).
 - **`lfoN.speed` négatif** : le LFO tourne à l'envers.
 - **`lfoN.shape`** : `sine`, `triangle`, `ramp` (monte), `saw`
-  (descend), `square`, `random` (une valeur par cycle).
+  (descend), `square`, `random` (une valeur par cycle), `step` (la
+  liste de pas du patch, voir « Le LFO à pas »).
 
 | `lfoN.mode` | À chaque note |
 |---|---|
@@ -260,6 +261,41 @@ Pièges :
   source avant de chercher ailleurs.
 - **32 routes pour tout le patch**, routes sur route comprises.
 
+## Le LFO à pas
+
+Exemple, patch `exp/carillon` : `"steps": { "lfo1": [0, 7, 12, 3, 10, 7, 15, 12] }`,
+`lfo1.shape` à `step`, `lfo1.speed` 8 x `BPM16`, une route de `lfo1`
+vers `op1.pitch` à 0,5. Une touche tenue joue huit croches par mesure :
+la note, sa quinte, son octave, sa tierce mineure...
+
+En forme `step`, le LFO ne dessine pas une courbe : il lit une liste de
+valeurs écrite dans le patch et tient chacune le même temps. C'est un
+petit séquenceur par voix, qui tourne tant que la note est tenue.
+
+- **La liste** : objet `"steps"` du patch, une liste par LFO (`lfo1` à
+  `lfo4`), 1 à 64 pas. Un LFO en `step` sans liste rend 0.
+- **Un pas s'écrit en demi-tons**, de -24 à 24. Le LFO sort pas / 24.
+- **Hauteurs justes** : une route de profondeur 0,5 vers `voice.pitch`
+  ou `opN.pitch` (plage 48) rend exactement le pas en demi-tons :
+  pas / 24 x 0,5 x 48. C'est le SemiLock de l'Hydrasynth.
+- **Vers une autre destination**, 24 vaut la pleine course du LFO :
+  un pas de 12 vers `opN.pan` à 0,5 place le son à mi-chemin à droite.
+- **Un cycle = toute la liste.** `speed` x `mult` = 128 joue la liste en
+  une mesure : 16 pas donnent des doubles-croches, 8 pas des croches.
+  Changer le nombre de pas change la durée d'un pas, pas celle du cycle.
+- **Pas de fondu entre deux pas** : la valeur saute. Vers une hauteur,
+  le saut est net ; vers un niveau ou un panoramique, il glisse sur un
+  bloc comme toute modulation.
+- **Les modes** s'appliquent tels quels : `TRG` repart du premier pas à
+  chaque note, `FRE` laisse chaque voix où elle en était, `ONE` joue la
+  liste une fois et tient le dernier pas, `HLD` tire un pas à la note.
+- **Plusieurs séquences sur une touche** : un LFO à pas par opérateur,
+  chacun vers son `opN.pitch`, avec des longueurs et des vitesses
+  différentes.
+
+Les pas ne se règlent pas encore dans l'app : ils s'écrivent dans le
+fichier du patch. La page du LFO les dessine.
+
 ## Réglages
 
 | Nom | Rôle | Plage | Défaut |
@@ -267,7 +303,7 @@ Pièges :
 | `envN.attack`, `.decay`, `.sustain`, `.release` (N de 1 à 3) | enveloppes libres | comme ci-dessus | 0.001, 0.2, 0, 0.05 |
 | `lfoN.speed` (N de 1 à 4) | vitesse du LFO, multipliée par `mult` | -64 à 63 | 32 |
 | `lfoN.mult` | multiplicateur, calé (`BPM`) ou fixe (`FIX`) | `BPM1` à `BPM2K`, `FIX1` à `FIX2K` | `BPM16` |
-| `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random` | `sine` |
+| `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random`, `step` | `sine` |
 | `lfoN.mode` | comportement à la note | `FRE`, `TRG`, `HLD`, `ONE`, `HLF` | `FRE` |
 | `lfoN.fade` | fondu, entrant si négatif | -1 à 1 | 0 |
 | `lfoN.phase` | phase de départ | 0 à 1 | 0 |

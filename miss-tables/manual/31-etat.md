@@ -24,6 +24,7 @@ CHANGELOG.md.
 | 8.E.3 | pages de la source et du résonateur sur les écrans | « Source Plaits », « Résonateur » |
 | 8.E.2 | pages des effets et du bus sur les écrans, effet d'une case changé au clavier | « Effets », « Bus : delay et réverbe », « Jouer le synthé sur le Mac » |
 | 8.C (suite) | patch et dossier voisins par `Alt` + flèches | « Jouer le synthé sur le Mac » |
+| 11.A | LFO à pas (`step`, objet `steps` du patch), hauteur par opérateur `opN.pitch` | « Modulation », « Le LFO à pas » |
 
 Pas encore là : page d'édition à la MK2, seconde partie. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

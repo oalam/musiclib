@@ -24,6 +24,15 @@ namespace misstables
         using std::runtime_error::runtime_error;
     };
 
+    // Pas d'un LFO en forme `step` (SPEC.md, slice 11) : valeurs de -1 a 1
+    // (demi-tons du fichier / lfo::stepSpan). Taille fixe : un patch se copie
+    // sans allocation.
+    struct StepList
+    {
+        std::array<float, lfo::maxSteps> values{};
+        int count = 0; // 0 : pas de liste, la forme `step` rend 0
+    };
+
     struct Patch
     {
         std::string name;
@@ -37,6 +46,8 @@ namespace misstables
         // Reglages du bus delay / reverbe (SPEC.md, slice 7.C), objet "bus"
         // facultatif. Absent : le moteur garde les siens.
         std::optional<BusParams> bus;
+        // Listes de pas des LFO, objet "steps" facultatif.
+        std::array<StepList, numLfos> steps{};
     };
 
     // Valeurs par defaut de la table, emplacement 1 = PARA.
@@ -44,7 +55,8 @@ namespace misstables
 
     // Leve PatchError : JSON invalide, parametre inconnu, valeur hors plage,
     // table ou prereglage inconnu, plus de 8 matrices, route mal formee,
-    // liste de formes mal formee, reglage du bus inconnu ou hors plage.
+    // liste de formes mal formee, reglage du bus inconnu ou hors plage, liste
+    // de pas mal formee.
     // tableFolder : le dossier ou lire les tables de fichier que le patch cite
     // (vide : tables deja dans la banque seulement).
     Patch parsePatch(std::string_view json, const std::filesystem::path& tableFolder = {});

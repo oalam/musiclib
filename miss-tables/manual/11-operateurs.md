@@ -244,6 +244,7 @@ fort est-elle plus brillante qu'une note jouée doucement ; en passant
 |---|---|---|---|
 | `opN.ratio` | hauteur de l'opérateur, en multiple de la note | 0.25 à 32 | 1 |
 | `opN.detune` | désaccord, en cents | -100 à 100 | 0 |
+| `opN.pitch` | hauteur de l'opérateur seul, en demi-tons, en plus de `ratio` et `detune` ; destination des séquences d'un LFO à pas | -24 à 24 | 0 |
 | `opN.level` | niveau de l'opérateur (entendu et envoyé aux cases) | 0 à 1 | 1 |
 | `opN.pan` | panoramique, gauche à droite | -1 à 1 | 0 |
 | `opN.phase` | phase à la note. `RESET` : chaque note repart du début du cycle, attaque identique. `FREE` : l'oscillateur de la voix continue d'où il s'était arrêté, l'attaque varie d'une note à l'autre | `RESET`, `FREE` | `RESET` |

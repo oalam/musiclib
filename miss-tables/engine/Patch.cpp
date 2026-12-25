@@ -184,6 +184,35 @@ namespace misstables
 
     namespace
     {
+        // "steps": { "lfo1": [0, 7, 12, 3], "lfo3": [0, -12] } : demi-tons, -24 a 24
+        void parseSteps(const nlohmann::json& lists, Patch& patch)
+        {
+            if (!lists.is_object())
+                throw PatchError("« steps » attend une liste par LFO (lfo1 a lfo4)");
+            for (const auto& [key, list] : lists.items())
+            {
+                int l = -1;
+                for (int i = 0; i < numLfos; ++i)
+                    if (key == "lfo" + std::to_string(i + 1))
+                        l = i;
+                if (l < 0)
+                    throw PatchError("« steps » : LFO inconnu « " + key + " »");
+                if (!list.is_array() || list.empty() || list.size() > static_cast<std::size_t>(lfo::maxSteps))
+                    throw PatchError("« steps » : « " + key + " » attend 1 a 64 pas");
+                StepList& steps = patch.steps[static_cast<std::size_t>(l)];
+                steps = {};
+                for (const auto& step : list)
+                {
+                    if (!step.is_number())
+                        throw PatchError("« steps » : un pas de « " + key + " » n'est pas un nombre");
+                    const float semitones = step.get<float>();
+                    if (semitones < -lfo::stepSpan || semitones > lfo::stepSpan)
+                        throw PatchError("« steps » : un pas de « " + key + " » sort de -24 a 24 demi-tons");
+                    steps.values[static_cast<std::size_t>(steps.count++)] = semitones / lfo::stepSpan;
+                }
+            }
+        }
+
         // "bus": { "delay.time": "1/8", "delay.feedback": 0.6, "reverb.time": 5 }
         // Les reglages absents prennent leur valeur par defaut.
         BusParams parseBus(const nlohmann::json& object)
@@ -243,6 +272,8 @@ namespace misstables
                 parseRoutes(root.at("routes"), patch);
             if (root.contains("bus"))
                 patch.bus = parseBus(root.at("bus"));
+            if (root.contains("steps"))
+                parseSteps(root.at("steps"), patch);
             if (root.contains("matrices"))
             {
                 const auto& list = root.at("matrices");

@@ -286,6 +286,7 @@ namespace misstables::icon
             const auto of = [&](lfo::Param p) { return value(patch, param::ofLfo(t.index, p)); };
             const int shape = static_cast<int>(of(lfo::shape));
             const float start = of(lfo::phase);
+            const StepList steps = patch.steps[static_cast<std::size_t>(t.index)];
             float cycles = 1.0f;
             float fade = 0.0f;
             if (t.field == lfo::speed || t.field == lfo::mult)
@@ -310,7 +311,13 @@ namespace misstables::icon
                               gain = std::min(1.0f, x / -fade);
                           else if (fade > 0.0f)
                               gain = std::max(0.0f, 1.0f - x / fade);
-                          return 0.5f + 0.46f * gain * lfoShape(shape, p);
+                          // Forme a pas : la liste du patch, un palier par pas.
+                          float v = 0.0f;
+                          if (shape != lfo::step)
+                              v = lfoShape(shape, p);
+                          else if (steps.count > 0)
+                              v = steps.values[static_cast<std::size_t>(std::clamp(static_cast<int>(p * static_cast<float>(steps.count)), 0, steps.count - 1))];
+                          return 0.5f + 0.46f * gain * v;
                       });
         }
 
@@ -1031,7 +1038,8 @@ namespace misstables::icon
                     case op::proc2Type:
                     case op::proc2Amount: return Kind::wave;
                     case op::ratio:
-                    case op::detune: return Kind::tuning;
+                    case op::detune:
+                    case op::pitch: return Kind::tuning;
                     case op::attack:
                     case op::decay:
                     case op::sustain:
@@ -1210,6 +1218,7 @@ namespace misstables::icon
                 {
                     case op::ratio: return shown(number("X%.2f", static_cast<double>(v)));
                     case op::detune: return shown(number("%+.0fC", static_cast<double>(v)));
+                    case op::pitch: return shown(number("%+.1f", static_cast<double>(v)));
                     case op::attack:
                     case op::decay:
                     case op::release: return shown(seconds(v));
@@ -1318,8 +1327,8 @@ namespace misstables::icon
                 const std::string n = "OP" + std::to_string(o + 1);
                 const auto of = [o](op::Param p) { return param::ofOp(o, p); };
                 // Le niveau en premiere case, comme LEV sur la Digitakt II.
-                t.push_back({n, {of(op::level), of(op::table), of(op::position), of(op::pan), of(op::ratio), of(op::detune), -1, -1},
-                             {"LVL", "TBL", "POS", "PAN", "RAT", "DET", "", ""}, {{1, 2}, {4, 2}}});
+                t.push_back({n, {of(op::level), of(op::table), of(op::position), of(op::pan), of(op::ratio), of(op::detune), of(op::pitch), -1},
+                             {"LVL", "TBL", "POS", "PAN", "RAT", "DET", "PIT", ""}, {{1, 2}, {4, 3}}});
                 t.push_back({n + "ENV", {of(op::attack), of(op::decay), of(op::sustain), of(op::release), of(op::toFilter2), of(op::phase), of(op::morph), -1},
                              {"ATK", "DEC", "SUS", "REL", "FLT2", "PHS", "MRPH", ""}, {{0, 4}}});
                 // Les deux mutants de l'operateur : le type, puis la dose.

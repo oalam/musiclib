@@ -3763,6 +3763,43 @@ par les blocs, pas par leur position : ajouter un traitement ne casse
 pas les patchs existants. Les tables d'onde ne sont pas dans le patch,
 qui les cite par leur nom.
 
+## Slice 11 : LFO à pas (cadrée et arbitrée le 2026-12-25, 11.A codée le 2026-12-25)
+
+Exemple : `"steps": { "lfo1": [0, 7, 12, 3] }`, `lfo1.shape` à `step`,
+route de `lfo1` vers `op1.pitch` à 0,5 : la touche tenue fait jouer à
+`OP 1` la note, sa quinte, son octave, sa tierce mineure, en boucle.
+
+Origine : technique 3 du tutoriel Hydrasynth de Sarah Belle Reid (voir
+« Lot `exp/` »), demande de l'utilisateur du 2026-12-25 (« on code lfo à
+pas »).
+
+**Arbitré par l'utilisateur le 2026-12-25** :
+
+1. Nouveau réglage `opN.pitch` (-24 à 24 demi-tons) : une séquence par
+   opérateur, comme dans la vidéo.
+2. Un pas s'écrit en demi-tons, -24 à 24 ; le LFO sort pas / 24 ; une
+   route de profondeur 0,5 vers une hauteur donne les demi-tons exacts.
+3. Un cycle du LFO = toute la liste.
+4. Périmètre : fichier du patch, vignette, et édition des pas dans l'app.
+
+**Découpage** : 11.A moteur, patch, vignette (faite) ; 11.B édition des
+pas dans l'app (à cadrer : pages de 8 pas, un encodeur par pas, nombre
+de pas, écriture de l'objet `steps` à la sauvegarde).
+
+**Posé en codant la 11.A, à confirmer** :
+
+- 64 pas au plus ; pas de fondu ni de glissement entre deux pas.
+- Un LFO en `step` sans liste rend 0.
+- `opN.pitch` en fin des réglages d'opérateur, case `PIT` (7e) de la
+  page `OPn`, dans le groupe de `RAT` et `DET`.
+- `opN.pitch` suivi à l'échantillon pour un LFO rapide, comme
+  `voice.pitch`. Sous 20 Hz, la hauteur change par bloc (1,33 ms).
+- `updatePatchJson` garde l'objet `steps` tel qu'il est dans le fichier.
+- Vérifié : 7 tests ; 9 rendus de `patches/exp/` identiques à l'octet
+  avant et après (aucun patch existant n'emploie ces réglages).
+- Non traités : déclenchement d'une enveloppe par un LFO (technique 4),
+  unisson (technique 5).
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```
@@ -3870,6 +3907,7 @@ même temps que son code, la partie correspondante de
 | 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 | 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré ; **faite le 2026-12-25** (v0.42.0, 254 tests verts) : 74 essais déplacés, 47 instruments écrits sans écoute, niveaux recalés sur mesure, rendus dans `~/Desktop/miss-tables-patchs/` ; reste le tri à l'oreille par l'utilisateur |
+| 11 | LFO à pas : forme `step`, objet `steps` du patch, `opN.pitch` ; 11.A moteur et vignette, 11.B édition des pas dans l'app | 3.B | 11.A faite le 2026-12-25 (v0.45.0), jamais écoutée ; 11.B à cadrer |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,

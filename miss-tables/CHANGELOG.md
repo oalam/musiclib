@@ -56,6 +56,21 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.45.0] - 2026-12-25
+
+### Ajouté
+
+- LFO à pas : forme `step` de `lfoN.shape`. Les pas s'écrivent dans
+  l'objet `"steps"` du patch (`"lfo1": [0, 7, 12, 3]`, 1 à 64 pas, en
+  demi-tons de -24 à 24). Un cycle parcourt toute la liste, sans fondu
+  entre les pas ; les modes, la phase et le fondu du LFO s'appliquent
+  comme aux autres formes. Une route de profondeur 0,5 vers une hauteur
+  donne les demi-tons exacts. [11.A]
+- `opN.pitch` : hauteur d'un opérateur seul, -24 à 24 demi-tons, en plus
+  de `ratio` et `detune` ; destination de route suivie à l'échantillon
+  comme `voice.pitch`. Case `PIT` de la page `OPn`. [11.A]
+- La page d'un LFO dessine ses pas. 7 tests. [11.A]
+
 ## [0.43.0] - 2026-12-25
 
 ### Ajouté

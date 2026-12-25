@@ -30,6 +30,7 @@ namespace misstables
                       const Controls& controls)
     {
         const float* params = patch.params.data();
+        steps_ = &patch.steps;
         // La note reprend une voix qui sonne encore (MONO sans silence entre
         // deux notes, voix volee) : repartir de zero ferait un clic. Les
         // enveloppes remontent de la ou elles sont, les oscillateurs gardent
@@ -180,6 +181,17 @@ namespace misstables
             case lfo::saw:      return 1.0f - 2.0f * p;
             case lfo::square:   return p < 0.5f ? 1.0f : -1.0f;
             case lfo::random:   return lfos_[static_cast<std::size_t>(l)].held;
+            case lfo::step:
+            {
+                // Un cycle parcourt toute la liste, pas de meme duree, sans fondu entre eux.
+                if (steps_ == nullptr)
+                    return 0.0f;
+                const StepList& steps = (*steps_)[static_cast<std::size_t>(l)];
+                if (steps.count <= 0)
+                    return 0.0f;
+                const int i = std::clamp(static_cast<int>(p * static_cast<float>(steps.count)), 0, steps.count - 1);
+                return steps.values[static_cast<std::size_t>(i)];
+            }
             default:            return std::sin(2.0f * std::numbers::pi_v<float> * p);
         }
     }
@@ -222,6 +234,7 @@ namespace misstables
         {
             case op::ratio:    return slotRatio + o;
             case op::detune:   return slotDetune + o;
+            case op::pitch:    return slotOpPitch + o;
             case op::level:    return slotLevel + o;
             case op::position: return slotPosition + o;
             default:           return -1;
@@ -251,6 +264,7 @@ namespace misstables
 
     void Voice::modulate(const Patch& patch, const Controls& controls, int advance)
     {
+        steps_ = &patch.steps;
         // Les sources avancent avec les valeurs entendues au bloc precedent
         // (un LFO peut donc regler la vitesse d'un autre).
         std::array<float, source::count> src{};
@@ -346,7 +360,8 @@ namespace misstables
         {
             auto& op = ops_[static_cast<std::size_t>(o)];
             const double frequency = base * static_cast<double>(params[param::ofOp(o, op::ratio)])
-                                     * std::pow(2.0, static_cast<double>(params[param::ofOp(o, op::detune)]) / 1200.0);
+                                     * std::pow(2.0, static_cast<double>(params[param::ofOp(o, op::detune)]) / 1200.0
+                                                         + static_cast<double>(params[param::ofOp(o, op::pitch)]) / 12.0);
             op.step = frequency / rate_;
             op.mip = Wavetable::levelFor(frequency, rate_);
             const auto* list = patch.wavelists[static_cast<std::size_t>(o)].get(); // la liste de formes l'emporte
@@ -515,6 +530,11 @@ namespace misstables
                     {
                         const float base = mod_[static_cast<std::size_t>(param::ofOp(o, op::detune))];
                         m *= std::exp2((clampTo(param::ofOp(o, op::detune), base + sum[static_cast<std::size_t>(slotDetune + o)]) - base) / 1200.0f);
+                    }
+                    if ((fastSlots_ & (1u << (slotOpPitch + o))) != 0u)
+                    {
+                        const float base = mod_[static_cast<std::size_t>(param::ofOp(o, op::pitch))];
+                        m *= std::exp2((clampTo(param::ofOp(o, op::pitch), base + sum[static_cast<std::size_t>(slotOpPitch + o)]) - base) / 12.0f);
                     }
                     if ((fastSlots_ & (1u << (slotRatio + o))) != 0u)
                     {

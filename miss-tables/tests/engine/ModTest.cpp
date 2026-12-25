@@ -428,3 +428,64 @@ TEST_CASE("ONE a vitesse audio : un cycle a l'echantillon pres, puis l'arret")
     CHECK(off < 1.0e-4f);
     CHECK(after < 1.0e-4f);
 }
+
+TEST_CASE("opN.pitch transpose un operateur seul, en demi-tons")
+{
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofOp(0, op::pitch))] = 12.0f;
+    const auto x = play(p, 150);
+    CHECK(testing::tone(x, 880.0, sampleRate, 960) > 0.3f);
+    CHECK(testing::tone(x, 440.0, sampleRate, 960) < 0.01f);
+}
+
+TEST_CASE("un LFO a pas tient chaque pas le meme temps et rend les demi-tons justes")
+{
+    // 1 Hz, relance a la note : 4 pas de 250 ms. Route de profondeur 0,5
+    // vers voice.pitch (plage 48) : pas / 24 x 0,5 x 48 = le pas en demi-tons.
+    Patch p = testing::singleSine();
+    setHz(p, 0, 8.0f);
+    set(p, 0, lfo::shape, static_cast<float>(lfo::step));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::trg));
+    p.steps[0].count = 4;
+    p.steps[0].values = {0.0f, 12.0f / lfo::stepSpan, -12.0f / lfo::stepSpan, 7.0f / lfo::stepSpan};
+    route(p, 0, source::lfo1, param::voicePitch, 0.5f);
+
+    const auto x = play(p, 750); // 1 s
+    const auto slice = [&](int step)
+    {
+        const auto from = x.begin() + step * 12000 + 1200; // 25 ms apres le debut du pas
+        return std::vector<float>(from, from + 9600);
+    };
+    const double fifth = 440.0 * std::pow(2.0, 7.0 / 12.0);
+    CHECK(testing::tone(slice(0), 440.0, sampleRate) > 0.3f);
+    CHECK(testing::tone(slice(1), 880.0, sampleRate) > 0.3f);
+    CHECK(testing::tone(slice(2), 220.0, sampleRate) > 0.3f);
+    CHECK(testing::tone(slice(3), fifth, sampleRate) > 0.3f);
+    CHECK(testing::tone(slice(1), 440.0, sampleRate) < 0.02f);
+}
+
+TEST_CASE("un LFO a pas vers opN.pitch sequence un operateur sans toucher aux autres")
+{
+    Patch p = defaultPatch();
+    p.matrices.slots[0].state.out = {1.0f, 1.0f, 0.0f, 0.0f};
+    setHz(p, 0, 8.0f);
+    set(p, 0, lfo::shape, static_cast<float>(lfo::step));
+    set(p, 0, lfo::mode, static_cast<float>(lfo::trg));
+    p.steps[0].count = 2;
+    p.steps[0].values = {12.0f / lfo::stepSpan, 0.0f};
+    route(p, 0, source::lfo1, param::ofOp(1, op::pitch), 0.5f);
+
+    const auto x = play(p, 300);
+    const std::vector<float> first(x.begin() + 2400, x.begin() + 21600); // premier pas : OP 2 a l'octave
+    CHECK(testing::tone(first, 880.0, sampleRate) > 0.2f);
+    CHECK(testing::tone(first, 440.0, sampleRate) > 0.2f); // OP 1 n'a pas bouge
+}
+
+TEST_CASE("la forme a pas sans liste rend zero")
+{
+    Patch p = testing::singleSine();
+    setHz(p, 0, 8.0f);
+    set(p, 0, lfo::shape, static_cast<float>(lfo::step));
+    route(p, 0, source::lfo1, param::voicePitch, 0.5f);
+    CHECK(testing::tone(play(p, 150), 440.0, sampleRate, 960) > 0.3f);
+}

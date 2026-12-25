@@ -136,6 +136,7 @@ namespace misstables
         // Avance un LFO de samples echantillons a la vitesse hz.
         void advanceLfo(int l, int samples, double hz, int mode);
         float lfoShape(int l, float phase) const;
+        const std::array<StepList, numLfos>* steps_ = nullptr; // listes de pas du patch joue (forme step)
         float lfoValue(int l) const;
 
         // LFO en bande audio (SPEC.md, slice 3.C). Une route d'un LFO vers la
@@ -146,7 +147,8 @@ namespace misstables
         static constexpr int slotPitch = 0;                  // voice.pitch
         static constexpr int slotRatio = 1;                  // opN.ratio
         static constexpr int slotDetune = slotRatio + numOps;
-        static constexpr int slotLevel = slotDetune + numOps;
+        static constexpr int slotOpPitch = slotDetune + numOps; // opN.pitch
+        static constexpr int slotLevel = slotOpPitch + numOps;
         static constexpr int slotPosition = slotLevel + numOps;
         static constexpr int slotGain = slotPosition + numOps; // amp.level
         static constexpr int slotCount = slotGain + 1;
