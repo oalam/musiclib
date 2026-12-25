@@ -50,6 +50,10 @@ namespace misstables::host
         // sa liste en demande ; aucun LFO en step : une page vide. A appeler
         // quand le patch change (chargement, forme d'un LFO, nombre de pas).
         // Vrai : la page affichee n'est plus la meme.
+        // Module SRC (ARBITRAGES.md, slice 13.B) : ses pages suivent le
+        // modele du patch (icon::sourcePages). Quand elles changent, la
+        // facade reste sur la page commune si elle y etait (geste MDL) ;
+        // sinon a la page de meme rang, ou la derniere avant.
         bool follow(const Patch& patch);
 
         struct Change
@@ -77,7 +81,15 @@ namespace misstables::host
         // `id` suit les rangs des pages (engine/Icons.h) : un reglage du bus
         // vaut icon::busFirst + bus::Param, un pas icon::stepFirst + son rang
         // (lfo::lengthId, lfo::stepId) : l'hote l'ecrit par setStep.
+        //  - case a crans d'une machine (slice 13.B) : un cran tous les
+        //    `notch` pas, comme un reglage a choix.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);
+
+        // Geste MDL (slice 13.A, point 5) : les reglages a ecrire avec
+        // `change` quand il change le modele de la source et qu'une machine
+        // est en jeu, soit chaque case qui n'est pas au defaut du nouveau
+        // modele. Vide pour tout autre changement. `patch` : avant `change`.
+        static std::vector<Change> alongWith(const Change& change, const Patch& patch);
 
         // Dossier `tables` que l'encodeur TBL parcourt, celui du patch
         // affiche (tableFolderOf). Vide : les tables d'usine seules. Les
@@ -95,6 +107,9 @@ namespace misstables::host
         std::vector<Module> modules_;
         int module_ = 0;
         int steps_ = 0; // rang du module STEPS
+        int source_ = 0; // rang du module SRC
+        // Remplace les pages du module `module` ; vrai : la page affichee a change.
+        bool replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast);
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
         TableCatalog catalog_;
 

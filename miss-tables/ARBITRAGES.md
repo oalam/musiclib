@@ -4443,6 +4443,58 @@ Reporté :
    première case jusqu'à la slice 14, qui les réaligne). *(confirmé le
    2026-12-25)*
 
+#### État de la 13.B (socle codé le 2026-12-25, v0.52.0)
+
+Fait : point 1 (pages selon le modèle, façade qui reste sur la page
+commune), titre `FM DRUM 2/4` du point 2, point 6, et le geste `MDL`
+reporté de la 13.A. 312 tests verts (307 + 5), 620 rendus identiques.
+Jamais essayé dans la fenêtre.
+
+Posé en codant, à confirmer :
+
+1. **Page commune** : `MDL` en A, `PIT` en B, `LVL` en H. `PIT`
+   disparaît de la page commune quand le modèle porte `TUNE` sur sa
+   page (les deux machines).
+2. **`TUNE`** se pose en page 1 encodeur A d'une machine dès qu'elle n'y
+   déclare pas de case, sans déclaration de sa part.
+3. **Titre** : `n/N` compte les pages de la machine sans la page
+   commune, y compris pour une seule page (`SWARMER 1/1`). La page d'un
+   modèle de Plaits porte son nom seul (`KICK`).
+4. **Libellés de Plaits** écrits en entier sous le dessin (`ATTACK`,
+   `INVERSION`), pas ramenés à 4 lettres.
+5. **Sur quelle page rester** quand les pages changent : la page
+   commune si on y était ; sinon la page de même rang, ou la dernière
+   avant.
+6. **Case à crans** : dans le patch, le cran k de n vaut k / (n - 1)
+   (0, 0,5, 1 pour `M.OCT`).
+7. **Pictogrammes par libellé** (demande de l'utilisateur le
+   2026-12-25 : les barres étaient « trop basiques », prendre chez
+   Elektron). Dix dessins du vocabulaire du Digitone (`icon::Sign`),
+   choisis par le libellé de la case : `DECAY` est une pente de chute
+   sur tous les modèles, la quatrième case d'un modèle de Plaits (fondu
+   de ses deux sorties) est le curseur entre deux bornes. Un libellé
+   hors vocabulaire (`CHORD`, `INVERSION`, `MATERIAL`...) prend le
+   cadran. La table des libellés est dans `engine/Icons.cpp` ; les
+   machines y ajouteront les leurs (`DEC`, `NLEV`, `GRAN`, `DET` y sont
+   déjà). Regardé en aperçu sur sept modèles, pas dans la fenêtre.
+8. **Valeur en clair de 0 à 127** pour les cases d'un modèle de Plaits ;
+   celle d'une machine sur sa plage affichée.
+
+Note de l'utilisateur du 2026-12-25, « peut-être structurante » : sur
+les Elektron, les plages de réglage sont souvent de 0 à 127 ou de -64
+à 63. Appliqué ici à l'affichage des cases de la source seulement (le
+patch garde ses valeurs de 0 à 1). À arbitrer pour la slice 14 :
+étendre cet affichage aux autres modules (niveaux, profondeurs,
+panoramiques en -64 à 63), et décider si le patch reste en unités
+propres (0 à 1, secondes, Hz) ou passe lui aussi en pas de 0 à 127.
+
+Reste de la 13.B : points de page (point 2), encodeur touché (point 3),
+pictogrammes (point 4, livrés avec chaque machine en 13.C et 13.D),
+case vide sans cadre (point 5 : une case vide écrit encore `--`).
+Non essayé faute de machine dans la table : cran d'encodeur sur une
+case à crans et retour aux défauts de bout en bout (règles essayées à
+part : `caseStep`, `caseValue`, `srccase::resets`).
+
 ### 13.C : `SWARMER`
 
 Une page, celle du Digitone.

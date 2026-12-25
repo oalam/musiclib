@@ -55,11 +55,28 @@ attendu ; les niveaux sont-ils cohérents entre eux et avec les autres
 patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 `grains` bougent-ils sous leur LFO.
 
-Sur les écrans, la page `SRC` : dans la case `MDL`, un pictogramme par
-modèle, son nom écrit dessous ; puis la hauteur en demi-tons et les
-réglages en barres. Ici le patch `grains` :
+Sur les écrans, le module `SRC` a deux pages pour un modèle de Plaits
+(flèches gauche et droite). La première porte le nom du modèle et ses
+réglages, chacun sous le libellé que le modèle lui donne, avec sa valeur
+de 0 à 127. Le dessin dépend du libellé, dans le vocabulaire des écrans
+Elektron : une bosse qui se déplace pour un filtre ou un formant, une
+bosse qui s'élargit pour une largeur, une pente pour une chute, un
+nuage de points pour une densité, un fader pour un niveau, un curseur
+entre deux bornes pour le fondu des deux sorties du modèle, un cadran
+pour un sélecteur. Le même mot donne le même dessin d'un modèle à
+l'autre. Ici le patch `grains` :
 
-![Page SRC du patch grains](img/15-icone-page-source.svg)
+![Page du modèle GRAIN, patch grains](img/15-icone-page-modele.svg)
+
+La seconde, la page commune `SRC`, est la même pour tous les modèles :
+`MDL` en première case (un pictogramme par modèle, son nom écrit
+dessous), la hauteur `PIT` en demi-tons, et le niveau `LVL` en dernière
+case.
+
+![Page commune SRC du patch grains](img/15-icone-page-source.svg)
+
+Changer de modèle à l'encodeur `MDL` change les pages du module ; la
+fenêtre reste sur la page commune. Source sur `OFF`, il ne reste qu'elle.
 
 | Modèle | Pictogramme |
 |---|---|
@@ -161,8 +178,10 @@ Trois choses à savoir dès maintenant :
   case : les écrire toutes les deux dans un patch est refusé ;
 - chaque case est une destination de modulation comme les autres :
   `{ "source": "lfo1", "dest": "source.m7", "depth": 0.5 }` ;
-- la fenêtre ne montre pas encore ces cases : la page `SRC` reste celle
-  des quatre réglages de Plaits.
+- dans la fenêtre, une machine aura une à quatre pages à son nom
+  (`FM DRUM 2/4`), chaque case à sa place, avant la page commune. Pour
+  un modèle de Plaits, la page du modèle ne montre que ses quatre
+  réglages.
 
 ## Réglages
 

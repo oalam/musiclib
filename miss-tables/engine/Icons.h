@@ -65,6 +65,25 @@ namespace misstables::icon
     };
     Kind kindOf(int id);
 
+    // Pictogramme d'une case de la source, choisi par son libelle, dans le
+    // vocabulaire releve sur le Digitone II (DIGITONE.md, « Vocabulaire des
+    // pictogrammes ») : le meme dessin veut dire la meme chose d'un modele a
+    // l'autre.
+    enum class Sign
+    {
+        fader,   // un niveau : fader vertical dans un cadre, rempli jusqu'a la valeur
+        noise,   // niveau d'un bruit : le meme fader rempli de points
+        decay,   // une chute : pente qui s'allonge
+        peak,    // un filtre ou un formant : bosse qui se deplace du grave a l'aigu
+        width,   // une largeur ou une resonance : bosse centree qui s'elargit
+        spread,  // un desaccord ou un etalement : lignes qui s'ecartent
+        density, // une densite : nuage de points
+        mix,     // fondu entre les deux sorties du modele : curseur entre deux bornes
+        dial,    // un selecteur ou un reglage sans image propre : cadran a aiguille
+        number   // un numero ou un rapport : la valeur dans un cadre ouvert
+    };
+    Sign signOf(std::string_view label); // dial pour un libelle hors vocabulaire
+
     // Le patch tel qu'il est joue (slice 8.D) : les reglages suivis par live
     // y prennent leur valeur apres modulation. Sans voix qui sonne : le patch.
     Patch played(const Patch& patch, const Live& live);
@@ -106,6 +125,19 @@ namespace misstables::icon
     };
     const std::vector<Page>& pages();
     const Page* findPage(std::string_view module); // nullptr si inconnue
+    // Pages du module SRC pour un modele (ARBITRAGES.md, slice 13.B), hors de
+    // pages() sauf la derniere :
+    //  - machine : une page par page declaree, titre « FM DRUM 2/4 », chaque
+    //    case a sa place sous son nom court ; la place page 1 encodeur A,
+    //    quand la machine n'y declare rien, porte TUNE (source.pitch) ;
+    //  - modele de Plaits : une page a son nom, ses reglages sous leurs
+    //    libelles sur les encodeurs A a D ;
+    //  - puis la page commune SRC : MDL en premiere case, LVL en derniere,
+    //    et PIT quand le modele n'a pas TUNE sur sa page.
+    // model nul (OFF) : la page commune seule.
+    std::vector<Page> buildSourcePages(const BlockInfo* model);
+    // Les memes pour le modele de rang model de sourceTable(), construites une fois.
+    const std::vector<const Page*>& sourcePages(int model);
     // Pages de pas (slice 11.B), hors de pages() : 8 pas du LFO `lfo` (0 a 3)
     // par page, `index` de 0 a stepPagesPerLfo - 1. Bandeau « STEP1 9-16 »,
     // le rang du pas pour nom de case. Une case au-dela du nombre de pas du

@@ -70,6 +70,42 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.52.0] - 2026-12-25
+
+### Ajouté
+
+- **Pages du module `SRC` selon le modèle** (ARBITRAGES.md, « 13.B :
+  pages par modèle », points 1 et 6, titre du point 2) : une machine a
+  une page par page déclarée, titrée `FM DRUM 2/4`, chaque case à sa
+  place sous son nom court, `TUNE` (`source.pitch`) en page 1
+  encodeur A ; un modèle de Plaits a une page à son nom, ses réglages
+  sous leurs libellés, enfin affichés. `icon::buildSourcePages`,
+  `icon::sourcePages`. `Facade::follow` suit le modèle du patch ; la
+  façade reste sur la page commune quand `MDL` change les pages. [13.B]
+- **Geste `MDL`** (13.A, point 5) : `Facade::alongWith` rend les cases à
+  remettre aux défauts quand le modèle change et qu'une machine est en
+  jeu (`srccase::resets`) ; l'app les applique. D'un modèle de Plaits à
+  un autre, les réglages sont gardés. [13.B]
+- Case à crans d'une machine : un cran d'encodeur par cran de la case
+  (`caseValue`), valeur écrite en clair sur sa plage affichée
+  (`caseShown`). [13.B]
+- **Pictogrammes des cases de la source**, dans le vocabulaire relevé
+  sur le Digitone II (DIGITONE.md, « Vocabulaire des pictogrammes ») :
+  fader de niveau, fader de bruit, pente de chute, bosse de filtre ou
+  de formant, largeur, lignes qui s'écartent, nuage de densité, curseur
+  entre les deux sorties, cadran, valeur dans un cadre. Le libellé
+  choisit le dessin (`icon::signOf`) : le même mot donne le même dessin
+  d'un modèle à l'autre. Les barres ne servent plus qu'aux cases sans
+  nom. La valeur s'écrit en clair de 0 à 127. [13.B]
+- `miss-tables-icons` : `page:SRC1` rend la première page du module
+  `SRC` pour le modèle du patch. [13.B]
+
+### Modifié
+
+- Page commune `SRC` : `MDL` en première case, `PIT`, puis `LVL` en
+  dernière case (elle portait `LVL`, `MDL`, `PIT` et les quatre réglages
+  du modèle). [13.B]
+
 ## [0.51.1] - 2026-12-25
 
 ### Modifié

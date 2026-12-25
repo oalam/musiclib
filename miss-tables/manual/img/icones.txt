@@ -36,4 +36,5 @@
 
 # 15 Source, 17 Resonateur
 15-icone-page-source.svg    ../../patches/essais/grains.json    page:SRC
+15-icone-page-modele.svg    ../../patches/essais/grains.json    page:SRC1
 17-icone-page-resonateur.svg ../../patches/essais/corde.json    page:RESO

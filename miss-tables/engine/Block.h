@@ -59,6 +59,17 @@ namespace misstables
         return at < 0 ? 0 : at >= steps ? steps - 1 : at;
     }
 
+    // Valeur affichee d'une case pour une valeur de 0 a 1 : sur sa plage
+    // affichee, par crans egaux pour une case a crans (M.OCT : 0, -1, -2).
+    constexpr float caseShown(const CaseInfo& c, float value)
+    {
+        const float t = c.steps > 1 ? static_cast<float>(caseStep(value, c.steps)) / static_cast<float>(c.steps - 1)
+                                    : value < 0.0f ? 0.0f : value > 1.0f ? 1.0f : value;
+        return c.shownMin + t * (c.shownMax - c.shownMin);
+    }
+    // Valeur de 0 a 1 qui pose une case a crans sur son cran step.
+    constexpr float caseValue(int step, int steps) { return static_cast<float>(step) / static_cast<float>(steps - 1); }
+
     // Controle de la declaration d'une machine : texte de la premiere faute,
     // vide si tout est en regle. Noms de patch en minuscules et chiffres,
     // uniques, hors des noms que reserved cite ; nom court de 4 caracteres au

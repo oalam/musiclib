@@ -299,3 +299,54 @@ TEST_CASE("facade : un pas tourne par demi-ton entier, au centieme en reglage fi
     CHECK_FALSE(apply(3, Facade::notch, false));
     CHECK_FALSE(facade.turn(1, Facade::notch, false, patch, true)); // Ctrl : sans effet
 }
+
+TEST_CASE("facade : les pages de SRC suivent le modele, MDL garde la page commune", "[facade][source]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "SRC");
+    facade.follow(patch); // OFF : la page commune seule
+    CHECK(facade.page().module == "SRC");
+    CHECK_FALSE(facade.follow(patch)); // meme modele : rien ne change
+    facade.stepPage(1);
+    CHECK(facade.page().module == "SRC");
+
+    // MDL d'un cran : le modele KICK ajoute sa page, la facade reste sur la page commune.
+    REQUIRE(turn(facade, patch, 0, Facade::notch));
+    CHECK(value(patch, param::srcModel) == static_cast<float>(src::kick));
+    CHECK(facade.follow(patch)); // la page commune de KICK : a redessiner et a suivre
+    CHECK(facade.page().module == "SRC");
+    CHECK(facade.page().ids[0] == param::srcModel);
+    facade.stepPage(1);
+    CHECK(facade.page().module == "KICK");
+    CHECK(facade.page().names[0] == "ATTACK");
+    REQUIRE(turn(facade, patch, 0, Facade::course / 4));
+    CHECK(value(patch, param::srcHarmonics) == Approx(0.75f));
+
+    // Un autre patch charge pendant qu'on regarde la page du modele : la page de meme rang.
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::swarm);
+    CHECK(facade.follow(patch));
+    CHECK(facade.page().module == "SWARM");
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::off);
+    CHECK(facade.follow(patch));
+    CHECK(facade.page().module == "SRC");
+
+    // Vu d'un autre module, le changement de pages ne redessine rien.
+    goTo(facade, "AMP");
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::grain);
+    CHECK_FALSE(facade.follow(patch));
+    goTo(facade, "SRC");
+    CHECK(facade.page().module == "SRC"); // elle etait sur la page commune : elle y reste
+    facade.stepPage(-1);
+    CHECK(facade.page().module == "GRAIN");
+}
+
+TEST_CASE("facade : d'un modele de Plaits a un autre, MDL ne remet aucune case aux defauts", "[facade][source]")
+{
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::kick);
+    patch.params[static_cast<std::size_t>(param::srcHarmonics)] = 0.9f;
+    CHECK(Facade::alongWith({param::srcModel, static_cast<float>(src::snare)}, patch).empty());
+    CHECK(Facade::alongWith({param::srcModel, static_cast<float>(src::off)}, patch).empty());
+    CHECK(Facade::alongWith({param::srcLevel, 0.3f}, patch).empty());
+}

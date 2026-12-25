@@ -302,7 +302,11 @@ void MainComponent::pollKeyboard()
                            - (keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]) ? 1 : 0));
         if (const auto change = facade.turn (i, steps, mods.isShiftDown() && ! alt, host.currentPatch(), alt))
         {
+            // Geste MDL : changer de modele remet les cases aux defauts d'une machine.
+            const auto more = host::Facade::alongWith (*change, host.currentPatch());
             host.setParam (change->id, change->value);
+            for (const auto& reset : more)
+                host.setParam (reset.id, reset.value);
             screensStale = true;
         }
     }

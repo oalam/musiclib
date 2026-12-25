@@ -79,6 +79,11 @@ namespace misstables
         // pour une case qu'elle ne declare pas), sinon celui de la table des
         // parametres.
         float def(const BlockInfo* model, int index);
+        // Geste MDL (slice 13.A, point 5) : vrai quand passer du modele from
+        // au modele to remet les cases aux defauts de to, c'est-a-dire des
+        // qu'une machine est en jeu. D'un modele de Plaits a un autre (ou
+        // OFF), les cases sont gardees.
+        bool resets(const BlockInfo* from, const BlockInfo* to);
     }
 
     class Sources

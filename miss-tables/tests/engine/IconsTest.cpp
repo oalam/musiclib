@@ -1,5 +1,8 @@
 #include "engine/Icons.h"
 
+#include "engine/Block.h"
+#include "engine/Source.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <array>
@@ -690,4 +693,114 @@ TEST_CASE("pages de pas : une barre par pas, vide au-dela du nombre de pas, curs
     REQUIRE(lfoPage != nullptr);
     CHECK(lfoPage->ids[6] == icon::stepFirst + lfo::lengthId(0));
     CHECK(icon::valueOf(patch, lfoPage->ids[6]) == 3.0f);
+}
+
+TEST_CASE("pages de SRC : celles du modele, puis la page commune", "[icons][source]")
+{
+    // Machine : une page par page declaree, chaque case a sa place, TUNE en page 1 encodeur A.
+    const BlockInfo machine{"PROBE", {}, {{"swrm", "SWRM", "Swarm Waveform", 0.0f, 127.0f, 0.63f, 0, 1, 1},
+                                          {"moct", "M.OCT", "Main Octave", 0.0f, -2.0f, 0.0f, 3, 1, 4},
+                                          {"nlev", "NLEV", "Noise Level", 0.0f, 127.0f, 0.5f, 0, 3, 7}}};
+    const auto pages = icon::buildSourcePages(&machine);
+    REQUIRE(pages.size() == 4);
+    CHECK(pages[0].module == "PROBE 1/3");
+    CHECK(pages[1].module == "PROBE 2/3");
+    CHECK(pages[2].module == "PROBE 3/3");
+    CHECK(pages[0].ids[0] == param::srcPitch);
+    CHECK(pages[0].names[0] == "TUNE");
+    CHECK(pages[0].ids[1] == param::ofSourceCase(1));
+    CHECK(pages[0].names[1] == "SWRM");
+    CHECK(pages[0].ids[4] == param::ofSourceCase(4));
+    CHECK(pages[0].names[4] == "M.OCT");
+    CHECK(pages[0].ids[2] == -1); // place sans declaration : case vide
+    for (const int id : pages[1].ids)
+        CHECK(id == -1);
+    CHECK(pages[2].ids[7] == param::ofSourceCase(23)); // page 3, encodeur H : case 24
+    // Page commune : MDL en tete, LVL en derniere case, pas de PIT (TUNE est sur la page 1).
+    CHECK(pages[3].module == "SRC");
+    CHECK(pages[3].ids == std::array<int, 8>{param::srcModel, -1, -1, -1, -1, -1, -1, param::srcLevel});
+    CHECK(pages[3].names[7] == "LVL");
+
+    // Une machine qui prend la place de TUNE : la hauteur revient sur la page commune.
+    BlockInfo taken = machine;
+    taken.cases[0].encoder = 0;
+    const auto other = icon::buildSourcePages(&taken);
+    CHECK(other[0].ids[0] == param::ofSourceCase(0));
+    CHECK(other.back().ids[1] == param::srcPitch);
+
+    // Modele de Plaits : ses reglages sous leurs libelles, puis la page commune avec PIT.
+    const auto& kick = icon::sourcePages(src::kick);
+    REQUIRE(kick.size() == 2);
+    CHECK(kick[0]->module == "KICK");
+    CHECK(kick[0]->ids == std::array<int, 8>{param::srcHarmonics, param::srcTimbre, param::srcMorph, param::srcAux, -1, -1, -1, -1});
+    CHECK(kick[0]->names[0] == "ATTACK");
+    CHECK(kick[0]->names[3] == "VARIANT");
+    CHECK(kick[1]->ids == std::array<int, 8>{param::srcModel, param::srcPitch, -1, -1, -1, -1, -1, param::srcLevel});
+    CHECK(icon::sourcePages(src::fm6a)[0]->ids[3] == -1); // FM6 ne se sert pas de aux
+    // OFF, ou hors table : la page commune seule.
+    REQUIRE(icon::sourcePages(src::off).size() == 1);
+    CHECK(icon::sourcePages(src::off)[0]->module == "SRC");
+    CHECK(icon::sourcePages(99).size() == 1);
+    CHECK(icon::findPage("SRC")->ids == kick[1]->ids);
+
+    CHECK(icon::kindOf(param::ofSourceCase(20)) == icon::Kind::level);
+    CHECK(icon::label(param::ofSourceCase(20), defaultPatch()).empty()); // case sans machine : pas de valeur en clair
+}
+
+TEST_CASE("cases de la source : un pictogramme par libelle, valeur de 0 a 127", "[icons][source]")
+{
+    // Le vocabulaire : le meme libelle donne le meme dessin d'un modele a l'autre.
+    CHECK(icon::signOf("DECAY") == icon::Sign::decay);
+    CHECK(icon::signOf("FORMANT") == icon::Sign::peak);
+    CHECK(icon::signOf("WIDTH") == icon::Sign::width);
+    CHECK(icon::signOf("RATIO") == icon::Sign::number);
+    CHECK(icon::signOf("NOISE") == icon::Sign::noise);
+    CHECK(icon::signOf("ATTACK") == icon::Sign::fader);
+    CHECK(icon::signOf("SPREAD") == icon::Sign::spread);
+    CHECK(icon::signOf("DENSITY") == icon::Sign::density);
+    CHECK(icon::signOf("INVERSION") == icon::Sign::dial); // hors vocabulaire : le cadran
+    // La quatrieme case d'un modele de Plaits est le fondu de ses deux sorties.
+    for (int m = src::kick; m < src::modelCount; ++m)
+        if (const std::string_view name = blockLabel(param::srcAux, m); !name.empty())
+        {
+            INFO(name);
+            CHECK(icon::signOf(name) == icon::Sign::mix);
+        }
+
+    const auto image = [](src::Model model, int id, float v) {
+        Patch patch = defaultPatch();
+        patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(model);
+        patch.params[static_cast<std::size_t>(id)] = v;
+        screen::Screen s;
+        icon::draw(s, 0, 0, id, patch);
+        std::vector<bool> pixels;
+        for (int y = 0; y < icon::height; ++y)
+            for (int x = 0; x < icon::width; ++x)
+                pixels.push_back(s.get(x, y));
+        return pixels;
+    };
+    // Chaque case d'un modele se dessine et suit sa valeur ; deux libelles, deux dessins.
+    for (int m = src::kick; m < src::modelCount; ++m)
+        for (int c = 0; c < 4; ++c)
+        {
+            const int id = param::ofSourceCase(c);
+            if (blockLabel(id, m).empty())
+                continue;
+            INFO("modele " << m << ", case " << c + 1);
+            const auto low = image(static_cast<src::Model>(m), id, 0.1f);
+            CHECK(std::count(low.begin(), low.end(), true) > 4);
+            CHECK(low != image(static_cast<src::Model>(m), id, 0.9f));
+        }
+    CHECK(image(src::grain, param::srcTimbre, 0.5f) != image(src::grain, param::srcMorph, 0.5f)); // FORMANT, WIDTH
+    CHECK(image(src::kick, param::srcMorph, 0.5f) == image(src::snare, param::srcMorph, 0.5f));  // DECAY, DECAY
+
+    // Valeur en clair : de 0 a 127 ; rien a cote du cadre chiffre, rien sans modele.
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::grain);
+    patch.params[static_cast<std::size_t>(param::srcTimbre)] = 1.0f;
+    patch.params[static_cast<std::size_t>(param::srcMorph)] = 0.5f;
+    CHECK(icon::label(param::srcTimbre, patch) == "127");
+    CHECK(icon::label(param::srcMorph, patch) == "64");
+    CHECK(icon::label(param::srcHarmonics, patch).empty()); // RATIO : le nombre est dans le cadre
+    CHECK(icon::label(param::ofSourceCase(9), patch).empty());
 }

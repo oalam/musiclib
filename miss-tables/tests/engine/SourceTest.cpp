@@ -493,3 +493,37 @@ TEST_CASE("case a crans : la course de 0 a 1 se partage en parts egales")
     CHECK(caseStep(-0.2f, 3) == 0);
     CHECK(caseStep(1.4f, 7) == 6);
 }
+
+TEST_CASE("geste MDL : les cases reviennent aux defauts des qu'une machine est en jeu")
+{
+    const BlockInfo machine = probeMachine();
+    BlockInfo second = probeMachine();
+    const BlockInfo& kick = sourceTable()[src::kick - 1].info;
+    const BlockInfo& snare = sourceTable()[src::snare - 1].info;
+    CHECK(srccase::resets(&kick, &machine));
+    CHECK(srccase::resets(&machine, &kick));
+    CHECK(srccase::resets(&machine, &second));
+    CHECK(srccase::resets(&machine, nullptr));
+    CHECK(srccase::resets(nullptr, &machine));
+    CHECK_FALSE(srccase::resets(&kick, &snare)); // de Plaits a Plaits : les reglages sont gardes
+    CHECK_FALSE(srccase::resets(&kick, nullptr));
+    CHECK_FALSE(srccase::resets(&machine, &machine));
+}
+
+TEST_CASE("case d'une machine : valeur affichee sur sa plage, par crans pour une case a crans")
+{
+    const BlockInfo machine = probeMachine();
+    const CaseInfo& swrm = machine.cases[0]; // 0 a 127
+    const CaseInfo& moct = machine.cases[2]; // 0, -1, -2
+    CHECK(caseShown(swrm, 0.0f) == 0.0f);
+    CHECK(caseShown(swrm, 1.0f) == 127.0f);
+    CHECK(caseShown(swrm, 0.5f) == Approx(63.5f));
+    CHECK(caseShown(swrm, 1.3f) == 127.0f);
+    CHECK(caseShown(moct, 0.0f) == 0.0f);
+    CHECK(caseShown(moct, 0.5f) == -1.0f);
+    CHECK(caseShown(moct, 1.0f) == -2.0f);
+    // La valeur qui pose un cran retombe dans ce cran.
+    for (const int steps : {2, 3, 7, 91})
+        for (int k = 0; k < steps; ++k)
+            CHECK(caseStep(caseValue(k, steps), steps) == k);
+}

@@ -121,6 +121,11 @@ namespace misstables
         }
     }
 
+    bool srccase::resets(const BlockInfo* from, const BlockInfo* to)
+    {
+        return from != to && ((from != nullptr && from->machine()) || (to != nullptr && to->machine()));
+    }
+
     void Sources::process(std::array<VoiceBus, numVoices>& buses, int n, int factor)
     {
         Impl& impl = *impl_;

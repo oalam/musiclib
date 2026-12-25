@@ -1076,7 +1076,9 @@ ARBITRAGES.md, sous le même nom.
 | 11.B | édition des pas dans l'app | 0.48.0 | codé ; à essayer |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL` par dossier, retrait des tables inutilisées, tri de la banque akwf | 0.50.0 | codé ; à essayer dans la fenêtre |
 | 13.A | prise à machines dans le moteur : 32 cases par source, déclaration d'une machine, porte, noms de cases dans le patch | 0.51.0 | fait ; aucune machine dans la table, rien à écouter |
-| 13.B à 13.E | pages par modèle dans `SRC`, machines `SWARMER` et `FM DRUM`, patchs et manuel, d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
+| 13.B (socle) | pages du module `SRC` selon le modèle, page commune (`MDL`, `PIT`, `LVL` en dernière case), geste `MDL`, crans des cases | 0.52.0 | codé ; à essayer dans la fenêtre |
+| 13.B (suite) | points de page, encodeur touché (nom long au bandeau, valeur sous le dessin), case vide sans cadre, pictogrammes des machines | | cadré ; à coder |
+| 13.C à 13.E | machines `SWARMER` et `FM DRUM`, patchs et manuel, d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
 | 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

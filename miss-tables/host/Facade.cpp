@@ -1,5 +1,7 @@
 #include "host/Facade.h"
 
+#include "engine/Source.h"
+
 #include "engine/TableBank.h"
 
 #include <algorithm>
@@ -66,6 +68,7 @@ namespace misstables::host
         add("OP 2", {"OP2", "OP2ENV", "OP2MUT"});
         add("OP 3", {"OP3", "OP3ENV", "OP3MUT"});
         add("OP 4", {"OP4", "OP4ENV", "OP4MUT"});
+        source_ = moduleCount();
         add("SRC", {"SRC"});
         add("MATRIX", {"MATRIX"});
         add("MIXER", {"MIXER"});
@@ -101,10 +104,27 @@ namespace misstables::host
         rest_.fill(0);
     }
 
+    bool Facade::replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast)
+    {
+        Module& m = modules_[static_cast<std::size_t>(module)];
+        if (pages == m.pages)
+            return false;
+        const icon::Page* before = m.pages[static_cast<std::size_t>(m.shown)];
+        const bool wasLast = m.shown == static_cast<int>(m.pages.size()) - 1;
+        // La page montree reste si elle existe encore ; sinon la derniere a ce rang ou avant.
+        const auto kept = std::find(pages.begin(), pages.end(), before);
+        const int last = static_cast<int>(pages.size()) - 1;
+        m.shown = stayLast && wasLast ? last : kept != pages.end() ? static_cast<int>(kept - pages.begin()) : std::min(m.shown, last);
+        m.pages = std::move(pages);
+        const bool changed = m.pages[static_cast<std::size_t>(m.shown)] != before;
+        if (changed && module_ == module)
+            rest_.fill(0);
+        return changed && module_ == module;
+    }
+
     bool Facade::follow(const Patch& patch)
     {
-        Module& m = modules_[static_cast<std::size_t>(steps_)];
-        const icon::Page* before = m.pages[static_cast<std::size_t>(m.shown)];
+        const bool source = replacePages(source_, icon::sourcePages(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])), true);
         std::vector<const icon::Page*> pages;
         for (int l = 0; l < numLfos; ++l)
         {
@@ -116,15 +136,27 @@ namespace misstables::host
         }
         if (pages.empty())
             pages.push_back(&icon::noStepPage());
-        // La page montree reste si elle existe encore ; sinon la derniere a ce rang ou avant.
-        const auto kept = std::find(pages.begin(), pages.end(), before);
-        m.shown = kept != pages.end() ? static_cast<int>(kept - pages.begin())
-                                      : std::min(m.shown, static_cast<int>(pages.size()) - 1);
-        m.pages = std::move(pages);
-        const bool changed = m.pages[static_cast<std::size_t>(m.shown)] != before;
-        if (changed && module_ == steps_)
-            rest_.fill(0);
-        return changed && module_ == steps_;
+        const bool steps = replacePages(steps_, std::move(pages), false);
+        return source || steps;
+    }
+
+    std::vector<Facade::Change> Facade::alongWith(const Change& change, const Patch& patch)
+    {
+        std::vector<Change> more;
+        if (change.id != param::srcModel)
+            return more;
+        const BlockInfo* from = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
+        const BlockInfo* to = sourceInfo(static_cast<int>(change.value));
+        if (!srccase::resets(from, to))
+            return more;
+        for (int c = 0; c < numSourceCases; ++c)
+        {
+            const int id = param::ofSourceCase(c);
+            const float def = srccase::def(to, c);
+            if (patch.params[static_cast<std::size_t>(id)] != def)
+                more.push_back({id, def});
+        }
+        return more;
     }
 
     std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt)
@@ -167,7 +199,25 @@ namespace misstables::host
         const ParamInfo& info = icon::infoOf(id);
         const float now = icon::valueOf(patch, id);
         float next = now;
-        if (!info.continuous)
+        // Case a crans d'une machine : continue pour le moteur, a crans a l'encodeur.
+        const CaseInfo* stepped = nullptr;
+        if (param::isSourceCase(id))
+            if (const BlockInfo* model = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])); model != nullptr)
+                if (const CaseInfo* declared = caseAt(*model, id - param::srcCaseFirst); declared != nullptr && declared->steps > 1)
+                    stepped = declared;
+        if (stepped != nullptr)
+        {
+            int& rest = rest_[e];
+            if ((rest > 0) != (steps > 0))
+                rest = 0;
+            rest += steps;
+            const int notches = rest / notch;
+            rest -= notches * notch;
+            if (notches == 0)
+                return std::nullopt;
+            next = caseValue(std::clamp(caseStep(now, stepped->steps) + notches, 0, stepped->steps - 1), stepped->steps);
+        }
+        else if (!info.continuous)
         {
             int& rest = rest_[e];
             if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne

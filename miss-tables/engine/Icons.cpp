@@ -1,5 +1,7 @@
 #include "engine/Icons.h"
 
+#include "engine/Source.h"
+
 #include "engine/Effects.h"
 #include "engine/Filters.h"
 #include "engine/Processor.h"
@@ -1029,8 +1031,8 @@ namespace misstables::icon
             return Kind::level;
         if (id == param::fxDistBias)
             return Kind::pan;
-        // Source Plaits : pas de dessin par modele, ses reglages en barres (slice 8.E.3).
-        if (id == param::srcHarmonics || id == param::srcTimbre || id == param::srcMorph || id == param::srcAux || id == param::resoStructure)
+        // Source : pas de dessin par modele, ses 32 cases en barres (slices 8.E.3 et 13.B).
+        if (param::isSourceCase(id) || id == param::resoStructure)
             return Kind::level;
         if (id == param::resoDamping || id == param::resoBrightness || id == param::resoPosition)
             return Kind::resonator;
@@ -1094,6 +1096,142 @@ namespace misstables::icon
         // patch : celui que le dessin lit (le patch joue quand live est donne).
         // w : largeur du dessin, plus de 58 pour un groupe de cases (slice 8.F).
         void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live, int w = W);
+    }
+
+    Sign signOf(std::string_view label)
+    {
+        struct Entry { std::string_view label; Sign sign; };
+        static constexpr Entry vocabulary[]{
+            // Niveaux et bruits.
+            {"ATTACK", Sign::fader}, {"LEV", Sign::fader}, {"LEVEL", Sign::fader}, {"TLEV", Sign::fader},
+            {"NOISE", Sign::noise}, {"NLEV", Sign::noise},
+            // Chutes et durees.
+            {"DECAY", Sign::decay}, {"DEC", Sign::decay}, {"NDEC", Sign::decay}, {"LENGTH", Sign::decay}, {"ENV", Sign::decay},
+            // Filtres, formants, brillance.
+            {"TONE", Sign::peak}, {"HPF", Sign::peak}, {"FORMANT", Sign::peak}, {"FILTER", Sign::peak}, {"BRIGHT", Sign::peak},
+            {"HARMONIC", Sign::peak},
+            {"WIDTH", Sign::width}, {"RES", Sign::width}, {"SHAPE", Sign::width}, {"WDTH", Sign::width},
+            // Etalement et densite.
+            {"SPREAD", Sign::spread}, {"CHORUS", Sign::spread}, {"DET", Sign::spread}, {"DTUN", Sign::spread},
+            {"DENSITY", Sign::density}, {"GRAN", Sign::density},
+            // Fondu des deux sorties (source.aux) : le libelle nomme la seconde.
+            {"VARIANT", Sign::mix}, {"FILTERED", Sign::mix}, {"SINES", Sign::mix}, {"RAW", Sign::mix}, {"2 BANDS", Sign::mix},
+            {"ROOT", Sign::mix}, {"ORGAN", Sign::mix}, {"EXCITER", Sign::mix}, {"BASS", Sign::mix}, {"RIGHT", Sign::mix}, {"MIX", Sign::mix},
+            // Numeros et rapports.
+            {"RATIO", Sign::number}, {"PATCH", Sign::number},
+        };
+        for (const Entry& entry : vocabulary)
+            if (entry.label == label)
+                return entry.sign;
+        return Sign::dial;
+    }
+
+    namespace
+    {
+        // Les pictogrammes des cases de la source. v de 0 a 1.
+        void drawSign(const Pen& pen, Sign sign, float v)
+        {
+            constexpr int cx = W / 2, cy = H / 2;
+            const auto bump = [](float x, float centre, float sigma) { const float d = (x - centre) / sigma; return std::exp(-0.5f * d * d); };
+            switch (sign)
+            {
+                case Sign::fader:
+                case Sign::noise:
+                {
+                    // Fader dans son cadre ; un bruit le remplit de points.
+                    constexpr int left = cx - 7, wide = 15, top = 1, tall = H - 2;
+                    pen.frame(left, top, wide, tall);
+                    const int rows = static_cast<int>(std::lround(v * static_cast<float>(tall - 4)));
+                    for (int j = 0; j < rows; ++j)
+                        for (int i = 0; i < wide - 4; ++i)
+                            if (sign == Sign::fader || (i + j) % 2 == 0)
+                                pen.set(left + 2 + i, top + tall - 3 - j);
+                    pen.fill(left - 3, top + tall - 3 - rows, wide + 6, 1); // la poignee
+                    break;
+                }
+                case Sign::decay:
+                {
+                    // Pente de chute : montee franche, puis une chute d'autant plus longue.
+                    pen.dots(H - 1);
+                    const float tau = 0.04f + 0.5f * v * v;
+                    pen.fill(4, 2, 1, H - 3);
+                    pen.curve([tau](float x) { return x < 4.0f / static_cast<float>(W - 1) ? 0.0f : 0.92f * std::exp(-(x - 4.0f / static_cast<float>(W - 1)) / tau); });
+                    break;
+                }
+                case Sign::peak:
+                    // Bosse qui va du grave (gauche) a l'aigu (droite).
+                    pen.curve([&](float x) { return 0.04f + 0.85f * bump(x, 0.12f + 0.76f * v, 0.07f); });
+                    break;
+                case Sign::width:
+                    // Bosse centree, etroite puis large.
+                    pen.curve([&](float x) { return 0.04f + 0.85f * bump(x, 0.5f, 0.03f + 0.3f * v); });
+                    break;
+                case Sign::spread:
+                    // Cinq lignes parties d'un point, qui s'ecartent avec la valeur
+                    // (en racine : l'eventail se lit des les petites valeurs).
+                    for (int k = -2; k <= 2; ++k)
+                        for (int x = 4; x < W - 4; ++x)
+                            pen.set(x, cy + static_cast<int>(std::lround(static_cast<float>(k) * 6.0f * std::sqrt(v) * static_cast<float>(x - 4) / static_cast<float>(W - 9))));
+                    break;
+                case Sign::density:
+                {
+                    // Nuage de points en boule, de 2 a 60 points ; tirage fixe.
+                    std::uint32_t state = 0x2545f491u;
+                    const auto next = [&state] { state = state * 1664525u + 1013904223u; return static_cast<float>(state >> 8) / 16777216.0f; };
+                    const int count = 2 + static_cast<int>(std::lround(v * 58.0f));
+                    for (int i = 0; i < count; ++i)
+                    {
+                        const float angle = next() * 6.2831853f;
+                        const float radius = std::sqrt(next());
+                        pen.set(cx + static_cast<int>(std::lround(std::cos(angle) * radius * 20.0f)), cy + static_cast<int>(std::lround(std::sin(angle) * radius * 12.0f)));
+                    }
+                    break;
+                }
+                case Sign::mix:
+                {
+                    // Deux bornes reliees, sortie principale a gauche en plein,
+                    // seconde sortie a droite en contour ; le curseur entre elles.
+                    constexpr int left = 8, right = W - 9;
+                    pen.fill(left - 5, cy - 4, 5, 9);
+                    pen.frame(right + 1, cy - 4, 5, 9);
+                    for (int x = left + 2; x < right; x += 2)
+                        pen.set(x, cy);
+                    const int at = left + 3 + static_cast<int>(std::lround(v * static_cast<float>(right - left - 6)));
+                    pen.fill(at - 1, cy - 9, 3, 19);
+                    break;
+                }
+                case Sign::dial:
+                {
+                    // Cadran : trois quarts de cercle, aiguille de -135 a +135 degres.
+                    constexpr float radius = 12.0f;
+                    for (int a = -135; a <= 135; a += 3)
+                    {
+                        const float r = static_cast<float>(a) * 3.14159265f / 180.0f;
+                        pen.set(cx + static_cast<int>(std::lround(std::sin(r) * radius)), cy + 1 - static_cast<int>(std::lround(std::cos(r) * radius)));
+                    }
+                    const float r = (v * 270.0f - 135.0f) * 3.14159265f / 180.0f;
+                    for (int k = 0; k <= 20; ++k)
+                    {
+                        const float along = radius * static_cast<float>(k) / 20.0f;
+                        pen.fill(cx + static_cast<int>(std::lround(std::sin(r) * along)), cy + 1 - static_cast<int>(std::lround(std::cos(r) * along)), 2, 2);
+                    }
+                    break;
+                }
+                case Sign::number:
+                {
+                    // La valeur en gros dans un cadre ouvert en haut.
+                    constexpr int left = 8, wide = W - 16;
+                    pen.fill(left, 2, 1, H - 3);
+                    pen.fill(left + wide - 1, 2, 1, H - 3);
+                    pen.fill(left, H - 2, wide, 1);
+                    pen.fill(left, 2, 6, 1);
+                    pen.fill(left + wide - 6, 2, 6, 1);
+                    const std::string text = number("%.0f", std::round(static_cast<double>(v) * 127.0));
+                    pen.screen.text(pen.x0 + (W - Screen::textWidth(text, 2)) / 2, pen.y0 + (H - Screen::glyphHeight * 2) / 2 + 1, text, 2);
+                    break;
+                }
+            }
+        }
     }
 
     void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live)
@@ -1163,7 +1301,16 @@ namespace misstables::icon
                 break;
             case Kind::filter: drawFilter(pen, patch, t); break;
             case Kind::matrix: drawMatrix(pen, patch); break;
-            case Kind::level: drawLevel(pen, normalized(id, patch)); break;
+            case Kind::level:
+                // Case de la source nommee par son modele : son pictogramme.
+                if (param::isSourceCase(id))
+                    if (const std::string_view name = blockLabel(id, static_cast<int>(value(patch, param::srcModel))); !name.empty())
+                    {
+                        drawSign(pen, signOf(name), std::clamp(value(patch, id), 0.0f, 1.0f));
+                        break;
+                    }
+                drawLevel(pen, normalized(id, patch));
+                break;
             case Kind::pan: drawPan(pen, normalized(id, patch)); break;
             case Kind::effect:
                 if (isBus(id))
@@ -1247,6 +1394,20 @@ namespace misstables::icon
             return shown(hertz(v));
         if (id == param::srcPitch || id == param::resoPitch)
             return shown(number("%+.0f", static_cast<double>(v))); // demi-tons
+        // Case d'une machine : sa valeur sur la plage affichee (slice 13.B).
+        if (param::isSourceCase(id))
+        {
+            const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel)));
+            const CaseInfo* declared = model != nullptr ? caseAt(*model, id - param::srcCaseFirst) : nullptr;
+            if (declared != nullptr)
+                return shown(number("%.0f", static_cast<double>(caseShown(*declared, v))));
+            // Reglage d'un modele de Plaits : de 0 a 127, comme sur les machines
+            // Elektron ; rien a cote du cadre qui porte deja le nombre.
+            const std::string_view name = model != nullptr ? blockLabel(id, static_cast<int>(value(patch, param::srcModel))) : std::string_view{};
+            if (name.empty() || signOf(name) == Sign::number)
+                return {};
+            return shown(number("%.0f", std::round(static_cast<double>(std::clamp(v, 0.0f, 1.0f)) * 127.0)));
+        }
         if (!info.values.empty())
         {
             if (t.group == Target::op && t.field == op::table && patch.wavelists[static_cast<std::size_t>(t.index)] != nullptr)
@@ -1412,9 +1573,9 @@ namespace misstables::icon
                 t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::phase), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), stepFirst + lfo::lengthId(l), -1},
                              {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "LEN", ""}, {{0, 2}, {2, 2}}});
             }
-            // Source Plaits et resonateur (slice 8.E.3).
-            t.push_back({"SRC", {param::srcLevel, param::srcModel, param::srcPitch, param::srcHarmonics, param::srcTimbre, param::srcMorph, param::srcAux, -1},
-                         {"LVL", "MDL", "PIT", "HARM", "TIMB", "MRPH", "AUX", ""}});
+            // Source : la page commune (slice 13.B), derniere du module SRC ;
+            // les pages du modele viennent de sourcePages. Puis le resonateur.
+            t.push_back(buildSourcePages(nullptr).back());
             t.push_back({"RESO", {param::resoType, param::resoPitch, param::resoStructure, param::resoBrightness, param::resoDamping, param::resoPosition, param::resoMix, -1},
                          {"TYP", "PIT", "STRC", "BRT", "DAMP", "POS", "MIX", ""}});
             // Effets et bus (slice 8.E.2).
@@ -1429,6 +1590,87 @@ namespace misstables::icon
             return t;
         }();
         return table;
+    }
+
+    std::vector<Page> buildSourcePages(const BlockInfo* model)
+    {
+        const auto blank = [](std::string module) {
+            Page page;
+            page.module = std::move(module);
+            page.ids.fill(-1);
+            return page;
+        };
+        std::vector<Page> built;
+        bool tune = false; // le modele porte TUNE sur sa page
+        if (model != nullptr && model->machine())
+        {
+            int count = 1;
+            for (const CaseInfo& c : model->cases)
+                count = std::max(count, c.page);
+            for (int p = 1; p <= count; ++p)
+                built.push_back(blank(std::string(model->name) + " " + std::to_string(p) + "/" + std::to_string(count)));
+            for (const CaseInfo& c : model->cases)
+            {
+                Page& page = built[static_cast<std::size_t>(c.page - 1)];
+                page.ids[static_cast<std::size_t>(c.encoder)] = param::ofSourceCase(caseIndex(c));
+                page.names[static_cast<std::size_t>(c.encoder)] = c.label;
+            }
+            if (built[0].ids[0] < 0)
+            {
+                built[0].ids[0] = param::srcPitch;
+                built[0].names[0] = "TUNE";
+                tune = true;
+            }
+        }
+        else if (model != nullptr)
+        {
+            Page page = blank(std::string(model->name));
+            for (std::size_t i = 0; i < model->labels.size() && i < 4; ++i)
+                if (!model->labels[i].empty())
+                {
+                    page.ids[i] = param::ofSourceCase(static_cast<int>(i));
+                    page.names[i] = model->labels[i];
+                }
+            built.push_back(std::move(page));
+        }
+        Page common = blank("SRC");
+        common.ids[0] = param::srcModel;
+        common.names[0] = "MDL";
+        if (!tune)
+        {
+            common.ids[1] = param::srcPitch;
+            common.names[1] = "PIT";
+        }
+        common.ids[7] = param::srcLevel;
+        common.names[7] = "LVL";
+        built.push_back(std::move(common));
+        return built;
+    }
+
+    const std::vector<const Page*>& sourcePages(int model)
+    {
+        // Rang 0 : OFF, puis un jeu de pages par modele de la table.
+        static const std::vector<std::vector<Page>> owned = []
+        {
+            std::vector<std::vector<Page>> all;
+            all.push_back(buildSourcePages(nullptr));
+            for (const SourceEntry& entry : sourceTable())
+                all.push_back(buildSourcePages(&entry.info));
+            return all;
+        }();
+        static const std::vector<std::vector<const Page*>> table = []
+        {
+            std::vector<std::vector<const Page*>> all;
+            for (const auto& list : owned)
+            {
+                std::vector<const Page*> pointers;
+                for (const Page& page : list)
+                    pointers.push_back(&page);
+                all.push_back(std::move(pointers));
+            }
+            return all;
+        }();
+        return table[static_cast<std::size_t>(model < 0 || model >= static_cast<int>(table.size()) ? 0 : model)];
     }
 
     const Page* findPage(std::string_view module)

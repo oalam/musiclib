@@ -120,7 +120,10 @@ namespace
     {
         if (target.rfind("page:", 0) == 0)
         {
-            const icon::Page* page = icon::findPage(target.substr(5));
+            // page:SRC1 : la premiere page du module SRC pour le modele du patch.
+            const icon::Page* page = target == "page:SRC1"
+                ? icon::sourcePages(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])).front()
+                : icon::findPage(target.substr(5));
             if (page == nullptr)
                 throw ListError("page inconnue : " + target);
             Screen left(Screen::maxWidth);
