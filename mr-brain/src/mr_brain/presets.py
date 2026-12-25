@@ -1,4 +1,5 @@
-"""Banque des presets d'arpège sauvés depuis la MK2 (slice 14, `state/arp-presets.json`).
+"""Banques sauvées depuis la MK2 : presets d'arpège (slice 14, `state/arp-presets.json`)
+et séquences d'ASEQ (slice 30.D, `state/aseq-<projet>.json`, en fin de fichier).
 
 Une banque pour tous les projets : emplacement 1-16 → réglages. Seuls les
 emplacements écrits depuis la machine sont dans le fichier ; les autres
@@ -13,6 +14,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ValidationError
 
+from mr_brain.aseq import Sequence
 from mr_brain.config import PRESET_SLOTS, ArpConfig, ArpPreset
 from mr_brain.session import STATE_DIR
 
@@ -48,6 +50,48 @@ def save_bank(slots: dict[int, ArpPreset], path: Path = PATH) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(PresetBank(slots=slots).model_dump_json(indent=1), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
+# --- banque de séquences d'ASEQ (slice 30.D) : 16 emplacements par projet ---------------
+
+
+class SeqSlot(BaseModel):
+    """Un emplacement : la séquence (`RND` à 0) et les réglages de l'arpège, division et
+    progression comprises. Ni notes tenues, ni track, ni tonalité : celles du moment."""
+
+    seq: Sequence
+    arp: ArpPreset
+
+
+class SeqBank(BaseModel):
+    slots: dict[int, SeqSlot] = {}
+
+
+def seq_bank_path(project: str, directory: Path = STATE_DIR) -> Path:
+    return directory / f"aseq-{project}.json"
+
+
+def load_seq_bank(project: str, arp: ArpConfig, directory: Path = STATE_DIR) -> dict[int, SeqSlot]:
+    """Emplacements sauvés du projet ; fichier absent ou illisible : aucun. Un emplacement
+    dont le motif ou la progression a quitté la config est écarté."""
+    try:
+        raw = json.loads(seq_bank_path(project, directory).read_text(encoding="utf-8"))
+        slots = SeqBank.model_validate(raw).slots
+    except (OSError, json.JSONDecodeError, ValidationError):
+        return {}
+    return {n: s for n, s in sorted(slots.items()) if 1 <= n <= PRESET_SLOTS and arp.knows(s.arp)}
+
+
+def save_seq_bank(project: str, slots: dict[int, SeqSlot], directory: Path = STATE_DIR) -> None:
+    """Écriture atomique (fichier temporaire puis renommage) ; un échec n'arrête pas le jeu."""
+    path = seq_bank_path(project, directory)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(SeqBank(slots=slots).model_dump_json(indent=1), encoding="utf-8")
         os.replace(tmp, path)
     except OSError:
         pass

@@ -149,7 +149,7 @@ mr-brain/
 │   ├── session.py                # derniers réglages par projet (state/)
 │   ├── journal.py                # journal de session : une ligne JSON par événement (25.A)
 │   ├── state_sync.py             # synchro Mac / Pi des sessions et presets (SSH)
-│   ├── presets.py                # banque des presets d'arpège sauvés (state/arp-presets.json)
+│   ├── presets.py                # banques sauvées : presets d'arpège (state/arp-presets.json), séquences d'ASEQ (state/aseq-<projet>.json)
 │   ├── modes.py                  # bascule live / design
 │   ├── hid_mk2.py                # rapports HID MK2 : parse entrée, LED, écrans
 │   ├── display.py                # Pillow 1 bit → octets écran
@@ -2057,7 +2057,7 @@ Critère de fin : au banc sur le Pi, le tour de boucle au p99 passe sous
 branchées, les écrans suivent comme avant et le jeu aux pads ne montre
 pas de retard.
 
-## Slice 30 : séquenceur, mode ASEQ (cadrée le 2026-12-10, reprise le 2026-12-15, 30.A codée le 2026-12-24, 30.B et 30.E le 2026-12-25)
+## Slice 30 : séquenceur, mode ASEQ (cadrée le 2026-12-10, reprise le 2026-12-15, 30.A codée le 2026-12-24, 30.B à 30.E le 2026-12-25)
 
 Spec complète : **[SEQUENCEUR.md](SEQUENCEUR.md)**, qui fait foi.
 
@@ -2583,7 +2583,8 @@ v0.48.0, à essayer)** : le Mac sert à travailler, le Pi au live.
 - `play` lancé sur le Mac (jamais par le service du Pi) échange avec le
   Pi, par SSH (`pi.host`, clé sans mot de passe), au lancement avant de
   lire la session, et à l'arrêt après l'avoir écrite ;
-- ce qui voyage : `session-<projet>.json` et `arp-presets.json`, rien
+- ce qui voyage : `session-<projet>.json`, `aseq-<projet>.json` (banque
+  de séquences d'`ASEQ`, slice 30.D) et `arp-presets.json`, rien
   d'autre de `state/` (`last_good`, `fails`, `last_project` restent
   locaux) ;
 - fichier entier, sans fusion (décidé le 2026-11-12). Le côté qui a
@@ -3175,7 +3176,7 @@ conditionne tout le reste.
 | 27 | **Grille de pas, mode STEP** : STEP bascule, pads = 16 pas d'une mesure (gauche à droite, haut en bas), 1, 2 ou 4 mesures tenues et rejouées par le Pi, une grille par track, pad tenu + encodeur = valeur verrouillée sur le pas (CC des pages, MW, BC, PB, hauteur, longueur, vélocité) | cf. « Slice 27 », critère de fin | cadrée le 2026-12-07 (détail proposé à confirmer), à coder après les sondes des questions 24 et 25 |
 | 28 | **Façade MK2 de miss-track** : sous-commande `mr-brain trackz`, la MK2 traduite en CC 16 à 30 sur le port MIDI virtuel `mr-brain trackz`, sans DT2 ni moteur ; la commande de la boîte depuis le Pi reste reportée | cf. « Slice 28 », critère de fin | codée le 2026-12-08 (v0.54.0), port vérifié en boucle locale, à essayer avec l'app `miss-track` ; écrans dessinés par l'app et affichés par mr-brain ajoutés le 2026-12-08 (v0.55.0), à essayer ; commande depuis le Pi reportée le 2026-12-08 |
 | 29 | **Dessin des écrans hors de la boucle de jeu** : processus de dessin à part, instantané de l'affichage, banc `mr-brain bench` | cf. « Slice 29 », critère de fin | cadrée le 2026-12-09 d'après le banc sans matériel sur le Pi, à coder |
-| 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, capture et retour, banque de 16 séquences par projet, euclidien, hasard, accumulation, seconde voix déduite | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise le 2026-12-15 ; **30.A codée le 2026-12-24** (v0.58.0, 20 tests, 378 verts, à essayer dans la fenêtre de la slice 32) ; **30.B et 30.E codées le 2026-12-25** (v0.60.0, 399 verts, à essayer) ; 30.C, 30.D, 30.F à 30.I à coder |
+| 30 | **Séquenceur, mode ASEQ** : NAVIGATE bascule, les notes tenues de l'`ARPG` jouées par une séquence de 1 à 16 pas éditée aux pads, rythme et mélodie à longueurs séparées, capture et retour, banque de 16 séquences par projet, euclidien, hasard, accumulation, seconde voix déduite | cf. [SEQUENCEUR.md](SEQUENCEUR.md), critères de fin par tranche | cadrée le 2026-12-10, reprise le 2026-12-15 ; **30.A codée le 2026-12-24** (v0.58.0, 20 tests, 378 verts, à essayer dans la fenêtre de la slice 32) ; **30.B à 30.F codées le 2026-12-25** (v0.63.0, 420 verts, à essayer) ; 30.G à 30.I à coder |
 | 31 | **Pression des doigts dans l'arpège** : en `ARPG`, la pression de chaque pad tenu agit sur sa note, gate allongé jusqu'à 100 % puis ratchet double et triple, par zones de pression ; réglage `arp.pressure` | cf. « Slice 31 », critère de fin | cadrée le 2026-12-22 (gate et ratchet arbitrés, zones et détail proposés à confirmer), à coder |
 | 32 | **MK2 simulée, clock interne, sortie vers miss-tables** : `play --sim` (fenêtre : écrans, pads, boutons, LED, clavier du Mac), `play --synth` (clock interne à `--bpm`, notes et clock vers le port `miss-tables`), interface de surface tirée de la boucle de jeu | cf. « Slice 32 », critère de fin | cadrée le 2026-12-24 en 32.A à 32.C, propositions confirmées le même jour ; **codée le 2026-12-24** (v0.57.0, 23 tests, 358 verts), vérifiée sans écran sur un port de test, à essayer à la main avec l'app `miss-tables`, puis avec la MK2 et la DT2 |
 | 9 | **Perform et simplifications** : PATTERN retiré, LED GROUP = banque courante seule, perform par SOLO (pad n = track n, groupe par taps, PAD MODE en sort), PB sur SHIFT, mode toujours affiché, écrans du clavier = MPC | cf. « Slice 9 », critère de fin | codée le 2026-11-10 (v0.23.0 à v0.26.0), à essayer sur la MK2 et la DT2 |

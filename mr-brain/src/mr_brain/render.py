@@ -45,6 +45,7 @@ sur une ligne, sans valeur ; jauge en pointillé tant qu'elle est hors prise.
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Mapping
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
@@ -63,6 +64,7 @@ if TYPE_CHECKING:
 
 OVERLAY_NS = 1_000_000_000  # frappe d'un pad, colonne touchée : 1 s
 MESSAGE_NS = 1_500_000_000  # dernier geste de contrôle dans le bandeau gauche
+BLINK_NS = 250_000_000  # demi-période d'une valeur qui attend la mesure (KEY, SCAL)
 ANNOUNCE_NS = 2_000_000_000  # titre et description d'une nouvelle banque (live)
 BAND = 40  # hauteur du bandeau (deux tiers supérieurs) ; faders dessous
 COLS = 4  # colonnes de fader par écran
@@ -377,6 +379,17 @@ def _left_band(
     if playing is not None:
         _progression(d, x, playing)
         return
+    played, off_bank = engine.harmony
+    if engine.aseq and off_bank is not None:  # ASEQ écarté de la bank : `F HARM` `BANK Bb PHRG`
+        font = _font(16)
+        _bold(d, (x, 3), played, font, 1)
+        tag = f"BANK {off_bank}"
+        edge = x + int(d.textlength(played, font=font)) + 10
+        small = _fit(d, tag, WIDTH - edge - 10, (14, 12, 10))
+        box = (edge, 2, edge + int(d.textlength(tag, font=small)) + 7, 20)
+        d.rectangle(box, fill=1)
+        _centered(d, box, tag, small, 0)
+        return
     sheet = engine.sheet
     if sheet is not None:  # banque puis tonalité : `D-TRIBE  Bb Phrygian`
         bank = sheet[1]
@@ -545,9 +558,13 @@ def _arp_faders(
     views: list[tuple[str, str]],
     touched: int | None,
     screen: int,
+    marks: Mapping[int, str] | None = None,
+    blink_off: bool = False,
 ) -> None:
     """Config de l'arpège au-dessus des 8 encodeurs, en toutes lettres : ORD, OCT, GATE,
-    MOT, puis INV, CHD, PRG, BAR. Sert aussi à la page SEQ d'ASEQ (cases vides sautées)."""
+    MOT, puis INV, CHD, PRG, BAR. Sert aussi à la page SEQ d'ASEQ (cases vides sautées).
+    `marks` (`KEY` et `SCAL` d'ASEQ) : `bank`, la valeur est celle de la bank, en vidéo
+    inverse ; `wait`, elle attend la mesure et clignote (`blink_off` : phase éteinte)."""
     small = _font(SMALL)
     for k, (name, value) in enumerate(views):
         if k // COLS != screen or not name:
@@ -559,6 +576,12 @@ def _arp_faders(
             ink = 0
         _centered(d, (x + 2, BAND + 1, x + 26, HEIGHT - 1), name, small, ink)
         box = (x + 30, BAND + 1, x + COL - 4, HEIGHT - 1)
+        mark = None if marks is None else marks.get(k)
+        if mark == "wait" and blink_off:
+            continue
+        if mark == "bank":
+            d.rectangle((box[0] - 1, BAND + 3, box[2] + 1, HEIGHT - 3), fill=ink)
+            ink = 1 - ink
         _centered(d, box, value, _fit(d, value, box[2] - box[0], (12, 10)), ink)
 
 
@@ -569,8 +592,11 @@ def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> No
     if engine.last_touch is not None and now - engine.last_touch[1] < OVERLAY_NS:
         touched = engine.last_touch[0] - 1
     if engine.arp_menu or engine.seq_menu:
-        menu = engine.arp_view() if engine.arp_menu else engine.seq_view()
-        _arp_faders(d, menu, touched, screen)
+        if engine.arp_menu:
+            blink_off = now // BLINK_NS % 2 == 1
+            _arp_faders(d, engine.arp_view(), touched, screen, engine.arp_marks(), blink_off)
+        else:
+            _arp_faders(d, engine.seq_view(), touched, screen)
         return
     page = engine.cfg.encoders.pages[engine.faders.page_index]
     views = engine.faders.view(engine.fader_track)

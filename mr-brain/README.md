@@ -59,7 +59,8 @@ absente (code de sortie 3) ne compte pas comme un échec, le service attend
 le branchement (SPEC « Service et retour arrière »).
 
 Synchro Mac / Pi : `play` lancé sur le Mac échange avec le Pi, par SSH, au
-lancement et à l'arrêt, `state/session-<projet>.json` et
+lancement et à l'arrêt, `state/session-<projet>.json`,
+`state/aseq-<projet>.json` (banque de séquences d'`ASEQ`) et
 `state/arp-presets.json` (section `pi` de la config, `host: ""` pour la
 couper ; SPEC « Synchro Mac / Pi des réglages appris »).
 
@@ -151,7 +152,7 @@ Clavier AZERTY, touches lues à leur place physique, fenêtre au premier plan :
 Pas de pression continue au clavier : l'aftertouch garde la valeur de la
 frappe.
 
-Essayer `ASEQ` (slices 30.A, 30.B et 30.E, [SEQUENCEUR.md](SEQUENCEUR.md)) : `B` (ARPG),
+Essayer `ASEQ` (slices 30.A à 30.F, [SEQUENCEUR.md](SEQUENCEUR.md)) : `B` (ARPG),
 `;` (maintien), une touche de pad, `N` (NAVIGATE) ; sans le maintien, garder
 la touche de pad enfoncée pendant l'appui sur `N`. Les 16 touches de pad sont alors
 les 16 pas : appui bref = allumé ou éteint, touche tenue + `T` / `G` =
@@ -159,12 +160,21 @@ décalage `OFS` du pas. Sans pad tenu : `T` / `G` `LEN`, `I` / `K` `OLEN`,
 `P` / `M` `GATE`, `^` / `ù` `TRS`, `$` et la touche du dessous `AMP`.
 Touche de pad tenue (30.B) : `Y` / `H` `TYP`, `U` / `J` `DUR`, `^` / `ù`
 `PRB`, `$` et la touche du dessous `CND`.
+Touche de pad tenue (30.F) : `I` / `K` `ACC`, `O` / `L` `MAX`, `P` / `M`
+`MOD`. Un pas à `ACC` +1 monte d'un degré à chaque tour, jusqu'à `MAX`.
 Sans pad tenu (30.E) : `Y` / `H` `PLS`, `U` / `J` `ROT`, `O` / `L` `RND`.
 `B` tenue + `;` : `RAND`, une ligne tirée au hasard à la mesure suivante ;
 `B` et Maj tenues + `;` : `PREV`, la ligne d'avant.
 Retour arrière (ERASE) tenu + touche de pad : le pas à neuf ; bref : la
 séquence à plat. `,` (DUPLICATE) tenue + touches de pad : la première est
 copiée sur les suivantes.
+`N` tenue + touches de pad (30.C) : le clavier, pour changer de notes ; `N`
+brève : retour en `ARPG`. `B` tenue : `U` / `J` `KEY`, `I` / `K` `SCAL`
+(effet à la mesure suivante), Retour arrière : tonalité et gamme de la
+bank ; `B` et Maj tenues, `I` / `K` : `MOT`, le motif copié dans le rythme.
+`,` brève (30.D) : capture, puis retour à la mesure suivante ; Maj + `,` :
+capture oubliée. `B` et Maj tenues + touche de pad : la séquence sauvée
+dans cet emplacement ; `B` tenue + touche de pad : son rappel.
 
 ## Tests
 

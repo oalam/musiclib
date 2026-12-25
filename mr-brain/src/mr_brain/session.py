@@ -15,6 +15,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from mr_brain.aseq import Sequence
 from mr_brain.selection import STATE
 
 STATE_DIR = STATE.parent
@@ -53,6 +54,8 @@ class Session(BaseModel):
     arp_bars: str | None = None
     arp_inversion: str | None = None  # renversement (slice 21)
     arp_motif: str | None = None  # motif (slice 12), par son nom ; disparu : celui de la config
+    seq: Sequence | None = None  # séquence d'ASEQ (slice 30.C), `RND` à 0
+    key_shift: int = Field(0, ge=-5, le=6)  # tonalité `KEY`, en demi-tons depuis celle de la bank
 
 
 def session_path(project: str, directory: Path = STATE_DIR) -> Path:

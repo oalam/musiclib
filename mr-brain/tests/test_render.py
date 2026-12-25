@@ -378,3 +378,27 @@ def test_aseq_right_screen_draws_the_sequence(cfg: Config) -> None:
     assert not img.getpixel((13 * 16 + 3, mid))  # au-delà de LEN
     eng.handle(ButtonEvent("PATTERN", True), SECOND)  # config de l'arpège : les divisions
     assert render.right(eng, SECOND) != img
+
+
+def test_aseq_key_and_scal_mark_the_bank_and_blink_while_waiting(
+    cfg: Config, project: Project
+) -> None:
+    """PATTERN tenu en ASEQ : `KEY` et `SCAL` en vidéo inverse tant qu'ils sont ceux de la
+    bank ; une valeur qui attend la mesure clignote. Au repos, écarté de la bank : la
+    tonalité jouée et `BANK Bb PHRG` dans le bandeau gauche."""
+    eng = Engine(cfg, running_clock(80), project)
+    for name in ("GROUP_D", "NAVIGATE"):
+        eng.handle(ButtonEvent(name, True), 0)
+        eng.handle(ButtonEvent(name, False), 0)
+    rest = render.left(eng, 10 * SECOND)
+    eng.handle(ButtonEvent("PATTERN", True), 0)
+    on_bank = render.left(eng, 10 * SECOND)
+    assert eng.arp_marks() == {2: "bank", 3: "bank"}
+    eng._key_pending = -5  # comme l'encodeur 3 tourné pendant que la ligne joue
+    lit = render.left(eng, 10 * SECOND)
+    dark = render.left(eng, 10 * SECOND + render.BLINK_NS)
+    assert lit != on_bank and dark != lit
+    eng.handle(ButtonEvent("PATTERN", False), SECOND)
+    eng.tick(SECOND)  # rien ne joue : appliqué tout de suite
+    assert eng.harmony == ("F PHRG", "Bb PHRG")
+    assert render.left(eng, 10 * SECOND) != rest

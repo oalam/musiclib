@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from mr_brain.config import Config, VelocityConfig
-from mr_brain.layouts import LayoutError, pad_color, pad_note, velocity
+from mr_brain.layouts import LayoutError, follow, for_bank, pad_color, pad_note, velocity
 
 
 def test_chromatic_and_scales(cfg: Config) -> None:
@@ -71,3 +71,16 @@ def test_scale_layout_moves_to_tonic(cfg: Config) -> None:
 
     phryg = for_bank(cfg.layouts[2], cfg.scale("phrygien"), 5)  # fa phrygien
     assert [pad_note(phryg, p) for p in (1, 2, 8)] == [65, 66, 77]
+
+
+def test_a_note_keeps_its_degree_in_another_key_and_scale(cfg: Config) -> None:
+    """De la# phrygien à fa mineur harmonique : la tierce reste la tierce, la septième
+    mineure devient la sensible ; vers une gamme de 5 notes, le dernier degré au plus."""
+    by_name = {lay.name: lay for lay in cfg.layouts}
+    old = for_bank(by_name["Phrygian"], by_name["Phrygian"], 10)
+    new = for_bank(by_name["Harm. min"], by_name["Harm. min"], 5)
+    assert [follow(n, old, new) for n in (70, 73, 80, 58)] == [65, 68, 76, 53]
+    penta = for_bank(by_name["Min. penta"], by_name["Min. penta"], 10)
+    assert follow(80, old, penta) == 80  # 7e degré : ramené au 5e de la penta (b7)
+    assert follow(70, by_name["Chroma"], new) == 75  # sans gamme : simple transposition
+    assert follow(125, old, new.model_copy(update={"base": 77})) <= 127

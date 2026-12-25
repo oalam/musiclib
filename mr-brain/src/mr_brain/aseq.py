@@ -1,4 +1,4 @@
-"""Séquence du mode ASEQ (slices 30.A et 30.B, SEQUENCEUR.md) : pure, sans horloge ni MIDI.
+"""Séquence du mode ASEQ (slices 30.A à 30.F, SEQUENCEUR.md) : pure, sans horloge ni MIDI.
 
 Deux boucles lues sur le même compte de pas `n` (pas de la division écoulés depuis
 le départ du transport) : le rythme (`on`, longueur `length`) dit si le pas joue,
@@ -6,7 +6,8 @@ la mélodie (`ofs`, longueur `olen`) de combien de degrés de la gamme la note d
 l'arpège est déplacée. La mélodie avance à chaque pas, même sur un silence.
 
 Chaque pas porte aussi un type (`x X r R t T`, vocabulaire des motifs), une durée `DUR`,
-une chance `PRB` et une condition `CND` (30.B), gardés sous un pas éteint.
+une chance `PRB` et une condition `CND` (30.B), gardés sous un pas éteint, et une
+accumulation `ACC`, `MAX`, `MOD` (30.F) : des degrés ajoutés à chaque tour du rythme.
 """
 
 from __future__ import annotations
@@ -15,9 +16,9 @@ import math
 import random
 from collections.abc import Set
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
-from mr_brain.arp import ACCENT, NOTE, RATCHETS, shift
+from mr_brain.arp import ACCENT, CHANCE, NOTE, RATCHETS, REST, TIE, shift, ties_after
 
 STEPS = 16
 OFS_MIN, OFS_MAX = -14, 14  # décalage d'un pas, en degrés de la gamme
@@ -32,6 +33,12 @@ PRB_STEP = 5  # chance de jouer, en %
 # Condition `a:b` : le pas joue au tour `a` de chaque groupe de `b` tours, de 1:1 à 4:4.
 CONDITIONS = tuple((a, b) for b in range(1, 5) for a in range(1, b + 1))
 RND_STEP = 5  # hasard, en %
+# Accumulation d'un pas (30.F) : `ACC` degrés ajoutés par tour, jusqu'à l'écart `MAX` ;
+# à la borne, `WRAP` repart de 0, `PEND` fait demi-tour.
+ACC_MIN, ACC_MAX = -7, 7
+MAX_MIN, MAX_MAX, MAX_DEFAULT = 1, 14, 7
+WRAP, PEND = "WRAP", "PEND"
+MODES = (WRAP, PEND)  # dans l'ordre de l'encodeur
 # `RAND` (30.E), proportions de la maquette, posées sans écoute.
 RAND_CELLS = (4, 8, 8)  # longueur de la cellule répétée
 RAND_OFS = (0, 0, 0, 0, 1, -1, 2, 2, -2, 3, 4, -3, 7)  # décalages, surtout près de la note tenue
@@ -67,11 +74,39 @@ class Sequence(BaseModel):
     dur: list[int] = Field(default_factory=lambda: [DUR_GATE] * STEPS)
     prb: list[int] = Field(default_factory=lambda: [100] * STEPS)
     cnd: list[int] = Field(default_factory=lambda: [0] * STEPS)  # rang dans CONDITIONS
+    acc: list[int] = Field(default_factory=lambda: [0] * STEPS)
+    acc_max: list[int] = Field(default_factory=lambda: [MAX_DEFAULT] * STEPS)
+    acc_mod: list[str] = Field(default_factory=lambda: [WRAP] * STEPS)
     olen: int = Field(OLEN_SAME, ge=0, le=STEPS)
     trs: int = Field(0, ge=TRS_MIN, le=TRS_MAX)
     amp: int = Field(100, ge=0, le=AMP_MAX)
     rnd: int = Field(0, ge=0, le=100)  # hasard joué, jamais écrit dans les pas
     rot: int = Field(0, ge=0, lt=STEPS)  # rotation affichée, depuis le dernier `PLS`
+
+    @model_validator(mode="after")
+    def _steps(self) -> Sequence:
+        """Séquence relue d'un fichier (session, banque) : 16 pas, chaque réglage borné."""
+        rows: tuple[list[bool] | list[int] | list[str], ...] = (
+            *(self.on, self.ofs, self.typ, self.dur, self.prb, self.cnd),
+            *(self.acc, self.acc_max, self.acc_mod),
+        )
+        if any(len(row) != STEPS for row in rows):
+            raise ValueError(f"séquence : {STEPS} pas attendus")
+        if any(kind not in TYPES for kind in self.typ):
+            raise ValueError(f"séquence : type de pas inconnu ({''.join(TYPES)} attendus)")
+        if any(mode not in MODES for mode in self.acc_mod):
+            raise ValueError(f"séquence : mode d'accumulation inconnu ({WRAP} ou {PEND} attendu)")
+        bounds = (
+            (self.ofs, OFS_MIN, OFS_MAX),
+            (self.dur, DUR_GATE, DUR_MAX),
+            (self.prb, 0, 100),
+            (self.cnd, 0, len(CONDITIONS) - 1),
+            (self.acc, ACC_MIN, ACC_MAX),
+            (self.acc_max, MAX_MIN, MAX_MAX),
+        )
+        if any(not low <= value <= high for row, low, high in bounds for value in row):
+            raise ValueError("séquence : réglage d'un pas hors bornes")
+        return self
 
     @property
     def melody_length(self) -> int:
@@ -90,9 +125,30 @@ class Sequence(BaseModel):
         return step % self.melody_length
 
     def degrees(self, n: int) -> int:
-        """Déplacement du pas `n` : son décalage à l'ampleur `amp`, plus la transposition."""
+        """Déplacement du pas `n` : son décalage à l'ampleur `amp`, plus la transposition
+        et l'accumulation du pas à ce tour."""
         scaled = self.ofs[n % self.melody_length] * self.amp / 100
-        return int(math.copysign(math.floor(abs(scaled) + 0.5), scaled)) + self.trs
+        moved = int(math.copysign(math.floor(abs(scaled) + 0.5), scaled))
+        return moved + self.trs + self.accumulated(n)
+
+    def accumulated(self, n: int) -> int:
+        """Accumulation du pas `n` (30.F) : `ACC` degrés de plus à chaque tour du rythme
+        (`n // length`, compté depuis le départ du transport), sans dépasser l'écart `MAX`.
+        `ACC` +1, `MAX` 7 : 0 à +7, soit 8 tours. À la borne, `WRAP` repart de 0, `PEND`
+        redescend tour par tour."""
+        step = n % self.length
+        per = abs(self.acc[step])
+        if per == 0:
+            return 0
+        values = self.acc_max[step] // per + 1  # valeurs prises, 0 compris
+        lap = n // self.length
+        if self.acc_mod[step] == WRAP or values < 2:
+            rank = lap % values
+        else:
+            period = 2 * (values - 1)
+            rank = lap % period
+            rank = period - rank if rank >= values else rank
+        return rank * self.acc[step]
 
     @property
     def pulses(self) -> int:
@@ -179,10 +235,25 @@ class Sequence(BaseModel):
         self.cnd[step] = _clamp(self.cnd[step] + delta, 0, len(CONDITIONS) - 1)
         return self.cnd_label(step)
 
+    def turn_acc(self, step: int, delta: int) -> int:
+        self.acc[step] = _clamp(self.acc[step] + delta, ACC_MIN, ACC_MAX)
+        return self.acc[step]
+
+    def turn_acc_max(self, step: int, delta: int) -> int:
+        self.acc_max[step] = _clamp(self.acc_max[step] + delta, MAX_MIN, MAX_MAX)
+        return self.acc_max[step]
+
+    def turn_acc_mod(self, step: int, delta: int) -> str:
+        rank = _clamp(MODES.index(self.acc_mod[step]) + delta, 0, len(MODES) - 1)
+        self.acc_mod[step] = MODES[rank]
+        return self.acc_mod[step]
+
     def reset_step(self, step: int) -> None:
-        """ERASE tenu + pad : le pas revient à `x`, allumé, sans décalage ni réglage."""
+        """ERASE tenu + pad : le pas revient à `x`, allumé, sans décalage, accumulation ni
+        réglage."""
         self.on[step], self.typ[step], self.dur[step] = True, NOTE, DUR_GATE
         self.prb[step], self.cnd[step] = 100, 0
+        self.acc[step], self.acc_max[step], self.acc_mod[step] = 0, MAX_DEFAULT, WRAP
         self.ofs[self.slot(step)] = 0
 
     def copy_step(self, source: int, target: int) -> None:
@@ -191,8 +262,24 @@ class Sequence(BaseModel):
         self.on[target], self.typ[target] = self.on[source], self.typ[source]
         self.dur[target], self.prb[target] = self.dur[source], self.prb[source]
         self.cnd[target] = self.cnd[source]
+        self.acc[target], self.acc_max[target] = self.acc[source], self.acc_max[source]
+        self.acc_mod[target] = self.acc_mod[source]
         if self.olen == OLEN_SAME:
             self.ofs[self.slot(target)] = self.ofs[self.slot(source)]
+
+    def take_motif(self, steps: str) -> None:
+        """`MOT` (30.C) : le motif d'arpège `steps` copié dans le rythme : allumés, types,
+        durées et longueur. Les décalages restent. Une liée devient de la durée (`X---` :
+        un `X` de 4 pas, puis trois pas éteints), un `?` un `x` de `PRB` 50 %."""
+        self.length, self.rot = len(steps), 0
+        for i, kind in enumerate(steps):
+            self.on[i] = kind not in (REST, TIE)
+            if not self.on[i]:
+                continue
+            self.typ[i] = NOTE if kind == CHANCE else kind
+            self.prb[i] = 50 if kind == CHANCE else 100
+            ties = ties_after(steps, i)
+            self.dur[i] = DUR_PCT_MAX + ties if ties else DUR_GATE
 
     def turn_rnd(self, delta: int) -> int:
         self.rnd = _clamp(self.rnd + RND_STEP * delta, 0, 100)

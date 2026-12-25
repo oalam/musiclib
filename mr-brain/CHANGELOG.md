@@ -3,6 +3,74 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.63.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.F] ASEQ, accumulation d'un pas** (SEQUENCEUR.md § Accumulation).
+  - Pad tenu, encodeurs 4, 5 et 6 : **`ACC`** (-7 à +7 degrés ajoutés à
+    chaque tour du rythme, 0 = sans effet), **`MAX`** (écart le plus
+    grand, 1 à 14 degrés, 7 au départ), **`MOD`** (`WRAP` repart de 0,
+    `PEND` fait demi-tour). Pas 13 à `ACC` +1, `MAX` 7 : 0 à +7, soit
+    8 tours, puis il repart.
+  - Le tour se compte depuis le départ du transport (`n // LEN`) : Start
+    remet à 0. L'accumulation appartient au pas de rythme, s'ajoute après
+    `AMP`, suit la copie d'un pas (DUPLICATE tenu) et s'efface avec ERASE
+    tenu + pad.
+  - Gardée dans la session et la banque de séquences ; un fichier écrit
+    avant cette version se relit, sans accumulation.
+  - 5 tests (420 en tout).
+
+## [0.62.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.D] ASEQ, capturer, sauver, revenir** (SEQUENCEUR.md).
+  - **Capture** : DUPLICATE bref (moins de 300 ms, sans pad frappé) garde
+    la séquence, les notes tenues, la division, les réglages de l'arpège,
+    la tonalité et la gamme ; LED DUPLICATE allumée. DUPLICATE bref à
+    nouveau les rend au début de la mesure suivante (LED clignotante en
+    attendant, puis éteinte : capture consommée) ; tout de suite si rien
+    ne joue. SHIFT + DUPLICATE oublie la capture.
+  - **Banque de 16 séquences par projet** : PATTERN tenu, SHIFT + pad n
+    sauve (séquence avec `RND` à 0, division et réglages de l'arpège) ;
+    PATTERN tenu + pad n rappelle à la mesure suivante, pad clignotant en
+    attendant. Notes tenues, track, tonalité et gamme restent celles du
+    moment. LED : occupé faible, en cours et intact plein, vide éteint.
+    PATTERN tenu, les pads n'éditent plus les pas.
+  - Fichier `state/aseq-<projet>.json`, écrit à chaque sauvegarde, échangé
+    entre le Mac et le Pi (`state_sync.py`).
+  - `PREV` après un rappel rend la ligne d'avant avec ses réglages
+    d'arpège.
+  - 5 tests (415 en tout avec ceux de la 30.C).
+
+## [0.61.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.C] ASEQ, harmonie et session** (SEQUENCEUR.md).
+  - **NAVIGATE tenu + pads = clavier** : le premier pad remplace les notes
+    tenues, les suivants s'ajoutent ; la séquence ne bouge pas.
+  - **`KEY` et `SCAL`**, PATTERN tenu, encodeurs 3 et 4 : tonalité (12
+    choix, de -5 à +6 demi-tons de celle de la bank) et gamme (les 14 du
+    menu GAMME, même réglage). Effet au début de la mesure suivante, la
+    valeur clignote en attendant ; les notes tenues gardent leur degré.
+    Valeur en vidéo inverse quand c'est celle de la bank ; écran gauche :
+    `F HARM` et `BANK Bb PHRG` dès qu'on s'en écarte. PATTERN tenu +
+    ERASE, ou un changement de banque : retour à la bank.
+  - **`MOT`**, PATTERN et SHIFT tenus, encodeur 4 : le motif choisi est
+    copié dans le rythme (allumés, types, longueur ; une liée devient de
+    la durée, un `?` un `x` de `PRB` 50 %). Les `OFS` restent.
+  - **Session** : la séquence (`RND` à 0) et `KEY` sont gardés dans
+    `state/session-<projet>.json` ; `SCAL` l'était déjà (disposition).
+  - `layouts` : champ `short`, l'abrégé en 4 lettres de chaque gamme.
+  - 11 tests.
+
+### Modifié
+
+- **NAVIGATE en `ASEQ`** : la sortie vers `ARPG` se fait au relâché d'un
+  appui bref (moins de 300 ms, sans pad frappé), plus à l'appui.
+
 ## [0.60.0] - 2026-12-25
 
 ### Ajouté

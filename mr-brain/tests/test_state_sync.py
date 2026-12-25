@@ -140,6 +140,8 @@ def test_parse_listing_keeps_expected_names_only() -> None:
         f"{digest} 12 {SESSION}\n{digest} 12 ../../etc/passwd\n{digest} x arp-presets.json\nbruit"
     )
     assert parse_listing(text) == {SESSION: Stamp(digest, 12)}
+    bank = f"{digest} 12 aseq-solaris.json"  # banque de séquences d'ASEQ (30.D)
+    assert parse_listing(bank) == {"aseq-solaris.json": Stamp(digest, 12)}
 
 
 def test_copies_are_reported_even_if_the_service_does_not_restart(

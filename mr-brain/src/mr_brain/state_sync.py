@@ -2,9 +2,9 @@
 
 Le Mac sert à travailler, le Pi au live : `play` lancé sur le Mac échange avec le Pi,
 au lancement et à l'arrêt, les sessions par projet (`session-<projet>.json`, valeurs
-des faders apprises de la DT2 comprises) et la banque de presets d'arpège
-(`arp-presets.json`). Le reste de `state/` (retour arrière du Pi, dernier projet) ne
-voyage pas.
+des faders apprises de la DT2 comprises), la banque de presets d'arpège
+(`arp-presets.json`) et les banques de séquences d'ASEQ (`aseq-<projet>.json`).
+Le reste de `state/` (retour arrière du Pi, dernier projet) ne voyage pas.
 
 - Fichier entier, jamais de fusion (décidé le 2026-11-12).
 - Qui a changé : comparé à l'empreinte de la dernière synchro (`state/sync-base.json`,
@@ -35,7 +35,7 @@ from pydantic import BaseModel, ValidationError
 
 from mr_brain.session import STATE_DIR
 
-NAME = re.compile(r"(session-[\w.-]+|arp-presets)\.json")  # ce qui voyage, rien d'autre
+NAME = re.compile(r"(session-[\w.-]+|aseq-[\w.-]+|arp-presets)\.json")  # ce qui voyage
 BASE = "sync-base.json"
 # Unité systemd du Pi : elle garde son nom d'avant le renommage du 2026-12-10.
 SERVICE = "mk-brain"
@@ -44,7 +44,7 @@ SERVICE = "mk-brain"
 LISTING = (
     "sudo -n systemctl stop "
     + SERVICE
-    + " && cd {dir} && for f in session-*.json arp-presets.json; do "
+    + " && cd {dir} && for f in session-*.json aseq-*.json arp-presets.json; do "
     '[ -f "$f" ] && echo "$(sha256sum < "$f" | cut -c1-64) $(stat -c %Y "$f") $f"; '
     "done; true"
 )

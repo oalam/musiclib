@@ -302,11 +302,17 @@ class Layout(BaseModel):
     # groupe historique (B-H, template DT2 Pads) ; None pour les gammes ajoutées ensuite
     group: Literal["B", "C", "D", "E", "F", "G", "H"] | None = None
     name: str
+    short: str = Field("", max_length=4)  # abrégé d'écran (`SCAL` d'ASEQ) ; vide : tiré du nom
     kind: Literal["chromatique", "gamme"]
     family: Family
     mode: Mode | None = None  # mode d'une banque de projet que cette disposition joue
     base: int = Field(60, ge=0, le=127)
     intervals: list[int] = []
+
+    @property
+    def label(self) -> str:
+        """Nom en 4 lettres au plus, pour une case d'encodeur."""
+        return self.short or self.name[:4].upper()
 
     @model_validator(mode="after")
     def _scale(self) -> Layout:

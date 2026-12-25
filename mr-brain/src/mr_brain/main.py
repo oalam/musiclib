@@ -248,7 +248,7 @@ def cmd_play(
     from mr_brain.journal import Journal, free_gb, load_armed, open_journal, save_armed
     from mr_brain.layouts import describe_note
     from mr_brain.midi_io import Dt2In, Dt2Out, Realtime, Wire, feed_engine
-    from mr_brain.presets import load_bank, save_bank
+    from mr_brain.presets import load_bank, load_seq_bank, save_bank, save_seq_bank
     from mr_brain.project import load_project
     from mr_brain.scheduler import Scheduler
     from mr_brain.selection import Selector, list_projects, read_last, write_last
@@ -301,6 +301,8 @@ def cmd_play(
 
     name = None if project_path is None else project_path.stem  # session de ce projet
     saved: Session | None = None
+    if name is not None:
+        engine.seq_user = load_seq_bank(name, cfg.arp)  # banque de séquences du projet (30.D)
     if name is not None and (saved := load_session(name)) is not None:
         engine.restore(saved)
         print(f"session {name} reprise")
@@ -419,6 +421,7 @@ def cmd_play(
             if engine.loaded is not None:  # projet choisi : sa session reprise
                 write_last(engine.loaded)
                 name, engine.loaded = engine.loaded, None
+                engine.seq_user = load_seq_bank(name, cfg.arp)
                 if (saved := load_session(name)) is not None:
                     engine.restore(saved)
                     print(f"session {name} reprise")
@@ -432,6 +435,10 @@ def cmd_play(
             if engine.arp_bank_dirty:  # preset sauvé : écrit tout de suite, hors session
                 engine.arp_bank_dirty = False
                 save_bank(engine.arp_user)
+            if engine.seq_bank_dirty:  # séquence sauvée : écrite tout de suite ; sans projet,
+                engine.seq_bank_dirty = False  # la banque reste en mémoire
+                if name is not None:
+                    save_seq_bank(name, engine.seq_user)
             if name is not None and now - last_save >= SAVE_EVERY_NS:
                 last_save = now
                 snap = engine.snapshot()

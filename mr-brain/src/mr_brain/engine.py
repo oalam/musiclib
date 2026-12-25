@@ -61,7 +61,7 @@ from __future__ import annotations
 import math
 import random
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from mr_brain.arp import (
@@ -113,6 +113,7 @@ from mr_brain.layouts import (
     FLAT_NAMES,
     N_PADS,
     fits,
+    follow,
     for_bank,
     in_scale,
     pad_color,
@@ -137,7 +138,7 @@ from mr_brain.loop import (
 )
 from mr_brain.loop import Pressure as PadPressure
 from mr_brain.phrase import BLOCK_BARS, PhraseCounter, PhraseLength, PhraseState, pattern_label
-from mr_brain.presets import user_name
+from mr_brain.presets import SeqSlot, user_name
 from mr_brain.project import Bank, Project
 from mr_brain.quantize import (
     GRID_TICKS,
@@ -199,6 +200,7 @@ MODIFIERS = ("MUTE", "SELECT")  # + pad : commande, pas de note
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
 SEQ_ACCENT = 0.5  # LED d'un pas accentué : blanc à mi-force, le pas lu reste le plus vif
 SEQ_HISTORY = 16  # lignes remplacées par RAND que PREV peut rendre
+KEY_MIN, KEY_MAX = -5, 6  # `KEY` : demi-tons depuis la tonalité de la bank, au plus près
 SEQ_TAP_NS = 300_000_000  # ASEQ : pad relâché avant, sans encodeur tourné : pas basculé
 ARP_TAP_NS = 300_000_000  # PATTERN relâché avant : appui bref (sortie d'ARPG), sinon config
 POWEROFF_HOLD_NS = 2_000_000_000  # SHIFT + ERASE tenus : extinction du Pi
@@ -245,6 +247,28 @@ class _ArpNote:
     channel: int
     note: int
     velocity: int  # dernière vélocité jouée : celle des notes maintenues, pad relâché
+
+
+@dataclass(frozen=True, slots=True)
+class _Line:
+    """Ligne d'ASEQ en attente de la mesure, ou gardée pour `PREV`. `arp` : réglages de
+    l'arpège qui vont avec (rappel de banque, 30.D) ; None : ceux du moment restent."""
+
+    seq: Sequence
+    arp: ArpPreset | None = None
+    slot: int | None = None  # emplacement de la banque d'où elle vient
+
+
+@dataclass(frozen=True, slots=True)
+class _Snap:
+    """Capture de DUPLICATE (30.D) : séquence, notes tenues, division et réglages de
+    l'arpège, tonalité et gamme. Pas les CC."""
+
+    seq: Sequence
+    notes: dict[int, _ArpNote]
+    arp: ArpPreset
+    key: int
+    group: int
 
 
 @dataclass
@@ -316,8 +340,23 @@ class Engine:
         self._seq_copy: int | None = None  # DUPLICATE tenu : pas source de la copie
         # slice 30.E : RAND / PREV, ligne en attente de la mesure suivante (et s'il faut garder
         # celle qu'elle remplace) ; les 16 dernières lignes remplacées, en mémoire seulement
-        self._seq_pending: tuple[Sequence, bool] | None = None
-        self._seq_history: list[Sequence] = []
+        self._seq_pending: tuple[_Line, bool] | None = None
+        self._seq_history: list[_Line] = []
+        # slice 30.C : NAVIGATE tenu en ASEQ = clavier (appui, a servi) ; tonalité `KEY` en
+        # demi-tons depuis celle de la bank ; `KEY` et `SCAL` tournés, en attente de la mesure
+        self._nav_down: tuple[int, bool] | None = None
+        self.key_shift = 0
+        self._key_pending: int | None = None
+        self._group_pending: int | None = None
+        # slice 30.D : banque de 16 séquences du projet (`state/aseq-<projet>.json`),
+        # `seq_bank_dirty` : fichier à réécrire ; dernier emplacement rappelé ou sauvé ;
+        # capture de DUPLICATE, et son retour en attente de la mesure
+        self.seq_user: dict[int, SeqSlot] = {}
+        self.seq_bank_dirty = False
+        self.seq_slot: int | None = None
+        self._snap: _Snap | None = None
+        self._snap_back = False
+        self._dup_down: tuple[int, bool] | None = None  # DUPLICATE : (appui, SHIFT tenu)
         self._seq_erase_used = False  # ERASE a servi à un pas : le relâché ne remet pas à plat
         self._rng = random.Random()
         self._held_buttons: set[str] = set()
@@ -428,7 +467,30 @@ class Engine:
         if sheet is not None:
             bank = sheet[1]
             lay = for_bank(lay, self.cfg.scale(bank.mode), bank.tonic)
+        if self.key_shift:  # `KEY` d'ASEQ : la tonalité s'écarte de celle de la bank
+            lay = lay.model_copy(update={"base": lay.base + self.key_shift})
         return shift_octave(lay, self.octave)
+
+    @property
+    def _bank_group(self) -> int | None:
+        """Disposition du mode de la banque courante ; None sans banque ou hors projet."""
+        sheet = self.sheet
+        return None if sheet is None else self.cfg.layouts.index(self.cfg.scale(sheet[1].mode))
+
+    def _harmony_name(self, key: int, group: int) -> str:
+        """`F HARM` : tonalité (bémols) et gamme en 4 lettres ; sans banque, depuis do."""
+        sheet = self.sheet
+        tonic = 0 if sheet is None else sheet[1].tonic
+        return f"{FLAT_NAMES[(tonic + key) % 12]} {self.cfg.layouts[group].label}"
+
+    @property
+    def harmony(self) -> tuple[str, str | None]:
+        """(tonalité et gamme jouées, celles de la bank si l'on s'en écarte, sinon None)."""
+        played = self._harmony_name(self.key_shift, self.group)
+        bank = self._bank_group
+        if bank is None or (self.key_shift == 0 and self.group == bank):
+            return played, None
+        return played, self._harmony_name(0, bank)
 
     @property
     def running(self) -> bool:
@@ -485,8 +547,7 @@ class Engine:
 
     def seq_view(self) -> list[tuple[str, str]]:
         """Page SEQ, encodeurs 1-8 : (abrégé, valeur). Un pad tenu : les réglages de son pas
-        (le dernier appuyé). Cases vides : `PLS`, `ROT`, `RND` (tranche 30.E), `ACC`, `MAX`,
-        `MOD` (tranche 30.F)."""
+        (le dernier appuyé)."""
         seq = self.seq
         if self._seq_down:
             step = pad_step(max(self._seq_down, key=lambda p: self._seq_down[p][0]))
@@ -494,9 +555,9 @@ class Engine:
                 (f"OFS{seq.slot(step) + 1}", f"{seq.ofs[seq.slot(step)]:+d}"),
                 ("TYP", seq.typ[step]),
                 ("DUR", seq.dur_label(step)),
-                ("", ""),
-                ("", ""),
-                ("", ""),
+                ("ACC", f"{seq.acc[step]:+d}"),
+                ("MAX", str(seq.acc_max[step])),
+                ("MOD", seq.acc_mod[step]),
                 ("PRB", f"{seq.prb[step]}%"),
                 ("CND", seq.cnd_label(step)),
             ]
@@ -512,17 +573,46 @@ class Engine:
         ]
 
     def arp_view(self) -> list[tuple[str, str]]:
-        """Config de l'arpège, encodeurs 1-8 : (abrégé, valeur affichée)."""
+        """Config de l'arpège, encodeurs 1-8 : (abrégé, valeur affichée). En ASEQ (30.C),
+        `KEY` et `SCAL` aux encodeurs 3 et 4 (la valeur en attente de la mesure, s'il y en
+        a une) ; `MOT` reste au 4, SHIFT tenu."""
+        third, fourth = ("GATE", f"{self.arp_gate}%"), ("MOT", self.arp_motif)
+        if self.aseq:
+            key = self.key_shift if self._key_pending is None else self._key_pending
+            group = self.group if self._group_pending is None else self._group_pending
+            name = self._harmony_name(key, group).split()
+            third = ("KEY", name[0])
+            if "SHIFT" not in self._held_buttons:
+                fourth = ("SCAL", name[1])
         return [
             ("ORD", ORDER_LABELS[self.arp_order]),
             ("OCT", str(self.arp_octaves)),
-            ("GATE", f"{self.arp_gate}%"),
-            ("MOT", self.arp_motif),
+            third,
+            fourth,
             ("INV", INVERSION_LABELS[self.arp_inversion]),
             ("CHD", CHORD_LABELS[self.arp_chord]),
             ("PRG", self.arp_progression),
             ("BAR", self.arp_bars),
         ]
+
+    def arp_marks(self) -> dict[int, Literal["bank", "wait"]]:
+        """Cases de `arp_view` à marquer en ASEQ (rang 0-7) : `wait`, la valeur attend la
+        mesure (elle clignote) ; `bank`, c'est celle de la bank (vidéo inverse)."""
+        marks: dict[int, Literal["bank", "wait"]] = {}
+        bank = self._bank_group
+        if not self.aseq:
+            return marks
+        if self._key_pending is not None:
+            marks[2] = "wait"
+        elif bank is not None and self.key_shift == 0:
+            marks[2] = "bank"
+        if "SHIFT" in self._held_buttons:
+            return marks
+        if self._group_pending is not None:
+            marks[3] = "wait"
+        elif self.group == bank:
+            marks[3] = "bank"
+        return marks
 
     @property
     def arp_preset_shown(self) -> str | None:
@@ -562,8 +652,10 @@ class Engine:
         return dict(slot for slot in self.arp_slots() if slot is not None)
 
     def _arp_recall(self, name: str) -> None:
-        p = self.arp_bank[name]
         self.arp_preset = name
+        self._arp_apply(self.arp_bank[name])
+
+    def _arp_apply(self, p: ArpPreset) -> None:
         self.arp_order, self.arp_octaves, self.arp_gate = p.order, p.octaves, p.gate
         self.division, self.arp_motif, self.arp_chord = p.division, p.motif, p.chord
         self.arp_progression, self.arp_bars = p.progression, p.bars
@@ -794,7 +886,8 @@ class Engine:
         Course propre à la page (`arp.raw_per_choice`, `arp.raw_per_gate_step`) : au pas
         d'un CC, le moindre mouvement sautait plusieurs valeurs (essai du 2026-11-11)."""
         self._pattern_used()
-        per = self.cfg.arp.raw_per_gate_step if index == 3 else self.cfg.arp.raw_per_choice
+        gate = index == 3 and not self.aseq
+        per = self.cfg.arp.raw_per_gate_step if gate else self.cfg.arp.raw_per_choice
         acc = self._arp_residue.get(index, 0) + delta
         steps = int(acc / per)  # vers zéro, dans les deux sens
         self._arp_residue[index] = acc - steps * per
@@ -802,7 +895,15 @@ class Engine:
             return
         self.last_touch = (index, now)
         before = self._loop_settings()
-        if index == 1:
+        if self.aseq and index == 3:  # KEY, au plus près de la tonalité de la bank
+            key = self.key_shift if self._key_pending is None else self._key_pending
+            key = max(KEY_MIN, min(KEY_MAX, key + steps))
+            self._key_pending = None if key == self.key_shift else key
+        elif self.aseq and index == 4 and "SHIFT" not in self._held_buttons:  # SCAL
+            group = self.group if self._group_pending is None else self._group_pending
+            group = max(KEYBOARD_GROUP + 1, min(len(self.cfg.layouts) - 1, group + steps))
+            self._group_pending = None if group == self.group else group
+        elif index == 1:
             i = max(0, min(len(ORDERS) - 1, ORDERS.index(self.arp_order) + steps))
             self.arp_order = ORDERS[i]
         elif index == 2:
@@ -812,6 +913,9 @@ class Engine:
         elif index == 4:
             names = self.cfg.arp.motif_names
             self.arp_motif = names[max(0, min(len(names) - 1, names.index(self.arp_motif) + steps))]
+            motif = self.arp_steps
+            if self.aseq and motif is not None:  # SHIFT tenu : le motif copié dans le rythme
+                self.seq.take_motif(motif)
         elif index == 6:
             i = max(0, min(len(CHORDS) - 1, CHORDS.index(self.arp_chord) + steps))
             self.arp_chord = CHORDS[i]
@@ -828,6 +932,8 @@ class Engine:
         name, value = self.arp_view()[index - 1]
         self.last_control = f"ARP {name} {value}"
         self._loop_changed(("arp", index), f"ARP {name}", before, now)
+        if self._bar_pending and not self._seq_live:
+            self._seq_bar()  # rien ne joue : tonalité et gamme tout de suite
 
     def _arp_add(self, pad: int, channel: int, note: int, vel: int, ticks: float) -> None:
         """Frappe en ARPG : la note entre dans l'arpège. En maintien, une frappe alors
@@ -856,10 +962,12 @@ class Engine:
             t = self._time_of(self._arp_pos)
             if t is None or t >= horizon:
                 break
+            if self._bar_pending and self._arp_pos % TICKS_PER_BAR < 0.01:
+                self._seq_bar()  # premier temps de la mesure : ce qui attendait prend effet
+                div = DIVISION_TICKS[self.division]
+                continue
             step_n = round(self._arp_pos / div)  # pas de la division depuis le départ
             if self.aseq:
-                if self._seq_pending is not None and self._arp_pos % TICKS_PER_BAR < 0.01:
-                    self._seq_swap()  # RAND, PREV : sur le premier temps de la mesure
                 if step_n % self.seq.length != self._seq_cursor:
                     self._seq_cursor = step_n % self.seq.length
                     self.leds_dirty = True
@@ -964,22 +1072,133 @@ class Engine:
                 return
             self._seq_pending = (self._seq_history.pop(), False)
         else:
-            if self._seq_pending is not None and not self._seq_pending[1]:
-                self._seq_history.append(self._seq_pending[0])  # PREV en attente : pas perdu
-            self._seq_pending = (generate(self.seq, self._rng), True)
+            self._seq_replace(_Line(generate(self.seq, self._rng)))
         self._note("PREV" if back else "RAND")
-        if not (self.running and self._arp_notes and self._arp_pos is not None):
+        if not self._seq_live:
             self._seq_swap()
+
+    def _seq_replace(self, line: _Line) -> None:
+        """`line` jouera à la mesure suivante, la ligne en cours ira à `PREV`. Elle remplace
+        ce qui attendait ; un `PREV` en attente retourne d'où il vient."""
+        if self._seq_pending is not None and not self._seq_pending[1]:
+            self._seq_history.append(self._seq_pending[0])
+        self._seq_pending = (line, True)
 
     def _seq_swap(self) -> None:
         if self._seq_pending is None:
             return
         new, keep = self._seq_pending
         self._seq_pending = None
-        if keep:
-            self._seq_history = [*self._seq_history, self.seq][-SEQ_HISTORY:]
-        self.seq = new
+        if keep:  # un rappel de banque change l'arpège : la ligne remplacée garde le sien
+            arp = None if new.arp is None else self._arp_current()
+            gone = _Line(self.seq, arp, self.seq_slot)
+            self._seq_history = [*self._seq_history, gone][-SEQ_HISTORY:]
+        self.seq, self.seq_slot = new.seq, new.slot
+        if new.arp is not None:
+            self._arp_apply(new.arp)
         self.leds_dirty = True
+
+    @property
+    def _seq_live(self) -> bool:
+        """La ligne joue : un changement attend le premier temps de la mesure suivante."""
+        return self.running and bool(self._arp_notes) and self._arp_pos is not None
+
+    @property
+    def _bar_pending(self) -> bool:
+        return (
+            self._seq_pending is not None
+            or self._snap_back
+            or self._key_pending is not None
+            or self._group_pending is not None
+        )
+
+    def _seq_bar(self) -> None:
+        """Premier temps d'une mesure, ou tout de suite si rien ne joue : la ligne en
+        attente (`RAND`, `PREV`, banque), puis `KEY` et `SCAL`, puis le retour de capture."""
+        self._seq_swap()
+        if self._key_pending is not None or self._group_pending is not None:
+            self._harmony_apply()
+        if self._snap_back and self._snap is not None:
+            snap, self._snap = self._snap, None  # la capture est consommée
+            self.seq, self.seq_slot = snap.seq, None
+            self._arp_apply(snap.arp)
+            self.key_shift, self.group = snap.key, snap.group
+            if not fits(self.layout):
+                self.octave = 0
+            if self.running:  # arrêté, l'arpège ne tient aucune note
+                self._arp_notes = snap.notes
+                if not self._arp_notes:
+                    self._arp_clear()
+        self._snap_back = False
+        self.leds_dirty = True
+
+    def _harmony_apply(self) -> None:
+        """`KEY` et `SCAL` en attente deviennent la tonalité et la gamme jouées (clavier
+        compris) ; les notes tenues gardent leur degré et suivent."""
+        old = self.layout
+        if self._key_pending is not None:
+            self.key_shift = self._key_pending
+        if self._group_pending is not None:
+            self.group = self._group_pending
+        self._key_pending = self._group_pending = None
+        if not fits(self.layout):
+            self.octave = 0
+        new = self.layout
+        for entry in self._arp_notes.values():
+            entry.note = follow(entry.note, old, new)
+        self.leds_dirty = True
+
+    def _harmony_reset(self) -> None:
+        """PATTERN tenu + ERASE : tonalité et gamme reviennent à celles de la bank, à la
+        mesure suivante. Sans banque : la tonalité seule."""
+        self._pattern_used()
+        bank = self._bank_group
+        self._key_pending = 0 if self.key_shift else None
+        self._group_pending = bank if bank is not None and bank != self.group else None
+        self._note("KEY SCAL BANK")
+        if not self._seq_live:
+            self._seq_bar()
+
+    def _seq_bank_pad(self, pad: int) -> None:
+        """PATTERN tenu en ASEQ : pad n = rappel de la séquence n, à la mesure suivante ;
+        SHIFT + pad n = la séquence en cours y est écrite, sans confirmation (30.D)."""
+        self._pattern_used()
+        if "SHIFT" in self._held_buttons:
+            kept = self.seq.model_copy(deep=True, update={"rnd": 0})
+            self.seq_user[pad] = SeqSlot(seq=kept, arp=self._arp_current())
+            self.seq_slot = pad
+            self.seq_bank_dirty = True
+            self._note(f"SEQ {pad:02d} SAVED")
+            return
+        slot = self.seq_user.get(pad)
+        if slot is None:
+            self._note(f"SEQ {pad:02d} EMPTY")
+            return
+        self._seq_replace(_Line(slot.seq.model_copy(deep=True), slot.arp, pad))
+        self._note(f"SEQ {pad:02d}")
+        if not self._seq_live:
+            self._seq_swap()
+
+    @property
+    def seq_slot_shown(self) -> int | None:
+        """Le dernier emplacement rappelé ou sauvé, si la séquence est restée intacte."""
+        slot = self.seq_user.get(self.seq_slot or 0)
+        if slot is None or slot.arp != self._arp_current():
+            return None
+        return self.seq_slot if slot.seq == self.seq.model_copy(update={"rnd": 0}) else None
+
+    def _snap_toggle(self) -> None:
+        """DUPLICATE bref : garde l'état ; à nouveau : le rend à la mesure suivante."""
+        if self._snap is None:
+            notes = {pad: replace(entry) for pad, entry in self._arp_notes.items()}
+            seq, arp = self.seq.model_copy(deep=True), self._arp_current()
+            self._snap = _Snap(seq, notes, arp, self.key_shift, self.group)
+            self._note("SNAP")
+            return
+        self._snap_back = True
+        self._note("RECALL")
+        if not self._seq_live:
+            self._seq_bar()
 
     def _seq_tail_end(self, now: int, position: float | None = None) -> list[Timed]:
         """Note off de la note longue d'ASEQ, juste avant la position de lecture. Avec
@@ -995,22 +1214,31 @@ class Engine:
 
     # --- séquenceur : mode ASEQ (slice 30.A, SEQUENCEUR.md) ----------------------------
 
-    def _navigate(self) -> None:
-        """NAVIGATE : entre en ASEQ (depuis ARPG, KEYS ou MPC), ou revient en ARPG. Les
-        notes tenues et la séquence sont gardées dans les deux sens."""
+    def _navigate(self, now: int) -> None:
+        """NAVIGATE : entre en ASEQ (depuis ARPG, KEYS ou MPC). Déjà en ASEQ : tenu, les
+        pads sont le clavier (30.C) ; bref et sans pad frappé, retour en ARPG au relâché.
+        Les notes tenues et la séquence sont gardées dans les deux sens."""
+        self._seq_down.clear()
+        self.leds_dirty = True
         if self.aseq:
-            self.aseq = False
-            self._seq_down.clear()
-        else:
-            if not self.arp:
-                self.arp = True
-                self.mpc = False
-                self.repeat_held = False
-                self._repeats.clear()
-            self.aseq = self.arp_hold = self.seq_page = True  # notes toujours maintenues
-            if not self._arp_notes:
-                self.last_control = "NOTES ?"
+            self._nav_down = (now, False)
+            return
+        self._nav_down = (now, True)  # l'appui qui ouvre le mode n'en sort pas
+        if not self.arp:
+            self.arp = True
+            self.mpc = False
+            self.repeat_held = False
+            self._repeats.clear()
+        self.aseq = self.arp_hold = self.seq_page = True  # notes toujours maintenues
+        if not self._arp_notes:
+            self.last_control = "NOTES ?"
         self._seq_cursor = None
+
+    def _navigate_released(self, now: int) -> None:
+        down, self._nav_down = self._nav_down, None
+        if self.aseq and down is not None and not down[1] and now - down[0] < SEQ_TAP_NS:
+            self.aseq = False
+            self._seq_cursor = None
         self.leds_dirty = True
 
     def _seq_pad(self, pad: int, ev: PadEvent, now: int) -> list[Timed]:
@@ -1018,7 +1246,11 @@ class Engine:
         relâché. Tenu, ou encodeur tourné : le pas se règle, son état ne change pas."""
         if ev.pressed:
             step = pad_step(pad)
-            if "ERASE" in self._held_buttons:  # ERASE tenu + pad : le pas revient à `x`
+            if self.arp_menu:  # PATTERN tenu : la banque de séquences, les pas ne s'éditent plus
+                self._consumed.add(pad)
+                if not self._bounce(pad, now):
+                    self._seq_bank_pad(pad)
+            elif "ERASE" in self._held_buttons:  # ERASE tenu + pad : le pas revient à `x`
                 self._consumed.add(pad)
                 self._seq_erase_used = True
                 self.seq.reset_step(step)
@@ -1031,7 +1263,7 @@ class Engine:
                 elif step != self._seq_copy:
                     self.seq.copy_step(self._seq_copy, step)
                     self.last_control = f"COPY {self._seq_copy + 1} > {step + 1}"
-            elif pad not in self._seq_down and not self.arp_menu:
+            elif pad not in self._seq_down:
                 self._seq_down[pad] = (now, False)
             self.leds_dirty = True
             return []
@@ -1045,8 +1277,8 @@ class Engine:
 
     def _seq_turn(self, index: int, delta: int, now: int) -> None:
         """Encodeurs de la page SEQ. Aucun pad tenu : la séquence (1 LEN, 2 PLS, 3 ROT,
-        4 OLEN, 5 RND, 6 GATE, 7 TRS, 8 AMP). Pad tenu : ce pas (1 OFS, 2 TYP, 3 DUR, 7 PRB,
-        8 CND), le même nombre de crans sur chacun."""
+        4 OLEN, 5 RND, 6 GATE, 7 TRS, 8 AMP). Pad tenu : ce pas (1 OFS, 2 TYP, 3 DUR, 4 ACC,
+        5 MAX, 6 MOD, 7 PRB, 8 CND), le même nombre de crans sur chacun."""
         held = sorted(self._seq_down)
         for pad in held:  # le relâché ne basculera pas le pas
             self._seq_down[pad] = (self._seq_down[pad][0], True)
@@ -1059,7 +1291,7 @@ class Engine:
             return
         seq = self.seq
         if held:
-            if index not in (1, 2, 3, 7, 8):
+            if not 1 <= index <= 8:
                 return
             for pad in held:
                 step = pad_step(pad)
@@ -1069,6 +1301,12 @@ class Engine:
                     shown = f"TYP {seq.turn_typ(step, steps)}"
                 elif index == 3:
                     shown = f"DUR {seq.turn_dur(step, steps)}"
+                elif index == 4:
+                    shown = f"ACC {seq.turn_acc(step, steps):+d}"
+                elif index == 5:
+                    shown = f"MAX {seq.turn_acc_max(step, steps)}"
+                elif index == 6:
+                    shown = f"MOD {seq.turn_acc_mod(step, steps)}"
                 elif index == 7:
                     shown = f"PRB {seq.turn_prb(step, steps)}%"
                 else:
@@ -1738,6 +1976,10 @@ class Engine:
         self._play_origin = None
         self.announce = None
         self._loop_erase()  # la boucle est un brouillon du projet quitté
+        # ASEQ : séquence, lignes de PREV, capture et banque sont celles du projet quitté
+        self.seq, self.seq_slot, self.seq_user = Sequence(), None, {}
+        self._seq_pending, self._seq_history = None, []
+        self._snap, self._snap_back = None, False
         if self.bank is not None:
             self._set_bank(self.bank)
         self._apply_phrase()
@@ -1770,6 +2012,8 @@ class Engine:
             arp_bars=self.arp_bars,
             arp_inversion=self.arp_inversion,
             arp_preset=self.arp_preset,
+            seq=self.seq.model_copy(deep=True, update={"rnd": 0}),  # `RND` repart à 0
+            key_shift=self.key_shift,
         )
 
     def restore(self, session: Session) -> None:
@@ -1784,6 +2028,9 @@ class Engine:
             if session.layout is not None and session.layout in (lay.name, lay.group):
                 self.group = i
                 break
+        self.key_shift = session.key_shift
+        if session.seq is not None:
+            self.seq = session.seq.model_copy(deep=True)
         if abs(session.octave) <= MAX_OCTAVE:
             self.octave = session.octave
             if not fits(self.layout):
@@ -1830,6 +2077,7 @@ class Engine:
         la banque, disposition du clavier calée sur son mode (GAMME la surcharge ensuite,
         jusqu'au prochain changement de banque)."""
         self.bank, self._phrase_override, self.octave = index, None, 0
+        self.key_shift, self._key_pending, self._group_pending = 0, None, None
         found = None if self.project is None else self.project.bank(index)
         if found is not None:
             self.group = self.cfg.layouts.index(self.cfg.scale(found[1].mode))
@@ -1877,7 +2125,7 @@ class Engine:
         name = MENU[entry]
         if name == "GAMME":
             labels = [lay.name for lay in self.cfg.layouts]
-            return labels, self.group, lambda i: setattr(self, "group", i)
+            return labels, self.group, self._menu_group
         if name == "TRACK":
             names = self.cfg.track_names
             labels = [f"T{t:02d} {names.get(t, '')}".rstrip() for t in range(1, 17)]
@@ -1892,6 +2140,10 @@ class Engine:
             self._apply_phrase()
 
         return [f"{n} bars" for n in PHRASES], PHRASES.index(self.phrase.length), phrase
+
+    def _menu_group(self, index: int) -> None:
+        """Menu GAMME : tout de suite ; un `SCAL` d'ASEQ en attente de la mesure est oublié."""
+        self.group, self._group_pending = index, None
 
     def menu_view(self) -> list[tuple[str, str, bool]]:
         """Pour l'écran : (entrée, valeur en cours, focus)."""
@@ -1958,7 +2210,13 @@ class Engine:
                 self._pattern_released(now)
             if name == "REC" and not self._rec_used:
                 self._rec_toggle(now)
+            if name == "NAVIGATE":
+                self._navigate_released(now)
             if name == "DUPLICATE":
+                down, self._dup_down = self._dup_down, None
+                brief = down is not None and not down[1] and now - down[0] < SEQ_TAP_NS
+                if self.aseq and brief and self._seq_copy is None:  # aucun pad frappé
+                    self._snap_toggle()
                 self._seq_copy = None
             if name == "ERASE" and self._erase_alone and self.aseq:
                 self._erase_alone = False  # en ASEQ, ERASE ne vide pas la boucle de gestes
@@ -1984,12 +2242,20 @@ class Engine:
             self._erase_alone = False
             self.last_control = "POWER OFF: hold 2 s"
             return
+        if name == "ERASE" and self.aseq and self.arp_menu and not shift:
+            self._erase_alone = False  # ni séquence à plat, ni boucle vidée au relâché
+            self._harmony_reset()
+            return
         if name in ("SHIFT", "ERASE"):  # ERASE seul vide la boucle, au relâché
             self._erase_alone = name == "ERASE" and not shift
             self._seq_erase_used = False
             return
         if name == "DUPLICATE":
             self._seq_copy = None
+            self._dup_down = (now, shift)
+            if shift and self.aseq and self._snap is not None:  # la capture est oubliée
+                self._snap, self._snap_back = None, False
+                self._note("SNAP OFF")
             return
         if name == "REC" and self.selector is not None:  # sélection : arme la session
             self._rec_used = True  # pas de boucle de gestes au relâché
@@ -2041,7 +2307,7 @@ class Engine:
         elif name == "SOLO" or (name == "PAD_MODE" and self.perform_lock):
             self._toggle_lock()  # PAD MODE sous SOLO : sortie, disposition inchangée
         elif name == "NAVIGATE":
-            self._navigate()
+            self._navigate(now)
         elif name == "PATTERN":
             self._pattern_pressed(now)
         elif name == "PAD_MODE":  # MPC <-> clavier ; les notes tenues gardent leur cible
@@ -2095,6 +2361,10 @@ class Engine:
                 self._released_at[pad] = now
             return []
         seq_pad = self.aseq and not self.perform_lock and not self._held_buttons & set(MODIFIERS)
+        if seq_pad and "NAVIGATE" in self._held_buttons:  # NAVIGATE tenu : le clavier (30.C)
+            seq_pad = False
+            if ev.pressed and self._nav_down is not None:
+                self._nav_down = (self._nav_down[0], True)  # le relâché ne sortira pas du mode
         if seq_pad and pad not in self._pressure:  # tenu d'avant l'entrée : sa note, pas un pas
             return self._seq_pad(pad, ev, now)
         if ev.pressed and pad not in self._pressure and self.arp_menu:  # banque de presets
@@ -2190,6 +2460,8 @@ class Engine:
                 out.append((max(gate, now + NOTE_OFF_MIN_NS), NoteOff(rep.channel, rep.note)))
                 self.last_played = (self._real(pad), rep.note, vel)
                 rep.next_pos += div
+        if self._bar_pending and not self._seq_live:
+            self._seq_bar()  # la ligne s'est tue en attendant la mesure : tout de suite
         out += self._arp_tick(now, horizon, div)
         return out + self._aftertouch(now)
 
@@ -2321,6 +2593,10 @@ class Engine:
         held = self._held_buttons
         pads: list[RGB] = [(0, 0, 0)] * N_PADS
         slots, shown = self.arp_slots(), self.arp_preset_shown
+        st = self.phrase_state
+        beat = st is None or st.half_beat_on  # ce qui attend la mesure clignote au temps
+        seq_shown = self.seq_slot_shown
+        seq_wait = None if self._seq_pending is None else self._seq_pending[0].slot
         for index in range(N_PADS):
             pad = pad_label(index)
             track = self.cfg.track_colors[pad]  # modificateur tenu : pad n = track n
@@ -2333,7 +2609,16 @@ class Engine:
                     pads[index] = self.cfg.leds.mute_unknown if muted is None else track
             elif "SELECT" in held:
                 pads[index] = track if pad == self.track else (0, 0, 0)
-            elif self.aseq and not self.perform_lock:  # les 16 pas, à la couleur de la track
+            elif self.aseq and self.arp_menu and not self.perform_lock:
+                # banque de séquences : occupé faible, en cours plein, rappel en attente clignotant
+                if pad in self.seq_user:
+                    full = self.cfg.leds.preset
+                    if pad == seq_wait:
+                        pads[index] = full if beat else (0, 0, 0)
+                    else:
+                        pads[index] = full if pad == seq_shown else scale(full, dim)
+            elif self.aseq and not self.perform_lock and "NAVIGATE" not in held:
+                # les 16 pas, à la couleur de la track ; NAVIGATE tenu : le clavier
                 step, color = pad_step(pad), self.cfg.track_colors[self.track]
                 if step >= self.seq.length:
                     pads[index] = (0, 0, 0)
@@ -2355,7 +2640,6 @@ class Engine:
             else:
                 full, rest = self._pad_full(pad)
                 pads[index] = full if pad in lit else scale(full, dim if rest else 0)
-        st = self.phrase_state
         if st is not None:  # un bouton de plus toutes les 8 mesures, les passés fixes
             color = self.cfg.leds.phrase
             groups = [color if g < st.blocks_lit else (0, 0, 0) for g in range(len(GROUPS))]
@@ -2367,6 +2651,7 @@ class Engine:
             if self.bank is not None:
                 groups[self.bank] = self.cfg.leds.bank
         low = round(LED_MAX * dim)
+        snap = self.aseq and self._snap is not None
         if self.loop is None or self.loop_state == "off":
             rec = 0
         elif self.loop_state == "play":
@@ -2384,6 +2669,8 @@ class Engine:
             "NOTE_REPEAT": LED_MAX if self.repeat_active or self.arp_hold else 0,
             "PATTERN": LED_MAX if self.arp else low,
             "NAVIGATE": LED_MAX if self.aseq else low,
+            # capture d'ASEQ : allumée tant qu'elle existe, clignote en attendant son retour
+            "DUPLICATE": LED_MAX if snap and (beat or not self._snap_back) else 0,
             "SWING": LED_MAX if self.swing > 50 else 0,
             "PLAY": LED_MAX if st is not None and st.half_beat_on else 0,  # au tempo
             "PAD_MODE": low if self.mpc else LED_MAX,

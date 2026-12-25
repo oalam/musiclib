@@ -50,6 +50,24 @@ def shift_octave(layout: Layout, octaves: int) -> Layout:
     return layout.model_copy(update={"base": layout.base + 12 * octaves})
 
 
+def follow(note: int, old: Layout, new: Layout) -> int:
+    """`note` de la disposition `old` portée dans `new` : même octave, même degré de la
+    gamme (le dernier si `new` en a moins), ramenée par octaves dans 0-127. Hors gamme,
+    elle garde son écart avec le degré du dessous ; sans gamme, simple transposition."""
+    if not old.intervals or not new.intervals:
+        moved = note + new.base - old.base
+    else:
+        octave, pc = divmod(note - old.base, 12)
+        index = max((i for i, iv in enumerate(old.intervals) if iv <= pc), default=0)
+        degree = new.intervals[min(index, len(new.intervals) - 1)]
+        moved = new.base + 12 * octave + degree + pc - old.intervals[index]
+    while moved > 127:
+        moved -= 12
+    while moved < 0:
+        moved += 12
+    return moved
+
+
 def fits(layout: Layout) -> bool:
     """Toutes les notes des pads dans 0-127."""
     if layout.base < 0:

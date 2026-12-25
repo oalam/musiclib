@@ -127,6 +127,51 @@ def test_erasing_a_step_brings_it_back_plain() -> None:
     assert seq == Sequence()
 
 
+def test_an_accumulating_step_climbs_one_lap_at_a_time() -> None:
+    """Pas 13, `ACC` +1, `MAX` 7 : de 0 à +7 sur 8 tours, puis il repart ; les autres pas
+    ne bougent pas, et le compte ne dépend que de `n` (Start le remet à 0)."""
+    seq = Sequence()
+    assert (seq.turn_acc(12, 1), seq.turn_acc_max(12, 0), seq.acc_mod[12]) == (1, 7, "WRAP")
+    assert [seq.degrees(12 + 16 * lap) for lap in range(10)] == [0, 1, 2, 3, 4, 5, 6, 7, 0, 1]
+    assert {seq.degrees(n) for n in range(160) if n % 16 != 12} == {0}
+
+
+def test_accumulation_turns_back_or_wraps_at_its_bound() -> None:
+    """`ACC` -2, `MAX` 5 : 0, -2, -4 (3 valeurs, -6 dépasserait). `PEND` fait demi-tour."""
+    seq = Sequence(length=4)
+    seq.turn_acc(1, -2)
+    seq.turn_acc_max(1, -2)
+    assert [seq.accumulated(1 + 4 * lap) for lap in range(7)] == [0, -2, -4, 0, -2, -4, 0]
+    assert seq.turn_acc_mod(1, 1) == "PEND"
+    assert [seq.accumulated(1 + 4 * lap) for lap in range(7)] == [0, -2, -4, -2, 0, -2, -4]
+    seq.turn_acc_max(1, -4)  # `MAX` 1 sous le pas de 2 : une seule valeur, rien ne bouge
+    assert {seq.accumulated(1 + 4 * lap) for lap in range(7)} == {0}
+
+
+def test_accumulation_adds_to_the_offset_whatever_the_amplitude() -> None:
+    """`AMP` ne multiplie que `OFS` : à 0 %, l'accumulation et `TRS` restent."""
+    seq = Sequence()
+    seq.turn_ofs(0, 4)
+    seq.turn_acc(0, 3)
+    seq.turn_trs(1)
+    assert [seq.degrees(16 * lap) for lap in range(4)] == [5, 8, 11, 5]
+    seq.turn_amp(-20)
+    assert [seq.degrees(16 * lap) for lap in range(4)] == [1, 4, 7, 1]
+
+
+def test_accumulation_settings_stop_at_their_bounds_and_follow_a_copy() -> None:
+    seq = Sequence()
+    assert (seq.turn_acc(2, 99), seq.turn_acc(2, -99)) == (7, -7)
+    assert (seq.turn_acc_max(2, 99), seq.turn_acc_max(2, -99)) == (14, 1)
+    assert (seq.turn_acc_mod(2, 5), seq.turn_acc_mod(2, -5)) == ("PEND", "WRAP")
+    seq.turn_acc_mod(2, 1)
+    seq.copy_step(2, 9)
+    assert (seq.acc[9], seq.acc_max[9], seq.acc_mod[9]) == (-7, 1, "PEND")
+    seq.reset_step(2)
+    seq.reset_step(9)
+    assert seq == Sequence()
+
+
 def test_copying_a_step_leaves_a_shared_offset_alone() -> None:
     seq = Sequence()
     seq.turn_ofs(0, 2)
@@ -173,3 +218,32 @@ def test_a_generated_line_keeps_its_anchor_and_the_settings() -> None:
         assert new.pulses >= 2
     assert len({tuple(new.on) for new in lines}) > 10  # pas toujours la même
     assert old == Sequence(length=12, trs=2, amp=150, rnd=20)
+
+
+def test_a_motif_becomes_the_rhythm_and_ties_become_duration() -> None:
+    """`X--- ?.r.` : un `X` de 4 pas, un `x` à 50 %, un ratchet ; les décalages restent."""
+    seq = Sequence()
+    seq.ofs[4], seq.prb[6] = 3, 25
+    seq.take_motif("X---?.r.")
+    assert seq.length == 8 and seq.on[:8] == [True, False, False, False, True, False, True, False]
+    assert (seq.typ[0], seq.dur_label(0), seq.span(0)) == ("X", "4S", 4)
+    assert (seq.typ[4], seq.prb[4], seq.ofs[4]) == ("x", 50, 3)
+    assert (seq.typ[6], seq.prb[6], seq.dur_label(6)) == ("r", 100, "=")
+
+
+def test_a_sequence_read_from_a_file_is_checked() -> None:
+    assert Sequence.model_validate(Sequence().model_dump()) == Sequence()
+    old = Sequence().model_dump(exclude={"acc", "acc_max", "acc_mod"})  # fichier d'avant la 30.F
+    assert Sequence.model_validate(old) == Sequence()
+    bads: tuple[dict[str, list[object]], ...] = (
+        {"on": [True] * 15},
+        {"typ": ["?"] * 16},
+        {"ofs": [99] * 16},
+        {"cnd": [10] * 16},
+        {"acc": [8] * 16},
+        {"acc_max": [0] * 16},
+        {"acc_mod": ["LOOP"] * 16},
+    )
+    for bad in bads:
+        with pytest.raises(ValueError):
+            Sequence.model_validate(bad)

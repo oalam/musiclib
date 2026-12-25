@@ -11,8 +11,8 @@ Note extraite de [SPEC.md](SPEC.md) (slice 30) et reprise en entier le
 résumé et le statut. Les motifs, les accords et les progressions de
 l'arpège restent décrits dans SPEC.md (slices 11 à 21).
 
-**Les tranches 30.A, 30.B et 30.E sont codées** (2026-12-24 et 2026-12-25,
-v0.60.0, à essayer ; cf. « Découpage »). La 30.E est passée avant la 30.C
+**Les tranches 30.A à 30.E sont codées** (2026-12-24 et 2026-12-25,
+v0.62.0, à essayer ; cf. « Découpage »). La 30.E est passée avant la 30.C
 et la 30.D à la demande de l'utilisateur. Le préalable de la 30.G (jouer
 les exercices de KT25 avant de coder) est levé par l'utilisateur le
 2026-12-25 : tout se code dans l'ordre et s'ajuste à l'usage. Chaque règle est soit **arbitrée** (deux listes
@@ -842,6 +842,88 @@ Posé en codant, à confirmer ou retirer :
 - **`PREV` après un rappel de banque** : viendra avec la 30.D.
 - **Sans note tenue ou transport arrêté** : `RAND` et `PREV` agissent tout
   de suite.
+
+### État de la 30.C (codée le 2026-12-25, v0.61.0, à essayer)
+
+NAVIGATE tenu = clavier, `KEY` et `SCAL`, `MOT`, session, tels que décrits
+plus haut. 11 tests. Jamais jouée à la main ni écoutée.
+
+Posé en codant, à confirmer ou retirer :
+
+- **NAVIGATE** : la sortie vers `ARPG` se fait au relâché, si l'appui a
+  duré moins de 300 ms et qu'aucun pad n'a été frappé. L'appui qui entre
+  dans le mode n'en sort pas. Transport arrêté, NAVIGATE tenu + pad joue
+  la note sans la poser, comme en `ARPG`.
+- **`KEY`** est gardé en demi-tons depuis la tonalité de la bank. Il vaut
+  aussi pour le clavier (`KEYS`, NAVIGATE tenu). Sans projet, la tonalité
+  de départ est do.
+- **Notes tenues qui suivent** : même octave, même degré. Vers une gamme
+  de 5 ou 6 notes, un degré au-delà du dernier est ramené au dernier.
+- **`SCAL`** : la disposition chromatique n'est pas dans le choix. Le menu
+  GAMME, lui, change tout de suite, ne déplace pas les notes tenues et
+  annule un `SCAL` en attente.
+- **PATTERN tenu + ERASE** : à la mesure suivante aussi, message
+  `KEY SCAL BANK`. Sans projet : la tonalité seule.
+- **La ligne se tait avant la mesure** (Stop, notes vidées) : ce qui
+  attendait prend effet tout de suite.
+- **Écrans** : clignotement à 2 Hz. Le bandeau gauche `F HARM` /
+  `BANK Bb PHRG` ne s'affiche qu'en `ASEQ`. Les dessins de `KEY` et de
+  `SCAL` et le `BANK` du bandeau droit viennent en 30.H.
+- **`MOT`** : la copie est immédiate ; le motif choisi devient aussi celui
+  de l'`ARPG` ; `OFF` ne copie rien. Les pas joués reprennent `PRB` 100 %
+  (50 % pour un `?`), `CND` ne bouge pas.
+- **Session** : ni le mode `ASEQ` ni les notes tenues ne sont repris. Un
+  projet chargé sans session part d'une séquence à plat.
+- **Abrégés des gammes** : champ `short` de `layouts` (`config/default.yaml`).
+
+### État de la 30.D (codée le 2026-12-25, v0.62.0, à essayer)
+
+Capture et retour, banque de 16 séquences, `PREV` après un rappel, tels
+que décrits plus haut. 5 tests, 415 verts. Jamais jouée à la main ni
+écoutée ; l'écriture de `state/aseq-<projet>.json` par `play` et son
+échange avec le Pi n'ont pas été exécutés (fonctions testées à part).
+
+Posé en codant, à confirmer ou retirer :
+
+- **Messages** : `SNAP` (capture), `RECALL` (retour demandé), `SNAP OFF`
+  (oubliée), `SEQ 03`, `SEQ 03 SAVED`, `SEQ 03 EMPTY`.
+- **Capture** : elle garde aussi `RND`, `KEY` et `SCAL`. La ligne que le
+  retour remplace n'est pas gardée pour `PREV`. Transport arrêté, les notes
+  tenues ne sont pas rendues (l'arpège n'en tient aucune à l'arrêt).
+  DUPLICATE est sans effet hors `ASEQ` ; la capture survit à une sortie du
+  mode, pas à un changement de projet. `SNAP` ne s'écrit pas à l'écran
+  (30.H) : la LED DUPLICATE le dit.
+- **Clignotements** (pad d'un rappel, LED DUPLICATE) : au demi-temps.
+- **Banque** : LED à la couleur des presets d'arpège (`leds.preset`). Sans
+  projet, elle reste en mémoire. Un emplacement dont le motif ou la
+  progression a quitté la config est écarté à la lecture.
+- **`PREV`** rend les réglages d'arpège d'une ligne remplacée par un
+  rappel, pas ceux d'une ligne remplacée par `RAND`.
+- **Page `VOX`** : elle n'existe pas encore, rien à garder de ce côté.
+
+### État de la 30.F (codée le 2026-12-25, v0.63.0, à essayer)
+
+`ACC`, `MAX` et `MOD` au pad tenu (encodeurs 4, 5 et 6), tels que décrits
+plus haut. 5 tests, 420 verts. Jamais jouée à la main ni écoutée.
+
+Posé en codant, à confirmer ou retirer :
+
+- **Nombre de valeurs** : `MAX` divisé par `ACC`, partie entière, plus
+  une (le 0). `ACC` -2, `MAX` 5 : 0, -2, -4, soit 5 / 2 = 2, plus 1 = 3
+  valeurs ; la borne n'est atteinte que si `ACC` la divise. `MAX` plus
+  petit que `ACC` : le pas ne bouge pas. C'est le calcul de la maquette.
+- **`PEND`** : aller puis retour sans redoubler les bouts. `ACC` +1,
+  `MAX` 2 : 0, 1, 2, 1, 0, 1, soit une période de 4 tours.
+- **Ce qui la garde ou l'efface** : la copie d'un pas la copie ; ERASE
+  tenu + pad et ERASE bref l'effacent (`MAX` revient à 7, `MOD` à
+  `WRAP`) ; `RAND` rend une ligne sans accumulation ; `PLS`, `ROT` et
+  `MOT` la laissent sur son pas ; `RND` s'y ajoute. Un pas éteint la
+  garde, et le tour continue de compter sous lui.
+- **Écran** : valeurs `+1`, `7`, `WRAP` dans les cases 4 à 6 du pad tenu.
+  Au repos, l'écran droit dessine la ligne du premier tour : rien n'y
+  signale un pas qui accumule (30.H).
+- **Sortie de 0-127** : la note est ramenée par octaves, comme pour
+  `OFS`.
 
 ### Critères de fin
 
