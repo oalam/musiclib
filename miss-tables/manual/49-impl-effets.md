@@ -86,7 +86,13 @@ avance à chaque bloc de tempo x 24 / 60 / 48 000 tics par échantillon :
 à 160 BPM, 64 tics par seconde, un tic tous les 750 échantillons.
 `host/Player` la recale à chaque top MIDI (0xF8) sur le rang du top,
 compté depuis le Start (0xFA) ; entre deux tops elle court au tempo
-mesuré. `PartFx` donne à chaque échantillon sa position.
+mesuré. Le tempo est la pente d'une droite de régression sur les 384
+derniers tops (`libs/host/ClockFollower.h`, le suiveur de `miss-track`),
+et la position est lue sur cette droite, pas sur l'instant d'arrivée du
+top : une clock dont chaque top arrive à ± 1,5 ms près donne un tempo
+stable à 0,05 BPM près et une position à 0,4 ms près. Un top qui
+s'écarte d'un quart de tic de la droite vaut changement de tempo : la
+mesure repart des deux derniers tops. `PartFx` donne à chaque échantillon sa position.
 
 - `GATE` : phase = position modulo la division (24, 18, 12, 8 ou 6
   tics). Gain visé : 1 si la phase est dans le premier quart, sinon

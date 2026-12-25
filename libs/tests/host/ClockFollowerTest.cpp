@@ -1,10 +1,10 @@
-#include "engine/ClockFollower.h"
+#include "host/ClockFollower.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
 using Catch::Approx;
-using misstrack::ClockFollower;
+using host::ClockFollower;
 
 namespace
 {

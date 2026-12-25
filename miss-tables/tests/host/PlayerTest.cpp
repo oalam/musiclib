@@ -25,6 +25,8 @@ namespace
 
     struct Rig
     {
+        explicit Rig(int oversampling = 1) : synth(oversampling) {}
+
         Synth synth;
         mh::EventQueue queue;
         mh::Player player;
@@ -289,4 +291,124 @@ TEST_CASE("evenement watch : le moteur suit le reglage d'une case de la page aff
     REQUIRE(now.ids[2] == cutoff);
     REQUIRE(now.ids[5] == -1);
     REQUIRE(now.values[2] == rig.synth.param(cutoff));
+}
+
+// --- Clock MIDI simulee : gigue d'un vrai emetteur (essai de la 7.D) --------
+
+namespace
+{
+    // Suite pseudo-aleatoire fixe, de -1 a 1 : le test rend toujours pareil.
+    struct Jitter
+    {
+        std::uint32_t state = 12345;
+        double next()
+        {
+            state = state * 1664525u + 1013904223u;
+            return static_cast<double>(state >> 8) / 8388608.0 - 1.0;
+        }
+    };
+
+    struct ClockRun
+    {
+        double worstPositionMs = 0.0; // ecart de la position a la clock ideale
+        double tempoMin = 1000.0;
+        double tempoMax = 0.0;
+    };
+
+    // Joue `seconds` de clock a `bpm`, chaque top decale d'au plus `jitterMs`,
+    // par blocs d'hote de 256. Les mesures sautent la premiere seconde.
+    ClockRun runClock(Rig& rig, double bpm, double seconds, double jitterMs, double fromMs, bool start, Jitter& jitter)
+    {
+        const double tick = 60000.0 / (24.0 * bpm);
+        const int ticks = static_cast<int>(seconds * 1000.0 / tick);
+        ClockRun run;
+        int sent = 0;
+        if (start)
+            rig.queue.push({Event::Kind::start, 0, 0.0f, fromMs});
+        const int total = static_cast<int>(seconds * 48000.0);
+        for (int at = 0; at < total; at += 256)
+        {
+            const double blockMs = fromMs + at / 48.0;
+            // L'hote ne recoit un top qu'une fois arrive : ceux du bloc a venir.
+            for (; sent < ticks && fromMs + sent * tick < blockMs + 256 / 48.0; ++sent)
+                rig.queue.push({Event::Kind::clock, 0, 0.0f, std::max(blockMs, fromMs + sent * tick + jitter.next() * jitterMs)});
+            rig.render(256, blockMs);
+            if (at > 48000)
+            {
+                const double ideal = (blockMs + 256 / 48.0 - fromMs) / tick;
+                run.worstPositionMs = std::max(run.worstPositionMs, std::abs(rig.synth.position() - ideal) * tick);
+                run.tempoMin = std::min(run.tempoMin, rig.synth.tempo());
+                run.tempoMax = std::max(run.tempoMax, rig.synth.tempo());
+            }
+        }
+        return run;
+    }
+}
+
+TEST_CASE("clock MIDI simulee avec gigue : tempo et position tiennent sur 2 minutes", "[host][player][clock][sim]")
+{
+    // Gigue de +/- 1,5 ms : celle d'une clock en USB. 3 ms : un emetteur mediocre.
+    for (const double jitterMs : {0.0, 0.5, 1.5, 3.0})
+    {
+        Rig rig;
+        Jitter jitter;
+        const ClockRun run = runClock(rig, 165.0, 120.0, jitterMs, 1000.0, true, jitter);
+        INFO("gigue +/- " << jitterMs << " ms : tempo " << run.tempoMin << " a " << run.tempoMax
+             << " BPM, pire ecart de position " << run.worstPositionMs << " ms");
+        CHECK(run.tempoMin > 165.0 - 0.1 - 0.05 * jitterMs);
+        CHECK(run.tempoMax < 165.0 + 0.1 + 0.05 * jitterMs);
+        CHECK(run.worstPositionMs < 0.1 + 0.4 * jitterMs);
+    }
+}
+
+TEST_CASE("clock MIDI simulee : saut de tempo 160 a 170, puis arret et nouveau Start", "[host][player][clock][sim]")
+{
+    Rig rig;
+    Jitter jitter;
+    runClock(rig, 160.0, 10.0, 1.5, 1000.0, true, jitter);
+    // Suite a 170 sans Start : la position continue, le tempo est pris en moins d'une seconde.
+    const double before = rig.synth.position();
+    const ClockRun after = runClock(rig, 170.0, 10.0, 1.5, 11000.0, false, jitter);
+    CHECK(before == Catch::Approx(640.0).margin(0.1));
+    CHECK(rig.synth.position() == Catch::Approx(640.0 + 680.0).margin(0.1));
+    CHECK(after.tempoMin > 169.8);
+    CHECK(after.tempoMax < 170.2);
+    // 3 s sans clock : retour a 120, puis Start.
+    for (int at = 0; at < 3 * 48000; at += 256)
+        rig.render(256, 21000.0 + at / 48.0);
+    CHECK(rig.synth.tempo() == Catch::Approx(120.0));
+    const ClockRun again = runClock(rig, 165.0, 5.0, 1.5, 24000.0, true, jitter);
+    CHECK(again.tempoMin > 164.8);
+    CHECK(again.tempoMax < 165.2);
+    CHECK(again.worstPositionMs < 0.7);
+    CHECK(rig.synth.position() == Catch::Approx(330.0).margin(0.3)); // 5 s a 165 BPM : 330 tops
+}
+
+TEST_CASE("evenement param : le modele de la source choisi en jeu s'entend, note tenue", "[host][player]")
+{
+    const int model = misstables::param::srcModel;
+    for (int m = 1; m <= 17; ++m)
+    {
+        Rig plain(2); // x2, comme l'app au lancement
+        Rig edited(2);
+        std::vector<float> a, b;
+        for (Rig* rig : {&plain, &edited})
+        {
+            rig->queue.push({Event::Kind::noteOn, 48, 0.8f, 0.0});
+            for (int k = 0; k < 8; ++k)
+                rig->queue.push({Event::Kind::watch, k, static_cast<float>(model - 1 + k), 0.0});
+        }
+        for (int step = 1; step <= m; ++step) // un cran toutes les 0,27 s, comme une touche tenue
+            edited.queue.push({Event::Kind::param, model, static_cast<float>(step), 270.0 * step});
+        for (int at = 0; at < 48 * (270 * m + 500); at += 256)
+        {
+            plain.render(256, at / 48.0);
+            edited.render(256, at / 48.0);
+            a.insert(a.end(), plain.left.begin(), plain.left.end());
+            b.insert(b.end(), edited.left.begin(), edited.left.end());
+        }
+        INFO("modele " << m);
+        const bool heard = a != b;
+        CHECK(heard);
+    }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "engine/Synth.h"
+#include "host/ClockFollower.h"
 #include "host/Queue.h" // libs/host/
 
 #include <cstdint>
@@ -51,7 +52,10 @@ namespace misstables::host
         // de l'hote, toutes du meme retard.
         void render(Synth& synth, EventQueue& queue, float* left, float* right, int frames, double fromMs) noexcept;
 
-        // Tempo mesure sur la clock MIDI : 24 tops par noire, intervalle lisse.
+        // Tempo mesure sur la clock MIDI : 24 tops par noire, par le suiveur de
+        // libs/host/ClockFollower.h (droite de regression sur 4 mesures, reprise
+        // courte a un saut de tempo) : la gigue de l'emetteur ne fait pas osciller
+        // le tempo ni la position.
         // Sans top depuis 2 s, retour a 120 BPM.
         // Position (slice 7.D) : les tops sont comptes depuis le Start (0xFA),
         // le top qui suit le Start porte la position 0. Chaque top recale la
@@ -64,7 +68,7 @@ namespace misstables::host
         void onClock(Synth& synth, double timeMs) noexcept;
 
         double lastClockMs_ = -1.0;
-        double tickMs_ = 0.0;
+        ::host::ClockFollower follower_; // tempo : droite de regression sur les derniers tops
         std::int64_t ticks_ = 0; // rang du prochain top
         bool started_ = false;   // Start recu, top 0 attendu
         Event pending_{};

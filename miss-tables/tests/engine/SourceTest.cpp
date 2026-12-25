@@ -183,3 +183,26 @@ TEST_CASE("libelles de la source : un par reglage du modele en service, rien ail
     CHECK(blockLabel(param::srcPitch, src::kick).empty()); // commun a tous les modeles
     CHECK(blockLabel(param::ampLevel, src::kick).empty());
 }
+
+TEST_CASE("source : le modele choisi en jeu (setParam) s'entend, note tenue ou note suivante")
+{
+    for (int m = src::kick; m < src::modelCount; ++m)
+    {
+        Synth plain;
+        Synth edited;
+        plain.noteOn(57, 1.0f);
+        edited.noteOn(57, 1.0f);
+        testing::run(plain, 20);
+        testing::run(edited, 20);
+        edited.setParam(param::srcModel, static_cast<float>(m));
+        INFO("modele " << m);
+        CHECK(testing::run(plain, 60) != testing::run(edited, 60));
+        plain.noteOff(57);
+        edited.noteOff(57);
+        testing::run(plain, 200);
+        testing::run(edited, 200);
+        plain.noteOn(50, 1.0f);
+        edited.noteOn(50, 1.0f);
+        CHECK(testing::run(plain, 60) != testing::run(edited, 60));
+    }
+}

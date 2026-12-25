@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.25)
 # Bibliotheques partagees par miss-track et miss-tables (SPEC.md de miss-tables,
 # « Bibliotheque partagee »). Se construit seule (tests) ou par add_subdirectory
 # depuis un projet. La version suit CHANGELOG.md.
-project(OalamLibs VERSION 0.9.0 LANGUAGES C CXX)
+project(OalamLibs VERSION 0.10.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -89,6 +89,7 @@ if(OALAM_LIBS_BUILD_TESTS)
         tests/fx/DistTest.cpp
         tests/fx/FxTest.cpp
         tests/fx/LfoTest.cpp
+        tests/host/ClockFollowerTest.cpp
         tests/host/QueueTest.cpp
         tests/host/StatusCellTest.cpp
         tests/mk2/DeviceTest.cpp

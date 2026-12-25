@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTrack VERSION 0.45.5 LANGUAGES C CXX)
+project(MissTrack VERSION 0.45.6 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -30,7 +30,6 @@ add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../libs ${CMAKE_CURRENT_BINARY_DIR}
 # Moteur : C++ sans JUCE ni libDaisy, le meme code ira sur la Seed3.
 add_library(miss-track-engine STATIC
     engine/AudioClock.cpp
-    engine/ClockFollower.cpp
     engine/Engine.cpp
     engine/GrainCloud.cpp
     engine/LoopFx.cpp
@@ -41,7 +40,7 @@ add_library(miss-track-engine STATIC
     engine/Screen.cpp
     engine/SlicePlayer.cpp)
 target_include_directories(miss-track-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(miss-track-engine PUBLIC oalam-screen oalam-fx)
+target_link_libraries(miss-track-engine PUBLIC oalam-screen oalam-fx oalam-host)
 target_compile_options(miss-track-engine PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 
 # Banc du moteur : temps de calcul par bloc, sans materiel audio. Se compile
@@ -134,7 +133,6 @@ endif()
 enable_testing()
 add_executable(miss-track-tests
     tests/engine/AudioClockTest.cpp
-    tests/engine/ClockFollowerTest.cpp
     tests/engine/EngineTest.cpp
     tests/engine/GrainCloudTest.cpp
     tests/engine/LoopFxTest.cpp

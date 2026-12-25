@@ -23,7 +23,7 @@ Interface en anglais.
 | `app/` | hôte JUCE autonome du prototype Mac : audio, MIDI, fenêtre, projets |
 | `host/` | code commun aux hôtes, sans JUCE : évènements vers le moteur (`Events`), case d'état du moteur (`EngineCell`, sur `StatusCell` de `../libs/host/`), `Mk2Facade` (évènements de la MK2 vers commandes, LED), `Mk2Thread` (le fil qui tient la MK2 en HID) ; la file sans verrou (`Queue`) est dans `../libs/host/` |
 | `pi/` | hôte du Pi, sans fenêtre : `miss-track-pi` (client JACK `JackHost`, clock de la DT2 par le séquenceur ALSA `AlsaClock`) |
-| `../libs/` | bibliothèques partagées avec `miss-tables` (cf. `../libs/README.md`) : `mk2/` (Maschine MK2 en HID, outil `mk2-probe`), `host/` (file sans verrou), `screen/` (écran en mémoire et police), `fx/` (les effets, une classe par effet ; `engine/LoopFx` les assemble), et leurs tests |
+| `../libs/` | bibliothèques partagées avec `miss-tables` (cf. `../libs/README.md`) : `mk2/` (Maschine MK2 en HID, outil `mk2-probe`), `host/` (file sans verrou, suiveur de clock), `screen/` (écran en mémoire et police), `fx/` (les effets, une classe par effet ; `engine/LoopFx` les assemble), et leurs tests |
 | `tools/` | `miss-track-fxref` : référence de rendus de `LoopFx` (une empreinte par cas) |
 | `tests/engine/` | tests du moteur, en miroir de `engine/` |
 | `tests/host/` | tests du code commun, en miroir de `host/` : évènements, case d'état, façade (sur les cas des tests de `mr-brain trackz`), fil de la MK2 sur une fausse poignée HID |
@@ -174,7 +174,7 @@ ctest --preset default -R "recapture"                # un test, par nom
 ~/.cache/mr-trackz/build/miss-track-tests "[engine]"  # un fichier, par tag
 ```
 
-Tags : `[clock]` (ClockFollowerTest), `[engine]` (EngineTest), `[limiter]` (limiteur de la boucle, dans LoopFxTest), `[stretch]`
+Tags : `[clock]` (ClockFollowerTest, dans `../libs/tests/host/`), `[engine]` (EngineTest), `[limiter]` (limiteur de la boucle, dans LoopFxTest), `[stretch]`
 (étirement, dans EngineTest), `[slice]` (SlicePlayerTest), `[fx]` (LoopFxTest et encodeurs ; `[delay]`, `[reverb]`), `[speed]` et `[retrig]` (vitesse et retrig, dans SlicePlayerTest et EngineTest), `[screen]`
 (ScreenTest), `[menu]` (MenuTest, et le menu dans les autres fichiers), `[scenes]`
 (ScenesTest, et les scènes dans les autres fichiers), `[mk2]` (Mk2ScreensTest et bibliothèque `mk2` ; `[input]` InputTest, `[leds]` LedsTest,

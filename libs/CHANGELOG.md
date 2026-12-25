@@ -4,6 +4,18 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.10.0] - 2026-12-25
+
+### Ajouté
+
+- [7.D] `host/ClockFollower.h` (en-tête seul) : `host::ClockFollower`, le
+  suiveur de clock MIDI venu de `miss-track/engine/ClockFollower`, sans
+  changement de comportement. Tempo par droite de régression sur les
+  384 derniers tops, reprise courte quand un top s'écarte d'un quart de
+  tic, position comptée depuis le Start. `miss-tables` s'en sert pour
+  ne plus laisser passer la gigue de l'émetteur. Ses 6 tests suivent
+  (`tests/host/ClockFollowerTest.cpp`, 61 en tout).
+
 ## [0.9.0] - 2026-12-24
 
 ### Ajouté

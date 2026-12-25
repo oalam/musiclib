@@ -4,6 +4,16 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
+## [0.45.6] - 2026-12-25
+
+### Modifié
+
+- **Suiveur de clock déplacé dans `../libs/host/ClockFollower.h`**
+  (slice 7.D de `miss-tables`, qui s'en sert). `engine/ClockFollower.h`
+  ne garde qu'un alias `misstrack::ClockFollower` ; `ClockFollower.cpp`
+  disparaît (en-tête seul), son test passe dans `../libs/tests/host/`.
+  Aucun changement de comportement, 329 tests verts.
+
 ## [0.45.5] - 2026-12-24
 
 ### Modifié

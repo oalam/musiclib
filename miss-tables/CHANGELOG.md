@@ -56,6 +56,32 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.39.2] - 2026-12-25
+
+### Corrigé
+
+- [7.D] **Tempo et position de la clock MIDI lissés.** Essai sur une
+  clock simulée (165 BPM, 2 minutes, chaque top décalé au hasard de
+  ± 1,5 ms comme en USB) : le tempo mesuré oscillait de 162,6 à
+  167,4 BPM et la position suivait la gigue (écart jusqu'à 1,7 ms). Le
+  delay du bus, dont le temps suit le tempo, aurait chevroté.
+  `host/Player` mesure maintenant le tempo par le suiveur de clock de
+  `miss-track` (`../libs/host/ClockFollower.h`, droite de régression sur
+  4 mesures) et lit la position sur cette droite : même essai, tempo de
+  164,95 à 165,02 BPM, écart de position 0,4 ms. Saut de 160 à 170 BPM
+  pris en moins d'une seconde, sans saut de position.
+
+### Ajouté
+
+- [7.D] Tests de clock simulée avec gigue (`[sim]`, 2 tests) : tenue sur
+  2 minutes à quatre niveaux de gigue, saut de tempo, arrêt de la clock
+  puis nouveau Start.
+- [8.E.3] Tests du modèle de la source choisi en jeu : par
+  `Synth::setParam` et par l'événement `param` de l'hôte, note tenue, en
+  x2 (2 tests, 251 en tout). Cherchaient la cause d'une page `SRC` sans
+  effet à l'essai ; ils passent, la cause n'est pas dans le moteur ni
+  dans l'hôte.
+
 ## [0.39.1] - 2026-12-24
 
 ### Modifié

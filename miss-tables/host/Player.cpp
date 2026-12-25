@@ -70,22 +70,26 @@ namespace misstables::host
 
     void Player::onClock(Synth& synth, double timeMs) noexcept
     {
-        if (lastClockMs_ >= 0.0)
+        if (lastClockMs_ < 0.0)
         {
-            // Entre 30 et 300 BPM : de 83,3 a 8,3 ms par top. Hors de la : reprise.
-            const double dt = timeMs - lastClockMs_;
-            if (dt > 60000.0 / (24.0 * 300.0) * 0.5 && dt < 60000.0 / (24.0 * 30.0) * 1.5)
-            {
-                tickMs_ = tickMs_ == 0.0 ? dt : tickMs_ + 0.1 * (dt - tickMs_);
-                synth.setTempo(60000.0 / (24.0 * tickMs_));
-            }
-            else
-                tickMs_ = 0.0;
+            follower_.prepare(1000.0); // instants en millisecondes
+            if (!started_)
+                ticks_ = std::llround(synth.position()); // clock prise en route : pas de saut de position
         }
-        else if (!started_)
-            ticks_ = std::llround(synth.position()); // clock prise en route : pas de saut de position
         started_ = false;
-        synth.setPosition(static_cast<double>(ticks_++));
+        follower_.tick(timeMs);
+        double position = static_cast<double>(ticks_++);
+        // Entre 30 et 300 BPM ; hors de la (deux tops trop proches ou trop
+        // loin), le tempo reste celui d'avant et la position suit le top.
+        const double bpm = follower_.bpm();
+        if (bpm >= 30.0 && bpm <= 300.0)
+        {
+            synth.setTempo(bpm);
+            // La position se lit sur la droite du suiveur, pas sur l'instant
+            // du top : la gigue de l'emetteur n'y passe pas.
+            position += (timeMs - follower_.timeOf(follower_.position())) / follower_.samplesPerTick();
+        }
+        synth.setPosition(position);
         lastClockMs_ = timeMs;
     }
 
@@ -94,7 +98,6 @@ namespace misstables::host
         if (lastClockMs_ >= 0.0 && fromMs - lastClockMs_ > clockTimeoutMs)
         {
             lastClockMs_ = -1.0;
-            tickMs_ = 0.0;
             synth.setTempo(lfo::fixedTempo);
         }
         int pos = 0;
