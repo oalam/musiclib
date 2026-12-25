@@ -364,7 +364,7 @@ TEST_CASE("source en barres, resonateur : extinction, pente du spectre, point su
     REQUIRE(icon::findPage("SRC") != nullptr);
     REQUIRE(icon::findPage("RESO") != nullptr);
     REQUIRE(icon::kindOf(param::srcTimbre) == icon::Kind::level);
-    REQUIRE(icon::kindOf(param::srcModel) == icon::Kind::none);
+    REQUIRE(icon::kindOf(param::srcModel) == icon::Kind::model);
     REQUIRE(icon::kindOf(param::resoDamping) == icon::Kind::resonator);
 
     // Barre de la source : plus haute avec la valeur.
@@ -558,4 +558,89 @@ TEST_CASE("valeurs jouees : le dessin d'un reglage module suit la valeur jouee, 
     icon::drawPage(leftIdle, rightIdle, *page, p, &live);
     REQUIRE(same(leftIdle, leftPatch));
     REQUIRE(same(rightIdle, rightPatch));
+}
+
+// --- Slice 8.F : dessins larges --------------------------------------------
+
+TEST_CASE("groupes : cases voisines, sur un seul ecran, memes reglages d'un bout a l'autre", "[icons][wide]")
+{
+    int groups = 0;
+    for (const icon::Page& page : icon::pages())
+        for (const icon::Page::Group& group : page.groups)
+        {
+            INFO(page.module);
+            ++groups;
+            REQUIRE(group.count >= 2);
+            REQUIRE(group.first >= 0);
+            REQUIRE(group.first / 4 == (group.first + group.count - 1) / 4); // un dessin ne passe pas d'un ecran a l'autre
+            for (int k = 0; k < group.count; ++k)
+                REQUIRE(page.ids[static_cast<std::size_t>(group.first + k)] >= 0);
+        }
+    CHECK(groups > 0);
+    REQUIRE(icon::findPage("FILTER1")->groups.size() == 1);
+    REQUIRE(icon::findPage("AMP")->groups.size() == 1);
+    REQUIRE(icon::findPage("LFO2")->groups.size() == 2); // SHP PHS, SPD MULT
+    REQUIRE(icon::findPage("OP3")->groups.size() == 2);  // TBL POS, RAT DET
+    REQUIRE(icon::findPage("BUS")->groups.size() == 1);
+    REQUIRE(icon::findPage("FXDIST")->groups.size() == 1);
+}
+
+TEST_CASE("dessin large : une seule courbe sur les cases du groupe, un nom sous chaque encodeur", "[icons][wide]")
+{
+    Patch patch = defaultPatch();
+    set(patch, param::ofFilter(0, flt::type)) = static_cast<float>(flt::ldr24);
+    set(patch, param::ofFilter(0, flt::cutoff)) = 632.0f; // milieu de la course
+    Screen left(Screen::maxWidth), right(Screen::maxWidth);
+    icon::drawPage(left, right, *icon::findPage("FILTER1"), patch);
+    // CUT, RES et MRPH (cases 2 a 4) : la courbe traverse les limites des cases.
+    const int y0 = 18;
+    REQUIRE(lit(left, 2 * icon::caseWidth - 3, y0, 6, icon::height) > 0);
+    REQUIRE(lit(left, 3 * icon::caseWidth - 3, y0, 6, icon::height) > 0);
+    // Un passe-bas : plat a gauche du groupe, eteint tout a droite en haut.
+    REQUIRE(lit(left, icon::caseWidth + 3, y0, 20, icon::height / 2) > 0);
+    REQUIRE(lit(left, 4 * icon::caseWidth - 23, y0, 20, icon::height / 3) == 0);
+    // Les deux noms, chacun sous son encodeur.
+    REQUIRE(lit(left, icon::caseWidth + 3, y0 + icon::nameY, 20, 7) > 0);
+    REQUIRE(lit(left, 2 * icon::caseWidth + 3, y0 + icon::nameY, 20, 7) > 0);
+    REQUIRE(lit(left, 3 * icon::caseWidth + 3, y0 + icon::nameY, 20, 7) > 0);
+    // TYP, a gauche du groupe, garde sa case : rien entre elle et le groupe.
+    REQUIRE(lit(left, icon::caseWidth - 3, y0, 6, icon::height) == 0);
+    // DRV, ENV, KEY ne redessinent plus la courbe : barre et noeuds papillon.
+    REQUIRE(icon::kindOf(param::ofFilter(0, flt::drive)) == icon::Kind::level);
+    REQUIRE(icon::kindOf(param::ofFilter(0, flt::env)) == icon::Kind::pan);
+    REQUIRE(icon::kindOf(param::ofFilter(0, flt::key)) == icon::Kind::pan);
+
+    // Enveloppe de l'ampli : un trace sur tout l'ecran de droite, sans trait
+    // epais ; LVL seul a gauche.
+    Screen ampLeft(Screen::maxWidth), ampRight(Screen::maxWidth);
+    icon::drawPage(ampLeft, ampRight, *icon::findPage("AMP"), patch);
+    for (int c = 0; c < 4; ++c)
+        REQUIRE(lit(ampRight, c * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
+    REQUIRE(lit(ampRight, icon::caseWidth - 3, y0, 6, icon::height) > 0);
+    REQUIRE(lit(ampLeft, icon::caseWidth, y0, 3 * icon::caseWidth, icon::height) == 0);
+}
+
+TEST_CASE("pictogrammes : un dessin par modele de source et de resonateur, tous differents, dans la zone", "[icons][model]")
+{
+    Patch patch = defaultPatch();
+    const auto sheet = [&](int id, int count)
+    {
+        std::vector<Screen> drawings;
+        for (int m = 0; m < count; ++m)
+        {
+            set(patch, id) = static_cast<float>(m);
+            drawings.push_back(drawn(id, patch));
+            INFO("reglage " << id << ", modele " << m);
+            REQUIRE(lit(drawings.back(), X, Y, icon::width, icon::height) > 10);
+            REQUIRE(litAll(drawings.back()) == lit(drawings.back(), X, Y, icon::width, icon::height)); // rien hors de la zone
+            for (std::size_t other = 0; other + 1 < drawings.size(); ++other)
+                REQUIRE_FALSE(same(drawings[other], drawings.back()));
+        }
+    };
+    REQUIRE(icon::kindOf(param::resoType) == icon::Kind::model);
+    sheet(param::srcModel, src::modelCount);
+    sheet(param::resoType, reso::typeCount);
+    // Le nom du modele reste ecrit sous la case.
+    set(patch, param::srcModel) = static_cast<float>(src::swarm);
+    REQUIRE(icon::label(param::srcModel, patch) == "SWARM");
 }

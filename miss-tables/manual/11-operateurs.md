@@ -32,9 +32,12 @@ l'octave et la quinte avec une enveloppe plus courte encore.
 
 Une page de 8 cases, une par encodeur : la vignette, le nom dessous, la
 valeur à droite quand elle en dit plus que le dessin. `LVL`, toujours
-en première case, est une barre ; `TBL` et `POS` montrent un cycle de la
-forme lue, mutants compris ; `RAT` et `DET` la répètent selon le
-`ratio`. `POS` écrit sa valeur en centièmes : sur une table à une seule
+en première case, est une barre ; `TBL` et `POS` partagent un seul
+dessin large, un cycle de la forme lue, mutants compris ; `RAT` et
+`DET`, sur l'écran de droite, partagent le leur : la forme répétée
+selon le `ratio`. Quand plusieurs cases règlent le même objet, il est
+dessiné une fois sur toute leur largeur, à la manière des écrans
+Elektron ; chaque encodeur garde son nom et sa valeur dessous. `POS` écrit sa valeur en centièmes : sur une table à une seule
 forme, le dessin ne bouge pas.
 
 `PAN` reprend le nœud papillon de la Digitakt II : le côté vers lequel
@@ -182,10 +185,10 @@ fait la moitié du chemin à 0,15 x T et 90 % à 0,5 x T (voir
 
 ![Page d'enveloppe de l'opérateur 2 du patch stack](img/11-icone-page-op-env.svg)
 
-Les quatre cases `ATK`, `DEC`, `SUS`, `REL` montrent la même enveloppe ;
-le segment que règle la case est en trait épais, et un pointillé
-descend de ses deux bouts. Une poignée carrée marque chaque point de
-cassure, à la manière de la Digitakt II. La tenue occupe
+Les quatre cases `ATK`, `DEC`, `SUS`, `REL` partagent un seul tracé,
+sur toute la largeur de l'écran ; le nom sous chaque encodeur dit quel
+segment il règle. Une poignée carrée marque chaque point de cassure, à
+la manière de la Digitakt II. La tenue occupe
 toujours un quart de la largeur ; les trois durées se partagent le
 reste, une durée très courte gardant 3 colonnes pour rester visible.
 

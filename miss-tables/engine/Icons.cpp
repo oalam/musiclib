@@ -142,7 +142,16 @@ namespace misstables::icon
         {
             const auto wave = waveOf(patch, o, cycles);
             const bool silent = std::all_of(wave.begin(), wave.end(), [](float x) { return x == 0.0f; });
-            pen.curve([&wave](float x) { return 0.5f + 0.46f * wave[static_cast<std::size_t>(std::lround(x * static_cast<float>(W - 1)))]; }, silent);
+            // Les W points de la forme, relies : en dessin large (slice 8.F) la
+            // courbe passe entre deux points au lieu de faire des marches. A 58
+            // colonnes, x tombe sur un point : l'image d'une case ne change pas.
+            pen.curve([&wave](float x)
+                      {
+                          const float at = x * static_cast<float>(W - 1);
+                          const auto k = static_cast<std::size_t>(std::min(static_cast<int>(at), W - 2));
+                          return 0.5f + 0.46f * (wave[k] + (wave[k + 1] - wave[k]) * (at - static_cast<float>(k)));
+                      },
+                      silent);
         }
 
         // ---- Enveloppe ---------------------------------------------------
@@ -172,24 +181,24 @@ namespace misstables::icon
             int a, d, hold, r; // colonnes de chaque segment
         };
 
-        EnvShape envShape(const Adsr& e)
+        EnvShape envShape(const Adsr& e, int w = W)
         {
-            const int hold = W / 4;
+            const int hold = w / 4;
             const float roots[3] = {std::sqrt(std::max(0.0f, e.attack)), std::sqrt(std::max(0.0f, e.decay)), std::sqrt(std::max(0.0f, e.release))};
             const float sum = std::max(1.0e-6f, roots[0] + roots[1] + roots[2]);
-            const int spare = W - hold - 9;
+            const int spare = w - hold - 9;
             const int a = 3 + static_cast<int>(static_cast<float>(spare) * roots[0] / sum);
             const int d = 3 + static_cast<int>(static_cast<float>(spare) * roots[1] / sum);
-            return {a, d, hold, W - hold - a - d};
+            return {a, d, hold, w - hold - a - d};
         }
 
         // Colonne du trace ou l'enveloppe en est (slice 8.D), -1 au repos. La
         // place se deduit du niveau, pas du temps : sur la montee, le niveau
         // lui-meme ; sur une chute, la part du chemin parcourue (99 % au bout
         // du segment). Chute finie : la colonne s'arrete au debut de la tenue.
-        int envColumn(const Adsr& e, const Live::Env& now)
+        int envColumn(const Adsr& e, const Live::Env& now, int w = W)
         {
-            const EnvShape s = envShape(e);
+            const EnvShape s = envShape(e, w);
             const auto along = [](float left) { return left <= 0.0f ? 1.0f : std::clamp(-std::log(left) / 4.6f, 0.0f, 1.0f); };
             switch (now.stage)
             {
@@ -202,7 +211,8 @@ namespace misstables::icon
 
         void drawEnvelope(const Pen& pen, const Adsr& e, int part)
         {
-            const auto [a, d, hold, r] = envShape(e);
+            const int w = pen.w; // 58 pour une case, plus pour un dessin large (slice 8.F)
+            const auto [a, d, hold, r] = envShape(e, w);
             const int ends[4] = {a, a + d, a + d + hold, a + d + hold + r};
 
             const auto level = [&](int i)
@@ -218,7 +228,7 @@ namespace misstables::icon
             const auto row = [&](int i) { return static_cast<int>(std::lround((1.0f - std::clamp(level(i), 0.0f, 1.0f)) * static_cast<float>(H - 2))); };
 
             int before = row(0);
-            for (int i = 0; i < W; ++i)
+            for (int i = 0; i < w; ++i)
             {
                 const int y = row(i);
                 const int segment = i < ends[0] ? 0 : (i < ends[1] ? 1 : (i < ends[2] ? 2 : 3));
@@ -237,7 +247,7 @@ namespace misstables::icon
             // A la maniere de la Digitakt II : une poignee carree a chaque
             // point de cassure, et un pointille qui descend des deux poignees
             // du segment que la case regle.
-            const int points[5] = {0, a - 1, a + d - 1, a + d + hold - 1, W - 1};
+            const int points[5] = {0, a - 1, a + d - 1, a + d + hold - 1, w - 1};
             for (int k = 0; k < 5; ++k)
             {
                 const int px = points[k], py = row(px);
@@ -551,10 +561,10 @@ namespace misstables::icon
         }
 
         // Ecart entre deux echos, en colonnes : le temps du delay du bus sur une mesure.
-        int echoStep(const Patch& patch)
+        int echoStep(const Patch& patch, int w = W)
         {
             const auto at = static_cast<std::size_t>(std::clamp(static_cast<int>(value(patch, busFirst + bus::delayTime)), 0, 3));
-            return std::max(4, W * bus::delayTicks[at] / 96);
+            return std::max(4, w * bus::delayTicks[at] / 96);
         }
 
         constexpr std::array<const char*, fx::dist::types> distNames{"TUBE", "SOFT", "HARD", "DIODE", "OVDR", "LFOLD", "SFOLD", "ASYM", "RECT", "ZSQ", "SSHP", "STOMP"};
@@ -645,7 +655,7 @@ namespace misstables::icon
         {
             namespace fi = screen::fxicon;
             if (b == bus::delayTime || b == bus::delayFeedback)
-                fi::echoes(pen, 1.0f, value(patch, busFirst + bus::delayFeedback), echoStep(patch), false);
+                fi::echoes(pen, 1.0f, value(patch, busFirst + bus::delayFeedback), echoStep(patch, pen.w), false);
             else if (b == bus::reverbTime)
                 fi::rev(pen, 0.25f + 0.75f * normalized(busFirst + b, patch));
         }
@@ -692,6 +702,286 @@ namespace misstables::icon
         }
     }
 
+    namespace
+    {
+        // ---- Pictogrammes des modeles (source, resonateur) ----------------
+        // Un dessin par modele au lieu de son nom en gros ; le nom reste en
+        // clair sous la case. Traits a la main, dans la zone de 58 x 28.
+
+        void line(const Pen& pen, int xa, int ya, int xb, int yb)
+        {
+            const int steps = std::max({std::abs(xb - xa), std::abs(yb - ya), 1});
+            for (int i = 0; i <= steps; ++i)
+                pen.set(xa + static_cast<int>(std::lround(static_cast<float>((xb - xa) * i) / static_cast<float>(steps))),
+                        ya + static_cast<int>(std::lround(static_cast<float>((yb - ya) * i) / static_cast<float>(steps))));
+        }
+
+        // Ellipse en contour, ou la part de l'angle de `from` a `to` (en tours).
+        void ring(const Pen& pen, int cx, int cy, float rx, float ry, float from = 0.0f, float to = 1.0f)
+        {
+            const int steps = static_cast<int>(8.0f * (rx + ry));
+            for (int i = 0; i <= steps; ++i)
+            {
+                const float a = 2.0f * pi * (from + (to - from) * static_cast<float>(i) / static_cast<float>(steps));
+                pen.set(cx + static_cast<int>(std::lround(rx * std::cos(a))), cy + static_cast<int>(std::lround(ry * std::sin(a))));
+            }
+        }
+
+        void disc(const Pen& pen, int cx, int cy, int r)
+        {
+            for (int y = -r; y <= r; ++y)
+                for (int x = -r; x <= r; ++x)
+                    if (x * x + y * y <= r * r + r / 2)
+                        pen.set(cx + x, cy + y);
+        }
+
+        // Corde tendue de xa a xb, en fuseau de `lobes` ventres : les deux
+        // positions extremes de la vibration.
+        void spindle(const Pen& pen, int xa, int xb, int y, float swing, int lobes)
+        {
+            for (int x = xa; x <= xb; ++x)
+            {
+                const float t = static_cast<float>(x - xa) / static_cast<float>(xb - xa);
+                const int d = static_cast<int>(std::lround(swing * std::abs(std::sin(pi * static_cast<float>(lobes) * t))));
+                pen.set(x, y - d);
+                pen.set(x, y + d);
+            }
+        }
+
+        // Tirage fixe de 0 a 1 : les nuages de points ne changent pas d'un rendu a l'autre.
+        float scatter(int i)
+        {
+            auto h = static_cast<std::uint32_t>(i) * 2654435761u;
+            h ^= h >> 15;
+            h *= 2246822519u;
+            h ^= h >> 13;
+            return static_cast<float>(h & 0xffffu) / 65535.0f;
+        }
+
+        // Six operateurs FM en `rows` rangees de la base au sommet, relies de proche en proche.
+        void fmStack(const Pen& pen, std::initializer_list<int> rows)
+        {
+            const int count = static_cast<int>(rows.size());
+            const int pitch = count > 2 ? 9 : 12;
+            int r = 0;
+            int below = 0;
+            for (const int n : rows)
+            {
+                const int y = H - 7 - r * pitch;
+                for (int k = 0; k < n; ++k)
+                {
+                    const int x = W / 2 - (n * 12 - 6) / 2 + k * 12;
+                    pen.frame(x, y, 6, 6);
+                    if (r == 0)
+                        pen.fill(x + 2, y + 2, 2, 2); // porteuse : celle qu'on entend
+                    else
+                    {
+                        const int target = W / 2 - (below * 12 - 6) / 2 + std::min(k, below - 1) * 12;
+                        line(pen, x + 3, y + 6, target + 3, y + pitch - 1);
+                    }
+                }
+                below = n;
+                ++r;
+            }
+        }
+
+        void drawSourceModel(const Pen& pen, int model)
+        {
+            const int cx = W / 2;
+            switch (model)
+            {
+                case src::kick: // grosse caisse de face : fut, peau, pieds, et la mailloche
+                    ring(pen, cx - 4, 13, 12.0f, 12.0f);
+                    ring(pen, cx - 4, 13, 8.0f, 8.0f);
+                    disc(pen, cx - 4, 13, 2);
+                    line(pen, cx - 13, 23, cx - 16, 27);
+                    line(pen, cx + 5, 23, cx + 8, 27);
+                    line(pen, cx + 12, 26, cx + 20, 10);
+                    disc(pen, cx + 20, 9, 2);
+                    break;
+                case src::snare: // caisse claire de profil, timbre en zigzag, deux baguettes
+                    pen.frame(cx - 16, 12, 32, 12);
+                    for (int x = cx - 14; x < cx + 13; x += 6)
+                    {
+                        line(pen, x, 22, x + 3, 14);
+                        line(pen, x + 3, 14, x + 6, 22);
+                    }
+                    line(pen, cx - 20, 2, cx - 2, 10);
+                    line(pen, cx + 20, 2, cx + 2, 10);
+                    break;
+                case src::hat: // charleston : deux cymbales face a face sur leur pied
+                    line(pen, cx, 2, cx, 27);
+                    line(pen, cx - 16, 12, cx, 8);
+                    line(pen, cx, 8, cx + 16, 12);
+                    line(pen, cx - 16, 14, cx, 18);
+                    line(pen, cx, 18, cx + 16, 14);
+                    line(pen, cx - 8, 27, cx + 8, 27);
+                    break;
+                case src::grain: // trois grains : une onde sous sa fenetre
+                    pen.curve([](float x)
+                              {
+                                  const float g = x * 3.0f - std::floor(x * 3.0f);
+                                  const float window = 0.5f - 0.5f * std::cos(2.0f * pi * g);
+                                  return 0.5f + 0.45f * window * window * std::sin(2.0f * pi * 5.0f * g);
+                              });
+                    break;
+                case src::swarm: // nuee : des chevrons en vol
+                    for (int i = 0; i < 9; ++i)
+                    {
+                        const int x = 6 + static_cast<int>(scatter(i) * 44.0f);
+                        const int y = 4 + static_cast<int>(scatter(i + 40) * 18.0f);
+                        line(pen, x - 3, y + 2, x, y);
+                        line(pen, x, y, x + 3, y + 2);
+                    }
+                    break;
+                case src::speech: // bulle de parole et ses trois points
+                    pen.frame(cx - 18, 3, 36, 16);
+                    line(pen, cx - 8, 19, cx - 12, 25);
+                    line(pen, cx - 12, 25, cx - 2, 19);
+                    for (int k = -1; k <= 1; ++k)
+                        pen.fill(cx + k * 8 - 1, 10, 3, 3);
+                    break;
+                case src::noise: // bruit : des hauteurs tirees au sort
+                    for (int x = 2; x < W - 2; ++x)
+                    {
+                        const int tall = 1 + static_cast<int>(scatter(x + 100) * 11.0f);
+                        if (x % 2 == 0)
+                            pen.fill(x, 14 - tall, 1, 2 * tall);
+                    }
+                    break;
+                case src::particle: // poussiere : des grains epars, gros et fins
+                    for (int i = 0; i < 26; ++i)
+                    {
+                        const int x = 3 + static_cast<int>(scatter(i + 200) * 51.0f);
+                        const int y = 2 + static_cast<int>(scatter(i + 300) * 23.0f);
+                        const int size = i % 5 == 0 ? 3 : (i % 2 == 0 ? 2 : 1);
+                        pen.fill(x, y, size, size);
+                    }
+                    break;
+                case src::chord: // accord : trois notes empilees sur une portee
+                    for (int y = 4; y <= 24; y += 5)
+                        for (int x = 4; x < W - 4; ++x)
+                            pen.set(x, y);
+                    for (const int y : {19, 14, 9})
+                    {
+                        pen.fill(cx - 4, y - 2, 7, 4); // un rang vide entre deux tetes
+                        pen.fill(cx - 5, y - 1, 9, 2);
+                    }
+                    line(pen, cx + 4, 19, cx + 4, 0);
+                    break;
+                case src::additive: // additif : les harmoniques en barres qui decroissent
+                    pen.dots(H - 1);
+                    for (int k = 0; k < 9; ++k)
+                        pen.bar(3 + k * 6, 3, static_cast<float>(H) * (k % 3 == 2 ? 0.75f : 1.0f) / (1.0f + 0.45f * static_cast<float>(k)));
+                    break;
+                case src::pluckedString: // corde pincee : tiree en pointe par un mediator
+                    pen.fill(3, 8, 2, 14);
+                    pen.fill(W - 5, 8, 2, 14);
+                    line(pen, 5, 15, 20, 6);
+                    line(pen, 20, 6, W - 6, 15);
+                    for (int x = 6; x < W - 6; x += 2)
+                        pen.set(x, 15);
+                    line(pen, 17, 0, 20, 5);
+                    line(pen, 23, 0, 20, 5);
+                    line(pen, 17, 0, 23, 0);
+                    break;
+                case src::modal: // modal : une cloche et son battant
+                    ring(pen, cx, 16, 9.0f, 14.0f, 0.5f, 1.0f);
+                    line(pen, cx - 9, 16, cx - 13, 22);
+                    line(pen, cx + 9, 16, cx + 13, 22);
+                    line(pen, cx - 13, 22, cx + 13, 22);
+                    disc(pen, cx, 25, 2);
+                    pen.fill(cx - 1, 0, 3, 2);
+                    break;
+                case src::fm6a: fmStack(pen, {3, 3}); break;    // trois piles de deux
+                case src::fm6b: fmStack(pen, {2, 2, 2}); break; // deux piles de trois
+                case src::fm6c: fmStack(pen, {3, 2, 1}); break; // pyramide
+                case src::chiptune: // puce : un arpege en marches carrees
+                {
+                    int before = -1;
+                    for (int x = 2; x < W - 2; ++x)
+                    {
+                        const int step = (x - 2) / 14; // 4 notes qui montent
+                        const bool high = (x - 2) % 6 < 3;
+                        const int y = 22 - step * 5 - (high ? 5 : 0);
+                        if (before >= 0)
+                            line(pen, x, before, x, y);
+                        pen.set(x, y);
+                        before = y;
+                    }
+                    break;
+                }
+                case src::stringMachine: // clavier a cordes : touches, et les archets au-dessus
+                    pen.frame(4, 12, W - 8, 15);
+                    for (int k = 1; k < 7; ++k)
+                    {
+                        const int x = 4 + k * (W - 8) / 7;
+                        line(pen, x, 12, x, 26);
+                        if (k != 3)
+                            pen.fill(x - 2, 12, 4, 9);
+                    }
+                    for (const int y : {2, 6})
+                        for (int x = 6; x < W - 6; ++x)
+                            pen.set(x, y + static_cast<int>(std::lround(1.5f * std::sin(static_cast<float>(x) * 0.45f))));
+                    break;
+                default: pen.dots(H / 2); break; // OFF
+            }
+        }
+
+        void drawResonatorType(const Pen& pen, int type)
+        {
+            const int cx = W / 2;
+            const auto posts = [&] { pen.fill(2, 6, 2, 17); pen.fill(W - 4, 6, 2, 17); };
+            switch (type)
+            {
+                case reso::modal: // plaque vibrante : figure de Chladni, lignes de noeuds
+                    ring(pen, cx, 14, 13.0f, 13.0f);
+                    ring(pen, cx, 14, 6.0f, 6.0f);
+                    for (int k = 0; k < 13; k += 2)
+                    {
+                        pen.set(cx - 13 + k, 14);
+                        pen.set(cx + 13 - k, 14);
+                        pen.set(cx, 1 + k);
+                        pen.set(cx, 27 - k);
+                    }
+                    break;
+                case reso::string: // une corde entre deux chevalets, en deux ventres
+                    posts();
+                    spindle(pen, 4, W - 5, 14, 7.0f, 2);
+                    break;
+                case reso::sympa: // cordes sympathiques : une corde jouee, les autres qui fremissent
+                    posts();
+                    spindle(pen, 4, W - 5, 8, 4.0f, 1);
+                    for (const int y : {16, 20, 24})
+                        for (int x = 4 + y % 3; x < W - 4; x += 3)
+                            pen.fill(x, y, 2, 1);
+                    break;
+                case reso::sympaQ: // les memes, accordees : des frettes en travers
+                    posts();
+                    for (const int y : {8, 13, 18, 23})
+                        line(pen, 4, y, W - 5, y);
+                    for (const int x : {14, 26, 36, 44})
+                        pen.fill(x, 5, 2, 21);
+                    break;
+                case reso::fm: // une onde dont la frequence respire
+                    pen.curve([](float x) { return 0.5f + 0.42f * std::sin(2.0f * pi * (4.0f * x + 1.1f * std::sin(2.0f * pi * x))); });
+                    break;
+                case reso::stringRev: // la corde, puis sa trainee qui se disperse
+                    pen.fill(2, 6, 2, 17);
+                    spindle(pen, 4, 26, 14, 6.0f, 1);
+                    pen.fill(27, 6, 2, 17);
+                    for (int x = 31; x < W - 1; x += 2)
+                    {
+                        const float fall = std::exp(-2.0f * static_cast<float>(x - 31) / static_cast<float>(W - 31));
+                        const int tall = static_cast<int>(std::lround(12.0f * fall * (0.4f + 0.6f * scatter(x + 500))));
+                        pen.fill(x, 14 - tall, 1, 2 * tall + 1);
+                    }
+                    break;
+                default: pen.dots(H / 2); break; // OFF
+            }
+        }
+    }
+
     const ParamInfo& infoOf(int id)
     {
         return isBus(id) ? busTable()[static_cast<std::size_t>(id - busFirst)] : paramTable()[static_cast<std::size_t>(id)];
@@ -714,6 +1004,8 @@ namespace misstables::icon
     {
         if (fxCaseOf(id) >= 0)
             return Kind::effect;
+        if (id == param::srcModel || id == param::resoType)
+            return Kind::model;
         if (isBus(id))
             return id - busFirst == bus::delayTime || id - busFirst == bus::delayFeedback || id - busFirst == bus::reverbTime ? Kind::effect : Kind::none;
         if (id == param::fxFiltRes || id == param::fxNoiseLevel || id == param::fxNoiseRes || id == param::fxDistMix || id == param::fxDistRes || id == param::fxFlngFeedback)
@@ -752,7 +1044,15 @@ namespace misstables::icon
             case Target::amp:
             case Target::env: return Kind::envelope;
             case Target::lfo: return t.field == lfo::mode ? Kind::none : Kind::lfo;
-            case Target::filter: return Kind::filter;
+            case Target::filter:
+                // La courbe ne dit rien de ces trois reglages : une barre pour la
+                // saturation, un noeud papillon pour les deux profondeurs a signe
+                // (slice 8.F : plus de courbe redessinee a l'identique).
+                if (t.field == flt::drive)
+                    return Kind::level;
+                if (t.field == flt::env || t.field == flt::key)
+                    return Kind::pan;
+                return Kind::filter;
             case Target::matrix: return Kind::matrix;
             default: break;
         }
@@ -774,7 +1074,8 @@ namespace misstables::icon
     namespace
     {
         // patch : celui que le dessin lit (le patch joue quand live est donne).
-        void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live);
+        // w : largeur du dessin, plus de 58 pour un groupe de cases (slice 8.F).
+        void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live, int w = W);
     }
 
     void draw(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live)
@@ -787,9 +1088,33 @@ namespace misstables::icon
 
     namespace
     {
-    void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live)
+    // Filtre de la saturation (fx.dist.freq, fx.dist.res), dessine en large
+    // seulement : passe-bas, passe-bande ou passe-haut a 2 poles selon
+    // fx.dist.shape, bosse selon res ; en pointille quand le filtre est OFF.
+    void drawDistFilter(const Pen& pen, const Patch& patch)
     {
-        const Pen pen{screen, x, y, W, H};
+        const int shape = static_cast<int>(value(patch, param::fxDistShape));
+        const float res = value(patch, param::fxDistRes);
+        const float span = std::log2(20000.0f / 20.0f);
+        const float cut = std::log2(std::clamp(value(patch, param::fxDistFreq), 20.0f, 20000.0f) / 20.0f);
+        const bool off = static_cast<int>(value(patch, param::fxDistFilter)) == 0;
+        const auto db = [](float ratio) { return -10.0f * std::log10(1.0f + std::pow(ratio, 4.0f)); };
+        pen.curve([=](float x)
+                  {
+                      const float octaves = x * span - cut;
+                      const float ratio = std::pow(2.0f, octaves);
+                      const float gain = shape == 0 ? db(ratio) : (shape == 2 ? db(1.0f / ratio) : db(ratio) + db(1.0f / ratio) + 6.0f);
+                      return 0.6f + (gain + 18.0f * res * std::exp(-8.0f * octaves * octaves)) / 60.0f;
+                  },
+                  off);
+    }
+
+    void drawWith(screen::Screen& screen, int x, int y, int id, const Patch& patch, const Live* live, int w)
+    {
+        const Pen pen{screen, x, y, w, H};
+        const bool wide = w > W;
+        if (wide && (id == param::fxDistFreq || id == param::fxDistRes))
+            return drawDistFilter(pen, patch);
         const Target t = targetOf(id);
         switch (kindOf(id))
         {
@@ -798,11 +1123,12 @@ namespace misstables::icon
             case Kind::envelope:
             {
                 const Adsr e = adsrOf(patch, t);
-                drawEnvelope(pen, e, t.field - (t.group == Target::op ? static_cast<int>(op::attack) : 0));
+                // En large, le trace sert les 4 cases : pas de segment en trait epais.
+                drawEnvelope(pen, e, wide ? -1 : t.field - (t.group == Target::op ? static_cast<int>(op::attack) : 0));
                 if (live != nullptr)
                 {
                     const int which = t.group == Target::op ? Live::opEnvFirst + t.index : (t.group == Target::env ? t.index : Live::ampEnv);
-                    if (const int at = envColumn(e, live->envs[static_cast<std::size_t>(which)]); at >= 0)
+                    if (const int at = envColumn(e, live->envs[static_cast<std::size_t>(which)], w); at >= 0)
                         pen.column(at);
                 }
                 break;
@@ -814,7 +1140,7 @@ namespace misstables::icon
                     // Le trace part de la phase de depart : la colonne aussi.
                     float p = live->lfoPhase[static_cast<std::size_t>(t.index)] - value(patch, param::ofLfo(t.index, lfo::phase));
                     p -= std::floor(p);
-                    pen.column(std::min(W - 1, static_cast<int>(p * static_cast<float>(W))));
+                    pen.column(std::min(w - 1, static_cast<int>(p * static_cast<float>(w))));
                 }
                 break;
             case Kind::filter: drawFilter(pen, patch, t); break;
@@ -828,6 +1154,12 @@ namespace misstables::icon
                     drawEffect(pen, patch, fxCaseOf(id));
                 break;
             case Kind::resonator: drawResonator(pen, patch, id); break;
+            case Kind::model:
+                if (id == param::srcModel)
+                    drawSourceModel(pen, static_cast<int>(value(patch, id)));
+                else
+                    drawResonatorType(pen, static_cast<int>(value(patch, id)));
+                break;
             case Kind::none: break;
         }
     }
@@ -908,6 +1240,19 @@ namespace misstables::icon
 
     namespace
     {
+    // Sous la vignette : le nom a gauche, la valeur en clair a droite.
+    void drawNames(screen::Screen& screen, int x, int y, std::string_view name, const std::string& text)
+    {
+        screen.text(x, y + nameY, name);
+        if (!text.empty())
+        {
+            // Une valeur trop longue pour tenir a cote du nom prend sa place.
+            if (Screen::textWidth(name) + 4 + Screen::textWidth(text) > width)
+                screen.fill(x, y + nameY, width, Screen::glyphHeight, false);
+            screen.text(x + width - Screen::textWidth(text), y + nameY, text);
+        }
+    }
+
     // patch : les noms et les valeurs en clair ; heard : ce que le dessin lit.
     void drawCaseWith(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Patch& heard, const Live* live)
     {
@@ -937,13 +1282,20 @@ namespace misstables::icon
             return;
         }
         drawWith(screen, x, y, id, heard, live);
-        screen.text(x, y + nameY, name);
-        if (!text.empty())
+        drawNames(screen, x, y, name, text);
+    }
+
+    // Un groupe de cases voisines qui montrent le meme objet (slice 8.F) : un
+    // seul dessin sur toute leur largeur, a la maniere des ecrans Elektron ;
+    // sous chaque encodeur, le nom et la valeur en clair de sa case.
+    void drawGroup(screen::Screen& screen, int x, int y, const Page& page, const Page::Group& group, const Patch& patch, const Patch& heard, const Live* live)
+    {
+        const auto first = static_cast<std::size_t>(group.first);
+        drawWith(screen, x, y, page.ids[first], heard, live, group.count * caseWidth - (caseWidth - width));
+        for (int k = 0; k < group.count; ++k)
         {
-            // Une valeur trop longue pour tenir a cote du nom prend sa place.
-            if (Screen::textWidth(name) + 4 + Screen::textWidth(text) > width)
-                screen.fill(x, y + nameY, width, Screen::glyphHeight, false);
-            screen.text(x + width - Screen::textWidth(text), y + nameY, text);
+            const auto at = first + static_cast<std::size_t>(k);
+            drawNames(screen, x + k * caseWidth, y, page.names[at], label(page.ids[at], patch));
         }
     }
     }
@@ -966,13 +1318,13 @@ namespace misstables::icon
                 const std::string n = "OP" + std::to_string(o + 1);
                 const auto of = [o](op::Param p) { return param::ofOp(o, p); };
                 // Le niveau en premiere case, comme LEV sur la Digitakt II.
-                t.push_back({n, {of(op::level), of(op::table), of(op::position), of(op::ratio), of(op::detune), of(op::pan), -1, -1},
-                             {"LVL", "TBL", "POS", "RAT", "DET", "PAN", "", ""}});
+                t.push_back({n, {of(op::level), of(op::table), of(op::position), of(op::pan), of(op::ratio), of(op::detune), -1, -1},
+                             {"LVL", "TBL", "POS", "PAN", "RAT", "DET", "", ""}, {{1, 2}, {4, 2}}});
                 t.push_back({n + "ENV", {of(op::attack), of(op::decay), of(op::sustain), of(op::release), of(op::toFilter2), of(op::phase), of(op::morph), -1},
-                             {"ATK", "DEC", "SUS", "REL", "FLT2", "PHS", "MRPH", ""}});
+                             {"ATK", "DEC", "SUS", "REL", "FLT2", "PHS", "MRPH", ""}, {{0, 4}}});
                 // Les deux mutants de l'operateur : le type, puis la dose.
                 t.push_back({n + "MUT", {of(op::proc1Type), of(op::proc1Amount), of(op::proc2Type), of(op::proc2Amount), -1, -1, -1, -1},
-                             {"MUT1", "AMT1", "MUT2", "AMT2", "", "", "", ""}});
+                             {"MUT1", "AMT1", "MUT2", "AMT2", "", "", "", ""}, {{0, 4}}});
             }
             t.push_back({"MATRIX", {param::matrixPosition, -1, -1, -1, -1, -1, -1, -1}, {"POS", "", "", "", "", "", "", ""}});
             // MIXER (slice 8.C) : la place de chaque operateur et sa part envoyee au filtre 2.
@@ -982,20 +1334,22 @@ namespace misstables::icon
             for (int f = 0; f < numFilters; ++f)
             {
                 const auto of = [f](flt::Param p) { return param::ofFilter(f, p); };
-                t.push_back({"FILTER" + std::to_string(f + 1), {of(flt::type), of(flt::cutoff), of(flt::res), of(flt::drive), of(flt::morph), of(flt::env), of(flt::key), param::filterRouting},
-                             {"TYP", "CUT", "RES", "DRV", "MRPH", "ENV", "KEY", "ROUT"}});
+                t.push_back({"FILTER" + std::to_string(f + 1), {of(flt::type), of(flt::cutoff), of(flt::res), of(flt::morph), of(flt::drive), of(flt::env), of(flt::key), param::filterRouting},
+                             {"TYP", "CUT", "RES", "MRPH", "DRV", "ENV", "KEY", "ROUT"}, {{1, 3}}});
             }
-            t.push_back({"AMP", {param::ampLevel, param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, -1}, {"LVL", "ATK", "DEC", "SUS", "REL", "", "", ""}});
+            // Le niveau en premiere case ; l'enveloppe sur l'ecran de droite, ou
+            // son trace tient en entier (un dessin ne passe pas d'un ecran a l'autre).
+            t.push_back({"AMP", {param::ampLevel, -1, -1, -1, param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease}, {"LVL", "", "", "", "ATK", "DEC", "SUS", "REL"}, {{4, 4}}});
             for (int e = 0; e < numEnvs; ++e)
             {
                 const auto of = [e](env::Param p) { return param::ofEnv(e, p); };
-                t.push_back({"ENV" + std::to_string(e + 1), {of(env::attack), of(env::decay), of(env::sustain), of(env::release), -1, -1, -1, -1}, {"ATK", "DEC", "SUS", "REL", "", "", "", ""}});
+                t.push_back({"ENV" + std::to_string(e + 1), {of(env::attack), of(env::decay), of(env::sustain), of(env::release), -1, -1, -1, -1}, {"ATK", "DEC", "SUS", "REL", "", "", "", ""}, {{0, 4}}});
             }
             for (int l = 0; l < numLfos; ++l)
             {
                 const auto of = [l](lfo::Param p) { return param::ofLfo(l, p); };
-                t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), of(lfo::phase), -1, -1},
-                             {"SHP", "SPD", "MULT", "MODE", "FADE", "PHS", "", ""}});
+                t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::phase), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), -1, -1},
+                             {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "", ""}, {{0, 2}, {2, 2}}});
             }
             // Source Plaits et resonateur (slice 8.E.3).
             t.push_back({"SRC", {param::srcLevel, param::srcModel, param::srcPitch, param::srcHarmonics, param::srcTimbre, param::srcMorph, param::srcAux, -1},
@@ -1008,9 +1362,9 @@ namespace misstables::icon
                          {"FX1", "FX2", "FX3", "FX4", "FX5", "FX6", "FX7", "FX8"}});
             t.push_back({"FX2", {param::fxFiltRes, param::fxNoiseLevel, param::fxNoiseRes, param::fxFlngFeedback, -1, -1, -1, -1}, {"FRES", "NLVL", "NRES", "FFBK", "", "", "", ""}});
             t.push_back({"FXDIST", {param::fxDistMix, param::fxDistFilter, param::fxDistFreq, param::fxDistRes, param::fxDistShape, param::fxDistBias, -1, -1},
-                         {"MIX", "FLT", "FREQ", "RES", "SHP", "BIAS", "", ""}});
+                         {"MIX", "FLT", "FREQ", "RES", "SHP", "BIAS", "", ""}, {{2, 2}}});
             t.push_back({"BUS", {busFirst + bus::delayTime, busFirst + bus::delayFeedback, busFirst + bus::delayRise, busFirst + bus::lowCut, busFirst + bus::reverbTime, -1, -1, -1},
-                         {"TIME", "FBK", "RISE", "LCUT", "REV", "", "", ""}});
+                         {"TIME", "FBK", "RISE", "LCUT", "REV", "", "", ""}, {{0, 2}}});
             return t;
         }();
         return table;
@@ -1036,10 +1390,19 @@ namespace misstables::icon
         left.text(3, bandY, shown(page.module, 12));
         const std::string name = shown(patch.name, 20);
         right.text(right.columns() - 3 - Screen::textWidth(name), bandY, name);
+        const Patch& read = live != nullptr ? heard : patch;
+        std::array<bool, 8> grouped{};
+        for (const Page::Group& group : page.groups)
+        {
+            drawGroup(group.first < 4 ? left : right, (group.first % 4) * caseWidth + (caseWidth - width) / 2, caseY, page, group, patch, read, live);
+            for (int k = 0; k < group.count; ++k)
+                grouped[static_cast<std::size_t>(group.first + k)] = true;
+        }
         for (int i = 0; i < 8; ++i)
         {
             const auto k = static_cast<std::size_t>(i);
-            drawCaseWith(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch, live != nullptr ? heard : patch, live);
+            if (!grouped[k])
+                drawCaseWith(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch, read, live);
         }
     }
 }

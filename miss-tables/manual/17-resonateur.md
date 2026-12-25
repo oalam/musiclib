@@ -48,6 +48,13 @@ la corde est tirée). Ici le patch `corde` :
 
 ![Page RESO du patch corde](img/17-icone-page-resonateur.svg)
 
+La case `TYP` porte un pictogramme par type, son nom dessous : `MODAL`,
+une plaque vibrante et ses lignes de nœuds ; `STRING`, une corde en
+deux ventres entre ses chevalets ; `SYMPA`, une corde jouée et trois
+qui frémissent ; `SYMPA Q`, les mêmes cordes barrées de frettes ; `FM`,
+une onde dont la fréquence respire ; `STRING REV`, la corde suivie de
+sa traînée.
+
 ## `STRING` : corde à retard
 
 Deuxième type du résonateur : une corde de Rings à la place des 64

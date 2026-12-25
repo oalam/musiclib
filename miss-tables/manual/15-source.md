@@ -55,10 +55,29 @@ attendu ; les niveaux sont-ils cohérents entre eux et avec les autres
 patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 `grains` bougent-ils sous leur LFO.
 
-Sur les écrans, la page `SRC` : le nom du modèle en gros, sa hauteur en
-demi-tons, puis ses réglages en barres. Ici le patch `grain` :
+Sur les écrans, la page `SRC` : dans la case `MDL`, un pictogramme par
+modèle, son nom écrit dessous ; puis la hauteur en demi-tons et les
+réglages en barres. Ici le patch `grain` :
 
 ![Page SRC du patch grain](img/15-icone-page-source.svg)
+
+| Modèle | Pictogramme |
+|---|---|
+| `KICK` | grosse caisse de face et sa mailloche |
+| `SNARE` | caisse claire de profil, timbre en zigzag, deux baguettes |
+| `HAT` | deux cymbales face à face sur leur pied |
+| `GRAIN` | trois grains : une onde sous sa fenêtre |
+| `SWARM` | une nuée de chevrons en vol |
+| `SPEECH` | une bulle de parole |
+| `NOISE` | des hauteurs tirées au sort |
+| `PARTICLE` | des grains épars, gros et fins |
+| `CHORD` | trois notes empilées sur une portée |
+| `ADDITIVE` | des harmoniques en barres qui décroissent |
+| `STRING` | une corde tirée en pointe par un médiator |
+| `MODAL` | une cloche et son battant |
+| `FM6 A`, `FM6 B`, `FM6 C` | six opérateurs : trois piles de deux, deux piles de trois, une pyramide |
+| `CHIPTUNE` | un arpège en marches carrées |
+| `STRING MACHINE` | un clavier, les archets au-dessus |
 
 ## Les réglages, modèle par modèle
 

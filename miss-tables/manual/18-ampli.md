@@ -33,6 +33,9 @@ seul en 0,8 s :
 
 ![Page de l'ampli du patch stack](img/18-icone-page-ampli.svg)
 
+`LVL` est en première case, sur l'écran de gauche ; l'enveloppe occupe
+l'écran de droite, un seul tracé pour ses quatre encodeurs.
+
 Attaque en ligne droite, chute et relâchement en courbe qui ralentit.
 Pour une chute ou un relâchement réglé à `T` secondes :
 

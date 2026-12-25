@@ -51,7 +51,8 @@ namespace misstables::icon
         level,    // barre posee en bas
         pan,      // trait de position
         effect,   // case d'effet ou reglage du bus : le dessin de l'effet (libs/screen/FxIcons.h)
-        resonator // resonateur : courbe d'extinction, pente du spectre, point sur la corde
+        resonator, // resonateur : courbe d'extinction, pente du spectre, point sur la corde
+        model     // modele de la source ou du resonateur : un pictogramme par modele
     };
     Kind kindOf(int id);
 
@@ -84,11 +85,21 @@ namespace misstables::icon
         std::string module; // nom ecrit par les listes et dans le bandeau : OP1, AMP, ENV2, LFO1, FILTER1, MATRIX, SRC, RESO, FX, BUS...
         std::array<int, 8> ids{};
         std::array<std::string_view, 8> names{};
+        // Cases voisines qui montrent le meme objet (slice 8.F) : un seul
+        // dessin large, a la maniere des ecrans Elektron. Un groupe tient sur
+        // un ecran (first et first + count - 1 du meme cote de la case 4).
+        struct Group
+        {
+            int first; // rang de la premiere case, de 0 a 7
+            int count; // nombre de cases, 2 a 4
+        };
+        std::vector<Group> groups{};
     };
     const std::vector<Page>& pages();
     const Page* findPage(std::string_view module); // nullptr si inconnue
 
     // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
-    // nom du module a gauche, nom du patch a droite.
+    // nom du module a gauche, nom du patch a droite. Les cases d'un groupe
+    // partagent un dessin large ; chacune garde son nom et sa valeur dessous.
     void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr);
 }

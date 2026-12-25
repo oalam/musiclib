@@ -92,8 +92,9 @@ le fichier.
 
 ## Les valeurs jouées
 
-Exemple : page `AMP`, une note tenue. Sur les 4 cases `ATK` `DEC` `SUS`
-`REL`, une colonne claire monte l'attaque, descend la chute, s'arrête au
+Exemple : page `AMP`, une note tenue. Sur le tracé de l'enveloppe, qui
+occupe l'écran de droite (cases `ATK` `DEC` `SUS` `REL`), une colonne
+claire monte l'attaque, descend la chute, s'arrête au
 début de la tenue, puis repart au relâchement.
 
 Tant qu'une voix sonne, les écrans se redessinent 30 fois par seconde :

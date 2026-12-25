@@ -3119,7 +3119,7 @@ opérateurs et l'enveloppe d'ampli, une voix compte 3 + 4 + 1 =
 8 enveloppes. Le banc de charge peut faire revoir ces nombres à la
 baisse, pas à la hausse.
 
-## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.E codées le 2026-12-24 ; essai complet par l'utilisateur à faire)
+## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.E codées le 2026-12-24, essayée par l'utilisateur le 2026-12-25 ; 8.F et 8.G cadrées le 2026-12-25)
 
 Exemple : module `OP 1` affiché. Sur les deux écrans, 8 cases, une par
 encodeur. Dans la case `POS`, un cycle de la forme d'onde lue à cette
@@ -3558,6 +3558,166 @@ case 2, `DIST2` ; les cases `OFF` en cadre pointillé.
 Ordre confirmé le 2026-12-24 : 8.C, 8.E.1, 8.E.2, 8.E.3, puis 8.D (les valeurs jouées
 arrivent sur toutes les pages d'un coup).
 
+### 8.F : vignettes larges, à la manière Elektron (cadrée le 2026-12-25)
+
+Exemple : page `FILTER1`. Les cases `CUT` et `RES` ne montrent plus
+deux fois la même courbe : une seule courbe de réponse s'étale sur les
+deux cases (122 x 28), les deux noms dessous, chacun sous son encodeur.
+Page `AMP` : un seul tracé ADSR sur les 4 cases `ATK` `DEC` `SUS`
+`REL`, comme sur l'écran de la Digitakt II (capture fournie par
+l'utilisateur le 2026-12-25).
+
+Origine : retour d'essai de l'utilisateur du 2026-12-25, « certaines
+icônes sont redondantes (fréquence du filtre et résonance), je voudrais
+quelque chose plus à la mode Elektron ».
+
+**Arbitré par l'utilisateur le 2026-12-25** : fusionner **tous les
+doublons**, pas seulement le filtre et les enveloppes.
+
+| Page | Cases fusionnées | Dessin large |
+|---|---|---|
+| `FILTERn` | `CUT` `RES` | courbe de réponse sur 2 cases |
+| `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR sur 4 cases |
+| `BUS` | `TIME` `FBK` | les échos sur 2 cases |
+| `FXDIST` | `FREQ` `RES` | courbe du filtre de la saturation sur 2 cases |
+| `LFOn` | `SHP` `PHS` | la forme sur 2 cases (les deux cases doivent devenir voisines) |
+
+Cette règle remplace, pour ces groupes, la règle « plusieurs cases
+montrent le même objet, la part réglée en trait épais » de la slice 8.
+
+**Propositions, à confirmer** :
+
+1. Une page déclare ses groupes (première case, nombre de cases) ; les
+   cases d'un groupe doivent être voisines et sur le même écran (un
+   dessin ne passe pas d'un écran à l'autre).
+2. Dessin large de n x 64 - 6 pixels (122 pour 2 cases, 250 pour 4),
+   même hauteur de 28 ; les noms restent sous chaque encodeur, la valeur
+   en clair à côté de son nom comme aujourd'hui.
+3. Enveloppe : poignées carrées aux cassures, comme aujourd'hui, sans
+   trait épais ni pointillé par case (le nom sous l'encodeur dit quel
+   segment il règle).
+4. `LFOn` : ordre des cases `SHP` `PHS` `SPD` `MULT` `MODE` `FADE`, pour
+   que `SHP` et `PHS` se touchent.
+5. Valeurs jouées (8.D) : le curseur d'enveloppe ou de LFO parcourt le
+   dessin large ; un groupe suit la modulation de toutes ses cases.
+6. Manuel : planches rejouées par `manual/icones.sh` ; une vignette
+   seule d'une case fusionnée sort le dessin large entier.
+7. Sur la MK2 (slice 9), mêmes dessins : rien de propre à la fenêtre.
+
+Critère de fin : tests de dessin (un groupe ne déborde pas, noms sous
+les encodeurs), planches du manuel rejouées, puis regard de
+l'utilisateur à l'écran.
+
+**Posé en codant la 8.F, à confirmer ou retirer** (v0.40.0) :
+
+- **Groupes en plus de ceux du tableau**, trouvés en regardant les
+  planches (toujours « tous les doublons ») : `TBL` `POS` et `RAT`
+  `DET` sur `OPn`, les 4 cases de `OPnMUT`, `SPD` `MULT` sur `LFOn` ;
+  `MRPH` rejoint `CUT` `RES` (groupe de 3).
+- **`DRV`, `ENV`, `KEY` du filtre** ne montrent plus la courbe, qu'ils
+  ne changent pas : barre pour `DRV`, nœud papillon pour `ENV` et
+  `KEY`. `TYP` garde une petite courbe, comme l'icône `TYPE` de la
+  Digitakt.
+- **Ordre des cases changé** pour qu'un groupe tienne sur un écran :
+  `OPn` = `LVL` `TBL` `POS` `PAN` | `RAT` `DET` ; `AMP` = `LVL` seul sur
+  l'écran de gauche, `ATK` `DEC` `SUS` `REL` sur celui de droite
+  (encodeurs 5 à 8, 3 cases vides à gauche) ; `FILTERn` = `TYP` `CUT`
+  `RES` `MRPH` | `DRV` `ENV` `KEY` `ROUT` ; `LFOn` = `SHP` `PHS` `SPD`
+  `MULT` | `MODE` `FADE`.
+- **Proposition 6 non suivie** : une vignette seule du manuel (une case)
+  garde son dessin de 58 pixels et, pour une enveloppe, son segment en
+  trait épais. Seules les planches montrent le dessin large.
+- La forme d'onde garde ses 58 points ; en large, ils sont reliés.
+- `DIST` et `DIST2` de la page `FX` ne sont pas fusionnées : leur place
+  dépend du gabarit du patch.
+
+**Pictogrammes des modèles (demande de l'utilisateur du 2026-12-25,
+codée le même jour, v0.41.0)** : « trouver ou inventer des icônes
+créatives pour les types de résonance, pareil pour la source ». Les
+cases `MDL` (`SRC`) et `TYP` (`RESO`) portent un dessin par modèle, le
+nom dessous. Révise la proposition 11 de la 8.E. Dessins inventés par le
+codeur, à regarder et retoucher par l'utilisateur :
+
+- Source : `KICK` grosse caisse et mailloche, `SNARE` caisse claire et
+  baguettes, `HAT` deux cymbales sur leur pied, `GRAIN` trois grains
+  sous leur fenêtre, `SWARM` nuée de chevrons, `SPEECH` bulle de parole,
+  `NOISE` hauteurs tirées au sort, `PARTICLE` grains épars, `CHORD` trois
+  notes sur une portée, `ADDITIVE` harmoniques en barres, `STRING` corde
+  tirée par un médiator, `MODAL` cloche, `FM6 A` / `B` / `C` six
+  opérateurs en trois piles de deux, deux piles de trois, pyramide (ce
+  ne sont pas les algorithmes réels des 3 banques, seulement trois
+  dessins distincts), `CHIPTUNE` arpège en marches carrées, `STRING
+  MACHINE` clavier et archets.
+- Résonateur : `MODAL` plaque et lignes de nœuds, `STRING` corde en deux
+  ventres, `SYMPA` une corde jouée et trois qui frémissent, `SYMPA Q`
+  cordes et frettes, `FM` onde dont la fréquence respire, `STRING REV`
+  corde et traînée.
+- `OFF` : pointillé au milieu de la case.
+
+### 8.G : la matrice dans la fenêtre du Mac (cadrée le 2026-12-25)
+
+Exemple : module `MATRIX`, flèche droite : page `MATRIXA`. Les 8 cases
+sont les cellules dont la source est `OP 1` (cases 1 à 4, cibles `OP 1`
+à `OP 4`) puis `OP 2` (cases 5 à 8). L'encodeur 2 règle la profondeur
+de `OP 1` vers `OP 2` ; `Ctrl` + encodeur 2 change son type (`PHASE`,
+`SYNC`, `RING`). Page `MATRIXB` : sources `OP 3` et `OP 4`.
+
+Origine : retour d'essai du 2026-12-25, « la matrice, je n'ai pas pu la
+tester ». Révise la proposition 7 de la 8.C (« seule `POS` se règle »).
+
+**Arbitré par l'utilisateur le 2026-12-25** : 2 pages de 8 cases, un
+encodeur par cellule pour la profondeur, `Ctrl` + encodeur pour le type
+(comme pour les effets), sur la matrice de l'emplacement courant.
+
+**Propositions, à confirmer** :
+
+1. « Emplacement courant » : celui que `matrix.position` désigne,
+   arrondi à l'entier le plus proche ; la bande du haut l'écrit
+   (`MATRIXA 3/8`).
+2. Les niveaux de sortie des 4 opérateurs vers le mélange (`out`) : une
+   troisième page `MATRIXOUT` de 4 cases.
+3. Un emplacement qui cite un préréglage (`"PARA"`, `"HYDRA"`) : dès
+   qu'une cellule est touchée, sauver l'écrit en 16 cellules à la place
+   du nom du préréglage.
+4. Chemin : événement `cell` de l'hôte vers le moteur (emplacement,
+   cellule, profondeur, type), appliqué sans verrou comme `param`.
+5. Dessin d'une case : le carré de la cellule (taille selon la
+   profondeur, motif selon le type, comme dans la grille de `POS`),
+   profondeur en centièmes à côté du nom `1>2`.
+
+Critère de fin : tests de façade et d'hôte, aller-retour de sauvegarde,
+puis essai à l'oreille par l'utilisateur.
+
+## Bibliothèque de patchs par instrument (slice 10, cadrée le 2026-12-25)
+
+Exemple : `patches/bass/reese.json`, `patches/acid/diode-303.json`,
+`patches/pad/verre.json`. Le bouton `Patch...` de l'app ouvre sur
+`patches/`, on y choisit une famille puis un instrument.
+
+Origine : demande de l'utilisateur du 2026-12-25, « un répertoire de
+patchs plus riche, classé par instruments thématiques, pas juste des
+essais isolés ».
+
+**Arbitré par l'utilisateur le 2026-12-25** : classement **par rôle**,
+les essais actuels **à part**.
+
+- Sous-dossiers `bass/`, `acid/`, `lead/`, `pad/`, `keys/` (plucks,
+  cloches, orgues), `perc/`, `fx/` (textures, montées).
+- Les 74 patchs actuels vont dans `patches/essais/` ; le manuel, les
+  tests et la référence de rendus suivent le déplacement.
+- Environ 6 patchs neufs par famille. Ils sont écrits sans écoute : la
+  slice n'est close qu'après le tri à l'oreille par l'utilisateur.
+
+**Propositions, à confirmer** :
+
+1. Numéro de slice 10 (la 9 reste « deux parties, `mr-brain`, Pi 5 »).
+2. Un patch d'instrument cite le terrain du set dans son nom ou dans un
+   champ `"tags"` du fichier (`tribe`, `acid`, `dnb`), lu par personne
+   pour l'instant.
+3. Déplacement des essais et écriture des instruments en deux commits
+   distincts ; rendus d'écoute sortis dans `~/Desktop/miss-tables-patchs/`,
+   un dossier par famille, la même phrase pour tous à 160 BPM.
+
 ## Patchs (arbitré le 2026-12-23)
 
 **Patch et projet (arbitré le 2026-12-23).** Le patch porte le son
@@ -3656,17 +3816,17 @@ même temps que son code, la partie correspondante de
 | 1.A | Moteur seul : une partie, réservoir de 16 voix, 4 opérateurs à table avec spectre gardé, matrice 4 x 4 en modulation de phase calculée par échantillon, enveloppe d'ampli ; paramètres déclarés par nom ; lecture d'un patch JSON ; tests ; banc de charge hors ligne (suréchantillonnage x1 / x2 / x4). Sans filtres ni effets. | rien | fait le 2026-12-23 (v0.1.0, 35 tests verts), non écouté |
 | 0 | `music/libs/` : déplacement de `mk2`, `host` et `screen` depuis `miss-track`, sans changement de comportement. Le découpage de `LoopFx` en `libs/fx/` n'en fait plus partie : il est reporté à la slice des effets. | commit des 14.B / 14.C de `miss-track` | fait le 2026-12-23 (`libs/` v0.1.0, 301 tests verts côté `miss-track`), hôte du Pi non reconstruit |
 | 1.B | App Mac jouée en MIDI, sur `libs/host/`. Le patch se règle par le fichier JSON lu au lancement, faute de page d'édition. | 0, 1.A | faite le 2026-12-23 (v0.2.0, 41 tests verts) ; app lancée, aucune note jouée ni écoutée |
-| 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts), non écoutée |
+| 2 | Opérateurs complets : cases anneau et sync calculées, préréglages `RING` et `HYDRA`, phase à la note (`opN.phase`). Les tables `sinesaw` et `skewsine` existaient depuis la 1.A. | 1.A | faite le 2026-12-23 (v0.3.0, 48 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) |
 | 3.A | Modulation : 32 routes, 3 enveloppes libres, 4 LFO (`FRE`, `TRG`), vélocité, pression, suivi de clavier, molettes, 8 macros, `voice.pitch` ; calcul par voix, une fois par bloc. | 2 | faite le 2026-12-23 (v0.4.0, 58 tests verts), non écoutée |
 | 3.B | LFO : vitesse en SPD x MULT, modes `HLD`, `ONE`, `HLF`, fondu bipolaire, phase de départ, tempo par la clock MIDI | 3.A | faite le 2026-12-23 (v0.5.0, 65 tests verts) ; rendus écoutés (`gate` sans clic, `rampe` conforme, `breathe` difficile à juger) ; clock jamais essayée avec un émetteur |
 | 3.C | LFO en bande audio : routes d'un LFO vers hauteur, niveaux et position de table calculées par échantillon à partir de 20 Hz ; coût au banc | 3.B | faite le 2026-12-23 (v0.6.0, 71 tests verts) ; rendus écoutés (`cloche` et `montee` bons, sans accroc au passage des 20 Hz ; `grogne` réglé à l'écoute) |
 | 4.A | Filtres, socle : `sst-filters`, 2 filtres par voix, série / parallèle, enveloppe et clavier câblés, types fournis par `sst-filters` | 3.C | faite le 2026-12-23 (v0.7.0, 85 tests verts) ; rendus `filtre` et `deux-filtres` écoutés et validés ; `LP 3-Ler` et `LP Ldr12` renvoyés à la 4.B |
-| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | faite le 2026-12-23 : 4.B1 (v0.8.0), 4.B2 Steiner (v0.9.0), 4.B3 `LP Gate` et `Vowel` (v0.10.0, 90 tests verts) ; non écoutée ; Steiner par un état variable écrêté, pas par un Sallen-Key |
-| 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | faite le 2026-12-23 (v0.11.0, 94 tests verts), non écoutée |
-| 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts), non écoutée ; propositions de détail à confirmer |
+| 4.B | Filtres : types à écrire (Steiner, LP Gate, 1 pôle, 8 pôles, Vowel, plus `LP 3-Ler` et `LP Ldr12`), en 4.B1 à 4.B3 | 4.A | faite le 2026-12-23 : 4.B1 (v0.8.0), 4.B2 Steiner (v0.9.0), 4.B3 `LP Gate` et `Vowel` (v0.10.0, 90 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) ; Steiner par un état variable écrêté, pas par un Sallen-Key |
+| 4.C | Filtres : types hors Hydrasynth (diode ladder, peignes, échantillonneur-bloqueur, warps) | 4.A | faite le 2026-12-23 (v0.11.0, 94 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) |
+| 5.A | Tables à plusieurs cycles : fichiers WAV 2048 x N de `tables/`, 4 tables d'usine à 64 cycles, table citée par son nom | 3.C | faite le 2026-12-23 (v0.12.0, 101 tests verts) ; écoutée par l'utilisateur (dit le 2026-12-25) ; propositions de détail à confirmer |
 | 5.B | Morphing spectral en direct par voix (`opN.morph`), mesure au banc | 5.A | faite le 2026-12-23 (v0.13.0, 107 tests verts) ; `largeur` écouté : `SPEC` plus riche que `MIX`, sans zézaiement, préféré ; `SPEC` par défaut confirmé |
 | 5.C | Liste de 8 formes par opérateur | 5.A | faite le 2026-12-23 (v0.14.0, 110 tests verts) ; `formes` écouté : formes reconnaissables, `MIX` se creuse peut-être légèrement et baisse un peu de niveau entre deux formes |
-| 5.D | Lecture des vraies tables WAV (Serum, Surge, AKWF) : taille de cycle du fichier, cycle ramené à 2 048 par son spectre | 5.A | faite le 2026-12-24 (v0.39.0, 247 tests verts, 468 tables de Surge XT lues sur 490), rendus à écouter |
+| 5.D | Lecture des vraies tables WAV (Serum, Surge, AKWF) : taille de cycle du fichier, cycle ramené à 2 048 par son spectre | 5.A | faite le 2026-12-24 (v0.39.0, 247 tests verts, 468 tables de Surge XT lues sur 490) ; les huit rendus écoutés et validés par l'utilisateur le 2026-12-25 |
 | 6.A | Traitements d'opérateur : 2 emplacements par opérateur, famille spectrale (`STRETCH`, `SMEAR`, `FORMANT`) | 5.B | faite le 2026-12-23 (v0.15.0, 116 tests verts) ; écoutée : mouvement pas trop granuleux (sauf peut-être `brouillage`), note juste sous `STRETCH` ; niveau de `FORMANT` et utilité de `SMEAR` à juger sur des rendus de comparaison |
 | 6.B | Famille acide : `voice.mode` (`POLY`, `MONO`, `LEGATO`), `voice.glide`, accent par seuil de vélocité | 6.A, 4.C | faite le 2026-12-23 (v0.16.0, 123 tests verts) ; écoutée : glissement bon, accent ramené de 6 à 2 dB |
 | 6.C | Traitements par échantillon : `FOLD`, `PD`, `RESO`, `DRIVE` | 6.A | faite le 2026-12-23 (v0.17.0, 127 tests verts) ; écoutée : `FOLD` et `RESO` validés, `PD` et `DRIVE` à juger sur des rendus à dose fixe |
@@ -3675,9 +3835,12 @@ même temps que son code, la partie correspondante de
 | 6.F | Interface enfichable par classe, sans son nouveau : 6.F.1 socle et sources, 6.F.2 résonateur, 6.F.3 traitements d'opérateur, 6.F.4 filtres | 6.E | cadrée le 2026-12-23 ; faite le 2026-12-23 : 6.F.1 à 6.F.4 (v0.23.0, 145 tests verts, 180 rendus identiques à l'octet) |
 | 6.G | Modèles de Plaits restants (`CHORD`, `ADDITIVE`, `STRING`, `MODAL`, FM 6 opérateurs, `CHIPTUNE`, `STRING MACHINE`) | 6.F | faite |
 | 6.H | Autres modèles de Rings (`STRING`, `SYMPA`, `SYMPA Q`, `FM`, `STRING REV`), en 6.H.1 à 6.H.4 | 6.F | 6.H.1 faite le 2026-12-23 (v0.25.0), 6.H.2 faite le 2026-12-24 (v0.26.0), 6.H.3 faite le 2026-12-24 (v0.27.0), 6.H.4 faite le 2026-12-24 (v0.28.0) |
-| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D faite le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, écoutée et validée, reste l'essai sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 faite le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, écoutée et validée) ; **slice 7 close le 2026-12-24** : tout est écouté et validé par l'utilisateur, restent l'essai des effets calés sur une vraie clock MIDI et les vignettes de `LFO` / `LFO2` (slice 8) |
-| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; reste l'essai complet de la slice |
+| 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D faite le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, écoutée et validée, reste l'essai sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 faite le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, écoutée et validée) ; **slice 7 close le 2026-12-24** : tout est écouté et validé par l'utilisateur, restent les vignettes de `LFO` / `LFO2` (slice 8) ; **clock essayée par simulation le 2026-12-25** (v0.39.2, `libs/` v0.10.0 : gigue de ± 1,5 ms, saut de tempo, arrêt et nouveau Start ; le tempo oscillait de ± 2,4 BPM, `host/Player` suit maintenant le suiveur de clock de `miss-track` monté dans `libs/host/` : ± 0,05 BPM, position à 0,4 ms), l'essai sur la DT2 elle-même reste à faire à l'occasion |
+| 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; **essai complet fait par l'utilisateur le 2026-12-25** : « à affiner, mais pour le moment ça me convient » ; trois retours : page `SRC` sans effet à l'oreille (le nom du modèle change, pas le son ; non reproduit dans le moteur ni dans l'hôte, 2 tests ajoutés, à reprendre dans l'app), matrice impossible à essayer (8.G), vignettes redondantes (8.F) ; 8.F et 8.G cadrées le 2026-12-25 |
+| 8.F | Vignettes larges à la manière Elektron : un dessin pour plusieurs cases (filtre, enveloppes, échos du bus, filtre de la saturation, forme du LFO) | 8 | cadrée le 2026-12-25, groupes arbitrés (« tous les doublons ») ; **codée le 2026-12-25** (v0.40.0, puis v0.41.0 : un pictogramme par modèle de source et de résonateur, 254 tests verts, planches du manuel rejouées, regardées par le codeur), à regarder à l'écran par l'utilisateur ; ordre des cases changé sur 4 pages, à confirmer |
+| 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
 | 9 et suivantes | Deux parties, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
+| 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré, 3 propositions à confirmer ; à faire |
 
 **Pas de seuil de charge avant le Pi 5 (arbitré le 2026-12-23).** Sur
 le Mac, le banc compare les variantes entre elles (coût par voix,

@@ -199,6 +199,10 @@ Dans la case `DIST`, la courbe dit ce que la saturation fait au son :
 l'entrée de gauche à droite, la sortie de bas en haut. Une diagonale
 pointillée : hors circuit. Le type choisi par `DIST2` s'écrit dessous.
 
+Sur la page `FXDIST`, `FREQ` et `RES` partagent la courbe du filtre de
+la saturation (passe-bas, passe-bande ou passe-haut selon `SHP`), en
+pointillé quand `FLT` est sur `OFF`.
+
 ## Le limiteur de sortie
 
 Après les effets, un limiteur tient la sortie sous le plein niveau. Il

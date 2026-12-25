@@ -39,8 +39,11 @@ OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
 
 ![Page du filtre 1 du patch filtre](img/16-icone-page-filtre.svg)
 
-Toutes les cases du filtre montrent la même courbe de réponse : les
-graves à gauche, les aigus à droite, de 20 Hz à 20 kHz. La coupure
+`CUT`, `RES` et `MRPH` partagent une seule courbe de réponse, dessinée
+sur leurs trois cases : les graves à gauche, les aigus à droite, de
+20 Hz à 20 kHz. `TYP` en garde une petite, la forme du type choisi.
+`DRV` est une barre ; `ENV` et `KEY`, qui vont dans les deux sens, un
+nœud papillon rempli du côté du signe. La coupure
 déplace la courbe, le type en change la forme et la pente. C'est une
 courbe **dessinée par famille de type** (passe-bas, passe-bande,
 passe-haut, notch, peigne, voyelle), pas la réponse mesurée de chaque

@@ -106,13 +106,13 @@ TEST_CASE("facade : une frequence se regle en octaves, une duree d'enveloppe fin
     CHECK(value(patch, cutoff) == 20.0f);
 
     goTo(facade, "AMP");
-    REQUIRE(facade.page().ids[1] == param::ampAttack);
+    REQUIRE(facade.page().ids[4] == param::ampAttack);
     patch.params[static_cast<std::size_t>(param::ampAttack)] = 0.0f;
     for (int i = 0; i < 32; ++i) // un quart de la course : 10 s / 64
-        turn(facade, patch, 1, 8);
+        turn(facade, patch, 4, 8);
     CHECK(value(patch, param::ampAttack) == Approx(10.0 / 64.0).epsilon(0.01));
     for (int i = 0; i < 100; ++i)
-        turn(facade, patch, 1, 8);
+        turn(facade, patch, 4, 8);
     CHECK(value(patch, param::ampAttack) == 10.0f);
 }
 

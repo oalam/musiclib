@@ -60,10 +60,10 @@ mesure.**
 
 ![Page du LFO 1 du patch formes](img/19-icone-page-lfo.svg)
 
-Les cases `SPD` et `MULT` montrent ce que le LFO parcourt en une
-mesure : ici 8 x 4 = 32, un quart de cycle, soit la première montée du
-triangle. `SHP` et `PHS` montrent un cycle entier, à partir de la phase
-de départ.
+`SHP` et `PHS` partagent un dessin large : un cycle entier, à partir de
+la phase de départ. `SPD` et `MULT` partagent le suivant : ce que le
+LFO parcourt en une mesure, ici 8 x 4 = 32, un quart de cycle, soit la
+première montée du triangle.
 
 ![Vignette de lfo1.fade à -0,6](img/19-icone-lfo-fondu.svg)
 

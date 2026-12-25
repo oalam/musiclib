@@ -161,8 +161,8 @@ page du module, flèche droite). Ici celle de l'opérateur 1 du patch
 | `MUT1`, `MUT2` | le mutant de chaque emplacement (`opN.proc1.type`, `opN.proc2.type`), un cran tous les quarts de seconde |
 | `AMT1`, `AMT2` | sa dose, écrite en centièmes |
 
-Les quatre cases montrent la forme d'onde de l'opérateur, mutants
-compris : avec un mutant à `OFF` ou une dose à zéro, le dessin ne bouge
+Les quatre cases partagent un seul dessin large : la forme d'onde de
+l'opérateur, mutants compris ; avec un mutant à `OFF` ou une dose à zéro, le dessin ne bouge
 pas.
 
 ## Réglages

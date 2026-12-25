@@ -56,6 +56,43 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.41.0] - 2026-12-25
+
+### Ajouté
+
+- [8.F] **Un pictogramme par modèle** dans les cases `MDL` (page `SRC`,
+  17 modèles de la source) et `TYP` (page `RESO`, 6 types du
+  résonateur), à la place du nom écrit en gros ; le nom reste en clair
+  sous la case. Famille de dessin `icon::Kind::model`. Révise la
+  proposition 11 de la 8.E (« source sans dessin par modèle »), à la
+  demande de l'utilisateur. 1 test (254 en tout) : chaque modèle a son
+  dessin, tous différents, dans la zone. Planches `SRC` et `RESO` du
+  manuel rejouées, table des pictogrammes dans la note 15.
+
+## [0.40.0] - 2026-12-25
+
+### Modifié
+
+- [8.F] **Vignettes larges, à la manière des écrans Elektron.** Quand
+  plusieurs cases voisines règlent le même objet, il est dessiné une
+  seule fois sur toute leur largeur ; chaque encodeur garde son nom et
+  sa valeur dessous. Groupes : `TBL` `POS` et `RAT` `DET` (pages
+  `OPn`), `ATK` `DEC` `SUS` `REL` (`OPnENV`, `AMP`, `ENVn`), les 4 cases
+  de `OPnMUT`, `CUT` `RES` `MRPH` (`FILTERn`), `SHP` `PHS` et `SPD`
+  `MULT` (`LFOn`), `TIME` `FBK` (`BUS`), `FREQ` `RES` (`FXDIST`, courbe
+  du filtre de la saturation, nouvelle). `icon::Page` porte ses groupes
+  (`Page::Group`), `icon::drawPage` les dessine.
+- [8.F] `DRV`, `ENV` et `KEY` du filtre ne redessinent plus la courbe :
+  une barre pour `DRV`, un nœud papillon pour les deux profondeurs à
+  signe.
+- [8.F] **Ordre des cases changé sur quatre pages**, pour que les cases
+  d'un groupe se touchent et tiennent sur un écran : `OPn` (`LVL` `TBL`
+  `POS` `PAN` | `RAT` `DET`), `AMP` (`LVL` seul à gauche, l'enveloppe à
+  droite), `FILTERn` (`TYP` `CUT` `RES` `MRPH` | `DRV` `ENV` `KEY`
+  `ROUT`), `LFOn` (`SHP` `PHS` `SPD` `MULT` | `MODE` `FADE`).
+- [8.F] Manuel : 8 planches rejouées, texte des notes 04, 11, 13, 16,
+  18, 18b et 19 repris. 2 tests de dessin large (253 en tout).
+
 ## [0.39.2] - 2026-12-25
 
 ### Corrigé
