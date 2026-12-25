@@ -778,7 +778,7 @@ enregistrés par REC ; une boucle déjà enregistrée continue de jouer.
 | **30.D** | capture et retour (DUPLICATE bref), banque de 16 séquences, `PREV` | une ligne par morceau, casser et revenir |
 | **30.E** | `PLS`, `ROT`, `RND`, `RAND` | chercher et varier |
 | **30.F** | `ACC`, `MAX`, `MOD` | les montées ; après essai des précédentes |
-| **30.G** | seconde voix : page `VOX`, échange des rôles, d'un bloc | canon, hoquet, miroir, sur deux tracks de la DT2 ou deux patchs de `miss-tables` ; après la slice 33 |
+| **30.G** (codée le 2026-12-25) | seconde voix : page `VOX`, échange des rôles, d'un bloc | canon, hoquet, miroir, sur deux tracks de la DT2 ou deux patchs de `miss-tables` ; après la slice 33 |
 | **30.I** | page `TIME` : groove et accidents de rythme ; après la 30.E | casser la boucle toutes les 4 ou 8 mesures |
 | **30.H** | dessins animés de la maquette ; possible dès que la slice 29 est faite | lire la ligne et les réglages d'un coup d'oeil |
 
@@ -922,6 +922,59 @@ Posé en codant, à confirmer ou retirer :
 - **`PREV`** rend les réglages d'arpège d'une ligne remplacée par un
   rappel, pas ceux d'une ligne remplacée par `RAND`.
 - **Page `VOX`** : elle n'existe pas encore, rien à garder de ce côté.
+
+### État de la 30.G (codée le 2026-12-25, v0.66.0, à essayer)
+
+Toute la section « Seconde voix » est codée : page `VOX`, 6 rythmes, 6
+mélodies, `COR`, `HITS`, `VEL`, échange par SHIFT + NAVIGATE, pads de la
+page `VOX`, rangée de B sur l'écran droit, session, capture et banque.
+Les règles sont dans `voice.py` (pur), la lecture dans `engine.py`
+(`_vox_step`, après le pas de A). 30 tests, 469 verts. Rien n'a été joué
+sur la MK2, sur la DT2 ni dans `miss-tables`.
+
+Vérifié par les tests, sur la ligne de l'exemple (coups aux pas 1, 4, 7,
+11 et 13) : canon `DLY` 2 aux pas 3, 6, 9, 13 et 15, une octave plus haut
+sur la track de B ; `GAPS` à `HITS` 5 aux pas 2, 6, 9, 12 et 15, sans
+attaque commune ; `HALF` aux pas 1, 7, 13, 21 et 25 sur 32 ; `EUCL` à
+`HITS` 3, `DLY` 2 aux pas 3, 9 et 14 ; `CALL` un tour sur deux ; l'échange
+au premier temps, chaque track dans son registre ; A sur `S1` et B sur
+`S2`.
+
+**Posé sans arbitrage, à valider à l'essai** :
+
+- **`S1` et `S2` sautés sans le port `miss-tables`** : la proposition de
+  la section est appliquée.
+- **Entrée de B** : quand `TRK` quitte `OFF`, A reste sur la track choisie
+  à ce moment (la 13 si c'est la 16). SHIFT + `TRK` avec B à `OFF` : sans
+  effet, message `TRKA: TRK first`.
+- **`HITS`** se compte sur la ligne écrite de A, pas sur ce qu'elle joue
+  ce tour-là : un pas tu par `PRB` ne décale pas les autres coups de B.
+- **`HALF`** : `DLY` s'y applique ; un ratchet de A y dure deux pas.
+- **`EUCL`, `GAPS`, `HALF`** prennent la vélocité de la dernière note
+  jouée par la source, atténuée comme un pas `x`.
+- **`REVR`** lit le décalage, la transposition et l'accumulation du pas
+  miroir dans `OLEN`.
+- **`CHRD`** prend les degrés 1, 3 et 5 de la gamme comptés depuis la
+  note de la source, pas ceux de l'accord de la progression.
+- **`LAST`** reprend la note de A sans le registre de sa track, puis
+  ajoute celui de la track de B. Avant la première note de A : B se tait.
+- **`COR`** : sur le premier temps, B va au degré le plus proche qui
+  donne une octave ou une quinte ; ailleurs, une seconde ou une septième
+  va à la tierce ou la sixte la plus proche ; jusqu'à 7 degrés d'écart.
+- **`DLY`** s'affiche `--` en `GAPS` et `CALL`, comme dans la maquette.
+- **Coupures** : une par position de pad, 16 en tout ; elles restent
+  quand `RHY` change.
+- **Couleurs des pads** : coup coupé à la couleur de B affaiblie ; page
+  `SEQ`, le pas éteint où B joue est à la couleur de B à mi-force.
+- **Écran droit** : la rangée de B est en haut du bandeau (2 px, un point
+  pour un coup coupé). Posée sans relire le dessin de la maquette : à
+  comparer avec `docs/maquette-aseq.html`.
+- **Échange annulé** : un second SHIFT + NAVIGATE avant la mesure retire
+  l'échange en attente (`SWAP OFF`).
+
+**Non fait** : la boucle de gestes n'enregistre pas les encodeurs de
+`VOX` ; le journal de session note les coups de B (`src` `vox`) mais pas
+ses réglages.
 
 ### État de la 30.F (codée le 2026-12-25, v0.63.0, à essayer)
 

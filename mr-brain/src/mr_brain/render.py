@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont
 
+from mr_brain import voice
 from mr_brain.arp import CHANCE, MOTIF_STEPS, REST, TIE, accented, chord_name, hits
 from mr_brain.aseq import STEPS as SEQ_STEPS
 from mr_brain.aseq import Sequence
@@ -59,6 +60,7 @@ from mr_brain.display import HEIGHT, WIDTH, new_image, text_image
 from mr_brain.layouts import FLAT_NAMES, degree_name, flat_note
 from mr_brain.phrase import BLOCK_BARS
 from mr_brain.repeat import DIVISIONS
+from mr_brain.voice import Vox
 
 if TYPE_CHECKING:
     from mr_brain.engine import Engine
@@ -559,6 +561,19 @@ def _sequence(d: ImageDraw.ImageDraw, seq: Sequence, gate: int) -> None:
         d.line((i * SEQ_CELL, SEQ_RULE - 3, i * SEQ_CELL, SEQ_RULE), fill=1)
 
 
+def _vox_row(d: ImageDraw.ImageDraw, seq: Sequence, vox: Vox) -> None:
+    """Seconde voix (30.G) : une rangée fine en haut du bandeau, un trait de 2 px par coup
+    de B, un point pour un coup coupé au pad."""
+    for i in range(seq.length):
+        if not voice.shows(seq, vox, i, cut=True):
+            continue
+        x = i * SEQ_CELL
+        if vox.cuts[i]:
+            d.point((x + 7, 0), fill=1)
+        else:
+            d.rectangle((x + 2, 0, x + SEQ_CELL - 4, 1), fill=1)
+
+
 def _arp_faders(
     d: ImageDraw.ImageDraw,
     views: list[tuple[str, str]],
@@ -728,6 +743,8 @@ def right(engine: Engine, now: int) -> Image.Image:
             _motif(d, steps)
     elif engine.aseq and not _phrase_alert(engine, now):
         _sequence(d, engine.seq, engine.arp_gate)
+        if engine.vox_on:
+            _vox_row(d, engine.seq, engine.vox)
     else:
         _right_band(d, engine, now)
     d.line((0, BAND, WIDTH - 1, BAND), fill=1)

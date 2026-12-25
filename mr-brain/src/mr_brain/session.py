@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from mr_brain.aseq import Sequence
 from mr_brain.selection import STATE
+from mr_brain.voice import Vox
 
 STATE_DIR = STATE.parent
 SAVE_EVERY_NS = 2_000_000_000
@@ -56,6 +57,9 @@ class Session(BaseModel):
     arp_inversion: str | None = None  # renversement (slice 21)
     arp_motif: str | None = None  # motif (slice 12), par son nom ; disparu : celui de la config
     seq: Sequence | None = None  # séquence d'ASEQ (slice 30.C), `RND` à 0
+    vox: Vox | None = None  # seconde voix (slice 30.G) : réglages et coupures
+    vox_track: int | None = Field(None, ge=1, le=18)  # track de B ; None : `OFF`
+    vox_lead: int = Field(13, ge=1, le=18)  # track de A tant que B est active
     key_shift: int = Field(0, ge=-5, le=6)  # tonalité `KEY`, en demi-tons depuis celle de la bank
 
 

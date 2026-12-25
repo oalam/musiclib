@@ -413,3 +413,20 @@ def test_synth_track_reads_s1_and_leaves_the_fader_cells_empty(cfg: Config) -> N
     on_synth = render.right(eng, 10 * SECOND)
     eng.faders.received(17, 54, 0)  # une valeur posée sur la 17 ne s'affiche pas
     assert render.right(eng, 10 * SECOND).tobytes() == on_synth.tobytes()
+
+
+def test_second_voice_row_on_the_right_screen(cfg: Config) -> None:
+    """Slice 30.G : B active, une rangée fine en haut du bandeau droit montre ses coups."""
+    from mr_brain.engine import Engine
+
+    eng = Engine(cfg)
+    eng.arp = eng.aseq = True
+    eng.seq.on = [i in (0, 3, 6, 10, 12) for i in range(16)]
+    plain = render.right(eng, 0)
+    eng.vox_track, eng.vox_lead = 14, 13
+    eng.vox.dly = 2
+    shown = render.right(eng, 0)
+    assert shown.getpixel((2 * 16 + 4, 0)) and not plain.getpixel((2 * 16 + 4, 0))
+    assert not shown.getpixel((1 * 16 + 4, 0))
+    eng.vox.cuts[2] = True
+    assert not render.right(eng, 0).getpixel((2 * 16 + 4, 0))

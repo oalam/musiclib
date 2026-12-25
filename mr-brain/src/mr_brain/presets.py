@@ -17,6 +17,7 @@ from pydantic import BaseModel, ValidationError
 from mr_brain.aseq import Sequence
 from mr_brain.config import PRESET_SLOTS, ArpConfig, ArpPreset
 from mr_brain.session import STATE_DIR
+from mr_brain.voice import Vox
 
 PATH = STATE_DIR / "arp-presets.json"
 
@@ -64,6 +65,7 @@ class SeqSlot(BaseModel):
 
     seq: Sequence
     arp: ArpPreset
+    vox: Vox | None = None  # seconde voix (30.G), sans ses tracks ; None : banque d'avant
 
 
 class SeqBank(BaseModel):

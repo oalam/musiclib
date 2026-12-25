@@ -2013,6 +2013,8 @@ def test_aseq_pads_show_the_steps_and_the_playhead(cfg: Config) -> None:
 def test_browse_leaves_the_seq_page_and_comes_back_after_the_track_pages(cfg: Config) -> None:
     eng, _ = aseq(cfg)
     btn(eng, "BROWSE_RIGHT")
+    assert eng.seq_menu and eng.vox_page and eng.last_control == "page VOX"  # 30.G
+    btn(eng, "BROWSE_RIGHT")
     assert not eng.seq_menu and eng.last_control == f"page 1/{eng.faders.n_pages}"
     assert eng.handle(EncoderEvent(1, cfg.encoders.raw_per_step, 0), 0) != []  # un CC
     eng.handle(PadEvent(_index(14), True, 3000), SECOND)  # pad tenu : son pas, même ici
@@ -2411,7 +2413,7 @@ def test_a_saved_sequence_comes_back_on_the_bar_and_prev_undoes_the_recall(
     _bank(eng, 3, save=True)
     line = eng.seq.model_copy(update={"rnd": 0})
     assert eng.last_control == "SEQ 03 SAVED" and eng.seq_bank_dirty
-    assert eng.seq_user[3] == SeqSlot(seq=line, arp=eng.seq_user[3].arp)
+    assert eng.seq_user[3] == SeqSlot(seq=line, arp=eng.seq_user[3].arp, vox=eng.vox)
     btn(eng, "ERASE")  # la séquence à plat, puis une autre division
     btn(eng, "ERASE", False)
     btn(eng, "DISPLAY_2")
@@ -2550,3 +2552,191 @@ def test_session_keeps_the_synth_track_and_its_mutes(cfg: Config) -> None:
     assert back.track == 17 and not back.mpc and back.synth_muted == {18}
     back.set_synth(False)  # le Pi, ou l'app fermée : retour à une track de la DT2
     assert back.track == 1
+
+
+# --- séquenceur : seconde voix (slice 30.G) ------------------------------------------
+
+LINE = (0, 3, 6, 10, 12)  # coups de la ligne de l'exemple, pas comptés depuis 0
+
+
+def vox_engine(cfg: Config, track: int = 3) -> tuple[Engine, int]:
+    """ASEQ sur la ligne de l'exemple, A sur la track 1, B sur `track`, page VOX ouverte."""
+    eng, root = aseq(cfg)
+    eng.seq.on = [i in LINE for i in range(16)]
+    btn(eng, "BROWSE_RIGHT")
+    assert eng.vox_page
+    eng.handle(EncoderEvent(1, (track - 1) * cfg.arp.raw_per_choice, 0), 0)  # la 1 est à A
+    assert (eng.vox_track, eng.vox_lead) == (track, 1)
+    return eng, root
+
+
+def _voices(eng: Engine, first: int, last: int) -> dict[int, dict[int, int]]:
+    """Par canal du moteur : note jouée à chaque pas, du pas `first` au pas `last`."""
+    played: dict[int, dict[int, int]] = {}
+    eng.tick((first - 1) * SIXTEENTH * TICK - 10 * MS)  # les pas d'avant, rattrapés d'un coup
+    for k in range(first * SIXTEENTH, (last + 1) * SIXTEENTH, SIXTEENTH):
+        for tt, m in eng.tick(k * TICK - 10 * MS):
+            step = round(tt / TICK / SIXTEENTH)
+            if isinstance(m, NoteOn) and step >= first:
+                played.setdefault(m.channel, {})[step] = m.note
+    return played
+
+
+def test_vox_is_off_until_trk_is_turned(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    btn(eng, "BROWSE_RIGHT")
+    assert eng.seq_view()[0] == ("TRK", "OFF") and not eng.vox_on
+    assert set(_voices(eng, 16, 31)) == {0}
+    eng.handle(EncoderEvent(1, cfg.arp.raw_per_choice, 0), SECOND)
+    assert eng.vox_on and eng.last_control == "VOX TRK T02"  # la 1 porte A : sautée
+    eng.handle(EncoderEvent(1, 99 * cfg.arp.raw_per_choice, 0), SECOND)
+    assert eng.vox_track == 15  # ni la 16 (AUTO CHANNEL), ni le synthé sans son port
+    eng.handle(EncoderEvent(1, -99 * cfg.arp.raw_per_choice, 0), SECOND)
+    assert eng.vox_track is None
+
+
+def test_vox_canon_two_steps_later_an_octave_up(cfg: Config) -> None:
+    """L'exemple de SEQUENCEUR.md : `DLY` 2, `INT` +7. A aux pas 1, 4, 7, 11, 13 ; B aux
+    pas 3, 6, 9, 13, 15, une octave plus haut, sur sa track."""
+    eng, root = vox_engine(cfg)
+    eng.vox.dly = 2
+    played = _voices(eng, 16, 47)
+    assert {n % 16 for n in played[0]} == set(LINE)
+    assert {n: note for n, note in played[2].items() if n >= 32} == {
+        32 + p: root + 12 for p in (2, 5, 8, 12, 14)
+    }
+    assert set(played) == {0, 2}
+
+
+def test_vox_velocity_follows_a(cfg: Config) -> None:
+    eng, _ = vox_engine(cfg)
+    eng.vox.vel = 50
+    by_channel: dict[int, set[int]] = {}
+    for k in range(16 * SIXTEENTH, 32 * SIXTEENTH, SIXTEENTH):
+        for _, m in eng.tick(k * TICK - 10 * MS):
+            if isinstance(m, NoteOn):
+                by_channel.setdefault(m.channel, set()).add(m.velocity)
+    (a,), (b,) = by_channel[0], by_channel[2]
+    assert b == max(1, round(a * 0.5))
+
+
+def test_vox_gaps_never_attacks_with_a(cfg: Config) -> None:
+    eng, _ = vox_engine(cfg)
+    eng.vox.rhy, eng.vox.hits = "GAPS", 5
+    played = _voices(eng, 16, 31)
+    assert sorted(n - 16 for n in played[2]) == [1, 5, 8, 11, 14]
+    assert not set(played[0]) & set(played[2])
+
+
+def test_vox_call_takes_every_other_lap(cfg: Config) -> None:
+    eng, root = vox_engine(cfg)
+    eng.vox.rhy = "CALL"
+    played = _voices(eng, 16, 47)  # tour 2 (B), tour 3 (A)
+    assert sorted(played[2]) == [16 + p for p in LINE]
+    assert sorted(played[0]) == [32 + p for p in LINE]
+    assert set(played[2].values()) == {root + 12}
+
+
+def test_vox_half_speed_and_mirror(cfg: Config) -> None:
+    eng, root = vox_engine(cfg)
+    eng.seq.ofs[3] = 2  # pas 4 : deux degrés au-dessus (mi bémol en do éolien)
+    eng.vox.rhy, eng.vox.mel, eng.vox.interval = "HALF", "MIRR", 0
+    played = _voices(eng, 16, 47)
+    assert sorted(n for n in played[2] if n >= 32) == [32, 38, 44]  # pas 1, 4, 7 de A, doublés
+    assert played[2][38] == root - 4  # le miroir : deux degrés au-dessous (la bémol)
+    assert played[0][35] == root + 3
+
+
+def test_vox_correction_moves_a_second_to_a_third(cfg: Config) -> None:
+    """Pas 13 : A et B attaquent ensemble (B rejoue le pas 11, monté d'un degré)."""
+    eng, root = vox_engine(cfg)
+    eng.vox.dly, eng.vox.interval = 2, 0
+    eng.seq.ofs[10] = 1  # ré contre do au pas 13 : une seconde
+    assert _voices(eng, 32, 47)[2][44] == root + 3  # corrigée : mi bémol
+    eng.vox.cor = False
+    assert _voices(eng, 48, 63)[2][60] == root + 2
+
+
+def test_vox_swap_waits_for_the_bar_and_keeps_each_track_register(cfg: Config) -> None:
+    eng, root = vox_engine(cfg)
+    eng.vox.dly = 2
+    _voices(eng, 16, 20)
+    btn(eng, "SHIFT", t=SECOND)
+    btn(eng, "NAVIGATE", t=SECOND)
+    btn(eng, "NAVIGATE", False, t=SECOND)
+    btn(eng, "SHIFT", False, t=SECOND)
+    assert eng.aseq and eng.last_control == "SWAP"  # pas sorti du mode
+    before = _voices(eng, 21, 31)
+    assert set(before[0].values()) == {root}  # jusqu'à la mesure : rien ne change
+    after = _voices(eng, 32, 47)
+    assert {n % 16 for n in after[2]} == set(LINE) and set(after[2].values()) == {root + 12}
+    assert {n % 16 for n in after[0] if n >= 34} == {2, 5, 8, 12, 14}
+    assert set(after[0].values()) == {root}  # la réponse dans le registre de la track 1
+
+
+def test_vox_pad_cuts_one_hit_and_erase_gives_them_back(cfg: Config) -> None:
+    """Page VOX, `DLY` 2 : pad 15 = position 3, le premier coup de B."""
+    eng, _ = vox_engine(cfg)
+    eng.vox.dly = 2
+    _tap(eng, 15)
+    assert eng.vox.cuts[2] and eng.last_control == "VOX 3 CUT"
+    assert eng.seq.on[2] is False  # A n'a pas bougé
+    assert sorted(n - 32 for n in _voices(eng, 32, 47)[2]) == [5, 8, 12, 14]
+    _tap(eng, 14, SECOND)  # position 2 : aucun coup de B, sans effet
+    assert not eng.vox.cuts[1]
+    btn(eng, "ERASE", t=2 * SECOND)
+    btn(eng, "ERASE", False, t=2 * SECOND)
+    assert not any(eng.vox.cuts) and eng.seq.on == [i in LINE for i in range(16)]
+
+
+def test_vox_held_pad_tunes_the_step_of_a_it_comes_from(cfg: Config) -> None:
+    eng, _ = vox_engine(cfg)
+    eng.vox.dly = 2
+    _hold_turn(eng, 15, 1, 2)  # position 3 : vient du pas 1 de A
+    assert eng.seq.ofs[0] == 2 and eng.last_control == "STEP 1 OFS1 +2"
+
+
+def test_vox_on_the_synth_parts(cfg: Config) -> None:
+    eng, _ = aseq(cfg)
+    eng.set_synth(True)
+    btn(eng, "BROWSE_RIGHT")
+    eng.handle(EncoderEvent(1, 99 * cfg.arp.raw_per_choice, 0), 0)
+    assert eng.vox_track == 18 and eng.seq_view()[0] == ("TRK", "S2")
+    btn(eng, "SHIFT")
+    eng.handle(EncoderEvent(1, 99 * cfg.arp.raw_per_choice, 0), 0)
+    assert eng.vox_lead == 17 and eng.seq_view()[0] == ("TRKA", "S1")  # la 18 est à B
+    btn(eng, "SHIFT", False)
+    assert set(_voices(eng, 16, 31)) == {16, 17}
+
+
+def test_vox_follows_the_session_and_the_bank_without_its_tracks(cfg: Config) -> None:
+    eng, _ = vox_engine(cfg)
+    eng.vox.rhy, eng.vox.cuts[4] = "GAPS", True
+    snap = eng.snapshot()
+    again = Engine(cfg, running_clock())
+    again.restore(snap.model_validate_json(snap.model_dump_json()))
+    assert again.vox == eng.vox and (again.vox_track, again.vox_lead) == (3, 1)
+    _bank(eng, 3, save=True)
+    assert eng.seq_user[3].vox == eng.vox
+    eng.vox.rhy = "EUCL"
+    _bank(eng, 3, t=2 * SECOND)
+    _voices(eng, 16, 33)  # la mesure passe
+    assert eng.vox.rhy == "GAPS" and eng.vox_track == 3
+
+
+def test_vox_pads_show_b_and_the_link_to_a(cfg: Config) -> None:
+    """Page VOX, `DLY` 2 : la position 3 (pad 15) porte un coup de B, à la couleur de sa
+    track ; coupé, il faiblit ; le pas 1 de A (pad 13) reste en retrait."""
+    eng, _ = vox_engine(cfg)
+    eng.vox.dly = 2
+    eng._seq_cursor = None
+    b, a = cfg.track_colors[3], cfg.track_colors[1]
+    pads = eng.leds().pads
+    assert pads[_index(15)] == b
+    assert pads[_index(13)] not in (a, b, (0, 0, 0))  # A : faible
+    assert pads[_index(14)] == (0, 0, 0)
+    eng.vox.cuts[2] = True
+    assert eng.leds().pads[_index(15)] not in (b, (0, 0, 0))
+    btn(eng, "BROWSE_LEFT")  # page SEQ : le pas éteint où B joue prend sa couleur
+    eng.vox.cuts[2] = False
+    assert eng.seq_page and eng.leds().pads[_index(15)] not in (a, (0, 0, 0))

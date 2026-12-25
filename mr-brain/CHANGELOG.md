@@ -3,6 +3,35 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [0.66.0] - 2026-12-25
+
+### Ajouté
+
+- **[30.G] Seconde voix d'`ASEQ`** (SEQUENCEUR.md § Seconde voix), d'un bloc.
+  - Module pur `voice.py` : réglages `Vox`, pas où B joue (`source`),
+    mélodie (`degrees`), correction des rencontres (`correct`).
+  - Page `VOX` après `SEQ` par BROWSE : `TRK` (`OFF`, 1 à 15, `S1`, `S2`
+    si le port du synthé est ouvert ; SHIFT tenu : track de A), `RHY`
+    (`FOLW`, `GAPS`, `HALF`, `EUCL`, `ACNT`, `CALL`), `DLY`, `MEL` (`FOLW`,
+    `MIRR`, `REVR`, `PEDL`, `CHRD`, `LAST`), `INT`, `HITS`, `COR`, `VEL`.
+  - Le moteur garde les 16 derniers pas joués par A (source, décalage,
+    type, durée, vélocité) : `FOLW`, `ACNT`, `CALL` et `LAST` les relisent.
+  - SHIFT + NAVIGATE échange les deux voix au premier temps de la mesure
+    suivante ; chaque track garde son registre (`INT` reste sur la track
+    de `TRK`).
+  - Pads en page `VOX` : coups de B à la couleur de sa track, appui bref
+    = coup coupé ou rendu, pad tenu = réglage du pas de A d'où il vient
+    (coups liés en blanc), ERASE bref = coupures rendues. Page `SEQ` : un
+    pas éteint où B joue prend la couleur de la track de B.
+  - Écran droit : une rangée fine en haut du bandeau montre les coups de B.
+  - Session et capture gardent réglages, coupures et tracks ; la banque
+    de séquences garde réglages et coupures, pas les tracks.
+  - Le corps d'un pas de l'arpège est sorti de `_arp_tick` dans
+    `_arp_play`, sans changement de comportement pour `ARPG` et `ASEQ` à
+    une voix (les 439 tests d'avant passent, deux adaptés : BROWSE passe
+    par `VOX`, un emplacement de banque porte la voix).
+  - 30 tests (469 en tout). Jamais essayé sur la MK2 ni à l'oreille.
+
 ## [0.65.0] - 2026-12-25
 
 ### Ajouté

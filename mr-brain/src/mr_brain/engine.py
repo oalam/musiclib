@@ -64,6 +64,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from mr_brain import voice
 from mr_brain.arp import (
     BARS,
     BARS_TICKS,
@@ -77,6 +78,7 @@ from mr_brain.arp import (
     INVERSION_LABELS,
     INVERSIONS,
     MAX_OCTAVES,
+    NOTE,
     ORDER_LABELS,
     ORDERS,
     REST,
@@ -95,6 +97,7 @@ from mr_brain.arp import (
 from mr_brain.arp import chord as arp_chord
 from mr_brain.arp import sequence as arp_sequence
 from mr_brain.aseq import OLEN_SAME, Sequence, generate, pad_step, place
+from mr_brain.aseq import STEPS as SEQ_STEPS
 from mr_brain.clock import TICKS_PER_BAR, TICKS_PER_STEP, ClockTracker
 from mr_brain.config import (
     PITCH_BEND,
@@ -160,6 +163,7 @@ from mr_brain.quantize import (
 from mr_brain.repeat import DIVISION_TICKS, DIVISIONS, GATE
 from mr_brain.selection import Selector
 from mr_brain.session import FaderValue, Session
+from mr_brain.voice import Vox
 
 NOTE_OFF_MIN_NS = 5_000_000  # note off au moins 5 ms après sa note on
 
@@ -268,6 +272,21 @@ class _Line:
     seq: Sequence
     arp: ArpPreset | None = None
     slot: int | None = None  # emplacement de la banque d'où elle vient
+    vox: Vox | None = None  # réglages de la seconde voix (30.G) ; None : ceux du moment
+
+
+@dataclass(frozen=True, slots=True)
+class _VoxHit:
+    """Ce que la voix A a joué à un pas (30.G) : `FOLW`, `ACNT`, `CALL` et `LAST` le relisent."""
+
+    source: int  # note de la source, avant la mélodie
+    degrees: int  # déplacement de A : décalage, transposition, accumulation, hasard
+    note: int  # note de A, avant le registre de sa track
+    heard: int | None  # note envoyée ; None : A s'est tue (`CALL`, tour de B)
+    velocity: int
+    kind: str
+    gate: int
+    long: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,6 +299,8 @@ class _Snap:
     arp: ArpPreset
     key: int
     group: int
+    vox: Vox
+    vox_tracks: tuple[int | None, int]  # (track de B, track de A)
 
 
 @dataclass
@@ -343,6 +364,18 @@ class Engine:
         self.aseq = False
         self.seq = Sequence()
         self.seq_page = True  # page SEQ sous les encodeurs ; BROWSE passe aux pages de la track
+        # slice 30.G : seconde voix, déduite de la séquence. `vox_track` : track de B, None =
+        # `OFF` ; `vox_lead` : track de A tant que B est active (sinon la track choisie).
+        self.vox = Vox()
+        self.vox_page = False  # page VOX sous les encodeurs, après SEQ
+        self.vox_track: int | None = None
+        self.vox_lead = 13
+        self._vox_swapped = False  # SHIFT + NAVIGATE : la ligne sur la track de B
+        self._vox_swap_pending = False
+        self._vox_hist: dict[int, _VoxHit] = {}  # 16 derniers pas joués par A
+        self._vox_tail: tuple[int, int, float] | None = None  # note longue de B
+        self._vox_last: int | None = None  # dernière note entendue de A (`LAST`)
+        self._vox_src: tuple[int, int] | None = None  # dernière note de la source, vélocité
         self._seq_down: dict[int, tuple[int, bool]] = {}  # pad tenu → (appui, a servi à régler)
         self._seq_residue: dict[tuple[int, bool], int] = {}  # (encodeur, pad tenu) → reste
         self._seq_cursor: int | None = None  # pas du rythme en cours de lecture (LED)
@@ -560,14 +593,46 @@ class Engine:
     def seq_menu(self) -> bool:
         """Page SEQ à l'écran et sous les encodeurs : ASEQ, hors config de l'arpège. Un pad
         de pas tenu l'impose depuis les pages de la track : les encodeurs règlent ce pas."""
-        return self.aseq and (self.seq_page or bool(self._seq_down)) and not self.arp_menu
+        shown = self.seq_page or self.vox_page or bool(self._seq_down)
+        return self.aseq and shown and not self.arp_menu
+
+    @property
+    def vox_on(self) -> bool:
+        """La seconde voix joue : ASEQ, `TRK` hors de `OFF`."""
+        return self.aseq and self.vox_track is not None
+
+    def _held_step(self, pad: int) -> int:
+        """Pas de A que règle un pad tenu : le sien ; page `VOX`, celui d'où vient le coup
+        de B à cette position."""
+        step = pad_step(pad)
+        return voice.source_step(self.seq, self.vox, step) if self.vox_page else step
+
+    def vox_view(self) -> list[tuple[str, str]]:
+        """Page VOX, encodeurs 1-8. SHIFT tenu : `TRK` règle et montre la track de A."""
+        vox = self.vox
+        if "SHIFT" in self._held_buttons:
+            track = ("TRKA", track_label(self.vox_lead if self.vox_track else self.track))
+        else:
+            track = ("TRK", "OFF" if self.vox_track is None else track_label(self.vox_track))
+        return [
+            track,
+            ("RHY", vox.rhy),
+            ("DLY", "--" if vox.rhy in (voice.GAPS, voice.CALL) else str(vox.dly)),
+            ("MEL", vox.mel),
+            ("INT", f"{vox.interval:+d}"),
+            ("HITS", vox.hits_label),
+            ("COR", "ON" if vox.cor else "OFF"),
+            ("VEL", f"{vox.vel}%"),
+        ]
 
     def seq_view(self) -> list[tuple[str, str]]:
         """Page SEQ, encodeurs 1-8 : (abrégé, valeur). Un pad tenu : les réglages de son pas
-        (le dernier appuyé)."""
+        (le dernier appuyé). Page VOX sans pad tenu : les réglages de la seconde voix."""
         seq = self.seq
+        if self.vox_page and not self._seq_down:
+            return self.vox_view()
         if self._seq_down:
-            step = pad_step(max(self._seq_down, key=lambda p: self._seq_down[p][0]))
+            step = self._held_step(max(self._seq_down, key=lambda p: self._seq_down[p][0]))
             return [
                 (f"OFS{seq.slot(step) + 1}", f"{seq.ofs[seq.slot(step)]:+d}"),
                 ("TYP", seq.typ[step]),
@@ -1036,99 +1101,288 @@ class Engine:
                 div = DIVISION_TICKS[self.division]
                 continue
             step_n = round(self._arp_pos / div)  # pas de la division depuis le départ
-            if self.aseq:
-                if step_n % self.seq.length != self._seq_cursor:
-                    self._seq_cursor = step_n % self.seq.length
-                    self.leds_dirty = True
-                out += self._seq_tail_end(now, self._arp_pos)  # note longue arrivée à son terme
-                if not self.seq.plays(step_n):  # silence : la source n'avance pas
-                    self._arp_pos += div
-                    continue
-                out += self._seq_tail_end(now)  # un pas allumé coupe la note longue, joué ou non
-                odds = self.seq.chance(step_n)
-                if not self.seq.due(step_n) or (odds < 100 and self._rng.random() * 100 >= odds):
-                    self._arp_pos += div  # condition ou tirage perdu : comme un silence
-                    continue
-                wander = 0  # hasard RND : jamais sur le pas 1, rien n'est écrit
-                if self.seq.rnd and step_n % self.seq.length:
-                    share, cfg = self.seq.rnd / 100, self.cfg.arp.seq
-                    if self._rng.random() < share * cfg.rnd_rests / 100:
-                        self._arp_pos += div
-                        continue
-                    if self._rng.random() < share:
-                        wander = self._rng.choice((-1, 1)) * self._rng.randint(1, cfg.rnd_shift)
-            kind, ties = None, 0
-            if self.aseq:
-                kind = self.seq.kind(step_n)
-            if steps is not None:
-                index = round(self._arp_pos / div) % len(steps)
-                kind = steps[index]
-                # silence, liée, ou pas `?` perdu au tirage : la note attend le prochain pas joué
-                if kind in (REST, TIE) or (kind == CHANCE and self._rng.random() >= CHANCE_ODDS):
-                    self._arp_pos += div
-                    continue
-                ties = ties_after(steps, index)
-            held = [(p, n.note) for p, n in self._arp_notes.items()]
-            anchors = dict(held)  # notes des pads avant progression : repère de `INV FIX`
-            lay = self.layout
-            scale = {(lay.base + i) % 12 for i in lay.intervals}
-            degrees = self.cfg.arp.progressions.get(self.arp_progression)
-            if degrees is not None:  # progression : les pads tenus suivent les degrés
-                rank = int((self._arp_pos + 0.01) // BARS_TICKS[self.arp_bars]) % len(degrees)
-                if rank != self._arp_degree:  # nouvel accord : l'arpège repart de sa 1re note
-                    self._arp_degree = rank
-                    self._arp_step = 0
-                move = degree_steps(degrees[rank])
-                held = [(p, m) for p, n in held if (m := shift(n, move, scale)) in range(128)]
-                if not held:  # tout est sorti de 0-127 : rien à jouer sur ce pas
-                    self._arp_pos += div
-                    continue
-                self._arp_tones = arp_chord(held[0][1], self.arp_chord, scale)
-            if self.arp_chord != "off" or self.arp_inversion != "off":
-                # un pad = un accord, pris dans la gamme du clavier, renversé ou non
-                held = spread(held, self.arp_chord, scale, self.arp_inversion, anchors)
-            seq = arp_sequence(held, self.arp_order, self.arp_octaves)
-            if self.arp_order == "random":
-                pad, note = seq[self._rng.randrange(len(seq))]
-            else:
-                pad, note = seq[self._arp_step % len(seq)]
-            if self.aseq:  # la mélodie déplace la note de la source, en degrés de la gamme
-                note = place(note, self.seq.degrees(step_n) + wander, scale)
-            entry = self._arp_notes[pad]
-            if pad in self._pressure and pad not in self._attacks:
-                entry.velocity = velocity(self.cfg.velocity, self._pressure[pad])
-            vel = entry.velocity
-            if kind is not None and not accented(kind):  # pas ordinaire : atténué
-                vel = max(1, round(vel * self.cfg.arp.unaccented / 100))
-            count = hits(kind) if kind is not None else 1  # ratchet : la note rejouée dans le pas
-            part = div / count
-            gate, long = self.arp_gate, 1
-            if self.aseq:  # durée du pas : `=` (GATE), % de pas par coup, ou pas entiers
-                slot = step_n % self.seq.length
-                gate = self.seq.dur_pct(slot) or gate
-                long = self.seq.dur_steps(slot)
-            for h in range(count):
-                start = self._arp_pos + part * h
-                tied = div * ties if h == count - 1 else 0  # les liées prolongent le dernier coup
-                on = max(self._time_of(start) or t, now)
-                if long > 1 and h == count - 1:  # durée en pas : seul le dernier coup est tenu
-                    out.append((on, NoteOn(entry.channel, note, vel)))
-                    self._seq_tail = (entry.channel, note, self._arp_pos + long * div)
-                    self._j("note", track=entry.channel + 1, note=note, vel=vel, src="arp")
-                    continue
-                off = self._time_of(start + tied + part * gate / 100) or on
-                nxt = self._time_of(start + tied + part)
-                if nxt is not None:  # gate 100 % : coupée juste avant le coup suivant
-                    off = min(off, nxt - NOTE_OFF_MIN_NS)
-                out.append((on, NoteOn(entry.channel, note, vel)))
-                out.append((max(off, on + NOTE_OFF_MIN_NS), NoteOff(entry.channel, note)))
-                self._j("note", track=entry.channel + 1, note=note, vel=vel, src="arp")
-            self.last_played = (self._real(pad), note, vel)
-            self._arp_pos += div
-            self._arp_step += 1
+            pos = self._arp_pos
+            out += self._arp_play(step_n, t, now, div, steps)
+            if self.vox_on:
+                out += self._vox_step(step_n, pos, now, div)
         if not (self.aseq and self._arp_notes and self._arp_pos is not None and self.running):
             out += self._seq_tail_end(now)  # mode quitté, notes vidées, transport arrêté
+            out += self._vox_tail_end(now)
+        elif not self.vox_on:
+            out += self._vox_tail_end(now)  # `TRK` revenu à `OFF`
         return out
+
+    def _arp_play(
+        self, step_n: int, t: int, now: int, div: float, steps: str | None
+    ) -> list[Timed]:
+        """Le pas `step_n` de l'arpège ou de la ligne d'ASEQ : ses notes, et la position de
+        lecture avancée d'un pas."""
+        out: list[Timed] = []
+        assert self._arp_pos is not None
+        if self.aseq:
+            if step_n % self.seq.length != self._seq_cursor:
+                self._seq_cursor = step_n % self.seq.length
+                self.leds_dirty = True
+            out += self._seq_tail_end(now, self._arp_pos)  # note longue arrivée à son terme
+            if not self.seq.plays(step_n):  # silence : la source n'avance pas
+                self._arp_pos += div
+                return out
+            out += self._seq_tail_end(now)  # un pas allumé coupe la note longue, joué ou non
+            odds = self.seq.chance(step_n)
+            if not self.seq.due(step_n) or (odds < 100 and self._rng.random() * 100 >= odds):
+                self._arp_pos += div  # condition ou tirage perdu : comme un silence
+                return out
+            wander = 0  # hasard RND : jamais sur le pas 1, rien n'est écrit
+            if self.seq.rnd and step_n % self.seq.length:
+                share, cfg = self.seq.rnd / 100, self.cfg.arp.seq
+                if self._rng.random() < share * cfg.rnd_rests / 100:
+                    self._arp_pos += div
+                    return out
+                if self._rng.random() < share:
+                    wander = self._rng.choice((-1, 1)) * self._rng.randint(1, cfg.rnd_shift)
+        kind, ties = None, 0
+        if self.aseq:
+            kind = self.seq.kind(step_n)
+        if steps is not None:
+            index = round(self._arp_pos / div) % len(steps)
+            kind = steps[index]
+            # silence, liée, ou pas `?` perdu au tirage : la note attend le prochain pas joué
+            if kind in (REST, TIE) or (kind == CHANCE and self._rng.random() >= CHANCE_ODDS):
+                self._arp_pos += div
+                return out
+            ties = ties_after(steps, index)
+        held = [(p, n.note) for p, n in self._arp_notes.items()]
+        anchors = dict(held)  # notes des pads avant progression : repère de `INV FIX`
+        lay = self.layout
+        scale = {(lay.base + i) % 12 for i in lay.intervals}
+        degrees = self.cfg.arp.progressions.get(self.arp_progression)
+        if degrees is not None:  # progression : les pads tenus suivent les degrés
+            rank = int((self._arp_pos + 0.01) // BARS_TICKS[self.arp_bars]) % len(degrees)
+            if rank != self._arp_degree:  # nouvel accord : l'arpège repart de sa 1re note
+                self._arp_degree = rank
+                self._arp_step = 0
+            move = degree_steps(degrees[rank])
+            held = [(p, m) for p, n in held if (m := shift(n, move, scale)) in range(128)]
+            if not held:  # tout est sorti de 0-127 : rien à jouer sur ce pas
+                self._arp_pos += div
+                return out
+            self._arp_tones = arp_chord(held[0][1], self.arp_chord, scale)
+        if self.arp_chord != "off" or self.arp_inversion != "off":
+            # un pad = un accord, pris dans la gamme du clavier, renversé ou non
+            held = spread(held, self.arp_chord, scale, self.arp_inversion, anchors)
+        seq = arp_sequence(held, self.arp_order, self.arp_octaves)
+        if self.arp_order == "random":
+            pad, note = seq[self._rng.randrange(len(seq))]
+        else:
+            pad, note = seq[self._arp_step % len(seq)]
+        origin, moved = note, 0
+        if self.aseq:  # la mélodie déplace la note de la source, en degrés de la gamme
+            moved = self.seq.degrees(step_n) + wander
+            note = place(note, moved, scale)
+        entry = self._arp_notes[pad]
+        if pad in self._pressure and pad not in self._attacks:
+            entry.velocity = velocity(self.cfg.velocity, self._pressure[pad])
+        vel = entry.velocity
+        if kind is not None and not accented(kind):  # pas ordinaire : atténué
+            vel = max(1, round(vel * self.cfg.arp.unaccented / 100))
+        count = hits(kind) if kind is not None else 1  # ratchet : la note rejouée dans le pas
+        part = div / count
+        gate, long = self.arp_gate, 1
+        if self.aseq:  # durée du pas : `=` (GATE), % de pas par coup, ou pas entiers
+            slot = step_n % self.seq.length
+            gate = self.seq.dur_pct(slot) or gate
+            long = self.seq.dur_steps(slot)
+        channel = entry.channel
+        if self.vox_on:  # seconde voix : A sur sa track fixée, son coup gardé pour B
+            silent = self.vox.rhy == voice.CALL and voice.call_turn(self.seq, step_n)
+            track = self._vox_tracks()[0]
+            channel, lifted = track - 1, place(note, self._vox_lift(track), scale)
+            self._vox_src = (origin, entry.velocity)
+            self._vox_hist[step_n] = _VoxHit(
+                origin, moved, note, None if silent else lifted, vel, kind or NOTE, gate, long
+            )
+            self._vox_hist.pop(step_n - SEQ_STEPS - 1, None)
+            if silent:  # `CALL`, tour de B : A se tait, la source avance quand même
+                self.last_played = (self._real(pad), note, vel)
+                self._arp_pos += div
+                self._arp_step += 1
+                return out
+            note = lifted
+        for h in range(count):
+            start = self._arp_pos + part * h
+            tied = div * ties if h == count - 1 else 0  # les liées prolongent le dernier coup
+            on = max(self._time_of(start) or t, now)
+            if long > 1 and h == count - 1:  # durée en pas : seul le dernier coup est tenu
+                out.append((on, NoteOn(channel, note, vel)))
+                self._seq_tail = (channel, note, self._arp_pos + long * div)
+                self._j("note", track=channel + 1, note=note, vel=vel, src="arp")
+                continue
+            off = self._time_of(start + tied + part * gate / 100) or on
+            nxt = self._time_of(start + tied + part)
+            if nxt is not None:  # gate 100 % : coupée juste avant le coup suivant
+                off = min(off, nxt - NOTE_OFF_MIN_NS)
+            out.append((on, NoteOn(channel, note, vel)))
+            out.append((max(off, on + NOTE_OFF_MIN_NS), NoteOff(channel, note)))
+            self._j("note", track=channel + 1, note=note, vel=vel, src="arp")
+        self.last_played = (self._real(pad), note, vel)
+        self._arp_pos += div
+        self._arp_step += 1
+        return out
+
+    # --- seconde voix (slice 30.G, SEQUENCEUR.md « Seconde voix ») ------------------
+
+    def _vox_tracks(self) -> tuple[int, int]:
+        """(track de la ligne, track de la réponse). SHIFT + NAVIGATE les échange."""
+        assert self.vox_track is not None
+        pair = (self.vox_lead, self.vox_track)
+        return (pair[1], pair[0]) if self._vox_swapped else pair
+
+    def _vox_lift(self, track: int) -> int:
+        """Registre d'une track : `INT` reste attaché à celle que `TRK` a choisie."""
+        return self.vox.interval if track == self.vox_track else 0
+
+    def _vox_tail_end(self, now: int, position: float | None = None) -> list[Timed]:
+        """Note off de la note longue de B. Avec `position` : si elle y est à son terme."""
+        tail = self._vox_tail
+        if tail is None or (position is not None and tail[2] > position + 0.01):
+            return []
+        self._vox_tail = None
+        end = self._arp_pos if position is None else tail[2]
+        t = self._time_of(end) if end is not None and self.running else None
+        return [(now if t is None else max(now, t - NOTE_OFF_MIN_NS), NoteOff(tail[0], tail[1]))]
+
+    def _vox_cut(self) -> None:
+        """Track ou rôle changé : les notes longues des deux voix sont coupées sur leur
+        ancienne track, au prochain tick."""
+        for tail in (self._seq_tail, self._vox_tail):
+            if tail is not None:
+                self._pending.append((0, NoteOff(tail[0], tail[1])))
+        self._seq_tail = self._vox_tail = None
+
+    def _vox_step(self, step_n: int, pos: float, now: int, div: float) -> list[Timed]:
+        """Le coup de la voix B au pas `step_n`, une fois celui de A joué."""
+        vox, seq = self.vox, self.seq
+        out = self._vox_tail_end(now, pos)
+        heard = self._vox_hist.get(step_n)
+        last = self._vox_last
+        if heard is not None and heard.heard is not None:
+            self._vox_last = heard.note
+        m = voice.source(seq, vox, step_n)
+        if m is None:
+            return out
+        unit = div
+        if vox.rhy in voice.PLAYED:  # ce que A a vraiment joué au pas `m`
+            hit = self._vox_hist.get(m)
+            if hit is None:
+                return out
+            origin, moved, vel = hit.source, hit.degrees, hit.velocity
+            kind, gate, long = hit.kind, hit.gate, hit.long
+        else:  # la ligne écrite, sur la dernière note de la source
+            if self._vox_src is None:
+                return out
+            origin, vel = self._vox_src
+            moved, kind, gate, long = seq.degrees(m), NOTE, self.arp_gate, 1
+            if vox.rhy == voice.HALF:  # augmentation : sans accumulation, durées doublées
+                slot, unit = m % seq.length, 2 * div
+                moved -= seq.accumulated(m)
+                kind, long = seq.kind(m), seq.dur_steps(slot)
+                gate = seq.dur_pct(slot) or gate
+            if not accented(kind):
+                vel = max(1, round(vel * self.cfg.arp.unaccented / 100))
+        lay = self.layout
+        scale = {(lay.base + i) % 12 for i in lay.intervals}
+        track = self._vox_tracks()[1]
+        lift = self._vox_lift(track)
+        if vox.mel == voice.LAST:  # la note que A vient de jouer, avant ce pas
+            if last is None:
+                return out
+            note = place(last, lift, scale)
+        else:
+            note = voice.pitch(origin, voice.degrees(seq, vox, m, moved), lift, scale)
+        if vox.cor and heard is not None and heard.heard is not None:  # attaque commune
+            note = voice.correct(heard.heard, note, pos % TICKS_PER_BAR < 0.01, scale)
+        vel = max(1, round(vel * vox.vel / 100))
+        channel = track - 1
+        out += self._vox_tail_end(now)  # un nouveau coup de B coupe sa note longue
+        count = hits(kind)
+        part = unit / count
+        for h in range(count):
+            start = pos + part * h
+            on = max(self._time_of(start) or now, now)
+            self._j("note", track=track, note=note, vel=vel, src="vox")
+            out.append((on, NoteOn(channel, note, vel)))
+            if long > 1 and h == count - 1:  # durée en pas : tenue jusqu'à son terme
+                self._vox_tail = (channel, note, pos + long * unit)
+                continue
+            off = self._time_of(start + part * gate / 100) or on
+            nxt = self._time_of(start + part)
+            if nxt is not None:
+                off = min(off, nxt - NOTE_OFF_MIN_NS)
+            out.append((max(off, on + NOTE_OFF_MIN_NS), NoteOff(channel, note)))
+        return out
+
+    def _vox_choices(self, other: int | None, off: bool) -> list[int | None]:
+        """Tracks offertes à une voix : 1 à 15, `S1` et `S2` si le port du synthé est
+        ouvert, sans celle de l'autre voix ; la 16 est l'AUTO CHANNEL."""
+        tracks: list[int | None] = [None] if off else []
+        tracks += [t for t in range(1, 16) if t != other]
+        if self.synth:
+            tracks += [t for t in SYNTH_TRACKS if t != other]
+        return tracks
+
+    def _vox_turn_track(self, steps: int) -> str:
+        """`TRK` : track de B, `OFF` compris ; SHIFT tenu : track de A."""
+        lead = "SHIFT" in self._held_buttons
+        if lead and self.vox_track is None:
+            return "TRKA: TRK first"
+        if lead:
+            choices = self._vox_choices(self.vox_track, off=False)
+            rank = choices.index(self.vox_lead) if self.vox_lead in choices else 0
+            self._vox_cut()
+            self.vox_lead = choices[max(0, min(len(choices) - 1, rank + steps))] or self.vox_lead
+            return f"VOX TRKA {track_label(self.vox_lead)}"
+        if self.vox_track is None:  # B entre : A reste sur la track choisie, si elle peut
+            self._vox_swapped = False
+            self._vox_hist.clear()
+            self.vox_lead = self.track if self.track != self.cfg.midi.auto_channel else 13
+        choices = self._vox_choices(self.vox_lead, off=True)
+        rank = choices.index(self.vox_track) if self.vox_track in choices else 0
+        self._vox_cut()
+        self.vox_track = choices[max(0, min(len(choices) - 1, rank + steps))]
+        return f"VOX TRK {'OFF' if self.vox_track is None else track_label(self.vox_track)}"
+
+    def _vox_turn(self, index: int, steps: int, now: int) -> None:
+        """Encodeurs de la page VOX, aucun pad tenu."""
+        vox = self.vox
+        if index == 1:
+            self.last_control = self._vox_turn_track(steps)
+        elif index == 2:
+            self.last_control = f"VOX RHY {vox.turn_rhy(steps)}"
+        elif index == 3:
+            self.last_control = f"VOX DLY {vox.turn_dly(steps)}"
+        elif index == 4:
+            self.last_control = f"VOX MEL {vox.turn_mel(steps)}"
+        elif index == 5:
+            self.last_control = f"VOX INT {vox.turn_interval(steps):+d}"
+        elif index == 6:
+            vox.turn_hits(steps)
+            self.last_control = f"VOX HITS {vox.hits_label}"
+        elif index == 7:
+            self.last_control = f"VOX COR {'ON' if vox.turn_cor(steps) else 'OFF'}"
+        elif index == 8:
+            self.last_control = f"VOX VEL {vox.turn_vel(steps)}%"
+        else:
+            return
+        self.last_touch = (index, now)
+        self.leds_dirty = True
+
+    def _vox_swap(self) -> None:
+        """SHIFT + NAVIGATE : la ligne passe sur la track de B et la réponse sur celle de
+        A, au premier temps de la mesure suivante ; tout de suite si rien ne joue."""
+        self._vox_swap_pending = not self._vox_swap_pending
+        self._note("SWAP" if self._vox_swap_pending else "SWAP OFF")
+        if self._vox_swap_pending and not self._seq_live:
+            self._seq_bar()
 
     def _seq_random(self, back: bool) -> None:
         """PATTERN tenu + NOTE REPEAT : `RAND`, une ligne tirée au hasard ; avec SHIFT :
@@ -1160,9 +1414,11 @@ class Engine:
         self._seq_pending = None
         if keep:  # un rappel de banque change l'arpège : la ligne remplacée garde le sien
             arp = None if new.arp is None else self._arp_current()
-            gone = _Line(self.seq, arp, self.seq_slot)
+            gone = _Line(self.seq, arp, self.seq_slot, self.vox.model_copy(deep=True))
             self._seq_history = [*self._seq_history, gone][-SEQ_HISTORY:]
         self.seq, self.seq_slot = new.seq, new.slot
+        if new.vox is not None:
+            self.vox = new.vox.model_copy(deep=True)
         if new.arp is not None:
             self._arp_apply(new.arp)
         self.leds_dirty = True
@@ -1177,6 +1433,7 @@ class Engine:
         return (
             self._seq_pending is not None
             or self._snap_back
+            or self._vox_swap_pending
             or self._key_pending is not None
             or self._group_pending is not None
         )
@@ -1185,11 +1442,19 @@ class Engine:
         """Premier temps d'une mesure, ou tout de suite si rien ne joue : la ligne en
         attente (`RAND`, `PREV`, banque), puis `KEY` et `SCAL`, puis le retour de capture."""
         self._seq_swap()
+        if self._vox_swap_pending:
+            self._vox_swap_pending = False
+            self._vox_swapped = not self._vox_swapped
+            self._vox_cut()
+            self.leds_dirty = True
         if self._key_pending is not None or self._group_pending is not None:
             self._harmony_apply()
         if self._snap_back and self._snap is not None:
             snap, self._snap = self._snap, None  # la capture est consommée
             self.seq, self.seq_slot = snap.seq, None
+            self.vox = snap.vox
+            self._vox_cut()
+            self.vox_track, self.vox_lead = snap.vox_tracks
             self._arp_apply(snap.arp)
             self.key_shift, self.group = snap.key, snap.group
             if not fits(self.layout):
@@ -1234,7 +1499,9 @@ class Engine:
         self._pattern_used()
         if "SHIFT" in self._held_buttons:
             kept = self.seq.model_copy(deep=True, update={"rnd": 0})
-            self.seq_user[pad] = SeqSlot(seq=kept, arp=self._arp_current())
+            self.seq_user[pad] = SeqSlot(
+                seq=kept, arp=self._arp_current(), vox=self.vox.model_copy(deep=True)
+            )
             self.seq_slot = pad
             self.seq_bank_dirty = True
             self._note(f"SEQ {pad:02d} SAVED")
@@ -1243,7 +1510,7 @@ class Engine:
         if slot is None:
             self._note(f"SEQ {pad:02d} EMPTY")
             return
-        self._seq_replace(_Line(slot.seq.model_copy(deep=True), slot.arp, pad))
+        self._seq_replace(_Line(slot.seq.model_copy(deep=True), slot.arp, pad, slot.vox))
         self._note(f"SEQ {pad:02d}")
         if not self._seq_live:
             self._seq_swap()
@@ -1254,6 +1521,8 @@ class Engine:
         slot = self.seq_user.get(self.seq_slot or 0)
         if slot is None or slot.arp != self._arp_current():
             return None
+        if slot.vox is not None and slot.vox != self.vox:
+            return None
         return self.seq_slot if slot.seq == self.seq.model_copy(update={"rnd": 0}) else None
 
     def _snap_toggle(self) -> None:
@@ -1261,7 +1530,11 @@ class Engine:
         if self._snap is None:
             notes = {pad: replace(entry) for pad, entry in self._arp_notes.items()}
             seq, arp = self.seq.model_copy(deep=True), self._arp_current()
-            self._snap = _Snap(seq, notes, arp, self.key_shift, self.group)
+            self._snap = _Snap(
+                *(seq, notes, arp, self.key_shift, self.group),
+                self.vox.model_copy(deep=True),
+                (self.vox_track, self.vox_lead),
+            )
             self._note("SNAP")
             return
         self._snap_back = True
@@ -1299,6 +1572,7 @@ class Engine:
             self.repeat_held = False
             self._repeats.clear()
         self.aseq = self.arp_hold = self.seq_page = True  # notes toujours maintenues
+        self.vox_page = False
         if not self._arp_notes:
             self.last_control = "NOTES ?"
         self._seq_cursor = None
@@ -1315,6 +1589,8 @@ class Engine:
         relâché. Tenu, ou encodeur tourné : le pas se règle, son état ne change pas."""
         if ev.pressed:
             step = pad_step(pad)
+            if self.vox_page and not self.arp_menu:
+                step = self._held_step(pad)  # ERASE, DUPLICATE et encodeurs : le pas de A lié
             if self.arp_menu:  # PATTERN tenu : la banque de séquences, les pas ne s'éditent plus
                 self._consumed.add(pad)
                 if not self._bounce(pad, now):
@@ -1339,6 +1615,12 @@ class Engine:
         down = self._seq_down.pop(pad, None)
         if down is not None and not down[1] and now - down[0] < SEQ_TAP_NS:
             step = pad_step(pad)
+            if self.vox_page:  # page VOX : le coup de B à cette position, coupé ou rendu
+                if step < self.seq.length and voice.shows(self.seq, self.vox, step, cut=True):
+                    self.vox.cuts[step] = not self.vox.cuts[step]
+                    self.last_control = f"VOX {step + 1} {'CUT' if self.vox.cuts[step] else 'ON'}"
+                self.leds_dirty = True
+                return []
             state = "ON" if self.seq.toggle(step) else "OFF"
             self.last_control = f"STEP {step + 1} {state}"
         self.leds_dirty = True
@@ -1359,11 +1641,14 @@ class Engine:
         if steps == 0:
             return
         seq = self.seq
+        if self.vox_page and not held:
+            self._vox_turn(index, steps, now)
+            return
         if held:
             if not 1 <= index <= 8:
                 return
             for pad in held:
-                step = pad_step(pad)
+                step = self._held_step(pad)
                 if index == 1:
                     shown = f"OFS{seq.slot(step) + 1} {seq.turn_ofs(step, steps):+d}"
                 elif index == 2:
@@ -2086,6 +2371,9 @@ class Engine:
             arp_inversion=self.arp_inversion,
             arp_preset=self.arp_preset,
             seq=self.seq.model_copy(deep=True, update={"rnd": 0}),  # `RND` repart à 0
+            vox=self.vox.model_copy(deep=True),
+            vox_track=self.vox_track,
+            vox_lead=self.vox_lead,
             key_shift=self.key_shift,
         )
 
@@ -2104,6 +2392,11 @@ class Engine:
         self.key_shift = session.key_shift
         if session.seq is not None:
             self.seq = session.seq.model_copy(deep=True)
+        if session.vox is not None:
+            self.vox = session.vox.model_copy(deep=True)
+        self.vox_track, self.vox_lead = session.vox_track, session.vox_lead
+        if self.vox_track == self.vox_lead:
+            self.vox_track = None
         if abs(session.octave) <= MAX_OCTAVE:
             self.octave = session.octave
             if not fits(self.layout):
@@ -2304,7 +2597,10 @@ class Engine:
                 self._seq_copy = None
             if name == "ERASE" and self._erase_alone and self.aseq:
                 self._erase_alone = False  # en ASEQ, ERASE ne vide pas la boucle de gestes
-                if not self._seq_erase_used:  # bref, sans pad : la séquence à plat
+                if not self._seq_erase_used and self.vox_page:  # page VOX : coups de B rendus
+                    self.vox.cuts = [False] * SEQ_STEPS
+                    self._note("VOX CUTS CLEAR")
+                elif not self._seq_erase_used:  # bref, sans pad : la séquence à plat
                     self.seq = Sequence()
                     self._note("SEQ CLEAR")
             if name == "ERASE" and self._erase_alone:
@@ -2379,14 +2675,20 @@ class Engine:
             return
         if name in ("BROWSE_LEFT", "BROWSE_RIGHT"):  # page d'encodeurs
             step = -1 if name == "BROWSE_LEFT" else 1
-            if self.aseq and self.seq_page:  # ASEQ : la page SEQ en tête, puis celles de la track
-                self.seq_page = False
-                page = self.faders.page_index
+            # ASEQ : SEQ, VOX, puis les pages de la track, en boucle dans les deux sens
+            page = self.faders.page_index
+            if self.aseq and self.seq_page:
+                self.seq_page, self.vox_page = False, step > 0
+            elif self.aseq and self.vox_page:
+                self.seq_page, self.vox_page = step < 0, False
             else:
                 page = self.faders.cycle(step)  # en boucle
                 edge = 0 if step > 0 else self.faders.n_pages - 1
-                self.seq_page = self.aseq and page == edge  # le tour fini : retour à SEQ
-            shown = "SEQ" if self.aseq and self.seq_page else f"{page + 1}/{self.faders.n_pages}"
+                done = self.aseq and page == edge  # le tour fini : retour à SEQ ou à VOX
+                self.seq_page, self.vox_page = done and step > 0, done and step < 0
+            shown = f"{page + 1}/{self.faders.n_pages}"
+            if self.aseq and (self.seq_page or self.vox_page):
+                shown = "SEQ" if self.seq_page else "VOX"
             self.last_control = f"page {shown}"
             self.leds_dirty = True
             return
@@ -2397,6 +2699,8 @@ class Engine:
             self._choose_bank(GROUPS.index(name[-1]))
         elif name == "SOLO" or (name == "PAD_MODE" and self.perform_lock):
             self._toggle_lock()  # PAD MODE sous SOLO : sortie, disposition inchangée
+        elif name == "NAVIGATE" and shift and self.vox_on:
+            self._vox_swap()
         elif name == "NAVIGATE":
             self._navigate(now)
         elif name == "PATTERN":
@@ -2714,11 +3018,26 @@ class Engine:
                         pads[index] = full if pad == seq_shown else scale(full, dim)
             elif self.aseq and not self.perform_lock and "NAVIGATE" not in held:
                 # les 16 pas, à la couleur de la track ; NAVIGATE tenu : le clavier
-                step, color = pad_step(pad), self.cfg.track_colors[self.track]
+                step = pad_step(pad)
+                color = self.cfg.track_colors[self.vox_lead if self.vox_on else self.track]
+                # seconde voix (30.G) : le coup de B à cette position, à la couleur de sa track
+                answer = self.vox_on and step < self.seq.length
+                answer = answer and voice.shows(self.seq, self.vox, step, cut=True)
+                other = self.cfg.track_colors[self.vox_track or self.track]
                 if step >= self.seq.length:
                     pads[index] = (0, 0, 0)
                 elif step == self._seq_cursor and self.running:  # pas en cours de lecture
                     pads[index] = (LED_MAX, LED_MAX, LED_MAX)
+                elif self.vox_page:  # page VOX : B en clair, coupé faible, A en retrait
+                    linked = {self._held_step(p) for p in self._seq_down}
+                    if answer and voice.source_step(self.seq, self.vox, step) in linked:
+                        pads[index] = (LED_MAX, LED_MAX, LED_MAX)  # vient du pas tenu
+                    elif answer:
+                        pads[index] = scale(other, dim) if self.vox.cuts[step] else other
+                    else:
+                        pads[index] = scale(color, dim) if self.seq.on[step] else (0, 0, 0)
+                elif not self.seq.on[step] and answer and not self.vox.cuts[step]:
+                    pads[index] = scale(other, SEQ_ACCENT)  # pas éteint où B joue
                 elif not self.seq.on[step]:
                     pads[index] = scale(color, dim)
                 else:  # accent (X, R, T) : blanc, en retrait du pas lu
