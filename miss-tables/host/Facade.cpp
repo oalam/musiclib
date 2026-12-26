@@ -94,6 +94,7 @@ namespace misstables::host
         const int n = moduleCount();
         module_ = ((module_ + direction) % n + n) % n;
         rest_.fill(0);
+        touched_ = -1;
     }
 
     void Facade::stepPage(int direction)
@@ -102,6 +103,31 @@ namespace misstables::host
         const int n = static_cast<int>(m.pages.size());
         m.shown = ((m.shown + direction) % n + n) % n;
         rest_.fill(0);
+        touched_ = -1;
+    }
+
+    icon::Marks Facade::marks() const
+    {
+        if (module_ != source_)
+            return {};
+        const Module& m = modules_[static_cast<std::size_t>(module_)];
+        return {static_cast<int>(m.pages.size()), m.shown, touched_};
+    }
+
+    bool Facade::touch(int encoder)
+    {
+        if (encoder < 0 || encoder >= 8 || page().ids[static_cast<std::size_t>(encoder)] < 0 || encoder == touched_)
+            return false;
+        touched_ = encoder;
+        return true;
+    }
+
+    bool Facade::release()
+    {
+        if (touched_ < 0)
+            return false;
+        touched_ = -1;
+        return true;
     }
 
     bool Facade::replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast)
@@ -118,7 +144,10 @@ namespace misstables::host
         m.pages = std::move(pages);
         const bool changed = m.pages[static_cast<std::size_t>(m.shown)] != before;
         if (changed && module_ == module)
+        {
             rest_.fill(0);
+            touched_ = -1;
+        }
         return changed && module_ == module;
     }
 

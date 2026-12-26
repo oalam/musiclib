@@ -419,3 +419,49 @@ TEST_CASE("facade : TUNE par demi-ton entier, au centieme en reglage fin, par oc
     REQUIRE(octave);
     CHECK(octave->value == 12.0f);
 }
+
+TEST_CASE("facade : points de page et encodeur touche, pour le module SRC", "[facade][source][marks]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    // Hors de SRC : pas de cadre (slice 14.A).
+    goTo(facade, "AMP");
+    CHECK(facade.touch(0));
+    CHECK(facade.marks().pages == 0);
+    CHECK(facade.marks().touched == -1);
+
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::fmDrum);
+    facade.follow(patch);
+    goTo(facade, "SRC");
+    CHECK(facade.touched() == -1); // changer de module relache
+    // Quatre pages de machine puis la page commune : cinq points.
+    CHECK(facade.marks().pages == 5);
+    const int shown = facade.marks().current;
+    facade.stepPage(1);
+    CHECK(facade.marks().current == (shown + 1) % 5);
+    while (facade.page().module != "SRC")
+        facade.stepPage(1);
+    CHECK(facade.marks().current == 4);
+
+    // Page commune d'une machine : MDL en A, LVL en H, le reste vide.
+    CHECK(facade.touch(0));
+    CHECK_FALSE(facade.touch(0)); // deja touche : rien a redessiner
+    CHECK(facade.marks().touched == 0);
+    CHECK_FALSE(facade.touch(1)); // case vide : l'encodeur A reste touche
+    CHECK(facade.touched() == 0);
+    CHECK(facade.touch(7));
+    CHECK(facade.marks().touched == 7);
+    CHECK(facade.release());
+    CHECK_FALSE(facade.release());
+    CHECK(facade.marks().touched == -1);
+
+    // Changer de page relache ; un changement de pages sous la page montree aussi.
+    CHECK(facade.touch(0));
+    facade.stepPage(1);
+    CHECK(facade.touched() == -1);
+    CHECK(facade.touch(1));
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::kick);
+    CHECK(facade.follow(patch));
+    CHECK(facade.touched() == -1);
+    CHECK(facade.marks().pages == 2);
+}

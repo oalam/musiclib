@@ -941,3 +941,133 @@ TEST_CASE("FM DRUM : ses quatre pages, ses dessins larges, ses pictogrammes", "[
     CHECK(icon::label(param::ofSourceCase(18), patch) == "91");
     CHECK(icon::label(param::ofSourceCase(8), patch).empty());
 }
+
+TEST_CASE("cadre de page : points au bord droit, le courant en carre ; case sans reglage vide", "[icons][source][marks]")
+{
+    Patch patch = defaultPatch();
+    set(patch, param::srcModel) = static_cast<float>(src::fmDrum);
+    const auto& pages = icon::sourcePages(src::fmDrum);
+    REQUIRE(pages.size() == 5);
+    const int edge = Screen::maxWidth - 3; // marge a droite de la derniere vignette
+
+    Screen plainLeft(Screen::maxWidth);
+    Screen plainRight(Screen::maxWidth);
+    icon::drawPage(plainLeft, plainRight, *pages[1], patch);
+    CHECK(lit(plainRight, edge, 0, 3, Screen::height) == 0); // sans cadre : pas de point
+
+    Screen left(Screen::maxWidth);
+    Screen right(Screen::maxWidth);
+    icon::drawPage(left, right, *pages[1], patch, nullptr, {5, 1, -1});
+    // Quatre points d'un pixel et un carre de 3 x 3, le deuxieme depuis le haut.
+    CHECK(lit(right, edge, 0, 3, Screen::height) == 4 + 9);
+    CHECK(lit(right, edge, 0, 3, 18) == 0); // sous le bandeau
+    int squareRow = -1, firstRow = -1;
+    for (int y = 0; y < Screen::height; ++y)
+    {
+        if (firstRow < 0 && lit(right, edge, y, 3, 1) > 0)
+            firstRow = y;
+        if (squareRow < 0 && lit(right, edge, y, 3, 1) == 3)
+            squareRow = y;
+    }
+    CHECK(squareRow > firstRow);
+    CHECK(lit(right, edge, firstRow, 3, squareRow - firstRow) == 1); // un seul point au-dessus du carre
+    // Le reste de la page ne bouge pas.
+    CHECK(lit(right, 0, 0, edge, Screen::height) == lit(plainRight, 0, 0, edge, Screen::height));
+    CHECK(same(left, plainLeft));
+
+    // Une seule page : pas de point.
+    Screen oneLeft(Screen::maxWidth);
+    Screen oneRight(Screen::maxWidth);
+    icon::drawPage(oneLeft, oneRight, *pages[1], patch, nullptr, {1, 0, -1});
+    CHECK(lit(oneRight, edge, 0, 3, Screen::height) == 0);
+
+    // Page commune d'une machine : MDL et LVL seuls, les six autres cases vides, sans tiret ni cadre.
+    Screen commonLeft(Screen::maxWidth);
+    Screen commonRight(Screen::maxWidth);
+    icon::drawPage(commonLeft, commonRight, *pages[4], patch);
+    CHECK(lit(commonLeft, 0, 18, icon::caseWidth, 46) > 0);
+    CHECK(lit(commonLeft, icon::caseWidth, 18, 3 * icon::caseWidth, 46) == 0);
+    CHECK(lit(commonRight, 0, 18, 3 * icon::caseWidth, 46) == 0);
+    CHECK(lit(commonRight, 3 * icon::caseWidth, 18, icon::caseWidth, 46) > 0);
+}
+
+TEST_CASE("encodeur touche : nom long et valeur au bandeau, valeur a la place du nom sous le dessin", "[icons][source][marks]")
+{
+    Patch patch = defaultPatch();
+    patch.name = "KICK-FM";
+    set(patch, param::srcModel) = static_cast<float>(src::fmDrum);
+    const BlockInfo* drum = sourceInfo(src::fmDrum);
+    REQUIRE(drum != nullptr);
+    for (int k = 0; k < numSourceCases; ++k)
+        set(patch, param::ofSourceCase(k)) = srccase::def(drum, k);
+    const auto& pages = icon::sourcePages(src::fmDrum);
+    // Page 1 : TUNE, STIM, SDEP, ALGO sur l'ecran gauche.
+    REQUIRE(pages[0]->names[2] == "SDEP");
+    const int sdep = pages[0]->ids[2];
+    set(patch, sdep) = 41.0f / 127.0f;
+    CHECK(icon::longName(sdep, "SDEP", patch) == "SWEEP DEPTH");
+    CHECK(icon::valueText(sdep, patch) == "41");
+    CHECK(icon::longName(param::srcPitch, "TUNE", patch) == "TUNE");
+    CHECK(icon::longName(param::srcPitch, "PIT", patch) == "PITCH");
+    CHECK(icon::longName(param::srcModel, "MDL", patch) == "MODEL");
+    CHECK(icon::longName(param::srcLevel, "LVL", patch) == "LEVEL");
+    set(patch, param::srcPitch) = -12.0f;
+    CHECK(icon::valueText(param::srcPitch, patch) == "-12.00");
+    CHECK(icon::valueText(param::srcModel, patch) == "FM DRUM");
+    // Modele de Plaits : le libelle du modele, la valeur de 0 a 127.
+    Patch kick = defaultPatch();
+    set(kick, param::srcModel) = static_cast<float>(src::kick);
+    set(kick, param::srcHarmonics) = 1.0f;
+    CHECK(icon::longName(param::srcHarmonics, "ATTACK", kick) == "ATTACK");
+    CHECK(icon::valueText(param::srcHarmonics, kick) == "127");
+
+    Screen left(Screen::maxWidth), right(Screen::maxWidth);
+    icon::drawPage(left, right, *pages[0], patch, nullptr, {5, 0, -1});
+    Screen touchedLeft(Screen::maxWidth), touchedRight(Screen::maxWidth);
+    icon::drawPage(touchedLeft, touchedRight, *pages[0], patch, nullptr, {5, 0, 2});
+
+    // Bandeau de l'ecran droit : « SWEEP DEPTH=41 » a la place du nom du patch, cale a droite.
+    Screen expected(Screen::maxWidth);
+    const std::string band = "SWEEP DEPTH=41";
+    expected.text(Screen::maxWidth - 3 - Screen::textWidth(band), 3, band);
+    bool bandSame = true;
+    for (int y = 0; y < 12; ++y)
+        for (int x = 0; x < Screen::maxWidth; ++x)
+            bandSame = bandSame && expected.get(x, y) == touchedRight.get(x, y);
+    CHECK(bandSame);
+    CHECK(lit(touchedRight, 0, 0, Screen::maxWidth, 12) != lit(right, 0, 0, Screen::maxWidth, 12));
+
+    // Sous le dessin de SDEP : « 41 » au lieu de « SDEP » ; le dessin et les autres cases ne bougent pas.
+    const int x = 2 * icon::caseWidth + (icon::caseWidth - icon::width) / 2;
+    const int nameRow = 18 + icon::nameY;
+    Screen value(Screen::maxWidth);
+    value.text(x, nameRow, "41");
+    bool nameSame = true;
+    for (int y = nameRow; y < nameRow + Screen::glyphHeight; ++y)
+        for (int col = 2 * icon::caseWidth; col < 3 * icon::caseWidth; ++col)
+            nameSame = nameSame && value.get(col, y) == touchedLeft.get(col, y);
+    CHECK(nameSame);
+    CHECK(lit(touchedLeft, 0, 0, Screen::maxWidth, nameRow) == lit(left, 0, 0, Screen::maxWidth, nameRow));
+    CHECK(lit(touchedLeft, 0, nameRow, 2 * icon::caseWidth, 10) == lit(left, 0, nameRow, 2 * icon::caseWidth, 10));
+    CHECK(lit(touchedLeft, 3 * icon::caseWidth, nameRow, icon::caseWidth, 10) == lit(left, 3 * icon::caseWidth, nameRow, icon::caseWidth, 10));
+
+    // Encodeur touche sur une case vide (page commune, encodeur B) : rien ne change.
+    Screen a(Screen::maxWidth), b(Screen::maxWidth), c(Screen::maxWidth), d(Screen::maxWidth);
+    icon::drawPage(a, b, *pages[4], patch, nullptr, {5, 4, -1});
+    icon::drawPage(c, d, *pages[4], patch, nullptr, {5, 4, 1});
+    CHECK(same(a, c));
+    CHECK(same(b, d));
+
+    // Dessin large (DEC END de l'operateur A, page 2) : la valeur prend la place du nom de la case touchee seule.
+    const icon::Page& second = *pages[1];
+    REQUIRE(!second.groups.empty());
+    const int first = second.groups[0].first;
+    Screen g1(Screen::maxWidth), g2(Screen::maxWidth), g3(Screen::maxWidth), g4(Screen::maxWidth);
+    icon::drawPage(g1, g2, second, patch, nullptr, {5, 1, -1});
+    icon::drawPage(g3, g4, second, patch, nullptr, {5, 1, first});
+    const Screen& plain = first < 4 ? g1 : g2;
+    const Screen& held = first < 4 ? g3 : g4;
+    const int gx = (first % 4) * icon::caseWidth;
+    CHECK(lit(plain, gx, nameRow, icon::caseWidth, 10) != lit(held, gx, nameRow, icon::caseWidth, 10));
+    CHECK(lit(plain, gx + icon::caseWidth, nameRow, icon::caseWidth, 10) == lit(held, gx + icon::caseWidth, nameRow, icon::caseWidth, 10));
+}

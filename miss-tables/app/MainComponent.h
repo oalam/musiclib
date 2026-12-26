@@ -64,6 +64,7 @@ private:
     std::array<screen::Screen, 2> screens { screen::Screen (screenWidth), screen::Screen (screenWidth) };
     bool screensStale = true; // la page ou une valeur a change : a redessiner
     bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
+    int touchTicks = 0;       // passages du timer depuis le dernier pas d'encodeur : la case touchee se relache apres 1 s
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
     std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent

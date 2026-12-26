@@ -184,6 +184,7 @@
 <rect x="800" y="120" width="20" height="4"/>
 <rect x="828" y="120" width="12" height="4"/>
 <rect x="988" y="120" width="20" height="4"/>
+<rect x="2044" y="120" width="12" height="4"/>
 <rect x="52" y="124" width="4" height="4"/>
 <rect x="124" y="124" width="8" height="4"/>
 <rect x="148" y="124" width="8" height="4"/>
@@ -196,6 +197,7 @@
 <rect x="828" y="124" width="12" height="4"/>
 <rect x="988" y="124" width="4" height="4"/>
 <rect x="1004" y="124" width="4" height="4"/>
+<rect x="2044" y="124" width="12" height="4"/>
 <rect x="52" y="128" width="4" height="4"/>
 <rect x="116" y="128" width="8" height="4"/>
 <rect x="140" y="128" width="8" height="4"/>
@@ -208,6 +210,7 @@
 <rect x="828" y="128" width="12" height="4"/>
 <rect x="988" y="128" width="4" height="4"/>
 <rect x="1004" y="128" width="4" height="4"/>
+<rect x="2044" y="128" width="12" height="4"/>
 <rect x="52" y="132" width="4" height="4"/>
 <rect x="116" y="132" width="8" height="4"/>
 <rect x="140" y="132" width="8" height="4"/>
@@ -275,6 +278,7 @@
 <rect x="828" y="144" width="12" height="4"/>
 <rect x="988" y="144" width="4" height="4"/>
 <rect x="1004" y="144" width="4" height="4"/>
+<rect x="2048" y="144" width="4" height="4"/>
 <rect x="52" y="148" width="4" height="4"/>
 <rect x="100" y="148" width="8" height="4"/>
 <rect x="140" y="148" width="8" height="4"/>
@@ -526,14 +530,6 @@
 <rect x="1000" y="216" width="4" height="4"/>
 <rect x="1008" y="216" width="4" height="4"/>
 <rect x="1016" y="216" width="4" height="4"/>
-<rect x="1044" y="216" width="20" height="4"/>
-<rect x="1068" y="216" width="20" height="4"/>
-<rect x="1300" y="216" width="20" height="4"/>
-<rect x="1324" y="216" width="20" height="4"/>
-<rect x="1556" y="216" width="20" height="4"/>
-<rect x="1580" y="216" width="20" height="4"/>
-<rect x="1812" y="216" width="20" height="4"/>
-<rect x="1836" y="216" width="20" height="4"/>
 <rect x="20" y="220" width="4" height="4"/>
 <rect x="28" y="220" width="4" height="4"/>
 <rect x="44" y="220" width="4" height="4"/>

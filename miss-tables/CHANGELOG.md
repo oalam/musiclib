@@ -70,6 +70,32 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.55.0] - 2026-12-26
+
+### Ajouté
+
+- **Cadre de page du module `SRC`** (ARBITRAGES.md, « 13.B : pages par
+  modèle », points 2, 3 et 5) [13.B], à la manière du Digitone :
+  - points de page au bord droit de l'écran droit, un par page du
+    module, le point de la page affichée en carré (`icon::Marks`,
+    dernier argument de `icon::drawPage`) ;
+  - encodeur tourné : le bandeau écrit le nom long et la valeur à la
+    place du nom du patch (`SWEEP DEPTH=41`), la valeur prend la place
+    du nom court sous le dessin ; retour au nom 1 s après le dernier
+    pas (`Facade::touch`, `release`, `marks` ; `icon::longName`,
+    `icon::valueText`) ;
+  - `miss-tables-icons` : `page:SRC1` à `page:SRC4` portent leurs
+    points de page ; `page:SRC` tire la page commune du modèle du patch
+    (elle montrait `PIT` même pour une machine).
+- 3 essais (`[marks]`), 333 en tout.
+
+### Modifié
+
+- **Case sans réglage : vide** [13.B]. Elle n'écrit plus `--`, sur
+  toutes les pages. Un pas de LFO au-delà du nombre de pas garde son
+  `--`. Dix images du manuel réexportées (`manual/icones.sh`).
+- `libs` 0.11.0 : signe `=` dans la police de l'écran.
+
 ## [0.54.0] - 2026-12-26
 
 ### Ajouté

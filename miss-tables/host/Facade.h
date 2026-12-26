@@ -56,6 +56,20 @@ namespace misstables::host
         // sinon a la page de meme rang, ou la derniere avant.
         bool follow(const Patch& patch);
 
+        // Cadre de la page (ARBITRAGES.md, slice 13.B, points 2 et 3) : les
+        // points de page et l'encodeur touche, pour icon::drawPage. Module
+        // SRC seulement ; la slice 14.A l'etend aux autres modules, ou il
+        // reste vide en attendant.
+        icon::Marks marks() const;
+        // Encodeur touche : sa case montre sa valeur a la place de son nom, le
+        // bandeau son nom long. Sans effet sur une case vide. Vrai : l'etat a
+        // change, la page est a redessiner. Changer de module ou de page relache.
+        // La fenetre du Mac n'a pas d'encodeur qui se touche : l'hote appelle
+        // touch quand l'encodeur tourne, release 1 s apres le dernier pas.
+        bool touch(int encoder);
+        bool release();
+        int touched() const { return touched_; }
+
         struct Change
         {
             int id;
@@ -114,6 +128,7 @@ namespace misstables::host
         // Remplace les pages du module `module` ; vrai : la page affichee a change.
         bool replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast);
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
+        int touched_ = -1; // encodeur touche, -1 : aucun
         TableCatalog catalog_;
 
         std::optional<Change> turnTable(int id, int notches, bool folder, float now);

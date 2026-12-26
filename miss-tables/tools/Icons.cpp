@@ -127,12 +127,22 @@ namespace
         {
             // page:SRC1 a page:SRC4 : la page de ce rang du module SRC pour le
             // modele du patch (une machine en a jusqu'a 4 avant la page commune).
+            // page:SRC : la page commune de ce modele. Les pages de SRC portent
+            // leurs points de page (slice 13.B).
             const icon::Page* page = nullptr;
+            icon::Marks marks;
             if (target.size() == 9 && target.rfind("page:SRC", 0) == 0 && target[8] >= '1' && target[8] <= '4')
             {
                 const auto& all = icon::sourcePages(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
                 const auto rank = static_cast<std::size_t>(target[8] - '1');
                 page = rank == 0 || rank + 1 < all.size() ? all[rank] : nullptr;
+                marks = {static_cast<int>(all.size()), static_cast<int>(rank), -1};
+            }
+            else if (target == "page:SRC")
+            {
+                const auto& all = icon::sourcePages(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
+                page = all.back();
+                marks = {static_cast<int>(all.size()), static_cast<int>(all.size()) - 1, -1};
             }
             else
                 page = icon::findPage(target.substr(5));
@@ -140,7 +150,7 @@ namespace
                 throw ListError("page inconnue : " + target);
             Screen left(Screen::maxWidth);
             Screen right(Screen::maxWidth);
-            icon::drawPage(left, right, *page, patch);
+            icon::drawPage(left, right, *page, patch, nullptr, marks);
             return svg({&left, &right}, 2 * Screen::maxWidth, Screen::height, 2);
         }
         const int id = findParam(target);

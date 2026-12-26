@@ -4488,13 +4488,63 @@ patch garde ses valeurs de 0 à 1). À arbitrer pour la slice 14 :
 panoramiques en -64 à 63), et décider si le patch reste en unités
 propres (0 à 1, secondes, Hz) ou passe lui aussi en pas de 0 à 127.
 
-Reste de la 13.B : points de page (point 2), encodeur touché (point 3),
+Reste de la 13.B au 2026-12-25 (fait le 2026-12-26, voir « Suite de la
+13.B » plus bas) : points de page (point 2), encodeur touché (point 3),
 pictogrammes (point 4, livrés avec chaque machine : ceux de `SWARMER`
 faits en 13.C, ceux de `FM DRUM` en 13.D),
 case vide sans cadre (point 5 : une case vide écrit encore `--`).
 Non essayé faute de machine dans la table : cran d'encodeur sur une
 case à crans et retour aux défauts de bout en bout (règles essayées à
 part : `caseStep`, `caseValue`, `srccase::resets`).
+
+#### Suite de la 13.B (codée le 2026-12-26, v0.55.0)
+
+Fait : points de page (point 2), encodeur touché (point 3), case sans
+réglage vide (point 5). 333 tests verts (330 + 3). Regardé en aperçu
+(`miss-tables-icons`, pages 1 et 2 de `FM DRUM` et page commune), jamais
+essayé dans la fenêtre. Les 620 rendus de référence n'ont pas été
+rejoués : le moteur n'est pas touché.
+
+Où : `engine/Icons` (`icon::Marks`, `longName`, `valueText`, dernier
+argument de `drawPage`), `host/Facade` (`marks`, `touch`, `release`),
+`app/MainComponent` (touche tenue = encodeur touché), `tools/Icons.cpp`.
+
+Posé en codant, à confirmer :
+
+1. **Points de page** : dans les 3 colonnes libres à droite de la
+   dernière vignette, centrés sur la hauteur des vignettes, 5 pixels
+   d'un point au suivant ; un point = 1 pixel, le courant = carré de
+   3 x 3. Un point par page que `stepPage` parcourt, page commune
+   comprise : 5 pour `FM DRUM`, 2 pour `SWARMER` et pour un modèle de
+   Plaits, aucun pour `OFF` (une seule page).
+2. **Bandeau** : `NOM LONG=valeur` en capitales, à la place du nom du
+   patch (écran droit, calé à droite), comme sur le Digitone. La police
+   n'a pas de minuscules ; le signe `=` y est ajouté (`libs` 0.11.0).
+3. **Noms longs** : le titre déclaré par la machine (`Sweep Depth`) ;
+   `TUNE` ; `PITCH`, `MODEL`, `LEVEL` pour la page commune ; pour un
+   modèle de Plaits, son libellé, déjà écrit en entier. Les autres
+   modules reçoivent les leurs en 14.A.
+4. **Valeur sous le dessin** : calée à gauche, à la place du nom ;
+   la valeur d'ordinaire écrite à droite du nom s'efface le temps du
+   geste (elle serait écrite deux fois).
+5. **Dans la fenêtre du Mac**, la règle de la 14.A est prise dès
+   maintenant : touché = tourné, retour au nom 1 s après le dernier
+   pas (30 passages du timer). Une touche tenue sur une case en butée
+   compte comme touchée.
+6. **Un seul encodeur touché à la fois** : le dernier tourné. Changer
+   de module ou de page relâche.
+7. **Cadre réservé au module `SRC`** (`Facade::marks` rend un cadre
+   vide ailleurs) : la 14.A l'ouvre aux autres modules.
+8. **Case vide sur toutes les pages**, pas seulement celles de `SRC` :
+   `--` disparaît partout (le point 6 du cadrage, « les autres modules
+   ne bougent pas », visait l'ordre des cases). Un pas de LFO au-delà
+   du nombre de pas garde `--` : la case a un réglage, hors de la
+   liste. Dix images du manuel réexportées.
+9. **`page:SRC`** de `miss-tables-icons` tire la page commune du modèle
+   du patch : le constat de la 13.D (`PIT` montré pour une machine) est
+   clos.
+
+Reste de la 13.B : essai dans la fenêtre.
 
 ### 13.C : `SWARMER`
 

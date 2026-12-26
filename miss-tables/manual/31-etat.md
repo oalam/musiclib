@@ -35,6 +35,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 11.B | édition des pas d'un LFO dans la fenêtre : module `STEPS`, case `LEN` | « Modulation », « Le LFO à pas » |
 | 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL`, par dossier ; `Ctrl` + `TBL` change de dossier ; tables inutilisées retirées de la mémoire ; banque akwf triée en sous-dossiers | « Tables d'onde », « Parcourir les tables dans l'app » |
+| 13.B (cadre) | points de page, encodeur tourné (nom long et valeur au bandeau, valeur sous le dessin), case sans réglage vide ; module `SRC` | « Machines », « Les pages dans la fenêtre » |
 | 13.B (socle) | pages du module `SRC` selon le modèle : page du modèle sous ses libellés, puis page commune (`MDL`, `PIT`, `LVL` en dernière case) | « Source » |
 | 13.A | prise à machines : 32 cases de réglage par source (`source.m5` à `source.m32`), porte donnée au modèle ; aucune machine encore | « Source », « Les 32 cases » |
 

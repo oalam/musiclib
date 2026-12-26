@@ -1668,11 +1668,56 @@ namespace misstables::icon
         }
     }
 
+    std::string valueText(int id, const Patch& patch)
+    {
+        if (id < 0 || id >= allCount)
+            return {};
+        const float v = valueOf(patch, id);
+        if (id == param::srcPitch)
+            return shown(number("%+.2f", static_cast<double>(v)));
+        if (param::isSourceCase(id))
+        {
+            const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel)));
+            const CaseInfo* declared = model != nullptr ? caseAt(*model, id - param::srcCaseFirst) : nullptr;
+            if (declared != nullptr)
+                return shown(number(declared->decimals == 2 ? "%.2f" : "%.0f", static_cast<double>(caseShown(*declared, v))));
+            return shown(number("%.0f", std::round(static_cast<double>(std::clamp(v, 0.0f, 1.0f)) * 127.0)));
+        }
+        if (std::string text = label(id, patch); !text.empty())
+            return text;
+        const ParamInfo& info = infoOf(id);
+        if (!info.values.empty() && !isStep(id))
+            return shown(choice(id, patch));
+        return shown(number(info.max - info.min > 4.0f ? "%.0f" : "%.2f", static_cast<double>(v)));
+    }
+
+    std::string longName(int id, std::string_view name, const Patch& patch)
+    {
+        constexpr std::size_t most = 24;
+        if (id == param::srcModel)
+            return "MODEL";
+        if (id == param::srcLevel)
+            return "LEVEL";
+        if (id == param::srcPitch)
+            return name == "TUNE" ? "TUNE" : "PITCH";
+        if (id >= 0 && param::isSourceCase(id))
+            if (const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel))); model != nullptr)
+                if (const CaseInfo* declared = caseAt(*model, id - param::srcCaseFirst); declared != nullptr && !declared->title.empty())
+                    return shown(declared->title, most);
+        return shown(name, most);
+    }
+
     namespace
     {
     // Sous la vignette : le nom a gauche, la valeur en clair a droite.
-    void drawNames(screen::Screen& screen, int x, int y, std::string_view name, const std::string& text)
+    // Encodeur touche (`touched` non vide) : la valeur seule, a la place du nom.
+    void drawNames(screen::Screen& screen, int x, int y, std::string_view name, const std::string& text, const std::string& touched = {})
     {
+        if (!touched.empty())
+        {
+            screen.text(x, y + nameY, touched);
+            return;
+        }
         screen.text(x, y + nameY, name);
         if (!text.empty())
         {
@@ -1684,11 +1729,13 @@ namespace misstables::icon
     }
 
     // patch : les noms et les valeurs en clair ; heard : ce que le dessin lit.
-    void drawCaseWith(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Patch& heard, const Live* live)
+    void drawCaseWith(screen::Screen& screen, int x, int y, int id, std::string_view name, const Patch& patch, const Patch& heard, const Live* live, bool touched = false)
     {
-        // Case vide, ou pas au-dela du nombre de pas de la liste.
-        if (id < 0 || id >= allCount
-            || (isStepValue(id) && lfo::indexOfStep(id - stepFirst) >= patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - stepFirst))].count))
+        // Case sans reglage : vide, sans cadre (slice 13.B, point 5).
+        if (id < 0 || id >= allCount)
+            return;
+        // Pas au-dela du nombre de pas de la liste.
+        if (isStepValue(id) && lfo::indexOfStep(id - stepFirst) >= patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - stepFirst))].count)
         {
             screen.text(x, y + nameY, "--");
             return;
@@ -1711,24 +1758,25 @@ namespace misstables::icon
             const std::string big = !text.empty() ? text : shown(number(info.max - info.min > 4.0f ? "%.0f" : "%.2f", static_cast<double>(value(patch, id))));
             const int scale = Screen::textWidth(big, 2) <= width ? 2 : 1;
             screen.text(x + (width - Screen::textWidth(big, scale)) / 2, y + (height - Screen::glyphHeight * scale) / 2, big, scale);
-            screen.text(x, y + nameY, name);
+            screen.text(x, y + nameY, touched ? std::string_view(big) : name);
             return;
         }
         drawWith(screen, x, y, id, heard, live);
-        drawNames(screen, x, y, name, text);
+        drawNames(screen, x, y, name, text, touched ? valueText(id, patch) : std::string{});
     }
 
     // Un groupe de cases voisines qui montrent le meme objet (slice 8.F) : un
     // seul dessin sur toute leur largeur, a la maniere des ecrans Elektron ;
     // sous chaque encodeur, le nom et la valeur en clair de sa case.
-    void drawGroup(screen::Screen& screen, int x, int y, const Page& page, const Page::Group& group, const Patch& patch, const Patch& heard, const Live* live)
+    void drawGroup(screen::Screen& screen, int x, int y, const Page& page, const Page::Group& group, const Patch& patch, const Patch& heard, const Live* live, int touched)
     {
         const auto first = static_cast<std::size_t>(group.first);
         drawWith(screen, x, y, page.ids[first], heard, live, group.count * caseWidth - (caseWidth - width));
         for (int k = 0; k < group.count; ++k)
         {
             const auto at = first + static_cast<std::size_t>(k);
-            drawNames(screen, x + k * caseWidth, y, page.names[at], label(page.ids[at], patch));
+            drawNames(screen, x + k * caseWidth, y, page.names[at], label(page.ids[at], patch),
+                      static_cast<int>(at) == touched ? valueText(page.ids[at], patch) : std::string{});
         }
     }
     }
@@ -1936,7 +1984,7 @@ namespace misstables::icon
         return page;
     }
 
-    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live)
+    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live, const Marks& marks)
     {
         if (live != nullptr && !live->sounding)
             live = nullptr;
@@ -1946,13 +1994,33 @@ namespace misstables::icon
         constexpr int bandY = 3;
         constexpr int caseY = 18;
         left.text(3, bandY, shown(page.module, 12));
-        const std::string name = shown(patch.name, 20);
+        // Encodeur touche sur une case qui porte un reglage : son nom long et
+        // sa valeur a la place du nom du patch, comme sur le Digitone.
+        const int touched = marks.touched >= 0 && marks.touched < 8 && page.ids[static_cast<std::size_t>(marks.touched)] >= 0 ? marks.touched : -1;
+        const std::string name = touched < 0 ? shown(patch.name, 20)
+                                             : longName(page.ids[static_cast<std::size_t>(touched)], page.names[static_cast<std::size_t>(touched)], patch)
+                                                   + "=" + valueText(page.ids[static_cast<std::size_t>(touched)], patch);
         right.text(right.columns() - 3 - Screen::textWidth(name), bandY, name);
+        // Points de page : une colonne dans la marge droite de l'ecran droit,
+        // centree sur la hauteur des vignettes ; le point courant en carre.
+        if (marks.pages >= 2)
+        {
+            const int gap = std::clamp((height - 3) / (marks.pages - 1), 1, 5);
+            const int top = caseY + (height - gap * (marks.pages - 1)) / 2;
+            const int column = right.columns() - 2;
+            for (int p = 0; p < marks.pages; ++p)
+            {
+                if (p == marks.current)
+                    right.fill(column - 1, top + p * gap - 1, 3, 3);
+                else
+                    right.set(column, top + p * gap);
+            }
+        }
         const Patch& read = live != nullptr ? heard : patch;
         std::array<bool, 8> grouped{};
         for (const Page::Group& group : page.groups)
         {
-            drawGroup(group.first < 4 ? left : right, (group.first % 4) * caseWidth + (caseWidth - width) / 2, caseY, page, group, patch, read, live);
+            drawGroup(group.first < 4 ? left : right, (group.first % 4) * caseWidth + (caseWidth - width) / 2, caseY, page, group, patch, read, live, touched);
             for (int k = 0; k < group.count; ++k)
                 grouped[static_cast<std::size_t>(group.first + k)] = true;
         }
@@ -1960,7 +2028,7 @@ namespace misstables::icon
         {
             const auto k = static_cast<std::size_t>(i);
             if (!grouped[k])
-                drawCaseWith(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch, read, live);
+                drawCaseWith(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch, read, live, i == touched);
         }
     }
 }

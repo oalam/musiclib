@@ -1117,7 +1117,7 @@ ARBITRAGES.md, sous le même nom.
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL` par dossier, retrait des tables inutilisées, tri de la banque akwf | 0.50.0 | codé ; à essayer dans la fenêtre |
 | 13.A | prise à machines dans le moteur : 32 cases par source, déclaration d'une machine, porte, noms de cases dans le patch | 0.51.0 | fait ; aucune machine dans la table, rien à écouter |
 | 13.B (socle) | pages du module `SRC` selon le modèle, page commune (`MDL`, `PIT`, `LVL` en dernière case), geste `MDL`, crans des cases | 0.52.0 | codé ; à essayer dans la fenêtre |
-| 13.B (suite) | points de page, encodeur touché (nom long au bandeau, valeur sous le dessin), case vide sans cadre, pictogrammes des machines | | cadré ; à coder |
+| 13.B (suite) | points de page, encodeur tourné (nom long au bandeau, valeur sous le dessin, retour au nom après 1 s), case sans réglage vide ; module `SRC` seul, les autres en 14.A | 0.55.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
 | 13.C | machine `SWARMER` ; `TUNE` et `PIT` à la manière du Digitone (demi-ton par cran, centième en fin, octave avec `Ctrl`, deux décimales, règle graduée) ; dessin large `DET` / `MIX` | 0.53.0 | codé ; à écouter et à essayer dans la fenêtre |
 | 13.D | machine `FM DRUM` : 4 pages, 29 cases, 7 algorithmes, bruit, transitoires de synthèse ; ses dessins | 0.54.0 | codé ; à écouter et à essayer dans la fenêtre |
 | 13.E | patchs (kicks, caisses, charleys, nappes d'essaim) et chapitre du manuel | | cadré et arbitré le 2026-12-25 ; à coder |

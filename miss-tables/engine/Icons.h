@@ -157,8 +157,28 @@ namespace misstables::icon
     // Page du module STEPS quand aucun LFO n'est en forme step : 8 cases vides.
     const Page& noStepPage();
 
+    // Cadre d'une page (ARBITRAGES.md, slice 13.B, points 2 et 3), a la
+    // maniere du Digitone : les points de page et l'encodeur touche.
+    struct Marks
+    {
+        int pages = 0;    // pages que le module parcourt : un point chacune ; moins de 2 : aucun point
+        int current = 0;  // rang de la page affichee : son point en carre
+        int touched = -1; // encodeur touche, de 0 a 7 ; -1 : aucun
+    };
+    // Valeur d'un reglage en clair, toujours ecrite (label se tait quand le
+    // dessin suffit) : celle que montre l'encodeur touche.
+    std::string valueText(int id, const Patch& patch);
+    // Nom long d'une case, pour le bandeau : le titre d'une case de machine
+    // (« SWEEP DEPTH »), TUNE, PITCH, MODEL, LEVEL pour la source ; a defaut
+    // `name`, le nom ecrit sous le dessin. Dans les signes de l'ecran.
+    std::string longName(int id, std::string_view name, const Patch& patch);
+
     // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
     // nom du module a gauche, nom du patch a droite. Les cases d'un groupe
     // partagent un dessin large ; chacune garde son nom et sa valeur dessous.
-    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr);
+    // Une case sans reglage reste vide. Avec marks : une colonne de points au
+    // bord droit de l'ecran droit, un par page, le courant en carre ; pour
+    // l'encodeur touche, le bandeau ecrit « NOM LONG=valeur » a la place du
+    // nom du patch et la valeur prend la place du nom sous le dessin.
+    void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr, const Marks& marks = {});
 }

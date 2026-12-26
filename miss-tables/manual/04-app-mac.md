@@ -91,6 +91,13 @@ milieu). `1` et `2` sont les deux premières touches de la rangée des
 chiffres, sans `Maj` : sur un clavier AZERTY, celles qui écrivent `&` et
 `é`.
 
+Dans le module `SRC`, l'écran reprend trois repères du Digitone : une
+colonne de points de page au bord droit, le point courant en carré ;
+quand un encodeur tourne, son nom long et sa valeur au bandeau (`SWEEP
+DEPTH=41`) et la valeur à la place du nom sous le dessin, pendant une
+seconde après le dernier cran ; une case sans réglage reste vide
+(« Machines », « Les pages dans la fenêtre »).
+
 Une touche tenue parcourt toute la plage d'un réglage en 4 secondes
 environ. Une fréquence avance en octaves ; une durée d'enveloppe avance
 finement au début de sa course (le premier quart couvre de 0 à 156 ms).

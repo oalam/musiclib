@@ -300,6 +300,13 @@ void MainComponent::pollKeyboard()
         const int steps = keys::stepsPerPoll
                         * ((keyDown (keys::mac::turnRight[i], keys::turnRight[i]) ? 1 : 0)
                            - (keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]) ? 1 : 0));
+        // Encodeur tourne = encodeur touche (slice 13.B) : sa valeur sous le dessin, son nom long au bandeau.
+        if (steps != 0)
+        {
+            touchTicks = 0;
+            if (facade.touch (i))
+                screensStale = true;
+        }
         if (const auto change = facade.turn (i, steps, mods.isShiftDown() && ! alt, host.currentPatch(), alt))
         {
             // Geste MDL : changer de modele remet les cases aux defauts d'une machine.
@@ -394,6 +401,9 @@ void MainComponent::timerCallback()
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).
     if (facade.follow (host.currentPatch()))
         pageChanged();
+    // Encodeur touche : retour au nom 1 s apres le dernier pas.
+    if (facade.touched() >= 0 && ++touchTicks > timerHz && facade.release())
+        screensStale = true;
     // Valeurs jouees (slice 8.D) : tant qu'une voix sonne, la page se redessine a chaque passage.
     const Live live = host.live();
     if (screensStale || live.sounding || wasSounding)
@@ -404,13 +414,13 @@ void MainComponent::timerCallback()
             s.clear();
         const int part = host.focused();
         if (host.partOn (part))
-            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live);
+            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, facade.marks());
         else
         {
             // Partie 2 eteinte : la page de depart, sans nom de patch.
             Patch off = host.currentPatch();
             off.name = "OFF";
-            icon::drawPage (screens[0], screens[1], facade.page(), off);
+            icon::drawPage (screens[0], screens[1], facade.page(), off, nullptr, facade.marks());
         }
         // Repere de la partie visee, au bout du bandeau de l'ecran gauche.
         const std::string tag = part == 1 ? "P2" : "P1";
