@@ -8,6 +8,8 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : résonance du filtre à fond mesurée sur les 27 types
+  (ARBITRAGES.md, slice 14) ; rien à coder, point clos le 2026-12-26.
 - Documentation : `SPEC.md` réduite à la description de l'outil (en
   service et cible), 4 364 lignes ramenées à 1 073. Les cadrages, les
   décisions datées, les mesures et les retours d'écoute passent dans

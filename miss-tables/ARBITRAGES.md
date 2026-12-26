@@ -5440,9 +5440,46 @@ Posé en codant, à confirmer :
    part ; le limiteur de sortie reste le dernier rempart.
 3. **Valeur non numérique** : elle traverse l'écrêtage, le garde-fou
    du résonateur et celui de la sortie gardent la main.
-4. Reste à part, non codé : la résonance du filtre à fond (+13,6 à
-   +17,4 dB), et le saut de niveau lui-même (gain du résonateur asservi
-   à son entrée, écarté le 2026-12-26 au profit de l'écrêtage).
+4. Reste à part, non codé : le saut de niveau lui-même (gain du
+   résonateur asservi à son entrée, écarté le 2026-12-26 au profit de
+   l'écrêtage). La résonance du filtre à fond est close plus bas.
+
+### Résonance du filtre à fond : mesurée, rien à coder (arbitré le 2026-12-26)
+
+Mesure avant de coder : `nuee-basse` (`filter1.cutoff` 340 Hz, `drive`
+0,7), le type et la résonance du filtre 1 seuls changés, les 27 types
+à résonance. Fenêtre de 50 ms la plus forte, en dBFS ; le patch tel
+quel joue à -27,3.
+
+| Type | `res` 0 | 0,38 | 0,7 | 0,9 | 1 | Crête à 1 |
+|---|---|---|---|---|---|---|
+| `LP Ldr24` | -18,7 | -27,3 | -30,9 | -14,9 | -12,9 | -8,3 |
+| `LP Fat12` | -13,5 | -19,1 | -19,5 | -15,9 | -11,9 | -0,6 |
+| `SVF LBH`, `SVF LNH` | -13,5 | -13,5 | -13,5 | -13,5 | -6,9 | -0,6 |
+| `LP 8 Pole` | -13,5 | -13,5 | -13,5 | -13,5 | -10,0 | -1,4 |
+| `LP 3-Ler` | -13,5 | -19,2 | -19,5 | -18,2 | -14,2 | -3,2 |
+| `LP CWarp` | -12,8 | -7,2 | -5,7 | -5,7 | -5,6 | 0,0 |
+| `BP Stn12` | -33,7 | -31,7 | -28,8 | -25,4 | -20,2 | -9,5 |
+| `HP Stn12` | -33,9 | -31,6 | -28,4 | -25,0 | -20,1 | -7,6 |
+| `BP CWarp` | -63,0 | -36,0 | -24,6 | -21,1 | -19,9 | -8,6 |
+| `BP RWarp` | -62,8 | -35,4 | -23,5 | -20,9 | -20,6 | -12,2 |
+
+Les 16 autres types restent entre -45,9 et -13,3 à résonance 1, crête
+sous -5,7 dBFS.
+
+Lecture : le +13,6 dB relevé sur `LP Ldr24` (27,3 - 13,7 ; ici
+27,3 - 12,9 = 14,4) n'est pas un débordement. L'échelle se met à
+osciller seule entre `res` 0,7 et 0,9 et sort à -12,9 dB, le niveau
+d'un `SVF` à toute résonance (-13,5) ; elle paraît forte parce que le
+patch, à `res` 0,38, joue à -27,3. Quatre types seulement dépassent le
+plein niveau à résonance 1 et vont au limiteur de sortie : `LP Fat12`,
+`SVF LBH` / `LNH`, `LP 8 Pole`, `LP CWarp` (ce dernier dès `res` 0,38).
+
+Proposé : écrêtage doux en sortie de filtre, par voix ; ne rien coder ;
+compenser le niveau selon la résonance, type par type. **Retenu par
+l'utilisateur : ne rien coder.** L'auto-oscillation à résonance 1 est
+le comportement d'un filtre acid, le limiteur de sortie tient les
+quatre types qui débordent. Point clos.
 
 ### État de la 8.H (codée le 2026-12-26, v0.61.0)
 
