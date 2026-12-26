@@ -162,7 +162,7 @@ def read_library(table: ParamTable, folder: Path, model: str | None = None) -> L
     return Library(patches=count, values=values, cases=cases)
 
 
-def _to_unit(info: ParamInfo, value: float) -> float:
+def to_unit(info: ParamInfo, value: float) -> float:
     """Place de 0 à 1 dans la plage : logarithmique pour les Hz, racine cubique pour les durées."""
     if info.octaves:
         return float(np.log(value / info.min) / np.log(info.max / info.min))
@@ -170,7 +170,7 @@ def _to_unit(info: ParamInfo, value: float) -> float:
     return float(unit ** (1.0 / 3.0)) if _is_time(info) else unit
 
 
-def _from_unit(info: ParamInfo, unit: float) -> float:
+def from_unit(info: ParamInfo, unit: float) -> float:
     if info.octaves:
         return float(info.min * (info.max / info.min) ** unit)
     return info.min + (unit**3 if _is_time(info) else unit) * (info.max - info.min)
@@ -193,12 +193,12 @@ class Sampler:
     def continuous(self, info: ParamInfo, seen: list[float]) -> float:
         rng = self.rng
         if not seen or rng.random() < UNIFORM:
-            return _from_unit(info, rng.random())
+            return from_unit(info, rng.random())
         picked = rng.choice(seen)
         if rng.random() < EXACT:
             return picked
-        unit = min(1.0, max(0.0, _to_unit(info, picked) + rng.gauss(0.0, SPREAD)))
-        return _from_unit(info, unit)
+        unit = min(1.0, max(0.0, to_unit(info, picked) + rng.gauss(0.0, SPREAD)))
+        return from_unit(info, unit)
 
     def choice(self, info: ParamInfo, seen: list[float], skipped: frozenset[str]) -> int:
         """Rang d'un réglage à choix, hors des noms de `skipped`."""
@@ -337,6 +337,13 @@ def _pooled_fx(library: Library, case: int) -> Library:
     return library.model_copy(update={"values": {**library.values, f"fx{case}.type": pooled}})
 
 
+def drum_frame(table: ParamTable) -> PatchJson:
+    """Ce qui ne se tire pas au palier a : opérateurs à 0, ampli et source à 1, FM DRUM."""
+    frame: PatchJson = {f"op{o}.level": 0.0 for o in range(1, table.operators + 1)}
+    frame.update({"amp.level": 1.0, "source.level": 1.0, "source.model": FM_DRUM})
+    return frame
+
+
 def draw_patch(sampler: Sampler, tier: Tier, index: int) -> DrawnPatch:
     """Tire le patch de rang `index` du palier `tier`, rangé sous sa forme canonique."""
     rng = sampler.rng
@@ -347,13 +354,10 @@ def draw_patch(sampler: Sampler, tier: Tier, index: int) -> DrawnPatch:
     if tier is Tier.A:
         if FM_DRUM not in {source.name for source in sampler.table.sources}:
             raise DrawError(f"modèle {FM_DRUM} absent de la table du moteur")
-        for o in range(1, sampler.table.operators + 1):
-            params[f"op{o}.level"] = 0.0
+        params.update(drum_frame(sampler.table))
         for name in AMP_KEYS:
             params[name] = sampler.param(name, sampler.drums)
-        params["amp.level"] = 1.0
         _draw_source(sampler, FM_DRUM, sampler.drums, params)
-        params["source.level"] = 1.0
     else:
         matrix = _draw_voice(sampler, params)
         if tier is Tier.C:

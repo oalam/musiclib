@@ -4,6 +4,34 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `pyproject.toml` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de `miss-tables/ARBITRAGES.md` entre crochets.
 
+## [0.4.0] - 2026-12-26
+
+### Ajouté
+
+- Première part de la 15.C : modèle entraîné de zéro au palier a, jugé
+  au son. [15.C]
+  - `miss_match.targets` : cibles du palier a (31 valeurs de 0 à 1, 3
+    classes), patch vers cibles et retour.
+  - `miss_match.model` : transformeur sur mel (6 couches de 256
+    valeurs, 4,8 millions de poids) ; le niveau est retiré à l'entrée,
+    la note et la durée tenue entrent à côté du mel.
+  - `miss_match.train` : entraînement sur un jeu, exemples tenus à part
+    (2 derniers lots), fiche `modele.json`, relecture, prédiction.
+  - `miss_match.evaluate` : écart au son sur les exemples tenus à part
+    (patch vrai et patch prédit rendus à la même note, repère
+    « hasard »), patch tiré d'un fichier son.
+  - Commandes `miss-match train <jeu> --nom N [--epoques 20]
+    [--lots N] [--a-part 2] [--paquet 256]`, `miss-match evaluate
+    <modèle> [--nombre 500] [--court]`, `miss-match predict <modèle>
+    <référence> <sortie.json> [--note 33] [--tenue 0.2] [--court]`.
+- Dépendance : PyTorch.
+
+### Modifié
+
+- `miss_match.draw` : `to_unit` et `from_unit` publics, `drum_frame`
+  (cadre fixe du palier a) mis en commun avec les cibles. Le tirage ne
+  change pas.
+
 ## [0.3.0] - 2026-12-26
 
 ### Ajouté

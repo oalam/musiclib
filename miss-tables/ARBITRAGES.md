@@ -5611,7 +5611,7 @@ réordonnées par la slice 14 ; elles ont été laissées telles quelles
 (chapitres du manuel à reprendre en 14.E), seule
 `19-icone-page-mod.svg` est ajoutée.
 
-## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés ; 15.A et 15.B codées le 2026-12-26)
+## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés ; 15.A et 15.B codées le 2026-12-26 ; 15.C entamée le 2026-12-26 : socle et modèle de zéro au palier a)
 
 Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée
 d'un morceau ; il écrit `patches/perso/hh-909-5.json`, un patch
@@ -6005,6 +6005,153 @@ Total : 211,8 + 268,2 + 348,6 = 828,6 s, soit 13 min 49 s, et
 (100 000 + retirés). Le dossier par défaut du code reste
 `~/.cache/miss-tables/match/jeux/` (proposition 8). Les monter vers le
 million se fera sur ce disque, selon la courbe de la 15.C (V6).
+
+
+### État de la 15.C (entamée le 2026-12-26, miss-match v0.4.0 : socle et modèle de zéro au palier a ; jamais écoutée)
+
+Exemple : `uv run miss-match train /Volumes/xtreme/miss-match/jeux/a-g1
+--nom a-zero-100k --epoques 20` entraîne un transformeur sur 98 000
+exemples et écrit `~/.cache/miss-tables/match/modeles/a-zero-100k/`
+(18 Mo) ; `miss-match evaluate a-zero-100k` dit son écart au son ;
+`miss-match predict a-zero-100k "HH 909 5 sr2.wav" hh5.json` en tire un
+patch.
+
+La 15.C est découpée en trois parts (découpage posé en codant, à
+confirmer) :
+
+| Part | Contenu | État |
+|---|---|---|
+| 15.C1 | cibles et têtes du palier a, modèle entraîné de zéro (candidat iv de V1), temps d'entraînement sur le Mac, évaluation au son | fait le 2026-12-26 |
+| 15.C2 | banc des pré-entraînés sur le palier a : encodeur de DAC, CLAP, 16 kHz + bandes (candidats i à iii) ; le banc tranche | à venir |
+| 15.C3 | cibles des paliers b et c (matrice, blocs éteints, famille du son), entraînement de l'encodeur retenu, courbe de l'écart selon la taille du jeu (V6) | à venir |
+
+Fait, dans `match/` (80 tests verts, dont 12 avec le vrai moteur ; ruff et
+mypy propres) :
+
+- **Cibles** (`miss_match.targets`) : au palier a, 31 valeurs de 0 à 1
+  (les 4 temps de l'ampli, `source.pitch`, 26 cases de `FM DRUM`) et 3
+  classes (`ALGO` parmi 7, `NRST` et `NRM` parmi 2). Aller et retour
+  patch, cibles, patch vérifié.
+- **Modèle de zéro** (`miss_match.model`) : transformeur de 6 couches
+  de 256 valeurs, 4 822 826 poids, sur le mel découpé en 8 x 15 pavés
+  de 16 bandes x 10 trames.
+- **Entraînement** (`miss_match.train`), **évaluation au son**
+  (`miss_match.evaluate`), commandes `train`, `evaluate`, `predict`.
+
+**Première mesure (V1) : temps d'entraînement sur le Mac (M4 Pro,
+MPS).** 98 000 exemples, 20 époques : 2 597 s, soit 43 min 17 s
+(124,5 s par époque en moyenne hors perturbation ; 98 000 x 20 /
+2 597 = 755 exemples par seconde). À cette cadence, un jeu de
+1 000 000 : 1 000 000 / 755 = 1 325 s, soit 22 min par époque ; 20
+époques = 26 500 s, soit 7 h 22 min. **Seuil « gérable » proposé : une
+nuit (8 h) pour un entraînement final, une heure pour un essai de
+banc.** Le modèle de zéro tient ces deux seuils ; il reste donc au
+banc.
+
+**Écart au son, 500 exemples tenus à part** (médiane, quartiles entre
+parenthèses ; fenêtres longues de 0 à 180 ms) :
+
+| | Écart par bandes | Écart multi-échelle | Enveloppe |
+|---|---|---|---|
+| `a-zero-100k` (98 000 exemples) | 7,24 dB (5,02 à 10,29) | 10,29 dB (8,51 à 12,56) | 0,959 |
+| `a-zero-10k` (10 000 exemples, `--lots 10`, 265 s) | 9,20 dB (6,84 à 12,91) | 12,53 dB (10,48 à 16,01) | 0,931 |
+| repère « hasard » (patch d'un autre exemple, même note) | 13,21 dB (9,64 à 17,35) | 18,86 dB (15,50 à 22,32) | 0,764 |
+
+Le modèle ramène l'écart par bandes de 13,21 à 7,24 dB, soit 7,24 /
+13,21 = 55 % du hasard.
+
+**Sur les `HH 909` du pack, modèle seul, sans retouche** (note 33 ;
+`~/Documents/samples/solaris/07 HAT/`) :
+
+| Référence | Tenue, fenêtres | Écart par bandes | Multi-échelle | Enveloppe | Repère de `cale_fmdrum.py` (avant / après calage) |
+|---|---|---|---|---|---|
+| `HH 909 5 sr2.wav` (ouvert) | 0,3 s, longues | 9,21 dB | 12,01 dB | 0,993 | 6,85 / 2,19 dB |
+| `HH 909 4 sr2.wav` (ouvert) | 0,3 s, longues | 9,15 dB | 11,19 dB | 0,972 | non mesuré |
+| `HH 909 1 sr2.wav` (fermé) | 0,05 s, courtes | 5,19 dB | 7,59 dB | 0,998 | 5,70 / 1,92 dB |
+
+La tenue donnée change peu : `HH 909 5` à 0,1 et 0,2 s de tenue donne
+9,68 et 9,22 dB ; `HH 909 1` à 0,1 s, 5,14 dB. Les repères de
+`cale_fmdrum.py` sont mesurés sur la phrase et non sur une note seule :
+la comparaison est indicative.
+
+Ce que ces relevés disent :
+
+1. **Le modèle seul n'atteint pas le critère de la proposition 9**
+   (2,19 et 1,92 dB), et de loin : 9,21 et 5,19 dB. Sur l'ouvert il
+   fait moins bien que le patch écrit à la main avant calage (6,85 dB).
+   C'est attendu : le critère vise l'outil entier, retouche par la
+   mesure comprise (15.D).
+2. **L'erreur sur les réglages ne dit presque rien.** Sur les exemples
+   tenus à part, l'erreur moyenne des valeurs est de 0,1494 contre
+   0,1678 pour « toujours répondre la médiane », et les classes sont
+   justes à 74,4 % contre 74,1 % pour la classe majoritaire ((49,8 +
+   90,7 + 81,8) / 3). Pourtant l'écart au son est presque divisé par
+   deux. C'est la deuxième limite connue, mesurée : la plupart des 31
+   réglages de `FM DRUM` ne se lisent pas dans le son (une régression
+   linéaire de contrôle n'en lit que trois : hauteur, `DEC`, `NLEV`),
+   et le modèle répond pour eux une valeur moyenne. V7 est confirmé :
+   on juge au son.
+3. **Le modèle sur-apprend dès l'époque 16** : la perte d'entraînement
+   baisse encore (0,8439 à 0,8202) quand l'erreur à part ne bouge plus
+   (0,1492 à 0,1494). Plus d'exemples aident (V6) : de 10 000 à 98 000
+   exemples, l'écart par bandes passe de 9,20 à 7,24 dB, soit
+   9,20 - 7,24 = 1,96 dB de gagné pour dix fois plus d'exemples. Deux
+   points seulement ; la courbe est à compléter en 15.C3 avant de
+   monter vers le million.
+4. **Hors domaine** : de 7,24 dB (médiane du jeu) à 9,2 dB sur les deux
+   charleys ouverts, soit 9,2 / 7,24 = 1,27 fois. La chute est plus
+   faible que le facteur 2 de la littérature, sur deux sons seulement.
+
+Posé en codant, à confirmer :
+
+1. **Case à crans** : une classe jusqu'à 16 crans ; au-delà (`PHC`, 92
+   crans) une valeur continue ramenée au cran le plus proche.
+2. **Le niveau est retiré à l'entrée du modèle** : dB sous la bande la
+   plus forte du son, sur 80 dB. Les mesures d'écart ne voient pas le
+   niveau, et un sample du pack n'arrive pas au niveau des rendus.
+3. **La note jouée et la durée tenue entrent dans le modèle**, à côté
+   du mel : sans elles, `source.pitch` et la note se confondent.
+   Conséquence pour la 15.D : il faut les lui donner. Pour une
+   percussion, la hauteur détectée (proposition 6) n'a pas de sens :
+   `predict` prend la note 33 (celle de `cale_fmdrum.py`) et 0,2 s de
+   tenue par défaut.
+4. **Forme du modèle de zéro** : pavés de 16 bandes x 10 trames
+   (53 ms), 120 pavés + 1 jeton pour la note et la tenue, moyenne des
+   jetons en sortie. Aucun essai d'autre forme n'a été fait.
+5. **Perte** : écart absolu moyen sur les valeurs + entropie croisée
+   moyenne des classes. AdamW, pas de 3e-4 monté sur 5 % des pas puis
+   descendu en cosinus, paquets de 256, 20 époques.
+6. **Exemples tenus à part** : les 2 derniers lots du jeu (2 000
+   exemples), jamais vus à l'entraînement ; `--lots N` n'entraîne que
+   sur les N premiers, pour la courbe de taille.
+7. **Repère « hasard »** de l'évaluation : le patch de l'exemple
+   suivant, joué à la note et à la tenue de l'exemple jugé.
+8. **Dossier des modèles** : `~/.cache/miss-tables/match/modeles/<nom>/`
+   (proposition 8), `modele.pt` et `modele.json`.
+9. **`predict` ne lit que du 48 kHz** et refuse le reste ; le
+   rééchantillonnage est laissé à la 15.D.
+10. **Dépendance** : PyTorch 2.16 (760 Mo de `.venv` en tout).
+11. **`draw.py`** : `to_unit` et `from_unit` deviennent publics,
+    `drum_frame` porte le cadre fixe du palier a (mis en commun avec
+    les cibles). Le tirage ne change pas (`DRAW_VERSION` reste à 1).
+
+**À arbitrer : la version du moteur dans la fiche d'un jeu.** Les trois
+jeux ont été rendus par le moteur 0.67.1 ; le dépôt est passé en 0.68.0
+(8.G, des pages de la fenêtre). Vérifié le 2026-12-26 : 100 exemples
+de chaque jeu rejoués par le moteur 0.68.0 donnent des mel identiques
+à l'octet (300 sur 300), le son n'a donc pas bougé. Mais la règle de la
+proposition 10 compare les numéros : `miss-match dataset` refuse
+aujourd'hui d'agrandir `a-g1` vers le million, et `predict` prévient
+à chaque appel. Deux issues : (a) une « version du son » à part dans le
+moteur, montée seulement quand un rendu change ; (b) garder le numéro
+du moteur et ajouter à `dataset` une vérification par rejeu (un lot
+rejoué identique vaut accord). Non tranché, rien n'est codé.
+
+Pour la 15.C2 : les candidats pré-entraînés lisent une forme d'onde
+(« État de la 15.B », point 3). Il faudra un jeu du palier a écrit avec
+`--son` (100 000 x 0,8 s x 48 000 x 2 octets = 7,7 Go avant
+compression, sur le disque externe) et les poids téléchargés hors du
+disque du Mac (14 Go libres).
 
 
 ## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26 ; 16.D recadrée et codée le même jour ; 16.E faite le même jour, slice close)

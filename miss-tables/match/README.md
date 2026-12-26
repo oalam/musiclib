@@ -15,7 +15,7 @@ section 7.
 |---|---|---|
 | 15.A | socle : rendu d'une note, table des réglages, mesure d'écart, tirage de patchs | codé le 2026-12-26 (v0.2.0), jamais écouté ; 11 choix à confirmer dans ARBITRAGES.md, « État de la 15.A » |
 | 15.B | jeu d'exemples : générateur rejouable, hors du dépôt | codé le 2026-12-26 (v0.3.0) ; trois jeux de 100 000 écrits dans `/Volumes/xtreme/miss-match/jeux/` (`a-g1`, `b-g1`, `c-g1`) ; 9 choix à confirmer dans ARBITRAGES.md, « État de la 15.B » |
-| 15.C | modèle : banc des encodeurs, têtes, entraînement | à venir |
+| 15.C | modèle : banc des encodeurs, têtes, entraînement | entamée le 2026-12-26 (v0.4.0) : cibles du palier `a`, modèle entraîné de zéro (`a-zero-100k` : 7,24 dB d'écart par bandes médian contre 13,21 au hasard, 43 min d'entraînement), évaluation au son ; restent le banc des pré-entraînés (15.C2) et les paliers `b` et `c` (15.C3) ; choix à confirmer dans ARBITRAGES.md, « État de la 15.C » |
 | 15.D | outil : son de référence vers patch, retouche par la mesure | à venir |
 | 15.E | manuel | à venir |
 
@@ -29,6 +29,9 @@ uv run miss-match params                       # résumé de la table des régla
 uv run miss-match gap ref.wav rendu.wav        # les trois mesures d'écart ; --court pour un son bref
 uv run miss-match draw /tmp/tirage --palier b --nombre 20 --graine 1 --rendre
 uv run miss-match dataset --palier a --nombre 100000 --graine 1   # écrit ou complète ~/.cache/miss-tables/match/jeux/a-g1/
+uv run miss-match train /Volumes/xtreme/miss-match/jeux/a-g1 --nom a-zero-100k --epoques 20   # entraîne, écrit ~/.cache/miss-tables/match/modeles/a-zero-100k/
+uv run miss-match evaluate a-zero-100k --nombre 500               # écart au son sur les exemples tenus à part
+uv run miss-match predict a-zero-100k "HH 909 5 sr2.wav" /tmp/hh5.json --note 33 --tenue 0.3   # patch tiré d'un son par le modèle seul
 ```
 
 `draw` écrit un patch par fichier (`tirage-b-000003.json`), dit la note
@@ -60,6 +63,30 @@ lots dans `~/.cache/miss-tables/match/jeux/a-g1/`, en 3 min 40 s et
   `patches/` ; si l'un des trois a changé, la commande refuse de
   compléter le jeu : il se refait dans un autre dossier (`--dossier`).
 
+`train` entraîne un modèle sur un jeu (palier `a` seulement pour
+l'instant) : un petit transformeur qui lit le mel, entraîné de zéro.
+
+- **Exemples tenus à part.** Les 2 derniers lots du jeu (`--a-part`),
+  soit 2 000 exemples, ne servent jamais à l'entraînement. `--lots 10`
+  n'entraîne que sur les 10 premiers lots : c'est ainsi que l'on trace
+  l'écart en fonction de la taille du jeu.
+- **Fichiers.** `modele.pt` (les poids) et `modele.json` (la fiche :
+  forme du modèle, ordre des cibles, fiche du jeu, version du moteur,
+  relevé par époque).
+- **Ce que le modèle lit.** Le mel d'où le niveau est retiré (dB sous
+  la bande la plus forte), la note jouée et la durée tenue.
+- **Ce qu'il rend.** Une valeur de 0 à 1 par réglage continu, une
+  classe par réglage à crans (`miss_match.targets`).
+
+`evaluate` juge le modèle au son, jamais sur les réglages : il rend le
+patch vrai et le patch prédit de chaque exemple tenu à part, à la même
+note, et donne la médiane des trois mesures de `gap`. La ligne
+« hasard » est le repère : le patch d'un autre exemple, à la même note.
+
+`predict` passe un fichier son (48 kHz, une note) dans le modèle, écrit
+le patch, le rend à côté et dit l'écart. C'est le modèle seul, sans la
+retouche par la mesure de la 15.D.
+
 Cadence relevée sur le Mac (M4 Pro, 8 processus, x2) : 456 exemples par
 seconde au palier `a`, 356 au `b`, 272 au `c`. Place : 3 à 5 ko par
 exemple.
@@ -75,6 +102,10 @@ exemple.
 | `draw.py` | tirage par palier, forme canonique, test « s'entend » |
 | `mel.py` | mel d'un exemple, tel qu'il est gardé sur disque |
 | `dataset.py` | jeu d'exemples : fiche, lots, rejet des muets, reprise |
+| `targets.py` | cibles du modèle : patch vers valeurs de 0 à 1 et classes, et retour (palier a) |
+| `model.py` | transformeur sur mel, entraîné de zéro (PyTorch) |
+| `train.py` | entraînement, fiche du modèle, relecture, prédiction |
+| `evaluate.py` | écart au son sur les exemples tenus à part, patch tiré d'un fichier |
 
 ## Installation
 
@@ -84,7 +115,7 @@ Depuis `miss-tables/match/` :
 uv sync --extra dev
 ```
 
-numpy, pydantic et soundfile sont installés. PyTorch ne l'est pas : il n'arrive qu'avec la 15.C.
+numpy, pydantic, soundfile et PyTorch sont installés (PyTorch : 400 Mo environ dans `.venv`).
 
 ## Vérifications
 

@@ -147,3 +147,26 @@ def test_dataset_rejoue_a_l_identique_sur_plusieurs_fils(
     capsys.readouterr()
     assert main([*args, "--lot", "20", "--fils", "3", "--dossier", str(tmp_path / "a")]) == 0
     assert "0 exemples écrits" in capsys.readouterr().out
+
+
+def test_un_patch_decode_rejoue_le_meme_son(render: Path, tmp_path: Path) -> None:
+    """15.C : cibles puis patch décodé donnent, au moteur, le son du patch tiré."""
+    from miss_match.targets import decode, encode, make_layout
+
+    table = load_param_table(render)
+    layout = make_layout(table, Tier.A)
+    assert (len(layout.continuous), layout.classes) == (31, [7, 2, 2])
+    sampler = make_sampler(table, miss_tables_root() / "patches", 5)
+    gaps = []
+    for index in range(6):
+        drawn = draw_patch(sampler, Tier.A, index)
+        back = decode(layout, table, *encode(layout, table, drawn), "retour")
+        sounds = []
+        for name, patch in (("tire", drawn.patch), ("retour", back)):
+            path = tmp_path / f"{name}-{index}.json"
+            path.write_text(json.dumps(patch), encoding="utf-8")
+            render_note(path, path.with_suffix(".wav"), drawn.note, drawn.duration, render=render)
+            sounds.append(read_mono(path.with_suffix(".wav")))
+        if playable(sounds[0][0]):
+            gaps.append(measure(*sounds[0], *sounds[1]).bands_db)
+    assert gaps and max(gaps) < 0.5

@@ -27,8 +27,12 @@ from miss_match.engine import (
     miss_tables_root,
     render_note,
 )
+from miss_match.evaluate import EvaluateError, SoundStats, evaluate_sound, match_reference
 from miss_match.gap import GapError, measure_files, read_mono
 from miss_match.mel import MelError
+from miss_match.model import ModelError
+from miss_match.targets import TargetError
+from miss_match.train import MODELS, EpochLog, TrainConfig, TrainError, load_model, train
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -64,6 +68,25 @@ def build_parser() -> argparse.ArgumentParser:
     dataset.add_argument(
         "--dossier", type=Path, help=f"dossier du jeu ({DATASETS}/<palier>-g<graine> par défaut)"
     )
+    fit = commands.add_parser("train", help="entraîne un modèle sur un jeu d'exemples")
+    fit.add_argument("jeu", type=Path, help="dossier du jeu d'exemples")
+    fit.add_argument("--nom", required=True, help=f"nom du modèle, écrit dans {MODELS}/<nom>")
+    fit.add_argument("--epoques", type=int, default=20)
+    fit.add_argument("--lots", type=int, help="premiers lots pris pour l'entraînement (tous)")
+    fit.add_argument("--a-part", type=int, default=2, help="derniers lots tenus à part (2)")
+    fit.add_argument("--paquet", type=int, default=256, help="exemples par pas (256)")
+    fit.add_argument("--dossier", type=Path, help="dossier du modèle, à la place de --nom")
+    judge = commands.add_parser("evaluate", help="écart au son d'un modèle, exemples tenus à part")
+    judge.add_argument("modele", type=Path, help="dossier ou nom du modèle")
+    judge.add_argument("--nombre", type=int, default=500)
+    judge.add_argument("--court", action="store_true", help="son bref : fenêtres de 0 à 70 ms")
+    guess = commands.add_parser("predict", help="patch tiré d'un son par le modèle seul")
+    guess.add_argument("modele", type=Path, help="dossier ou nom du modèle")
+    guess.add_argument("reference", type=Path)
+    guess.add_argument("sortie", type=Path, help="patch à écrire ; le rendu est écrit à côté")
+    guess.add_argument("--note", type=int, default=33)
+    guess.add_argument("--tenue", type=float, default=0.2, help="durée tenue, en secondes")
+    guess.add_argument("--court", action="store_true", help="son bref : fenêtres de 0 à 70 ms")
     return parser
 
 
@@ -150,6 +173,79 @@ def _dataset(args: argparse.Namespace) -> None:
         print(f"cadence : {report.written / report.seconds:.0f} exemples par seconde")
 
 
+def _model_folder(given: Path) -> Path:
+    return given if given.is_dir() else MODELS / given
+
+
+def _train(args: argparse.Namespace) -> None:
+    folder: Path = args.dossier or MODELS / args.nom
+    config = TrainConfig(
+        epochs=args.epoques, batch=args.paquet, val_shards=args.a_part, train_shards=args.lots
+    )
+
+    def progress(log: EpochLog) -> None:
+        print(
+            f"  époque {log.epoch:3d} : perte {log.loss:.4f}, "
+            f"à part : valeurs {log.val_units:.4f}, "
+            f"classes {100.0 * log.val_classes:.1f} %, {log.seconds:.1f} s",
+            flush=True,
+        )
+
+    card = train(args.jeu, folder, config, load_param_table(), on_epoch=progress)
+    print(
+        f"{folder} : {card.weights} poids, {card.examples} exemples, {config.epochs} époques "
+        f"en {card.seconds:.0f} s sur {card.device}, moteur {card.engine}"
+    )
+
+
+def _print_stats(label: str, stats: SoundStats) -> None:
+    print(
+        f"{label} : bandes {stats.bands_db.median:.2f} dB "
+        f"({stats.bands_db.q1:.2f} à {stats.bands_db.q3:.2f}), "
+        f"multi-échelle {stats.spectral_db.median:.2f} dB "
+        f"({stats.spectral_db.q1:.2f} à {stats.spectral_db.q3:.2f}), "
+        f"enveloppe {stats.envelope.median:.3f} ; {stats.count} mesurés, {stats.silent} muets"
+    )
+
+
+def _evaluate(args: argparse.Namespace) -> None:
+    model, card = load_model(_model_folder(args.modele))
+    report = evaluate_sound(
+        model,
+        card,
+        load_param_table(),
+        Path(card.dataset_folder),
+        args.nombre,
+        windows=SHORT if args.court else LONG,
+    )
+    print("médiane (quartiles) sur les exemples tenus à part")
+    _print_stats("modèle", report.model)
+    _print_stats("hasard", report.chance)
+
+
+def _predict(args: argparse.Namespace) -> None:
+    model, card = load_model(_model_folder(args.modele))
+    if card.engine != engine_version():
+        print(
+            f"attention : modèle fait pour miss-tables {card.engine}, "
+            f"le moteur est en {engine_version()}"
+        )
+    report = match_reference(
+        model,
+        card,
+        load_param_table(),
+        args.reference,
+        args.sortie,
+        args.note,
+        args.tenue,
+        windows=SHORT if args.court else LONG,
+    )
+    print(f"{args.sortie} écrit, rendu dans {args.sortie.with_suffix('.wav')}")
+    print(f"écart par bandes       : {report.bands_db:.2f} dB")
+    print(f"écart multi-échelle    : {report.spectral_db:.2f} dB")
+    print(f"enveloppe (1 = même)   : {report.envelope:.3f}")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -163,6 +259,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             _draw(args.dossier, Tier(args.palier), args.nombre, args.graine, args.rendre)
         elif args.command == "dataset":
             _dataset(args)
+        elif args.command == "train":
+            _train(args)
+        elif args.command == "evaluate":
+            _evaluate(args)
+        elif args.command == "predict":
+            _predict(args)
     except (
         EngineVersionError,
         RenderError,
@@ -170,6 +272,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         DrawError,
         DatasetError,
         MelError,
+        TargetError,
+        TrainError,
+        ModelError,
+        EvaluateError,
     ) as error:
         print(f"miss-match : {error}", file=sys.stderr)
         return 1
