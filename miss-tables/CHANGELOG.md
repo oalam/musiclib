@@ -70,6 +70,24 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.62.0] - 2026-12-26
+
+### Modifié
+
+- Réglages à choix [14.C] : `PHS` d'un opérateur en pilule
+  d'interrupteur (bouton à droite sur `RESET`, à gauche sur `FREE`, la
+  valeur à côté du nom) ; `MRPH` d'un opérateur, `FLT` et `SHP` de
+  `FXDIST`, `ROUT` des filtres écrivent le mot de leur valeur sur une
+  pilule, sans rien à côté du nom. Les listes longues (`TYP`, `MDL`,
+  `MUT1`) gardent leur écriture ; `MODE` d'un LFO garde son dessin
+  Elektron de la v0.60.0.
+- Titre de groupe [14.C] : sous le tracé d'une enveloppe (`OPnENV`,
+  `AMP`, `ENVn`), `ENV` entre deux traits à la place de `ATK DEC SUS
+  REL` et de leurs durées. Les quatre noms reviennent tant qu'un
+  encodeur du groupe tourne (`Page::Group::title`).
+- `icon::Kind::choice`, famille de dessin des réglages à choix court ;
+  `MRPH` d'un opérateur ne redessine plus un cycle dans sa case.
+
 ## [0.61.0] - 2026-12-26
 
 ### Ajouté

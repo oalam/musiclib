@@ -4926,7 +4926,7 @@ essai dans la fenêtre. La slice 13 est codée en entier ; suite : la 14.
 4. 13.D : transitoires de synthèse d'abord, confirmé.
 5. Ordre : 13.A, 13.B, 13.C, 13.D, 13.E, puis la slice 14.
 
-## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A et 14.B codées le 2026-12-26)
+## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A à 14.C codées le 2026-12-26)
 
 D'où ça vient : la slice 13 n'applique les règles d'écran du Digitone
 qu'au module `SRC`. Demande de l'utilisateur le 2026-12-25 : réaligner
@@ -5255,6 +5255,49 @@ l'usage ».
    fond reste à borner à part.
 4. Les points « posés en codant » des 14.A, 14.B et des retours
    d'essai restent en l'état, à revoir à l'usage.
+
+### État de la 14.C (codée le 2026-12-26, v0.62.0)
+
+Fait : les quatre points du cadrage, sauf `lfoN.mode` (point 1
+ci-dessous). `icon::Kind::choice` et `drawChoice` (`engine/Icons.cpp`) ;
+`Page::Group::title` pour le titre de groupe. 348 tests verts (347 + 1).
+Quatre pages rendues et regardées en image (`OP2`, `OP2ENV`, `FXDIST`,
+`FILTER1`) ; rien n'a été essayé dans la fenêtre.
+
+Exemple : page `OP2` du patch `essais/stack`, la case `MRPH` porte une
+pilule où s'écrit `SPEC`, la case `PHS` une pilule d'interrupteur,
+bouton à droite, et `PHS RESET` dessous. Page `OP2ENV` : sous le tracé,
+`———— ENV ————` sur toute la largeur de l'écran gauche ; on tourne
+`REL`, la ligne redevient `ATK`, `DEC` et leurs durées, `SUS`, puis la
+valeur de `REL` à la place de son nom.
+
+Posé en codant, à confirmer :
+
+1. **`lfoN.mode` n'a pas reçu la pilule** : le cadrage du 2026-12-25 la
+   lui donnait, mais la page LFO a pris depuis les visuels d'Elektron
+   (v0.60.0, validés le 2026-12-26), où `MODE` a son cadre et son
+   parcours dessiné. Le dessin validé est gardé.
+2. **Sens de l'interrupteur `PHS`** : bouton à droite (oui) sur `RESET`,
+   à gauche sur `FREE`, d'après le nom long `Phase Reset`. La pilule ne
+   nomme pas l'état : `RESET` ou `FREE` reste écrit à côté du nom.
+3. **Mot sur une pilule** : rien à côté du nom au repos, la pilule
+   porte la valeur ; à l'encodeur tourné, la valeur remplace le nom
+   comme ailleurs. La pilule est large comme son mot (26 pixels au
+   moins).
+4. **Titre de groupe** : `ENV` pour les trois familles d'enveloppe
+   (`OPnENV`, `AMP`, `ENVn`), le bandeau disant déjà laquelle. Les
+   durées en clair à côté de `ATK`, `DEC`, `REL` disparaissent du repos avec les noms.
+   Tant qu'un encodeur du groupe tourne, la ligne entière revient (les
+   quatre noms et leurs durées, la valeur à la place du nom touché).
+   Les autres groupes (`TBL POS`, `RAT DET PIT`, `CUT RES MRPH`, `SHP
+   PHS`, `FREQ RES`, `TIME FBK`, les mutants) gardent leurs noms : leurs
+   valeurs en clair disent ce que le dessin ne dit pas.
+5. **`MIX` de `RESO` et de `FXDIST`** (« État de la 14.B », point 1) :
+   barre gardée, le curseur entre deux bornes n'a pas été posé, faute
+   d'arbitrage.
+6. **Manuel** : non touché, images comprises (14.E).
+
+Suite : essai dans la fenêtre ; touches de la 14.D à proposer.
 
 ### État de la 8.H (codée le 2026-12-26, v0.61.0)
 

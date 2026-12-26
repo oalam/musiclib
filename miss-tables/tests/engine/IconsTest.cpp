@@ -1406,3 +1406,61 @@ TEST_CASE("route : une case ecrit la source, la destination et sa barre de profo
     // Dessous : le rang de la route et la profondeur en clair.
     CHECK(lit(up, caseX, 18 + icon::nameY, icon::width, Screen::glyphHeight) > lit(none, caseX, 18 + icon::nameY, 8, Screen::glyphHeight));
 }
+
+TEST_CASE("reglages a choix : pilule d'interrupteur, mot sur une pilule ; titre de groupe sous l'enveloppe", "[icons][choice]")
+{
+    Patch patch = defaultPatch();
+    // Les cinq reglages a choix court ; MODE d'un LFO garde son dessin Elektron.
+    const int phase = param::ofOp(0, op::phase), morph = param::ofOp(0, op::morph);
+    for (const int id : {phase, morph, static_cast<int>(param::fxDistFilter), static_cast<int>(param::fxDistShape), static_cast<int>(param::filterRouting)})
+        REQUIRE(icon::kindOf(id) == icon::Kind::choice);
+    REQUIRE(icon::kindOf(param::ofLfo(0, lfo::mode)) == icon::Kind::lfo);
+
+    // PHS : la pilule, le bouton a droite sur RESET, a gauche sur FREE ; la valeur a cote du nom.
+    const auto side = [&](float value, int from)
+    {
+        set(patch, phase) = value;
+        return lit(drawn(phase, patch), X + from, Y, icon::width / 2, icon::height);
+    };
+    REQUIRE(side(0.0f, icon::width / 2) > side(0.0f, 0)); // RESET
+    REQUIRE(side(1.0f, 0) > side(1.0f, icon::width / 2)); // FREE
+    REQUIRE(icon::label(phase, patch) == "FREE");
+
+    // Mot sur une pilule : le dessin change avec la valeur, rien a cote du nom,
+    // la valeur revient a l'encodeur touche.
+    for (const int id : {morph, static_cast<int>(param::fxDistFilter), static_cast<int>(param::fxDistShape), static_cast<int>(param::filterRouting)})
+    {
+        INFO(icon::infoOf(id).name);
+        set(patch, id) = 0.0f;
+        const Screen first = drawn(id, patch);
+        set(patch, id) = 1.0f;
+        const Screen second = drawn(id, patch);
+        REQUIRE(inZone(first) > 0);
+        REQUIRE(litAll(first) == inZone(first)); // rien hors de la zone
+        REQUIRE_FALSE(same(first, second));
+        REQUIRE(icon::label(id, patch).empty());
+        REQUIRE(icon::valueText(id, patch) == icon::infoOf(id).values[1]);
+    }
+
+    // Titre de groupe : sous l'enveloppe, « ENV » entre deux traits, au milieu
+    // de l'ecran ; les quatre noms reviennent a l'encodeur touche.
+    const icon::Page& amp = *icon::findPage("AMP");
+    REQUIRE(amp.groups[0].title == "ENV");
+    REQUIRE(icon::findPage("OP2ENV")->groups[0].title == "ENV");
+    REQUIRE(icon::findPage("ENV3")->groups[0].title == "ENV");
+    REQUIRE(icon::findPage("FILTER1")->groups[0].title.empty());
+    const int y0 = 18, lineY = y0 + icon::nameY + Screen::glyphHeight / 2;
+    Screen left(Screen::maxWidth), right(Screen::maxWidth);
+    icon::drawPage(left, right, amp, patch);
+    REQUIRE(lit(left, 10, lineY, 80, 1) == 80);                       // le trait de gauche, d'un seul tenant
+    REQUIRE(lit(left, 4 * icon::caseWidth - 90, lineY, 80, 1) == 80); // celui de droite
+    REQUIRE(lit(left, 10, y0 + icon::nameY, 80, Screen::glyphHeight) == 80); // plus de nom sous les cases
+    REQUIRE(lit(left, 2 * icon::caseWidth - 12, y0 + icon::nameY, 24, Screen::glyphHeight) > 24); // le titre
+    Screen touchedLeft(Screen::maxWidth), touchedRight(Screen::maxWidth);
+    icon::Marks marks;
+    marks.touched = 3;
+    icon::drawPage(touchedLeft, touchedRight, amp, patch, nullptr, marks);
+    REQUIRE(lit(touchedLeft, 10, lineY, 80, 1) < 80);                                  // le trait a laisse la place
+    REQUIRE(lit(touchedLeft, 3, y0 + icon::nameY, 20, Screen::glyphHeight) > 0);       // ATK
+    REQUIRE(lit(touchedLeft, 3 * icon::caseWidth + 3, y0 + icon::nameY, 30, Screen::glyphHeight) > 0); // la valeur de REL
+}

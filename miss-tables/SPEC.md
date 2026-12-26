@@ -895,8 +895,16 @@ pareil.
   nom dessous en 5 x 7, valeur en clair quand elle parle plus que le
   dessin. Une page = 8 cases = les deux écrans de 256 x 64.
 - Pas de barre de valeur quand un dessin peut la dire. Un paramètre à
-  choix : le nom de la valeur en gros, sauf quand le choix est une forme.
-  Pointillé ou cadre vide au neutre.
+  choix : le nom de la valeur en gros pour une liste longue (`TYP`,
+  `MDL`, `MUT1`), sauf quand le choix est une forme. Pointillé ou cadre
+  vide au neutre.
+- **Choix courts** (slice 14.C) : une pilule d'interrupteur pour deux
+  états oui / non (`PHS` d'un opérateur : bouton à droite sur `RESET`, à
+  gauche sur `FREE`) ; sinon le mot de la valeur sur une pilule (`MRPH`
+  d'un opérateur, `FLT` et `SHP` de `FXDIST`, `ROUT` des filtres).
+- **Titre de groupe** (slice 14.C) : sous le tracé d'une enveloppe,
+  `ENV` entre deux traits à la place des quatre noms ; ils reviennent
+  tant qu'un encodeur du groupe tourne.
 - **Dessins larges** : quand plusieurs cases voisines règlent le même
   objet, un seul dessin s'étale sur elles (n x 64 - 6 pixels), chaque nom
   sous son encodeur.
@@ -1166,7 +1174,8 @@ ARBITRAGES.md, sous le même nom.
 | 14.A | cadre commun à toutes les pages : points de page, encodeur tourné, nom long par réglage ; valeurs de 0 à 127 et de -64 à 63 ; `PIT` du résonateur comme `TUNE` | 0.57.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
 | 14.B | ordre des cases : un écran = un objet, niveau en fader en dernière case | 0.58.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
 | 14 (retours d'essai) | bandeau par écran (`P1:` / `P2:`, nom long du côté de l'encodeur), flèches latérales = module et verticales = page, pictogramme du type de filtre, dessins de `DRV` / `ENV` / `KEY` et de `STRC`, sortie muette sur une valeur non numérique | 0.59.0 | codé le 2026-12-26 ; à essayer dans la fenêtre ; visuels Elektron des LFO et protection de niveau à cadrer |
-| 14.C à 14.E | pictogrammes des réglages à choix et titre de groupe ; gestes de page dans l'app ; manuel (vignettes réexportées, pages des modules réécrites) | | cadré et arbitré le 2026-12-25 ; touches de la 14.D à proposer avant de la coder |
+| 14.C | réglages à choix : pilule d'interrupteur (`PHS`), mot sur une pilule (`MRPH`, `FLT`, `SHP`, `ROUT`) ; titre de groupe `ENV` sous les enveloppes | 0.62.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
+| 14.D et 14.E | gestes de page dans l'app ; manuel (vignettes réexportées, pages des modules réécrites) | | cadré et arbitré le 2026-12-25 ; touches de la 14.D à proposer avant de la coder |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

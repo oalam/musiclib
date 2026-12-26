@@ -87,8 +87,10 @@ namespace misstables::icon
         step,     // un pas de LFO : barre depuis le zero, vers le haut ou le bas
         resonator, // resonateur : courbe d'extinction, pente du spectre, point sur la corde
         model,    // modele de la source ou du resonateur : un pictogramme par modele
-        shape     // dessin propre au reglage : saturation (DRV), profondeur d'enveloppe (ENV) et suivi
+        shape,    // dessin propre au reglage : saturation (DRV), profondeur d'enveloppe (ENV) et suivi
                   // de clavier (KEY) d'un filtre, partiels du resonateur (STRC)
+        choice    // reglage a choix court (slice 14.C) : pilule d'interrupteur pour deux etats
+                  // oui / non (PHS d'un operateur), sinon le mot de la valeur sur une pilule
     };
     Kind kindOf(int id);
 
@@ -153,6 +155,12 @@ namespace misstables::icon
         {
             int first; // rang de la premiere case, de 0 a 7
             int count; // nombre de cases, 2 a 4
+            // Titre de groupe (slice 14.C) : ecrit entre deux traits sous le
+            // dessin, a la place des noms et des valeurs des cases, quand le
+            // dessin suffit a dire chacune (« ENV » sous ATK DEC SUS REL).
+            // Les noms reviennent tant qu'un encodeur du groupe est touche.
+            // Vide : les noms, toujours.
+            std::string_view title{};
         };
         std::vector<Group> groups{};
     };
@@ -215,7 +223,8 @@ namespace misstables::icon
 
     // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
     // nom du module a gauche, nom du patch a droite. Les cases d'un groupe
-    // partagent un dessin large ; chacune garde son nom et sa valeur dessous.
+    // partagent un dessin large ; chacune garde son nom et sa valeur dessous,
+    // sauf sous un groupe a titre (Page::Group::title).
     // Une case sans reglage reste vide. Avec marks : une colonne de points au
     // bord droit de l'ecran droit, un par page, le courant en carre ; pour
     // l'encodeur touche, le bandeau de l'ecran qui porte l'encodeur (gauche :

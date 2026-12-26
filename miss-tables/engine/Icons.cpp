@@ -1245,6 +1245,8 @@ namespace misstables::icon
             return Kind::level;
         if (id == param::fxDistBias)
             return Kind::pan;
+        if (id == param::fxDistFilter || id == param::fxDistShape || id == param::filterRouting)
+            return Kind::choice;
         // Source : pas de dessin par modele, ses 32 cases en barres (slices 8.E.3 et 13.B).
         if (id == param::resoStructure)
             return Kind::shape;
@@ -1260,7 +1262,6 @@ namespace misstables::icon
                 {
                     case op::table:
                     case op::position:
-                    case op::morph:
                     case op::proc1Type:
                     case op::proc1Amount:
                     case op::proc2Type:
@@ -1275,6 +1276,8 @@ namespace misstables::icon
                     case op::level:
                     case op::toFilter2: return Kind::level;
                     case op::pan: return Kind::pan;
+                    case op::morph:
+                    case op::phase: return Kind::choice;
                     default: return Kind::none;
                 }
             case Target::amp:
@@ -1597,6 +1600,27 @@ namespace misstables::icon
             });
         }
 
+        // Reglage a choix court (slice 14.C). Deux etats oui / non : la pilule
+        // d'interrupteur du Digitone, le bouton a droite quand la phase repart
+        // a chaque note (RESET), a gauche quand elle court (FREE). Sinon le
+        // mot de la valeur sur une pilule, large comme le mot.
+        void drawChoice(const Pen& pen, const Patch& patch, int id)
+        {
+            if (const Target t = targetOf(id); t.group == Target::op && t.field == op::phase)
+                return drawSign(pen, Sign::toggle, value(patch, id) < 0.5f ? 1.0f : 0.0f);
+            const std::string word = shown(choice(id, patch));
+            constexpr int tall = 13, top = H / 2 - tall / 2;
+            const int wide = std::max(26, Screen::textWidth(word) + 12), left = (W - wide) / 2;
+            pen.fill(left + 2, top, wide - 4, 1);
+            pen.fill(left + 2, top + tall - 1, wide - 4, 1);
+            pen.fill(left, top + 2, 1, tall - 4);
+            pen.fill(left + wide - 1, top + 2, 1, tall - 4);
+            for (const int x : {left + 1, left + wide - 2})
+                for (const int y : {top + 1, top + tall - 2})
+                    pen.set(x, y);
+            pen.screen.text(pen.x0 + (W - Screen::textWidth(word)) / 2, pen.y0 + top + (tall - Screen::glyphHeight) / 2, word);
+        }
+
         void drawSwarmBars(const Pen& pen, float det, float mix)
         {
             const int cx = pen.w / 2;
@@ -1703,6 +1727,7 @@ namespace misstables::icon
                 break;
             case Kind::filter: drawFilter(pen, patch, t, t.field == flt::type && !wide); break;
             case Kind::shape: drawShape(pen, patch, id); break;
+            case Kind::choice: drawChoice(pen, patch, id); break;
             case Kind::matrix: drawMatrix(pen, patch); break;
             case Kind::level:
                 // Case de la source nommee par son modele : son pictogramme.
@@ -1843,6 +1868,10 @@ namespace misstables::icon
         }
         // MULT d'un LFO : le cadre du dessin porte deja la valeur.
         if (t.group == Target::lfo && t.field == lfo::mult)
+            return {};
+        // Mot sur une pilule (slice 14.C) : le dessin porte deja la valeur.
+        // La pilule d'interrupteur ne la nomme pas : RESET ou FREE a cote du nom.
+        if (kindOf(id) == Kind::choice && !(t.group == Target::op && t.field == op::phase))
             return {};
         if (!info.values.empty())
         {
@@ -2104,7 +2133,19 @@ namespace misstables::icon
     void drawGroup(screen::Screen& screen, int x, int y, const Page& page, const Page::Group& group, const Patch& patch, const Patch& heard, const Live* live, int touched)
     {
         const auto first = static_cast<std::size_t>(group.first);
-        drawWith(screen, x, y, page.ids[first], heard, live, group.count * caseWidth - (caseWidth - width));
+        const int wide = group.count * caseWidth - (caseWidth - width);
+        drawWith(screen, x, y, page.ids[first], heard, live, wide);
+        // Titre de groupe entre deux traits (slice 14.C), tant qu'aucun
+        // encodeur du groupe n'est touche.
+        if (!group.title.empty() && (touched < group.first || touched >= group.first + group.count))
+        {
+            const int w = Screen::textWidth(group.title);
+            const int at = x + (wide - w) / 2, lineY = y + nameY + Screen::glyphHeight / 2;
+            screen.text(at, y + nameY, group.title);
+            screen.fill(x, lineY, at - 4 - x, 1);
+            screen.fill(at + w + 3, lineY, x + wide - (at + w + 3), 1);
+            return;
+        }
         for (int k = 0; k < group.count; ++k)
         {
             const auto at = first + static_cast<std::size_t>(k);
@@ -2138,7 +2179,7 @@ namespace misstables::icon
                              {"TBL", "POS", "MRPH", "PHS", "RAT", "DET", "PIT", "LVL"}, {{0, 2}, {4, 3}}});
                 // L'enveloppe a gauche, la sortie a droite.
                 t.push_back({n + "ENV", {of(op::attack), of(op::decay), of(op::sustain), of(op::release), -1, -1, of(op::pan), of(op::toFilter2)},
-                             {"ATK", "DEC", "SUS", "REL", "", "", "PAN", "FLT2"}, {{0, 4}}});
+                             {"ATK", "DEC", "SUS", "REL", "", "", "PAN", "FLT2"}, {{0, 4, "ENV"}}});
                 // Un mutant par ecran : le type, puis la dose, en un dessin de 2 cases.
                 t.push_back({n + "MUT", {of(op::proc1Type), of(op::proc1Amount), -1, -1, of(op::proc2Type), of(op::proc2Amount), -1, -1},
                              {"MUT1", "AMT1", "", "", "MUT2", "AMT2", "", ""}, {{0, 2}, {4, 2}}});
@@ -2156,11 +2197,11 @@ namespace misstables::icon
             }
             // L'enveloppe sur l'ecran de gauche, ou son trace tient en entier ;
             // le niveau en derniere case (slice 14.B).
-            t.push_back({"AMP", {param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, -1, param::ampLevel}, {"ATK", "DEC", "SUS", "REL", "", "", "", "LVL"}, {{0, 4}}});
+            t.push_back({"AMP", {param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, -1, param::ampLevel}, {"ATK", "DEC", "SUS", "REL", "", "", "", "LVL"}, {{0, 4, "ENV"}}});
             for (int e = 0; e < numEnvs; ++e)
             {
                 const auto of = [e](env::Param p) { return param::ofEnv(e, p); };
-                t.push_back({"ENV" + std::to_string(e + 1), {of(env::attack), of(env::decay), of(env::sustain), of(env::release), -1, -1, -1, -1}, {"ATK", "DEC", "SUS", "REL", "", "", "", ""}, {{0, 4}}});
+                t.push_back({"ENV" + std::to_string(e + 1), {of(env::attack), of(env::decay), of(env::sustain), of(env::release), -1, -1, -1, -1}, {"ATK", "DEC", "SUS", "REL", "", "", "", ""}, {{0, 4, "ENV"}}});
             }
             for (int l = 0; l < numLfos; ++l)
             {
