@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <vector>
 #include <filesystem>
 
@@ -15,6 +16,12 @@ namespace misstables
 /** Fenetre de l'app (SPEC.md, « 8.C : fenetre du Mac et clavier ») : les deux
     ecrans de la MK2 agrandis sur la page d'un module, l'etat du synthe, le
     choix du patch et du surechantillonnage, le clavier a l'ecran.
+
+    Habillage (ARBITRAGES.md, « Slice 16 », 16.A) : bandeau (etat, afficheur
+    des deux patchs, boutons), rang des parties, les deux ecrans dans leur
+    cadre avec les huit encodeurs dessines, mode du clavier. Un affichage :
+    rien ne s'y regle a la souris hors des boutons d'origine, et la fenetre
+    prend le focus clavier d'elle-meme.
 
     Le clavier du Mac a deux modes, bascule par Tab : PLAY joue les notes,
     EDIT tourne les 8 encodeurs de la page (touches de libs/host/Keys.h) et
@@ -73,7 +80,8 @@ private:
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
     std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent
-    juce::TextButton audioButton { "Audio / MIDI..." }, patchButton { "Patch..." }, reloadButton { "Reload" }, saveButton { "Save" };
+    std::unique_ptr<juce::LookAndFeel> look; // habillage des boutons (slice 16.A)
+    juce::TextButton audioButton { "AUDIO / MIDI" }, patchButton { "PATCH" }, reloadButton { "RELOAD" }, saveButton { "SAVE" };
     juce::ComboBox oversampling;
     juce::Label patchLabel, audioLabel, midiLabel, loadLabel, keysLabel, errorLabel;
     juce::MidiKeyboardComponent keyboard;

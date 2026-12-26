@@ -15,14 +15,94 @@ namespace misstables
 
 namespace
 {
-    const juce::Colour background { 0xff101012 };
-    const juce::Colour ink { 0xffe8e8e8 };
+    // Habillage (ARBITRAGES.md, « Slice 16 », 16.A) : fond bleu nuit, cyan pour
+    // l'actif et la partie 1, orange pour la partie 2, cadres titres. Les deux
+    // ecrans gardent leur noir et leur pixel.
+    const juce::Colour background { 0xff070d18 };
+    const juce::Colour block { 0xff0d1728 };   // fond d'un cadre
+    const juce::Colour hollow { 0xff0a1220 };  // fond de l'afficheur
+    const juce::Colour frame { 0xff1c3150 };   // trait d'un cadre
+    const juce::Colour buttonFill { 0xff12203a };
+    const juce::Colour lit { 0xff17425c };     // fond d'un temoin allume
+    const juce::Colour ink { 0xffcfe1f4 };
+    const juce::Colour muted { 0xff6f88a6 };
+    const juce::Colour cyan { 0xff5fd0ff };
+    const juce::Colour orange { 0xfff0a63c };
     const juce::Colour warning { 0xffff6b5a };
     const juce::Colour panel { 0xff000000 };
     const juce::Colour pixel { 0xffe8f4ff };
-    constexpr int margin = 12;
+    constexpr int margin = 12; // fenetre « Audio / MIDI »
     constexpr int rowH = 24;
-    constexpr int keyboardH = 80;
+
+    // Zones de la fenetre, en points. Largeur fixe de 1112 : deux ecrans de 512,
+    // 14 entre eux, centres dans leur cadre.
+    constexpr int windowW = 1112, windowH = 518;
+    constexpr int screenW = 512, screenH = 128, caseW = 128, screenY = 162;
+    constexpr int screenX[2] { 37, 563 };
+    const juce::Rectangle<int> statusBox { 14, 14, 330, 76 };
+    const juce::Rectangle<int> displayBox { 354, 14, 440, 76 };
+    const juce::Rectangle<int> buttonsBox { 804, 14, 294, 76 };
+    const juce::Rectangle<int> partsBox { 14, 100, 1084, 40 };
+    const juce::Rectangle<int> screensBox { 14, 150, 1084, 204 };
+    const juce::Rectangle<int> modeBox { 14, 364, 120, 80 };
+    const juce::Rectangle<int> keyboardBox { 144, 364, 954, 80 };
+    const juce::Rectangle<int> helpBox { 14, 454, 1084, 32 };
+    const juce::Rectangle<int> errorBox { 14, 488, 1084, 18 };
+
+    juce::Font condensed (float height) { return juce::Font (juce::FontOptions ("DIN Condensed", "Bold", height)); }
+    juce::Font mono (float height) { return juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), height, juce::Font::plain)); }
+
+    /** Boutons et liste a plat, dans les couleurs des cadres. */
+    class Look final : public juce::LookAndFeel_V4
+    {
+    public:
+        Look()
+        {
+            setColour (juce::TextButton::textColourOffId, ink);
+            setColour (juce::TextButton::textColourOnId, ink);
+            setColour (juce::ComboBox::backgroundColourId, buttonFill);
+            setColour (juce::ComboBox::outlineColourId, frame);
+            setColour (juce::ComboBox::textColourId, ink);
+            setColour (juce::ComboBox::arrowColourId, muted);
+            setColour (juce::PopupMenu::backgroundColourId, block);
+            setColour (juce::PopupMenu::textColourId, ink);
+            setColour (juce::PopupMenu::highlightedBackgroundColourId, lit);
+            setColour (juce::PopupMenu::highlightedTextColourId, ink);
+        }
+
+        juce::Font getTextButtonFont (juce::TextButton&, int) override { return condensed (16.0f); }
+        juce::Font getComboBoxFont (juce::ComboBox&) override { return condensed (16.0f); }
+
+        void drawButtonBackground (juce::Graphics& g, juce::Button& b, const juce::Colour&, bool over, bool down) override
+        {
+            const auto area = b.getLocalBounds().toFloat().reduced (0.5f);
+            g.setColour (down ? lit : buttonFill);
+            g.fillRoundedRectangle (area, 4.0f);
+            g.setColour (over || down ? cyan : frame);
+            g.drawRoundedRectangle (area, 4.0f, 1.0f);
+        }
+    };
+
+    void drawBlock (juce::Graphics& g, juce::Rectangle<int> area, juce::Colour fill)
+    {
+        g.setColour (fill);
+        g.fillRoundedRectangle (area.toFloat(), 6.0f);
+        g.setColour (frame);
+        g.drawRoundedRectangle (area.toFloat().reduced (0.5f), 6.0f, 1.0f);
+    }
+
+    /** Temoin a deux etats : allume, il prend la couleur donnee. */
+    void drawPill (juce::Graphics& g, juce::Rectangle<int> area, const juce::String& text, bool on, juce::Colour colour, bool dim = false)
+    {
+        const auto box = area.toFloat().reduced (0.5f);
+        g.setColour (on ? lit : buttonFill);
+        g.fillRoundedRectangle (box, 4.0f);
+        g.setColour (on ? colour : frame);
+        g.drawRoundedRectangle (box, 4.0f, 1.0f);
+        g.setColour (dim ? muted.withAlpha (0.6f) : on ? juce::Colours::white : colour);
+        g.setFont (condensed (16.0f));
+        g.drawText (text, area.translated (0, 2), juce::Justification::centred);
+    }
 
     namespace keys = ::host::keys;
 
@@ -108,6 +188,8 @@ MainComponent::MainComponent (const juce::String& patchArgument)
     : keyboard (host.keyboard(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
     randomState = juce::Time::getMillisecondCounter(); // un tirage different a chaque lancement
+    look = std::make_unique<Look>();
+    setLookAndFeel (look.get());
     for (auto* button : { &audioButton, &patchButton, &reloadButton, &saveButton })
     {
         button->setWantsKeyboardFocus (false); // le clavier reste a la fenetre
@@ -129,9 +211,12 @@ MainComponent::MainComponent (const juce::String& patchArgument)
     for (auto* label : { &patchLabel, &audioLabel, &midiLabel, &loadLabel, &keysLabel, &errorLabel })
     {
         label->setColour (juce::Label::textColourId, ink);
-        label->setFont (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), 13.0f, juce::Font::plain));
+        label->setFont (mono (11.0f));
         addAndMakeVisible (label);
     }
+    patchLabel.setVisible (false); // les deux patchs sont a l'afficheur du bandeau
+    keysLabel.setColour (juce::Label::textColourId, muted);
+    keysLabel.setJustificationType (juce::Justification::topLeft);
     errorLabel.setColour (juce::Label::textColourId, warning);
 
     keyboard.setAvailableRange (24, 96);
@@ -148,8 +233,7 @@ MainComponent::MainComponent (const juce::String& patchArgument)
     errorLabel.setText (host.restore (saved, argument), juce::dontSendNotification);
     remember();
 
-    setSize (2 * screenWidth * scale + 3 * margin,
-             margin + screen::Screen::height * scale + margin + rowH + 4 + 8 + 6 * rowH + 8 + keyboardH + margin);
+    setSize (windowW, windowH);
     setWantsKeyboardFocus (true);
     pageChanged();
     startTimerHz (timerHz);
@@ -159,6 +243,7 @@ MainComponent::MainComponent (const juce::String& patchArgument)
 MainComponent::~MainComponent()
 {
     stopTimer();
+    setLookAndFeel (nullptr);
 }
 
 std::filesystem::path MainComponent::settingsPath()
@@ -443,6 +528,11 @@ void MainComponent::timerCallback()
     // Tables (slice 12) : l'encodeur TBL parcourt le dossier du patch regarde ;
     // une table que plus aucune partie ne cite quitte la banque.
     facade.setTableFolder (host.tableFolder());
+    // Focus clavier pris d'office (slice 16.A) : la fenetre au premier plan lit
+    // les touches sans qu'on ait a la cliquer. Un dialogue ouvert garde le sien.
+    if (auto* peer = getPeer(); peer != nullptr && peer->isFocused() && ! hasKeyboardFocus (true)
+                                && juce::Component::getCurrentlyModalComponent() == nullptr)
+        grabKeyboardFocus();
     pollKeyboard();
     host.collectTables();
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).
@@ -472,7 +562,7 @@ void MainComponent::timerCallback()
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, marks);
         else
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), nullptr, marks); // partie 2 eteinte : la page de depart
-        repaint (0, 0, getWidth(), margin + screen::Screen::height * scale + margin);
+        repaint (screensBox);
     }
     if (++ticks % 3 == 0)
         updateLabels();
@@ -480,29 +570,21 @@ void MainComponent::timerCallback()
 
 void MainComponent::updateLabels()
 {
-    // La partie visee en tete, l'autre en rappel a droite.
-    const int part = host.focused();
-    const auto describe = [this] (int which)
-    {
-        const juce::String tag = "P" + juce::String (which + 1);
-        if (! host.partOn (which))
-            return tag + ": off";
-        const auto file = host.patchFile (which);
-        return tag + ": " + host.patchName (which) + (file.existsAsFile() ? "  (" + file.getFileName() + ")" : juce::String ("  (default)"))
-             + (which == 1 ? "  ch " + juce::String (host.channel (1)) : juce::String());
-    };
-    patchLabel.setText ("patch " + describe (part) + (host.modified() ? "  -- modified, Cmd+S to save" : "")
-                            + "     |  " + describe (1 - part) + (host.modified (1 - part) ? " *" : ""),
-                        juce::dontSendNotification);
+    // Afficheur, parties et mode sont peints (paint) : ils suivent l'etat lu ici.
+    repaint (displayBox);
+    repaint (partsBox);
+    repaint (modeBox);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified (0) || host.modified (1) ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave, MOD source   Alt: MOD dest (Ctrl+Alt: module)   Space: note   Tab: play   left/right: module   up/down: page   Alt+arrows: patch, folder"
-                               : "keys: PLAY   1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K   Tab: edit   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save",
+    keysLabel.setText (editing ? "1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave, MOD source   Alt: MOD dest (Ctrl+Alt: module)\n"
+                                 "Space: note   Tab: play   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save"
+                               : "1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K\n"
+                                 "Tab: edit   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
-    audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),
+    audioLabel.setText ("AUDIO  " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),
                         juce::dontSendNotification);
     audioLabel.setColour (juce::Label::textColourId, host.rateOk() ? ink : warning);
-    midiLabel.setText ("midi in: " + host.midiSummary(), juce::dontSendNotification);
+    midiLabel.setText ("MIDI   " + host.midiSummary(), juce::dontSendNotification);
 
     // Pire bloc : garde 2 s a l'ecran.
     const float peak = host.takePeakLoad();
@@ -511,20 +593,77 @@ void MainComponent::updateLabels()
         peakShown = peak;
         peakAge = 0;
     }
-    loadLabel.setText ("voices: " + juce::String (host.activeVoices (0)) + " + " + juce::String (host.activeVoices (1)) + " / " + juce::String (numVoices)
-                           + "   load: " + juce::String (100.0f * host.load(), 1) + " %"
-                           + "   worst: " + juce::String (100.0f * peakShown, 1) + " %",
+    loadLabel.setText ("LOAD   " + juce::String (100.0f * host.load(), 1) + " %  worst " + juce::String (100.0f * peakShown, 1) + " %"
+                           + "   voices " + juce::String (host.activeVoices (0)) + " + " + juce::String (host.activeVoices (1)) + " / " + juce::String (numVoices),
                        juce::dontSendNotification);
 }
 
 void MainComponent::paint (juce::Graphics& g)
 {
     g.fillAll (background);
+    for (const auto& area : { statusBox, buttonsBox, partsBox, modeBox })
+        drawBlock (g, area, block);
+    drawBlock (g, displayBox, hollow);
+    drawBlock (g, screensBox, juce::Colour (0xff05080f));
+
+    const int focus = host.focused();
+    const juce::Colour partColour[numParts] { cyan, orange };
+
+    // Afficheur : les deux patchs, la partie visee mise en avant comme au bandeau des ecrans.
+    for (int part = 0; part < numParts; ++part)
+    {
+        const bool on = host.partOn (part), aimed = part == focus;
+        auto row = displayBox.reduced (12, 6).removeFromTop (32).translated (0, part * 32);
+        auto tag = row.removeFromLeft (38).reduced (0, 4);
+        const auto colour = on || aimed ? partColour[part] : muted;
+        g.setFont (mono (17.0f));
+        if (aimed)
+        {
+            g.setColour (colour);
+            g.fillRoundedRectangle (tag.toFloat(), 3.0f);
+            g.setColour (hollow);
+        }
+        else
+            g.setColour (colour);
+        g.drawText ("P" + juce::String (part + 1), tag, juce::Justification::centred);
+        row.removeFromLeft (12);
+        const auto file = host.patchFile (part);
+        juce::String note = ! on ? juce::String() : file.existsAsFile() ? file.getParentDirectory().getFileName() : juce::String ("default");
+        if (on && part == 1)
+            note += "  ch " + juce::String (host.channel (1));
+        if (on && host.modified (part))
+            note += "  modified";
+        g.setFont (mono (11.0f));
+        g.setColour (on && host.modified (part) ? orange : muted);
+        g.drawText (note, row.removeFromRight (170), juce::Justification::centredRight);
+        g.setFont (mono (aimed ? 20.0f : 15.0f));
+        g.setColour (! on ? muted : aimed ? juce::Colours::white : ink.withAlpha (0.75f));
+        g.drawText (on ? host.patchName (part) : juce::String ("OFF"), row, juce::Justification::centredLeft);
+    }
+
+    // Parties : temoin de la partie visee, niveau et panoramique de la session
+    // (lecture seule), ecrits comme sur les ecrans, de 0 a 127 et de -64 a 63.
+    g.setColour (cyan);
+    g.setFont (condensed (14.0f));
+    g.drawText ("PARTS", partsBox.withTrimmedLeft (14).withWidth (60).translated (0, 2), juce::Justification::centredLeft);
+    for (int part = 0; part < numParts; ++part)
+    {
+        const bool on = host.partOn (part);
+        const auto& saved = host.session().parts[(std::size_t) part];
+        const int x = partsBox.getX() + 84 + part * 330;
+        drawPill (g, { x, partsBox.getY() + 8, 64, 24 }, "P" + juce::String (part + 1), part == focus, partColour[part], ! on && part != focus);
+        g.setFont (mono (12.0f));
+        g.setColour (on ? ink : muted.withAlpha (0.6f));
+        g.drawText ("LVL " + juce::String (juce::roundToInt (saved.level * 127.0f))
+                        + "   PAN " + juce::String (juce::jlimit (-64, 63, juce::roundToInt (saved.pan * 64.0f)))
+                        + "   CH " + juce::String (host.channel (part)),
+                    juce::Rectangle<int> (x + 78, partsBox.getY(), 230, partsBox.getHeight()), juce::Justification::centredLeft);
+    }
 
     // Les deux ecrans de la MK2, cote a cote comme sur la machine, agrandis.
     for (int s = 0; s < 2; ++s)
     {
-        const juce::Rectangle<int> area (margin + s * (screenWidth * scale + margin), margin, screenWidth * scale, screen::Screen::height * scale);
+        const juce::Rectangle<int> area (screenX[s], screenY, screenW, screenH);
         g.setColour (panel);
         g.fillRect (area);
         g.setColour (pixel);
@@ -533,27 +672,51 @@ void MainComponent::paint (juce::Graphics& g)
                 if (screens[(std::size_t) s].get (x, y))
                     g.fillRect (area.getX() + x * scale, area.getY() + y * scale, scale, scale);
     }
+
+    // Huit encodeurs sous leur case, avec les deux touches qui les tournent.
+    // Sans fin comme ceux de la MK2 : pas d'aiguille, la valeur est sur l'ecran.
+    for (int i = 0; i < keys::encoders; ++i)
+    {
+        const float cx = (float) (screenX[i / 4] + (i % 4) * caseW + caseW / 2);
+        const float cy = (float) (screenY + screenH + 8 + 14);
+        const bool touched = facade.touched() == i;
+        g.setColour (touched ? lit : buttonFill);
+        g.fillEllipse (cx - 13.0f, cy - 13.0f, 26.0f, 26.0f);
+        g.setColour (touched ? cyan : editing ? muted : frame);
+        g.drawEllipse (cx - 13.0f, cy - 13.0f, 26.0f, 26.0f, touched ? 2.0f : 1.5f);
+        g.setFont (mono (11.0f));
+        g.setColour (editing ? (touched ? cyan : muted) : frame.brighter (0.2f));
+        g.drawText (juce::String::charToString ((juce::juce_wchar) keys::turnRight[i]) + " / " + juce::String::charToString ((juce::juce_wchar) keys::turnLeft[i]),
+                    juce::Rectangle<float> (cx - 40.0f, cy + 15.0f, 80.0f, 14.0f), juce::Justification::centred);
+    }
+
+    // Mode du clavier : Tab bascule.
+    auto modes = modeBox.reduced (10, 9);
+    drawPill (g, modes.removeFromTop (28), "EDIT", editing, cyan);
+    modes.removeFromTop (6);
+    drawPill (g, modes.removeFromTop (28), "PLAY", ! editing, cyan);
 }
 
 void MainComponent::resized()
 {
-    auto area = getLocalBounds().reduced (margin);
-    area.removeFromTop (screen::Screen::height * scale + margin);
-    auto buttons = area.removeFromTop (rowH + 4);
-    audioButton.setBounds (buttons.removeFromLeft (130));
-    buttons.removeFromLeft (8);
-    patchButton.setBounds (buttons.removeFromLeft (90));
-    buttons.removeFromLeft (8);
-    reloadButton.setBounds (buttons.removeFromLeft (90));
-    buttons.removeFromLeft (8);
-    saveButton.setBounds (buttons.removeFromLeft (90));
-    buttons.removeFromLeft (8);
-    oversampling.setBounds (buttons.removeFromLeft (70));
-    area.removeFromTop (8);
-    for (auto* label : { &patchLabel, &audioLabel, &midiLabel, &loadLabel, &keysLabel, &errorLabel })
-        label->setBounds (area.removeFromTop (rowH));
-    area.removeFromTop (8);
-    keyboard.setBounds (area);
+    auto status = statusBox.reduced (8, 8);
+    for (auto* label : { &audioLabel, &midiLabel, &loadLabel })
+        label->setBounds (status.removeFromTop (20));
+
+    // Boutons : deux rangs de trois places.
+    const auto grid = buttonsBox.reduced (10, 9);
+    const int w = (grid.getWidth() - 10) / 3, h = (grid.getHeight() - 6) / 2;
+    const auto place = [&] (int column, int row) { return juce::Rectangle<int> (grid.getX() + column * (w + 5), grid.getY() + row * (h + 6), w, h); };
+    audioButton.setBounds (place (0, 0));
+    patchButton.setBounds (place (1, 0));
+    reloadButton.setBounds (place (2, 0));
+    saveButton.setBounds (place (0, 1));
+    oversampling.setBounds (place (1, 1));
+
+    keyboard.setBounds (keyboardBox);
+    keyboard.setKeyWidth ((float) keyboardBox.getWidth() / 43.0f); // do 0 a do 6 : 6 x 7 + 1 touches blanches sur toute la largeur
+    keysLabel.setBounds (helpBox);
+    errorLabel.setBounds (errorBox);
 }
 
 } // namespace misstables

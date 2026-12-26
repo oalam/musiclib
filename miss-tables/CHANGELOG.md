@@ -8,6 +8,13 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : veille de la slice 15 (encodeurs audio pré-entraînés,
+  travaux de sound matching, mesures d'écart) dans `VEILLE.md`,
+  section 7 ; sept points ajoutés au cadrage et arbitrés le
+  2026-12-26 (ARBITRAGES.md, « Apports de la veille du 2026-12-26 ») :
+  modèle entraîné de zéro au banc s'il tient sur le Mac, forme
+  canonique des patchs tirés, plusieurs candidats, jeu d'exemples
+  vers le million. [15]
 - Documentation : résonance du filtre à fond mesurée sur les 27 types
   (ARBITRAGES.md, slice 14) ; rien à coder, point clos le 2026-12-26.
 - Documentation : `SPEC.md` réduite à la description de l'outil (en
@@ -71,6 +78,26 @@ entrée balise sa slice de SPEC.md entre crochets.
   (image du cycle calculé, durée du `MODAL` selon la cadence, aigu de
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
+
+## [0.64.0] - 2026-12-26
+
+### Modifié
+
+- Fenêtre du Mac, habillage [16.A] : fond bleu nuit, cadres titrés,
+  cyan pour la partie 1 et l'actif, orange pour la partie 2. Bandeau à
+  trois cadres : état (`AUDIO`, `MIDI`, `LOAD`), afficheur des deux
+  patchs (la partie visée mise en avant, dossier du patch, `modified`,
+  `OFF` pour une partie 2 éteinte), boutons. Rang `PARTS` : témoin de
+  la partie visée, niveau, panoramique et canal de chaque partie, en
+  lecture (0 à 127, -64 à 63). Huit encodeurs dessinés sous leur case,
+  avec les deux touches qui les tournent ; celui qu'on tourne s'allume.
+  Témoins `EDIT` / `PLAY`. Fenêtre de 1112 x 518 points (1060 x 444
+  avant). Les gestes ne changent pas.
+- Focus clavier pris d'office [16.A] : la fenêtre au premier plan lit
+  les touches sans clic préalable ; un dialogue ouvert garde le sien.
+- L'aide des touches tient sur deux lignes (elle était coupée en bout
+  de fenêtre) ; les boutons s'écrivent `AUDIO / MIDI`, `PATCH`,
+  `RELOAD`, `SAVE`.
 
 ## [0.63.2] - 2026-12-26
 

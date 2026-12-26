@@ -7,7 +7,7 @@ class MainWindow final : public juce::DocumentWindow
 {
 public:
     MainWindow (const juce::String& name, const juce::String& patchArgument)
-        : DocumentWindow (name, juce::Colour (0xff101012), DocumentWindow::closeButton | DocumentWindow::minimiseButton)
+        : DocumentWindow (name, juce::Colour (0xff070d18), DocumentWindow::closeButton | DocumentWindow::minimiseButton)
     {
         setUsingNativeTitleBar (true);
         setContentOwned (new misstables::MainComponent (patchArgument), true);

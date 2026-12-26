@@ -5644,7 +5644,7 @@ seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
   enregistrement réel, sa prédiction peut être loin. À mesurer en
   15.C sur des sons du pack avant de conclure.
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H, rien de codé)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A codée le 2026-12-26)
 
 Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
 s'y cliquent pour simuler un changement de focus : `FX`, le cadre
@@ -5748,7 +5748,8 @@ v0.63.2). Ce que ces livraisons changent pour la 16 :
 | écrêtage doux du son résonné, par voix, plafond 2,0 (v0.63.2) | l'oscilloscope, pris après le résonateur, voit le son écrêté ; son échelle doit tenir jusqu'à 2,0 (proposition 13) |
 | sortie muette sur une valeur non numérique (retours d'essai) | l'oscilloscope trace un trait plat, rien de plus |
 
-Propositions nées du réalignement, à confirmer :
+Propositions nées du réalignement, confirmées par l'utilisateur le
+2026-12-26 (« ok pour les propositions 12 à 15 ») :
 
 12. **Dessins du détail** : chaque bloc du détail porte la vignette de
     `engine/Icons` de son réglage ou de son groupe (courbe du filtre,
@@ -5823,6 +5824,50 @@ fichier le même jour.
     embarquée.
 11. **Dossier `maquettes/`** (sans réponse, gardé tel quel) :
     `spec-ui.png` reste à la racine, non suivi.
+
+### État de la 16.A (codée le 2026-12-26, v0.64.0)
+
+Fait : l'habillage, dans `app/MainComponent.cpp` seul (couleurs, zones
+en constantes, `Look` pour les boutons, `paint`). 352 tests verts,
+inchangés : la fenêtre n'a pas de tests. Fenêtre regardée en capture
+le 2026-12-26 (`vortex` en partie 1, `nuee-scie` en partie 2), puis
+par l'utilisateur : « c'est bon ». Après la capture, le clavier
+dessiné a été étalé sur toute la largeur (il s'arrêtait à do 6).
+L'encodeur qui s'allume et le focus pris d'office n'ont pas été
+essayés par l'assistant.
+
+Exemple attendu : `NUEE-03` en partie 1, partie 2 éteinte. L'afficheur
+écrit `P1` sur fond cyan, `NUEE-03` en grand, `nuees` à droite ;
+dessous `P2` en gris et `OFF`. On tourne `Z` : le deuxième encodeur
+dessiné s'allume en cyan, puis s'éteint 1 s après. Touche `2` : `P2`
+passe sur fond orange à l'afficheur et au rang `PARTS`.
+
+Posé en codant, à revoir à l'usage :
+
+1. **Rang `PARTS` à l'horizontale**, sous le bandeau, tant que le
+   schéma n'existe pas. Il devient la colonne de gauche du schéma en
+   16.B.
+2. **Hauteur** : 518 points en 16.A ; elle grandira avec le schéma,
+   sous le plafond de 800.
+3. **Encodeurs sans aiguille** : un cercle par encodeur, sans fin
+   comme ceux de la MK2, qui s'allume quand on le tourne ; la valeur
+   reste sur l'écran. La maquette leur dessinait une aiguille.
+4. **Textes en anglais**, comme le reste de la fenêtre : `PARTS`,
+   `LOAD`, `modified`, `default`, `OFF`.
+5. **Boutons d'origine gardés**, cliquables (`AUDIO / MIDI`, `PATCH`,
+   `RELOAD`, `SAVE`, suréchantillonnage) : ils n'ont pas de touche,
+   sauf `Cmd` + `S`. Rien d'autre ne réagit à la souris, hors le
+   clavier dessiné.
+6. **Ligne de patch retirée** : `Cmd+S to save` et le nom du fichier
+   ne sont plus écrits ; l'afficheur donne le dossier et `modified`.
+7. **Focus clavier** : repris 30 fois par seconde quand la fenêtre est
+   au premier plan sans le tenir, sauf dialogue de JUCE ouvert.
+8. **Police** : `DIN Condensed Bold` pour les titres et les boutons,
+   la police à chasse fixe du système pour le reste.
+9. **Manuel non touché** (16.E) : `manual/04-app-mac.md` écrit encore
+   `Audio / MIDI...` et décrit l'ancienne fenêtre.
+
+Suite : 16.B.
 
 ### Hors périmètre
 

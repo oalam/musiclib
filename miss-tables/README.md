@@ -61,7 +61,7 @@ open ~/.cache/miss-tables/build/MissTables_artefacts/Release/miss-tables.app --a
 ```
 
 Sortie audio courante du Mac, notes par le port MIDI virtuel `miss-tables`,
-par une entrée cochée dans `Audio / MIDI...` ou par le clavier de la
+par une entrée cochée dans `AUDIO / MIDI` ou par le clavier de la
 fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
 (`audio.xml`, `session.json` : patch, canal MIDI, niveau et panoramique de
 chaque partie). Mode d'emploi : [manual/](manual/_index.md),
@@ -82,7 +82,7 @@ demi-ton, `Maj` au centième).
 Deux parties : touches `1` et `2` pour la partie visée (pages, clavier,
 changement de patch, sauvegarde), `Maj` + `2` pour éteindre la partie 2.
 Dès que la partie 2 a un patch, son canal MIDI (14 au départ, `CH 2` dans
-`Audio / MIDI...`) joue ce patch et tous les autres canaux la partie 1.
+`AUDIO / MIDI`) joue ce patch et tous les autres canaux la partie 1.
 
 ## Tests
 
