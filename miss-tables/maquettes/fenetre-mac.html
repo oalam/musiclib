@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquette : fenêtre Mac de miss-tables (slice 16)</title>
+<style>
+  :root {
+    --fond: #070d18; --panneau: #0d1728; --cadre: #1c3150; --creux: #0a1220;
+    --texte: #cfe1f4; --sourd: #6f88a6; --cyan: #5fd0ff; --orange: #f0a63c;
+    --vert: #86d98a; --rouge: #ee6352; --ecran: #0c0e13; --pixel: #e6eeff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px; background: #03060c; color: var(--texte);
+         font: 13px/1.3 "DIN Condensed", "Avenir Next Condensed", "Arial Narrow", sans-serif;
+         letter-spacing: .04em; }
+  h1 { font-size: 15px; font-weight: 600; color: var(--sourd); margin: 0 0 8px;
+       text-transform: uppercase; letter-spacing: .12em; }
+  .fenetre { width: 1112px; background: var(--fond); border: 1px solid var(--cadre);
+             border-radius: 10px; padding: 14px; margin-bottom: 36px; }
+  .rang { display: flex; gap: 10px; margin-bottom: 10px; align-items: stretch; }
+  .bloc { background: var(--panneau); border: 1px solid var(--cadre); border-radius: 6px;
+          padding: 8px 10px; }
+  .titre { color: var(--cyan); font-size: 12px; text-transform: uppercase;
+           letter-spacing: .1em; margin-bottom: 6px; }
+  .titre.orange { color: var(--orange); }
+  .btn { display: inline-flex; align-items: center; justify-content: center;
+         min-width: 58px; height: 28px; padding: 0 10px; background: #12203a;
+         border: 1px solid var(--cadre); border-radius: 4px; color: var(--texte);
+         text-transform: uppercase; font-size: 13px; }
+  .btn.actif { background: #17425c; border-color: var(--cyan); color: #fff; }
+  .btn.vert { background: #1c3a2a; border-color: var(--vert); }
+  .btn.eteint { color: #3d516b; background: #0b1424; }
+  .btn.orange { border-color: var(--orange); color: var(--orange); }
+  .led { display: inline-block; width: 9px; height: 9px; border-radius: 50%;
+         background: var(--vert); margin-right: 6px; box-shadow: 0 0 6px var(--vert); }
+  .afficheur { flex: 1; background: var(--creux); border: 1px solid var(--cadre);
+               border-radius: 4px; padding: 6px 12px; font-family: Menlo, monospace;
+               letter-spacing: 0; display: grid; grid-template-columns: 54px 1fr auto;
+               row-gap: 2px; align-items: baseline; }
+  .afficheur .id { color: var(--cyan); font-size: 20px; }
+  .afficheur .nom { font-size: 20px; }
+  .afficheur .note { color: var(--sourd); font-size: 12px; }
+  .afficheur .p2 { color: var(--orange); }
+  .etat { font-family: Menlo, monospace; font-size: 11px; letter-spacing: 0;
+          color: var(--sourd); line-height: 1.55; }
+  .etat b { color: var(--texte); font-weight: normal; }
+  .ecrans { display: flex; gap: 14px; justify-content: center; padding: 12px;
+            background: #05080f; border: 1px solid var(--cadre); border-radius: 6px; }
+  .ecran { width: 512px; }
+  .ecran svg { display: block; width: 512px; height: 128px; background: var(--ecran);
+               shape-rendering: crispEdges; }
+  .ecran text { font: 7px Menlo, monospace; fill: var(--pixel); letter-spacing: 0; }
+  .encs { display: grid; grid-template-columns: repeat(4, 128px); margin-top: 8px; }
+  .enc { text-align: center; color: var(--sourd); font-size: 12px; }
+  .pot { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto 2px;
+         background: #101d33; border: 2px solid var(--cadre); position: relative; }
+  .pot::after { content: ""; position: absolute; left: 50%; top: 3px; width: 2px;
+                height: 11px; background: var(--cyan); transform-origin: 50% 12px;
+                transform: translateX(-50%) rotate(var(--a, 0deg)); }
+  .pot.touche { border-color: var(--cyan); }
+  .rail { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+  .rail .btn { min-width: 52px; }
+  .points { display: inline-flex; gap: 4px; margin: 0 10px; }
+  .points i { width: 7px; height: 7px; border: 1px solid var(--sourd); }
+  .points i.on { background: var(--cyan); border-color: var(--cyan); }
+  .clavier { display: flex; height: 54px; background: var(--creux); border: 1px solid var(--cadre);
+             border-radius: 4px; overflow: hidden; flex: 1; }
+  .clavier i { flex: 1; border-right: 1px solid #0a1220; background: #c9d6e6; position: relative; }
+  .clavier i.n::after { content: ""; position: absolute; right: -30%; top: 0; width: 60%;
+                        height: 60%; background: #0a1220; z-index: 1; }
+  .clavier i.j { background: var(--cyan); }
+  .avance { border-style: dashed; }
+  .avance .rang { margin-bottom: 0; }
+  .onglets { display: flex; gap: 5px; margin-bottom: 10px; align-items: center; }
+  .remarque { color: var(--sourd); font-size: 12px; margin-left: auto; text-transform: none; }
+  .matrice { display: grid; grid-template-columns: 30px repeat(4, 62px); gap: 4px;
+             font-family: Menlo, monospace; font-size: 11px; letter-spacing: 0; }
+  .matrice span { height: 30px; display: flex; align-items: center; justify-content: center;
+                  color: var(--sourd); }
+  .matrice b { height: 30px; background: var(--creux); border: 1px solid var(--cadre);
+               border-radius: 3px; display: flex; align-items: center; justify-content: center;
+               font-weight: normal; color: #3d516b; }
+  .matrice b.ph { background: #17425c; color: #fff; border-color: var(--cyan); }
+  .matrice b.ri { background: #3d2c12; color: var(--orange); border-color: var(--orange); }
+  table { border-collapse: collapse; font-family: Menlo, monospace; font-size: 11px;
+          letter-spacing: 0; }
+  td, th { padding: 3px 12px 3px 0; text-align: left; font-weight: normal; }
+  th { color: var(--sourd); }
+  td.v { color: var(--cyan); }
+  .pas { display: flex; gap: 3px; align-items: flex-end; height: 70px; }
+  .pas i { width: 16px; background: #1a3552; }
+  .pas i.on { background: var(--cyan); }
+  .pads { display: grid; grid-template-columns: repeat(4, 58px); gap: 6px; }
+  .pad { height: 58px; border-radius: 5px; background: #123a66; border: 1px solid #0a1220;
+         padding: 3px 5px; font-size: 11px; color: #9fb8d3; }
+  .groupes { display: flex; gap: 5px; margin-bottom: 8px; }
+  .groupes .btn { min-width: 0; width: 28px; height: 20px; padding: 0; font-size: 11px; }
+  .col { display: flex; flex-direction: column; gap: 5px; }
+  .legende { max-width: 1112px; color: var(--sourd); font: 13px/1.5 -apple-system, sans-serif;
+             letter-spacing: 0; margin: -22px 0 36px; }
+  .schema { display: block; width: 100%; }
+  .schema .m { fill: #12203a; stroke: #2a4468; }
+  .schema .m.sel { fill: #17425c; stroke: #5fd0ff; stroke-width: 1.5; }
+  .schema .m.off { fill: #0a1322; stroke: #16263d; }
+  .schema .m.mod { stroke: #f0a63c; }
+  .schema text { font: 12px "DIN Condensed", "Avenir Next Condensed", sans-serif; fill: #cfe1f4; text-anchor: middle; letter-spacing: .06em; }
+  .schema text.s { font: 9px Menlo, monospace; fill: #6f88a6; letter-spacing: 0; }
+  .schema text.t { fill: #5fd0ff; font-size: 11px; text-anchor: start; letter-spacing: .1em; }
+  .schema .f { stroke: #6f88a6; stroke-width: 1.3; }
+  .schema .f.ph { stroke: #5fd0ff; stroke-width: 2; }
+  .schema .f.ri { stroke: #f0a63c; stroke-width: 3; }
+  .schema .f.sy { stroke: #5fd0ff; stroke-width: 2; stroke-dasharray: 5 3; }
+  .schema .r { stroke: #f0a63c; stroke-width: 1; stroke-dasharray: 1 3; }
+  .details { border-top: 1px solid var(--cadre); margin-top: 4px; padding: 6px 8px 2px; height: 166px; }
+  .dt { color: var(--cyan); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+  .detail .matrice span, .detail .matrice b { height: 22px; }
+  .schema .clic { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>miss-tables : fenêtre Mac, maquette de la slice 16 (2026-12-26)</h1>
+<div class="fenetre">
+  <div class="rang">
+    <div class="bloc etat" style="width:250px">
+      <div><span class="led"></span><b>AUDIO</b> MacBook Pro 48 kHz / 128</div>
+      <div><b>MIDI</b> mr-brain &nbsp; CH 1 / CH 2</div>
+      <div><b>CHARGE</b> 23 % &nbsp; 6 voix &nbsp; <b>OS</b> x2</div>
+    </div>
+    <div class="afficheur">
+      <span class="id">P1</span><span class="nom">NUEE-03</span><span class="note">instruments/nuees &nbsp; modifié</span>
+      <span class="id p2">P2</span><span class="nom" style="font-size:15px">FMD-KICK-A</span><span class="note">instruments/fmdrum</span>
+    </div>
+    <div class="bloc" style="display:grid;grid-template-columns:repeat(3,auto);gap:5px;align-content:center">
+      <span class="btn">Audio / MIDI</span><span class="btn">Patch</span><span class="btn">Reload</span>
+      <span class="btn vert">Save</span><span class="btn">OS x2</span><span class="btn">Session</span>
+    </div>
+  </div>
+
+  <div class="rang">
+    <div class="bloc col" style="width:92px;justify-content:center;align-items:center">
+      <div class="titre" style="margin:0">Parties</div>
+      <span class="btn actif" style="width:70px">P1</span>
+      <div style="display:flex;gap:6px"><div class="enc"><div class="pot" style="--a:60deg"></div>LVL</div><div class="enc"><div class="pot"></div>PAN</div></div>
+      <span class="btn orange" style="width:70px;margin-top:8px">P2</span>
+      <div style="display:flex;gap:6px"><div class="enc"><div class="pot" style="--a:30deg"></div>LVL</div><div class="enc"><div class="pot" style="--a:-20deg"></div>PAN</div></div>
+    </div>
+    <div class="bloc" style="flex:1;padding:4px">
+      <svg class="schema" viewBox="0 0 1080 198">
+        <defs>
+          <marker id="pg" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#6f88a6"/></marker>
+          <marker id="pc" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#5fd0ff"/></marker>
+          <marker id="po" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#f0a63c"/></marker>
+        </defs>
+        <rect x="8" y="8" width="262" height="140" rx="6" fill="none" stroke="#1c3150" stroke-dasharray="3 3"/><text class="t" x="16" y="22">MATRIX &#160; emplacement A &#160; pos 1.0</text>
+        <rect class="m" x="20" y="44" width="56" height="30" rx="4"/><text class="n" x="48.0" y="57">OP 4</text><text class="s" x="48.0" y="68">nuee</text>
+        <rect class="m" x="112" y="44" width="56" height="30" rx="4"/><text class="n" x="140.0" y="57">OP 3</text><text class="s" x="140.0" y="68">sinus</text>
+        <rect class="m" x="112" y="104" width="56" height="30" rx="4"/><text class="n" x="140.0" y="117">OP 2</text><text class="s" x="140.0" y="128">carre</text>
+        <rect class="m" x="204" y="74" width="56" height="30" rx="4"/><text class="n" x="232.0" y="87">OP 1</text><text class="s" x="232.0" y="98">NUEE-03</text>
+        <path class="f ph" d="M34,44 C30,26 66,26 62,42" fill="none" marker-end="url(#pc)"/><text class="s" x="48" y="27">20</text>
+        <line class="f ph" x1="76" y1="59" x2="110" y2="59" marker-end="url(#pc)"/><text class="s" x="93.0" y="55.0">42</text>
+        <line class="f ph" x1="168" y1="59" x2="202" y2="80" marker-end="url(#pc)"/><text class="s" x="191.0" y="63.5">17</text>
+        <line class="f ri" x1="168" y1="119" x2="202" y2="98" marker-end="url(#po)"/><text class="s" x="191.0" y="120.5">90</text>
+        <rect class="m off" x="112" y="160" width="56" height="30" rx="4"/><text class="n" x="140.0" y="173">SRC</text><text class="s" x="140.0" y="184">eteinte</text>
+        <rect class="m" x="306" y="74" width="60" height="30" rx="4"/><text class="n" x="336.0" y="93">MIXER</text>
+        <line class="f" x1="260" y1="89" x2="304" y2="89" marker-end="url(#pg)"/>
+        <path class="f" d="M168,175 H336 V106" fill="none" stroke-dasharray="2 3" marker-end="url(#pg)"/>
+        <rect class="m" x="410" y="44" width="70" height="30" rx="4"/><text class="n" x="445.0" y="57">FILTER 1</text><text class="s" x="445.0" y="68">LP 24</text>
+        <rect class="m" x="410" y="104" width="70" height="30" rx="4"/><text class="n" x="445.0" y="117">FILTER 2</text><text class="s" x="445.0" y="128">COMB</text>
+        <line class="f" x1="366" y1="89" x2="408" y2="62" marker-end="url(#pg)"/>
+        <line class="f" x1="445" y1="74" x2="445" y2="102" marker-end="url(#pg)"/><text class="s" x="461.0" y="91.0">serie</text>
+        <rect class="m" x="522" y="74" width="56" height="30" rx="4"/><text class="n" x="550.0" y="93">AMP</text>
+        <line class="f" x1="480" y1="119" x2="520" y2="95" marker-end="url(#pg)"/>
+        <rect class="m" x="610" y="74" width="56" height="30" rx="4"/><text class="n" x="638.0" y="87">RESO</text><text class="s" x="638.0" y="98">corde</text>
+        <line class="f" x1="578" y1="89" x2="608" y2="89" marker-end="url(#pg)"/>
+        <rect class="m sel" x="698" y="74" width="56" height="30" rx="4"/><text class="n" x="726.0" y="87">FX</text><text class="s" x="726.0" y="98">3 / 8</text>
+        <line class="f" x1="666" y1="89" x2="696" y2="89" marker-end="url(#pg)"/>
+        <rect class="m" x="786" y="74" width="56" height="30" rx="4"/><text class="n" x="814.0" y="87">BUS</text><text class="s" x="814.0" y="98">DLY REV</text>
+        <line class="f" x1="754" y1="89" x2="784" y2="89" marker-end="url(#pg)"/>
+        <line class="f" x1="842" y1="89" x2="872" y2="89" marker-end="url(#pg)"/>
+        <rect class="m" x="874" y="38" width="196" height="102" rx="4"/><text class="t" x="882" y="52">SORTIE &#160; fa 3 &#160; 1 periode</text><line x1="882" y1="96" x2="1062" y2="96" stroke="#1c3150"/><polyline fill="none" stroke="#5fd0ff" stroke-width="1.5" points="882,96 892,70 902,82 912,64 924,100 936,116 946,90 956,110 968,128 980,104 992,118 1004,86 1016,100 1028,74 1040,88 1050,108 1062,96"/>
+        <text class="t" x="306" y="150">MODULATION</text>
+        <rect class="m" x="306" y="158" width="56" height="30" rx="4"/><text class="n" x="334.0" y="177">ENV 1</text>
+        <rect class="m mod" x="370" y="158" width="56" height="30" rx="4"/><text class="n" x="398.0" y="177">ENV 2</text>
+        <rect class="m off" x="434" y="158" width="56" height="30" rx="4"/><text class="n" x="462.0" y="177">ENV 3</text>
+        <rect class="m mod" x="498" y="158" width="56" height="30" rx="4"/><text class="n" x="526.0" y="177">LFO 1</text>
+        <rect class="m" x="562" y="158" width="56" height="30" rx="4"/><text class="n" x="590.0" y="177">LFO 2</text>
+        <rect class="m off" x="626" y="158" width="56" height="30" rx="4"/><text class="n" x="654.0" y="177">LFO 3</text>
+        <rect class="m off" x="690" y="158" width="56" height="30" rx="4"/><text class="n" x="718.0" y="177">LFO 4</text>
+        <rect class="m" x="754" y="158" width="56" height="30" rx="4"/><text class="n" x="782.0" y="177">STEPS</text>
+        <line class="r" x1="398" y1="158" x2="430" y2="136"/><line class="r" x1="526" y1="158" x2="548" y2="106"/><path class="r" d="M590,158 C600,130 300,150 232,106" fill="none"/>
+        <line class="f ph" x1="874" y1="170" x2="900" y2="170"/><text class="s" x="904" y="173" style="text-anchor:start">PHASE</text><line class="f ri" x1="944" y1="170" x2="970" y2="170"/><text class="s" x="974" y="173" style="text-anchor:start">RING</text><line class="f sy" x1="1008" y1="170" x2="1034" y2="170"/><text class="s" x="1038" y="173" style="text-anchor:start">SYNC</text><line class="r" x1="874" y1="184" x2="900" y2="184"/><text class="s" x="904" y="187" style="text-anchor:start">route de modulation</text>
+      </svg>
+      <div class="details">
+      <div class="detail" id="d-FX">
+      <svg class="schema" viewBox="0 0 1080 152">
+        <text class="t" x="16" y="16">FX &#160; detail de la partie 1 &#160; 5 cases prises sur 8</text>
+        <text class="s" x="34" y="55">16 voix</text>
+        <line class="f" x1="58" y1="51" x2="92" y2="51" marker-end="url(#pg)"/>
+        <rect class="m" x="94" y="36" width="78" height="30" rx="4"/><text class="n" x="133.0" y="49">LOFI</text><text class="s" x="133.0" y="60">38</text><text class="s" x="99" y="45" style="text-anchor:start;fill:#5fd0ff">1</text>
+        <line class="f" x1="172" y1="51" x2="206" y2="51" marker-end="url(#pg)"/>
+        <rect class="m sel" x="208" y="36" width="78" height="30" rx="4"/><text class="n" x="247.0" y="49">CHOR</text><text class="s" x="247.0" y="60">102</text><text class="s" x="213" y="45" style="text-anchor:start;fill:#5fd0ff">2</text>
+        <line class="f" x1="247" y1="66" x2="247" y2="76"/>
+        <rect class="m" x="208" y="76" width="78" height="30" rx="4"/><text class="n" x="247.0" y="89">CHOR2</text><text class="s" x="247.0" y="100">vitesse 58</text><text class="s" x="213" y="85" style="text-anchor:start;fill:#5fd0ff">3</text>
+        <line class="f" x1="286" y1="51" x2="320" y2="51" marker-end="url(#pg)"/>
+        <rect class="m off" x="322" y="36" width="78" height="30" rx="4" stroke-dasharray="3 3"/><text class="n" x="361" y="49" style="fill:#6f88a6">GAIN</text><text class="s" x="361" y="60">0 dB, sans case</text>
+        <line class="f" x1="400" y1="51" x2="434" y2="51" marker-end="url(#pg)"/>
+        <rect class="m" x="436" y="36" width="92" height="30" rx="4"/><text class="n" x="482.0" y="49">PARTIE</text><text class="s" x="482.0" y="60">LVL 100 &#160; PAN 0</text>
+        <line class="f" x1="528" y1="51" x2="700" y2="51" marker-end="url(#pg)"/>
+        <circle cx="712" cy="51" r="10" fill="none" stroke="#6f88a6"/><text class="n" x="712" y="55">+</text>
+        <line class="f" x1="722" y1="51" x2="756" y2="51" marker-end="url(#pg)"/>
+        <rect class="m" x="758" y="36" width="70" height="30" rx="4"/><text class="n" x="793.0" y="49">LIMITEUR</text><text class="s" x="793.0" y="60"></text>
+        <line class="f" x1="828" y1="51" x2="862" y2="51" marker-end="url(#pg)"/>
+        <text class="s" x="884" y="55">sortie</text>
+        <path class="f" d="M552,51 V91 H578" fill="none" marker-end="url(#pg)"/>
+        <rect class="m" x="580" y="76" width="78" height="30" rx="4"/><text class="n" x="619.0" y="89">DLY</text><text class="s" x="619.0" y="100">envoi 51</text><text class="s" x="585" y="85" style="text-anchor:start;fill:#5fd0ff">4</text>
+        <path class="f" d="M658,91 H692 Q712,91 712,63" fill="none" marker-end="url(#pg)"/>
+        <path class="f" d="M540,51 V131 H578" fill="none" marker-end="url(#pg)"/>
+        <rect class="m" x="580" y="116" width="78" height="30" rx="4"/><text class="n" x="619.0" y="129">REV</text><text class="s" x="619.0" y="140">envoi 32</text><text class="s" x="585" y="125" style="text-anchor:start;fill:#5fd0ff">5</text>
+        <path class="f" d="M658,131 H700 Q724,131 718,62" fill="none" marker-end="url(#pg)"/>
+        <text class="s" x="770" y="112" style="text-anchor:start">delay et reverbe du BUS,</text><text class="s" x="770" y="124" style="text-anchor:start">communs aux deux parties</text>
+        <rect class="m off" x="950" y="36" width="34" height="30" rx="4" stroke-dasharray="3 3"/><text class="s" x="967" y="55">6</text>
+        <rect class="m off" x="992" y="36" width="34" height="30" rx="4" stroke-dasharray="3 3"/><text class="s" x="1009" y="55">7</text>
+        <rect class="m off" x="1034" y="36" width="34" height="30" rx="4" stroke-dasharray="3 3"/><text class="s" x="1051" y="55">8</text>
+        <text class="s" x="1009" y="80">cases libres</text>
+      </svg>
+      </div>
+      <div class="detail" id="d-MATRIX" hidden>
+        <div class="dt">MATRIX &nbsp; emplacement A &nbsp; ligne = source, colonne = cible</div>
+        <div style="display:flex;gap:40px">
+          <div class="matrice">
+            <span></span><span>OP1</span><span>OP2</span><span>OP3</span><span>OP4</span>
+            <span>OP1</span><b>-</b><b>-</b><b>-</b><b>-</b>
+            <span>OP2</span><b class="ri">RI 90</b><b>-</b><b>-</b><b>-</b>
+            <span>OP3</span><b class="ph">PH 17</b><b>-</b><b>-</b><b>-</b>
+            <span>OP4</span><b>-</b><b>-</b><b class="ph">PH 42</b><b class="ph">PH 20</b>
+          </div>
+          <div><div class="titre">Sorties</div>
+            <table><tr><td>OP1</td><td class="v">127</td></tr><tr><td>OP2</td><td>0</td></tr><tr><td>OP3</td><td>0</td></tr><tr><td>OP4</td><td>0</td></tr></table></div>
+          <div><div class="titre">Emplacements &nbsp; position 1.0</div>
+            <div style="display:flex;gap:4px"><span class="btn actif" style="min-width:0;width:34px">A</span><span class="btn" style="min-width:0;width:34px">B</span><span class="btn eteint" style="min-width:0;width:34px">C</span><span class="btn eteint" style="min-width:0;width:34px">D</span><span class="btn eteint" style="min-width:0;width:34px">E</span><span class="btn eteint" style="min-width:0;width:34px">F</span><span class="btn eteint" style="min-width:0;width:34px">G</span><span class="btn eteint" style="min-width:0;width:34px">H</span></div>
+            <div class="etat" style="margin-top:8px">A pile FM &nbsp; B quatre en parallele &nbsp; C a H vides<br>la position glisse de A vers B (encodeur POS, LFO)</div></div>
+        </div>
+      </div>
+      <div class="detail" id="d-LFO2" hidden>
+        <div class="dt">LFO 2 &nbsp; forme a pas &nbsp; 16 pas</div>
+        <div style="display:flex;gap:40px">
+          <div><div class="titre orange">Pas</div><div class="pas" id="pas" style="height:96px"></div></div>
+          <div><div class="titre">Reglages</div>
+            <table><tr><td>SPD</td><td class="v">32</td><td>MULT</td><td class="v">x4</td></tr><tr><td>FADE</td><td class="v">0</td><td>MODE</td><td class="v">FREE</td></tr><tr><td>PHS</td><td class="v">0</td><td>LEN</td><td class="v">16</td></tr></table></div>
+          <div><div class="titre">Ce LFO vise</div>
+            <table><tr><th>destination</th><th>prof.</th></tr><tr><td>OP1 POS</td><td class="v">+24</td></tr></table></div>
+        </div>
+      </div>
+      <div class="detail" id="d-MOD" hidden>
+        <div class="dt">MODULATION &nbsp; routes de la partie 1 &nbsp; 3 prises sur 32</div>
+        <table><tr><th>source</th><th>destination</th><th>prof.</th></tr>
+          <tr><td>LFO 1</td><td>AMP LVL</td><td class="v">+38</td></tr><tr><td>ENV 2</td><td>FILTER2 CUT</td><td class="v">+52</td></tr>
+          <tr><td>LFO 2</td><td>OP1 POS</td><td class="v">+24</td></tr></table>
+      </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="ecrans">
+    <div class="ecran">
+      <svg viewBox="0 0 256 64">
+        <rect x="0" y="0" width="62" height="9" fill="#e6eeff"/>
+        <text x="2" y="7" style="fill:#0c0e13">P1:NUEE-03</text>
+        <text x="240" y="7">FX</text>
+        <text x="32" y="24" style="text-anchor:middle;font-size:9px">38</text><rect x="8" y="30" width="48" height="5" fill="none" stroke="#e6eeff" stroke-width=".7"/><rect x="8" y="30" width="14" height="5" fill="#e6eeff"/><text x="32" y="52" style="text-anchor:middle">LOFI</text>
+        <text x="96" y="24" style="text-anchor:middle;font-size:9px">102</text><rect x="72" y="30" width="48" height="5" fill="none" stroke="#e6eeff" stroke-width=".7"/><rect x="72" y="30" width="38" height="5" fill="#e6eeff"/><text x="96" y="52" style="text-anchor:middle">CHOR</text>
+        <text x="160" y="24" style="text-anchor:middle;font-size:9px">58</text><rect x="136" y="30" width="48" height="5" fill="none" stroke="#e6eeff" stroke-width=".7"/><rect x="136" y="30" width="22" height="5" fill="#e6eeff"/><text x="160" y="52" style="text-anchor:middle">CHOR2</text>
+        <text x="224" y="24" style="text-anchor:middle;font-size:9px">51</text><rect x="200" y="30" width="48" height="5" fill="none" stroke="#e6eeff" stroke-width=".7"/><rect x="200" y="30" width="19" height="5" fill="#e6eeff"/><text x="224" y="52" style="text-anchor:middle">DLY</text>
+      </svg>
+      <div class="encs">
+        <div class="enc"><div class="pot" style="--a:-60deg"></div>A</div>
+        <div class="enc"><div class="pot touche" style="--a:40deg"></div>Z</div>
+        <div class="enc"><div class="pot" style="--a:-140deg"></div>E</div>
+        <div class="enc"><div class="pot" style="--a:0deg"></div>R</div>
+      </div>
+    </div>
+    <div class="ecran">
+      <svg viewBox="0 0 256 64">
+        <text x="2" y="7">FX CHORUS=102</text>
+        <text x="32" y="24" style="text-anchor:middle;font-size:9px">32</text><rect x="8" y="30" width="48" height="5" fill="none" stroke="#e6eeff" stroke-width=".7"/><rect x="8" y="30" width="12" height="5" fill="#e6eeff"/><text x="32" y="52" style="text-anchor:middle">REV</text>
+        <rect x="74" y="16" width="44" height="22" fill="none" stroke="#e6eeff" stroke-dasharray="1 3"/>
+        <rect x="138" y="16" width="44" height="22" fill="none" stroke="#e6eeff" stroke-dasharray="1 3"/>
+        <rect x="202" y="16" width="44" height="22" fill="none" stroke="#e6eeff" stroke-dasharray="1 3"/>
+        <rect x="250" y="20" width="3" height="3" fill="#e6eeff"/><rect x="250" y="27" width="3" height="3" fill="none" stroke="#e6eeff" stroke-width=".6"/><rect x="250" y="34" width="3" height="3" fill="none" stroke="#e6eeff" stroke-width=".6"/>
+      </svg>
+      <div class="encs">
+        <div class="enc"><div class="pot" style="--a:-40deg"></div>T</div>
+        <div class="enc"><div class="pot" style="--a:0deg"></div>Y</div>
+        <div class="enc"><div class="pot" style="--a:0deg"></div>U</div>
+        <div class="enc"><div class="pot" style="--a:95deg"></div>I</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rang" style="margin-top:10px">
+    <div class="bloc col" style="width:130px">
+      <span class="btn actif">Edit</span><span class="btn">Play</span>
+    </div>
+    <div class="clavier" id="clavier"></div>
+  </div>
+
+</div>
+<p class="legende">Le cadre du schéma est coupé en deux. En haut, la voix entière, fixe. En bas, la zone dynamique :
+le détail du bloc qui a le focus. Elle reprend les anciens onglets du bas, qui disparaissent : la matrice quand le
+focus est sur MATRIX, les pas et les cibles quand il est sur un LFO, la table des routes quand il est sur
+MODULATION. Niveau et panoramique des parties sont passés dans la colonne de gauche. La fenêtre ne fait que montrer : pas de souris, tout se règle à la MK2 ou au clavier. Dans cette maquette, quatre
+zones se cliquent pour simuler un changement de focus : FX, le cadre MATRIX, LFO 2 et le titre MODULATION (les
+écrans du dessous ne suivent pas).
+<span id="mesure"></span></p>
+
+<script>
+  const cibles = { FX: 'rect[x="698"][y="74"]', MATRIX: 'rect[x="8"][y="8"]', LFO2: 'rect[x="562"][y="158"]', MOD: 'text[x="306"][y="150"]' };
+  for (const [nom, sel] of Object.entries(cibles)) {
+    const el = document.querySelector(".schema " + sel);
+    el.classList.add("clic"); el.style.pointerEvents = "all";
+    el.addEventListener("click", () => {
+      document.querySelectorAll(".detail").forEach(d => d.hidden = d.id !== "d-" + nom);
+      document.querySelectorAll(".schema rect.sel").forEach(r => { if (r.closest(".detail") === null) r.classList.remove("sel"); });
+      if (el.tagName === "rect" && nom !== "MATRIX") el.classList.add("sel");
+      el.style.stroke = nom === "MATRIX" ? "#5fd0ff" : "";
+      if (nom !== "MATRIX") document.querySelector(".schema " + cibles.MATRIX).style.stroke = "";
+    });
+  }
+  const noires = [1, 1, 0, 1, 1, 1, 0];
+  let h = "";
+  for (let i = 0; i < 35; i++) h += `<i class="${noires[i % 7] ? "n" : ""}${i === 16 ? " j" : ""}"></i>`;
+  document.getElementById("clavier").innerHTML = h;
+  document.getElementById("pas").innerHTML =
+    [40, 62, 20, 70, 34, 50, 12, 66, 44, 28, 58, 36, 70, 16, 48, 30]
+      .map((v, i) => `<i class="${i === 5 ? "on" : ""}" style="height:${v}px"></i>`).join("");
+  const f = document.querySelector(".fenetre").getBoundingClientRect();
+  document.getElementById("mesure").textContent = `Fenêtre : ${Math.round(f.width)} x ${Math.round(f.height)} points.`;
+</script>
+</body>
+</html>

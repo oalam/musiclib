@@ -5644,22 +5644,28 @@ seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
   enregistrement réel, sa prédiction peut être loin. À mesurer en
   15.C sur des sons du pack avant de conclure.
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée le 2026-12-26, rien de codé)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, rien de codé)
 
-Maquette : `maquettes/fenetre-mac.html` (page statique, quatre zones
-cliquables : `FX`, le cadre `MATRIX`, `LFO 2`, le titre `MODULATION`).
+Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
+s'y cliquent pour simuler un changement de focus : `FX`, le cadre
+`MATRIX`, `LFO 2`, le titre `MODULATION`).
 Point de départ : `spec-ui.png`, capture de GAF EMX Control, dont on
 reprend l'habillage, pas le panneau « tout visible ».
 
 ### Arbitré par l'utilisateur le 2026-12-26
 
+- **Un affichage, pas un passage obligé.** Cette fenêtre ne sert que
+  s'il y a un écran (plus tard, à la limite, un portable qui l'affiche
+  par le web). Sans elle, tout se fait toujours à la MK2 : aucun
+  réglage ne doit n'exister que dans la fenêtre.
+- **Pas de souris.** La MK2 pilote, ou le clavier de l'ordinateur ; la
+  fenêtre prend le focus clavier d'elle-même.
 - **Habillage** de la capture : fond bleu nuit, cyan pour l'actif,
   cadres titrés, blocs éteints quand ils ne s'appliquent pas.
 - **Les deux écrans de la MK2 restent au centre, tels quels** (512 x 128
   chacun, un bit par pixel). La fenêtre continue de montrer ce que
   montrera la MK2.
-- **Un schéma de la voix à la place d'une ligne de boutons** : un bloc
-  par module, dans l'ordre du signal, d'après
+- **Un schéma de la voix** qui montre où l'on est : un bloc par module, dans l'ordre du signal, d'après
   `manual/img/02-trajet-voix.svg`. Le groupe des opérateurs se dessine
   d'après la matrice.
 - **Le cadre du schéma est coupé en deux** : en haut la voix entière,
@@ -5676,15 +5682,15 @@ reprend l'habillage, pas le panneau « tout visible ».
 
 ### Exemple
 
-Patch `NUEE-03` en partie 1. On clique le bloc `FX` du schéma : il
-passe en cyan, les deux écrans ouvrent la page `FX`, et la zone du bas
+Patch `NUEE-03` en partie 1. Flèche droite jusqu'au module `FX` : son
+bloc passe en cyan dans le schéma, les deux écrans ouvrent la page `FX`, et la zone du bas
 dessine la chaîne des cases dans l'ordre du son : `LOFI` (case 1), `CHOR`
 (case 2) avec `CHOR2` accroché dessous (case 3), `GAIN` en pointillé
 (pas de case, 0 dB), niveau et panoramique de la partie, puis la somme
 et le limiteur ; `DLY` (case 4) et `REV` (case 5) partent en dérivation
 vers le bus ; les cases 6 à 8 sont en pointillé. On tourne l'encodeur
 `Z` : le bloc `CHOR` du détail s'allume, comme la case 2 de l'écran. On
-clique le cadre `MATRIX` : le détail devient la grille 4 x 4 de
+revient au module `MATRIX` : le détail devient la grille 4 x 4 de
 l'emplacement, les quatre niveaux de sortie et la frise des 8
 emplacements. Pendant ce temps, à droite du schéma, l'oscilloscope
 montre une période de la note tenue.
@@ -5694,7 +5700,7 @@ montre une période de la note tenue.
 | Zone | Contenu |
 |---|---|
 | bandeau | état (audio, MIDI, charge, suréchantillonnage) ; afficheur des deux patchs, `P1` en cyan, `P2` en orange, avec leur dossier et « modifié » ; boutons actuels |
-| colonne des parties | `P1`, `P2`, et sous chacune `LVL` et `PAN` de la partie (aujourd'hui sans réglage dans la fenêtre) |
+| colonne des parties | `P1`, `P2`, la partie visée allumée, et sous chacune `LVL` et `PAN` de la partie, en lecture |
 | schéma, haut | la voix : `OP 1` à `OP 4` dans le cadre `MATRIX`, `SRC`, `MIXER`, `FILTER 1`, `FILTER 2`, `AMP`, `RESO`, `FX`, `BUS`, sortie avec l'oscilloscope ; dessous, la rangée de modulation (`ENV 1` à `3`, `LFO 1` à `4`, `STEPS`) |
 | schéma, bas | détail du bloc qui a le focus, hauteur fixe (166 points dans la maquette) |
 | écrans | les deux écrans de la MK2, huit encodeurs dessinés sous leur case avec la touche qui les tourne |
@@ -5728,57 +5734,64 @@ autre, sa route en pointillé. Câblage des deux filtres selon `ROUT`.
 
 | Slice | Contenu | Version |
 |---|---|---|
-| 16.A | habillage : couleurs, bandeau, afficheur des patchs, colonne des parties (sans `LVL` ni `PAN`), encodeurs dessinés ; rien ne change dans les gestes | mineure |
-| 16.B | schéma de la voix : blocs cliquables qui donnent le focus, groupe des opérateurs d'après la matrice, blocs éteints, liserés | mineure |
+| 16.A | habillage : couleurs, bandeau, afficheur des patchs, colonne des parties, encodeurs dessinés, focus clavier pris d'office ; rien ne change dans les gestes | mineure |
+| 16.B | schéma de la voix : description des blocs et des liens hors de JUCE, bloc du module courant allumé, groupe des opérateurs d'après la matrice, blocs éteints, liserés | mineure |
 | 16.C | oscilloscope de sortie | mineure |
-| 16.D | zone de détail, en lecture : un dessin par focus | mineure |
-| 16.E | réglage à la souris dans le détail : cellules de la matrice, pas, routes, `LVL` et `PAN` des parties | mineure |
-| 16.F | manuel : note `04-app-mac.md` reprise, captures | correctif |
+| 16.D | zone de détail : un dessin par focus | mineure |
+| 16.E | manuel : note `04-app-mac.md` reprise, captures | correctif |
 
-### Propositions, à confirmer
+### Arbitrages du 2026-12-26 (propositions closes)
 
-1. **Souris** : en 16.B, le clic ne fait que donner le focus. Le
-   réglage à la souris n'arrive qu'en 16.E, et seulement dans le
-   détail ; les huit encodeurs dessinés restent des témoins, tournés au
-   clavier.
-2. **Matrice entre deux emplacements** (position 1.5) : le schéma
-   dessine le mélange entendu (flèches à demi-profondeur), pas
-   l'emplacement le plus proche. Le placement des blocs est celui de
-   l'emplacement le plus proche, pour qu'ils ne sautent pas pendant un
-   glissement.
-3. **Routes de modulation** : seules celles du bloc qui a le focus sont
-   tracées (ce qu'il vise, ou ce qui le vise) ; les autres modules qui
-   modulent gardent le liseré. 32 routes tracées ensemble seraient
-   illisibles.
-4. **Oscilloscope** : la partie visée, prise après l'ampli et le
-   résonateur, avant les inserts et le bus (l'écho et la réverbe
-   brouillent la forme) ; une période, calée sur la dernière note
-   déclenchée parmi celles qui sonnent, comme les valeurs jouées ;
-   tampon publié sans verrou par le fil audio.
-5. **Oscilloscope sur la MK2** : hors de cette slice. Sur l'Hydrasynth
-   il est à l'écran de la machine ; ici ce serait une vue de repos d'un
-   des deux écrans, à cadrer avec le mode d'édition de `mr-brain`.
-6. **8.G et 8.H** : inchangées. Les pages `MATRIXA` / `MATRIXB` (à
-   coder) et le module `MOD` (codé, v0.61.0) restent le chemin des
-   encodeurs, celui que la MK2 aura ; le détail de la 16.E est un second
-   chemin, à la souris, sur les mêmes réglages.
-7. **Le schéma vit dans l'app** (`app/`, JUCE), pas dans `host/Facade` :
-   la MK2 ne l'affichera pas. Le focus, lui, reste celui de la façade
-   (module et page courants).
-8. **Schéma du manuel** : `02-trajet-voix.svg` reste dessiné à part ;
-   pas de code commun avec la fenêtre dans cette slice.
-9. **Taille** : fenêtre fixe, 1112 x 800 points au plus, pas de
-   redimensionnement.
-10. **Police** : une condensée livrée avec macOS (`DIN Condensed` dans
-    la maquette), aucune police embarquée.
-11. **Dossier `maquettes/`** : créé pour cette page ; `spec-ui.png`
-    reste à la racine, non suivi, tant que rien n'est dit.
+Onze propositions posées au cadrage, annotées par l'utilisateur dans ce
+fichier le même jour.
+
+1. **Souris : écartée.** Proposé : clic pour le focus, puis réglage à
+   la souris dans le détail (ancienne 16.E). Retenu : aucune souris, la
+   MK2 ou le clavier pilotent, la fenêtre prend le focus clavier
+   d'elle-même. Le schéma et le détail ne font que montrer ; les huit
+   encodeurs dessinés sont des témoins. `LVL` et `PAN` des parties
+   s'affichent, leur réglage reste hors de cette slice (fichier de
+   session aujourd'hui).
+2. **Matrice entre deux emplacements** (position 1.5), confirmé : le
+   schéma dessine le mélange entendu (flèches à demi-profondeur) ; le
+   placement des blocs est celui de l'emplacement le plus proche, pour
+   qu'ils ne sautent pas pendant un glissement.
+3. **Routes de modulation**, confirmé : seules celles du bloc qui a le
+   focus sont tracées (ce qu'il vise, ou ce qui le vise) ; les autres
+   modules qui modulent gardent le liseré.
+4. **Oscilloscope**, confirmé : la partie visée, prise après l'ampli et
+   le résonateur, avant les inserts et le bus ; une période, calée sur
+   la dernière note déclenchée parmi celles qui sonnent, comme les
+   valeurs jouées ; tampon publié sans verrou par le fil audio.
+5. **Oscilloscope sur la MK2**, confirmé hors de cette slice : une vue
+   de repos d'un des deux écrans, à cadrer avec le mode d'édition de
+   `mr-brain`.
+6. **8.G et 8.H**, confirmé : inchangées. Les pages `MATRIXA` /
+   `MATRIXB` (à coder) et le module `MOD` (codé, v0.61.0) sont le seul
+   chemin de réglage ; le détail les montre.
+7. **Place du schéma** (« ok, fais au mieux »). Posé : la description du
+   schéma (blocs, liens, états, détail du focus) se calcule hors de
+   JUCE, dans `host/`, à partir du patch et de la façade ; `app/` ne
+   fait que la peindre. Un affichage par le web pourra relire la même
+   description. La MK2 ne l'affiche pas ; le focus reste celui de la
+   façade (module et page courants).
+8. **Schéma du manuel**, confirmé : `02-trajet-voix.svg` reste dessiné à
+   part.
+9. **Taille**, confirmé : fenêtre fixe, 1112 x 800 points au plus.
+10. **Police** (sans réponse, gardé tel quel) : une condensée livrée
+    avec macOS (`DIN Condensed` dans la maquette), aucune police
+    embarquée.
+11. **Dossier `maquettes/`** (sans réponse, gardé tel quel) :
+    `spec-ui.png` reste à la racine, non suivi.
 
 ### Hors périmètre
 
 - La fenêtre `--sim` de `mr-brain`.
+- La souris, et tout réglage qui n'existerait que dans la fenêtre.
+- L'affichage par le web sur un portable (seule la description hors de
+  JUCE le prépare).
 - Un panneau où tous les réglages sont visibles à la fois.
-- Tout changement des écrans, des vignettes et de la façade.
+- Tout changement des écrans, des vignettes et des gestes de la façade.
 - L'hôte du Pi.
 
 ### Limites connues de la maquette
