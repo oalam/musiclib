@@ -73,8 +73,8 @@ Exemple : fermer le filtre du patch `fx-dist`.
 |---|---|
 | Flèches gauche, droite | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `FX`, `BUS` |
 | Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `FX`, `FX2` et `FXDIST`) |
-| `Alt` + flèches haut, bas | patch précédent, suivant du dossier du patch courant, par ordre alphabétique, en boucle. Les retouches non sauvées sont perdues |
-| `Alt` + flèches gauche, droite | premier patch du dossier précédent, suivant (`acid/`, `bass/`, `exp/`...). `Ctrl` fait de même si macOS ne garde pas `Ctrl` + flèches pour Mission Control |
+| `Alt` + flèches gauche, droite | patch précédent, suivant du dossier du patch courant, par ordre alphabétique, en boucle. Les retouches non sauvées sont perdues |
+| `Alt` + flèches haut, bas | premier patch du dossier précédent, suivant (`acid/`, `bass/`, `exp/`...). `Ctrl` fait de même si macOS ne garde pas `Ctrl` + flèches pour Mission Control |
 | `1`, `2` | partie visée : pages, clavier dessiné, changement de patch, `Reload` et sauvegarde agissent sur elle. Dans les deux modes |
 | `Maj` + `2` | éteindre la partie 2 |
 | `Tab` | mode du clavier : `PLAY` (notes) ou `EDIT` (encodeurs) |
@@ -139,7 +139,7 @@ Exemple : une basse et sa réponse depuis `mr-brain`.
    l'écran gauche porte `P1`.
 2. Touche `2` : l'écran gauche passe à `P2`, le nom du patch à `OFF`. La
    partie 2 est visée mais encore éteinte.
-3. `Alt` + flèche droite jusqu'au dossier `lead/`, `Alt` + flèche bas
+3. `Alt` + flèche bas jusqu'au dossier `lead/`, `Alt` + flèche droite
    jusqu'à `cri-fm` : la partie 2 reçoit ce patch et s'allume. La basse
    n'a pas été coupée.
 4. Dans `mr-brain`, la ligne joue sur le canal 13 et sa réponse sur le
@@ -184,7 +184,7 @@ pour jouer la partie 2 au clavier MIDI, régler le clavier sur le canal
 de la partie 2.
 
 Partie 2 visée mais éteinte : `Alt` + flèches partent du patch de la
-partie 1 (le premier `Alt` + flèche bas charge son voisin dans la
+partie 1 (le premier `Alt` + flèche droite charge son voisin dans la
 partie 2), les encodeurs et la sauvegarde ne font rien.
 
 ### Éteindre la partie 2

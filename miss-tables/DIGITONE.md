@@ -631,3 +631,33 @@ gardées telles quelles), complétées dans l'échange qui a suivi.
 
 Désaccord relevé entre les tests : Perfect Circuit donne 3 opérateurs au
 `FM DRUM`, MusicRadar 4. Le manuel dit 3 (« the three operators »).
+
+## Page LFO : relevé de l'écran (2026-12-26)
+
+Source : manuel de la Digitakt II (OS 1.01), « 11.9 MOD PAGE 1 »,
+page 58, copie d'écran ; le site d'Elektron refuse le téléchargement
+automatique, la copie lue vient d'un revendeur
+(analoguehaven.com/elektron/digitakt-ii/manual.pdf). La page LFO de la
+Digitone II porte les mêmes huit réglages.
+
+| Encodeur | Nom | Ce que l'écran montre |
+|---|---|---|
+| A | `SPD` | cadran rond à aiguille, `-` en bas à gauche, `+` en bas à droite (réglage à deux sens) |
+| B | `MULT` | cadre à bord haut épais, deux lignes : `BPM` puis le facteur |
+| C | `FADE` | cadre ; sans fondu, une croix au-dessus d'un pointillé |
+| D | `DEST` | cadre, deux lignes : le module puis le réglage (`LP4` / `FREQ`) |
+| E | `WAVE` | la forme entre deux accolades, dessin large partagé avec `SPH` |
+| F | `SPH` | même dessin ; un petit carré au début de la forme quand le cycle part d'un passage par zéro |
+| G | `MODE` | cadre : une forme et un petit triangle dessous |
+| H | `DEP` | cadran à deux sens, comme `SPD` |
+
+Texte du manuel : `SPD` à deux sens (négatif : cycle à l'envers),
+`FADE` de -64 à 63 (positif : fondu sortant), sept formes (`TRI`,
+`SIN`, `SQR`, `SAW`, `EXP`, `RMP`, `RND`), `SPH` devient `SLEW` en
+`RND`, modes `FRE`, `TRG`, `HLD`, `ONE`, `HLF`. La figure « LFO
+waveforms and trig modes » (page 59) n'a pas été relevée.
+
+Repris dans `miss-tables` le 2026-12-26 (v0.60.0) : `SPD`, `MULT`,
+`FADE`, `MODE`, `WAVE` / `SPH`. `DEST` et `DEP` n'existent pas sur la
+page `LFOn` (les routes sont à part, slice 8.H) ; le dessin de `DEST`
+servira aux cases du module `MOD`.

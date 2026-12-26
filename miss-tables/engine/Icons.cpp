@@ -287,44 +287,130 @@ namespace misstables::icon
         // un cycle), 8 cycles au plus ; a l'envers si speed est negatif.
         // fade : un cycle par quart de largeur, niveau en rampe sur la part
         // |fade| de la largeur (entrant si negatif, sortant si positif).
+        // Marge de la forme d'un LFO de chaque cote, pour ses accolades.
+        constexpr int lfoInset = 4;
+
         void drawLfo(const Pen& pen, const Patch& patch, const Target& t)
         {
             const auto of = [&](lfo::Param p) { return value(patch, param::ofLfo(t.index, p)); };
             const int shape = static_cast<int>(of(lfo::shape));
             const float start = of(lfo::phase);
             const StepList steps = patch.steps[static_cast<std::size_t>(t.index)];
-            float cycles = 1.0f;
-            float fade = 0.0f;
-            if (t.field == lfo::speed || t.field == lfo::mult)
+            // Les visuels de la page LFO des Elektron (manuel de la Digitakt II,
+            // « MOD PAGE 1 », releve du 2026-12-26) : un cadran a deux sens pour
+            // SPD, un cadre a deux lignes pour MULT, un cadre pour FADE et pour
+            // MODE, la forme entre deux accolades pour WAVE et SPH.
+            constexpr int cx = W / 2;
+            constexpr int boxLeft = cx - 15, boxWide = 31, boxTop = 1, boxTall = H - 2;
+            const auto box = [&] {
+                pen.frame(boxLeft, boxTop, boxWide, boxTall);
+                pen.fill(boxLeft, boxTop + 1, boxWide, 1); // bord haut double
+            };
+            const Pen inside{pen.screen, pen.x0 + boxLeft + 3, pen.y0 + boxTop + 4, boxWide - 6, boxTall - 7};
+            if (t.field == lfo::speed)
             {
-                const auto mult = static_cast<int>(of(lfo::mult));
-                cycles = of(lfo::speed) * static_cast<float>(1 << (mult % lfo::multSteps)) / 128.0f;
-                cycles = std::clamp(cycles, -8.0f, 8.0f);
+                // Cadran a deux sens : l'aiguille en haut a 0, le moins a gauche, le plus a droite.
+                constexpr float radius = 10.0f;
+                constexpr int cy = H / 2 - 2;
+                for (int a = 0; a < 360; a += 4)
+                {
+                    const float r = static_cast<float>(a) * pi / 180.0f;
+                    pen.set(cx + static_cast<int>(std::lround(std::sin(r) * radius)), cy - static_cast<int>(std::lround(std::cos(r) * radius)));
+                }
+                const float r = std::clamp(of(lfo::speed) / 64.0f, -1.0f, 1.0f) * 135.0f * pi / 180.0f;
+                for (int k = 0; k <= 18; ++k)
+                {
+                    const float along = radius * static_cast<float>(k) / 18.0f;
+                    pen.fill(cx + static_cast<int>(std::lround(std::sin(r) * along)), cy - static_cast<int>(std::lround(std::cos(r) * along)), 2, 2);
+                }
+                pen.fill(cx - 17, H - 4, 4, 1);                       // moins
+                pen.fill(cx + 13, H - 4, 5, 1);                       // plus
+                pen.fill(cx + 15, H - 6, 1, 5);
+                return;
             }
-            else if (t.field == lfo::fade)
+            if (t.field == lfo::mult)
             {
-                cycles = 4.0f;
-                fade = of(lfo::fade);
+                // « BPM » ou « FIX » en haut, le facteur dessous.
+                const ParamInfo& info = infoOf(param::ofLfo(t.index, lfo::mult));
+                const auto rank = static_cast<std::size_t>(std::max(0.0f, of(lfo::mult)));
+                const std::string name = rank < info.values.size() ? info.values[rank] : std::string{};
+                const std::string base = name.substr(0, std::min<std::size_t>(3, name.size()));
+                const std::string factor = name.size() > 3 ? name.substr(3) : std::string{};
+                box();
+                pen.screen.text(pen.x0 + cx - Screen::textWidth(base) / 2, pen.y0 + boxTop + 5, base);
+                pen.screen.text(pen.x0 + cx - Screen::textWidth(factor) / 2, pen.y0 + boxTop + 15, factor);
+                return;
             }
-            if (cycles == 0.0f)
-                return pen.curve([](float) { return 0.5f; }, true);
-            pen.curve([=](float x)
-                      {
-                          float p = start + cycles * x * 0.999f;
-                          p -= std::floor(p);
-                          float gain = 1.0f;
-                          if (fade < 0.0f)
-                              gain = std::min(1.0f, x / -fade);
-                          else if (fade > 0.0f)
-                              gain = std::max(0.0f, 1.0f - x / fade);
-                          // Forme a pas : la liste du patch, un palier par pas.
-                          float v = 0.0f;
-                          if (shape != lfo::step)
-                              v = lfoShape(shape, p);
-                          else if (steps.count > 0)
-                              v = steps.values[static_cast<std::size_t>(std::clamp(static_cast<int>(p * static_cast<float>(steps.count)), 0, steps.count - 1))];
-                          return 0.5f + 0.46f * gain * v;
-                      });
+            if (t.field == lfo::fade)
+            {
+                // Sans fondu : une croix sur un pointille. Sinon la rampe : montante
+                // pour un fondu entrant (negatif), descendante pour un sortant.
+                const float fade = of(lfo::fade);
+                box();
+                if (fade == 0.0f)
+                {
+                    for (int k = -2; k <= 2; ++k)
+                    {
+                        pen.set(cx + k, H / 2 - 1 + k);
+                        pen.set(cx + k, H / 2 - 1 - k);
+                    }
+                    for (int x = boxLeft + 4; x < boxLeft + boxWide - 3; x += 2)
+                        pen.set(x, boxTop + boxTall - 4);
+                    return;
+                }
+                const float span = std::abs(fade);
+                inside.curve([=](float x) {
+                    const float in = std::min(1.0f, x / span);
+                    return fade < 0.0f ? in : 1.0f - in;
+                });
+                return;
+            }
+            if (t.field == lfo::mode)
+            {
+                // Le parcours du LFO apres une note : libre, relance, tenu, un
+                // cycle, un demi-cycle ; le triangle marque la note.
+                const int mode = static_cast<int>(of(lfo::mode));
+                box();
+                inside.curve([mode](float x) {
+                    const float wave = 0.5f + 0.42f * std::sin(2.0f * pi * 2.0f * x);
+                    switch (mode)
+                    {
+                        case lfo::hld: return x < 0.33f ? 0.8f : (x < 0.66f ? 0.3f : 0.6f);
+                        case lfo::one: return x < 0.5f ? wave : 0.5f;
+                        case lfo::hlf: return x < 0.25f ? wave : 0.5f;
+                        default: return wave;
+                    }
+                });
+                if (mode != lfo::fre)
+                    for (int k = 0; k < 3; ++k)
+                        pen.fill(boxLeft + 4 + k, boxTop + boxTall - 3 - (2 - k), 5 - 2 * k, 1);
+                return;
+            }
+            // WAVE et SPH : la forme entre deux accolades, depuis la phase de
+            // depart ; un petit carre au debut quand elle part d'un passage par zero.
+            const auto brace = [&](int x, int side) {
+                pen.fill(x, 3, 1, H / 2 - 4);
+                pen.fill(x, H / 2 + 1, 1, H / 2 - 4);
+                pen.set(x - side, H / 2);
+                pen.set(x + side, 2);
+                pen.set(x + side, H - 3);
+            };
+            brace(1, 1);
+            brace(pen.w - 2, -1);
+            const Pen curve{pen.screen, pen.x0 + lfoInset, pen.y0, pen.w - 2 * lfoInset, H};
+            const auto at = [&](float p) {
+                // Forme a pas : la liste du patch, un palier par pas.
+                if (shape != lfo::step)
+                    return lfoShape(shape, p);
+                return steps.count > 0 ? steps.values[static_cast<std::size_t>(std::clamp(static_cast<int>(p * static_cast<float>(steps.count)), 0, steps.count - 1))] : 0.0f;
+            };
+            curve.curve([&](float x) {
+                float p = start + x * 0.999f;
+                p -= std::floor(p);
+                return 0.5f + 0.46f * at(p);
+            });
+            if (std::abs(at(start - std::floor(start))) < 0.05f)
+                curve.fill(0, H / 2 - 1, 3, 3);
         }
 
         // ---- Filtre ------------------------------------------------------
@@ -1180,7 +1266,7 @@ namespace misstables::icon
                 }
             case Target::amp:
             case Target::env: return Kind::envelope;
-            case Target::lfo: return t.field == lfo::mode ? Kind::none : Kind::lfo;
+            case Target::lfo: return Kind::lfo;
             case Target::filter:
                 // La courbe ne dit rien de ces trois reglages : une barre pour la
                 // saturation, un noeud papillon pour les deux profondeurs a signe
@@ -1598,7 +1684,7 @@ namespace misstables::icon
                     // Le trace part de la phase de depart : la colonne aussi.
                     float p = live->lfoPhase[static_cast<std::size_t>(t.index)] - value(patch, param::ofLfo(t.index, lfo::phase));
                     p -= std::floor(p);
-                    pen.column(std::min(w - 1, static_cast<int>(p * static_cast<float>(w))));
+                    pen.column(std::min(w - 1, lfoInset + static_cast<int>(p * static_cast<float>(w - 2 * lfoInset))));
                 }
                 break;
             case Kind::filter: drawFilter(pen, patch, t, t.field == flt::type && !wide); break;
@@ -1741,6 +1827,9 @@ namespace misstables::icon
                 return {};
             return shown(number("%.0f", std::round(static_cast<double>(std::clamp(v, 0.0f, 1.0f)) * 127.0)));
         }
+        // MULT d'un LFO : le cadre du dessin porte deja la valeur.
+        if (t.group == Target::lfo && t.field == lfo::mult)
+            return {};
         if (!info.values.empty())
         {
             if (t.group == Target::op && t.field == op::table && patch.wavelists[static_cast<std::size_t>(t.index)] != nullptr)
@@ -1979,7 +2068,7 @@ namespace misstables::icon
             {
                 const auto of = [l](lfo::Param p) { return param::ofLfo(l, p); };
                 t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::phase), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), stepFirst + lfo::lengthId(l), -1},
-                             {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "LEN", ""}, {{0, 2}, {2, 2}}});
+                             {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "LEN", ""}, {{0, 2}}});
             }
             // Source : la page commune (slice 13.B), derniere du module SRC ;
             // les pages du modele viennent de sourcePages. Puis le resonateur.

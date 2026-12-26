@@ -340,9 +340,10 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     const bool horizontal = code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey;
     if ((key.getModifiers().isCtrlDown() || key.getModifiers().isAltDown()) && (vertical || horizontal))
     {
-        // Ctrl ou Alt + fleches : patch voisin du dossier (haut / bas), dossier voisin (gauche / droite).
+        // Ctrl ou Alt + fleches : patch voisin du dossier (gauche / droite), dossier voisin (haut / bas),
+        // inverses le 2026-12-26 avec les fleches seules.
         // Alt double Ctrl : macOS garde par defaut Ctrl + fleches pour Mission Control.
-        stepPatch (code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey ? 1 : -1, horizontal);
+        stepPatch (code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey ? 1 : -1, vertical);
         return true;
     }
     // Fleches laterales : module ; verticales : page (inversees le 2026-12-26).

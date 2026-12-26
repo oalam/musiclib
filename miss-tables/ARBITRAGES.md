@@ -5181,13 +5181,14 @@ Essai de la fenêtre par l'utilisateur, huit retours.
 | filtres : la forme doit refléter le type de filtre | fait : `TYP` porte un pictogramme du type, fixe |
 | meilleures icônes pour drive, env et key des filtres | fait : courbe de transfert, silhouette d'enveloppe à signe, pente sur un clavier |
 | pareil pour la structure du résonateur | fait : huit partiels serrés ou étirés |
-| les LFO doivent reprendre les visuels d'Elektron | **à cadrer** : DIGITONE.md n'a pas de relevé de la page LFO |
+| les LFO doivent reprendre les visuels d'Elektron | fait le 2026-12-26 (v0.60.0) d'après l'écran « MOD PAGE 1 » du manuel de la Digitakt II, relevé dans DIGITONE.md ; ordre des cases inchangé (arbitré en 14.B), noms `SHP` / `PHS` gardés (`WAVE` / `SPH` chez Elektron, à arbitrer) ; dessins des cinq modes posés sans modèle (la figure du manuel n'a pas été relevée) |
 | « un énorme son bruyant au casque », il faudrait une protection | **en partie** : sortie muette sur une valeur non numérique ; cause non trouvée, protection de niveau à cadrer |
 
 Posé en codant, à confirmer :
 
-1. **`Alt` + flèches** (patch voisin haut / bas, dossier voisin gauche
-   / droite) non inversées : seul le couple module / page l'est.
+1. **`Alt` + flèches** : inversées elles aussi, à la demande de
+   l'utilisateur le 2026-12-26 (patch voisin gauche / droite, dossier
+   voisin haut / bas).
 2. **Partie 2 éteinte** : rien au bandeau droit, sauf si elle est
    visée (`P2:OFF`, en vidéo inverse).
 3. **Le nom long remplace** `P1:NOM` ou `P2:NOM` de son écran tant que

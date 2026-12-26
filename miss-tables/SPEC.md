@@ -847,8 +847,8 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 | barre d'espace | en `EDIT`, tient une note d'essai (la dernière jouée, do 3 à défaut) |
 | flèches gauche / droite | module précédent, suivant |
 | flèches haut / bas | page ou exemplaire précédent, suivant du module |
-| `Alt` ou `Ctrl` + haut / bas | patch voisin du dossier, en boucle (macOS réserve `Ctrl` + flèches à Mission Control par défaut) |
-| `Alt` ou `Ctrl` + gauche / droite | premier patch du dossier voisin |
+| `Alt` ou `Ctrl` + gauche / droite | patch voisin du dossier, en boucle (macOS réserve `Ctrl` + flèches à Mission Control par défaut) |
+| `Alt` ou `Ctrl` + haut / bas | premier patch du dossier voisin |
 | `1`, `2` (par leur place) | partie visée par les pages, le clavier et la sauvegarde ; `P1:NOM` au bandeau de l'écran gauche, `P2:NOM` à celui du droit, la partie visée en vidéo inverse |
 | `Maj` + `2` | éteint la partie 2 |
 | `Cmd` + `S` | écrit le patch dans son fichier |
@@ -905,7 +905,7 @@ pareil.
 | `OPnMUT` | `MUT1` `AMT1` ; `MUT2` `AMT2` | la forme après le mutant 1 seul ; la forme, les deux mutants appliqués |
 | `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR, poignées carrées aux cassures |
 | `FILTERn` | `CUT` `RES` `MRPH` | courbe de réponse par famille de type |
-| `LFOn` | `SHP` `PHS` ; `SPD` `MULT` | la forme sur un cycle ; ce que le LFO parcourt en une mesure |
+| `LFOn` | `SHP` `PHS` | la forme sur un cycle, entre deux accolades, depuis la phase de départ ; les autres cases reprennent la page LFO des Elektron (cadran à deux sens `SPD`, cadres `MULT`, `FADE`, `MODE`) |
 | `BUS` | `TIME` `FBK` | les échos |
 | `FXDIST` | `FREQ` `RES` | courbe du filtre de la saturation |
 

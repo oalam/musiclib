@@ -70,6 +70,29 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.60.0] - 2026-12-26
+
+### Modifié
+
+- **Page `LFOn` aux visuels des Elektron** (relevé de l'écran « MOD
+  PAGE 1 » du manuel de la Digitakt II, consigné dans DIGITONE.md)
+  [14] : `SPD` en cadran à deux sens (aiguille en haut à 0, `-` à
+  gauche, `+` à droite), `MULT` dans un cadre à deux lignes (`BPM` /
+  `16`), `FADE` dans un cadre (croix sur pointillé sans fondu, rampe
+  montante ou descendante), `MODE` dans un cadre (le parcours du LFO
+  après une note, un triangle pour la note), `SHP` et `PHS` en une
+  forme entre deux accolades, avec un petit carré au départ quand elle
+  part d'un passage par zéro. `SPD` et `MULT` ne partagent plus un
+  dessin large ; l'ordre des cases ne change pas.
+
+## [0.59.1] - 2026-12-26
+
+### Modifié
+
+- `Alt` (ou `Ctrl`) + flèches inversées comme les flèches seules :
+  gauche / droite = patch voisin du dossier, haut / bas = dossier
+  voisin [14].
+
 ## [0.59.0] - 2026-12-26
 
 Retours d'essai de la fenêtre du 2026-12-26 (ARBITRAGES.md, « Retours

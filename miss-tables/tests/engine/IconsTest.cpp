@@ -60,7 +60,7 @@ TEST_CASE("vignettes : chaque reglage a sa famille, rien ne sort de la zone", "[
     REQUIRE(icon::kindOf(param::ampRelease) == icon::Kind::envelope);
     REQUIRE(icon::kindOf(param::ofEnv(1, env::sustain)) == icon::Kind::envelope);
     REQUIRE(icon::kindOf(param::ofLfo(0, lfo::shape)) == icon::Kind::lfo);
-    REQUIRE(icon::kindOf(param::ofLfo(0, lfo::mode)) == icon::Kind::none);
+    REQUIRE(icon::kindOf(param::ofLfo(0, lfo::mode)) == icon::Kind::lfo);
     REQUIRE(icon::kindOf(param::ofFilter(1, flt::cutoff)) == icon::Kind::filter);
     REQUIRE(icon::kindOf(param::matrixPosition) == icon::Kind::matrix);
     REQUIRE(icon::kindOf(param::ampLevel) == icon::Kind::level);
@@ -151,31 +151,71 @@ TEST_CASE("enveloppe : trace entier, segment du reglage en trait epais, tenue a 
     REQUIRE(icon::label(param::ampSustain, patch).empty());
 }
 
-TEST_CASE("LFO : la forme sur un cycle, la vitesse en cycles par mesure", "[icons]")
+TEST_CASE("LFO : les visuels de la page LFO des Elektron", "[icons][lfo]")
 {
     Patch patch = defaultPatch();
+    // WAVE et SPH : la forme entre deux accolades, sur un cycle.
     set(patch, param::ofLfo(0, lfo::shape)) = static_cast<float>(lfo::square);
     const Screen square = drawn(param::ofLfo(0, lfo::shape), patch);
-    REQUIRE(top(square, 5) <= 1);
-    REQUIRE(top(square, icon::width - 5) >= icon::height - 3);
+    REQUIRE(top(square, 8) <= 1);
+    REQUIRE(top(square, icon::width - 8) >= icon::height - 3);
+    REQUIRE(lit(square, X + 1, Y + 3, 1, 8) == 8);                // accolade de gauche
+    REQUIRE(lit(square, X + icon::width - 2, Y + 3, 1, 8) == 8);  // accolade de droite
+    // Petit carre au depart quand la forme part d'un passage par zero (sinus, phase 0), pas a un quart de cycle.
+    set(patch, param::ofLfo(0, lfo::shape)) = static_cast<float>(lfo::sine);
+    const Screen zero = drawn(param::ofLfo(0, lfo::shape), patch);
+    REQUIRE(lit(zero, X + 4, Y + icon::height / 2 - 1, 3, 3) == 9);
+    set(patch, param::ofLfo(0, lfo::phase)) = 0.25f;
+    REQUIRE(lit(drawn(param::ofLfo(0, lfo::shape), patch), X + 4, Y + icon::height / 2 - 1, 3, 3) < 9);
 
-    // speed 32 x BPM16 = 512 : 4 cycles par mesure.
-    const Screen speed = drawn(param::ofLfo(0, lfo::speed), patch);
-    int rises = 0;
-    for (int x = 1; x < icon::width; ++x)
-        rises += top(speed, x) <= 1 && top(speed, x - 1) > 1 ? 1 : 0;
-    REQUIRE(rises == 3); // 4 creneaux : 3 montants apres le premier
-    REQUIRE(icon::label(param::ofLfo(0, lfo::speed), patch) == "32");
-    REQUIRE(icon::label(param::ofLfo(0, lfo::mult), patch) == "BPM16");
+    // SPD : un cadran a deux sens ; l'aiguille passe a droite en positif, a gauche en negatif.
+    const int speed = param::ofLfo(0, lfo::speed);
+    const auto side = [&](float v, int dx) {
+        set(patch, speed) = v;
+        return lit(drawn(speed, patch), X + icon::width / 2 + (dx > 0 ? 3 : -9), Y + 5, 7, 12);
+    };
+    REQUIRE(side(48.0f, 1) > side(-48.0f, 1));
+    REQUIRE(side(-48.0f, -1) > side(48.0f, -1));
+    set(patch, speed) = 32.0f;
+    REQUIRE(icon::label(speed, patch) == "32");
+    REQUIRE(litAll(drawn(speed, patch)) == inZone(drawn(speed, patch)));
 
-    set(patch, param::ofLfo(0, lfo::speed)) = 0.0f; // a l'arret : pointille
-    REQUIRE(inZone(drawn(param::ofLfo(0, lfo::speed), patch)) == icon::width / 2);
+    // MULT : un cadre, « BPM » et le facteur dedans ; rien a cote du nom.
+    const int mult = param::ofLfo(0, lfo::mult);
+    REQUIRE(icon::label(mult, patch).empty());
+    REQUIRE(icon::valueText(mult, patch) == "BPM16");
+    const Screen bpm = drawn(mult, patch);
+    set(patch, mult) = static_cast<float>(lfo::multSteps + 4);
+    REQUIRE_FALSE(same(bpm, drawn(mult, patch))); // FIX16
+    REQUIRE(litAll(bpm) == inZone(bpm));
 
-    // Fondu entrant : rien au depart, plein niveau a la fin.
-    set(patch, param::ofLfo(0, lfo::fade)) = -1.0f;
-    const Screen fade = drawn(param::ofLfo(0, lfo::fade), patch);
-    REQUIRE(top(fade, 1) >= icon::height / 2 - 2);
-    REQUIRE(top(fade, icon::width - 8) <= 3);
+    // FADE : croix sans fondu, rampe montante en fondu entrant, descendante en sortant.
+    const int fade = param::ofLfo(0, lfo::fade);
+    const Screen none = drawn(fade, patch);
+    set(patch, fade) = -1.0f;
+    const Screen in = drawn(fade, patch);
+    set(patch, fade) = 1.0f;
+    const Screen out = drawn(fade, patch);
+    REQUIRE_FALSE(same(none, in));
+    REQUIRE_FALSE(same(in, out));
+    const int cx = X + icon::width / 2;
+    REQUIRE(lit(in, cx + 4, Y + 5, 8, 6) > lit(out, cx + 4, Y + 5, 8, 6)); // en haut a droite : fondu entrant
+
+    // MODE : un dessin par mode, le nom a cote.
+    const int mode = param::ofLfo(0, lfo::mode);
+    std::vector<Screen> modes;
+    for (int m = 0; m < lfo::modeCount; ++m)
+    {
+        set(patch, mode) = static_cast<float>(m);
+        const Screen s = drawn(mode, patch);
+        for (const Screen& before : modes)
+            REQUIRE_FALSE(same(before, s));
+        REQUIRE(litAll(s) == inZone(s));
+        modes.push_back(s);
+    }
+    REQUIRE(icon::label(mode, patch) == "HLF");
+    // SPD et MULT ne partagent plus un dessin large.
+    REQUIRE(icon::findPage("LFO1")->groups.size() == 1);
 }
 
 TEST_CASE("filtre : une courbe par famille de type, coupure en abscisse, bosse selon res", "[icons]")
@@ -514,8 +554,9 @@ TEST_CASE("valeurs jouees : une colonne inversee parcourt la forme du LFO, depui
     live.sounding = true;
     const int shape = param::ofLfo(1, lfo::shape);
 
+    // La forme est entre deux accolades : 4 colonnes de marge de chaque cote.
     live.lfoPhase[1] = 0.0f;
-    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == 0);
+    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == 4);
     live.lfoPhase[1] = 0.5f;
     REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == icon::width / 2);
     REQUIRE(cursor(drawn(param::ofLfo(1, lfo::phase), p), drawnLive(param::ofLfo(1, lfo::phase), p, live)) == icon::width / 2);
@@ -526,7 +567,7 @@ TEST_CASE("valeurs jouees : une colonne inversee parcourt la forme du LFO, depui
     // Le trace part de lfoN.phase : a cette phase, la colonne est au bord gauche.
     set(p, param::ofLfo(1, lfo::phase)) = 0.25f;
     live.lfoPhase[1] = 0.25f;
-    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == 0);
+    REQUIRE(cursor(drawn(shape, p), drawnLive(shape, p, live)) == 4);
 }
 
 TEST_CASE("valeurs jouees : le dessin d'un reglage module suit la valeur jouee, la valeur en clair reste celle du patch", "[icons][live]")
@@ -594,7 +635,7 @@ TEST_CASE("groupes : cases voisines, sur un seul ecran, memes reglages d'un bout
     CHECK(groups > 0);
     REQUIRE(icon::findPage("FILTER1")->groups.size() == 1);
     REQUIRE(icon::findPage("AMP")->groups.size() == 1);
-    REQUIRE(icon::findPage("LFO2")->groups.size() == 2); // SHP PHS, SPD MULT
+    REQUIRE(icon::findPage("LFO2")->groups.size() == 1); // SHP PHS ; SPD et MULT ont chacun leur dessin
     REQUIRE(icon::findPage("OP3")->groups.size() == 2);  // TBL POS, RAT DET
     REQUIRE(icon::findPage("BUS")->groups.size() == 1);
     REQUIRE(icon::findPage("FXDIST")->groups.size() == 1);
