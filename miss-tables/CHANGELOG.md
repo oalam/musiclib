@@ -70,6 +70,16 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.60.1] - 2026-12-26
+
+### Modifié
+
+- Page `LFOn` : la forme entre les accolades se répète de nouveau selon
+  `SPD` x `MULT` (la largeur vaut une mesure, 128 = un cycle, 8 au
+  plus, à l'envers si `SPD` est négatif, pointillé à l'arrêt), comme
+  avant la v0.60.0. La colonne de la phase jouée ne s'affiche que
+  lorsque le dessin porte un cycle entier [14].
+
 ## [0.60.0] - 2026-12-26
 
 ### Modifié

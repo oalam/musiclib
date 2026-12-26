@@ -5238,6 +5238,24 @@ résonateur par voix ; gain du résonateur asservi à son entrée ; ou
 plafond dans l'app. Toute retouche du moteur change les rendus des
 patchs à résonateur, à réécouter.
 
+### Arbitrages du 2026-12-26 (après les retours d'essai)
+
+Réponse de l'utilisateur : « ok pour tes propositions et je verrai à
+l'usage ».
+
+1. **Page LFO** : visuels validés ; la forme entre les accolades suit
+   de nouveau `SPD` et `MULT`, comme avant (fait, v0.60.1). Ordre des
+   cases et noms `SHP` / `PHS` gardés.
+2. **Slice 8.H, propositions 6 à 9** : confirmées (dessin d'une case,
+   événement `route`, sauvegarde de la liste entière, course de la
+   profondeur). La 8.H n'a plus rien à confirmer ; à coder.
+3. **Résonateur sur un son tenu** : écrêtage doux de la sortie du
+   résonateur, par voix, retenu. À coder, avec les rendus de référence
+   des patchs à résonateur avant et après ; la résonance du filtre à
+   fond reste à borner à part.
+4. Les points « posés en codant » des 14.A, 14.B et des retours
+   d'essai restent en l'état, à revoir à l'usage.
+
 ## Slice 15 : un patch tiré d'un son de référence (cadrée le 2026-12-26, propositions 1 à 4 confirmées, 5 à 10 à confirmer, rien de codé)
 
 Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée

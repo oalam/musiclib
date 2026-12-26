@@ -290,6 +290,13 @@ namespace misstables::icon
         // Marge de la forme d'un LFO de chaque cote, pour ses accolades.
         constexpr int lfoInset = 4;
 
+        // Cycles du LFO l par mesure, signe compris : SPD x MULT / 128.
+        float lfoCycles(const Patch& patch, int l)
+        {
+            const auto mult = static_cast<int>(patch.params[static_cast<std::size_t>(param::ofLfo(l, lfo::mult))]);
+            return patch.params[static_cast<std::size_t>(param::ofLfo(l, lfo::speed))] * static_cast<float>(1 << (mult % lfo::multSteps)) / 128.0f;
+        }
+
         void drawLfo(const Pen& pen, const Patch& patch, const Target& t)
         {
             const auto of = [&](lfo::Param p) { return value(patch, param::ofLfo(t.index, p)); };
@@ -404,8 +411,14 @@ namespace misstables::icon
                     return lfoShape(shape, p);
                 return steps.count > 0 ? steps.values[static_cast<std::size_t>(std::clamp(static_cast<int>(p * static_cast<float>(steps.count)), 0, steps.count - 1))] : 0.0f;
             };
+            // La largeur du dessin vaut une mesure : la forme s'y repete selon
+            // SPD x MULT (128 = un cycle par mesure), a l'envers si SPD est
+            // negatif, 8 cycles au plus ; a l'arret, un pointille.
+            const float cycles = std::clamp(lfoCycles(patch, t.index), -8.0f, 8.0f);
+            if (cycles == 0.0f)
+                return curve.curve([](float) { return 0.5f; }, true);
             curve.curve([&](float x) {
-                float p = start + x * 0.999f;
+                float p = start + cycles * x * 0.999f;
                 p -= std::floor(p);
                 return 0.5f + 0.46f * at(p);
             });
@@ -1679,7 +1692,8 @@ namespace misstables::icon
             }
             case Kind::lfo:
                 drawLfo(pen, patch, t);
-                if (live != nullptr && (t.field == lfo::shape || t.field == lfo::phase))
+                // La colonne de la phase jouee n'a de sens que sur un cycle entier dans le dessin.
+                if (live != nullptr && (t.field == lfo::shape || t.field == lfo::phase) && lfoCycles(patch, t.index) == 1.0f)
                 {
                     // Le trace part de la phase de depart : la colonne aussi.
                     float p = live->lfoPhase[static_cast<std::size_t>(t.index)] - value(patch, param::ofLfo(t.index, lfo::phase));

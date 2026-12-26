@@ -214,6 +214,20 @@ TEST_CASE("LFO : les visuels de la page LFO des Elektron", "[icons][lfo]")
         modes.push_back(s);
     }
     REQUIRE(icon::label(mode, patch) == "HLF");
+    // La forme se repete selon SPD x MULT : 32 x BPM16 = 512, 4 cycles par mesure.
+    set(patch, param::ofLfo(0, lfo::phase)) = 0.0f;
+    set(patch, param::ofLfo(0, lfo::shape)) = static_cast<float>(lfo::square);
+    set(patch, speed) = 32.0f;
+    set(patch, mult) = 4.0f;
+    const Screen four = drawn(param::ofLfo(0, lfo::shape), patch);
+    int rises = 0;
+    for (int x = 6; x < icon::width - 4; ++x)
+        rises += top(four, x) <= 1 && top(four, x - 1) > 1 ? 1 : 0;
+    REQUIRE(rises == 3); // 4 creneaux : 3 montants apres le premier
+    set(patch, speed) = 8.0f; // un seul cycle
+    REQUIRE_FALSE(same(four, drawn(param::ofLfo(0, lfo::shape), patch)));
+    set(patch, speed) = 0.0f; // a l'arret : un pointille entre les accolades
+    REQUIRE(lit(drawn(param::ofLfo(0, lfo::shape), patch), X + 4, Y + icon::height / 2 - 2, icon::width - 8, 5) == (icon::width - 8) / 2);
     // SPD et MULT ne partagent plus un dessin large.
     REQUIRE(icon::findPage("LFO1")->groups.size() == 1);
 }
@@ -553,6 +567,7 @@ TEST_CASE("valeurs jouees : une colonne inversee parcourt la forme du LFO, depui
     Live live;
     live.sounding = true;
     const int shape = param::ofLfo(1, lfo::shape);
+    set(p, param::ofLfo(1, lfo::speed)) = 8.0f; // 8 x BPM16 = 128 : un cycle sur la largeur
 
     // La forme est entre deux accolades : 4 colonnes de marge de chaque cote.
     live.lfoPhase[1] = 0.0f;
