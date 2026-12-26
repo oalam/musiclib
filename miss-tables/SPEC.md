@@ -851,6 +851,10 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 | `Alt` ou `Ctrl` + haut / bas | premier patch du dossier voisin |
 | `1`, `2` (par leur place) | partie visée par les pages, le clavier et la sauvegarde ; `P1:NOM` au bandeau de l'écran gauche, `P2:NOM` à celui du droit, la partie visée en vidéo inverse |
 | `Maj` + `2` | éteint la partie 2 |
+| `Retour arrière` tenue + touche d'encodeur | en `EDIT`, le réglage revient à son défaut (slice 14.D) |
+| `Ctrl` + `Retour arrière` | en `EDIT`, la page revient à l'état sauvé (le patch tel que lu ou écrit dans son fichier) ; avec `Maj`, la page aux défauts |
+| `Ctrl` + `Entrée` | en `EDIT`, tirage au hasard des cases de la page, nouveau à chaque appui ; épargne `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case et le nombre de pas d'un LFO |
+| `V` tenue | en `EDIT`, les 8 valeurs chiffrées à la place des dessins |
 | `Cmd` + `S` | écrit le patch dans son fichier |
 
 - **Modules et pages**, dans l'ordre : `OP 1` à `OP 4` (`OPn`, `OPnENV`,
@@ -1175,7 +1179,8 @@ ARBITRAGES.md, sous le même nom.
 | 14.B | ordre des cases : un écran = un objet, niveau en fader en dernière case | 0.58.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
 | 14 (retours d'essai) | bandeau par écran (`P1:` / `P2:`, nom long du côté de l'encodeur), flèches latérales = module et verticales = page, pictogramme du type de filtre, dessins de `DRV` / `ENV` / `KEY` et de `STRC`, sortie muette sur une valeur non numérique | 0.59.0 | codé le 2026-12-26 ; à essayer dans la fenêtre ; visuels Elektron des LFO et protection de niveau à cadrer |
 | 14.C | réglages à choix : pilule d'interrupteur (`PHS`), mot sur une pilule (`MRPH`, `FLT`, `SHP`, `ROUT`) ; titre de groupe `ENV` sous les enveloppes | 0.62.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
-| 14.D et 14.E | gestes de page dans l'app ; manuel (vignettes réexportées, pages des modules réécrites) | | cadré et arbitré le 2026-12-25 ; touches de la 14.D à proposer avant de la coder |
+| 14.D | gestes de page dans l'app : défaut d'un réglage, page aux défauts, à l'état sauvé, au hasard, valeurs chiffrées | 0.63.0 | codé le 2026-12-26, touches arbitrées le même jour ; à essayer dans la fenêtre |
+| 14.E | manuel : vignettes réexportées, pages des modules réécrites | | cadré et arbitré le 2026-12-25 |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

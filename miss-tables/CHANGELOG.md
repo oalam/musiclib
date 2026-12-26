@@ -70,6 +70,26 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.63.0] - 2026-12-26
+
+### Ajouté
+
+- Gestes de page dans la fenêtre [14.D], à la manière du Digitone, en
+  mode `EDIT` : `Retour arrière` tenue + touche d'encodeur, le réglage
+  revient à son défaut ; `Ctrl` + `Retour arrière`, la page revient à
+  l'état sauvé ; `Ctrl` + `Maj` + `Retour arrière`, la page aux
+  défauts ; `Ctrl` + `Entrée`, tirage au hasard des cases de la page,
+  nouveau à chaque appui (`MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en
+  dernière case et le nombre de pas d'un LFO épargnés) ; `V` tenue, les
+  8 valeurs chiffrées à la place des dessins.
+- Façade : `reset`, `pageDefaults`, `pageSaved`, `pageRandom`
+  (`host/Facade.h`) ; un geste qui change le modèle de la source
+  entraîne ses cases. `icon::Marks::values` pour les valeurs chiffrées.
+- Hôte de la fenêtre : l'état sauvé de chaque partie (`savedPatch`), le
+  patch tel que lu ou écrit dans son fichier ; une table de fichier
+  qu'il cite reste dans la banque.
+- Manuel : les cinq gestes dans le tableau des touches de « L'app Mac ».
+
 ## [0.62.0] - 2026-12-26
 
 ### Modifié

@@ -5,6 +5,7 @@
 #include "host/TableCatalog.h"
 
 #include <array>
+#include <cstdint>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -123,6 +124,30 @@ namespace misstables::host
         // est en jeu, soit chaque case qui n'est pas au defaut du nouveau
         // modele. Vide pour tout autre changement. `patch` : avant `change`.
         static std::vector<Change> alongWith(const Change& change, const Patch& patch);
+
+        // Gestes de page (ARBITRAGES.md, slice 14.D), a la maniere du
+        // Digitone. Comme turn, ils rendent les reglages a ecrire, l'hote les
+        // applique ; un reglage deja a la valeur visee n'est pas rendu. Restent
+        // hors de tous les gestes : une case vide, une route libre, un pas
+        // au-dela du nombre de pas, le nombre de pas d'un LFO sans liste.
+        // Quand un geste change le modele de la source, les cases de la
+        // source suivent : aux defauts du nouveau modele (alongWith), ou a
+        // l'etat sauve.
+        //  - reset (encodeur + NO) : le reglage de l'encodeur a son defaut,
+        //    celui de son modele pour une case de la source ;
+        //  - pageDefaults (groupe + PLAY) : les 8 cases de la page ;
+        //  - pageSaved (groupe + NO) : les 8 cases a leur valeur dans `saved`,
+        //    le patch tel que lu sur le disque ;
+        //  - pageRandom (groupe + YES) : tirage des 8 cases, nouveau a chaque
+        //    appel (`state` avance). Epargnes : les choix de modele ou de type
+        //    (MDL, TYP, MUT1, MUT2), les niveaux en derniere case (LVL, NLVL)
+        //    et le nombre de pas d'un LFO. Un reglage continu est tire sur la
+        //    course de son encodeur (une frequence en octaves), une table
+        //    parmi celles d'usine, une hauteur et un pas en demi-tons entiers.
+        std::optional<Change> reset(int encoder, const Patch& patch) const;
+        std::vector<Change> pageDefaults(const Patch& patch) const;
+        std::vector<Change> pageSaved(const Patch& patch, const Patch& saved) const;
+        std::vector<Change> pageRandom(const Patch& patch, std::uint32_t& state) const;
 
         // Dossier `tables` que l'encodeur TBL parcourt, celui du patch
         // affiche (tableFolderOf). Vide : les tables d'usine seules. Les

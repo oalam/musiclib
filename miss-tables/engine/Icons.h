@@ -206,6 +206,9 @@ namespace misstables::icon
         // (images du manuel).
         std::array<std::string, 2> parts{};
         int part = -1;
+        // Vrai (slice 14.D, groupe tenu sur le Digitone) : les 8 valeurs
+        // chiffrees, en gros, a la place des dessins ; le nom dessous.
+        bool values = false;
     };
     // Valeur d'un reglage en clair, toujours ecrite (label se tait quand le
     // dessin suffit) : celle que montre l'encodeur touche.

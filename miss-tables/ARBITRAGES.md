@@ -4926,7 +4926,7 @@ essai dans la fenêtre. La slice 13 est codée en entier ; suite : la 14.
 4. 13.D : transitoires de synthèse d'abord, confirmé.
 5. Ordre : 13.A, 13.B, 13.C, 13.D, 13.E, puis la slice 14.
 
-## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A à 14.C codées le 2026-12-26)
+## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A à 14.D codées le 2026-12-26)
 
 D'où ça vient : la slice 13 n'applique les règles d'écran du Digitone
 qu'au module `SRC`. Demande de l'utilisateur le 2026-12-25 : réaligner
@@ -5298,6 +5298,74 @@ Posé en codant, à confirmer :
 6. **Manuel** : non touché, images comprises (14.E).
 
 Suite : essai dans la fenêtre ; touches de la 14.D à proposer.
+
+### Arbitrage du 2026-12-26 : touches de la 14.D
+
+Deux jeux proposés, « façon Elektron » retenu par l'utilisateur
+(écarté : tout sur la rangée du bas `W X C V B N`, sans parenté avec
+les gestes du Digitone). `Retour arrière` vaut `NO`, `Entrée` vaut
+`YES`, `Ctrl` vaut la touche de groupe. En mode `EDIT` seulement.
+
+| Geste du Digitone | Dans la fenêtre |
+|---|---|
+| encodeur + `NO` | `Retour arrière` tenue + touche d'encodeur |
+| groupe + `NO` | `Ctrl` + `Retour arrière` |
+| groupe + `PLAY` | `Ctrl` + `Maj` + `Retour arrière` |
+| groupe + `YES` | `Ctrl` + `Entrée` |
+| groupe tenu | `V` tenue |
+
+### État de la 14.D (codée le 2026-12-26, v0.63.0)
+
+Fait : les cinq gestes. Façade : `reset`, `pageDefaults`, `pageSaved`,
+`pageRandom` (`host/Facade.h`), qui rendent les réglages à écrire comme
+`turn` ; `icon::Marks::values` pour les valeurs chiffrées ;
+`SynthHost::savedPatch`, l'état sauvé de chaque partie. 351 tests verts
+(348 + 3 : façade 2, dessin 1). L'app compile ; rien n'a été essayé
+dans la fenêtre.
+
+Exemple vérifié par test : page `AMP`, `ATK`, `REL` et `LVL` déplacés.
+`Retour arrière` + `A` : `ATK` seul revient à son défaut. `Ctrl` +
+`Maj` + `Retour arrière` : trois réglages écrits, la page est aux
+défauts. `Ctrl` + `Entrée` : `ATK DEC SUS REL` tirés, `LVL` épargné ;
+un second appui donne un autre tirage.
+
+Posé en codant, à confirmer à l'usage :
+
+1. **Niveaux épargnés par le hasard** : `LVL` d'un opérateur, de
+   l'ampli et de la source, `NLVL`. `MIX` de `RESO` et de `FXDIST`,
+   dosages en dernière case, sont tirés. Le hasard sur la page `RESO`
+   peut donc tomber sur le son fort du résonateur (écrêtage doux
+   arbitré le 2026-12-26, pas encore codé).
+2. **`TBL`** : tirée parmi les tables d'usine, pas parmi les fichiers.
+3. **Nombre de pas d'un LFO (`LEN`)** : épargné par le hasard, il
+   change les pages de `STEPS`. Les pas, eux, sont tirés en demi-tons
+   entiers sur toute leur plage ; `TUNE` et `PIT` de même.
+4. **Réglage continu** : tiré sur la course de son encodeur (une
+   fréquence en octaves, une durée d'enveloppe au cube), pas sur sa
+   plage brute.
+5. **Hors de tous les gestes** : une case vide, une route libre, un pas
+   au-delà du nombre de pas, `LEN` d'un LFO sans liste. Sur le module
+   `MOD`, les gestes ne règlent que la profondeur des routes posées.
+6. **Modèle de la source changé par un geste** (page commune de `SRC`) :
+   ses cases suivent, aux défauts du modèle pour la page aux défauts,
+   à leurs valeurs sauvées pour l'état sauvé.
+7. **État sauvé sans fichier** : le patch de départ. Après `Cmd` + `S`,
+   l'état sauvé est ce qui vient d'être écrit. Le bus, commun aux deux
+   parties, revient aux valeurs lues avec le patch de la partie visée.
+8. **Pas de retour arrière** : un geste de page ne se défait pas (le
+   Digitone non plus) ; `Ctrl` + `Retour arrière` rend la page du
+   fichier, pas la page d'avant le geste.
+9. **Répétition de touche** : `Ctrl` + `Entrée` tenue tire à la cadence
+   de répétition du clavier.
+10. **Valeurs chiffrées** : celles du patch, pas les valeurs jouées ;
+    l'écriture de l'encodeur tourné (0 à 127, -64 à 63, unités) ; sur
+    une route, sa profondeur ; `V` n'a d'effet qu'en `EDIT`, comme les
+    quatre autres gestes.
+11. **`Retour arrière` avec `Ctrl` ou `Alt` tenue** : pas de retour au
+    défaut d'un réglage, l'encodeur garde le rôle que `Ctrl` ou `Alt`
+    lui donne.
+
+Suite : essai dans la fenêtre, puis 14.E.
 
 ### État de la 8.H (codée le 2026-12-26, v0.61.0)
 

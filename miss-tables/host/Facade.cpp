@@ -188,6 +188,128 @@ namespace misstables::host
         return more;
     }
 
+    namespace
+    {
+        // Vrai : la case se regle dans ce patch (gestes de page, slice 14.D).
+        bool editable(int id, const Patch& patch)
+        {
+            if (id < 0 || id >= icon::allCount)
+                return false;
+            if (icon::isRouteDepth(id))
+                return patch.routes[static_cast<std::size_t>(id - param::routeFirst)].source != source::none;
+            if (icon::isStepValue(id))
+                return lfo::indexOfStep(id - icon::stepFirst) < patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - icon::stepFirst))].count;
+            if (icon::isStep(id)) // nombre de pas : rien sur un LFO sans liste
+                return icon::valueOf(patch, id) >= icon::infoOf(id).min;
+            return true;
+        }
+
+        float defaultOf(int id, const Patch& patch)
+        {
+            if (param::isSourceCase(id))
+                return srccase::def(sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])), id - param::srcCaseFirst);
+            return icon::infoOf(id).def;
+        }
+
+        bool isOpField(int id, int field) { return id >= 0 && id < numOps * param::perOp && id % param::perOp == field; }
+
+        // Ce que le hasard epargne : choix de modele ou de type, niveaux en
+        // derniere case, nombre de pas.
+        bool spared(int id)
+        {
+            if (id == param::srcModel || id == param::resoType || id == param::ampLevel || id == param::srcLevel || id == param::fxNoiseLevel)
+                return true;
+            if (isOpField(id, op::proc1Type) || isOpField(id, op::proc2Type) || isOpField(id, op::level))
+                return true;
+            if (id >= param::filterFirst && id < param::filterRouting && (id - param::filterFirst) % flt::count == flt::type)
+                return true;
+            return icon::isStep(id) && !icon::isStepValue(id);
+        }
+
+        // Ecrit `value` pour `id` si elle differe ; le modele de la source
+        // entraine ses cases (`cases` : la valeur visee de la case c).
+        template <typename Cases>
+        void put(std::vector<Facade::Change>& out, const Patch& patch, int id, float value, Cases cases)
+        {
+            if (icon::valueOf(patch, id) == value)
+                return;
+            out.push_back({id, value});
+            if (id != param::srcModel)
+                return;
+            for (int c = 0; c < numSourceCases; ++c)
+                if (const float v = cases(c); patch.params[static_cast<std::size_t>(param::ofSourceCase(c))] != v)
+                    out.push_back({param::ofSourceCase(c), v});
+        }
+    }
+
+    std::optional<Facade::Change> Facade::reset(int encoder, const Patch& patch) const
+    {
+        if (encoder < 0 || encoder >= 8)
+            return std::nullopt;
+        const int id = page().ids[static_cast<std::size_t>(encoder)];
+        if (!editable(id, patch) || icon::valueOf(patch, id) == defaultOf(id, patch))
+            return std::nullopt;
+        return Change{id, defaultOf(id, patch)};
+    }
+
+    std::vector<Facade::Change> Facade::pageDefaults(const Patch& patch) const
+    {
+        std::vector<Change> out;
+        for (const int id : page().ids)
+            if (editable(id, patch))
+            {
+                const float def = defaultOf(id, patch);
+                const BlockInfo* to = id == param::srcModel ? sourceInfo(static_cast<int>(def)) : nullptr;
+                put(out, patch, id, def, [to](int c) { return srccase::def(to, c); });
+            }
+        return out;
+    }
+
+    std::vector<Facade::Change> Facade::pageSaved(const Patch& patch, const Patch& saved) const
+    {
+        std::vector<Change> out;
+        for (const int id : page().ids)
+        {
+            if (id < 0 || id >= icon::allCount)
+                continue;
+            // Un pas ou une route que le patch sauve n'a pas : rien a reprendre.
+            if (!editable(id, patch) || !editable(id, saved))
+                continue;
+            put(out, patch, id, icon::valueOf(saved, id), [&saved](int c) { return saved.params[static_cast<std::size_t>(param::ofSourceCase(c))]; });
+        }
+        return out;
+    }
+
+    std::vector<Facade::Change> Facade::pageRandom(const Patch& patch, std::uint32_t& state) const
+    {
+        const auto draw = [&state] { state = state * 1664525u + 1013904223u; return static_cast<double>(state >> 8) / 16777216.0; }; // de 0 a 1 exclu
+        const auto whole = [&draw](float low, float high) { return low + std::floor(static_cast<float>(draw()) * (high - low + 1.0f)); };
+        std::vector<Change> out;
+        for (const int id : page().ids)
+        {
+            if (!editable(id, patch) || spared(id))
+                continue;
+            const ParamInfo& info = icon::infoOf(id);
+            float next;
+            const CaseInfo* stepped = nullptr;
+            if (param::isSourceCase(id))
+                if (const BlockInfo* model = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])); model != nullptr)
+                    if (const CaseInfo* declared = caseAt(*model, id - param::srcCaseFirst); declared != nullptr && declared->steps > 1)
+                        stepped = declared;
+            if (stepped != nullptr)
+                next = caseValue(static_cast<int>(whole(0.0f, static_cast<float>(stepped->steps - 1))), stepped->steps);
+            else if (isOpField(id, op::table))
+                next = whole(0.0f, static_cast<float>(factoryTableCount() - 1));
+            else if (icon::isStepValue(id) || id == param::srcPitch || id == param::resoPitch || !info.continuous)
+                next = whole(info.min, info.max);
+            else
+                next = std::clamp(static_cast<float>(fromCourse(info, curveOf(info), draw())), info.min, info.max);
+            if (next != icon::valueOf(patch, id))
+                out.push_back({id, next});
+        }
+        return out;
+    }
+
     std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt, bool option)
     {
         if (encoder < 0 || encoder >= 8 || steps == 0)

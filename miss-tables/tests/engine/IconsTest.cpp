@@ -1464,3 +1464,29 @@ TEST_CASE("reglages a choix : pilule d'interrupteur, mot sur une pilule ; titre 
     REQUIRE(lit(touchedLeft, 3, y0 + icon::nameY, 20, Screen::glyphHeight) > 0);       // ATK
     REQUIRE(lit(touchedLeft, 3 * icon::caseWidth + 3, y0 + icon::nameY, 30, Screen::glyphHeight) > 0); // la valeur de REL
 }
+
+TEST_CASE("valeurs chiffrees : les 8 valeurs en gros a la place des dessins, le nom dessous", "[icons][marks][values]")
+{
+    Patch patch = defaultPatch();
+    const icon::Page& amp = *icon::findPage("AMP");
+    const int y0 = 18;
+    Screen drawnLeft(Screen::maxWidth), drawnRight(Screen::maxWidth);
+    icon::drawPage(drawnLeft, drawnRight, amp, patch);
+    icon::Marks marks;
+    marks.values = true;
+    Screen left(Screen::maxWidth), right(Screen::maxWidth);
+    icon::drawPage(left, right, amp, patch, nullptr, marks);
+    // Plus de trace large : rien ne passe d'une case a l'autre, chaque case a sa valeur et son nom.
+    for (int c = 1; c < 4; ++c)
+        REQUIRE(lit(left, c * icon::caseWidth - 3, y0, 6, icon::caseHeight) == 0);
+    for (int c = 0; c < 4; ++c)
+    {
+        REQUIRE(lit(left, c * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
+        REQUIRE(lit(left, c * icon::caseWidth + 3, y0 + icon::nameY, icon::width, Screen::glyphHeight) > 0);
+    }
+    REQUIRE_FALSE(same(left, drawnLeft));
+    // A droite : trois cases vides, puis LVL en chiffres, sans fader.
+    REQUIRE(lit(right, 0, y0, 3 * icon::caseWidth, icon::caseHeight) == 0);
+    REQUIRE(lit(right, 3 * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
+    REQUIRE(lit(right, 3 * icon::caseWidth + 3, y0, icon::width, icon::height) < lit(drawnRight, 3 * icon::caseWidth + 3, y0, icon::width, icon::height));
+}

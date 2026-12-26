@@ -2443,6 +2443,37 @@ namespace misstables::icon
                     right.set(column, top + p * gap);
             }
         }
+        // Valeurs chiffrees (slice 14.D) : chaque case ecrit sa valeur en gros,
+        // celle du patch, sans dessin ni groupe ; une route, sa profondeur.
+        if (marks.values)
+        {
+            for (int i = 0; i < 8; ++i)
+            {
+                const auto k = static_cast<std::size_t>(i);
+                const int id = page.ids[k];
+                if (id < 0 || id >= allCount)
+                    continue;
+                screen::Screen& screen = i < 4 ? left : right;
+                const int x = (i % 4) * caseWidth + (caseWidth - width) / 2;
+                std::string big;
+                if (isRouteDepth(id))
+                    big = routeText(patch, id - param::routeFirst).source.empty() ? std::string{} : elektron(id, patch);
+                else if (isStepValue(id) && lfo::indexOfStep(id - stepFirst) >= patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - stepFirst))].count)
+                    big = "--";
+                else
+                    big = valueText(id, patch);
+                if (big.empty())
+                    continue;
+                const int scale = Screen::textWidth(big, 2) <= width ? 2 : 1;
+                screen.text(x + (width - Screen::textWidth(big, scale)) / 2, caseY + (height - Screen::glyphHeight * scale) / 2, big, scale);
+                std::string name(page.names[k]);
+                if (const int typeId = effectTypeOf(id); typeId >= 0)
+                    if (name = shown(choice(typeId, patch)); name.empty())
+                        name = "OFF";
+                screen.text(x, caseY + nameY, name);
+            }
+            return;
+        }
         const Patch& read = live != nullptr ? heard : patch;
         std::array<bool, 8> grouped{};
         for (const Page::Group& group : page.groups)

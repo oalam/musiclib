@@ -658,3 +658,123 @@ TEST_CASE("facade : une destination lue du fichier et non proposee reste, le pre
     CHECK(turnRoute(facade, patch, 0, -Facade::notch, false, true));
     CHECK(patch.routes[0].dest == param::ampSustain);
 }
+
+TEST_CASE("facade : gestes de page, defaut d'un reglage, page aux defauts, a l'etat sauve, au hasard", "[facade][gestures]")
+{
+    const auto write = [](Patch& patch, const std::vector<Facade::Change>& changes)
+    {
+        for (const auto& change : changes)
+        {
+            REQUIRE(change.id < param::count);
+            patch.params[static_cast<std::size_t>(change.id)] = change.value;
+        }
+    };
+    Facade facade;
+    goTo(facade, "AMP"); // ATK DEC SUS REL / - - - LVL
+    const Patch saved = defaultPatch();
+    Patch patch = saved;
+    patch.params[param::ampAttack] = 0.5f;
+    patch.params[param::ampRelease] = 1.5f;
+    patch.params[param::ampLevel] = 0.25f;
+
+    // Encodeur + NO : le reglage a son defaut ; rien s'il y est deja, rien sur une case vide.
+    const auto one = facade.reset(0, patch);
+    REQUIRE(one.has_value());
+    CHECK(one->id == param::ampAttack);
+    CHECK(one->value == icon::infoOf(param::ampAttack).def);
+    CHECK_FALSE(facade.reset(1, patch).has_value());
+    CHECK_FALSE(facade.reset(4, patch).has_value());
+
+    // Page aux defauts : les trois reglages deplaces, eux seuls.
+    Patch cleared = patch;
+    const auto defaults = facade.pageDefaults(patch);
+    CHECK(defaults.size() == 3);
+    write(cleared, defaults);
+    for (const int id : facade.page().ids)
+        if (id >= 0)
+            CHECK(value(cleared, id) == icon::infoOf(id).def);
+
+    // Etat sauve : la page revient au patch lu sur le disque, les autres pages ne bougent pas.
+    Patch disk = saved;
+    disk.params[param::ampDecay] = 0.9f;
+    patch.params[param::ofOp(0, op::ratio)] = 3.0f;
+    Patch back = patch;
+    write(back, facade.pageSaved(patch, disk));
+    CHECK(value(back, param::ampDecay) == 0.9f);
+    CHECK(value(back, param::ampAttack) == value(disk, param::ampAttack));
+    CHECK(value(back, param::ampLevel) == value(disk, param::ampLevel));
+    CHECK(value(back, param::ofOp(0, op::ratio)) == 3.0f);
+    CHECK(facade.pageSaved(back, disk).empty());
+
+    // Hasard : nouveau a chaque appui, dans la plage, le niveau en derniere case epargne.
+    std::uint32_t state = 7u;
+    const auto first = facade.pageRandom(patch, state);
+    const auto second = facade.pageRandom(patch, state);
+    REQUIRE(first.size() == 4);
+    REQUIRE(second.size() == 4);
+    bool differs = false;
+    for (std::size_t k = 0; k < 4; ++k)
+    {
+        const ParamInfo& info = icon::infoOf(first[k].id);
+        CHECK(first[k].id != param::ampLevel);
+        CHECK(first[k].value >= info.min);
+        CHECK(first[k].value <= info.max);
+        differs = differs || first[k].value != second[k].value;
+    }
+    CHECK(differs);
+
+    // Le hasard epargne les choix de modele ou de type : MUT1 et MUT2, TYP, MDL.
+    goTo(facade, "OP 1");
+    facade.stepPage(-1); // OP1MUT : MUT1 AMT1 - - / MUT2 AMT2 - -
+    REQUIRE(facade.page().module == "OP1MUT");
+    for (int round = 0; round < 20; ++round)
+        for (const auto& change : facade.pageRandom(patch, state))
+            CHECK((change.id == param::ofOp(0, op::proc1Amount) || change.id == param::ofOp(0, op::proc2Amount)));
+    goTo(facade, "FILTER");
+    for (int round = 0; round < 20; ++round)
+        for (const auto& change : facade.pageRandom(patch, state))
+        {
+            CHECK(change.id != param::ofFilter(0, flt::type));
+            const ParamInfo& info = icon::infoOf(change.id);
+            CHECK(change.value >= info.min);
+            CHECK(change.value <= info.max);
+            if (!info.continuous)
+                CHECK(change.value == std::round(change.value));
+        }
+
+    // Une table tiree au hasard est une table d'usine.
+    goTo(facade, "OP 1");
+    facade.stepPage(1);
+    REQUIRE(facade.page().module == "OP1");
+    for (int round = 0; round < 20; ++round)
+        for (const auto& change : facade.pageRandom(patch, state))
+            if (change.id == param::ofOp(0, op::table))
+                CHECK(change.value < static_cast<float>(factoryTableCount()));
+
+    // Route libre : aucun geste n'y touche.
+    goTo(facade, "MOD");
+    CHECK(facade.pageRandom(patch, state).empty());
+    CHECK(facade.pageDefaults(patch).empty());
+    CHECK_FALSE(facade.reset(0, patch).has_value());
+}
+
+TEST_CASE("facade : un geste de page qui change le modele de la source entraine ses cases", "[facade][gestures][source]")
+{
+    Facade facade;
+    Patch saved = defaultPatch();
+    Patch patch = saved;
+    // Le patch joue est passe a un autre modele, cases deplacees.
+    patch.params[param::srcModel] = saved.params[param::srcModel] == 1.0f ? 2.0f : 1.0f;
+    for (int c = 0; c < numSourceCases; ++c)
+        patch.params[static_cast<std::size_t>(param::ofSourceCase(c))] = 0.77f;
+    facade.follow(patch);
+    goTo(facade, "SRC");
+    while (facade.page().ids[0] != param::srcModel) // la page commune, MDL en premiere case
+        facade.stepPage(1);
+    Patch back = patch;
+    for (const auto& change : facade.pageSaved(patch, saved))
+        back.params[static_cast<std::size_t>(change.id)] = change.value;
+    CHECK(value(back, param::srcModel) == value(saved, param::srcModel));
+    for (int c = 0; c < numSourceCases; ++c)
+        CHECK(value(back, param::ofSourceCase(c)) == value(saved, param::ofSourceCase(c)));
+}

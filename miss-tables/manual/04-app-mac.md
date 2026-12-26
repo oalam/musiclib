@@ -84,6 +84,11 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur. Case `TBL` d'un opérateur : l'encodeur change de dossier de tables (« Tables d'onde », « Parcourir les tables dans l'app »). `TUNE` et `PIT` de la source : l'encodeur saute d'octave en octave. Module `MOD` : l'encodeur change la source de la route |
 | `Alt` tenue | module `MOD` seulement : l'encodeur change la destination de la route, réglage voisin du même module ; avec `Ctrl`, module voisin (« Modulation », « Régler les routes dans l'app »). Ailleurs, `Alt` tenue coupe les encodeurs |
 | Barre d'espace | en `EDIT` : note d'essai, la dernière note jouée (do 3 à défaut) |
+| `Retour arrière` tenue + touche d'encodeur | en `EDIT` : le réglage revient à son défaut (celui de son modèle pour une case de la source) |
+| `Ctrl` + `Retour arrière` | en `EDIT` : les 8 cases de la page reviennent à l'état sauvé, le patch tel que lu ou écrit dans son fichier |
+| `Ctrl` + `Maj` + `Retour arrière` | en `EDIT` : les 8 cases de la page à leurs défauts |
+| `Ctrl` + `Entrée` | en `EDIT` : tirage au hasard des cases de la page, nouveau à chaque appui. Épargnés : `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case (`LVL`, `NLVL`), le nombre de pas d'un LFO |
+| `V` tenue | en `EDIT` : les 8 valeurs chiffrées à la place des dessins |
 | `Cmd` + `S` | sauver |
 
 Les touches sont celles d'un clavier AZERTY ; sur un autre clavier, ce

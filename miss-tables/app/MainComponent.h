@@ -5,6 +5,8 @@
 #include "screen/Screen.h"
 
 #include <array>
+#include <cstdint>
+#include <vector>
 #include <filesystem>
 
 namespace misstables
@@ -64,6 +66,9 @@ private:
     std::array<screen::Screen, 2> screens { screen::Screen (screenWidth), screen::Screen (screenWidth) };
     bool screensStale = true; // la page ou une valeur a change : a redessiner
     bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
+    bool showValues = false;  // V tenue : les 8 valeurs chiffrees a la place des dessins (slice 14.D)
+    std::uint32_t randomState = 0; // etat du tirage de Ctrl + Entree, avance a chaque appui
+    void apply (const std::vector<host::Facade::Change>& changes); // ecrit les reglages d'un geste de page
     int touchTicks = 0;       // passages du timer depuis le dernier pas d'encodeur : la case touchee se relache apres 1 s
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT

@@ -89,6 +89,8 @@ namespace
         juce::AudioDeviceSelectorComponent selector;
     };
 
+    constexpr int valuesKey = 0x09; // code macOS de la touche V : valeurs chiffrees (slice 14.D)
+
     /** Touche tenue : etat physique lu aupres de macOS par son code de touche ; ailleurs, le suivi de JUCE. */
     bool keyDown (int macKey, int juceKey)
     {
@@ -105,6 +107,7 @@ namespace
 MainComponent::MainComponent (const juce::String& patchArgument)
     : keyboard (host.keyboard(), juce::MidiKeyboardComponent::horizontalKeyboard)
 {
+    randomState = juce::Time::getMillisecondCounter(); // un tirage different a chaque lancement
     for (auto* button : { &audioButton, &patchButton, &reloadButton, &saveButton })
     {
         button->setWantsKeyboardFocus (false); // le clavier reste a la fenetre
@@ -293,8 +296,16 @@ void MainComponent::pollKeyboard()
     const bool option = mods.isAltDown() && facade.routing();
     const bool active = editing && hasKeyboardFocus (true) && ! mods.isCommandDown() && (! mods.isAltDown() || option);
     host.testNote (active && keyDown (keys::mac::space, juce::KeyPress::spaceKey));
+    // V tenue (slice 14.D) : les 8 valeurs chiffrees a la place des dessins.
+    if (const bool values = active && keyDown (valuesKey, 'V'); values != showValues)
+    {
+        showValues = values;
+        screensStale = true;
+    }
     if (! active)
         return;
+    // Retour arriere tenue (NO du Digitone) + touche d'encodeur : le reglage revient a son defaut.
+    const bool no = ! alt && ! option && keyDown (keys::mac::backspace, juce::KeyPress::backspaceKey);
 
     // Encodeurs : la touche tenue tourne. Les deux sens tenus ensemble s'annulent.
     for (int i = 0; i < keys::encoders; ++i)
@@ -302,6 +313,18 @@ void MainComponent::pollKeyboard()
         const int steps = keys::stepsPerPoll
                         * ((keyDown (keys::mac::turnRight[i], keys::turnRight[i]) ? 1 : 0)
                            - (keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]) ? 1 : 0));
+        if (no)
+        {
+            if (keyDown (keys::mac::turnRight[i], keys::turnRight[i]) || keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]))
+            {
+                touchTicks = 0;
+                if (facade.touch (i))
+                    screensStale = true;
+                if (const auto change = facade.reset (i, host.currentPatch()))
+                    apply ({ *change });
+            }
+            continue;
+        }
         // Encodeur tourne = encodeur touche (slice 13.B) : sa valeur sous le dessin, son nom long au bandeau.
         if (steps != 0)
         {
@@ -321,6 +344,14 @@ void MainComponent::pollKeyboard()
     }
 }
 
+void MainComponent::apply (const std::vector<host::Facade::Change>& changes)
+{
+    for (const auto& change : changes)
+        host.setParam (change.id, change.value);
+    if (! changes.empty())
+        screensStale = true;
+}
+
 bool MainComponent::keyPressed (const juce::KeyPress& key)
 {
     const int code = key.getKeyCode();
@@ -336,6 +367,18 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     if (code == juce::KeyPress::tabKey)
     {
         setEditing (! editing);
+        return true;
+    }
+    // Gestes de page (slice 14.D), Ctrl pour touche de groupe, en EDIT :
+    // Ctrl + Retour arriere, la page a l'etat sauve ; avec Maj, aux defauts ;
+    // Ctrl + Entree, tirage au hasard, nouveau a chaque appui.
+    if (editing && key.getModifiers().isCtrlDown() && ! key.getModifiers().isAltDown()
+        && (code == juce::KeyPress::backspaceKey || code == juce::KeyPress::returnKey))
+    {
+        const Patch& patch = host.currentPatch();
+        apply (code == juce::KeyPress::returnKey ? facade.pageRandom (patch, randomState)
+               : key.getModifiers().isShiftDown() ? facade.pageDefaults (patch)
+                                                  : facade.pageSaved (patch, host.savedPatch()));
         return true;
     }
     const bool vertical = code == juce::KeyPress::upKey || code == juce::KeyPress::downKey;
@@ -421,6 +464,7 @@ void MainComponent::timerCallback()
         // partie 2 joue ou si elle est visee, la partie visee en video inverse.
         icon::Marks marks = facade.marks();
         marks.part = part;
+        marks.values = showValues;
         for (int which = 0; which < numParts; ++which)
             marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
                                                               : (which == part ? std::string ("OFF") : std::string());

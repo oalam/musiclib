@@ -167,6 +167,7 @@ juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
     target.busDirty = false;
     for (auto& each : parts)
         each.patch.bus = now;
+    target.saved = target.patch;
     if (index (part) == 1)
         secondOn = true;
     state.parts[index (part)].patch = fileToLoad.getFullPathName().toStdString();
@@ -196,7 +197,8 @@ void SynthHost::collectTables()
         bool cited = false;
         for (const auto& each : parts)
             for (int o = 0; o < numOps; ++o)
-                cited = cited || (int) each.patch.params[(std::size_t) param::ofOp (o, op::table)] == i;
+                cited = cited || (int) each.patch.params[(std::size_t) param::ofOp (o, op::table)] == i
+                              || (int) each.saved.params[(std::size_t) param::ofOp (o, op::table)] == i; // l'etat sauve y revient (slice 14.D)
         if (cited)
             continue;
         // Le moteur ne rend pas sous ce verrou ; la memoire est rendue apres.
@@ -304,6 +306,7 @@ juce::String SynthHost::savePatch (const juce::File& target)
     if (part.busDirty)
         part.fileBus = part.patch.bus;
     part.busDirty = false;
+    part.saved = part.patch;
     state.parts[index (focus)].patch = target.getFullPathName().toStdString();
     return {};
 }

@@ -77,6 +77,10 @@ public:
 
     /** Le patch de la partie visee, reglages faits en jeu compris : ce que lisent les dessins. */
     const Patch& currentPatch() const noexcept { return parts[index (focus)].patch; }
+    /** L'etat sauve de la partie visee (ARBITRAGES.md, slice 14.D) : le patch
+        tel que lu sur le disque, ou tel qu'ecrit par la derniere sauvegarde ;
+        le patch de depart tant qu'aucun fichier n'est charge. */
+    const Patch& savedPatch() const noexcept { return parts[index (focus)].saved; }
     // Dossier `tables` du patch de la partie visee ; vide sans fichier.
     std::filesystem::path tableFolder() const;
     // Retire de la banque les tables de fichier que plus aucune partie ne
@@ -145,6 +149,7 @@ private:
     struct PartState
     {
         Patch patch = defaultPatch();
+        Patch saved = defaultPatch();     // l'etat sauve : le fichier tel que lu ou ecrit (slice 14.D)
         juce::File file;
         bool dirty = false;
         bool busDirty = false;            // un reglage du bus a change, cette partie visee, depuis la lecture du fichier
