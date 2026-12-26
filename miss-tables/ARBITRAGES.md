@@ -4251,7 +4251,7 @@ Résultat du tri : 4 358 fichiers, 1 710 gardés dans 53 dossiers, 2 648
 État : 298 tests verts. Jamais essayé dans la fenêtre, tri jamais
 écouté.
 
-## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25 ; 13.A à 13.D codées, 13.D le 2026-12-26)
+## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25 ; 13.A à 13.E codées, la suite de la 13.B et la 13.E le 2026-12-26)
 
 D'où ça vient : la veille [DIGITONE.md](DIGITONE.md) (manuel du
 Digitone II OS 1.12, vidéos d'Elektron, de loopop, de J5 Music) et ses
@@ -4795,6 +4795,109 @@ charge au banc, repliement de la FM et du repli à écouter dans l'aigu
 page commune `SRC` tirée par `page:SRC` de `miss-tables-icons` montre
 `PIT` même pour une machine (l'outil prend la page générique, pas celle
 du modèle). Patchs et chapitre du manuel : 13.E.
+
+### 13.E : patchs et chapitre du manuel
+
+#### État de la 13.E (faite le 2026-12-26, v0.56.0)
+
+Fait : quatorze patchs et le chapitre « Machines »
+(`manual/15b-machines.md`). 333 tests verts.
+
+Patchs, rangés par rôle dans la bibliothèque (slice 10) :
+
+| Dossier | Patchs | Machine |
+|---|---|---|
+| `perc/` | `fmd-kick-rond`, `fmd-kick-sec`, `fmd-kick-plie`, `fmd-kick-long`, `fmd-tom`, `fmd-caisse`, `fmd-caisse-grain`, `fmd-charley-ferme`, `fmd-charley-ouvert`, `fmd-cloche` | `FM DRUM` |
+| `pad/` | `nuee`, `nuee-sombre` | `SWARMER` |
+| `lead/` | `nuee-scie` | `SWARMER` |
+| `bass/` | `nuee-basse` | `SWARMER` |
+
+Posé en écrivant, à confirmer :
+
+1. **Noms** : préfixe `fmd-` pour `FM DRUM` (le dossier `perc/` a déjà
+   `kick-fm`, `snare`, `hat-ferme` aux opérateurs et en Plaits, non
+   touchés ; l'exemple `kick-fm` du cadrage est donc devenu
+   `fmd-kick-rond`), `nuee` pour `SWARMER` (`essaim` est un patch
+   d'essai du modèle `SWARM` de Plaits).
+2. **`fmd-kick-rond` reprend le kick retenu à l'écoute du 2026-12-26**
+   (`13D-kick-v2a`, valeurs de `essais/fm-drum`). Les treize autres
+   sont écrits sans écoute, à partir des formules de la machine.
+3. **Niveaux** recalés sur la crête du rendu (phrase de l'outil, x2) :
+   de -13,5 dBFS (`fmd-kick-sec`) à -19,5 dBFS (`nuee-basse`), dans la
+   fourchette des rendus de la 13.D. Les six plus faibles ont
+   `source.level` à 1.
+4. **Charleys et caisses rendus comme des mélodies** : la phrase de
+   l'outil joue des notes de 31 à 60, les patchs portent `TUNE` + 12
+   (caisses) et + 36 (charleys). À juger plutôt dans l'app, sur une
+   seule note.
+5. **Chapitre à part** (`15b-machines`), après « Source », plutôt
+   qu'une section de la note 15 : la fiche « Réglages » des 36 cases y
+   est la seule source de leurs plages et défauts.
+
+Écoute du 2026-12-26 (rendus `13E-*.wav`) : les patchs `FM DRUM` sont
+« pas mal », sauf `fmd-charley-ouvert` (bruit trop perceptible) ;
+`pad/nuee` et `pad/nuee-sombre` adorés ; `lead/nuee-scie` et
+`bass/nuee-basse` jugés basiques et froids, le rendu `--acid` de la
+basse « vraiment pas bon ». Repris le même jour, moteur inchangé,
+rendus `13E-*-v2.wav` à réécouter :
+
+- `fmd-charley-ouvert` : le métal FM devant (`LEV` 40 à 100, `MOD` et
+  `END` montés, `FDBK` 52), le bruit en voile (`NLEV` 120 à 44) dans
+  une bande plus haute et plus étroite (`BASE` 112, `WDTH` 40).
+- `nuee-scie` : essaim adouci (`SWRM` 68, principal à -1 octave entre
+  triangle et scie), `ANIM` 56, filtre `LP Ldr24` ouvert par `env1` et
+  la vélocité, vibrato en retard (`lfo1.fade`), jeu lié, chorus, delay,
+  réverbe.
+- `nuee-basse` : principal presque sinus à -1 octave sous un essaim
+  serré (`DET` 40), `LP Ldr24` poussé (`drive` 0,7) qui se referme en
+  0,22 s à chaque note, accent sur le filtre.
+
+Réécoute du 2026-12-26 (v2) : `nuee-basse` et `nuee-scie` « mieux » ;
+`fmd-charley-ouvert` v2 « pire, très agressif ». Demande de
+l'utilisateur : prendre des charleys de 909 pour référence. Fait à la
+mesure, sur `HH 909 4 sr2.wav` et `HH 909 5 sr2.wav` de son pack
+(`~/Documents/samples/solaris/07 HAT/`) :
+
+| | centre | 2-4 k | 4-6 k | 6-8 k | 8-10 k | 10-13 k | 13-20 k |
+|---|---|---|---|---|---|---|---|
+| `HH 909 5` | 5,4 kHz | -6,3 dB | -6,4 | -7,3 | -10,5 | -11,9 | -16,7 |
+| v2 (rejetée) | 9,7 kHz | -11,2 | -12,5 | -8,8 | -4,5 | -8,1 | -7,4 |
+| v3 | 5,8 kHz | -8,5 | -6,5 | -5,6 | -9,0 | -12,8 | -14,5 |
+
+(part de l'énergie par bande, sur les 150 premières millisecondes.) Le
+défaut des v1 et v2 était l'aigu : 9 dB de trop au-dessus de 13 kHz.
+La v3 vient d'un tirage de 240 jeux de réglages, classés par écart
+moyen au spectre des deux références (1,96 dB pour le retenu) ; chutes
+posées par formule sur les 0,6 s à -60 dB de `HH 909 5` (`DEC` 75,
+`NDEC` 88). Rendus `13E-fmd-charley-ouvert-v3.wav` et
+`-v3-sans-bruit.wav` (même patch, `NLEV` 0) à comparer.
+`fmd-charley-ferme` n'était pas encore repris (centre à 8,5 kHz, plus
+brillant que `HH 909 1` à 5,3 kHz) : voir la suite.
+
+Suite du 2026-12-26 : l'utilisateur garde les 909 pour référence des
+deux charleys, ouvert et fermé, et demande de s'en rapprocher encore.
+Calage affiné : écart mesuré sur 16 bandes (300 Hz à 20 kHz) et
+3 fenêtres de temps (0-40, 40-100, 100-180 ms pour l'ouvert ; 0-12,
+12-30, 30-70 ms pour le fermé), 25 réglages libres, tirage de 500 jeux
+puis 14 tours de mutations des 6 meilleurs.
+
+| Patch | Référence | Écart moyen avant | après | Centre réf. / patch | Chute à -40 dB réf. / patch |
+|---|---|---|---|---|---|
+| `fmd-charley-ouvert` (v4) | `HH 909 5 sr2.wav` | 6,85 dB (v3) | 2,19 dB | 5,4 / 5,6 kHz | 400 ms / hors de la fenêtre de mesure |
+| `fmd-charley-ferme` (v2) | `HH 909 1 sr2.wav` | 5,70 dB (v1) | 1,92 dB | 5,3 / 5,1 kHz | 45 / 45 ms |
+
+Limites : le calage est fait sur une seule note (la 33 de la phrase,
+`TUNE` compris) ; l'ouvert v4 reste plus « bruit » que le sample
+(platitude du spectre de 4 à 16 kHz : 0,35 contre 0,20), avec `NLEV` à
+127 mais dans une bande de 0,45 à 9 kHz, et non plus dans l'extrême
+aigu. Rendus `13E-fmd-charley-ouvert-v4.wav` et
+`13E-fmd-charley-ferme-v2.wav` à réécouter. Le script de calage est
+rangé dans `tools/cale_fmdrum.py` (demande de l'utilisateur) ; relancé,
+il retrouve le patch du charley fermé à l'identique.
+
+Reste : tri à l'oreille des quatorze patchs (rendus `13E-*.wav` dans
+`~/Desktop/miss-tables-slice13/`, dont `13E-nuee-basse-acid.wav`),
+essai dans la fenêtre. La slice 13 est codée en entier ; suite : la 14.
 
 ### Hors périmètre
 

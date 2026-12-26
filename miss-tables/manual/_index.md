@@ -24,6 +24,7 @@ conventions d'écriture en tête, des listes en annexe.
 |                    | [[13-mutants]]          | mutants                                                                 |
 |                    | [[14-matrice]]          | matrice, liste de matrices, position                                                    |
 |                    | [[15-source]]           | source Plaits                                                                           |
+|                    | [[15b-machines]]        | machines `SWARMER` et `FM DRUM` : pages, cases, repères chiffrés, recettes               |
 |                    | [[16-filtres]]          | filtres                                                                                 |
 |                    | [[17-resonateur]]       | résonateur                                                                              |
 |                    | [[18-ampli]]            | enveloppe et niveau de la voix                                                          |

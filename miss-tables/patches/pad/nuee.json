@@ -1,0 +1,26 @@
+{
+  "name": "nuee",
+  "params": {
+    "op1.level": 0.0,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "source.model": "SWARMER",
+    "source.level": 0.8,
+    "source.swrm": 0.6299,
+    "source.det": 0.5669,
+    "source.mix": 0.8661,
+    "source.moct": 0.0,
+    "source.main": 0.6299,
+    "source.anim": 0.378,
+    "source.nmod": 0.0,
+    "amp.attack": 0.5,
+    "amp.decay": 1.0,
+    "amp.sustain": 0.85,
+    "amp.release": 1.8,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 3200,
+    "fx1.type": "REV",
+    "fx1.value": 0.35
+  }
+}

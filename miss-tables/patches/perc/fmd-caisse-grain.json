@@ -1,0 +1,32 @@
+{
+  "name": "fmd-caisse-grain",
+  "params": {
+    "op1.level": 0.0,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "amp.attack": 0.0,
+    "amp.decay": 0.3,
+    "amp.sustain": 1.0,
+    "amp.release": 0.6,
+    "source.model": "FM DRUM",
+    "source.level": 0.8,
+    "source.pitch": 12,
+    "source.stim": 0.2362,
+    "source.sdep": 0.315,
+    "source.algo": 0.6667,
+    "source.ratiob": 0.0794,
+    "source.modb": 0.3937,
+    "source.decb": 0.315,
+    "source.dec": 0.3937,
+    "source.body": 0.6299,
+    "source.nlev": 0.8661,
+    "source.ndec": 0.5039,
+    "source.gran": 0.4724,
+    "source.nrm": 1.0,
+    "source.base": 0.2835,
+    "source.wdth": 0.8661,
+    "source.tran": 0.6929,
+    "source.tlev": 0.3937
+  }
+}

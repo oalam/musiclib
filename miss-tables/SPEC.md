@@ -1120,7 +1120,7 @@ ARBITRAGES.md, sous le même nom.
 | 13.B (suite) | points de page, encodeur tourné (nom long au bandeau, valeur sous le dessin, retour au nom après 1 s), case sans réglage vide ; module `SRC` seul, les autres en 14.A | 0.55.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
 | 13.C | machine `SWARMER` ; `TUNE` et `PIT` à la manière du Digitone (demi-ton par cran, centième en fin, octave avec `Ctrl`, deux décimales, règle graduée) ; dessin large `DET` / `MIX` | 0.53.0 | codé ; à écouter et à essayer dans la fenêtre |
 | 13.D | machine `FM DRUM` : 4 pages, 29 cases, 7 algorithmes, bruit, transitoires de synthèse ; ses dessins | 0.54.0 | codé ; à écouter et à essayer dans la fenêtre |
-| 13.E | patchs (kicks, caisses, charleys, nappes d'essaim) et chapitre du manuel | | cadré et arbitré le 2026-12-25 ; à coder |
+| 13.E | quatorze patchs des machines (`perc/fmd-*`, `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse`) et chapitre « Machines » du manuel | 0.56.0 | fait le 2026-12-26 ; patchs écrits sans écoute, à trier à l'oreille |
 | 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

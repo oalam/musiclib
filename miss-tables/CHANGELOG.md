@@ -70,6 +70,43 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.56.0] - 2026-12-26
+
+### Ajouté
+
+- **Patchs des machines** (ARBITRAGES.md, « 13.E ») [13.E] : quatorze
+  instruments. `perc/fmd-kick-rond` (le kick retenu à l'écoute du
+  2026-12-26), `fmd-kick-sec`, `fmd-kick-plie`, `fmd-kick-long`,
+  `fmd-tom`, `fmd-caisse`, `fmd-caisse-grain`, `fmd-charley-ferme`,
+  `fmd-charley-ouvert`, `fmd-cloche` sur `FM DRUM` ; `pad/nuee`,
+  `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse` sur `SWARMER`.
+  Écrits sans écoute, niveaux recalés sur la crête mesurée (-13,5 à
+  -19,5 dBFS sur la phrase de l'outil). Rendus `13E-*.wav` dans
+  `~/Desktop/miss-tables-slice13/`.
+- **Charleys calés sur des samples de 909** [13.E] :
+  `fmd-charley-ouvert` et `fmd-charley-ferme` sont réglés à la mesure
+  sur `HH 909 5` et `HH 909 1` du pack `solaris` de l'utilisateur
+  (écart moyen de 2,19 et 1,92 dB sur 16 bandes et 3 fenêtres de
+  temps, contre 6,85 et 5,70 dB avant). `lead/nuee-scie` et
+  `bass/nuee-basse` repris après écoute (filtre en échelle ouvert par
+  l'enveloppe, mouvement, jeu lié).
+- **`tools/cale_fmdrum.py`** [13.E] : cale un patch `FM DRUM` sur un
+  sample de référence, par tirage de réglages puis mutations, classés
+  sur l'écart de spectre et de chute. Python avec numpy et soundfile
+  (`music/scripts/.venv`).
+- **Manuel, chapitre « Machines »** (`manual/15b-machines.md`) [13.E] :
+  ce qu'une machine change, pages dans la fenêtre, `SWARMER` et
+  `FM DRUM` case par case, repères chiffrés avec leurs formules,
+  recettes, pièges, table des quatorze patchs, fiche « Réglages » des
+  36 cases. Trois images tirées des vignettes (`15b-icone-page-*`).
+
+### Modifié
+
+- Manuel [13.E] : « Source » ne parle plus des machines au futur et
+  cite `SWARMER` et `FM DRUM` dans `source.model` ; « Écrire un
+  patch » liste les patchs des machines ; « État d'avancement » porte
+  les lignes 13.B (cadre), 13.C, 13.D et 13.E.
+
 ## [0.55.0] - 2026-12-26
 
 ### Ajouté

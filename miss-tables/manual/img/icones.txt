@@ -38,3 +38,8 @@
 15-icone-page-source.svg    ../../patches/essais/grains.json    page:SRC
 15-icone-page-modele.svg    ../../patches/essais/grains.json    page:SRC1
 17-icone-page-resonateur.svg ../../patches/essais/corde.json    page:RESO
+
+# 15b Machines
+15b-icone-page-swarmer.svg    ../../patches/essais/swarmer.json     page:SRC1
+15b-icone-page-fmdrum-1.svg   ../../patches/perc/fmd-kick-rond.json page:SRC1
+15b-icone-page-fmdrum-2.svg   ../../patches/perc/fmd-kick-rond.json page:SRC2

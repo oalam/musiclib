@@ -1,0 +1,62 @@
+{
+  "name": "nuee-scie",
+  "params": {
+    "op1.level": 0.0,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "source.model": "SWARMER",
+    "source.level": 1.0,
+    "source.swrm": 0.5354,
+    "source.det": 0.4567,
+    "source.mix": 0.8189,
+    "source.moct": 0.5,
+    "source.main": 0.4094,
+    "source.anim": 0.4409,
+    "source.nmod": 0.1102,
+    "voice.pitch": 12,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.07,
+    "amp.attack": 0.012,
+    "amp.decay": 0.6,
+    "amp.sustain": 0.75,
+    "amp.release": 0.45,
+    "filter1.type": "LP Ldr24",
+    "filter1.cutoff": 1500,
+    "filter1.res": 0.28,
+    "filter1.drive": 0.45,
+    "filter1.env": 0.5,
+    "filter1.key": 0.5,
+    "env1.attack": 0.03,
+    "env1.decay": 0.7,
+    "env1.sustain": 0.45,
+    "env1.release": 0.5,
+    "lfo1.speed": 24,
+    "lfo1.mult": "BPM4",
+    "lfo1.fade": 0.35,
+    "fx1.type": "CHOR",
+    "fx1.value": 0.45,
+    "fx2.type": "DLY",
+    "fx2.value": 0.22,
+    "fx3.type": "REV",
+    "fx3.value": 0.3,
+    "amp.level": 1.0
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.pitch",
+      "depth": 0.004
+    },
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.25
+    },
+    {
+      "source": "lfo1",
+      "dest": "source.det",
+      "depth": 0.08
+    }
+  ]
+}

@@ -4,7 +4,7 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État (v0.55.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
+État (v0.56.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
 Mac) faite sauf la matrice (8.G, cadrée) ; slices 9 (deux parties), 10
 (71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer. Le
 synthé se joue en MIDI dans une app Mac : 4 opérateurs à table, matrice
@@ -26,7 +26,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
-| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) |
+| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) ; `cale_fmdrum.py`, calage d'un patch `FM DRUM` sur un sample de référence ; `akwf_tri.py`, tri de la banque akwf |
 | `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (71 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |

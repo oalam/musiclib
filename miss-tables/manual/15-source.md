@@ -174,19 +174,19 @@ sont `source.harmonics`, `source.timbre`, `source.morph` et
 `source.aux` ; les 28 autres s'appellent `source.m5` à `source.m32`. Un
 modèle de Plaits ne se sert que des quatre premières.
 
-Les cases 5 à 32 attendent les machines `SWARMER` et `FM DRUM`, qui
-donneront à chaque case un nom à elles. Un patch citera alors la case
-par ce nom, par exemple `"source.sdep": 0.32` ; une case qu'il ne cite
-pas prendra la valeur par défaut de la machine.
+Les cases 5 à 32 servent aux machines `SWARMER` et `FM DRUM`
+(« Machines »), qui donnent à chaque case un nom à elles. Un patch cite
+alors la case par ce nom, par exemple `"source.sdep": 0.32` ; une case
+qu'il ne cite pas prend la valeur par défaut de la machine.
 
-Trois choses à savoir dès maintenant :
+Trois choses à savoir :
 
 - une case se cite aussi par son rang, `source.m1` à `source.m32`, quel
   que soit le modèle. `source.m1` et `source.harmonics` sont la même
   case : les écrire toutes les deux dans un patch est refusé ;
 - chaque case est une destination de modulation comme les autres :
   `{ "source": "lfo1", "dest": "source.m7", "depth": 0.5 }` ;
-- dans la fenêtre, une machine aura une à quatre pages à son nom
+- dans la fenêtre, une machine a une à quatre pages à son nom
   (`FM DRUM 2/4`), chaque case à sa place, avant la page commune. Pour
   un modèle de Plaits, la page du modèle ne montre que ses quatre
   réglages.
@@ -195,9 +195,9 @@ Trois choses à savoir dès maintenant :
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `source.model` | modèle Plaits joué à côté des opérateurs | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE`, `CHORD`, `ADDITIVE`, `STRING`, `MODAL`, `FM6 A`, `FM6 B`, `FM6 C`, `CHIPTUNE`, `STRING MACHINE` | `OFF` |
+| `source.model` | modèle Plaits ou machine joué à côté des opérateurs | `OFF`, `KICK`, `SNARE`, `HAT`, `GRAIN`, `SWARM`, `SPEECH`, `NOISE`, `PARTICLE`, `CHORD`, `ADDITIVE`, `STRING`, `MODAL`, `FM6 A`, `FM6 B`, `FM6 C`, `CHIPTUNE`, `STRING MACHINE`, `SWARMER`, `FM DRUM` | `OFF` |
 | `source.pitch` | hauteur de la source par rapport à la note, en demi-tons | -48 à 48 | 0 |
 | `source.harmonics`, `source.timbre`, `source.morph` | les trois réglages du modèle | 0 à 1 | 0.5 |
 | `source.aux` | de la sortie principale du modèle (0) à sa sortie auxiliaire (1) | 0 à 1 | 0 |
-| `source.m5` à `source.m32` | cases 5 à 32 de la source, réservées aux machines ; sans effet sur un modèle de Plaits | 0 à 1 | 0 |
+| `source.m5` à `source.m32` | cases 5 à 32 de la source, réservées aux machines, qui les nomment (« Machines », « Réglages ») ; sans effet sur un modèle de Plaits | 0 à 1 | 0 |
 | `source.level` | niveau de la source | 0 à 1 | 0.8 |

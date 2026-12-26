@@ -61,6 +61,7 @@ remonte d'un cran pour changer de famille.
 | `keys/` | `epiano-fm`, `cloche-fm`, `pluck-scie`, `orgue`, `marimba`, `harpe`, `clav`, `donk` (FM frappée) |
 | `perc/` | `kick-tribe`, `snare`, `hat-ferme`, `hat-ouvert`, `tom-fm`, `zap`, `bois`, `metal`, `clap`, `rim`, `conga`, et dix kicks (table ci-dessous) |
 | `fx/` | `montee`, `descente`, `impact`, `souffle`, `sirene`, `grains`, `drone-sombre`, `alarme` (deux notes alternées à la noire), `vortex` (bruit en passe-bande promené, flanger) |
+| machines | quatorze instruments sur `FM DRUM` et `SWARMER`, rangés dans les dossiers ci-dessus : `perc/fmd-*` (quatre kicks, tom, deux caisses, deux charlestons, cloche), `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse` (table dans « Machines », « Les patchs des machines ») |
 | `exp/` | 10 instruments expérimentaux sur les tables de `tables/tiers/` et les listes de matrices ; ils ne se chargent pas sur une machine qui n'a pas ces banques |
 | `essais/` | les 74 patchs d'essai des slices, un par réglage ou par bloc à écouter ; le manuel les cite |
 

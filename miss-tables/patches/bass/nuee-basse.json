@@ -1,0 +1,43 @@
+{
+  "name": "nuee-basse",
+  "params": {
+    "op1.level": 0.0,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "source.model": "SWARMER",
+    "source.level": 1.0,
+    "amp.level": 1.0,
+    "source.swrm": 0.6299,
+    "source.det": 0.315,
+    "source.mix": 0.6614,
+    "source.moct": 0.5,
+    "source.main": 0.189,
+    "source.anim": 0.2835,
+    "source.nmod": 0.0,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.05,
+    "amp.attack": 0.002,
+    "amp.decay": 0.5,
+    "amp.sustain": 0.8,
+    "amp.release": 0.14,
+    "filter1.type": "LP Ldr24",
+    "filter1.cutoff": 340,
+    "filter1.res": 0.38,
+    "filter1.drive": 0.7,
+    "filter1.env": 0.55,
+    "filter1.key": 0.3,
+    "env1.attack": 0.0,
+    "env1.decay": 0.22,
+    "env1.sustain": 0.15,
+    "env1.release": 0.15,
+    "accent.amount": 0.6
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    }
+  ]
+}
