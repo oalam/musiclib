@@ -140,10 +140,11 @@ Ce que le schéma ne montre pas :
 
 ## Le cadre `MATRIX`
 
-La page `MATRIX` des écrans ne règle que la position dans la liste de
-matrices. Le cadre `MATRIX` du schéma montre ce qu'il y a derrière :
-quel opérateur module quel autre, lesquels on entend, et quels
-emplacements de la liste sont pris (« Matrice » pour le principe).
+Les pages du module `MATRIX` montrent la matrice huit cases à la fois.
+Le cadre `MATRIX` du schéma la montre en entier : quel opérateur module
+quel autre, lesquels on entend, et quels emplacements de la liste sont
+pris (« Matrice » pour le principe). Il suit les réglages des pages
+`MATRIXA`, `MATRIXB` et `MATRIXOUT` au fur et à mesure.
 
 ![Cadre `MATRIX`, patch `essais/hydra` : grille et opérateurs en deux colonnes](img/04-schema-hydra.png)
 
@@ -186,8 +187,9 @@ dessinée.
   de l'opérateur. Dans `wobble`, `op4.level` vaut 0 et `OP 4` reste
   dessiné comme un porteur, barre pleine : la matrice le laisse sortir,
   c'est son propre niveau qui le tait.
-- **La grille ne se règle pas ici** : les cases d'une matrice s'écrivent
-  encore dans le fichier du patch.
+- **La grille ne se règle pas ici** mais sur les pages `MATRIXA`,
+  `MATRIXB` et `MATRIXOUT` du module, qui règlent l'emplacement allumé
+  dans la frise (« Matrice », « Régler la matrice dans l'app »).
 
 ## L'oscilloscope de sortie
 
@@ -238,7 +240,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | Touche | Rôle |
 |---|---|
 | Flèches gauche, droite | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `MOD`, `FX`, `BUS` ; le bloc du module s'allume dans le schéma |
-| Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `MOD1` à `MOD4`, `FX`, `FX2` et `FXDIST`) |
+| Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `MATRIX`, `MATRIXA`, `MATRIXB` et `MATRIXOUT`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `MOD1` à `MOD4`, `FX`, `FX2` et `FXDIST`) |
 | `Alt` + flèches gauche, droite | patch précédent, suivant du dossier du patch courant, par ordre alphabétique, en boucle. Les retouches non sauvées sont perdues |
 | `Alt` + flèches haut, bas | premier patch du dossier précédent, suivant (`acid/`, `bass/`, `exp/`...). `Ctrl` fait de même si macOS ne garde pas `Ctrl` + flèches pour Mission Control |
 | `1`, `2` | partie visée : pages, clavier dessiné, changement de patch, `RELOAD`, sauvegarde, schéma et oscilloscope la suivent. Dans les deux modes |
@@ -247,7 +249,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `A Z E R T Y U I` | en `EDIT` : monter les encodeurs 1 à 8, tant que la touche est tenue |
 | `Q S D F G H J K` | en `EDIT` : les descendre |
 | `Maj` tenue | réglage 8 fois plus fin ; sur `TUNE` et `PIT` de la source, au centième de demi-ton |
-| `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur. Case `TBL` d'un opérateur : l'encodeur change de dossier de tables (« Tables d'onde », « Parcourir les tables dans l'app »). `TUNE` et `PIT` de la source : l'encodeur saute d'octave en octave. Module `MOD` : l'encodeur change la source de la route |
+| `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur. Case `TBL` d'un opérateur : l'encodeur change de dossier de tables (« Tables d'onde », « Parcourir les tables dans l'app »). `TUNE` et `PIT` de la source : l'encodeur saute d'octave en octave. Pages `MATRIXA` et `MATRIXB` : l'encodeur change le type de la case (`PHASE`, `SYNC`, `RING`). Module `MOD` : l'encodeur change la source de la route |
 | `Alt` tenue | module `MOD` seulement : l'encodeur change la destination de la route, réglage voisin du même module ; avec `Ctrl`, module voisin (« Modulation », « Régler les routes dans l'app »). Ailleurs, `Alt` tenue coupe les encodeurs |
 | Barre d'espace | en `EDIT` : note d'essai, la dernière note jouée (do 3 à défaut) |
 | `Retour arrière` tenue + touche d'encodeur | en `EDIT` : le réglage revient à son défaut (celui de son modèle pour une case de la source) |
@@ -293,10 +295,11 @@ finement au début de sa course (le premier quart couvre de 0 à 156 ms).
 Un réglage à choix (table, type de filtre, forme de LFO) avance d'un
 cran tous les quarts de seconde.
 
-Un clavier MIDI branché joue dans les deux modes. Sur la page `MATRIX`,
-seule la position dans la liste de matrices se règle ; les cases d'une
-matrice et les macros se règlent encore dans le fichier. Les routes de
-modulation se règlent sur le module `MOD`.
+Un clavier MIDI branché joue dans les deux modes. Les cases et les
+sorties de la matrice se règlent sur les pages `MATRIXA`, `MATRIXB` et
+`MATRIXOUT` (« Matrice », « Régler la matrice dans l'app »), les routes
+de modulation sur le module `MOD`. Les macros se règlent encore dans le
+fichier.
 
 ## Deux parties
 

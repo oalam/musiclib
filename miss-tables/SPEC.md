@@ -94,7 +94,6 @@ virtuel nommé `miss-tables`.
 | app Mac : jeu en MIDI, deux écrans de la MK2 dessinés, réglage et sauvegarde au clavier de l'ordinateur | mode d'édition dans `mr-brain`, affichage sur la MK2 |
 | outils hors ligne : rendu, banc, export des vignettes vers le manuel | `LINK`, split, « LIVE REC du Pi » |
 | bibliothèque de 71 instruments et dossier d'essais | scènes, NRPN et SysEx, unisson, matrice lue à la note, `BEND` |
-| | cellules de la matrice réglables dans la fenêtre (8.G) |
 
 ## Format audio et cadences (en service)
 
@@ -938,9 +937,16 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
   sans demander.
 - **Pas d'un LFO** : case `LEN` de la page `LFOn` (1 à 64 pas) ; module
   `STEPS`, 8 pas par page, un cran par demi-ton, `Maj` par centième.
-- **Matrice** : seule `POS` se règle. Cible (8.G) : pages `MATRIXA` et
-  `MATRIXB`, un encodeur par cellule pour la profondeur, `Ctrl` +
-  encodeur pour le type, sur l'emplacement courant.
+- **Matrice** (8.G) : page `MATRIX` pour `POS` ; pages `MATRIXA`
+  (sources `OP 1` et `OP 2`) et `MATRIXB` (sources `OP 3` et `OP 4`),
+  un encodeur par cellule pour la profondeur, de 0 à 127, `Ctrl` +
+  encodeur pour le type (`PHASE`, `SYNC`, `RING`) ; page `MATRIXOUT`,
+  les 4 niveaux de sortie en fader. Elles règlent l'emplacement pris
+  le plus proche de `matrix.position` (`MatrixList::nearest`), celui
+  que la frise du schéma allume ; le bandeau écrit son rang
+  (`MATRIXA 3/8`). Sauver réécrit un emplacement touché en `"cells"`
+  et `"out"`, à la place du préréglage qu'il citait. Prendre ou
+  libérer un emplacement se fait encore dans le fichier.
 - **Routes** (8.H) : module `MOD`, pages `MOD1` à `MOD4`, une case par
   route (32 places fixes, une route libre laisse sa case vide).
   Encodeur : profondeur ; `Ctrl` + encodeur : source (`NONE` libère la
@@ -1230,7 +1236,7 @@ ARBITRAGES.md, sous le même nom.
 | 7.F | saturation à types `DIST` | 0.31.0, 0.31.1 | fait, écouté |
 | 8.A à 8.E | vignettes, export vers le manuel, fenêtre du Mac, valeurs jouées | 0.32.0 à 0.38.2 | fait, essayé : « à affiner, mais ça me convient » |
 | 8.F | vignettes larges, pictogrammes des modèles | 0.40.0, 0.41.0 | codé ; à regarder à l'écran |
-| 8.G | cellules de la matrice dans la fenêtre | | cadré ; à coder |
+| 8.G | cellules de la matrice dans la fenêtre : pages `MATRIXA`, `MATRIXB`, `MATRIXOUT` sur l'emplacement le plus proche de `POS` ; `MatrixList::nearest`, `setMatrix`, événement `matrix` ; sauvegarde d'un emplacement touché en cases | 0.68.0 | codé le 2026-12-26 ; pages vues en capture sur `essais/hydra` ; réglage à l'encodeur couvert par les tests, pas essayé dans la fenêtre |
 | 8.H | routes de modulation dans la fenêtre (module `MOD`, 4 pages de 8 routes) | 0.61.0 | codé ; essayé dans la fenêtre le 2026-12-26 |
 | 9.A | moteur à deux parties | 0.46.0 | fait ; rendu à deux patchs à écouter |
 | 9.B | deux parties dans l'hôte et l'app | 0.47.0, 0.48.1 | codé ; fenêtre à essayer |

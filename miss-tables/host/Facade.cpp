@@ -70,7 +70,7 @@ namespace misstables::host
         add("OP 4", {"OP4", "OP4ENV", "OP4MUT"});
         source_ = moduleCount();
         add("SRC", {"SRC"});
-        add("MATRIX", {"MATRIX"});
+        add("MATRIX", {"MATRIX", "MATRIXA", "MATRIXB", "MATRIXOUT"});
         add("MIXER", {"MIXER"});
         add("FILTER", {"FILTER1", "FILTER2"});
         add("RESO", {"RESO"});
@@ -197,6 +197,8 @@ namespace misstables::host
                 return false;
             if (icon::isRouteDepth(id))
                 return patch.routes[static_cast<std::size_t>(id - param::routeFirst)].source != source::none;
+            if (icon::isMatrix(id)) // rien sans emplacement pris
+                return patch.matrices.nearest(patch.params[static_cast<std::size_t>(param::matrixPosition)]) >= 0;
             if (icon::isStepValue(id))
                 return lfo::indexOfStep(id - icon::stepFirst) < patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - icon::stepFirst))].count;
             if (icon::isStep(id)) // nombre de pas : rien sur un LFO sans liste
@@ -222,6 +224,8 @@ namespace misstables::host
             if (isOpField(id, op::proc1Type) || isOpField(id, op::proc2Type) || isOpField(id, op::level))
                 return true;
             if (id >= param::filterFirst && id < param::filterRouting && (id - param::filterFirst) % flt::count == flt::type)
+                return true;
+            if (icon::isMatrixOut(id)) // niveaux de sortie de la matrice
                 return true;
             return icon::isStep(id) && !icon::isStepValue(id);
         }
@@ -318,6 +322,29 @@ namespace misstables::host
         int id = page().ids[e];
         if (id < 0 || id >= icon::allCount)
             return std::nullopt;
+        if (icon::isMatrix(id))
+        {
+            // Matrice (slice 8.G) : sans touche, la profondeur ou le niveau
+            // de sortie suit la course d'un reglage continu, plus bas. `alt`
+            // (Ctrl) sur une case : son type, un cran tous les `notch` pas.
+            if (option || !editable(id, patch) || (alt && icon::isMatrixOut(id)))
+                return std::nullopt;
+            if (alt)
+            {
+                int& rest = rest_[e];
+                if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne
+                    rest = 0;
+                rest += steps;
+                const int notches = rest / notch;
+                rest -= notches * notch;
+                const int cell = id - icon::matrixFirst;
+                const int now = static_cast<int>(matrixOf(patch, mtx::typeFirst + cell));
+                const int next = std::clamp(now + notches, 0, static_cast<int>(CellType::ring));
+                if (next == now)
+                    return std::nullopt;
+                return Change{icon::matrixTypeFirst + cell, static_cast<float>(next)};
+            }
+        }
         if (icon::isStepValue(id))
         {
             const int sub = id - icon::stepFirst;

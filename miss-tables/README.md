@@ -4,8 +4,8 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État (v0.67.1) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
-Mac) faite sauf la matrice (8.G, cadrée) ; slices 9 (deux parties), 10
+État (v0.68.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
+Mac) faite, matrice comprise (8.G codée, à essayer) ; slices 9 (deux parties), 10
 (71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer ;
 slice 13 (machines `SWARMER` et `FM DRUM`, 14 instruments) faite et
 écoutée ; slice 14 (écrans à la manière du Digitone) codée en entier,
@@ -14,8 +14,8 @@ de la voix, cadre `MATRIX`, oscilloscope de sortie) faite et essayée. Le
 synthé se joue en MIDI dans une app Mac : 4 opérateurs à table, matrice
 4 x 4, source Plaits ou machine, deux filtres par voix, résonateur, effets d'insert
 par partie, bus delay / réverbe, deux parties. Un patch se règle dans la
-fenêtre, au clavier du Mac, sauf la matrice qui s'écrit dans le fichier
-JSON ; pas encore de page d'édition à la MK2 ni de version Pi 5. Le
+fenêtre, au clavier du Mac, matrice comprise (pages `MATRIXA`,
+`MATRIXB`, `MATRIXOUT`) ; pas encore de page d'édition à la MK2 ni de version Pi 5. Le
 détail slice par slice est dans manual/31-etat.md. Le fonctionnement du moteur (table d'onde, opérateur, matrice,
 modulation, passage de 4 opérateurs à 16 voix) est expliqué dans
 manual/40-moteur.md, « Comprendre le moteur ».

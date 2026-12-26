@@ -14,6 +14,8 @@
 
 # 14 Matrice
 14-icone-matrice.svg        ../../patches/essais/stack.json   matrix.position
+14-icone-page-matrixa.svg   ../../patches/essais/hydra.json   page:MATRIXA
+14-icone-page-matrixout.svg ../../patches/essais/hydra.json   page:MATRIXOUT
 
 # 16 Filtres
 16-icone-page-filtre.svg    ../../patches/essais/filtre.json  page:FILTER1

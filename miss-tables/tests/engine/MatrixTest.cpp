@@ -122,3 +122,18 @@ TEST_CASE("RING et HYDRA portent leurs types de case")
     CHECK(s.type[static_cast<std::size_t>(cellIndex(1, 2))] == CellType::ring);
     CHECK(s.out == std::array<float, numOps>{1.0f, 1.0f, 1.0f, 0.0f});
 }
+
+TEST_CASE("l'emplacement le plus proche compte les emplacements pris", "[matrix]")
+{
+    // Slice 8.G : A et D pris. La position 1 designe A, la position 2 designe D.
+    MatrixList list;
+    CHECK(list.nearest(1.0f) == -1); // aucun emplacement pris
+    list.slots[0].used = true;
+    list.slots[3].used = true;
+    CHECK(list.nearest(1.0f) == 0);
+    CHECK(list.nearest(1.4f) == 0);
+    CHECK(list.nearest(1.6f) == 3);
+    CHECK(list.nearest(2.0f) == 3);
+    CHECK(list.nearest(8.0f) == 3); // au-dela du dernier pris : le dernier
+    CHECK(list.nearest(0.0f) == 0);
+}

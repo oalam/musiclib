@@ -76,6 +76,12 @@ namespace misstables
             misstables::setStep(parts_[static_cast<std::size_t>(part)].patch, id, value);
     }
 
+    void Synth::setMatrix(int part, int slot, int id, float value)
+    {
+        if (valid(part))
+            misstables::setMatrix(parts_[static_cast<std::size_t>(part)].patch, slot, id, value);
+    }
+
     void Synth::setRoute(int part, int route, int source, int dest)
     {
         if (valid(part))

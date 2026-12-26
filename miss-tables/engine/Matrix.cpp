@@ -24,6 +24,15 @@ namespace misstables
         return static_cast<int>(std::count_if(slots.begin(), slots.end(), [](const MatrixSlot& s) { return s.used; }));
     }
 
+    int MatrixList::nearest(float position) const
+    {
+        int nth = std::clamp(static_cast<int>(std::round(position)), 1, std::max(1, usedCount()));
+        for (std::size_t s = 0; s < slots.size(); ++s)
+            if (slots[s].used && --nth == 0)
+                return static_cast<int>(s);
+        return -1;
+    }
+
     MatrixState MatrixList::at(float position) const
     {
         std::array<const MatrixState*, numSlots> used{};

@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [0.12.0] - 2026-12-26
+
+### Ajouté
+
+- [8.G] `screen/Screen` : signe `>` dans la police, pour le nom des
+  cases de la matrice de `miss-tables` (`1>2`, `OP1>OP2 PHASE`). Aucun
+  dessin existant ne change (`miss-track` n'écrit pas ce signe).
+
 ## [0.11.0] - 2026-12-26
 
 ### Ajouté

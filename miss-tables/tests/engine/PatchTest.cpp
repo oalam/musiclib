@@ -518,3 +518,66 @@ TEST_CASE("sauver : la liste des routes est recrite en entier des qu'une source 
     CHECK(reread.routes[0].dest == param::ofSourceCase(1));
     CHECK(written.find("source.m2") == std::string::npos);
 }
+
+TEST_CASE("matrice en jeu : case, sortie et type de l'emplacement regle", "[patch][matrix]")
+{
+    // Slice 8.G : PARA en A, STACK en B ; la position 2 designe B.
+    Patch p = parsePatch(R"({ "name": "essai", "params": { "matrix.position": 2.0 },
+                              "matrices": [ { "preset": "PARA" }, { "preset": "STACK" } ] })");
+    const int c21 = cellIndex(1, 0); // OP 2 vers OP 1, 0,5 dans STACK
+    CHECK(matrixOf(p, c21) == Approx(0.5f));
+    setMatrix(p, 1, c21, 0.8f);
+    CHECK(matrixOf(p, c21) == Approx(0.8f));
+    CHECK(p.matrices.slots[0].state.depth[static_cast<std::size_t>(c21)] == 0.0f); // A n'a pas bouge
+    setMatrix(p, 1, c21, 3.0f);
+    CHECK(matrixOf(p, c21) == 1.0f); // borne
+    setMatrix(p, 1, mtx::typeFirst + c21, static_cast<float>(CellType::ring));
+    CHECK(matrixOf(p, mtx::typeFirst + c21) == static_cast<float>(CellType::ring));
+    setMatrix(p, 1, mtx::typeFirst + c21, 9.0f);
+    CHECK(p.matrices.slots[1].state.type[static_cast<std::size_t>(c21)] == CellType::ring); // borne au dernier type
+    setMatrix(p, 1, mtx::outFirst + 2, 0.25f);
+    CHECK(matrixOf(p, mtx::outFirst + 2) == Approx(0.25f));
+    // Sans effet : emplacement libre, hors plage, rang hors de mtx::ids.
+    const Patch before = p;
+    setMatrix(p, 2, c21, 0.1f);
+    setMatrix(p, -1, c21, 0.1f);
+    setMatrix(p, numSlots, c21, 0.1f);
+    setMatrix(p, 1, mtx::ids, 0.1f);
+    setMatrix(p, 1, -1, 0.1f);
+    CHECK(p.matrices.slots[1].state.depth == before.matrices.slots[1].state.depth);
+    CHECK_FALSE(p.matrices.slots[2].used);
+    CHECK(matrixOf(p, mtx::ids) == 0.0f);
+}
+
+TEST_CASE("sauver : un emplacement de matrice touche s'ecrit en cases, les autres gardent leur prereglage", "[patch][matrix]")
+{
+    const std::string text = R"({ "name": "essai", "params": { "matrix.position": 2.0 },
+                                   "matrices": [ { "preset": "PARA" }, { "preset": "STACK" } ] })";
+    Patch edited = parsePatch(text);
+    setMatrix(edited, 1, cellIndex(3, 0), 0.25f); // OP 4 vers OP 1
+    setMatrix(edited, 1, mtx::typeFirst + cellIndex(3, 0), static_cast<float>(CellType::ring));
+    setMatrix(edited, 1, mtx::outFirst + 1, 0.5f);
+    const std::string out = updatePatchJson(text, edited);
+    CHECK(out.find("\"PARA\"") != std::string::npos);  // emplacement A intact
+    CHECK(out.find("\"STACK\"") == std::string::npos); // emplacement B recrit
+    CHECK(out.find("\"ring\"") != std::string::npos);
+    const Patch back = parsePatch(out);
+    CHECK(back.matrices.slots[1].state.depth == edited.matrices.slots[1].state.depth);
+    CHECK(back.matrices.slots[1].state.out == edited.matrices.slots[1].state.out);
+    CHECK(back.matrices.slots[1].state.type[static_cast<std::size_t>(cellIndex(3, 0))] == CellType::ring);
+    CHECK(back.matrices.slots[0].state.out == edited.matrices.slots[0].state.out);
+    // Rien de touche : le texte des matrices ne bouge pas.
+    CHECK(updatePatchJson(text, parsePatch(text)).find("\"STACK\"") != std::string::npos);
+}
+
+TEST_CASE("sauver : un patch sans liste de matrices ecrit sa matrice par defaut en emplacement A", "[patch][matrix]")
+{
+    const std::string text = R"({ "name": "essai", "params": { "op2.ratio": 2.0 } })";
+    Patch edited = parsePatch(text);
+    setMatrix(edited, 0, cellIndex(1, 0), 0.5f); // OP 2 module OP 1
+    setMatrix(edited, 0, mtx::outFirst + 1, 0.0f);
+    const Patch back = parsePatch(updatePatchJson(text, edited));
+    CHECK(back.matrices.usedCount() == 1);
+    CHECK(back.matrices.slots[0].state.depth == edited.matrices.slots[0].state.depth);
+    CHECK(back.matrices.slots[0].state.out == edited.matrices.slots[0].state.out);
+}

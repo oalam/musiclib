@@ -76,6 +76,17 @@ namespace misstables
     //    un `dest` qui n'est pas un parametre continu garde la destination.
     void setRoute(Patch& patch, int route, int source, int dest);
 
+    // Edition d'une matrice en jeu (ARBITRAGES.md, slice 8.G). `id` : rang de
+    // mtx (engine/Matrix.h) : profondeur d'une case (cellIndex), niveau de
+    // sortie d'un operateur (mtx::outFirst + op), type d'une case
+    // (mtx::typeFirst + cellIndex, valeur = CellType). Profondeur et niveau
+    // bornes de 0 a 1, type de PHASE a RING. Emplacement libre ou hors de
+    // 0 a 7, rang hors de mtx::ids : sans effet.
+    void setMatrix(Patch& patch, int slot, int id, float value);
+    // Lecture dans l'emplacement que la fenetre regle (MatrixList::nearest
+    // a matrix.position). Aucun emplacement pris, rang hors plage : 0.
+    float matrixOf(const Patch& patch, int id);
+
     // tableFolder : le dossier ou lire les tables de fichier que le patch cite
     // (vide : tables deja dans la banque seulement).
     Patch parsePatch(std::string_view json, const std::filesystem::path& tableFolder = {});
@@ -93,8 +104,11 @@ namespace misstables
     // l'objet "steps" quand elle differe, au centieme de demi-ton ; liste
     // "routes" recrite en entier des qu'une source ou une destination
     // differe : une route libre au milieu en null, celles de fin omises,
-    // slice 8.H). Le reste du texte
-    // (matrices, listes de formes, bus, ordre des cles) est garde ; la
+    // slice 8.H ; un emplacement de matrice dont une case ou une sortie
+    // differe est recrit en "cells" et "out", a la place du prereglage
+    // qu'il citait, les autres emplacements restent tels quels, slice 8.G).
+    // Le reste du texte
+    // (listes de formes, bus, ordre des cles) est garde ; la
     // mise en page est refaite, une cle par ligne. Relu par parsePatch, le
     // resultat rend les parametres de `edited`. Leve PatchError si `json` ne
     // se lit pas.

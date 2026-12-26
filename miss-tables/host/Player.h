@@ -30,7 +30,7 @@ namespace misstables::host
         // son rang (0 a 31), `velocity` = sa source (source::Id, -1 : route
         // liberee), `extra` = sa destination (rang d'un parametre continu).
         // La profondeur passe par param (routeN.depth).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -40,7 +40,9 @@ namespace misstables::host
         // `part`.
         int channel = 0;
         int part = 0;
-        int extra = 0; // second entier d'un evenement route
+        // matrix (slice 8.G) : `note` = rang de mtx (engine/Matrix.h),
+        // `velocity` = sa valeur, `extra` = l'emplacement (0 a 7).
+        int extra = 0; // second entier d'un evenement route ou matrix
     };
 
     using EventQueue = ::host::SpscQueue<Event, 1024>;

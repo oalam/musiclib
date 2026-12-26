@@ -366,6 +366,32 @@ namespace misstables
             steps.values[static_cast<std::size_t>(lfo::indexOfStep(id))] = std::clamp(value, -lfo::stepSpan, lfo::stepSpan) / lfo::stepSpan;
     }
 
+    void setMatrix(Patch& patch, int slot, int id, float value)
+    {
+        if (slot < 0 || slot >= numSlots || id < 0 || id >= mtx::ids || !patch.matrices.slots[static_cast<std::size_t>(slot)].used)
+            return;
+        MatrixState& state = patch.matrices.slots[static_cast<std::size_t>(slot)].state;
+        if (id < mtx::outFirst)
+            state.depth[static_cast<std::size_t>(id)] = std::clamp(value, 0.0f, 1.0f);
+        else if (id < mtx::typeFirst)
+            state.out[static_cast<std::size_t>(id - mtx::outFirst)] = std::clamp(value, 0.0f, 1.0f);
+        else
+            state.type[static_cast<std::size_t>(id - mtx::typeFirst)] = static_cast<CellType>(std::clamp(static_cast<int>(value), 0, static_cast<int>(CellType::ring)));
+    }
+
+    float matrixOf(const Patch& patch, int id)
+    {
+        const int slot = patch.matrices.nearest(patch.params[static_cast<std::size_t>(param::matrixPosition)]);
+        if (slot < 0 || id < 0 || id >= mtx::ids)
+            return 0.0f;
+        const MatrixState& state = patch.matrices.slots[static_cast<std::size_t>(slot)].state;
+        if (id < mtx::outFirst)
+            return state.depth[static_cast<std::size_t>(id)];
+        if (id < mtx::typeFirst)
+            return state.out[static_cast<std::size_t>(id - mtx::outFirst)];
+        return static_cast<float>(state.type[static_cast<std::size_t>(id - mtx::typeFirst)]);
+    }
+
     void setRoute(Patch& patch, int route, int source, int dest)
     {
         if (route < 0 || route >= numRoutes || source < source::none || source >= source::count)
@@ -560,6 +586,51 @@ namespace misstables
                         list.push_back(std::round(static_cast<double>(semitones) * 100.0) / 100.0);
                 }
                 root["steps"][key] = std::move(list);
+            }
+            // Matrices (slice 8.G) : un emplacement dont une case ou une sortie
+            // differe de ce que le texte donne est recrit en cases et en
+            // sorties, a la place du prereglage qu'il citait. Le type d'une
+            // case a zero ne s'entend pas : il n'est ni compare ni ecrit.
+            for (std::size_t s = 0; s < edited.matrices.slots.size(); ++s)
+            {
+                const MatrixSlot& now = edited.matrices.slots[s];
+                const MatrixSlot& before = base.matrices.slots[s];
+                if (!now.used || !before.used)
+                    continue;
+                bool same = now.state.out == before.state.out && now.state.depth == before.state.depth;
+                for (std::size_t c = 0; same && c < numCells; ++c)
+                    same = now.state.depth[c] == 0.0f || now.state.type[c] == before.state.type[c];
+                if (same)
+                    continue;
+                // Patch sans liste : la matrice par defaut (PARA) est l'emplacement A.
+                if (!root.contains("matrices"))
+                    root["matrices"] = nlohmann::ordered_json::array();
+                auto& list = root["matrices"];
+                while (list.size() <= s)
+                    list.push_back(nullptr);
+                constexpr std::array<const char*, 3> typeNames{"phase", "sync", "ring"};
+                auto cells = nlohmann::ordered_json::array();
+                for (int from = 0; from < numOps; ++from)
+                    for (int to = 0; to < numOps; ++to)
+                    {
+                        const auto c = static_cast<std::size_t>(cellIndex(from, to));
+                        if (now.state.depth[c] <= 0.0f)
+                            continue;
+                        auto cell = nlohmann::ordered_json::object();
+                        cell["from"] = from + 1;
+                        cell["to"] = to + 1;
+                        cell["depth"] = shortest(now.state.depth[c]);
+                        if (now.state.type[c] != CellType::phase)
+                            cell["type"] = typeNames[static_cast<std::size_t>(now.state.type[c])];
+                        cells.push_back(std::move(cell));
+                    }
+                auto out = nlohmann::ordered_json::array();
+                for (const float level : now.state.out)
+                    out.push_back(shortest(level));
+                auto item = nlohmann::ordered_json::object();
+                item["cells"] = std::move(cells);
+                item["out"] = std::move(out);
+                list[s] = std::move(item);
             }
             return root.dump(2) + "\n";
         }

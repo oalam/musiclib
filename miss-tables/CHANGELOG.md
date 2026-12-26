@@ -98,6 +98,33 @@ entrée balise sa slice de SPEC.md entre crochets.
 - Manuel [16.E] : « Jouer le synthé sur le Mac » reprise sur la fenêtre
   en panneau de la slice 16. Section « La fenêtre » réécrite par zones
   (cadre d'état, afficheur des deux patchs, boutons, colonne `PARTS`,
+## [0.68.0] - 2026-12-26
+
+### Ajouté
+
+- Cases de la matrice dans la fenêtre du Mac [8.G] : le module
+  `MATRIX` gagne trois pages. `MATRIXA` (sources `OP 1` et `OP 2`) et
+  `MATRIXB` (sources `OP 3` et `OP 4`) : un encodeur par case règle sa
+  profondeur, de 0 à 127 ; `Ctrl` + encodeur change son type (`PHASE`,
+  `SYNC`, `RING`). `MATRIXOUT` : les 4 niveaux de sortie, en fader.
+  Les pages règlent l'emplacement pris le plus proche de `POS`, celui
+  que la frise du schéma allume ; le bandeau écrit son rang
+  (`MATRIXA 3/8`).
+- Sauvegarde [8.G] : un emplacement de matrice dont une case ou une
+  sortie a changé est écrit en `"cells"` et `"out"`, à la place du
+  préréglage qu'il citait ; les autres emplacements gardent leur
+  écriture. Un patch sans `"matrices"` reçoit une liste d'un
+  emplacement.
+- Manuel [8.G] : « Matrice », « Régler la matrice dans l'app », avec
+  les images des pages `MATRIXA` et `MATRIXOUT` ; « Jouer le synthé
+  sur le Mac » et « État d'avancement » mis à jour.
+
+### Modifié
+
+- `host/Schema` lit l'emplacement le plus proche par
+  `MatrixList::nearest`, mis en commun avec les pages [8.G]. Même
+  résultat qu'avant.
+
   encodeurs dessinés, témoins `EDIT` / `PLAY`) ; sections nouvelles
   « Le schéma de la voix », « Le cadre `MATRIX` », « L'oscilloscope de
   sortie » ; trois captures (`manual/img/04-fenetre.png`,

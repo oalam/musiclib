@@ -79,6 +79,71 @@ cases, ou des deux ; `out` donne les 4 niveaux de sortie.
 ]
 ```
 
+## Régler la matrice dans l'app
+
+Dans la fenêtre du Mac, le module `MATRIX` a quatre pages. La première,
+`MATRIX`, choisit la position dans la liste. Les trois autres ouvrent
+la matrice de l'emplacement qu'on entend et donnent un encodeur à
+chacune de ses cases : on construit un câblage à l'oreille, une note
+tenue, sans ouvrir le fichier.
+
+![Page MATRIXA du patch hydra](img/14-icone-page-matrixa.svg)
+
+Exemple : faire moduler `OP 1` par `OP 2` dans le patch par défaut
+(`PARA`, quatre opérateurs en parallèle).
+
+1. Flèche droite jusqu'au module `MATRIX`, flèche bas : page `MATRIXA`.
+   Le bandeau écrit `MATRIXA 1/8` : on règle l'emplacement `A`.
+2. `Tab` (mode `EDIT`), barre d'espace tenue pour entendre.
+3. La case 5 s'appelle `2>1` (source `OP 2`, cible `OP 1`). Tenir `T` :
+   la profondeur monte, le carré de la case grandit, le timbre
+   s'éclaircit. Dans le schéma, `OP 2` reçoit une flèche vers `OP 1`.
+4. `Ctrl` + `T` : le type de la case passe de `PHASE` à `SYNC`, puis à
+   `RING` ; le carré devient un cadre, puis un damier.
+5. Flèche bas deux fois : page `MATRIXOUT`. Tenir `S` : `OUT2` descend
+   à 0, `OP 2` ne sort plus, il ne fait plus que moduler. Dans le
+   schéma, il quitte la colonne des porteurs.
+6. `Cmd` + `S` : l'emplacement est écrit dans le fichier.
+
+| Page | Cases | Ce qu'elles règlent |
+|---|---|---|
+| `MATRIX` | `POS` | la position dans la liste de matrices |
+| `MATRIXA` | `1>1` `1>2` `1>3` `1>4`, puis `2>1` `2>2` `2>3` `2>4` | les cases dont la source est `OP 1` (écran gauche) et `OP 2` (écran droit) |
+| `MATRIXB` | `3>1` à `3>4`, puis `4>1` à `4>4` | les cases dont la source est `OP 3` et `OP 4` |
+| `MATRIXOUT` | `OUT1` à `OUT4` | le niveau de sortie de chaque opérateur vers le `MIXER`, en fader |
+
+![Page MATRIXOUT du patch hydra](img/14-icone-page-matrixout.svg)
+
+| Geste | Effet |
+|---|---|
+| encodeur | profondeur de la case, ou niveau de sortie ; écrit de 0 à 127 (le fichier garde 0 à 1 : 0,5 s'affiche 64) |
+| `Ctrl` + encodeur | type de la case : `PHASE`, `SYNC`, `RING`, un cran tous les quarts de seconde, sans boucle. Rien sur `MATRIXOUT` |
+| `Retour arrière` + touche d'encodeur | la case ou la sortie revient à 0 |
+| `Ctrl` + `Retour arrière`, `Ctrl` + `Entrée` | les 8 cases de la page à l'état sauvé, ou au hasard ; le hasard épargne les quatre sorties et ne tire pas les types |
+
+Une case se lit `source>cible` : `2>1`, c'est `OP 2` qui module
+`OP 1`. `1>1`, `2>2`, `3>3` et `4>4` sont les réinjections. Quand un
+encodeur tourne, le bandeau écrit le nom long et le type : `OP2>OP1
+PHASE=64`.
+
+À savoir :
+
+- **L'emplacement réglé est celui que la frise du schéma allume** : le
+  plus proche de `POS`. À `POS` 1.4 on règle le premier emplacement
+  pris, à 1.6 le deuxième ; le bandeau donne son rang (`MATRIXA 3/8`
+  pour `C`). Entre deux emplacements, le son est un mélange des deux :
+  on entend le réglage à moitié seulement.
+- **Un préréglage touché devient une liste de cases.** Un emplacement
+  écrit `{ "preset": "HYDRA" }` est sauvé en `"cells"` et `"out"` dès
+  qu'une de ses cases ou de ses sorties a changé. Les emplacements non
+  touchés gardent leur écriture.
+- **Un patch sans `"matrices"`** joue `PARA` : la première retouche
+  sauvée lui écrit une liste d'un emplacement.
+- **Le type d'une case à 0 ne se voit pas** et n'est pas sauvé : régler
+  la profondeur d'abord, le type ensuite.
+- **Pas de création d'emplacement** : prendre ou libérer un emplacement
+  de la liste se fait encore dans le fichier.
+
 ## Repères de profondeur
 
 Pour une case de phase lue par un opérateur à plein niveau :

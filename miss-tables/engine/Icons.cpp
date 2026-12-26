@@ -665,6 +665,9 @@ namespace misstables::icon
         // suivi de clavier) : l'appelant l'ecrit. Le patch garde ses unites.
         std::string elektron(int id, const Patch& patch)
         {
+            // Case ou sortie de la matrice (slice 8.G) : de 0 a 127.
+            if (isMatrix(id))
+                return number("%.0f", std::round(static_cast<double>(std::clamp(valueOf(patch, id), 0.0f, 1.0f)) * 127.0));
             const ParamInfo& info = infoOf(id);
             if (isStep(id) || !info.continuous || info.octaves)
                 return {};
@@ -1207,6 +1210,12 @@ namespace misstables::icon
 
     const ParamInfo& infoOf(int id)
     {
+        if (isMatrix(id))
+        {
+            static const ParamInfo cell{"matrix.cell", 0.0f, 1.0f, 0.0f, true};
+            static const ParamInfo out{"matrix.out", 0.0f, 1.0f, 0.0f, true};
+            return isMatrixOut(id) ? out : cell;
+        }
         if (isStep(id))
         {
             static const ParamInfo length{"steps.length", 1.0f, static_cast<float>(lfo::maxSteps), 1.0f, false};
@@ -1218,6 +1227,8 @@ namespace misstables::icon
 
     float valueOf(const Patch& patch, int id)
     {
+        if (isMatrix(id))
+            return matrixOf(patch, id - matrixFirst);
         if (isStep(id))
             return stepOf(patch, id - stepFirst);
         if (isBus(id))
@@ -1233,6 +1244,8 @@ namespace misstables::icon
 
     Kind kindOf(int id)
     {
+        if (isMatrix(id)) // dessin propre a la case (drawCaseWith)
+            return Kind::none;
         if (isStep(id))
             return isStepValue(id) ? Kind::step : Kind::none;
         if (fxCaseOf(id) >= 0)
@@ -1811,6 +1824,8 @@ namespace misstables::icon
     {
         if (id < 0 || id >= allCount)
             return {};
+        if (isMatrix(id))
+            return elektron(id, patch);
         if (isStep(id))
         {
             // Nombre de pas : en gros par drawCase. Pas : demi-tons, deux
@@ -1927,6 +1942,8 @@ namespace misstables::icon
     {
         if (id < 0 || id >= allCount)
             return {};
+        if (isMatrix(id))
+            return elektron(id, patch);
         const float v = valueOf(patch, id);
         // Route (slice 8.H) : toute la route au bandeau, « LFO2 FILTER1 CUT +25 » ; libre : « FREE ».
         if (isRouteDepth(id))
@@ -2015,6 +2032,16 @@ namespace misstables::icon
         // Route (slice 8.H) : « ROUTE 3 », la valeur dit le reste.
         if (isRouteDepth(id))
             return "ROUTE " + std::to_string(id - param::routeFirst + 1);
+        // Matrice (slice 8.G) : « OP1>OP2 PHASE », « OP3 OUT ».
+        if (isMatrix(id))
+        {
+            const int sub = id - matrixFirst;
+            if (isMatrixOut(id))
+                return "OP" + std::to_string(sub - mtx::outFirst + 1) + " OUT";
+            constexpr std::array<std::string_view, 3> types{"PHASE", "SYNC", "RING"};
+            const auto type = static_cast<std::size_t>(std::clamp(static_cast<int>(matrixOf(patch, mtx::typeFirst + sub)), 0, 2));
+            return "OP" + std::to_string(sub / numOps + 1) + ">OP" + std::to_string(sub % numOps + 1) + " " + std::string(types[type]);
+        }
         // Hors table (slice 14.A, point 4) : pas d'un LFO, bus, case d'effet.
         if (isStep(id))
         {
@@ -2095,6 +2122,44 @@ namespace misstables::icon
             screen.fill(std::min(middle, middle + reach), y + barY, std::abs(reach) + 1, 3);
             screen.fill(middle, y + barY - 1, 1, 5);
             drawNames(screen, x, y, name, elektron(id, patch));
+            return;
+        }
+        // Matrice (slice 8.G) : le carre de la case, cote selon la profondeur,
+        // motif selon le type comme dans la grille de POS (PHASE plein, SYNC
+        // en cadre, RING en damier, un point a zero) ; un niveau de sortie
+        // en fader. Dessous, le nom (« 1>2 », « OUT1 ») et la valeur de 0 a
+        // 127. Aucun emplacement pris : case vide.
+        if (isMatrix(id))
+        {
+            if (patch.matrices.nearest(valueOf(patch, param::matrixPosition)) < 0)
+                return;
+            const float v = std::clamp(valueOf(patch, id), 0.0f, 1.0f);
+            if (isMatrixOut(id))
+                drawSign(Pen{screen, x, y, width, H}, Sign::fader, v);
+            else
+            {
+                const int cx = x + width / 2, cy = y + height / 2;
+                const int half = v <= 0.0f ? 0 : std::clamp(static_cast<int>(std::lround(v * 12.0f)), 1, 12);
+                const int side = 2 * half + 1;
+                switch (static_cast<CellType>(static_cast<int>(matrixOf(patch, mtx::typeFirst + id - matrixFirst))))
+                {
+                    case CellType::phase: screen.fill(cx - half, cy - half, side, side); break;
+                    case CellType::sync:
+                        screen.fill(cx - half, cy - half, side, 1);
+                        screen.fill(cx - half, cy + half, side, 1);
+                        screen.fill(cx - half, cy - half, 1, side);
+                        screen.fill(cx + half, cy - half, 1, side);
+                        break;
+                    case CellType::ring:
+                        for (int j = -half; j <= half; ++j)
+                            for (int i = -half; i <= half; ++i)
+                                if ((i + j) % 2 == 0)
+                                    screen.set(cx + i, cy + j);
+                        break;
+                }
+            }
+            const std::string text = elektron(id, patch);
+            drawNames(screen, x, y, name, text, touched ? text : std::string{});
             return;
         }
         // Pas au-dela du nombre de pas de la liste.
@@ -2185,6 +2250,33 @@ namespace misstables::icon
                              {"MUT1", "AMT1", "", "", "MUT2", "AMT2", "", ""}, {{0, 2}, {4, 2}}});
             }
             t.push_back({"MATRIX", {param::matrixPosition, -1, -1, -1, -1, -1, -1, -1}, {"POS", "", "", "", "", "", "", ""}});
+            // Cases de la matrice (slice 8.G) : sources OP 1 et OP 2 sur MATRIXA,
+            // OP 3 et OP 4 sur MATRIXB, quatre cibles par ecran ; les quatre
+            // niveaux de sortie sur MATRIXOUT. Les noms vivent dans une liste
+            // statique : Page::names ne garde que des vues.
+            {
+                static const std::vector<std::string> cellNames = []
+                {
+                    std::vector<std::string> n;
+                    for (int from = 1; from <= numOps; ++from)
+                        for (int to = 1; to <= numOps; ++to)
+                            n.push_back(std::to_string(from) + ">" + std::to_string(to));
+                    return n;
+                }();
+                for (int p = 0; p < 2; ++p)
+                {
+                    Page page;
+                    page.module = p == 0 ? "MATRIXA" : "MATRIXB";
+                    for (int k = 0; k < 8; ++k)
+                    {
+                        page.ids[static_cast<std::size_t>(k)] = matrixFirst + p * 8 + k;
+                        page.names[static_cast<std::size_t>(k)] = cellNames[static_cast<std::size_t>(p * 8 + k)];
+                    }
+                    t.push_back(std::move(page));
+                }
+                const int out = matrixFirst + mtx::outFirst;
+                t.push_back({"MATRIXOUT", {out, out + 1, out + 2, out + 3, -1, -1, -1, -1}, {"OUT1", "OUT2", "OUT3", "OUT4", "", "", "", ""}});
+            }
             // MIXER (slice 8.C) : la place de chaque operateur et sa part envoyee au filtre 2.
             t.push_back({"MIXER", {param::ofOp(0, op::pan), param::ofOp(1, op::pan), param::ofOp(2, op::pan), param::ofOp(3, op::pan),
                                    param::ofOp(0, op::toFilter2), param::ofOp(1, op::toFilter2), param::ofOp(2, op::toFilter2), param::ofOp(3, op::toFilter2)},
@@ -2393,7 +2485,14 @@ namespace misstables::icon
 
         constexpr int bandY = 3;
         constexpr int caseY = 18;
-        left.text(3, bandY, shown(page.module, 12));
+        // Pages des cases de la matrice (slice 8.G) : l'emplacement regle, « MATRIXA 3/8 ».
+        if (isMatrix(page.ids[0]))
+        {
+            const int slot = patch.matrices.nearest(valueOf(patch, param::matrixPosition));
+            left.text(3, bandY, shown(page.module + " " + (slot < 0 ? std::string("-") : std::to_string(slot + 1)) + "/" + std::to_string(numSlots), 14));
+        }
+        else
+            left.text(3, bandY, shown(page.module, 12));
         // Texte cale a droite du bandeau d'un ecran ; `lit` : en video inverse.
         // Il efface ce qu'il recouvre (un nom long peut mordre sur le nom du module).
         const auto tag = [](screen::Screen& s, const std::string& text, bool lit)

@@ -36,6 +36,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL`, par dossier ; `Ctrl` + `TBL` change de dossier ; tables inutilisées retirées de la mémoire ; banque akwf triée en sous-dossiers | « Tables d'onde », « Parcourir les tables dans l'app » |
 | 8.H | routes de modulation dans la fenêtre : module `MOD`, pages `MOD1` à `MOD4`, une case par route ; `Ctrl` + encodeur pour la source, `Alt` pour la destination | « Modulation », « Régler les routes dans l'app » |
+| 8.G | cases de la matrice dans la fenêtre : pages `MATRIXA`, `MATRIXB` (profondeur à l'encodeur, type avec `Ctrl`) et `MATRIXOUT` (niveaux de sortie), sur l'emplacement le plus proche de `POS` ; un emplacement touché est sauvé en cases | « Matrice », « Régler la matrice dans l'app » |
 | 16.A | fenêtre en panneau : bandeau (état, afficheur des deux patchs, boutons), colonne `PARTS`, encodeurs dessinés, focus clavier pris d'office | « Jouer le synthé sur le Mac », « La fenêtre » |
 | 16.B | schéma de la voix : un bloc par module dans l'ordre du son, module affiché allumé, opérateurs rangés d'après la matrice, routes du module affiché | « Jouer le synthé sur le Mac », « Le schéma de la voix » |
 | 16.C | oscilloscope de sortie : une période de la note jouée, crête en dBFS | « Jouer le synthé sur le Mac », « L'oscilloscope de sortie » |
@@ -55,7 +56,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 13.B (socle) | pages du module `SRC` selon le modèle : page du modèle sous ses libellés, puis page commune (`MDL`, `PIT`, `LVL` en dernière case) | « Source » |
 | 13.A | prise à machines : 32 cases de réglage par source (`source.m5` à `source.m32`), porte donnée au modèle | « Source », « Les 32 cases » |
 
-À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
+À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), les pages de la matrice (8.G), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
 
-Pas encore là : le réglage des cases de la matrice dans la fenêtre (8.G, cadrée ; le cadre `MATRIX` du schéma les montre déjà), la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
+Pas encore là : prendre ou libérer un emplacement de la liste de matrices dans la fenêtre, la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

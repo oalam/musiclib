@@ -73,6 +73,7 @@ namespace misstables::host
             case Event::Kind::bus:         synth.setBus(e.note, e.velocity); break;
             case Event::Kind::step:        synth.setStep(part, e.note, e.velocity); break;
             case Event::Kind::route:       synth.setRoute(part, e.note, static_cast<int>(e.velocity), e.extra); break;
+            case Event::Kind::matrix:      synth.setMatrix(part, e.extra, e.note, e.velocity); break;
             case Event::Kind::watch:       synth.watch(e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::channel:     setChannel(e.part, e.note); break;
         }

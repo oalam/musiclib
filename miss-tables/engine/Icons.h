@@ -34,8 +34,15 @@ namespace misstables::icon
     // ou lfo::stepId. Ni parametre ni reglage du bus : l'hote les ecrit par
     // setStep (engine/Patch.h), le moteur n'en publie pas la valeur jouee.
     inline constexpr int stepFirst = idCount;
-    inline constexpr int allCount = stepFirst + lfo::stepIds;
-    constexpr bool isStep(int id) { return id >= stepFirst && id < allCount; }
+    // Matrice (ARBITRAGES.md, slice 8.G), apres les pas : matrixFirst + rang
+    // de mtx (engine/Matrix.h), les 16 profondeurs puis les 4 niveaux de
+    // sortie de l'emplacement que la fenetre regle (MatrixList::nearest).
+    // Hors de la table des parametres : l'hote les ecrit par setMatrix.
+    inline constexpr int matrixFirst = stepFirst + lfo::stepIds;
+    inline constexpr int allCount = matrixFirst + mtx::pageIds;
+    constexpr bool isStep(int id) { return id >= stepFirst && id < matrixFirst; }
+    constexpr bool isMatrix(int id) { return id >= matrixFirst && id < allCount; }
+    constexpr bool isMatrixOut(int id) { return id >= matrixFirst + mtx::outFirst && id < allCount; }
     // Vrai pour un pas (pas pour le nombre de pas).
     constexpr bool isStepValue(int id) { return isStep(id) && !lfo::isLength(id - stepFirst); }
     // Routes de modulation (ARBITRAGES.md, slice 8.H). Une case de route cite
@@ -46,9 +53,13 @@ namespace misstables::icon
     // Valeur : source::Id (-1 : route liberee) ou rang du parametre vise.
     inline constexpr int routeSourceFirst = allCount;
     inline constexpr int routeDestFirst = routeSourceFirst + numRoutes;
-    inline constexpr int editCount = routeDestFirst + numRoutes;
+    // Type d'une case de la matrice (slice 8.G) : hors des pages, comme la
+    // source d'une route ; matrixTypeFirst + cellIndex, valeur = CellType.
+    inline constexpr int matrixTypeFirst = routeDestFirst + numRoutes;
+    inline constexpr int editCount = matrixTypeFirst + numCells;
     constexpr bool isRouteSource(int id) { return id >= routeSourceFirst && id < routeDestFirst; }
-    constexpr bool isRouteDest(int id) { return id >= routeDestFirst && id < editCount; }
+    constexpr bool isRouteDest(int id) { return id >= routeDestFirst && id < matrixTypeFirst; }
+    constexpr bool isMatrixType(int id) { return id >= matrixTypeFirst && id < editCount; }
     constexpr bool isRouteDepth(int id) { return id >= param::routeFirst && id < param::routeFirst + numRoutes; }
     // Pages du module MOD : 8 routes par page, MOD1 a MOD4, dans pages().
     // Bandeau « MOD2 9-16 ». Une route libre se dessine vide.

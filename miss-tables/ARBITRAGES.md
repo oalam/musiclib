@@ -3291,7 +3291,7 @@ opérateurs et l'enveloppe d'ampli, une voix compte 3 + 4 + 1 =
 8 enveloppes. Le banc de charge peut faire revoir ces nombres à la
 baisse, pas à la hausse.
 
-## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.E codées le 2026-12-24, essayée par l'utilisateur le 2026-12-25 ; 8.F et 8.G cadrées le 2026-12-25)
+## Slice 8 : vignettes et interface Mac (cadrée et confirmée le 2026-12-24, 8.A à 8.E codées le 2026-12-24, essayée par l'utilisateur le 2026-12-25 ; 8.F et 8.G cadrées le 2026-12-25 ; 8.G arbitrée et codée le 2026-12-26)
 
 Exemple : module `OP 1` affiché. Sur les deux écrans, 8 cases, une par
 encodeur. Dans la case `POS`, un cycle de la forme d'onde lue à cette
@@ -3859,6 +3859,83 @@ encodeur par cellule pour la profondeur, `Ctrl` + encodeur pour le type
 
 Critère de fin : tests de façade et d'hôte, aller-retour de sauvegarde,
 puis essai à l'oreille par l'utilisateur.
+
+**Arbitré par l'utilisateur le 2026-12-26**, propositions réalignées
+sur les slices 14 et 16 :
+
+| Proposition | Retenu |
+|---|---|
+| 1. emplacement courant | l'emplacement pris le plus proche de `POS`, celui que la frise `A` à `H` du schéma allume ; le bandeau l'écrit (`MATRIXA 3/8`). Pages par flèches haut / bas (inversion de la slice 14) : `MATRIX`, `MATRIXA`, `MATRIXB`, `MATRIXOUT`. Pas de création d'emplacement dans cette slice |
+| 2. sorties | page `MATRIXOUT`, 4 cases en fader |
+| 3. préréglage touché | sauvé en cellules et sorties à la place du nom du préréglage ; un emplacement non touché garde son écriture |
+| 5. écriture | profondeur de 0 à 127 (slice 14.A), et non en centièmes ; case nommée `1>2`, carré de la cellule |
+
+La proposition 4 (chemin) n'a pas été posée à l'utilisateur : choix
+technique, pris sur le modèle de la 8.H (« État de la 8.G », point 1).
+
+### État de la 8.G (codée le 2026-12-26, v0.68.0)
+
+Fait : `MatrixList::nearest` et rangs `mtx` (`engine/Matrix`) ;
+`setMatrix`, `matrixOf` et la sauvegarde d'un emplacement touché
+(`engine/Patch`) ; `Synth::setMatrix`, événement `matrix`
+(`host/Player`) ; identifiants `icon::matrixFirst` et
+`icon::matrixTypeFirst`, pages `MATRIXA`, `MATRIXB`, `MATRIXOUT`,
+dessin des cases, bandeau (`engine/Icons`) ; course et gestes
+(`host/Facade`) ; `SynthHost::setParam` ; signe `>` dans la police
+(`libs` v0.12.0). 375 tests verts (367 + 8 : 1 de matrice, 3 de patch,
+4 de façade). Images `14-icone-page-matrixa.svg` et
+`14-icone-page-matrixout.svg`.
+
+Vu en capture le 2026-12-26 sur `essais/hydra` : page `MATRIXA`
+(bandeau `MATRIXA 1/8`, `1>2` à 127 en cadre, `2>3` à 64 en damier,
+les autres en point), page `MATRIXOUT` (`OUT1` à `OUT3` à 127, `OUT4`
+à 0), quatre points de page.
+
+Pas vu : un encodeur tourné dans la fenêtre. Les touches tenues
+envoyées par AppleScript ne sont pas lues par l'app (elle lit l'état
+physique des touches) ; le réglage, le type avec `Ctrl`, le suivi du
+schéma et le son ne sont couverts que par les tests de la façade et
+du patch. Le chemin de l'hôte (`SynthHost::setParam`, événement
+`matrix`) n'a pas de test : l'app n'en a pas.
+
+Posé en codant, à revoir à l'usage :
+
+1. **Chemin** (proposition 4) : comme la source d'une route, pas
+   d'événement `cell` à quatre champs. La façade rend un identifiant
+   hors table (`matrixFirst` + rang pour profondeur et sortie,
+   `matrixTypeFirst` + case pour le type) ; l'hôte l'écrit dans sa
+   copie par `setMatrix` et empile un événement `matrix` qui porte
+   l'emplacement, pour que le moteur ne le recalcule pas.
+2. **Type à l'encodeur** : `PHASE`, `SYNC`, `RING`, bornes aux deux
+   bouts, sans boucle (comme la source d'une route). Il se règle même
+   sur une case à 0, où il ne se voit pas.
+3. **Type d'une case à 0** : ni comparé ni écrit à la sauvegarde ; il
+   revient à `PHASE` à la relecture.
+4. **Nom long** au bandeau : `OP1>OP2 PHASE=64`, `OP3 OUT=127` ; le
+   type n'est écrit que là.
+5. **Dessin d'une case** : carré centré, côté de 3 à 25 pixels selon
+   la profondeur, plein, cadre ou damier ; un point à 0. Sortie : le
+   fader des niveaux.
+6. **Défaut** d'une case et d'une sortie : 0. `Retour arrière` +
+   encodeur sur `OUT1` coupe la sortie.
+7. **Hasard** : il tire les profondeurs des 8 cases de la page,
+   épargne les 4 sorties et ne tire pas les types.
+8. **État sauvé** (`Ctrl` + `Retour arrière`) : la valeur lue dans
+   l'emplacement que la position du patch sauvé désigne ; si `POS` a
+   bougé depuis, ce n'est pas le même emplacement.
+9. **Entre deux emplacements** : on règle le plus proche, on entend le
+   mélange. Le schéma montre le mélange, les pages l'emplacement.
+10. **Valeurs jouées** : les pages lisent le patch ; une position
+    modulée ne les fait pas bouger.
+11. **Patch sans `"matrices"`** : la première retouche sauvée écrit
+    une liste d'un emplacement.
+12. **Aide de la fenêtre** : `Ctrl: FX / MATRIX type`.
+13. **Premier lancement après compilation** : la fenêtre de l'app
+    n'est pas apparue en 15 s, deux fois ; le lancement suivant a
+    marché. Non expliqué.
+
+Suite : essai à l'oreille par l'utilisateur. Idée 42 de SPEC.md
+(matrice à deux niveaux, préréglage par emplacement) : non couverte.
 
 ### 8.H : les routes de modulation dans la fenêtre du Mac (cadrée le 2026-12-25)
 
@@ -6390,7 +6467,7 @@ même temps que son code, la partie correspondante de
 | 7 | Effets : inserts par partie (gabarit de 8 cases de `miss-track`), delay et réverbe sur bus commun, découpage de `LoopFx` en `libs/fx/` | 6 | cadrée le 2026-12-24 en 7.A à 7.E (« Slice 7 : effets »), les 9 propositions arbitrées le 2026-12-24 (limiteur toujours en circuit, modulation des effets en 7.E, durée de la réverbe qui glisse) ; 7.A faite le 2026-12-24 (`libs/` v0.2.0, `miss-track` v0.45.0, référence de rendus identique) ; 7.B faite le 2026-12-24 (v0.29.0, 178 tests verts, 228 rendus identiques, écoutée : 4 patchs validés, `fx-souffle` et `fx-broyeur` retouchés) ; 7.C faite le 2026-12-24 (v0.30.0, `libs/` v0.3.0, 191 tests verts, 252 rendus identiques, écoutée et validée) ; 7.D faite le 2026-12-24 (v0.34.0, 206 tests verts, 276 rendus identiques, écoutée et validée, reste l'essai sur une clock MIDI)  ; 7.E faite le 2026-12-24 (v0.38.0, `libs/` v0.9.0, 243 tests verts, 288 rendus identiques, écoutée et validée) ; 7.F saturation à types cadrée le 2026-12-24 (12 types, x4, filtre et biais arbitrés) ; 7.F.1 faite le 2026-12-24 (`libs/` v0.4.0, `fx::Dist`, retard 35 échantillons, repliement à juger à l'écoute en 7.F.2) ; 7.F.2 faite le 2026-12-24 (v0.31.0, `libs/` v0.4.1, 197 tests verts, 264 rendus identiques, 8,8 µs par bloc, écoutée et validée) ; **slice 7 close le 2026-12-24** : tout est écouté et validé par l'utilisateur, restent les vignettes de `LFO` / `LFO2` (slice 8) ; **clock essayée par simulation le 2026-12-25** (v0.39.2, `libs/` v0.10.0 : gigue de ± 1,5 ms, saut de tempo, arrêt et nouveau Start ; le tempo oscillait de ± 2,4 BPM, `host/Player` suit maintenant le suiveur de clock de `miss-track` monté dans `libs/host/` : ± 0,05 BPM, position à 0,4 ms), l'essai sur la DT2 elle-même reste à faire à l'occasion |
 | 8 | Interface Mac sur le modèle de l'app `miss-track` : icônes animées, jeu et réglage au clavier de l'ordinateur (la MK2 n'est pas sous la main) | 7 | cadrée le 2026-12-24 en 8.A à 8.E (« Slice 8 : vignettes et interface Mac ») : vignettes en pixels, manuel alimenté par leur export ; les 11 propositions confirmées le 2026-12-24 ; 8.A faite le 2026-12-24 (`libs/` v0.5.0, `miss-track` v0.45.1, écrans identiques au pixel) ; 8.B faite le 2026-12-24 (v0.32.0, 10 tests de dessin, 9 images dans le manuel, à regarder par l'utilisateur) ; 8.C à 8.E cadrées le 2026-12-24, les 13 propositions et l'ordre confirmés le 2026-12-24 ; 8.C codée le 2026-12-24 (v0.33.0, fenêtre à deux écrans, réglage au clavier, `Cmd` + `S` ; premier essai de l'utilisateur : « ça fonctionne pas mal », essai complet à la fin de la slice) ; 8.E.1 à 8.E.3 codées le 2026-12-24 (v0.36.0, pages `FX`, `BUS`, `SRC`, `RESO`), non essayées par l'utilisateur ; 8.D codée le 2026-12-24 (v0.37.0, valeurs jouées : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation), non essayée par l'utilisateur ; **essai complet fait par l'utilisateur le 2026-12-25** : « à affiner, mais pour le moment ça me convient » ; trois retours : page `SRC` sans effet à l'oreille (le nom du modèle change, pas le son ; non reproduit dans le moteur ni dans l'hôte, 2 tests ajoutés, à reprendre dans l'app), matrice impossible à essayer (8.G), vignettes redondantes (8.F) ; 8.F et 8.G cadrées le 2026-12-25 |
 | 8.F | Vignettes larges à la manière Elektron : un dessin pour plusieurs cases (filtre, enveloppes, échos du bus, filtre de la saturation, forme du LFO) | 8 | cadrée le 2026-12-25, groupes arbitrés (« tous les doublons ») ; **codée le 2026-12-25** (v0.40.0, puis v0.41.0 : un pictogramme par modèle de source et de résonateur, 254 tests verts, planches du manuel rejouées, regardées par le codeur), à regarder à l'écran par l'utilisateur ; ordre des cases changé sur 4 pages, à confirmer |
-| 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, principe arbitré, 5 propositions de détail à confirmer ; à coder |
+| 8.G | Matrice dans la fenêtre du Mac : 2 pages de 8 cellules, profondeur à l'encodeur, type avec `Ctrl` | 8 | cadrée le 2026-12-25, propositions arbitrées et codée le 2026-12-26 (v0.68.0, « État de la 8.G ») ; à essayer |
 | 9 | Deux parties : un patch et un canal MIDI chacune, réservoir de 16 voix partagé ; 9.A moteur, 9.B hôte et app | 8 | cadrée le 2026-12-25 (« Slice 9 : deux parties »), canal réglable par partie arbitré, propositions principales confirmées le 2026-12-25 ; **9.A faite le 2026-12-25** (v0.46.0, 276 tests verts, 381 rendus identiques, rendu à deux patchs à écouter) ; **9.B codée le 2026-12-25** (v0.47.0, 287 tests verts, fenêtre à essayer), avant la 30.G de `mr-brain` |
 | suivantes | `LINK` / split, mode d'édition dans `mr-brain`, hôte Pi 5 | | à cadrer |
 | 10 | Bibliothèque de patchs par instrument : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/`, essais actuels dans `essais/` | 8 | cadrée le 2026-12-25, classement arbitré ; **faite le 2026-12-25** (v0.42.0, 254 tests verts) : 74 essais déplacés, 47 instruments écrits sans écoute, niveaux recalés sur mesure, rendus dans `~/Desktop/miss-tables-patchs/` ; lot `exp/` le 2026-12-25 (v0.43.0, 10 instruments sur tables tierces, écouté : « pas mal ») ; **second lot le 2026-12-25** (v0.49.0, 294 tests verts) : 24 instruments dont dix kicks tribe / mental / hardtek, 71 en tout, écrits sans écoute ; reste le tri à l'oreille par l'utilisateur |

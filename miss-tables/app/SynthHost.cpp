@@ -242,6 +242,20 @@ void SynthHost::setParam (int id, float value)
         push (event);
         return;
     }
+    if (icon::isMatrix (id) || icon::isMatrixType (id))
+    {
+        // Case, sortie ou type de la matrice (slice 8.G) : dans l'emplacement
+        // le plus proche de la position. Le moteur recoit l'emplacement avec
+        // l'evenement, pour ne pas le recalculer sur une position en retard.
+        const int slot = target.patch.matrices.nearest (target.patch.params[(std::size_t) param::matrixPosition]);
+        const int sub = icon::isMatrixType (id) ? mtx::typeFirst + (id - icon::matrixTypeFirst) : id - icon::matrixFirst;
+        setMatrix (target.patch, slot, sub, value);
+        host::Event event { host::Event::Kind::matrix, sub, value, host::nowMs() };
+        event.part = focus;
+        event.extra = slot;
+        push (event);
+        return;
+    }
     if (icon::isStep (id))
     {
         // Pas d'un LFO (slice 11.B) : hors de la table des parametres.

@@ -23,6 +23,17 @@ namespace misstables
         std::array<float, numOps> out{};
     };
 
+    // Edition d'une matrice en jeu (ARBITRAGES.md, slice 8.G) : rangs des
+    // reglages d'un emplacement. Les pages citent les 16 profondeurs puis
+    // les 4 niveaux de sortie ; les 16 types sont hors page (Ctrl + encodeur).
+    namespace mtx
+    {
+        inline constexpr int outFirst = numCells;           // apres les 16 profondeurs
+        inline constexpr int pageIds = numCells + numOps;   // ce qu'une page peut citer
+        inline constexpr int typeFirst = pageIds;           // 16 types, valeur = CellType
+        inline constexpr int ids = typeFirst + numCells;
+    }
+
     struct MatrixSlot
     {
         bool used = false;
@@ -40,6 +51,12 @@ namespace misstables
         // sont sautes. Entre deux emplacements dont une case change de type, la
         // profondeur passe par zero a mi-course.
         MatrixState at(float position) const;
+
+        // Rang (0 a 7) de l'emplacement pris le plus proche de `position` :
+        // la position compte les emplacements pris, comme `at`. -1 : aucun
+        // emplacement pris. C'est lui que la fenetre regle (slice 8.G) et
+        // que la frise du schema allume.
+        int nearest(float position) const;
     };
 
     // Les 8 prereglages d'usine : PARA, STACK, STACK FB, 2 X 2, 3 > 1,

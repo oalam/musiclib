@@ -114,6 +114,15 @@ namespace misstables::host
         //    la profondeur de la route elle-meme et les cases que le modele
         //    de la source ne nomme pas ne sont pas proposees ; un module
         //    sans reglage a proposer est saute.
+        //  - case de la matrice (ARBITRAGES.md, slice 8.G), pages MATRIXA,
+        //    MATRIXB et MATRIXOUT : sans touche, la profondeur de la case ou
+        //    le niveau de sortie, reglage continu de 0 a 1, id =
+        //    icon::matrixFirst + rang de mtx ; `alt` (Ctrl) sur une case :
+        //    son type, un cran tous les `notch` pas, de PHASE a RING, bornes
+        //    aux deux bouts, id = icon::matrixTypeFirst + cellIndex, valeur =
+        //    CellType ; `alt` sur une sortie : rien. L'emplacement regle est
+        //    le plus proche de matrix.position (MatrixList::nearest) ; aucun
+        //    emplacement pris : rien.
         // `option` hors d'une case de route : rien.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false, bool option = false);
         // Vrai sur une page du module MOD : Alt tenue n'y coupe pas l'edition.

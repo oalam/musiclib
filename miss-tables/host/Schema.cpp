@@ -155,17 +155,9 @@ namespace misstables::host
                 if (heard.depth[cell] > silent)
                     schema.cells.push_back({from, to, heard.type[cell], heard.depth[cell]});
             }
-        // La position compte les emplacements pris (MatrixList::at) : le plus proche est le n-ieme pris.
-        int taken = 0;
         for (std::size_t s = 0; s < numSlots; ++s)
-        {
             schema.slots[s] = patch.matrices.slots[s].used;
-            taken += schema.slots[s] ? 1 : 0;
-        }
-        int nth = std::clamp(static_cast<int>(std::round(position)), 1, std::max(1, taken));
-        for (std::size_t s = 0; s < numSlots && schema.slot < 0; ++s)
-            if (schema.slots[s] && --nth == 0)
-                schema.slot = static_cast<int>(s);
+        schema.slot = patch.matrices.nearest(position);
         char text[16];
         std::snprintf(text, sizeof text, "pos %.1f", static_cast<double>(position));
         schema.nodes[Schema::matrix].note = text;

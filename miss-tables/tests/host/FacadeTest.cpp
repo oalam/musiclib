@@ -778,3 +778,108 @@ TEST_CASE("facade : un geste de page qui change le modele de la source entraine 
     for (int c = 0; c < numSourceCases; ++c)
         CHECK(value(back, param::ofSourceCase(c)) == value(saved, param::ofSourceCase(c)));
 }
+
+namespace
+{
+    // Va sur la page `name` du module MATRIX (slice 8.G).
+    void toMatrixPage(Facade& facade, std::string_view name)
+    {
+        for (int i = 0; i < facade.moduleCount() && facade.moduleName() != "MATRIX"; ++i)
+            facade.stepModule(1);
+        for (int i = 0; i < 4 && facade.page().module != name; ++i)
+            facade.stepPage(1);
+    }
+
+    // Applique un changement de la facade comme le fait l'hote.
+    void applyMatrix(Patch& patch, const Facade::Change& change)
+    {
+        const int slot = patch.matrices.nearest(patch.params[static_cast<std::size_t>(param::matrixPosition)]);
+        if (icon::isMatrixType(change.id))
+            setMatrix(patch, slot, mtx::typeFirst + (change.id - icon::matrixTypeFirst), change.value);
+        else if (icon::isMatrix(change.id))
+            setMatrix(patch, slot, change.id - icon::matrixFirst, change.value);
+    }
+}
+
+TEST_CASE("module MATRIX : quatre pages, POS puis les cases et les sorties", "[facade][matrix]")
+{
+    Facade facade;
+    toMatrixPage(facade, "MATRIX");
+    REQUIRE(facade.moduleName() == "MATRIX");
+    CHECK(facade.marks().pages == 4);
+    facade.stepPage(1);
+    CHECK(facade.page().module == "MATRIXA");
+    CHECK(facade.page().ids[1] == icon::matrixFirst + cellIndex(0, 1)); // case 2 : OP 1 vers OP 2
+    CHECK(facade.page().ids[4] == icon::matrixFirst + cellIndex(1, 0)); // case 5 : OP 2 vers OP 1
+    CHECK(facade.page().names[1] == "1>2");
+    facade.stepPage(1);
+    CHECK(facade.page().module == "MATRIXB");
+    CHECK(facade.page().ids[7] == icon::matrixFirst + cellIndex(3, 3));
+    facade.stepPage(1);
+    CHECK(facade.page().module == "MATRIXOUT");
+    CHECK(facade.page().ids[3] == icon::matrixFirst + mtx::outFirst + 3);
+    CHECK(facade.page().ids[4] == -1);
+}
+
+TEST_CASE("page MATRIXA : l'encodeur regle la profondeur, Ctrl le type", "[facade][matrix]")
+{
+    Facade facade;
+    Patch patch = defaultPatch(); // matrice par defaut : PARA en A
+    toMatrixPage(facade, "MATRIXA");
+    const int id = icon::matrixFirst + cellIndex(0, 1);
+    // Toute la course : de 0 a 1, bornee.
+    auto change = facade.turn(1, Facade::course / 2, false, patch);
+    REQUIRE(change);
+    CHECK(change->id == id);
+    CHECK(change->value == Approx(0.5f));
+    applyMatrix(patch, *change);
+    CHECK(icon::valueOf(patch, id) == Approx(0.5f));
+    change = facade.turn(1, Facade::course, false, patch);
+    REQUIRE(change);
+    CHECK(change->value == 1.0f);
+    // Ctrl : PHASE, SYNC, RING, bornes aux deux bouts.
+    CHECK_FALSE(facade.turn(1, -Facade::notch, false, patch, true));
+    change = facade.turn(1, Facade::notch, false, patch, true);
+    REQUIRE(change);
+    CHECK(change->id == icon::matrixTypeFirst + cellIndex(0, 1));
+    CHECK(change->value == static_cast<float>(CellType::sync));
+    applyMatrix(patch, *change);
+    change = facade.turn(1, 5 * Facade::notch, false, patch, true);
+    REQUIRE(change);
+    CHECK(change->value == static_cast<float>(CellType::ring));
+    applyMatrix(patch, *change);
+    CHECK_FALSE(facade.turn(1, Facade::notch, false, patch, true));
+    // Alt : rien sur une case de la matrice.
+    CHECK_FALSE(facade.turn(1, Facade::notch, false, patch, false, true));
+}
+
+TEST_CASE("page MATRIXOUT : niveau de sortie a l'encodeur, pas de type, epargne par le hasard", "[facade][matrix]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    toMatrixPage(facade, "MATRIXOUT");
+    const int id = icon::matrixFirst + mtx::outFirst;
+    REQUIRE(icon::valueOf(patch, id) == 1.0f); // PARA : les quatre sortent
+    const auto change = facade.turn(0, -Facade::course / 4, false, patch);
+    REQUIRE(change);
+    CHECK(change->id == id);
+    CHECK(change->value == Approx(0.75f));
+    CHECK_FALSE(facade.turn(0, Facade::notch, false, patch, true));
+    std::uint32_t state = 1;
+    CHECK(facade.pageRandom(patch, state).empty());
+    // Encodeur + NO : le niveau revient a 0, son defaut.
+    const auto reset = facade.reset(0, patch);
+    REQUIRE(reset);
+    CHECK(reset->value == 0.0f);
+}
+
+TEST_CASE("pages de la matrice : rien sans emplacement pris", "[facade][matrix]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    patch.matrices = {};
+    toMatrixPage(facade, "MATRIXA");
+    CHECK_FALSE(facade.turn(1, Facade::course / 2, false, patch));
+    CHECK_FALSE(facade.turn(1, Facade::notch, false, patch, true));
+    CHECK(facade.pageDefaults(patch).empty());
+}

@@ -65,6 +65,10 @@ namespace misstables
         // lisent les routes du patch de leur partie a chaque bloc.
         void setRoute(int route, int source, int dest) { setRoute(0, route, source, dest); }
         void setRoute(int part, int route, int source, int dest);
+        // Case, sortie ou type d'une matrice (slice 8.G), regle de
+        // misstables::setMatrix (engine/Patch.h). Les voix qui sonnent
+        // l'entendent au bloc suivant.
+        void setMatrix(int part, int slot, int id, float value);
         // La route de rang `route` du patch d'une partie ; libre hors bornes.
         Route route(int part, int route) const;
 
