@@ -1172,3 +1172,22 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     cinquième colonne (un opérateur module la source), ou les deux ?
     Obstacle : la matrice calcule les 4 opérateurs échantillon par
     échantillon, la source tourne par tranches de 16.
+39. **Overdrive à la manière de la DT2** (idée du 2026-12-26) : un
+    overdrive qui réchauffe le son, en insert et sur le mix final.
+    L'insert existe (`DIST`, type `OVDR`, slice 7.F). Manque l'étage
+    sur le mix final : où (après le bus, avant le limiteur ?), quels
+    réglages, par patch ou par projet.
+40. **Niveau global d'effet et page de configuration des envois**
+    (idée du 2026-12-26, d'après la DT2) : un niveau global par effet
+    d'envoi et une page de réglages communs. Aujourd'hui : page `BUS`
+    (`TIME`, `FBK`, `RISE`, `LCUT`, `REV`), envois par les cases `DLY`
+    et `REV` de chaque partie. À cadrer avec la question 34.
+41. **Macros** (constat du 2026-12-26) : seules les sources `macro1` à
+    `macro8` existent dans les routes (slice 3.A). Pas de page `PERF`
+    dans la fenêtre, pas de commande MIDI, pas de nom ni de valeur
+    gardée par macro ; les routes ne s'écrivent que dans le fichier
+    (8.H cadrée, non codée).
+42. **Matrice à deux niveaux** (idée du 2026-12-26) : un premier niveau
+    où l'on choisit un préréglage par emplacement, avec ses quelques
+    réglages éventuels ; un second niveau, éditeur de préréglage,
+    cellule par cellule. La 8.G cadrée ne décrit que le second.
