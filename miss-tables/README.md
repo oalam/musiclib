@@ -29,7 +29,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
-| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) ; `cale_fmdrum.py`, calage d'un patch `FM DRUM` sur un sample de référence ; `akwf_tri.py`, tri de la banque akwf |
+| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV (une phrase, ou une note seule avec `--note`) et export de la table des réglages (`--params`) ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) ; `cale_fmdrum.py`, calage d'un patch `FM DRUM` sur un sample de référence ; `akwf_tri.py`, tri de la banque akwf |
 | `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (71 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
@@ -235,6 +235,8 @@ mêmes fichiers à l'octet près.
 
 ```bash
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/stack.json /tmp/stack.wav --os 2
+~/.cache/miss-tables/build/miss-tables-render patches/perc/fmd-kick-rond.json /tmp/note.wav --note 33 --dur 0.3   # une note seule, relachee apres 0,3 s, puis 0,5 s de queue (--tail)
+~/.cache/miss-tables/build/miss-tables-render --params                                          # la table des reglages en JSON, lue par miss-match
 ~/.cache/miss-tables/build/miss-tables-render patches/bass/rolling.json /tmp/deux.wav --os 2 --part2 patches/lead/cri-fm.json   # deux parties : la partie 2 rejoue la ligne en canon, une croche plus tard, une octave plus haut
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/glide.json /tmp/glide.wav --os 2 --sweep
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu

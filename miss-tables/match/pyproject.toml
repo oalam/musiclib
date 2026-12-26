@@ -1,9 +1,13 @@
 [project]
 name = "miss-match"
-version = "0.1.0"
+version = "0.2.0"
 description = "Un patch de miss-tables tiré d'un son de référence (outil Mac, slice 15)"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "numpy>=2.0",
+    "pydantic>=2.7",
+    "soundfile>=0.12",
+]
 
 [project.optional-dependencies]
 dev = [
@@ -35,5 +39,10 @@ strict = true
 python_version = "3.12"
 mypy_path = "src"
 
+[[tool.mypy.overrides]]
+module = "soundfile"
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["integration: demande miss-tables-render compilé (cmake --build --preset default)"]

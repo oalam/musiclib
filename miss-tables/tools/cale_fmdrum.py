@@ -2,7 +2,8 @@
 
 Tire des jeux de reglages de la machine, rend chacun par miss-tables-render,
 mesure l'ecart au sample (energie par 16 bandes de 300 Hz a 20 kHz, sur
-3 fenetres de temps depuis l'attaque), puis affine les meilleurs par mutations.
+3 fenetres de temps depuis l'attaque : la mesure commune de miss-match,
+match/src/miss_match/bands.py), puis affine les meilleurs par mutations.
 Ecrit le patch le plus proche. La machine ne lit pas de sample : la reference
 est une cible de spectre et de chute, pas un son recopie.
 
@@ -20,6 +21,7 @@ import argparse
 import json
 import random
 import subprocess
+import sys
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from itertools import count
@@ -28,14 +30,14 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-BANDS = np.geomspace(300.0, 20000.0, 17)  # 16 bandes en progression geometrique
-FLOOR = -50.0   # plancher des energies, en dB
-QUIET = -40.0   # sous ce niveau dans la reference, une bande pese 0,3
+# La mesure d'ecart est celle de miss-match (ARBITRAGES.md, slice 15.A) : lue
+# dans ses sources, qui ne demandent que numpy.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "match" / "src"))
+from miss_match.bands import LONG, SHORT, band_features, band_gap  # noqa: E402
+
 NOTE = 0.185    # duree lue dans le rendu : une croche de la phrase a 160 BPM
 KEPT = 6        # jeux gardes d'un tour a l'autre
 KIDS = 14       # mutations par jeu garde
-LONG = [(0.0, 0.04), (0.04, 0.1), (0.1, 0.18)]
-SHORT = [(0.0, 0.012), (0.012, 0.03), (0.03, 0.07)]
 
 # Reglages libres, en valeurs d'ecran : (min, max). SDEP reste a 0 (pas de descente de hauteur).
 RANGES: dict[str, tuple[float, float]] = {
@@ -51,21 +53,6 @@ Settings = dict[str, float]
 
 class CalageError(Exception):
     """Reference illisible ou rendu impossible."""
-
-
-def features(x: np.ndarray, rate: int, windows: list[tuple[float, float]]) -> np.ndarray:
-    """Energie en dB par fenetre et par bande, rapportee a l'energie de la premiere fenetre."""
-    x = x[int(np.argmax(np.abs(x) > 0.02 * np.abs(x).max())):]  # depuis l'attaque
-    rows = []
-    for start, end in windows:
-        n, first = int(round((end - start) * rate)), int(round(start * rate))
-        seg = x[first:first + n]
-        seg = np.pad(seg, (0, n - len(seg))) * np.hanning(n)
-        power = np.abs(np.fft.rfft(seg, 8192)) ** 2
-        freq = np.fft.rfftfreq(8192, 1.0 / rate)
-        rows.append([power[(freq >= lo) & (freq < hi)].sum() for lo, hi in zip(BANDS[:-1], BANDS[1:])])
-    energy = np.array(rows)
-    return np.maximum(10.0 * np.log10(energy / energy[0].sum() + 1e-12), FLOOR)
 
 
 def to_patch(g: Settings, name: str, release: float) -> dict[str, object]:
@@ -124,8 +111,7 @@ def main() -> None:
         ref, rate = sf.read(str(args.reference), always_2d=True)
     except (OSError, RuntimeError) as e:
         raise CalageError(f"reference illisible : {args.reference}") from e
-    target = features(ref.mean(axis=1), rate, windows)
-    weight = np.where(target > QUIET, 1.0, 0.3)
+    target = band_features(ref.mean(axis=1), rate, windows)
     rank = count()
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -140,7 +126,7 @@ def main() -> None:
             y = y.mean(axis=1)[:int(NOTE * rendered)]
             if np.abs(y).max() < 1e-4:
                 return 99.0
-            return float((np.abs(features(y, rendered, windows) - target) * weight).sum() / weight.sum())
+            return band_gap(band_features(y, rendered, windows), target)
 
         def score(g: Settings) -> tuple[float, Settings]:
             patch_file = Path(tmp) / f"{next(rank)}.json"

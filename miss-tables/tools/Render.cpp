@@ -12,7 +12,21 @@
 // (slice 9) : elle rejoue la ligne de croches en canon, une croche plus tard
 // et une octave plus haut, puis tient la note du haut sur l'accord. Sans
 // effet avec --acid.
+//
+//   miss-tables-render <patch.json> <sortie.wav> --note <midi> [--dur secondes] [--vel 0..1] [--tail secondes] [--os 1|2|4]
+//
+// Joue une seule note a la place de la phrase (ARBITRAGES.md, slice 15.A) :
+// enfoncee au premier echantillon, relachee apres --dur secondes (1 par
+// defaut), puis --tail secondes de queue (0,5 par defaut). C'est le rendu des
+// exemples de miss-match.
+//
+//   miss-tables-render --params
+//
+// Ecrit sur la sortie standard la table des reglages en JSON, pour miss-match
+// (slice 15.A) : chaque parametre (nom, plage, defaut, choix), les cases dont
+// chaque modele de source se sert, les types de case de la matrice.
 
+#include "engine/Source.h"
 #include "engine/Synth.h"
 
 #include <algorithm>
@@ -57,19 +71,85 @@ namespace
             put(f, static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(std::clamp(x, -1.0f, 1.0f) * 32767.0f))), 2);
         return static_cast<bool>(f);
     }
+
+    // Texte JSON d'un nom : guillemets et barres obliques inverses proteges.
+    std::string jsonText(std::string_view text)
+    {
+        std::string out = "\"";
+        for (const char c : text)
+        {
+            if (c == '"' || c == '\\')
+                out += '\\';
+            out += c;
+        }
+        return out + "\"";
+    }
+
+    // --params : la table des reglages, pour miss-match (slice 15.A).
+    void printParams()
+    {
+        std::printf("{\n  \"sampleRate\": %d,\n  \"params\": [\n", static_cast<int>(sampleRate));
+        const auto& table = paramTable();
+        for (std::size_t i = 0; i < table.size(); ++i)
+        {
+            const ParamInfo& p = table[i];
+            std::printf("    {\"name\": %s, \"min\": %.9g, \"max\": %.9g, \"def\": %.9g, \"continuous\": %s, \"octaves\": %s, \"values\": [",
+                        jsonText(p.name).c_str(), static_cast<double>(p.min), static_cast<double>(p.max), static_cast<double>(p.def),
+                        p.continuous ? "true" : "false", p.octaves ? "true" : "false");
+            for (std::size_t v = 0; v < p.values.size(); ++v)
+                std::printf("%s%s", v == 0 ? "" : ", ", jsonText(p.values[v]).c_str());
+            std::printf("]}%s\n", i + 1 < table.size() ? "," : "");
+        }
+        // Les cases dont chaque modele de source se sert : celles qu'une
+        // machine declare, celles qu'un modele de Plaits libelle.
+        std::printf("  ],\n  \"sources\": [\n");
+        const auto& sources = sourceTable();
+        for (std::size_t m = 0; m < sources.size(); ++m)
+        {
+            const BlockInfo& info = sources[m].info;
+            std::printf("    {\"name\": %s, \"machine\": %s, \"cases\": [", jsonText(info.name).c_str(), info.machine() ? "true" : "false");
+            bool first = true;
+            for (int c = 0; c < numSourceCases; ++c)
+            {
+                const CaseInfo* declared = caseAt(info, c);
+                const bool labelled = !info.machine() && static_cast<std::size_t>(c) < info.labels.size()
+                                      && !info.labels[static_cast<std::size_t>(c)].empty();
+                if (declared == nullptr && !labelled)
+                    continue;
+                std::printf("%s\n      {\"index\": %d, \"name\": %s, \"def\": %.9g, \"steps\": %d, \"shownMin\": %.9g, \"shownMax\": %.9g}",
+                            first ? "" : ",", c, jsonText("source." + srccase::name(&info, c)).c_str(),
+                            static_cast<double>(srccase::def(&info, c)), declared != nullptr ? declared->steps : 0,
+                            declared != nullptr ? static_cast<double>(declared->shownMin) : 0.0,
+                            declared != nullptr ? static_cast<double>(declared->shownMax) : 1.0);
+                first = false;
+            }
+            std::printf("%s]}%s\n", first ? "" : "\n    ", m + 1 < sources.size() ? "," : "");
+        }
+        std::printf("  ],\n  \"cellTypes\": [\"phase\", \"sync\", \"ring\"],\n  \"operators\": %d\n}\n", numOps);
+    }
 }
 
 int main(int argc, char** argv)
 {
+    if (argc == 2 && std::strcmp(argv[1], "--params") == 0)
+    {
+        printParams();
+        return 0;
+    }
     if (argc < 3)
     {
-        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes] [--part2 <patch.json>]\n");
+        std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes] [--part2 <patch.json>]\n"
+                             "        miss-tables-render <patch.json> <sortie.wav> --note <midi> [--dur secondes] [--vel 0..1] [--tail secondes] [--os 1|2|4]\n"
+                             "        miss-tables-render --params\n");
         return 2;
     }
     int os = 1;
     bool sweep = false;
     bool acid = false;
-    double tail = 0.0;
+    double tail = -1.0; // non donne : 0 pour la phrase, 0,5 s pour une note seule
+    int single = -1;    // --note : la note jouee seule
+    double held = 1.0;
+    float velocity = 0.9f;
     const char* second = nullptr;
     for (int i = 3; i < argc; ++i)
     {
@@ -83,7 +163,15 @@ int main(int argc, char** argv)
             second = argv[++i];
         else if (std::strcmp(argv[i], "--tail") == 0 && i + 1 < argc)
             tail = std::clamp(std::atof(argv[++i]), 0.0, 60.0);
+        else if (std::strcmp(argv[i], "--note") == 0 && i + 1 < argc)
+            single = std::clamp(std::atoi(argv[++i]), 0, 127);
+        else if (std::strcmp(argv[i], "--dur") == 0 && i + 1 < argc)
+            held = std::clamp(std::atof(argv[++i]), 0.0, 60.0);
+        else if (std::strcmp(argv[i], "--vel") == 0 && i + 1 < argc)
+            velocity = std::clamp(static_cast<float>(std::atof(argv[++i])), 0.0f, 1.0f);
     }
+    if (tail < 0.0)
+        tail = single >= 0 ? 0.5 : 0.0;
 
     Synth synth(os);
     synth.setTempo(160.0); // la phrase est a 160 BPM : les LFO cales la suivent
@@ -115,7 +203,10 @@ int main(int argc, char** argv)
                                              {45, true, false},  {33, false, false}, {31, false, true},  {33, true, false},
                                              {33, false, false}, {48, false, true},  {45, false, true},  {33, false, false}}};
     const int phrase = acid ? 64 * sixteenth : 16 * eighth;
-    const int total = phrase + (acid ? 1 : 4) * static_cast<int>(sampleRate) + static_cast<int>(tail * sampleRate);
+    // --note : la note tient `release` echantillons, puis la queue.
+    const int release = static_cast<int>(std::lround(held * sampleRate));
+    const int total = single >= 0 ? release + static_cast<int>(tail * sampleRate)
+                                  : phrase + (acid ? 1 : 4) * static_cast<int>(sampleRate) + static_cast<int>(tail * sampleRate);
 
     std::vector<float> out;
     out.reserve(static_cast<std::size_t>(total) * 2);
@@ -127,7 +218,15 @@ int main(int argc, char** argv)
         // Evenements cales au bloc : suffisant pour une ecoute.
         const int step = at / eighth;
         const int inStep = at % eighth;
-        if (acid)
+        if (single >= 0)
+        {
+            // Relachee au premier bloc qui commence a `release` ou apres.
+            if (at == 0)
+                synth.noteOn(single, velocity);
+            else if (at >= release && at - release < blockSize)
+                synth.noteOff(single);
+        }
+        else if (acid)
         {
             // Une note liee est relachee apres le depart de la suivante.
             const int s = at / sixteenth;
@@ -154,7 +253,10 @@ int main(int argc, char** argv)
                 synth.noteOn(note, 0.7f);
         // Partie 2 : la meme ligne, une croche plus tard et une octave plus
         // haut ; sa derniere note tombe sur l'accord et tient avec lui.
-        if (second != nullptr && !acid && at >= eighth && at < phrase + eighth)
+        if (single >= 0)
+        {
+        }
+        else if (second != nullptr && !acid && at >= eighth && at < phrase + eighth)
         {
             const int late = at - eighth;
             const int note = line[static_cast<std::size_t>((late / eighth) % 8)] + 12;

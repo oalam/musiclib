@@ -6,7 +6,19 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+### Ajouté
+
+- `miss-tables-render --note <midi> [--dur s] [--vel 0..1] [--tail s]` :
+  rendu d'une note seule à la place de la phrase, pour les exemples de
+  miss-match. `miss-tables-render --params` : la table des réglages en
+  JSON (nom, plage, défaut, choix ; cases de chaque modèle de source ;
+  types de case de la matrice). Le son du moteur ne change pas. [15.A]
+
 ### Modifié
+
+- `tools/cale_fmdrum.py` lit sa mesure d'écart dans
+  `match/src/miss_match/bands.py`, mise en commun avec miss-match.
+  Mêmes chiffres qu'avant (vérifié à graine égale). [15.A]
 
 - Documentation : veille de la slice 15 (encodeurs audio pré-entraînés,
   travaux de sound matching, mesures d'écart) dans `VEILLE.md`,

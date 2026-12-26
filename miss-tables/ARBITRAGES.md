@@ -5534,7 +5534,7 @@ réordonnées par la slice 14 ; elles ont été laissées telles quelles
 (chapitres du manuel à reprendre en 14.E), seule
 `19-icone-page-mod.svg` est ajoutée.
 
-## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés, rien de codé)
+## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés ; 15.A codée le 2026-12-26)
 
 Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée
 d'un morceau ; il écrit `patches/perso/hh-909-5.json`, un patch
@@ -5726,6 +5726,97 @@ Confirmé par la veille, sans changement : la chute hors domaine
 facteur 2 environ sur l'écart spectral (6,13 → 11,04 et 15,40 chez
 Hayes) ; la retouche par la mesure est le seul remède à notre portée,
 le synthé n'étant pas dérivable.
+
+
+### État de la 15.A (codée le 2026-12-26, miss-match v0.2.0, jamais écoutée)
+
+Fait, dans `tools/Render.cpp` et `match/` (47 tests verts, dont 6 avec
+le vrai moteur) :
+
+- **Rendu d'une note** : `miss-tables-render <patch> <wav> --note 45
+  --dur 0.3 --vel 0.9 --tail 0.5`. La note part au premier
+  échantillon, est relâchée après `--dur`, puis `--tail` de queue. La
+  phrase d'origine est inchangée.
+- **Table des réglages** : `miss-tables-render --params` écrit en JSON
+  les 243 réglages (nom, plage, défaut, choix, Hz ou non), les cases
+  dont chacun des 19 modèles de source se sert (29 pour `FM DRUM`, 7
+  pour `SWARMER`) et les types de case de la matrice. miss-match la
+  lit (`miss_match.engine.load_param_table`) : rien n'est recopié en
+  Python.
+- **Mesure d'écart commune** : `miss_match.bands` porte la mesure de
+  `cale_fmdrum.py` (16 bandes x 3 fenêtres), que l'outil de calage lit
+  désormais là. Vérifié : même tirage, même graine, mêmes écarts
+  avant et après (10,09 puis 8,73 dB), même patch écrit.
+  `miss_match.gap` y ajoute les deux mesures du point V7 ;
+  `miss-match gap <référence> <rendu> [--court]` rend les trois.
+- **Tirage** : `miss-match draw <dossier> --palier a|b|c --nombre 200
+  --graine 7 [--rendre]`. Sur 200 patchs rendus par palier : 196
+  s'entendent en (a) (98 %), 190 en (b) (95 %), 184 en (c) (92 %).
+- **Prémisse du point V2 vérifiée au rendu** : sur 12 patchs du
+  palier (b) dont on permute les opérateurs, 11 sont identiques à
+  l'échantillon près (écart de 0,00003 au plus), un s'écarte de
+  0,13 dB à l'écart par bandes (réinjection, sensible à l'ordre de
+  calcul). La permutation est donc bien une ambiguïté du patch.
+
+Posé en codant, à confirmer :
+
+1. **Règle de la forme canonique (V2)**. Un opérateur qui ne compte
+   pas dans le son (ni entendu, ni modulateur d'un opérateur qui
+   compte) est éteint : niveau 0, autres réglages au défaut, ses cases
+   retirées. Les autres sont rangés par rapport croissant, puis rang
+   de table, niveau décroissant, désaccord croissant ; les éteints en
+   dernier. Les patchs tirés écrivent leur matrice en cases, jamais en
+   préréglage.
+2. **Tirage d'un réglage (V5)**. Une fois sur 5, dans toute la plage.
+   Sinon une valeur relevée dans la bibliothèque (le défaut quand le
+   patch ne l'écrit pas), gardée telle quelle une fois sur deux (les
+   rapports entiers restent entiers), sinon déplacée d'un écart-type
+   de 10 % de la plage. La plage se parcourt en octaves pour les Hz,
+   en racine cubique pour les durées d'enveloppe.
+3. **Palier (a)** : les mêmes réglages que `cale_fmdrum.py` plus
+   `SDEP` et l'enveloppe d'ampli, tirés dans les seuls patchs
+   `FM DRUM` du dépôt (10 patchs). Opérateurs à 0, `amp.level` et
+   `source.level` à 1.
+4. **Palier (b)** : par opérateur ratio, detune, level, table,
+   position et son enveloppe ; pas `pan` (la mesure est mono), ni
+   `pitch` (double emploi avec `ratio`), ni `phase`, ni `morph`.
+   Matrice : chaque case sonne 15 fois sur 100 (2,4 cases sur 16 en
+   moyenne), types `phase` 80 %, `ring` 10 %, `sync` 10 % ; chaque
+   opérateur sort une fois sur deux, un au moins. `amp.level` reste au
+   défaut : les trois mesures ne voient pas le niveau.
+5. **Palier (c)** : cinq blocs éteints une fois sur deux chacun :
+   mutants, source, filtre 2 (avec `filter.routing` et les envois
+   `opN.filter2`), résonateur, effets (1 à 3 cases). Effets `LFO` et
+   `LFO2` hors tirage (proposition 4) ; un second (`COMB2`) sans son
+   principal juste avant devient le principal. Réglages hors case des
+   effets (`fx.dist.*`, `fx.filt.res`...) et bus laissés au défaut.
+6. **Note et durée (V4)** : paliers (b) et (c), notes 36 à 72 (trois
+   octaves), tenue de 0,1 à 1 s ; palier (a), notes 28 à 40, tenue de
+   0,05 à 0,3 s. Queue de 0,5 s, vélocité 0,9. Une attaque plus longue
+   que la note est ramenée à la durée de la note.
+7. **« S'entend »** : crête du rendu d'au moins -50 dBFS. Les muets
+   (2 à 8 % selon le palier) ne sont pas retirés par le tirage : c'est
+   au générateur de la 15.B de les rejeter.
+8. **Écart multi-échelle (V7)** : six fenêtres de 1,3 à 42,7 ms,
+   48 bandes de 50 Hz à 20 kHz, niveaux en dB sous la bande la plus
+   forte de chaque son (plancher -60 dB), moyenne des écarts là où un
+   des deux sons s'entend. Les fenêtres sont des durées : une
+   référence à 44,1 kHz se compare sans rééchantillonnage (moins de
+   1 dB d'écart pour un même son aux deux cadences). Il compte aussi
+   la durée : charley fermé contre ouvert donne 23,9 dB, contre un
+   kick 22,3 dB, quand l'écart par bandes donne 10,9 et 21,7 dB.
+9. **Ressemblance d'enveloppe (V7)** : corrélation des enveloppes RMS
+   par trames de 10 ms, de -1 à 1.
+10. **Suréchantillonnage x2** par défaut au rendu d'une note, comme
+    `cale_fmdrum.py`, pour que les repères de 2,19 et 1,92 dB restent
+    comparables. À revoir en 15.B si la cadence compte.
+11. **Version de miss-tables non montée** : `--note` et `--params` ne
+    changent pas le son. Entrée rangée sous « Non publié ».
+
+Cadence relevée, pour la proposition 7 : 200 notes rendues en 16 s par
+un seul fil, soit 200 / 16 = 12 notes par seconde, x2 compris. Sur 8
+fils on attend de l'ordre de 12 x 8 = 100 notes par seconde, sous les
+150 de l'estimation. À mesurer en 15.B.
 
 
 ## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26)
