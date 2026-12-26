@@ -4,12 +4,13 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État (v0.61.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
+État (v0.67.1) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
 Mac) faite sauf la matrice (8.G, cadrée) ; slices 9 (deux parties), 10
 (71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer ;
 slice 13 (machines `SWARMER` et `FM DRUM`, 14 instruments) faite et
-écoutée ; slice 14 (écrans à la manière du Digitone) : 14.A et 14.B
-codées, à essayer. Le
+écoutée ; slice 14 (écrans à la manière du Digitone) codée en entier,
+14.C et 14.D à essayer ; slice 16 (fenêtre du Mac en panneau : schéma
+de la voix, cadre `MATRIX`, oscilloscope de sortie) faite et essayée. Le
 synthé se joue en MIDI dans une app Mac : 4 opérateurs à table, matrice
 4 x 4, source Plaits ou machine, deux filtres par voix, résonateur, effets d'insert
 par partie, bus delay / réverbe, deux parties. Un patch se règle dans la
@@ -67,7 +68,9 @@ fenêtre. Réglages gardés dans `~/Library/Application Support/miss-tables/`
 chaque partie). Mode d'emploi : [manual/](manual/_index.md),
 partie 5.
 
-La fenêtre montre les deux écrans de la MK2 sur la page d'un module.
+La fenêtre montre les deux écrans de la MK2 sur la page d'un module,
+et autour d'eux un bandeau d'état, le schéma de la voix (le module
+affiché allumé, la matrice dessinée) et l'oscilloscope de la note jouée.
 Flèches : module (gauche, droite) et page (haut, bas). `Alt` + flèches (ou `Ctrl`, si Mission Control ne les prend pas) :
 patch voisin du dossier (gauche, droite), dossier voisin (haut, bas).
 `Tab` : le

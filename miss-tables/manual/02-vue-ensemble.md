@@ -222,7 +222,7 @@ opérateur ou par filtre.
   mais son volume plonge (« Effets », « Le limiteur de sortie »).
   `miss-tables-render` affiche la crête d'un rendu.
 - **Dans l'app Mac** : la paire sort sur les deux premiers canaux de la
-  carte choisie dans `Audio / MIDI...` ; les autres canaux de la carte
+  carte choisie dans `AUDIO / MIDI` ; les autres canaux de la carte
   restent muets. La carte doit tourner à 48 kHz (« Jouer le synthé sur le Mac »).
 - **Dans le montage visé** (pas encore en place) : la paire entre dans
   les entrées audio de la DT2, qui la traite comme une source externe.

@@ -49,7 +49,7 @@ garde sa valeur par défaut.
 ## La bibliothèque de patchs
 
 `patches/` est rangé par rôle de l'instrument dans un morceau. Le bouton
-`Patch...` de l'app ouvre sur le dossier du patch en cours : de là, on
+`PATCH` de l'app ouvre sur le dossier du patch en cours : de là, on
 remonte d'un cran pour changer de famille.
 
 | Dossier | Instruments |

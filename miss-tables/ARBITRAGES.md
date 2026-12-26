@@ -5819,7 +5819,7 @@ fils on attend de l'ordre de 12 x 8 = 100 notes par seconde, sous les
 150 de l'estimation. À mesurer en 15.B.
 
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26 ; 16.D recadrée et codée le même jour)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26 ; 16.D recadrée et codée le même jour ; 16.E faite le même jour, slice close)
 
 Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
 s'y cliquent pour simuler un changement de focus : `FX`, le cadre
@@ -6217,7 +6217,52 @@ Posé en codant, à revoir à l'usage :
 5. **Libellés de la grille** : `1` à `4`, et `row: source  col:
    target` dessous, en anglais.
 
-Suite : essai au clavier, puis 16.E (manuel).
+Essayée par l'utilisateur le 2026-12-26 : « essai fructueux » (détail
+des essais non précisé).
+
+Suite : 16.E (manuel).
+
+### État de la 16.E (faite le 2026-12-26, v0.67.1)
+
+Fait : `manual/04-app-mac.md` reprise. La section « La fenêtre » décrit
+le panneau par zones (cadre d'état, afficheur, boutons, colonne
+`PARTS`, schéma, écrans, encodeurs dessinés, témoins, clavier, aide,
+ligne d'erreur, titre) ; trois sections nouvelles : « Le schéma de la
+voix », « Le cadre `MATRIX` », « L'oscilloscope de sortie », chacune
+avec son introduction, un exemple et sa table de règles. Le reste de la
+note est réaligné : noms des boutons (`AUDIO / MIDI`, `PATCH`,
+`RELOAD`, `SAVE`), module `MOD` dans la liste des flèches, exemple de
+« Deux parties » sur l'afficheur et le bandeau `P2:OFF`, ligne
+d'erreur. Mêmes noms de boutons corrigés dans `02-vue-ensemble.md`,
+`12-tables.md`, `20-patch.md` ; `31-etat.md` et `README.md` mis à jour.
+Aucun code touché, tests non relancés (367 verts à la 16.D).
+
+Captures, dans `manual/img/`, prises sur l'app de la v0.67.0 (fenêtre
+entière à 2 points par pixel, 2224 x 1420 ; schéma seul, 1988 x 424) :
+
+| Fichier | Patch | État |
+|---|---|---|
+| `04-fenetre.png` | `bass/wobble` en partie 1, `lead/stab-rave` en partie 2 | mode `EDIT`, page `FILTER1`, une note tenue (note 48, vélocité 60, par le port virtuel) : blocs enrichis, route `LFO 1` vers `FILTER 1` en pointillé, tracé à `-27.3 dBFS` |
+| `04-schema-hydra.png` | `essais/hydra` | module `MATRIX` affiché, deux colonnes, grille à trois cases |
+| `04-schema-stack.png` | `essais/stack` | page `OP1`, quatre opérateurs en ligne, pas de grille |
+
+Posé en écrivant, à revoir :
+
+1. **Captures à la main** : aucun outil du dépôt ne les refait
+   (`icones.sh` ne couvre que les vignettes). Elles ont été prises en
+   lançant l'app, flèches envoyées par AppleScript, `screencapture` sur
+   la fenêtre ; à reprendre si l'habillage change.
+2. **Pas de capture** de la partie 2 visée (tracé orange), d'une
+   boucle de réinjection, des filtres en parallèle, d'une position
+   entre deux emplacements : la note les décrit d'après le code et les
+   tests de `host/Schema`.
+3. **Écrit d'après le code, pas vu** : le tracé qui dérive sur un
+   désaccord, les deux cycles d'un porteur au rapport 2, l'annulation
+   d'un son en opposition de phase (points 2 et 3 de l'« État de la
+   16.C »).
+
+Slice 16 close. Reste hors slice : la matrice réglable (8.G), niveau
+et panoramique des parties réglables dans la fenêtre.
 
 ### Hors périmètre
 

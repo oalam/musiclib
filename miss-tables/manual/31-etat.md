@@ -36,6 +36,11 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL`, par dossier ; `Ctrl` + `TBL` change de dossier ; tables inutilisées retirées de la mémoire ; banque akwf triée en sous-dossiers | « Tables d'onde », « Parcourir les tables dans l'app » |
 | 8.H | routes de modulation dans la fenêtre : module `MOD`, pages `MOD1` à `MOD4`, une case par route ; `Ctrl` + encodeur pour la source, `Alt` pour la destination | « Modulation », « Régler les routes dans l'app » |
+| 16.A | fenêtre en panneau : bandeau (état, afficheur des deux patchs, boutons), colonne `PARTS`, encodeurs dessinés, focus clavier pris d'office | « Jouer le synthé sur le Mac », « La fenêtre » |
+| 16.B | schéma de la voix : un bloc par module dans l'ordre du son, module affiché allumé, opérateurs rangés d'après la matrice, routes du module affiché | « Jouer le synthé sur le Mac », « Le schéma de la voix » |
+| 16.C | oscilloscope de sortie : une période de la note jouée, crête en dBFS | « Jouer le synthé sur le Mac », « L'oscilloscope de sortie » |
+| 16.D | cadre `MATRIX` : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis | « Jouer le synthé sur le Mac », « Le cadre `MATRIX` » |
+| 16.E | note « Jouer le synthé sur le Mac » reprise sur la fenêtre en panneau, trois captures | « Jouer le synthé sur le Mac » |
 | 14.E | images des pages réexportées avec leurs points de page, textes « Les réglages à l'écran » des modules repris sur l'ordre des cases de la 14.B | les chapitres des modules |
 | 14.D | gestes de page dans la fenêtre : `Retour arrière` + encodeur (défaut d'un réglage), `Ctrl` + `Retour arrière` (page à l'état sauvé, aux défauts avec `Maj`), `Ctrl` + `Entrée` (hasard), `V` tenue (valeurs chiffrées) | « L'app Mac » |
 | 14.C | réglages à choix : pilule d'interrupteur (`PHS`), mot sur une pilule (`MRPH`, `FLT`, `SHP`, `ROUT`) ; `ENV` entre deux traits sous les enveloppes | « L'app Mac », chapitres des modules |
@@ -52,5 +57,5 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 
 À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
 
-Pas encore là : la matrice dans la fenêtre (8.G, cadrée), la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
+Pas encore là : le réglage des cases de la matrice dans la fenêtre (8.G, cadrée ; le cadre `MATRIX` du schéma les montre déjà), la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

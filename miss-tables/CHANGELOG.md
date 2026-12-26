@@ -91,6 +91,22 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.67.1] - 2026-12-26
+
+### Modifié
+
+- Manuel [16.E] : « Jouer le synthé sur le Mac » reprise sur la fenêtre
+  en panneau de la slice 16. Section « La fenêtre » réécrite par zones
+  (cadre d'état, afficheur des deux patchs, boutons, colonne `PARTS`,
+  encodeurs dessinés, témoins `EDIT` / `PLAY`) ; sections nouvelles
+  « Le schéma de la voix », « Le cadre `MATRIX` », « L'oscilloscope de
+  sortie » ; trois captures (`manual/img/04-fenetre.png`,
+  `04-schema-hydra.png`, `04-schema-stack.png`). Noms des boutons
+  réalignés (`AUDIO / MIDI`, `PATCH`, `RELOAD`, `SAVE`) dans cette note
+  et dans « Vue d'ensemble », « Tables d'onde », « Écrire un patch » ;
+  « État d'avancement » et `README.md` mis à jour. Aucun changement de
+  code.
+
 ## [0.67.0] - 2026-12-26
 
 ### Ajouté

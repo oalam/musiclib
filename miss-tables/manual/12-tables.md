@@ -132,7 +132,7 @@ devient une table, citée par le nom du fichier sans `.wav` :
 - **Limites** : la banque tient 256 tables à la fois. Dans l'app, une
   table de fichier qu'aucune des deux parties ne cite plus est retirée
   de la mémoire ; tant qu'un patch chargé la cite, un fichier modifié
-  n'est pas relu (`Reload` ne suffit pas). Une table de 256 cycles
+  n'est pas relu (`RELOAD` ne suffit pas). Une table de 256 cycles
   occupe 23 Mo (256 cycles x 11 copies par octave x 2 049 valeurs x
   4 octets).
 

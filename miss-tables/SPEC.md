@@ -1254,8 +1254,8 @@ ARBITRAGES.md, sous le même nom.
 | 16.A | habillage de la fenêtre : bandeau, afficheur des deux patchs, rang des parties, encodeurs dessinés, focus clavier pris d'office | 0.64.0 | codé le 2026-12-26 ; regardé à l'écran le même jour |
 | 16.B | schéma de la voix : blocs dans l'ordre du signal, module affiché allumé, opérateurs rangés d'après la matrice, blocs coupés, routes du module affiché ; `host/Schema` sans JUCE | 0.65.0 | codé le 2026-12-26 ; regardé en capture sur deux patchs, pas essayé au clavier |
 | 16.C | oscilloscope de sortie dans le cadre `OUT` : une période de la partie visée, calée sur la dernière note, ramenée à sa crête, crête en dBFS ; `engine/Scope` sans JUCE | 0.66.0 | codé le 2026-12-26 ; regardé en capture sur un patch (`fx/vortex`, deux notes) ; essayé par l'utilisateur le même jour : « c'est fonctionnel » |
-| 16.D | cadre `MATRIX` du schéma : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis ; `Schema::slots` | 0.67.0 | codé le 2026-12-26 à la place de la zone de détail du focus, codée puis retirée le même jour sur décision de l'utilisateur (elle répétait les écrans ; ARBITRAGES.md, « État de la 16.D ») ; regardé en capture sur `fx/vortex` et `essais/hydra` ; pas essayé par l'utilisateur |
-| 16.E | manuel : note `04-app-mac.md` reprise, captures | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 ») ; à faire |
+| 16.D | cadre `MATRIX` du schéma : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis ; `Schema::slots` | 0.67.0 | codé le 2026-12-26 à la place de la zone de détail du focus, codée puis retirée le même jour sur décision de l'utilisateur (elle répétait les écrans ; ARBITRAGES.md, « État de la 16.D ») ; regardé en capture sur `fx/vortex` et `essais/hydra` ; essayé par l'utilisateur le même jour : « essai fructueux » |
+| 16.E | manuel : note `04-app-mac.md` reprise (zones de la fenêtre, schéma de la voix, cadre `MATRIX`, oscilloscope), trois captures | 0.67.1 | fait le 2026-12-26 ; slice 16 close |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
