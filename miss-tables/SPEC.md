@@ -1122,6 +1122,7 @@ ARBITRAGES.md, sous le même nom.
 | 13.D | machine `FM DRUM` : 4 pages, 29 cases, 7 algorithmes, bruit, transitoires de synthèse ; ses dessins | 0.54.0 | codé ; à écouter et à essayer dans la fenêtre |
 | 13.E | quatorze patchs des machines (`perc/fmd-*`, `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse`) et chapitre « Machines » du manuel | 0.56.0 | fait le 2026-12-26 ; patchs écrits sans écoute, à trier à l'oreille |
 | 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
+| 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

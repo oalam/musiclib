@@ -5071,6 +5071,116 @@ question 4 de DIGITONE.md)*
    touches restent à proposer au début de la 14.D.
 5. Ordre : après la slice 13 entière.
 
+## Slice 15 : un patch tiré d'un son de référence (cadrée le 2026-12-26, propositions 1 à 4 confirmées, 5 à 10 à confirmer, rien de codé)
+
+Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée
+d'un morceau ; il écrit `patches/perso/hh-909-5.json`, un patch
+complet de miss-tables qui s'en approche, et dit de combien il s'en
+écarte. On charge le patch dans l'app et on le retouche.
+
+D'où ça vient : le calage des charleys sur les `HH 909` (« État de la
+13.E ») et `tools/cale_fmdrum.py`, qui fait la même chose pour la
+seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
+
+### Arbitré par l'utilisateur le 2026-12-26
+
+- **Un outil Mac à part**, hors de l'app du synthé et hors du moteur.
+- **Un modèle pré-entraîné que l'on affine**, d'emblée, plutôt qu'une
+  recherche guidée par l'analyse (ma recommandation de départ, non
+  retenue comme point de départ).
+- **Un patch complet**, pas seulement `FM DRUM`.
+- **Slice 15**, donc après la slice 14.
+- Apprentissage automatique et calcul déporté sur ordinateur admis.
+
+### Principe
+
+1. **Fabriquer les exemples** : tirer des patchs au hasard, rendre une
+   note de chacun avec le moteur. On obtient des paires (son,
+   réglages) dont la réponse est connue, autant qu'on en veut.
+2. **Affiner un modèle** : un encodeur audio pré-entraîné lit le son ;
+   on lui ajoute des têtes qui prédisent les réglages (une valeur de
+   0 à 1 pour un réglage continu, une classe pour un réglage à choix)
+   et on l'entraîne sur les paires.
+3. **Prédire** : le son de référence passe dans le modèle, qui rend un
+   patch.
+4. **Retoucher par la mesure** : la prédiction sert de point de départ
+   à une recherche courte (le noyau de `cale_fmdrum.py`, étendu), qui
+   rend, mesure l'écart au son et corrige. Le modèle donne la bonne
+   région, la recherche le dernier ajustement.
+
+### Découpage
+
+| Sous-slice | Contenu |
+|---|---|
+| 15.A | socle : rendu d'une note seule (`miss-tables-render --note`), table des réglages exportée pour l'outil (nom, plage, choix), mesure d'écart commune tirée de `cale_fmdrum.py`, tirage de patchs jouables |
+| 15.B | jeu d'exemples : générateur rejouable, rangé hors du dépôt |
+| 15.C | modèle : choix de l'encodeur sur banc, têtes, affinage, évaluation |
+| 15.D | outil : son de référence vers patch, retouche par la mesure, rapport d'écart |
+| 15.E | manuel : mode d'emploi, limites, ce qu'il faut refaire quand le moteur change |
+
+### Propositions, à confirmer
+
+1. **Où et en quoi** : dossier `miss-tables/match/`, en Python, paquet
+   à part (`pyproject.toml`, ruff, mypy strict, pytest, CHANGELOG
+   propre), PyTorch pour le modèle. Rien n'entre dans le build C++ ;
+   l'outil appelle `miss-tables-render`. Nom de la commande :
+   `miss-match`. *(confirmé le 2026-12-26)*
+2. **Encodeur pré-entraîné : à choisir sur veille puis sur banc, pas
+   de mémoire.** Critères : licence, taille, tenue sur le Mac (M4 Pro),
+   et surtout la bande passante. Beaucoup de modèles audio publics
+   travaillent à 16 kHz, donc ne voient rien au-dessus de 8 kHz : or
+   c'est l'aigu qui a départagé les charleys (énergie de 8 à 20 kHz).
+   Si aucun encodeur à large bande ne convient, repli : un encodeur à
+   16 kHz complété par l'énergie par bandes à 48 kHz en entrée des
+   têtes. La veille va dans VEILLE.md avant de coder la 15.C.
+   *(confirmé le 2026-12-26)*
+3. **Patch complet par paliers, dans la slice** : le but est le patch
+   complet ; le chemin, trois paliers évalués l'un après l'autre.
+   (a) percussions sur `FM DRUM`, où `cale_fmdrum.py` donne un repère
+   chiffré à battre ; (b) sons tenus : 4 opérateurs, une matrice (un
+   seul emplacement), filtre 1, ampli, enveloppes ; (c) source, second
+   filtre, résonateur, effets. Le modèle rend aussi la famille du son,
+   qui choisit le palier. *(confirmé le 2026-12-26)*
+4. **Hors du premier jet** : routes de modulation, LFO, liste de
+   matrices, listes de formes, deux parties. Un son de référence est
+   une note ; son mouvement lent (vibrato, balayage) n'est pas
+   reproduit d'abord. *(confirmé le 2026-12-26)*
+5. **Tables d'usine seulement** dans les patchs produits, comme la
+   bibliothèque (slice 10) : un patch reste lisible partout.
+6. **Entrée** : un fichier d'une seule note, 4 s au plus, mono ou
+   stéréo. La hauteur est détectée et sert de note jouée ; un accord
+   ou une boucle ne sont pas pris.
+7. **Taille du jeu d'exemples** : à fixer sur banc. Ordre de grandeur :
+   le calage a rendu 240 phrases de 7 s en 6,3 s sur 8 fils, soit
+   240 / 6,3 = 38 rendus par seconde ; une note de 1,5 s devrait aller
+   environ 4 fois plus vite (7 / 1,5 = 4,7), soit quelque 150 notes par
+   seconde ; 100 000 exemples = 100 000 / 150 = 11 minutes environ.
+   Estimation, à mesurer en 15.B.
+8. **Entraînement sur le Mac d'abord** ; une machine distante
+   seulement si le banc de la 15.C le demande. Poids du modèle et jeu
+   d'exemples hors du dépôt (`~/.cache/miss-tables/`).
+9. **Critère de réussite** : palier (a), faire au moins aussi bien que
+   `cale_fmdrum.py` sur les deux `HH 909` (2,19 et 1,92 dB) ; paliers
+   (b) et (c), un écart médian sur des exemples tenus à part, chiffré
+   après le premier banc, puis l'écoute de l'utilisateur sur des sons
+   de son pack.
+10. **Quand le moteur change** (nouvelle machine, plage modifiée) : le
+    jeu d'exemples et l'affinage sont à refaire. L'outil note la
+    version de miss-tables qui a rendu ses exemples et refuse d'écrire
+    un patch pour une autre version sans le dire.
+
+### Limites connues
+
+- Le résultat approche le son, il ne le recopie pas : meilleur sur un
+  son de synthèse que sur un enregistrement acoustique.
+- Plusieurs patchs très différents peuvent donner le même son
+  (rapports d'opérateurs, cases de matrice) : le modèle apprend mal
+  une cible ambiguë. C'est la raison d'être de la retouche par la
+  mesure (étape 4), qui juge le son et non les réglages.
+- Le modèle n'a entendu que des sons de miss-tables : devant un
+  enregistrement réel, sa prédiction peut être loin. À mesurer en
+  15.C sur des sons du pack avant de conclure.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```
