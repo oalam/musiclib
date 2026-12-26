@@ -5644,7 +5644,7 @@ seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
   enregistrement réel, sa prédiction peut être loin. À mesurer en
   15.C sur des sons du pack avant de conclure.
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, rien de codé)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H, rien de codé)
 
 Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
 s'y cliquent pour simuler un changement de focus : `FX`, le cadre
@@ -5699,9 +5699,9 @@ montre une période de la note tenue.
 
 | Zone | Contenu |
 |---|---|
-| bandeau | état (audio, MIDI, charge, suréchantillonnage) ; afficheur des deux patchs, `P1` en cyan, `P2` en orange, avec leur dossier et « modifié » ; boutons actuels |
+| bandeau | état (audio, MIDI, charge, suréchantillonnage) ; afficheur des deux patchs, `P1` en cyan, `P2` en orange, la partie visée mise en avant comme au bandeau des écrans, `P2` éteinte grisée, avec leur dossier et « modifié » (écart à l'état sauvé de la 14.D) ; boutons actuels |
 | colonne des parties | `P1`, `P2`, la partie visée allumée, et sous chacune `LVL` et `PAN` de la partie, en lecture |
-| schéma, haut | la voix : `OP 1` à `OP 4` dans le cadre `MATRIX`, `SRC`, `MIXER`, `FILTER 1`, `FILTER 2`, `AMP`, `RESO`, `FX`, `BUS`, sortie avec l'oscilloscope ; dessous, la rangée de modulation (`ENV 1` à `3`, `LFO 1` à `4`, `STEPS`) |
+| schéma, haut | la voix : `OP 1` à `OP 4` dans le cadre `MATRIX`, `SRC`, `MIXER`, `FILTER 1`, `FILTER 2`, `AMP`, `RESO`, `FX`, `BUS`, sortie avec l'oscilloscope ; dessous, la rangée de modulation (`ENV 1` à `3`, `LFO 1` à `4`, `STEPS`, `MOD`) |
 | schéma, bas | détail du bloc qui a le focus, hauteur fixe (166 points dans la maquette) |
 | écrans | les deux écrans de la MK2, huit encodeurs dessinés sous leur case avec la touche qui les tourne |
 | clavier | mode `EDIT` / `PLAY`, clavier dessiné |
@@ -5720,15 +5720,55 @@ autre, sa route en pointillé. Câblage des deux filtres selon `ROUT`.
 
 | Focus | Détail |
 |---|---|
-| `OP n` | table, mutant 1, mutant 2, enveloppe, puis niveau, panoramique et part vers le filtre 2 |
+| `OP n` | table, mutant 1, mutant 2, enveloppe, puis niveau, panoramique et part vers le filtre 2 ; l'étage de la page courante (`OPn`, `OPnENV`, `OPnMUT`) mis en avant |
 | `MATRIX` | grille 4 x 4 de l'emplacement, niveaux de sortie, frise des 8 emplacements et position |
 | `SRC`, `RESO` | le modèle et ses réglages |
 | `FILTER` | les deux filtres, leur courbe, série ou parallèle, drive |
 | `AMP`, `ENV` | le tracé, et pour une enveloppe libre ce qu'elle vise |
-| `LFO`, `STEPS` | la forme, les pas en barres, les réglages, ce que le LFO vise |
-| `MODULATION` (module `MOD`) | la table des routes de la partie |
+| `LFO`, `STEPS` | la forme selon `SPD` x `MULT`, les pas en barres avec la page de 8 pas courante mise en avant, les réglages, ce que le LFO vise |
+| `MOD` | les 32 places de route, 8 par page (`MOD1` à `MOD4`), la page courante mise en avant, une place libre vide ; une route s'écrit comme au bandeau, `LFO2 FILTER1 CUT +25` |
 | `FX` | la chaîne des 8 cases (exemple ci-dessus) |
 | `BUS` | coupe-bas, delay, réverbe, somme, limiteur |
+
+### Réalignement sur la slice 14 et la 8.H (2026-12-26)
+
+Le cadrage a été écrit sur un état de la fenêtre antérieur aux 14.C,
+14.D, 14.E, à la 8.H et à l'écrêtage doux du résonateur (v0.61.0 à
+v0.63.2). Ce que ces livraisons changent pour la 16 :
+
+| Livré | Conséquence pour la 16 |
+|---|---|
+| flèches gauche / droite = module, haut / bas = page ou exemplaire (retours d'essai de la 14) | le bloc allumé suit l'ordre de la façade : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `MOD`, `FX`, `BUS`. Haut / bas allume l'exemplaire exact (`ENV 2`, `FILTER 2`) ou, dans le détail, l'étage de la page |
+| module `MOD`, 4 pages de 8 routes, 32 places fixes (8.H, v0.61.0) | `MOD` est un bloc de la rangée de modulation, après `STEPS` ; son détail montre les 32 places. Les routes n'ont plus besoin d'un second chemin : la proposition 6 est sans objet pour elles |
+| bandeau par écran, `P1:NOM` à gauche, `P2:NOM` à droite, partie visée en vidéo inverse, `P2:OFF` (14.A et retours d'essai) | l'afficheur du bandeau et la colonne des parties disent la même chose avec les mêmes mots ; ils ne remplacent pas le bandeau des écrans |
+| valeurs de 0 à 127 et de -64 à 63, unités gardées (14.A) | toute valeur écrite dans le schéma ou le détail prend l'écriture de l'encodeur tourné, jamais la valeur du patch (0 à 1) |
+| gestes de page : défaut, page aux défauts, à l'état sauvé, au hasard (14.D, v0.63.0) | un geste change jusqu'à 8 réglages d'un coup, modèle de la source compris : schéma et détail se recalculent en entier depuis la copie du patch à chaque image (30 par seconde), sans mise à jour au réglage près. `SynthHost::savedPatch` donne le « modifié » de l'afficheur |
+| `V` tenue : les 8 valeurs chiffrées à la place des dessins (14.D) | le détail écrit les valeurs en permanence ; `V` n'y change rien |
+| pilules, titre de groupe, visuels Elektron des LFO, pictogrammes de filtre (14.C, retours d'essai) | le détail reprend ces dessins au lieu d'en inventer (proposition 12) |
+| écrêtage doux du son résonné, par voix, plafond 2,0 (v0.63.2) | l'oscilloscope, pris après le résonateur, voit le son écrêté ; son échelle doit tenir jusqu'à 2,0 (proposition 13) |
+| sortie muette sur une valeur non numérique (retours d'essai) | l'oscilloscope trace un trait plat, rien de plus |
+
+Propositions nées du réalignement, à confirmer :
+
+12. **Dessins du détail** : chaque bloc du détail porte la vignette de
+    `engine/Icons` de son réglage ou de son groupe (courbe du filtre,
+    tracé d'enveloppe, forme d'onde lue, forme du LFO, pictogramme du
+    modèle), agrandie et dans la couleur du cadre. Même code que les
+    écrans et le manuel, mêmes repères que le Digitone ; pas de second
+    jeu de dessins.
+13. **Échelle de l'oscilloscope** : forme ramenée à sa crête, pour
+    qu'un patch calme reste lisible, et le niveau de crête écrit à
+    côté en dBFS. Le niveau en clair sert aussi de témoin pour les
+    sauts de niveau relevés à l'essai de la 14.
+14. **Ordre du focus** : celui de la façade, même s'il ne suit pas la
+    géométrie du schéma (de `AMP` on passe à la rangée de modulation,
+    puis on revient à `FX`). Le changer toucherait la MK2 ; hors de
+    cette slice.
+15. **`MIXER`** : son détail montre les niveaux des quatre opérateurs
+    et de la source, en faders, comme la dernière case des pages.
+
+Sans changement : habillage, écrans au centre, pas de souris,
+description du schéma hors de JUCE, découpage 16.A à 16.E.
 
 ### Découpage
 
@@ -5802,6 +5842,9 @@ fichier le même jour.
   autres détails n'ont été vérifiés que par le chargement de la page.
 - Le fil de `SRC` vers le `MIXER` passe derrière `ENV 1`.
 - Le bouton `Session` du bandeau n'est là que pour remplir la place.
+- La maquette précède le réalignement : pas de bloc `MOD` (le titre
+  `MODULATION` en tient lieu), détail des routes en simple table, pas
+  de vignettes dans le détail, oscilloscope sans niveau.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 

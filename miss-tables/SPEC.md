@@ -861,9 +861,9 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 
 - **Modules et pages**, dans l'ordre : `OP 1` à `OP 4` (`OPn`, `OPnENV`,
   `OPnMUT`), `SRC`, `MATRIX`, `MIXER`, `FILTER` (`FILTER1`, `FILTER2`),
-  `RESO`, `AMP`, `ENV` (1 à 3), `LFO` (1 à 4), `STEPS`, `FX` (`FX`,
-  `FX2`, `FXDIST`), `BUS`. Les routes (`MOD`), `PERF`, `VOICE` et `PART`
-  se règlent dans le fichier JSON.
+  `RESO`, `AMP`, `ENV` (1 à 3), `LFO` (1 à 4), `STEPS`, `MOD` (`MOD1` à
+  `MOD4`), `FX` (`FX`, `FX2`, `FXDIST`), `BUS`. `PERF`, `VOICE` et
+  `PART` se règlent dans le fichier JSON.
 - **Course d'un encodeur** : touche tenue, toute la plage en 4 s
   environ ; en octaves pour une fréquence, au cube pour une durée
   d'enveloppe, linéaire pour le reste. Un réglage à choix avance d'un
@@ -892,8 +892,10 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 - La logique des pages vit hors de JUCE (`host/Facade`) : `mr-brain` et
   l'hôte du Pi s'en serviront.
 - **Cible (16)** : autour des deux écrans, inchangés, un bandeau d'état,
-  un schéma de la voix dont chaque bloc donne le focus à son module, le
-  détail de ce module dessous, et l'oscilloscope de la note jouée.
+  un schéma de la voix où s'allume le module courant, le détail de ce
+  module dessous, et l'oscilloscope de la note jouée. Un affichage
+  seulement : pas de souris, aucun réglage qui n'existe que là, tout
+  reste faisable à la MK2 sans écran.
   Maquette : `maquettes/fenetre-mac.html`.
 
 ### Vignettes
@@ -1188,7 +1190,7 @@ ARBITRAGES.md, sous le même nom.
 | 14.D | gestes de page dans l'app : défaut d'un réglage, page aux défauts, à l'état sauvé, au hasard, valeurs chiffrées | 0.63.0 | codé le 2026-12-26, touches arbitrées le même jour ; à essayer dans la fenêtre |
 | 14.E | manuel : vignettes réexportées avec leurs points de page, textes des pages des modules repris | 0.63.1 | fait le 2026-12-26 ; slice 14 codée en entier, 14.C et 14.D à essayer dans la fenêtre |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
-| 16.A à 16.F | fenêtre du Mac en panneau : habillage, schéma de la voix à blocs cliquables (opérateurs dessinés d'après la matrice), détail du module qui a le focus, oscilloscope de sortie ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; propositions 1 à 11 à confirmer ; rien de codé |
+| 16.A à 16.E | fenêtre du Mac en panneau, affichage seul, sans souris : habillage, schéma de la voix qui suit le focus (opérateurs dessinés d'après la matrice), détail du module qui a le focus, oscilloscope de sortie ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; arbitré et réaligné sur la slice 14 et la 8.H le même jour, propositions 12 à 15 à confirmer ; rien de codé |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
