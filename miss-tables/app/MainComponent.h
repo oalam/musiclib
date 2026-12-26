@@ -43,6 +43,7 @@ public:
     ~MainComponent() override;
 
     void paint (juce::Graphics& g) override;
+    void paintSchema (juce::Graphics& g); // schema de la voix (slice 16.B)
     void resized() override;
     bool keyPressed (const juce::KeyPress& key) override;
     bool keyStateChanged (bool isKeyDown) override;

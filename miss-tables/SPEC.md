@@ -836,17 +836,39 @@ L'app (JUCE, `app/`) joue le moteur en MIDI et tient lieu de MK2 tant
 que le mode d'édition de `mr-brain` n'existe pas. Elle sort sur la sortie
 audio courante du Mac.
 
-**Fenêtre** (habillage de la slice 16.A, 1112 x 518 points) : un
+**Fenêtre** (habillage de la slice 16.A, 1112 x 678 points) : un
 bandeau à trois cadres (état `AUDIO`, `MIDI`, `LOAD` ; afficheur des
 deux patchs, la partie visée mise en avant ; boutons `AUDIO / MIDI`
 (avec `CH 1` et `CH 2`), `PATCH`, `RELOAD`, `SAVE`, choix du
-suréchantillonnage) ; le rang `PARTS` (partie visée, niveau,
-panoramique et canal de chaque partie, en lecture) ; les deux écrans de
+suréchantillonnage) ; la colonne `PARTS` (partie visée, niveau,
+panoramique et canal de chaque partie, en lecture) et, à sa droite, le
+schéma de la voix (slice 16.B, ci-dessous) ; les deux écrans de
 la MK2 agrandis 2 fois (512 x 128 chacun) et, sous chaque case, son
 encodeur dessiné avec ses deux touches, allumé quand on le tourne ; les
 témoins `EDIT` / `PLAY` et le clavier dessiné ; deux lignes d'aide des
 touches. La fenêtre au premier plan prend le focus clavier d'elle-même.
 C'est un affichage : hors des boutons, rien ne s'y règle à la souris.
+
+**Schéma de la voix** (slice 16.B) : un bloc par module, dans l'ordre
+du signal, et la rangée de modulation dessous. Il ne se clique pas : le
+bloc du module affiché sur les écrans s'allume et suit les flèches.
+
+| Signe | Sens |
+|---|---|
+| bloc allumé en cyan (ou cadre `MATRIX` en trait plein) | le module affiché |
+| bloc sombre | module coupé : source ou résonateur sans modèle, opérateur qui ne sort pas et ne module personne, enveloppe ou LFO sans route, `STEPS` sans pas, `MOD` sans route |
+| liseré orange | enveloppe ou LFO qui porte au moins une route |
+| pointillé orange | les routes du module affiché : ce qu'il vise, ou ce qui le vise |
+| flèche entre opérateurs | une case non nulle de la matrice entendue à `matrix.position` : cyan `PHASE`, orange `RING`, tirets `SYNC`, épaisseur selon la profondeur, valeur de 0 à 127 ; boucle au-dessus du bloc pour la réinjection |
+
+Les opérateurs se rangent d'après l'emplacement de matrice le plus
+proche de la position : porteurs (niveau de sortie non nul) contre le
+`MIXER`, puis une colonne par case de distance à un porteur. Exemple,
+préréglage `STACK` : `OP 4`, `OP 3`, `OP 2`, `OP 1` en ligne, trois
+flèches cyan, seul `OP 1` relié au `MIXER`. Les deux filtres sont
+câblés en série ou en parallèle selon `ROUT`. Le cadre `OUT` attend
+l'oscilloscope (16.C). La description (`host/Schema`) se calcule sans
+JUCE ; la fenêtre la peint.
 
 | Touches | Geste |
 |---|---|
@@ -1198,7 +1220,8 @@ ARBITRAGES.md, sous le même nom.
 | 14.E | manuel : vignettes réexportées avec leurs points de page, textes des pages des modules repris | 0.63.1 | fait le 2026-12-26 ; slice 14 codée en entier, 14.C et 14.D à essayer dans la fenêtre |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | 16.A | habillage de la fenêtre : bandeau, afficheur des deux patchs, rang des parties, encodeurs dessinés, focus clavier pris d'office | 0.64.0 | codé le 2026-12-26 ; regardé à l'écran le même jour |
-| 16.B à 16.E | fenêtre du Mac en panneau, affichage seul, sans souris : schéma de la voix qui suit le focus (opérateurs dessinés d'après la matrice), détail du module qui a le focus, oscilloscope de sortie ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; arbitré et réaligné sur la slice 14 et la 8.H le même jour, propositions 12 à 15 confirmées ; à coder |
+| 16.B | schéma de la voix : blocs dans l'ordre du signal, module affiché allumé, opérateurs rangés d'après la matrice, blocs coupés, routes du module affiché ; `host/Schema` sans JUCE | 0.65.0 | codé le 2026-12-26 ; regardé en capture sur deux patchs, pas essayé au clavier |
+| 16.C à 16.E | fenêtre du Mac en panneau, affichage seul, sans souris : schéma de la voix qui suit le focus (opérateurs dessinés d'après la matrice), détail du module qui a le focus, oscilloscope de sortie ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; arbitré et réaligné sur la slice 14 et la 8.H le même jour, propositions 12 à 15 confirmées ; à coder |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

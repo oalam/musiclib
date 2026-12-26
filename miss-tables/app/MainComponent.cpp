@@ -2,6 +2,7 @@
 
 #include "host/Keys.h" // libs/host/ : les touches des encodeurs
 #include "host/PatchBrowser.h"
+#include "host/Schema.h"
 #include "host/Session.h"
 
 #include <filesystem>
@@ -19,7 +20,7 @@ namespace
     // l'actif et la partie 1, orange pour la partie 2, cadres titres. Les deux
     // ecrans gardent leur noir et leur pixel.
     const juce::Colour background { 0xff070d18 };
-    const juce::Colour block { 0xff0d1728 };   // fond d'un cadre
+    const juce::Colour blockFill { 0xff0d1728 };   // fond d'un cadre
     const juce::Colour hollow { 0xff0a1220 };  // fond de l'afficheur
     const juce::Colour frame { 0xff1c3150 };   // trait d'un cadre
     const juce::Colour buttonFill { 0xff12203a };
@@ -36,18 +37,70 @@ namespace
 
     // Zones de la fenetre, en points. Largeur fixe de 1112 : deux ecrans de 512,
     // 14 entre eux, centres dans leur cadre.
-    constexpr int windowW = 1112, windowH = 518;
-    constexpr int screenW = 512, screenH = 128, caseW = 128, screenY = 162;
+    constexpr int windowW = 1112, windowH = 678;
+    constexpr int screenW = 512, screenH = 128, caseW = 128, screenY = 322;
     constexpr int screenX[2] { 37, 563 };
     const juce::Rectangle<int> statusBox { 14, 14, 330, 76 };
     const juce::Rectangle<int> displayBox { 354, 14, 440, 76 };
     const juce::Rectangle<int> buttonsBox { 804, 14, 294, 76 };
-    const juce::Rectangle<int> partsBox { 14, 100, 1084, 40 };
-    const juce::Rectangle<int> screensBox { 14, 150, 1084, 204 };
-    const juce::Rectangle<int> modeBox { 14, 364, 120, 80 };
-    const juce::Rectangle<int> keyboardBox { 144, 364, 954, 80 };
-    const juce::Rectangle<int> helpBox { 14, 454, 1084, 32 };
-    const juce::Rectangle<int> errorBox { 14, 488, 1084, 18 };
+    const juce::Rectangle<int> partsBox { 14, 100, 92, 200 };    // colonne des parties
+    const juce::Rectangle<int> schemaBox { 116, 100, 982, 200 }; // schema de la voix (slice 16.B)
+    const juce::Rectangle<int> screensBox { 14, 310, 1084, 204 };
+    const juce::Rectangle<int> modeBox { 14, 524, 120, 80 };
+    const juce::Rectangle<int> keyboardBox { 144, 524, 954, 80 };
+    const juce::Rectangle<int> helpBox { 14, 614, 1084, 32 };
+    const juce::Rectangle<int> errorBox { 14, 648, 1084, 18 };
+
+    // Places des blocs du schema, dans son cadre. Les operateurs se rangent
+    // dans le cadre MATRIX d'apres host::Schema::Place ; le reste est fixe.
+    using Schema = misstables::host::Schema;
+    constexpr int blockH = 28, opW = 54;
+    const juce::Rectangle<int> matrixFrame { 8, 8, 300, 156 };
+    const juce::Rectangle<int> outFrame { 790, 30, 184, 120 }; // la sortie ; l'oscilloscope y viendra (16.C)
+
+    juce::Rectangle<int> opBox (const Schema::Place& place)
+    {
+        const int x = matrixFrame.getRight() - 12 - opW - place.rank * (opW + 16);
+        const int centre = 92 + (2 * place.row - (place.rows - 1)) * 18;
+        return { x, centre - blockH / 2, opW, blockH };
+    }
+
+    juce::Rectangle<int> blockBox (const Schema& schema, int block)
+    {
+        if (block >= Schema::op1 && block <= Schema::op4)
+            return opBox (schema.places[(std::size_t) (block - Schema::op1)]);
+        if (block >= Schema::env1 && block <= Schema::mod)
+            return { 432 + (block - Schema::env1) * 58, 168, 50, blockH };
+        switch (block)
+        {
+            case Schema::src:     return { 240, 168, opW, blockH };
+            case Schema::matrix:  return matrixFrame;
+            case Schema::mixer:   return { 322, 78, 56, blockH };
+            case Schema::filter1: return { 402, 46, 64, blockH };
+            case Schema::filter2: return { 402, 110, 64, blockH };
+            case Schema::amp:     return { 490, 78, 50, blockH };
+            case Schema::reso:    return { 564, 78, 50, blockH };
+            case Schema::fx:      return { 638, 78, 50, blockH };
+            case Schema::bus:     return { 712, 78, 50, blockH };
+            default:              return {};
+        }
+    }
+
+    /** Trait de `from` a `to`, pointe de fleche a l'arrivee. */
+    void drawArrow (juce::Graphics& g, juce::Point<float> from, juce::Point<float> to, float thickness, bool dashed = false)
+    {
+        const juce::Line<float> line (from, to);
+        if (dashed)
+        {
+            const float dashes[] { 5.0f, 3.0f };
+            g.drawDashedLine (line.withShortenedEnd (5.0f), dashes, 2, thickness);
+        }
+        else
+            g.drawLine (line.withShortenedEnd (5.0f), thickness);
+        juce::Path head;
+        head.addTriangle (0.0f, 0.0f, -7.0f, -3.5f - thickness * 0.4f, -7.0f, 3.5f + thickness * 0.4f);
+        g.fillPath (head, juce::AffineTransform::rotation (line.getAngle() - juce::MathConstants<float>::halfPi).translated (to));
+    }
 
     juce::Font condensed (float height) { return juce::Font (juce::FontOptions ("DIN Condensed", "Bold", height)); }
     juce::Font mono (float height) { return juce::Font (juce::FontOptions (juce::Font::getDefaultMonospacedFontName(), height, juce::Font::plain)); }
@@ -64,7 +117,7 @@ namespace
             setColour (juce::ComboBox::outlineColourId, frame);
             setColour (juce::ComboBox::textColourId, ink);
             setColour (juce::ComboBox::arrowColourId, muted);
-            setColour (juce::PopupMenu::backgroundColourId, block);
+            setColour (juce::PopupMenu::backgroundColourId, blockFill);
             setColour (juce::PopupMenu::textColourId, ink);
             setColour (juce::PopupMenu::highlightedBackgroundColourId, lit);
             setColour (juce::PopupMenu::highlightedTextColourId, ink);
@@ -563,6 +616,7 @@ void MainComponent::timerCallback()
         else
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), nullptr, marks); // partie 2 eteinte : la page de depart
         repaint (screensBox);
+        repaint (schemaBox); // le schema suit le patch et la page (slice 16.B)
     }
     if (++ticks % 3 == 0)
         updateLabels();
@@ -601,8 +655,8 @@ void MainComponent::updateLabels()
 void MainComponent::paint (juce::Graphics& g)
 {
     g.fillAll (background);
-    for (const auto& area : { statusBox, buttonsBox, partsBox, modeBox })
-        drawBlock (g, area, block);
+    for (const auto& area : { statusBox, buttonsBox, partsBox, schemaBox, modeBox })
+        drawBlock (g, area, blockFill);
     drawBlock (g, displayBox, hollow);
     drawBlock (g, screensBox, juce::Colour (0xff05080f));
 
@@ -641,24 +695,29 @@ void MainComponent::paint (juce::Graphics& g)
         g.drawText (on ? host.patchName (part) : juce::String ("OFF"), row, juce::Justification::centredLeft);
     }
 
-    // Parties : temoin de la partie visee, niveau et panoramique de la session
-    // (lecture seule), ecrits comme sur les ecrans, de 0 a 127 et de -64 a 63.
+    // Parties, en colonne a gauche du schema : temoin de la partie visee,
+    // niveau, panoramique et canal de la session (lecture seule), ecrits
+    // comme sur les ecrans, de 0 a 127 et de -64 a 63.
     g.setColour (cyan);
     g.setFont (condensed (14.0f));
-    g.drawText ("PARTS", partsBox.withTrimmedLeft (14).withWidth (60).translated (0, 2), juce::Justification::centredLeft);
+    g.drawText ("PARTS", partsBox.withHeight (26).translated (0, 3), juce::Justification::centred);
     for (int part = 0; part < numParts; ++part)
     {
         const bool on = host.partOn (part);
         const auto& saved = host.session().parts[(std::size_t) part];
-        const int x = partsBox.getX() + 84 + part * 330;
-        drawPill (g, { x, partsBox.getY() + 8, 64, 24 }, "P" + juce::String (part + 1), part == focus, partColour[part], ! on && part != focus);
-        g.setFont (mono (12.0f));
+        auto column = partsBox.reduced (11, 0).withTop (partsBox.getY() + 30 + part * 84).withHeight (76);
+        drawPill (g, column.removeFromTop (24), "P" + juce::String (part + 1), part == focus, partColour[part], ! on && part != focus);
+        column.removeFromTop (5);
+        g.setFont (mono (11.0f));
         g.setColour (on ? ink : muted.withAlpha (0.6f));
-        g.drawText ("LVL " + juce::String (juce::roundToInt (saved.level * 127.0f))
-                        + "   PAN " + juce::String (juce::jlimit (-64, 63, juce::roundToInt (saved.pan * 64.0f)))
-                        + "   CH " + juce::String (host.channel (part)),
-                    juce::Rectangle<int> (x + 78, partsBox.getY(), 230, partsBox.getHeight()), juce::Justification::centredLeft);
+        const juce::String lines[] { "LVL " + juce::String (juce::roundToInt (saved.level * 127.0f)),
+                                     "PAN " + juce::String (juce::jlimit (-64, 63, juce::roundToInt (saved.pan * 64.0f))),
+                                     "CH  " + juce::String (host.channel (part)) };
+        for (const auto& line : lines)
+            g.drawText (line, column.removeFromTop (14), juce::Justification::centredLeft);
     }
+
+    paintSchema (g);
 
     // Les deux ecrans de la MK2, cote a cote comme sur la machine, agrandis.
     for (int s = 0; s < 2; ++s)
@@ -695,6 +754,150 @@ void MainComponent::paint (juce::Graphics& g)
     drawPill (g, modes.removeFromTop (28), "EDIT", editing, cyan);
     modes.removeFromTop (6);
     drawPill (g, modes.removeFromTop (28), "PLAY", ! editing, cyan);
+}
+
+void MainComponent::paintSchema (juce::Graphics& g)
+{
+    // Le schema de la voix (ARBITRAGES.md, « Slice 16 », 16.B) : la description
+    // vient de host::describe, sans JUCE ; ici on ne fait que la peindre.
+    const Schema schema = host::describe (host.currentPatch(), facade.moduleName(), facade.page().module);
+    const auto origin = schemaBox.getPosition();
+    const auto box = [&] (int block) { return blockBox (schema, block).translated (origin.x, origin.y); };
+    const auto right = [&] (int block) { const auto b = box (block).toFloat(); return juce::Point<float> (b.getRight(), b.getCentreY()); };
+    const auto left = [&] (int block) { const auto b = box (block).toFloat(); return juce::Point<float> (b.getX(), b.getCentreY()); };
+    const auto top = [&] (int block) { const auto b = box (block).toFloat(); return juce::Point<float> (b.getCentreX(), b.getY()); };
+    const auto bottom = [&] (int block) { const auto b = box (block).toFloat(); return juce::Point<float> (b.getCentreX(), b.getBottom()); };
+
+    // Cadre MATRIX : son trait s'allume quand la matrice a le focus.
+    const auto matrix = box (Schema::matrix).toFloat().reduced (0.5f);
+    const float dashes[] { 3.0f, 3.0f };
+    juce::Path outline;
+    outline.addRoundedRectangle (matrix, 6.0f);
+    g.setColour (schema.focus == Schema::matrix ? cyan : frame.brighter (0.3f));
+    if (schema.focus == Schema::matrix)
+        g.strokePath (outline, juce::PathStrokeType (1.5f));
+    else
+    {
+        juce::Path dashed;
+        juce::PathStrokeType (1.0f).createDashedStroke (dashed, outline, dashes, 2);
+        g.fillPath (dashed);
+    }
+    g.setColour (cyan);
+    g.setFont (condensed (13.0f));
+    g.drawText ("MATRIX   " + juce::String (schema.nodes[Schema::matrix].note), box (Schema::matrix).reduced (8, 3).removeFromTop (16).translated (0, 2), juce::Justification::topLeft);
+
+    // Trajet du signal.
+    g.setColour (muted);
+    for (int op = 0; op < numOps; ++op)
+        if (schema.places[(std::size_t) op].carrier)
+            drawArrow (g, right (Schema::op1 + op), left (Schema::mixer), 1.2f);
+    if (! schema.nodes[Schema::src].off)
+    {
+        const auto from = right (Schema::src), to = bottom (Schema::mixer);
+        g.drawLine (from.x, from.y, to.x, from.y, 1.2f);
+        drawArrow (g, { to.x, from.y }, to, 1.2f);
+    }
+    drawArrow (g, right (Schema::mixer), left (Schema::filter1), 1.2f);
+    if (schema.parallel)
+    {
+        drawArrow (g, right (Schema::mixer), left (Schema::filter2), 1.2f);
+        drawArrow (g, right (Schema::filter1), left (Schema::amp), 1.2f);
+    }
+    else
+        drawArrow (g, bottom (Schema::filter1), top (Schema::filter2), 1.2f);
+    drawArrow (g, right (Schema::filter2), left (Schema::amp), 1.2f);
+    drawArrow (g, right (Schema::amp), left (Schema::reso), 1.2f);
+    drawArrow (g, right (Schema::reso), left (Schema::fx), 1.2f);
+    drawArrow (g, right (Schema::fx), left (Schema::bus), 1.2f);
+    const auto out = outFrame.translated (origin.x, origin.y);
+    drawArrow (g, right (Schema::bus), { (float) out.getX(), right (Schema::bus).y }, 1.2f);
+    drawBlock (g, out, hollow);
+    g.setColour (cyan);
+    g.setFont (condensed (13.0f));
+    g.drawText ("OUT", out.reduced (8, 3).translated (0, 2), juce::Justification::topLeft);
+    g.setColour (frame);
+    g.drawHorizontalLine (out.getCentreY(), (float) out.getX() + 8.0f, (float) out.getRight() - 8.0f);
+
+    // Cases de la matrice entendue : cyan PHASE, orange RING, tirets SYNC,
+    // epaisseur selon la profondeur, valeur ecrite de 0 a 127.
+    for (const auto& cell : schema.cells)
+    {
+        const float thickness = 1.0f + 2.5f * cell.depth;
+        const juce::String value (juce::roundToInt (cell.depth * 127.0f));
+        g.setColour (cell.type == CellType::ring ? orange : cyan);
+        const auto source = box (Schema::op1 + cell.from).toFloat();
+        juce::Point<float> label;
+        if (cell.from == cell.to)
+        {
+            // Reinjection : une boucle au-dessus du bloc.
+            juce::Path loop;
+            loop.startNewSubPath (source.getX() + 14.0f, source.getY());
+            loop.cubicTo (source.getX() + 6.0f, source.getY() - 16.0f, source.getRight() - 6.0f, source.getY() - 16.0f, source.getRight() - 14.0f, source.getY() - 2.0f);
+            g.strokePath (loop, juce::PathStrokeType (thickness));
+            label = { source.getCentreX(), source.getY() - 17.0f };
+        }
+        else
+        {
+            const auto target = box (Schema::op1 + cell.to).toFloat();
+            const bool forward = target.getX() > source.getX();
+            // Vers la droite : du bord droit au bord gauche. Meme colonne ou retour : de centre a centre, decale.
+            const auto from = forward ? juce::Point<float> (source.getRight(), source.getCentreY())
+                                      : juce::Point<float> (source.getCentreX() - 10.0f, target.getY() > source.getY() ? source.getBottom() : source.getY());
+            const auto to = forward ? juce::Point<float> (target.getX(), target.getCentreY())
+                                    : juce::Point<float> (target.getCentreX() - 10.0f, target.getY() > source.getY() ? target.getY() : target.getBottom());
+            drawArrow (g, from, to, thickness, cell.type == CellType::sync);
+            label = (from + to) * 0.5f + juce::Point<float> (0.0f, -7.0f);
+        }
+        g.setColour (muted);
+        g.setFont (mono (9.0f));
+        g.drawText (value, juce::Rectangle<float> (label.x - 14.0f, label.y - 5.0f, 28.0f, 10.0f), juce::Justification::centred);
+    }
+
+    // Routes du bloc qui a le focus, en pointille orange.
+    g.setColour (orange);
+    const float dots[] { 1.5f, 3.0f };
+    for (const auto& wire : schema.wires)
+    {
+        const auto from = top (wire.from);
+        const bool sameRow = wire.to >= Schema::env1 && wire.to <= Schema::mod;
+        const auto to = sameRow ? top (wire.to) : bottom (wire.to);
+        juce::Path path, dotted;
+        path.startNewSubPath (from);
+        if (sameRow)
+            path.quadraticTo ((from.x + to.x) * 0.5f, from.y - 18.0f, to.x, to.y);
+        else
+            path.lineTo (to);
+        juce::PathStrokeType (1.2f).createDashedStroke (dotted, path, dots, 2);
+        g.fillPath (dotted);
+    }
+
+    // Blocs : allume au focus, sombre quand le module est coupe, lisere orange quand il module.
+    g.setColour (cyan);
+    g.setFont (condensed (13.0f));
+    g.drawText ("MODULATION", juce::Rectangle<int> (origin.x + 362, origin.y + 168, 68, blockH).translated (0, 2), juce::Justification::centredLeft);
+    for (int block = 0; block < Schema::blockCount; ++block)
+    {
+        if (block == Schema::matrix)
+            continue;
+        const auto& node = schema.nodes[(std::size_t) block];
+        const auto area = box (block);
+        const bool aimed = block == schema.focus;
+        g.setColour (aimed ? lit : node.off ? hollow : buttonFill);
+        g.fillRoundedRectangle (area.toFloat(), 4.0f);
+        g.setColour (aimed ? cyan : node.modulates ? orange : node.off ? frame : frame.brighter (0.35f));
+        g.drawRoundedRectangle (area.toFloat().reduced (0.5f), 4.0f, aimed ? 1.5f : 1.0f);
+        g.setColour (aimed ? juce::Colours::white : node.off ? muted.withAlpha (0.55f) : ink);
+        g.setFont (condensed (14.0f));
+        const juce::String note (node.note);
+        g.drawText (juce::String (std::string (host::blockName ((Schema::Block) block))),
+                    note.isEmpty() ? area.translated (0, 2) : area.withTrimmedBottom (9).translated (0, 2), juce::Justification::centred);
+        if (note.isNotEmpty())
+        {
+            g.setColour (muted);
+            g.setFont (mono (8.5f));
+            g.drawText (note, area.withTrimmedTop (16).reduced (2, 0), juce::Justification::centred);
+        }
+    }
 }
 
 void MainComponent::resized()

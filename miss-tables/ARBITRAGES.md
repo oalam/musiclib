@@ -5728,7 +5728,7 @@ Hayes) ; la retouche par la mesure est le seul remède à notre portée,
 le synthé n'étant pas dérivable.
 
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A codée le 2026-12-26)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A et 16.B codées le 2026-12-26)
 
 Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
 s'y cliquent pour simuler un changement de focus : `FX`, le cadre
@@ -5952,6 +5952,59 @@ Posé en codant, à revoir à l'usage :
    `Audio / MIDI...` et décrit l'ancienne fenêtre.
 
 Suite : 16.B.
+
+### État de la 16.B (codée le 2026-12-26, v0.65.0)
+
+Fait : `host/Schema.h` et `.cpp` (description sans JUCE : bloc du
+focus, blocs coupés, liserés, cases de la matrice entendue, rangement
+des opérateurs, routes du focus, montage des filtres), dans la
+bibliothèque de la façade ; `MainComponent::paintSchema` la peint. 359
+tests verts (352 + 7, `tests/host/SchemaTest.cpp`). Fenêtre regardée
+en capture sur deux patchs ; rien n'a été essayé au clavier (flèches,
+changement de partie).
+
+Vu en capture : `fx/vortex` (aucun opérateur ne sort, les quatre en
+colonne, `OP 2` à `OP 4` sombres, `SRC` allumée avec `NOISE` et reliée
+au `MIXER`, `LFO 1` en liseré orange, `RESO` sombre) ; `essais/stack`
+(`OP 4`, `OP 3`, `OP 2`, `OP 1` en ligne, trois flèches cyan marquées
+64, `OP 1` allumé et relié au `MIXER`, modulation toute sombre).
+
+Pas vu en capture, couvert par les tests de la description seulement :
+la boucle de réinjection, une case `RING` ou `SYNC`, les routes en
+pointillé, les filtres en parallèle, une flèche entre deux opérateurs
+de la même colonne ou vers l'arrière.
+
+Posé en codant, à revoir à l'usage :
+
+1. **Rangement** : rang 0 pour les porteurs ; rang n pour un
+   opérateur à n cases d'un porteur, jusqu'à 3 (quatre colonnes). Un
+   opérateur qui ne sort pas et ne mène à aucun porteur va en colonne
+   1, sombre. Aucun porteur : les quatre en colonne 0, sans fil vers le
+   `MIXER`.
+2. **Opérateur porteur et modulateur à la fois** : il reste en
+   colonne 0 ; sa flèche vers un autre porteur va de bloc à bloc dans
+   la colonne.
+3. **Seuil** : une case ou une sortie sous 0,0001 est tenue pour
+   nulle.
+4. **Routes tracées** : une par couple de blocs, même si plusieurs
+   routes relient les deux ; les sources sans bloc (vélocité,
+   pression, clavier, molettes, macros, enveloppes d'opérateur et
+   d'ampli) ne sont pas tracées, et les destinations `MACRO`, `VOICE`
+   et `ACCENT` non plus.
+5. **`FX` et `BUS` jamais sombres** : la description ne lit pas les
+   cases d'effet.
+6. **Notes sous le nom** : modèle de la source, type du résonateur,
+   position de la matrice ; rien pour les autres blocs (la maquette
+   écrivait le type des filtres et la table des opérateurs).
+7. **Valeurs du patch, pas valeurs jouées** : une position de matrice
+   modulée par un LFO ne fait pas bouger le schéma.
+8. **Cadre `OUT`** : vide, avec son trait du milieu, en attendant la
+   16.C.
+9. **Hauteur** : 678 points. Le détail du focus (16.D) ajoutera sa
+   zone ; à 166 points comme dans la maquette, on arriverait à 844,
+   au-dessus du plafond de 800 : à régler en 16.D.
+
+Suite : essai au clavier, puis 16.C.
 
 ### Hors périmètre
 

@@ -79,6 +79,31 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.65.0] - 2026-12-26
+
+### Ajouté
+
+- Schéma de la voix dans la fenêtre du Mac [16.B] : un bloc par module
+  dans l'ordre du signal (`OP 1` à `OP 4` dans le cadre `MATRIX`, `SRC`,
+  `MIXER`, `FILTER 1`, `FILTER 2`, `AMP`, `RESO`, `FX`, `BUS`, cadre
+  `OUT`) et la rangée de modulation (`ENV 1` à `3`, `LFO 1` à `4`,
+  `STEPS`, `MOD`). Le bloc du module affiché s'allume et suit les
+  flèches. Les opérateurs se rangent d'après la matrice : porteurs
+  contre le `MIXER`, modulateurs à gauche, une flèche par case non
+  nulle (cyan `PHASE`, orange `RING`, tirets `SYNC`, épaisseur selon la
+  profondeur, valeur de 0 à 127), une boucle pour la réinjection. Bloc
+  sombre : module coupé. Liseré orange : enveloppe ou LFO qui module.
+  Les routes du bloc affiché sont tracées en pointillé. Les filtres
+  sont câblés selon `ROUT`.
+- `host/Schema` : la description du schéma, sans JUCE, tirée du patch
+  et de la page affichée ; la fenêtre ne fait que la peindre. 7 tests
+  (359 au total).
+
+### Modifié
+
+- Le rang `PARTS` devient la colonne de gauche du schéma. Fenêtre de
+  1112 x 678 points (518 avant).
+
 ## [0.64.0] - 2026-12-26
 
 ### Modifié
