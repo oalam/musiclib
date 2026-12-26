@@ -31,6 +31,7 @@ namespace misstables
         target.stackCount = 0;
         target.lead = -1;
         target.resonators.clear();
+        target.scope.clear();
         target.fx.prepare(sampleRate);
         target.fxSources.fill(0.0f);
         // Le bus et le limiteur sont communs : ils ne repartent de zero que
@@ -57,6 +58,7 @@ namespace misstables
         target.stackCount = 0;
         target.lead = -1;
         target.resonators.clear();
+        target.scope.clear();
         target.on = false;
     }
 
@@ -337,6 +339,13 @@ namespace misstables
             left[i] *= headroom;
             right[i] *= headroom;
         }
+        // Oscilloscope : le son de la partie avant ses effets, cale sur la
+        // derniere voix declenchee parmi celles qui sonnent.
+        const Voice* last = nullptr;
+        for (std::size_t v = 0; v < numVoices; ++v)
+            if (owner_[v] == part && voices_[v].active() && (last == nullptr || voices_[v].age() > last->age()))
+                last = &voices_[v];
+        target.scope.push(left, right, frames, last != nullptr ? last->hertz() : 0.0, last != nullptr ? last->age() : 0);
         // Effets de la partie, a la cadence de sortie.
         const bool routed = modulateFx(part);
         target.fx.process(left, right, frames, params, target.delaySend.data(), target.reverbSend.data(), position_,
@@ -462,6 +471,13 @@ namespace misstables
         }
         for (std::size_t k = 0; k < out.ids.size(); ++k)
             out.values[k] = param(part, out.ids[k]);
+    }
+
+    void Synth::scope(ScopeFrame& out, int part) const
+    {
+        out = {};
+        if (valid(part) && (part == 0 || parts_[static_cast<std::size_t>(part)].on))
+            parts_[static_cast<std::size_t>(part)].scope.read(out);
     }
 
     int Synth::activeVoices() const

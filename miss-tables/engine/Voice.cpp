@@ -363,6 +363,7 @@ namespace misstables
         const float* params = mod_.data();
         const double base = 440.0 * std::pow(2.0, (static_cast<double>(note_) + static_cast<double>(glide_) - 69.0
                                                   + static_cast<double>(params[param::voicePitch])) / 12.0);
+        hertz_ = base;
         for (int o = 0; o < numOps; ++o)
         {
             auto& op = ops_[static_cast<std::size_t>(o)];

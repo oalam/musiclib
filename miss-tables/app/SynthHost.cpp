@@ -428,6 +428,9 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         Live now;
         synth->live (now, liveFocus.load());
         liveCell.publish (now);
+        ScopeFrame trace;
+        synth->scope (trace, liveFocus.load());
+        scopeCell.publish (trace);
     }
     else
     {

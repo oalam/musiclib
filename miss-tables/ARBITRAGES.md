@@ -5728,7 +5728,7 @@ Hayes) ; la retouche par la mesure est le seul remède à notre portée,
 le synthé n'étant pas dérivable.
 
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A et 16.B codées le 2026-12-26)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26)
 
 Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
 s'y cliquent pour simuler un changement de focus : `FX`, le cadre
@@ -6005,6 +6005,59 @@ Posé en codant, à revoir à l'usage :
    au-dessus du plafond de 800 : à régler en 16.D.
 
 Suite : essai au clavier, puis 16.C.
+
+### État de la 16.C (codée le 2026-12-26, v0.66.0)
+
+Fait : `engine/Scope.h` et `.cpp` (relevé sans JUCE : tampon tournant
+de 16 384 échantillons par partie, ancre de fin de période, période
+réduite à 256 colonnes au plus) ; `Synth::scope`, `Voice::hertz` ;
+`SynthHost::scope` (publié à chaque bloc par une `StatusCell`) ; le
+tracé dans `MainComponent::paintSchema`. 366 tests verts (359 + 7,
+`tests/engine/ScopeTest.cpp`).
+
+Vu en capture le 2026-12-26, session courante de l'app (`fx/vortex` en
+partie 1), deux notes envoyées par le port MIDI virtuel à vélocité
+50 : do 1 (tracé à impulsions, `-26.9 dBFS`), do 4 (oscillation
+amortie, `-37.0 dBFS`). Le tracé remplit le cadre dans les deux cas.
+
+Pas vu en capture, couvert par les tests du relevé seulement ou pas du
+tout : l'immobilité du tracé d'une image à l'autre (tests), le tracé
+orange de la partie 2, la queue du résonateur après la note, le trait
+plat sur une valeur non numérique (tests), un patch à hauteur nette
+(`vortex` est une source de bruit filtrée, sa période n'est pas celle
+de la note). Rien n'a été essayé au clavier.
+
+Posé en codant, à revoir à l'usage :
+
+1. **Référence des dBFS** : le son relevé a déjà la marge de sortie
+   (x 0,25, soit -12 dB) : le plafond de l'écrêtage doux du
+   résonateur (2,0 par voix, +6 dB) s'y lit vers -6 dBFS pour une
+   voix. C'est le niveau qui part vers les effets, pas le niveau par
+   voix. Non mesuré sur un patch.
+2. **Hauteur de calage** : note, glissement et `voice.pitch` de la
+   dernière voix ; ni le rapport ni le désaccord des opérateurs, ni
+   une hauteur modulée. Un patch dont le porteur est au rapport 2
+   montre deux cycles ; un désaccord fait dériver le tracé.
+3. **Mono** : gauche et droite moyennées. Un son en opposition de
+   phase entre les deux canaux s'y annule.
+4. **Plancher d'agrandissement** à -60 dBFS : en dessous, le tracé
+   garde l'échelle de -60 et retombe vers le trait du milieu, pour
+   qu'une queue qui s'éteint ne remplisse pas le cadre de bruit.
+   Sous -100 dBFS : `-- dBFS`, trait plat.
+5. **Crête d'une période**, pas crête tenue : le nombre bouge à
+   chaque image sur un son qui évolue.
+6. **Colonnes** : 256 au plus ; une période plus longue (sous
+   187,5 Hz : 48 000 / 256) se trace du plus bas au plus haut
+   échantillon de chaque colonne, sans filtrage.
+7. **Sans voix** : la période de la dernière note reste, jusqu'au
+   chargement d'un patch, qui efface le relevé.
+8. **Les deux parties sont relevées**, la fenêtre lit celle qui est
+   visée ; le changement de partie montre aussitôt l'autre tracé.
+9. **Lecture mêlée** : la `StatusCell` peut rendre des colonnes de
+   deux blocs voisins ; sur un son stable cela ne se voit pas.
+10. **Texte** `dBFS` en anglais, comme le reste de la fenêtre.
+
+Suite : essai au clavier des 16.B et 16.C, puis 16.D.
 
 ### Hors périmètre
 

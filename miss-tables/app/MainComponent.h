@@ -73,6 +73,7 @@ private:
     misstables::host::Facade facade;
     std::array<screen::Screen, 2> screens { screen::Screen (screenWidth), screen::Screen (screenWidth) };
     bool screensStale = true; // la page ou une valeur a change : a redessiner
+    bool scopeWasLive = false; // l'oscilloscope tracait au dessin precedent : la queue du resonateur se dessine, puis un trait plat
     bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
     bool showValues = false;  // V tenue : les 8 valeurs chiffrees a la place des dessins (slice 14.D)
     std::uint32_t randomState = 0; // etat du tirage de Ctrl + Entree, avance a chaque appui

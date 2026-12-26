@@ -842,7 +842,8 @@ deux patchs, la partie visée mise en avant ; boutons `AUDIO / MIDI`
 (avec `CH 1` et `CH 2`), `PATCH`, `RELOAD`, `SAVE`, choix du
 suréchantillonnage) ; la colonne `PARTS` (partie visée, niveau,
 panoramique et canal de chaque partie, en lecture) et, à sa droite, le
-schéma de la voix (slice 16.B, ci-dessous) ; les deux écrans de
+schéma de la voix (slice 16.B, ci-dessous) avec l'oscilloscope de
+sortie (slice 16.C) ; les deux écrans de
 la MK2 agrandis 2 fois (512 x 128 chacun) et, sous chaque case, son
 encodeur dessiné avec ses deux touches, allumé quand on le tourne ; les
 témoins `EDIT` / `PLAY` et le clavier dessiné ; deux lignes d'aide des
@@ -866,9 +867,28 @@ proche de la position : porteurs (niveau de sortie non nul) contre le
 `MIXER`, puis une colonne par case de distance à un porteur. Exemple,
 préréglage `STACK` : `OP 4`, `OP 3`, `OP 2`, `OP 1` en ligne, trois
 flèches cyan, seul `OP 1` relié au `MIXER`. Les deux filtres sont
-câblés en série ou en parallèle selon `ROUT`. Le cadre `OUT` attend
-l'oscilloscope (16.C). La description (`host/Schema`) se calcule sans
-JUCE ; la fenêtre la peint.
+câblés en série ou en parallèle selon `ROUT`. La description
+(`host/Schema`) se calcule sans JUCE ; la fenêtre la peint.
+
+**Oscilloscope de sortie** (slice 16.C), dans le cadre `OUT` : une
+période du son de la partie visée, en cyan pour la partie 1, en orange
+pour la partie 2. Exemple : la 440 Hz tenu sur un patch à un sinus, le
+cadre montre un cycle de sinus immobile (48 000 / 440 = 109
+échantillons) et sa crête en dBFS.
+
+| Point | Règle |
+|---|---|
+| prise | après l'ampli et le résonateur, avant les effets de la partie, son niveau, son panoramique et le bus ; gauche et droite moyennées ; la marge de sortie (x 0,25) est comprise |
+| période | celle de la dernière note déclenchée parmi celles qui sonnent (note, glissement et `voice.pitch`, sans le rapport des opérateurs) ; le tracé part du début de la période de la note et ne défile pas |
+| sans voix | la période de la dernière note est gardée : la queue du résonateur se trace, puis le trait du milieu |
+| échelle | tracé ramené à sa crête ; sous -60 dBFS il n'est plus agrandi |
+| niveau | crête de la période en dBFS, 0 dBFS = plein niveau de la sortie ; `-- dBFS` sous -100 dBFS |
+| valeur non numérique | trait du milieu, `-- dBFS` |
+
+Le relevé (`engine/Scope`) se fait dans le moteur, sans JUCE : 256
+colonnes au plus, le plus bas et le plus haut échantillon de chacune
+quand la période est plus longue. Le fil audio le publie sans verrou à
+chaque bloc ; la fenêtre le relit 30 fois par seconde.
 
 | Touches | Geste |
 |---|---|
@@ -1221,7 +1241,8 @@ ARBITRAGES.md, sous le même nom.
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | 16.A | habillage de la fenêtre : bandeau, afficheur des deux patchs, rang des parties, encodeurs dessinés, focus clavier pris d'office | 0.64.0 | codé le 2026-12-26 ; regardé à l'écran le même jour |
 | 16.B | schéma de la voix : blocs dans l'ordre du signal, module affiché allumé, opérateurs rangés d'après la matrice, blocs coupés, routes du module affiché ; `host/Schema` sans JUCE | 0.65.0 | codé le 2026-12-26 ; regardé en capture sur deux patchs, pas essayé au clavier |
-| 16.C à 16.E | fenêtre du Mac en panneau, affichage seul, sans souris : schéma de la voix qui suit le focus (opérateurs dessinés d'après la matrice), détail du module qui a le focus, oscilloscope de sortie ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; arbitré et réaligné sur la slice 14 et la 8.H le même jour, propositions 12 à 15 confirmées ; à coder |
+| 16.C | oscilloscope de sortie dans le cadre `OUT` : une période de la partie visée, calée sur la dernière note, ramenée à sa crête, crête en dBFS ; `engine/Scope` sans JUCE | 0.66.0 | codé le 2026-12-26 ; regardé en capture sur un patch (`fx/vortex`, deux notes), pas essayé au clavier |
+| 16.D et 16.E | fenêtre du Mac en panneau, affichage seul, sans souris : détail du module qui a le focus ; manuel ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; arbitré et réaligné sur la slice 14 et la 8.H le même jour, propositions 12 à 15 confirmées ; à coder |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

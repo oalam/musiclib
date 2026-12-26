@@ -7,6 +7,7 @@
 #include "engine/Filters.h"
 #include "engine/Patch.h"
 #include "engine/Resonator.h"
+#include "engine/Scope.h"
 #include "engine/Source.h"
 #include "engine/Voice.h"
 
@@ -139,6 +140,12 @@ namespace misstables
         void watch(int slot, int id);
         void live(Live& out, int part = 0) const;
 
+        // Oscilloscope de sortie (slice 16.C) : une periode du son de la
+        // partie, apres l'ampli et le resonateur, avant ses effets, son
+        // niveau et le bus ; calee sur la derniere voix declenchee parmi
+        // celles qui sonnent. Du fil audio, sans allocation.
+        void scope(ScopeFrame& out, int part = 0) const;
+
         int activeVoices() const;
         // Voix qui sonnent pour cette partie.
         int activeVoices(int part) const;
@@ -177,6 +184,7 @@ namespace misstables
             float pan = 0.0f;
             std::array<float, blockSize> delaySend{};
             std::array<float, blockSize> reverbSend{};
+            Scope scope;
         };
 
         static bool valid(int part) { return part >= 0 && part < numParts; }

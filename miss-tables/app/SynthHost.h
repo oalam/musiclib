@@ -98,6 +98,9 @@ public:
     void watch (const std::array<int, Live::cases>& ids);
     /** Etat joue, publie par le fil audio a chaque bloc, relu sans verrou. */
     Live live() const noexcept { return liveCell.read(); }
+    /** Oscilloscope de sortie de la partie visee (ARBITRAGES.md, slice 16.C) :
+        une periode, publiee par le fil audio a chaque bloc, relue sans verrou. */
+    ScopeFrame scope() const noexcept { return scopeCell.read(); }
     /** Vrai : des reglages faits en jeu ne sont pas dans le fichier. */
     bool modified() const noexcept { return modified (focus); }
     bool modified (int part) const noexcept { return parts[index (part)].dirty; }
@@ -188,6 +191,7 @@ private:
     std::array<std::atomic<int>, numParts> voices {};
     std::atomic<float> loadMean { 0.0f }, loadPeak { 0.0f };
     ::host::StatusCell<Live> liveCell;
+    ::host::StatusCell<ScopeFrame> scopeCell;
 };
 
 } // namespace misstables

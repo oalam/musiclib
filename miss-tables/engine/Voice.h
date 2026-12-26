@@ -75,6 +75,9 @@ namespace misstables
         bool held() const { return active() && !amp_.releasing(); }
         int note() const { return note_; }
         std::uint64_t age() const { return age_; }
+        // Hauteur jouee au dernier bloc, en Hz : note, glissement et voice.pitch
+        // compris, sans le rapport des operateurs. 0 avant le premier bloc.
+        double hertz() const { return hertz_; }
         // Sources de modulation lues au dernier bloc (source::Id) : les routes
         // vers les effets de la partie les relisent (slice 7.E).
         const std::array<float, source::count>& sources() const { return sources_; }
@@ -193,5 +196,6 @@ namespace misstables
         bool restart_ = false; // la note en cours a repris la voix pendant qu'elle sonnait
         int note_ = -1;
         std::uint64_t age_ = 0;
+        double hertz_ = 0.0;
     };
 }

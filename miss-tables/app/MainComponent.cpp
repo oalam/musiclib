@@ -56,7 +56,11 @@ namespace
     using Schema = misstables::host::Schema;
     constexpr int blockH = 28, opW = 54;
     const juce::Rectangle<int> matrixFrame { 8, 8, 300, 156 };
-    const juce::Rectangle<int> outFrame { 790, 30, 184, 120 }; // la sortie ; l'oscilloscope y viendra (16.C)
+    const juce::Rectangle<int> outFrame { 790, 30, 184, 120 }; // la sortie et son oscilloscope (16.C)
+    // Oscilloscope : sous cette crete (-100 dBFS) la sortie est tenue pour muette ; sous
+    // le plancher (-60 dBFS) le trace n'est plus agrandi, pour qu'une queue qui s'eteint
+    // retombe sur le trait du milieu au lieu de remplir le cadre de bruit.
+    constexpr float scopeSilence = 1.0e-5f, scopeFloor = 1.0e-3f;
 
     juce::Rectangle<int> opBox (const Schema::Place& place)
     {
@@ -596,9 +600,13 @@ void MainComponent::timerCallback()
         screensStale = true;
     // Valeurs jouees (slice 8.D) : tant qu'une voix sonne, la page se redessine a chaque passage.
     const Live live = host.live();
-    if (screensStale || live.sounding || wasSounding)
+    // Oscilloscope (slice 16.C) : il trace tant que la partie sonne, queue du resonateur comprise.
+    const ScopeFrame trace = host.scope();
+    const bool scopeLive = trace.points > 0 && trace.peak > scopeSilence;
+    if (screensStale || live.sounding || wasSounding || scopeLive || scopeWasLive)
     {
         screensStale = false;
+        scopeWasLive = scopeLive;
         wasSounding = live.sounding;
         for (auto& s : screens)
             s.clear();
@@ -815,8 +823,39 @@ void MainComponent::paintSchema (juce::Graphics& g)
     g.setColour (cyan);
     g.setFont (condensed (13.0f));
     g.drawText ("OUT", out.reduced (8, 3).translated (0, 2), juce::Justification::topLeft);
+    // Oscilloscope (slice 16.C) : une periode de la partie visee, ramenee a sa crete ; la
+    // crete s'ecrit en dBFS. Sans son, ou sur une valeur non numerique : le trait du milieu.
+    const ScopeFrame trace = host.scope();
+    const auto plot = out.reduced (8, 0).withTop (out.getY() + 22).withBottom (out.getBottom() - 8).toFloat();
+    const bool sounding = trace.points > 1 && trace.peak > scopeSilence;
+    g.setColour (sounding ? ink : muted);
+    g.setFont (mono (11.0f));
+    g.drawText (sounding ? juce::String (20.0f * std::log10 (trace.peak), 1) + " dBFS" : juce::String ("-- dBFS"),
+                out.reduced (8, 3).translated (0, 2), juce::Justification::topRight);
     g.setColour (frame);
-    g.drawHorizontalLine (out.getCentreY(), (float) out.getX() + 8.0f, (float) out.getRight() - 8.0f);
+    g.drawHorizontalLine ((int) plot.getCentreY(), plot.getX(), plot.getRight());
+    if (sounding)
+    {
+        const float gain = 0.5f * plot.getHeight() / std::max (trace.peak, scopeFloor);
+        const auto x = [&] (int c) { return plot.getX() + plot.getWidth() * (float) c / (float) (trace.points - 1); };
+        const auto y = [&] (float v) { return plot.getCentreY() - gain * v; };
+        juce::Path wave;
+        for (int c = 0; c < trace.points; ++c)
+        {
+            // Une colonne de plusieurs echantillons : du plus bas au plus haut, dans le sens
+            // qui prolonge la colonne d'avant.
+            const float low = trace.low[(size_t) c], high = trace.high[(size_t) c];
+            const bool rising = c == 0 || low >= trace.low[(size_t) c - 1];
+            if (c == 0)
+                wave.startNewSubPath (x (c), y (rising ? low : high));
+            else
+                wave.lineTo (x (c), y (rising ? low : high));
+            if (high > low)
+                wave.lineTo (x (c), y (rising ? high : low));
+        }
+        g.setColour (host.focused() == 1 ? orange : cyan);
+        g.strokePath (wave, juce::PathStrokeType (1.3f, juce::PathStrokeType::curved));
+    }
 
     // Cases de la matrice entendue : cyan PHASE, orange RING, tirets SYNC,
     // epaisseur selon la profondeur, valeur ecrite de 0 a 127.

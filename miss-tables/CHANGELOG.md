@@ -79,6 +79,23 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.66.0] - 2026-12-26
+
+### Ajouté
+
+- Oscilloscope de sortie dans le cadre `OUT` de la fenêtre du Mac
+  [16.C] : une période du son de la partie visée, prise après l'ampli
+  et le résonateur, avant ses effets, son niveau et le bus ; calée sur
+  la dernière note déclenchée parmi celles qui sonnent, elle ne défile
+  pas. Le tracé est ramené à sa crête, écrite à côté en dBFS ; cyan
+  pour la partie 1, orange pour la partie 2. Sans son, ou sur une
+  valeur non numérique : `-- dBFS` et le trait du milieu. La queue du
+  résonateur se trace après la fin de la note.
+- `engine/Scope` : le relevé, sans JUCE (`Scope`, `ScopeFrame` de 256
+  colonnes, plus bas et plus haut échantillon de chacune) ;
+  `Synth::scope`, `Voice::hertz`. L'app le publie sans verrou à chaque
+  bloc (`SynthHost::scope`). 7 tests (366 au total).
+
 ## [0.65.0] - 2026-12-26
 
 ### Ajouté
