@@ -1899,6 +1899,14 @@ namespace misstables::icon
         if (id < 0 || id >= allCount)
             return {};
         const float v = valueOf(patch, id);
+        // Route (slice 8.H) : toute la route au bandeau, « LFO2 FILTER1 CUT +25 » ; libre : « FREE ».
+        if (isRouteDepth(id))
+        {
+            const RouteText text = routeText(patch, id - param::routeFirst);
+            if (text.source.empty())
+                return "FREE";
+            return text.source + " " + text.module + " " + text.setting + " " + elektron(id, patch);
+        }
         if (isTune(id))
             return shown(number("%+.2f", static_cast<double>(v)));
         if (param::isSourceCase(id))
@@ -1920,11 +1928,64 @@ namespace misstables::icon
         return shown(plain(id, patch));
     }
 
+    RouteText routeText(const Patch& patch, int route)
+    {
+        if (route < 0 || route >= numRoutes)
+            return {};
+        const Route& r = patch.routes[static_cast<std::size_t>(route)];
+        if (r.source == source::none || r.dest < 0 || r.dest >= param::count)
+            return {};
+        RouteText text;
+        text.source = shown(sourceName(r.source));
+        const int group = destGroupOf(r.dest);
+        const std::string& fullName = infoOf(r.dest).name;
+        text.module = group >= 0 ? destGroups()[static_cast<std::size_t>(group)].name : shown(fullName.substr(0, fullName.find('.')));
+        // Le nom de la case qui porte ce reglage sur sa page ; une case de la
+        // source prend le libelle que lui donne le modele du patch.
+        if (param::isSourceCase(r.dest))
+        {
+            const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel)));
+            const CaseInfo* declared = model != nullptr ? caseAt(*model, r.dest - param::srcCaseFirst) : nullptr;
+            const std::string_view label = declared != nullptr ? std::string_view(declared->label)
+                                                               : blockLabel(r.dest, static_cast<int>(value(patch, param::srcModel)));
+            text.setting = shown(label.empty() ? std::string_view(fullName).substr(fullName.find('.') + 1) : label);
+            return text;
+        }
+        if (isRouteDepth(r.dest))
+        {
+            text.setting = "R" + std::to_string(r.dest - param::routeFirst + 1);
+            return text;
+        }
+        if (r.dest >= param::macroFirst && r.dest < param::macroFirst + numMacros)
+        {
+            text.setting = "M" + std::to_string(r.dest - param::macroFirst + 1);
+            return text;
+        }
+        for (const Page& page : pages())
+            for (std::size_t k = 0; k < page.ids.size(); ++k)
+                if (page.ids[k] == r.dest && !page.names[k].empty())
+                {
+                    text.setting = shown(page.names[k]);
+                    return text;
+                }
+        if (r.dest == param::srcPitch)
+            text.setting = "PIT";
+        else
+        {
+            const auto dot = fullName.rfind('.');
+            text.setting = shown(std::string_view(fullName).substr(dot == std::string::npos ? 0 : dot + 1));
+        }
+        return text;
+    }
+
     std::string longName(int id, std::string_view name, const Patch& patch)
     {
         constexpr std::size_t most = 24;
         if (id < 0 || id >= allCount)
             return shown(name, most);
+        // Route (slice 8.H) : « ROUTE 3 », la valeur dit le reste.
+        if (isRouteDepth(id))
+            return "ROUTE " + std::to_string(id - param::routeFirst + 1);
         // Hors table (slice 14.A, point 4) : pas d'un LFO, bus, case d'effet.
         if (isStep(id))
         {
@@ -1984,6 +2045,29 @@ namespace misstables::icon
         // Case sans reglage : vide, sans cadre (slice 13.B, point 5).
         if (id < 0 || id >= allCount)
             return;
+        // Route (slice 8.H) : la source en haut, la destination sur deux
+        // lignes, puis la barre de profondeur, qui part du milieu (a gauche
+        // si negative) ; dessous, le rang de la route et la profondeur en
+        // clair. Route libre : case vide.
+        if (isRouteDepth(id))
+        {
+            const RouteText route = routeText(patch, id - param::routeFirst);
+            if (route.source.empty())
+                return;
+            constexpr int line = Screen::glyphHeight + 1;
+            screen.text(x, y, route.source);
+            screen.text(x, y + line, route.module);
+            screen.text(x, y + 2 * line, route.setting);
+            constexpr int barY = 3 * line + 1; // 3 pixels de haut, sous les trois lignes
+            const int middle = x + width / 2;
+            for (int k = 0; k < width; k += 2)
+                screen.set(x + k, y + barY + 1);
+            const int reach = static_cast<int>(std::lround(std::clamp(valueOf(heard, id), -1.0f, 1.0f) * static_cast<float>(width / 2 - 1)));
+            screen.fill(std::min(middle, middle + reach), y + barY, std::abs(reach) + 1, 3);
+            screen.fill(middle, y + barY - 1, 1, 5);
+            drawNames(screen, x, y, name, elektron(id, patch));
+            return;
+        }
         // Pas au-dela du nombre de pas de la liste.
         if (isStepValue(id) && lfo::indexOfStep(id - stepFirst) >= patch.steps[static_cast<std::size_t>(lfo::lfoOfStep(id - stepFirst))].count)
         {
@@ -2083,6 +2167,25 @@ namespace misstables::icon
                 const auto of = [l](lfo::Param p) { return param::ofLfo(l, p); };
                 t.push_back({"LFO" + std::to_string(l + 1), {of(lfo::shape), of(lfo::phase), of(lfo::speed), of(lfo::mult), of(lfo::mode), of(lfo::fade), stepFirst + lfo::lengthId(l), -1},
                              {"SHP", "PHS", "SPD", "MULT", "MODE", "FADE", "LEN", ""}, {{0, 2}}});
+            }
+            // Routes de modulation (slice 8.H) : 8 par page, la profondeur pour reglage de case.
+            static const std::vector<std::string> routeNumbers = []
+            {
+                std::vector<std::string> n;
+                for (int r = 1; r <= numRoutes; ++r)
+                    n.push_back(std::to_string(r));
+                return n;
+            }();
+            for (int p = 0; p < routePages; ++p)
+            {
+                Page page;
+                page.module = "MOD" + std::to_string(p + 1) + " " + std::to_string(p * 8 + 1) + "-" + std::to_string(p * 8 + 8);
+                for (int k = 0; k < 8; ++k)
+                {
+                    page.ids[static_cast<std::size_t>(k)] = param::ofRoute(p * 8 + k);
+                    page.names[static_cast<std::size_t>(k)] = routeNumbers[static_cast<std::size_t>(p * 8 + k)];
+                }
+                t.push_back(std::move(page));
             }
             // Source : la page commune (slice 13.B), derniere du module SRC ;
             // les pages du modele viennent de sourcePages. Puis le resonateur.
@@ -2200,7 +2303,7 @@ namespace misstables::icon
     const Page* findPage(std::string_view module)
     {
         for (const Page& page : pages())
-            if (page.module == module)
+            if (page.module == module || (page.module.rfind("MOD", 0) == 0 && page.module.substr(0, page.module.find(' ')) == module))
                 return &page;
         return nullptr;
     }

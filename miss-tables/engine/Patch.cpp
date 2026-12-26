@@ -366,6 +366,29 @@ namespace misstables
             steps.values[static_cast<std::size_t>(lfo::indexOfStep(id))] = std::clamp(value, -lfo::stepSpan, lfo::stepSpan) / lfo::stepSpan;
     }
 
+    void setRoute(Patch& patch, int route, int source, int dest)
+    {
+        if (route < 0 || route >= numRoutes || source < source::none || source >= source::count)
+            return;
+        Route& target = patch.routes[static_cast<std::size_t>(route)];
+        float& depth = patch.params[static_cast<std::size_t>(param::ofRoute(route))];
+        if (source == source::none)
+        {
+            target = {};
+            depth = 0.0f;
+            return;
+        }
+        const bool usable = dest >= 0 && dest < param::count && paramTable()[static_cast<std::size_t>(dest)].continuous;
+        if (target.source == source::none)
+        {
+            depth = 0.0f;
+            target.dest = param::ofOp(0, op::level);
+        }
+        target.source = source;
+        if (usable)
+            target.dest = dest;
+    }
+
     float stepOf(const Patch& patch, int id)
     {
         if (id < 0 || id >= lfo::stepIds)
@@ -408,10 +431,53 @@ namespace misstables
             if (recase)
                 dropCase(-1, {});
             const auto& table = paramTable();
+            // Routes (slice 8.H) : des qu'une source ou une destination
+            // differe de ce que le texte donne, la liste est recrite en
+            // entier. Une route libre au milieu s'ecrit null, celles de fin
+            // sont omises ; sans route, la cle disparait.
+            bool rerouted = false;
+            for (std::size_t r = 0; r < edited.routes.size(); ++r)
+                rerouted = rerouted || edited.routes[r].source != base.routes[r].source
+                           || (edited.routes[r].source != source::none && edited.routes[r].dest != base.routes[r].dest);
+            if (rerouted)
+            {
+                auto list = nlohmann::ordered_json::array();
+                std::size_t used = 0;
+                for (std::size_t r = 0; r < edited.routes.size(); ++r)
+                    if (edited.routes[r].source != source::none && edited.routes[r].dest >= 0)
+                        used = r + 1;
+                for (std::size_t r = 0; r < used; ++r)
+                {
+                    const Route& route = edited.routes[r];
+                    if (route.source == source::none || route.dest < 0)
+                    {
+                        list.push_back(nullptr);
+                        continue;
+                    }
+                    const std::string dest = param::isSourceCase(route.dest)
+                                                 ? std::string(sourcePrefix) + srccase::name(sourceNow, route.dest - param::srcCaseFirst)
+                                                 : table[static_cast<std::size_t>(route.dest)].name;
+                    auto item = nlohmann::ordered_json::object();
+                    item["source"] = std::string(sourceName(route.source));
+                    item["dest"] = dest;
+                    item["depth"] = shortest(edited.params[static_cast<std::size_t>(param::ofRoute(static_cast<int>(r)))]);
+                    list.push_back(std::move(item));
+                }
+                if (used > 0)
+                    root["routes"] = std::move(list);
+                else
+                    root.erase("routes");
+                // Une profondeur ecrite dans "params" ferait double emploi.
+                if (root.contains("params"))
+                    for (int r = 0; r < numRoutes; ++r)
+                        root["params"].erase(table[static_cast<std::size_t>(param::ofRoute(r))].name);
+            }
             for (std::size_t i = 0; i < table.size(); ++i)
             {
                 const float v = edited.params[i];
                 const int id = static_cast<int>(i);
+                if (rerouted && id >= param::routeFirst && id < param::routeFirst + numRoutes)
+                    continue; // ecrite avec sa route
                 if (param::isSourceCase(id))
                 {
                     const int c = id - param::srcCaseFirst;

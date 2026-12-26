@@ -35,6 +35,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 11.B | édition des pas d'un LFO dans la fenêtre : module `STEPS`, case `LEN` | « Modulation », « Le LFO à pas » |
 | 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL`, par dossier ; `Ctrl` + `TBL` change de dossier ; tables inutilisées retirées de la mémoire ; banque akwf triée en sous-dossiers | « Tables d'onde », « Parcourir les tables dans l'app » |
+| 8.H | routes de modulation dans la fenêtre : module `MOD`, pages `MOD1` à `MOD4`, une case par route ; `Ctrl` + encodeur pour la source, `Alt` pour la destination | « Modulation », « Régler les routes dans l'app » |
 | 14 (page LFO) | page `LFOn` aux visuels des Elektron : cadran `SPD`, cadres `MULT`, `FADE`, `MODE`, forme entre accolades ; `Alt` + flèches inversées | « Modulation » (images à réexporter, 14.E) |
 | 14 (retours d'essai) | bandeau par écran (`P1:` / `P2:`, nom long du côté de l'encodeur), flèches latérales = module et verticales = page, pictogramme du type de filtre, dessins de `DRV`, `ENV`, `KEY` et `STRC`, sortie muette sur une valeur non numérique | « L'app Mac » |
 | 14.B | ordre des cases : un écran = un objet, niveau en fader en dernière case ; un dessin par mutant sur `OPnMUT` | « L'app Mac » ; chapitres des modules à réécrire (14.E) |

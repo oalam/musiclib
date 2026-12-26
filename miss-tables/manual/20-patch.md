@@ -3,8 +3,8 @@
 Un patch est la mémoire d'un son : la liste de tous ses réglages. Sur
 une machine, on l'enregistre d'un bouton ; ici c'est un fichier texte,
 que la fenêtre de l'app écrit quand on sauve (« Jouer le synthé sur le
-Mac ») et qu'on peut aussi écrire à la main : les cases d'une matrice,
-les routes et les macros ne se règlent encore que là. N'y figurent que
+Mac ») et qu'on peut aussi écrire à la main : les cases d'une matrice
+et les macros ne se règlent encore que là. N'y figurent que
 les réglages qui s'écartent de leur valeur par défaut. Cette note
 donne la forme du fichier ; le sens de chaque réglage est dans la note
 de son module.

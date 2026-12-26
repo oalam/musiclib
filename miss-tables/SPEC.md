@@ -874,10 +874,12 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 - **Matrice** : seule `POS` se règle. Cible (8.G) : pages `MATRIXA` et
   `MATRIXB`, un encodeur par cellule pour la profondeur, `Ctrl` +
   encodeur pour le type, sur l'emplacement courant.
-- **Routes** : dans le fichier JSON seulement. Cible (8.H) : module
-  `MOD`, pages `MOD1` à `MOD4`, une case par route ; encodeur pour la
-  profondeur, `Ctrl` + encodeur pour la source, destination choisie par
-  module puis par réglage.
+- **Routes** (8.H) : module `MOD`, pages `MOD1` à `MOD4`, une case par
+  route (32 places fixes, une route libre laisse sa case vide).
+  Encodeur : profondeur ; `Ctrl` + encodeur : source (`NONE` libère la
+  route) ; `Alt` + encodeur : réglage voisin dans le module de la
+  destination ; `Ctrl` + `Alt` + encodeur : module voisin. Sauver
+  réécrit la liste `routes` en entier.
 - **Session** : `session.json` garde d'un lancement à l'autre les deux
   chemins de patch, les deux canaux, niveau et panoramique de chaque
   partie. Ces deux derniers n'ont pas de réglage dans la fenêtre.
@@ -1148,7 +1150,7 @@ ARBITRAGES.md, sous le même nom.
 | 8.A à 8.E | vignettes, export vers le manuel, fenêtre du Mac, valeurs jouées | 0.32.0 à 0.38.2 | fait, essayé : « à affiner, mais ça me convient » |
 | 8.F | vignettes larges, pictogrammes des modèles | 0.40.0, 0.41.0 | codé ; à regarder à l'écran |
 | 8.G | cellules de la matrice dans la fenêtre | | cadré ; à coder |
-| 8.H | routes de modulation dans la fenêtre (module `MOD`, 4 pages de 8 routes) | | cadré ; à coder |
+| 8.H | routes de modulation dans la fenêtre (module `MOD`, 4 pages de 8 routes) | 0.61.0 | codé ; essayé dans la fenêtre le 2026-12-26 |
 | 9.A | moteur à deux parties | 0.46.0 | fait ; rendu à deux patchs à écouter |
 | 9.B | deux parties dans l'hôte et l'app | 0.47.0, 0.48.1 | codé ; fenêtre à essayer |
 | 10 | bibliothèque de patchs par instrument, lot `exp/`, second lot | 0.42.0, 0.43.0, 0.49.0 | fait ; tri à l'oreille à faire |
@@ -1229,8 +1231,8 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
 41. **Macros** (constat du 2026-12-26) : seules les sources `macro1` à
     `macro8` existent dans les routes (slice 3.A). Pas de page `PERF`
     dans la fenêtre, pas de commande MIDI, pas de nom ni de valeur
-    gardée par macro ; les routes ne s'écrivent que dans le fichier
-    (8.H cadrée, non codée).
+    gardée par macro ; les routes se règlent dans la fenêtre depuis
+    la 8.H (module `MOD`).
 42. **Matrice à deux niveaux** (idée du 2026-12-26) : un premier niveau
     où l'on choisit un préréglage par emplacement, avec ses quelques
     réglages éventuels ; un second niveau, éditeur de préréglage,

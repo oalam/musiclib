@@ -59,6 +59,13 @@ namespace misstables
         // la liste du patch de leur partie : le changement s'entend aussitot.
         void setStep(int id, float value) { setStep(0, id, value); }
         void setStep(int part, int id, float value);
+        // Route reglee en jeu (ARBITRAGES.md, slice 8.H) : rang, source et
+        // destination de misstables::setRoute (engine/Patch.h). Les voix
+        // lisent les routes du patch de leur partie a chaque bloc.
+        void setRoute(int route, int source, int dest) { setRoute(0, route, source, dest); }
+        void setRoute(int part, int route, int source, int dest);
+        // La route de rang `route` du patch d'une partie ; libre hors bornes.
+        Route route(int part, int route) const;
 
         // Niveau (0 a 1, 1 au depart) et panoramique (-1 a 1, 0 au depart)
         // d'une partie, apres ses effets. Le niveau vaut aussi pour ses envois

@@ -79,6 +79,8 @@ namespace misstables::host
         add("LFO", {"LFO1", "LFO2", "LFO3", "LFO4"});
         steps_ = moduleCount();
         modules_.push_back({"STEPS", {&icon::noStepPage()}, 0});
+        mod_ = moduleCount();
+        add("MOD", {"MOD1", "MOD2", "MOD3", "MOD4"});
         add("FX", {"FX", "FX2", "FXDIST"});
         add("BUS", {"BUS"});
     }
@@ -186,7 +188,7 @@ namespace misstables::host
         return more;
     }
 
-    std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt)
+    std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt, bool option)
     {
         if (encoder < 0 || encoder >= 8 || steps == 0)
             return std::nullopt;
@@ -216,6 +218,30 @@ namespace misstables::host
                 return std::nullopt;
             return Change{id, next};
         }
+        if (icon::isRouteDepth(id))
+        {
+            // Route (slice 8.H) : Ctrl ou Alt tenue, un cran tous les `notch`
+            // pas ; sans touche, la profondeur suit la course d'un reglage
+            // continu, plus bas. Une route libre n'a que sa source a regler.
+            const int route = id - param::routeFirst;
+            const bool free = patch.routes[static_cast<std::size_t>(route)].source == source::none;
+            if (alt || option)
+            {
+                int& rest = rest_[e];
+                if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne
+                    rest = 0;
+                rest += steps;
+                const int notches = rest / notch;
+                rest -= notches * notch;
+                if (notches == 0 || (option && free))
+                    return std::nullopt;
+                return turnRoute(route, notches, !option, alt && option, patch);
+            }
+            if (free)
+                return std::nullopt;
+        }
+        else if (option)
+            return std::nullopt;
         if (id == param::srcPitch || id == param::resoPitch)
         {
             // TUNE, PIT de la source (slice 13.C) et PIT du resonateur (slice
@@ -308,6 +334,78 @@ namespace misstables::host
         if (next == now)
             return std::nullopt;
         return Change{id, next};
+    }
+
+    std::optional<Facade::Change> Facade::turnRoute(int route, int notches, bool source, bool module, const Patch& patch)
+    {
+        const Route& now = patch.routes[static_cast<std::size_t>(route)];
+        if (source)
+        {
+            const int next = std::clamp(now.source + notches, static_cast<int>(source::none), source::count - 1);
+            if (next == now.source)
+                return std::nullopt;
+            return Change{icon::routeSourceFirst + route, static_cast<float>(next)};
+        }
+        // Les reglages proposes a cette route, par module : sans sa propre
+        // profondeur, sans les cases que le modele de la source ne nomme pas.
+        const BlockInfo* model = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
+        const auto offered = [&](int id)
+        {
+            if (id == param::ofRoute(route))
+                return false;
+            if (!param::isSourceCase(id))
+                return true;
+            if (model == nullptr)
+                return false;
+            const int c = id - param::srcCaseFirst;
+            return model->machine() ? caseAt(*model, c) != nullptr
+                                    : c < 4 && static_cast<std::size_t>(c) < model->labels.size() && !model->labels[static_cast<std::size_t>(c)].empty();
+        };
+        std::vector<std::vector<int>> groups;
+        for (const DestGroup& group : destGroups())
+        {
+            std::vector<int> ids;
+            for (const int id : group.ids)
+                if (offered(id))
+                    ids.push_back(id);
+            groups.push_back(std::move(ids));
+        }
+        const int count = static_cast<int>(groups.size());
+        int group = destGroupOf(now.dest);
+        if (group < 0)
+            group = 0;
+        int next = now.dest;
+        if (module)
+        {
+            // Module voisin qui a un reglage a proposer, son premier reglage.
+            const int direction = notches > 0 ? 1 : -1;
+            for (int left = std::abs(notches); left > 0; --left)
+            {
+                int g = group + direction;
+                while (g >= 0 && g < count && groups[static_cast<std::size_t>(g)].empty())
+                    g += direction;
+                if (g < 0 || g >= count)
+                    break;
+                group = g;
+                next = groups[static_cast<std::size_t>(group)].front();
+            }
+        }
+        else
+        {
+            const std::vector<int>& ids = groups[static_cast<std::size_t>(group)];
+            if (ids.empty())
+                return std::nullopt;
+            // Une destination lue du fichier et non proposee : le premier
+            // cran rejoint le reglage propose voisin, dans le sens du geste.
+            const auto at = std::lower_bound(ids.begin(), ids.end(), now.dest);
+            int index = static_cast<int>(at - ids.begin());
+            const bool listed = at != ids.end() && *at == now.dest;
+            index += listed || notches < 0 ? notches : notches - 1;
+            next = ids[static_cast<std::size_t>(std::clamp(index, 0, static_cast<int>(ids.size()) - 1))];
+        }
+        if (next == now.dest)
+            return std::nullopt;
+        return Change{icon::routeDestFirst + route, static_cast<float>(next)};
     }
 
     std::optional<Facade::Change> Facade::turnTable(int id, int notches, bool folder, float now)

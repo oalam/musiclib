@@ -7,6 +7,8 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <string_view>
 #include <vector>
 
 using Catch::Approx;
@@ -488,4 +490,45 @@ TEST_CASE("la forme a pas sans liste rend zero")
     set(p, 0, lfo::shape, static_cast<float>(lfo::step));
     route(p, 0, source::lfo1, param::voicePitch, 0.5f);
     CHECK(testing::tone(play(p, 150), 440.0, sampleRate, 960) > 0.3f);
+}
+
+TEST_CASE("destinations : les reglages continus par module, sans les durees d'enveloppe", "[mod][route]")
+{
+    const auto& groups = destGroups();
+    REQUIRE(groups.size() == 22);
+    CHECK(groups.front().name == "OP1");
+    CHECK(groups[4].name == "SRC");
+    CHECK(groups.back().name == "ACCENT");
+    const auto& table = paramTable();
+    std::size_t offered = 0;
+    for (std::size_t g = 0; g < groups.size(); ++g)
+    {
+        CHECK(!groups[g].ids.empty());
+        CHECK(std::is_sorted(groups[g].ids.begin(), groups[g].ids.end()));
+        for (const int id : groups[g].ids)
+        {
+            const auto& info = table[static_cast<std::size_t>(id)];
+            CHECK(info.continuous);
+            CHECK(destGroupOf(id) == static_cast<int>(g));
+            const std::string_view name = info.name;
+            for (const std::string_view tail : {std::string_view(".attack"), std::string_view(".decay"), std::string_view(".release")})
+                CHECK(name.substr(name.size() - std::min(name.size(), tail.size())) != tail);
+        }
+        offered += groups[g].ids.size();
+    }
+    // Tout reglage continu est propose, sauf les durees : 3 par operateur, par
+    // enveloppe libre et pour l'ampli, soit 3 x (4 + 3 + 1) = 24.
+    std::size_t continuous = 0;
+    for (const auto& info : table)
+        continuous += info.continuous ? 1 : 0;
+    CHECK(offered == continuous - 24);
+    // 13 reglages continus par operateur, moins 3 durees.
+    CHECK(groups[0].ids.size() == 10);
+    CHECK(destGroupOf(param::ofFilter(1, flt::cutoff)) == 7);
+    CHECK(groups[7].name == "FILTER2");
+    CHECK(destGroupOf(param::ofRoute(5)) == destGroupOf(param::ofRoute(31)));
+    CHECK(destGroupOf(param::ampAttack) == destGroupOf(param::ampLevel)); // non propose, mais de son module
+    CHECK(destGroupOf(param::filterRouting) == -1);
+    CHECK(destGroupOf(-1) == -1);
+    CHECK(destGroupOf(param::count) == -1);
 }

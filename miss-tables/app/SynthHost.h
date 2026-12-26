@@ -85,7 +85,9 @@ public:
     void collectTables();
     /** Regle un parametre en jeu (SPEC.md, slice 8.C) : la copie du patch change
         aussitot, le moteur recoit la valeur par la file, sans verrou. Un pas
-        de LFO (icon::isStep, slice 11.B) passe par la meme porte. */
+        de LFO (icon::isStep, slice 11.B) passe par la meme porte, comme la
+        source et la destination d'une route (icon::isRouteSource,
+        icon::isRouteDest, slice 8.H). */
     void setParam (int id, float value);
     /** Page affichee (SPEC.md, « 8.D : valeurs jouees ») : les 8 reglages dont
         le fil audio publie la valeur apres modulation. */

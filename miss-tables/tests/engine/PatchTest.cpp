@@ -415,3 +415,106 @@ TEST_CASE("FM DRUM : ses noms de case, dont ceux qui accolent la lettre de l'ope
     // Un nom d'une autre machine est refuse.
     CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.model": "FM DRUM", "source.swrm": 0.3 } })"), PatchError);
 }
+
+TEST_CASE("route : poser, changer, liberer une route en jeu", "[patch][route]")
+{
+    Patch p = defaultPatch();
+    const auto depth = [&p](int r) { return p.params[static_cast<std::size_t>(param::ofRoute(r))]; };
+    // Une source sur une route libre : elle nait vers op1.level, profondeur 0.
+    p.params[static_cast<std::size_t>(param::ofRoute(2))] = 0.7f; // reste d'un patch : oublie a la naissance
+    setRoute(p, 2, source::lfo2, -1);
+    CHECK(p.routes[2].source == source::lfo2);
+    CHECK(p.routes[2].dest == param::ofOp(0, op::level));
+    CHECK(depth(2) == 0.0f);
+    // Destination et source changent, la profondeur reste.
+    p.params[static_cast<std::size_t>(param::ofRoute(2))] = 0.4f;
+    setRoute(p, 2, source::lfo2, param::ofFilter(0, flt::cutoff));
+    setRoute(p, 2, source::env1, param::ofFilter(0, flt::cutoff));
+    CHECK(p.routes[2].source == source::env1);
+    CHECK(p.routes[2].dest == param::ofFilter(0, flt::cutoff));
+    CHECK(depth(2) == 0.4f);
+    // Une destination qui n'est pas un reglage continu est refusee : l'ancienne reste.
+    setRoute(p, 2, source::env1, param::ofOp(0, op::table));
+    setRoute(p, 2, source::env1, param::count);
+    CHECK(p.routes[2].dest == param::ofFilter(0, flt::cutoff));
+    // Hors bornes : sans effet.
+    setRoute(p, numRoutes, source::lfo1, param::ampLevel);
+    setRoute(p, -1, source::lfo1, param::ampLevel);
+    setRoute(p, 2, source::count, param::ampLevel);
+    CHECK(p.routes[2].source == source::env1);
+    // NONE libere la route : destination et profondeur oubliees.
+    setRoute(p, 2, source::none, param::ofFilter(0, flt::cutoff));
+    CHECK(p.routes[2].source == source::none);
+    CHECK(p.routes[2].dest == -1);
+    CHECK(depth(2) == 0.0f);
+}
+
+TEST_CASE("sauver : la liste des routes est recrite en entier des qu'une source ou une destination change", "[patch][route]")
+{
+    const std::string text = R"({
+        "name": "essai",
+        "params": { "op2.ratio": 2.0 },
+        "routes": [ { "source": "lfo1", "dest": "op1.position", "depth": 0.25 },
+                    { "source": "env1", "dest": "amp.level", "depth": 0.5 } ]
+    })";
+    Patch edited = parsePatch(text);
+    // Route 2 liberee, route 4 posee : un trou au milieu, rien apres la derniere.
+    setRoute(edited, 1, source::none, -1);
+    setRoute(edited, 3, source::lfo2, param::ofFilter(0, flt::cutoff));
+    edited.params[static_cast<std::size_t>(param::ofRoute(3))] = 0.4f;
+    const std::string out = updatePatchJson(text, edited);
+    // Nombre de fois ou `word` parait dans `in`.
+    const auto count = [](const std::string& in, std::string_view word)
+    {
+        int n = 0;
+        for (auto at = in.find(word); at != std::string::npos; at = in.find(word, at + word.size()))
+            ++n;
+        return n;
+    };
+    CHECK(count(out, "\"source\"") == 2);
+    CHECK(count(out, "null") == 2); // routes 2 et 3 libres, au milieu
+    CHECK(out.find("\"dest\": \"op1.position\"") < out.find("null"));
+    CHECK(out.find("null") < out.find("\"dest\": \"filter1.cutoff\""));
+    CHECK(out.find("\"source\": \"lfo2\"") != std::string::npos);
+    CHECK(out.find("\"depth\": 0.4") != std::string::npos);
+    CHECK(out.find("amp.level") == std::string::npos); // la route liberee est oubliee
+    CHECK(out.find("route4.depth") == std::string::npos); // la profondeur vit dans sa route
+    CHECK(out.find("\"op2.ratio\": 2.0") != std::string::npos);
+
+    // Aller-retour : relu, le texte rend les routes et les profondeurs reglees.
+    const Patch back = parsePatch(out);
+    for (std::size_t r = 0; r < back.routes.size(); ++r)
+    {
+        CHECK(back.routes[r].source == edited.routes[r].source);
+        CHECK(back.routes[r].dest == edited.routes[r].dest);
+        CHECK(back.params[static_cast<std::size_t>(param::ofRoute(static_cast<int>(r)))]
+              == edited.params[static_cast<std::size_t>(param::ofRoute(static_cast<int>(r)))]);
+    }
+    // Sauver ce qui vient d'etre sauve ne change rien.
+    CHECK(updatePatchJson(out, back) == out);
+
+    // Seule la profondeur a bouge : la liste garde sa forme, la profondeur change en place.
+    Patch deeper = parsePatch(text);
+    deeper.params[static_cast<std::size_t>(param::ofRoute(1))] = -0.5f;
+    const std::string kept = updatePatchJson(text, deeper);
+    CHECK(count(kept, "\"source\"") == 2);
+    CHECK(kept.find("null") == std::string::npos);
+    CHECK(kept.find("\"depth\": -0.5") != std::string::npos);
+
+    // Toutes les routes liberees : la cle disparait.
+    Patch none = parsePatch(text);
+    setRoute(none, 0, source::none, -1);
+    setRoute(none, 1, source::none, -1);
+    CHECK(updatePatchJson(text, none).find("routes") == std::string::npos);
+
+    // Une route posee sur un patch sans liste ; une case de machine s'ecrit sous son nom.
+    const std::string bare = R"({ "params": { "source.model": "SWARMER" } })";
+    Patch fresh = parsePatch(bare);
+    setRoute(fresh, 0, source::macro1, param::ofSourceCase(1));
+    fresh.params[static_cast<std::size_t>(param::ofRoute(0))] = 0.3f;
+    const std::string written = updatePatchJson(bare, fresh);
+    const Patch reread = parsePatch(written);
+    CHECK(reread.routes[0].source == source::macro1);
+    CHECK(reread.routes[0].dest == param::ofSourceCase(1));
+    CHECK(written.find("source.m2") == std::string::npos);
+}

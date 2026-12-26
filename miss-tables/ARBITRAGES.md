@@ -5256,6 +5256,59 @@ l'usage ».
 4. Les points « posés en codant » des 14.A, 14.B et des retours
    d'essai restent en l'état, à revoir à l'usage.
 
+### État de la 8.H (codée le 2026-12-26, v0.61.0)
+
+Les trois sous-slices (moteur et hôte, façade, dessin et manuel) sont
+codées d'un bloc. 347 tests verts (338 avant ; 9 ajoutés : moteur 3,
+hôte 1, façade 4, dessin 1). Jamais essayée dans la fenêtre.
+
+Exemple vérifié par test : `Ctrl` + encodeur 3 jusqu'à `LFO2`,
+`Ctrl` + `Alt` + encodeur 3 de six crans (de `OP1` à `FILTER1`, qui
+s'ouvre sur `CUT`), encodeur 3 seul pour la profondeur ; sauvé, le
+fichier porte `null`, `null`, puis la route en troisième place.
+
+Posé en codant, à confirmer à l'usage :
+
+1. **Ordre des modules de destination** : celui de la fenêtre, `OP1` à
+   `OP4`, `SRC`, `MATRIX`, `FILTER1`, `FILTER2`, `RESO`, `AMP`, `ENV1` à
+   `ENV3`, `LFO1` à `LFO4`, `ROUTE`, `FX`, `MACRO`, `VOICE`, `ACCENT`
+   (22 modules). Les 32 profondeurs de route forment un seul module
+   `ROUTE`, les 8 macros un seul module `MACRO`, les effets un seul
+   module `FX`.
+2. **Module voisin** : `Ctrl` + `Alt` arrive sur le premier réglage du
+   module (comme `Ctrl` + `TBL` sur la première table du dossier).
+3. **Cases de la source** : seules celles que le modèle du patch nomme
+   sont proposées (aucune si la source est `OFF`, `PIT` et `LVL`
+   restent). Le compte de 166 destinations du cadrage datait d'avant
+   les 32 cases de la slice 13 : il dépend maintenant du modèle.
+4. **Nom du réglage dans la case** : celui de sa case sur sa page
+   (`CUT`, `RES`, `POS`) ; pour un réglage sans page, la fin de son nom
+   (`PITCH`, `GLIDE`, `THRESHOLD`) ; `M5` pour la macro 5, `R3` pour la
+   profondeur de la route 3.
+5. **Sous le dessin** : le rang de la route à gauche, la profondeur à
+   droite, de -64 à 63 comme les autres réglages à signe. Le cadrage ne
+   disait rien de cette ligne.
+6. **Bandeau à l'encodeur tourné** : la route entière,
+   `ROUTE 3=LFO2 FILTER1 CUT +25` ; `ROUTE 3=FREE` sur une case libre
+   (la police n'a pas de signe `>`).
+7. **Route retirée** : la profondeur est remise à 0 aussitôt, dans la
+   copie de la fenêtre comme dans le moteur, et pas seulement oubliée
+   à la sauvegarde.
+8. **Destination non proposée lue du fichier** (une durée d'enveloppe) :
+   le premier cran d'`Alt` rejoint le réglage proposé voisin, dans le
+   sens du geste.
+9. **Sauver sans avoir touché aux sources ni aux destinations** : la
+   liste `routes` garde sa forme, seule la profondeur change en place
+   (comportement d'avant la 8.H).
+10. **Événement `route`** : un champ entier `extra` ajouté à
+    `host::Event` pour la destination (rang dans `note`, source dans
+    `velocity`).
+
+Constat : `manual/icones.sh` rejoué réécrit dix images des pages
+réordonnées par la slice 14 ; elles ont été laissées telles quelles
+(chapitres du manuel à reprendre en 14.E), seule
+`19-icone-page-mod.svg` est ajoutée.
+
 ## Slice 15 : un patch tiré d'un son de référence (cadrée le 2026-12-26, propositions 1 à 4 confirmées, 5 à 10 à confirmer, rien de codé)
 
 Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée

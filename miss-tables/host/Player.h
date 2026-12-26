@@ -26,7 +26,11 @@ namespace misstables::host
         // (lfo::lengthId, lfo::stepId), `velocity` = nombre de pas ou demi-tons.
         // channel : le canal MIDI d'une partie change (slice 9.B), `part` = la
         // partie, `note` = son canal (1 a 16).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step };
+        // route : une route de modulation change en jeu (slice 8.H), `note` =
+        // son rang (0 a 31), `velocity` = sa source (source::Id, -1 : route
+        // liberee), `extra` = sa destination (rang d'un parametre continu).
+        // La profondeur passe par param (routeN.depth).
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -36,6 +40,7 @@ namespace misstables::host
         // `part`.
         int channel = 0;
         int part = 0;
+        int extra = 0; // second entier d'un evenement route
     };
 
     using EventQueue = ::host::SpscQueue<Event, 1024>;

@@ -261,6 +261,58 @@ Pièges :
   source avant de chercher ailleurs.
 - **32 routes pour tout le patch**, routes sur route comprises.
 
+## Régler les routes dans l'app
+
+Exemple : faire ouvrir le filtre 1 par le LFO 2, sur la route 3.
+
+1. Flèches jusqu'au module `MOD` (après `STEPS`) : la page `MOD1 1-8`
+   montre les routes 1 à 8, une par encodeur. Une route libre laisse sa
+   case vide.
+2. `Tab` pour passer en `EDIT`, puis `Ctrl` + `E` (encodeur 3 vers le
+   haut) : la source défile, s'arrêter sur `LFO2`. La route naît vers
+   `op1.level`, à une profondeur de 0 : elle ne fait encore rien.
+3. `Ctrl` + `Alt` + `E` : le module de la destination défile (`OP1`,
+   `OP2`... `FILTER1`), chaque module s'ouvre sur son premier réglage,
+   ici `CUT`. `Alt` + `E` seul passe au réglage voisin du même module
+   (`RES`, `MRPH`...).
+4. `E` sans touche, note tenue à la barre d'espace : la profondeur
+   monte, la barre sort du milieu vers la droite, le filtre bouge.
+5. `Cmd` + `S` : la route est écrite en troisième place de `routes`.
+
+![Page MOD1 du patch larsen](img/19-icone-page-mod.svg)
+
+Une case se lit de haut en bas : la source, le module puis le réglage
+de la destination, la barre de profondeur (à droite du milieu si elle
+est positive, à gauche si elle est négative), et dessous le rang de la
+route et la profondeur de -64 à 63.
+
+| Geste | Effet |
+|---|---|
+| encodeur | profondeur, de -1 à 1 ; `Maj` : 8 fois plus fin |
+| `Ctrl` + encodeur | source : `NONE`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `OP1.ENV` à `OP4.ENV`, `AMP.ENV`, `VELOCITY`, `PRESSURE`, `KEY`, `WHEEL`, `BEND`, `MACRO1` à `MACRO8` |
+| `Alt` + encodeur | réglage voisin dans le module de la destination |
+| `Ctrl` + `Alt` + encodeur | premier réglage du module voisin |
+
+- **Les 32 routes ont une place fixe** : quatre pages, `MOD1` à `MOD4`,
+  flèches haut et bas. Retirer une route ne décale pas les suivantes ;
+  le fichier écrit `null` à sa place.
+- **Retirer une route** : ramener sa source à `NONE`, tout en bas de la
+  liste. Sa destination et sa profondeur sont oubliées.
+- **Modules de destination**, dans l'ordre : `OP1` à `OP4`, `SRC`,
+  `MATRIX`, `FILTER1`, `FILTER2`, `RESO`, `AMP`, `ENV1` à `ENV3`, `LFO1`
+  à `LFO4`, `ROUTE` (la profondeur d'une autre route), `FX`, `MACRO`,
+  `VOICE`, `ACCENT`. Les deux bouts sont des butées.
+- **Ce qui n'est pas proposé** : les réglages à choix, les durées
+  d'enveloppe (une route vers elles est sans effet), la profondeur de
+  la route elle-même, et les cases que le modèle de la source ne nomme
+  pas. Une route écrite à la main vers une durée reste affichée et
+  jouée.
+- **Un cran tous les 64 pas** pour la source et la destination, comme
+  pour un réglage à choix ; la profondeur suit la course d'un réglage
+  continu.
+- **Sur le module `MOD`, `Alt` tenue ne coupe pas l'édition** ; partout
+  ailleurs elle la coupe, et `Alt` + flèches change toujours de patch.
+
 ## Le LFO à pas
 
 Exemple, patch `exp/carillon` : `"steps": { "lfo1": [0, 7, 12, 3, 10, 7, 15, 12] }`,

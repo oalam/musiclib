@@ -335,7 +335,10 @@ TEST_CASE("pages : 8 cases par module, reglages valides, bandeau et noms ecrits"
     REQUIRE(icon::findPage("FILTER2") != nullptr);
     REQUIRE(icon::findPage("LFO4") != nullptr);
     REQUIRE(icon::findPage("NOPE") == nullptr);
-    const Patch patch = defaultPatch();
+    Patch patch = defaultPatch();
+    // Une page de routes ne dessine que les routes posees : une par page.
+    for (int p = 0; p < icon::routePages; ++p)
+        setRoute(patch, p * 8, source::lfo1, param::ampLevel);
     for (const icon::Page& page : icon::pages())
     {
         for (std::size_t i = 0; i < page.ids.size(); ++i)
@@ -1325,4 +1328,81 @@ TEST_CASE("filtre : TYP en pictogramme du type ; DRV, ENV, KEY et STRC ont leur 
     set(patch, env) = -1.0f;
     const Screen down = drawn(env, patch);
     CHECK(lit(up, X, Y, icon::width, icon::height / 2 - 1) > lit(down, X, Y, icon::width, icon::height / 2 - 1));
+}
+
+TEST_CASE("route : une case ecrit la source, la destination et sa barre de profondeur ; libre, elle est vide", "[icons][route]")
+{
+    REQUIRE(icon::findPage("MOD1") != nullptr);
+    REQUIRE(icon::findPage("MOD4") != nullptr);
+    REQUIRE(icon::findPage("MOD1") == icon::findPage("MOD1 1-8"));
+    REQUIRE(icon::findPage("MOD5") == nullptr);
+    const icon::Page& page = *icon::findPage("MOD1");
+
+    Patch patch = defaultPatch();
+    setRoute(patch, 2, source::lfo2, param::ofFilter(0, flt::cutoff));
+    const icon::RouteText text = icon::routeText(patch, 2);
+    CHECK(text.source == "LFO2");
+    CHECK(text.module == "FILTER1");
+    CHECK(text.setting == "CUT");
+    CHECK(icon::routeText(patch, 0).source.empty());
+    CHECK(icon::longName(param::ofRoute(2), "3", patch) == "ROUTE 3");
+    CHECK(icon::valueText(param::ofRoute(0), patch) == "FREE");
+
+    // Noms des destinations hors page : macro, profondeur d'une autre route, hauteur de la voix.
+    setRoute(patch, 3, source::opEnv1, param::ofMacro(4));
+    CHECK(icon::routeText(patch, 3).source == "OP1.ENV");
+    CHECK(icon::routeText(patch, 3).module == "MACRO");
+    CHECK(icon::routeText(patch, 3).setting == "M5");
+    setRoute(patch, 3, source::velocity, param::ofRoute(2));
+    CHECK(icon::routeText(patch, 3).module == "ROUTE");
+    CHECK(icon::routeText(patch, 3).setting == "R3");
+    setRoute(patch, 3, source::key, param::voicePitch);
+    CHECK(icon::routeText(patch, 3).module == "VOICE");
+    CHECK(icon::routeText(patch, 3).setting == "PITCH");
+    setRoute(patch, 3, source::none, -1);
+    // Tout nom tient dans la largeur d'une vignette.
+    for (const DestGroup& group : destGroups())
+        for (const int id : group.ids)
+        {
+            setRoute(patch, 7, source::pressure, id);
+            const icon::RouteText each = icon::routeText(patch, 7);
+            CHECK(!each.setting.empty());
+            CHECK(Screen::textWidth(each.module) <= icon::width);
+            CHECK(Screen::textWidth(each.setting) <= icon::width);
+        }
+    setRoute(patch, 7, source::none, -1);
+
+    const auto drawn = [&](float depth)
+    {
+        patch.params[static_cast<std::size_t>(param::ofRoute(2))] = depth;
+        Screen left(Screen::maxWidth);
+        Screen right(Screen::maxWidth);
+        icon::drawPage(left, right, page, patch);
+        return left;
+    };
+    const int caseX = 2 * icon::caseWidth + (icon::caseWidth - icon::width) / 2;
+    const int barY = 18 + 3 * (Screen::glyphHeight + 1) + 1;
+    const int middle = caseX + icon::width / 2;
+    const auto bar = [&](const Screen& s, bool rightSide)
+    {
+        return lit(s, rightSide ? middle + 1 : caseX, barY, icon::width / 2, 1);
+    };
+    const Screen none = drawn(0.0f), up = drawn(0.5f), down = drawn(-0.5f), full = drawn(1.0f);
+    // Les autres cases, routes libres, restent vides.
+    CHECK(lit(up, 0, 18, 2 * icon::caseWidth, 46) == 0);
+    CHECK(lit(up, 3 * icon::caseWidth, 18, icon::caseWidth, 46) == 0);
+    // Trois lignes de texte au-dessus de la barre.
+    CHECK(lit(up, caseX, 18, icon::width, Screen::glyphHeight) > 0);
+    CHECK(lit(up, caseX, 18 + Screen::glyphHeight + 1, icon::width, Screen::glyphHeight) > 0);
+    CHECK(lit(up, caseX, 18 + 2 * (Screen::glyphHeight + 1), icon::width, Screen::glyphHeight) > 0);
+    // La barre part du milieu : a droite si positive, a gauche si negative.
+    CHECK(bar(none, true) == 0);
+    CHECK(bar(none, false) == 0);
+    CHECK(bar(up, true) == 14);
+    CHECK(bar(up, false) == 0);
+    CHECK(bar(down, false) == 14);
+    CHECK(bar(down, true) == 0);
+    CHECK(bar(full, true) == 28);
+    // Dessous : le rang de la route et la profondeur en clair.
+    CHECK(lit(up, caseX, 18 + icon::nameY, icon::width, Screen::glyphHeight) > lit(none, caseX, 18 + icon::nameY, 8, Screen::glyphHeight));
 }

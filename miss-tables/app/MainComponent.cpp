@@ -289,7 +289,9 @@ void MainComponent::pollKeyboard()
     // Ctrl tenue : l'encodeur change l'effet d'une case de la page FX (Maj n'y compte pas).
     const bool alt = mods.isCtrlDown();
     pollPartKeys();
-    const bool active = editing && hasKeyboardFocus (true) && ! mods.isCommandDown() && ! mods.isAltDown();
+    // Alt tenue coupe l'edition, sauf sur le module MOD : elle y regle la destination d'une route (slice 8.H).
+    const bool option = mods.isAltDown() && facade.routing();
+    const bool active = editing && hasKeyboardFocus (true) && ! mods.isCommandDown() && (! mods.isAltDown() || option);
     host.testNote (active && keyDown (keys::mac::space, juce::KeyPress::spaceKey));
     if (! active)
         return;
@@ -307,7 +309,7 @@ void MainComponent::pollKeyboard()
             if (facade.touch (i))
                 screensStale = true;
         }
-        if (const auto change = facade.turn (i, steps, mods.isShiftDown() && ! alt, host.currentPatch(), alt))
+        if (const auto change = facade.turn (i, steps, mods.isShiftDown() && ! alt, host.currentPatch(), alt, option))
         {
             // Geste MDL : changer de modele remet les cases aux defauts d'une machine.
             const auto more = host::Facade::alongWith (*change, host.currentPatch());
@@ -450,7 +452,7 @@ void MainComponent::updateLabels()
                         juce::dontSendNotification);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified (0) || host.modified (1) ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave   Space: note   Tab: play   left/right: module   up/down: page   Alt+arrows: patch, folder"
+    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave, MOD source   Alt: MOD dest (Ctrl+Alt: module)   Space: note   Tab: play   left/right: module   up/down: page   Alt+arrows: patch, folder"
                                : "keys: PLAY   1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K   Tab: edit   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),

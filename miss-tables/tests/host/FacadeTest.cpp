@@ -33,7 +33,7 @@ namespace
 TEST_CASE("facade : les modules dans l'ordre des pads, chacun garde sa page", "[facade]")
 {
     Facade facade;
-    CHECK(facade.moduleCount() == 15);
+    CHECK(facade.moduleCount() == 16);
     CHECK(facade.moduleName() == "OP 1");
     CHECK(facade.page().module == "OP1");
     facade.stepPage(1);
@@ -51,13 +51,13 @@ TEST_CASE("facade : les modules dans l'ordre des pads, chacun garde sa page", "[
     CHECK(facade.page().module == "OP1ENV");
     facade.stepModule(-1); // en boucle : le dernier module
     CHECK(facade.moduleName() == "BUS");
-    facade.stepModule(-3);
+    facade.stepModule(-4);
     CHECK(facade.moduleName() == "LFO");
     CHECK(facade.page().module == "LFO1");
     facade.stepPage(-1);
     CHECK(facade.page().module == "LFO4");
 
-    const char* order[] = {"LFO", "STEPS", "FX", "BUS", "OP 1", "OP 2", "OP 3", "OP 4", "SRC", "MATRIX", "MIXER", "FILTER", "RESO", "AMP", "ENV"};
+    const char* order[] = {"LFO", "STEPS", "MOD", "FX", "BUS", "OP 1", "OP 2", "OP 3", "OP 4", "SRC", "MATRIX", "MIXER", "FILTER", "RESO", "AMP", "ENV"};
     for (const char* name : order)
     {
         CHECK(facade.moduleName() == name);
@@ -500,4 +500,161 @@ TEST_CASE("facade : PIT du resonateur, comme TUNE : demi-ton, centieme avec Maj,
     // Bornes : -24 et +24.
     REQUIRE(turn(facade, patch, pit, 40 * Facade::notch));
     CHECK(value(patch, param::resoPitch) == 24.0f);
+}
+
+namespace
+{
+    // Tourne un encodeur du module MOD et applique le changement comme l'hote :
+    // la profondeur dans les parametres, source et destination par setRoute.
+    bool turnRoute(Facade& facade, Patch& patch, int encoder, int steps, bool ctrl, bool option, bool fine = false)
+    {
+        const auto change = facade.turn(encoder, steps, fine, patch, ctrl, option);
+        if (!change)
+            return false;
+        if (icon::isRouteSource(change->id))
+        {
+            const int r = change->id - icon::routeSourceFirst;
+            setRoute(patch, r, static_cast<int>(change->value), patch.routes[static_cast<std::size_t>(r)].dest);
+        }
+        else if (icon::isRouteDest(change->id))
+        {
+            const int r = change->id - icon::routeDestFirst;
+            setRoute(patch, r, patch.routes[static_cast<std::size_t>(r)].source, static_cast<int>(change->value));
+        }
+        else
+            patch.params[static_cast<std::size_t>(change->id)] = change->value;
+        return true;
+    }
+}
+
+TEST_CASE("facade : MOD, quatre pages de 8 routes, apres STEPS et avant FX", "[facade][route]")
+{
+    Facade facade;
+    goTo(facade, "STEPS");
+    facade.stepModule(1);
+    CHECK(facade.moduleName() == "MOD");
+    CHECK(facade.routing());
+    CHECK(facade.page().module == "MOD1 1-8");
+    CHECK(facade.marks().pages == 4);
+    for (int k = 0; k < 8; ++k)
+        CHECK(facade.page().ids[static_cast<std::size_t>(k)] == param::ofRoute(k));
+    facade.stepPage(-1);
+    CHECK(facade.page().module == "MOD4 25-32");
+    CHECK(facade.page().ids[7] == param::ofRoute(31));
+    facade.stepModule(1);
+    CHECK(facade.moduleName() == "FX");
+    CHECK(!facade.routing());
+}
+
+TEST_CASE("facade : l'exemple du cadrage, le LFO 2 ouvre le filtre 1 par la route 3", "[facade][route]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "MOD");
+    const Route& route = patch.routes[2];
+
+    // Route libre : ni profondeur ni destination a regler.
+    CHECK(!turnRoute(facade, patch, 2, Facade::course, false, false));
+    CHECK(!turnRoute(facade, patch, 2, Facade::notch, false, true));
+    CHECK(!turnRoute(facade, patch, 2, Facade::notch, true, true));
+    CHECK(!turnRoute(facade, patch, 2, -Facade::notch, true, false)); // deja a NONE : borne
+
+    // Ctrl + encodeur : la source, un cran tous les `notch` pas. La route nait vers op1.level, a 0.
+    CHECK(!turnRoute(facade, patch, 2, Facade::notch - 1, true, false));
+    CHECK(turnRoute(facade, patch, 2, 1, true, false));
+    CHECK(route.source == source::env1);
+    CHECK(route.dest == param::ofOp(0, op::level));
+    CHECK(value(patch, param::ofRoute(2)) == 0.0f);
+    CHECK(turnRoute(facade, patch, 2, 4 * Facade::notch, true, false));
+    CHECK(route.source == source::lfo2);
+
+    // Ctrl + Alt + encodeur : module voisin, a son premier reglage. OP1 a FILTER1 : 6 crans.
+    CHECK(turnRoute(facade, patch, 2, 6 * Facade::notch, true, true));
+    CHECK(route.dest == param::ofFilter(0, flt::cutoff));
+    CHECK(route.source == source::lfo2);
+    // Alt + encodeur : reglage voisin dans le module.
+    CHECK(turnRoute(facade, patch, 2, Facade::notch, false, true));
+    CHECK(route.dest == param::ofFilter(0, flt::res));
+    CHECK(turnRoute(facade, patch, 2, -Facade::notch, false, true));
+    CHECK(route.dest == param::ofFilter(0, flt::cutoff));
+    CHECK(!turnRoute(facade, patch, 2, -Facade::notch, false, true)); // borne au premier reglage
+    CHECK(turnRoute(facade, patch, 2, 100 * Facade::notch, false, true));
+    CHECK(route.dest == param::ofFilter(0, flt::key)); // borne au dernier
+
+    // Sans touche : la profondeur, de -1 a 1 sur la course ; Maj : 8 fois plus fin.
+    CHECK(turnRoute(facade, patch, 2, Facade::course / 4, false, false));
+    CHECK(value(patch, param::ofRoute(2)) == Approx(0.5f));
+    CHECK(turnRoute(facade, patch, 2, -Facade::course / 4, false, false, true));
+    CHECK(value(patch, param::ofRoute(2)) == Approx(0.4375f));
+    CHECK(turnRoute(facade, patch, 2, -2 * Facade::course, false, false));
+    CHECK(value(patch, param::ofRoute(2)) == -1.0f);
+
+    // Retirer : la source ramenee a NONE, la case redevient libre.
+    CHECK(turnRoute(facade, patch, 2, -100 * Facade::notch, true, false));
+    CHECK(route.source == source::none);
+    CHECK(route.dest == -1);
+    CHECK(value(patch, param::ofRoute(2)) == 0.0f);
+    // Les autres routes n'ont pas bouge.
+    CHECK(patch.routes[0].source == source::none);
+    CHECK(patch.routes[3].source == source::none);
+}
+
+TEST_CASE("facade : destinations d'une route, bornees, sans sa propre profondeur ni les durees", "[facade][route]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "MOD");
+    setRoute(patch, 0, source::lfo1, -1);
+    const Route& route = patch.routes[0];
+
+    // Bornes des modules : OP1 au debut, ACCENT a la fin. La source OFF n'a
+    // aucune case a proposer mais garde PIT et LVL.
+    CHECK(!turnRoute(facade, patch, 0, -Facade::notch, true, true));
+    CHECK(turnRoute(facade, patch, 0, 100 * Facade::notch, true, true));
+    CHECK(route.dest == param::accentThreshold);
+    CHECK(!turnRoute(facade, patch, 0, Facade::notch, true, true));
+
+    // Dans le module ROUTE, la route 1 ne se propose pas sa propre profondeur.
+    setRoute(patch, 0, source::lfo1, param::ofRoute(1));
+    CHECK(!turnRoute(facade, patch, 0, -Facade::notch, false, true));
+    CHECK(route.dest == param::ofRoute(1));
+    setRoute(patch, 1, source::lfo1, param::ofRoute(2));
+    CHECK(turnRoute(facade, patch, 1, -Facade::notch, false, true));
+    CHECK(patch.routes[1].dest == param::ofRoute(0)); // la 2 saute la sienne
+
+    // Les durees ne sont pas proposees : dans AMP, SUS puis LVL.
+    setRoute(patch, 0, source::lfo1, param::ampSustain);
+    CHECK(turnRoute(facade, patch, 0, Facade::notch, false, true));
+    CHECK(route.dest == param::ampLevel);
+    CHECK(turnRoute(facade, patch, 0, -Facade::notch, false, true));
+    CHECK(route.dest == param::ampSustain);
+    CHECK(!turnRoute(facade, patch, 0, -Facade::notch, false, true));
+
+    // Les cases de la source suivent le modele : une machine ne propose que les siennes.
+    setRoute(patch, 0, source::lfo1, param::srcPitch);
+    CHECK(turnRoute(facade, patch, 0, Facade::notch, false, true));
+    CHECK(route.dest == param::srcLevel); // modele OFF : aucune case
+    patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::swarmer);
+    setRoute(patch, 0, source::lfo1, param::srcPitch);
+    CHECK(turnRoute(facade, patch, 0, Facade::notch, false, true));
+    CHECK(route.dest == param::ofSourceCase(1)); // SWARMER : cases 2 a 8
+    CHECK(turnRoute(facade, patch, 0, 7 * Facade::notch, false, true));
+    CHECK(route.dest == param::srcLevel);
+
+    // Alt hors du module MOD : rien.
+    goTo(facade, "AMP");
+    CHECK(!facade.turn(0, Facade::course, false, patch, false, true).has_value());
+}
+
+TEST_CASE("facade : une destination lue du fichier et non proposee reste, le premier cran rejoint la voisine", "[facade][route]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "MOD");
+    setRoute(patch, 0, source::lfo1, param::ampDecay); // une duree : jouee, affichee, hors du defilement
+    CHECK(turnRoute(facade, patch, 0, Facade::notch, false, true));
+    CHECK(patch.routes[0].dest == param::ampSustain);
+    setRoute(patch, 0, source::lfo1, param::ampRelease);
+    CHECK(turnRoute(facade, patch, 0, -Facade::notch, false, true));
+    CHECK(patch.routes[0].dest == param::ampSustain);
 }

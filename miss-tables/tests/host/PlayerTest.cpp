@@ -541,3 +541,38 @@ TEST_CASE("parties : un evenement de l'hote vise la partie qu'il nomme", "[host]
     REQUIRE(rig.synth.param(1, misstables::param::ampRelease) == 0.5f);
     REQUIRE(rig.synth.param(0, misstables::param::ampRelease) != 0.5f);
 }
+
+TEST_CASE("route : un evenement route pose, change et libere une route de la partie visee", "[host][player][route]")
+{
+    using namespace misstables;
+    Rig rig;
+    rig.synth.loadPatch(1, defaultPatch());
+    const auto send = [&rig](int part, int route, int source, int dest)
+    {
+        Event e{Event::Kind::route, route, static_cast<float>(source), 0.0};
+        e.part = part;
+        e.extra = dest;
+        rig.queue.push(e);
+    };
+    send(1, 4, source::lfo2, param::ofFilter(0, flt::cutoff));
+    Event depth{Event::Kind::param, param::ofRoute(4), 0.4f, 0.0};
+    depth.part = 1;
+    rig.queue.push(depth);
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.route(1, 4).source == source::lfo2);
+    REQUIRE(rig.synth.route(1, 4).dest == param::ofFilter(0, flt::cutoff));
+    REQUIRE(rig.synth.param(1, param::ofRoute(4)) == 0.4f);
+    REQUIRE(rig.synth.route(0, 4).source == source::none); // l'autre partie n'a pas bouge
+
+    send(1, 4, source::none, param::ofFilter(0, flt::cutoff));
+    rig.render(blockSize, 0.0);
+    REQUIRE(rig.synth.route(1, 4).source == source::none);
+    REQUIRE(rig.synth.param(1, param::ofRoute(4)) == 0.0f);
+
+    // Rang hors bornes : sans effet, sans faute.
+    send(0, numRoutes, source::lfo1, param::ampLevel);
+    send(0, -1, source::lfo1, param::ampLevel);
+    rig.render(blockSize, 0.0);
+    for (int r = 0; r < numRoutes; ++r)
+        REQUIRE(rig.synth.route(0, r).source == source::none);
+}

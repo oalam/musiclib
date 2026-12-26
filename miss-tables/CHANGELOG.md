@@ -70,6 +70,32 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.61.0] - 2026-12-26
+
+### Ajouté
+
+- Routes de modulation dans la fenêtre [8.H] : module `MOD` après
+  `STEPS`, pages `MOD1` à `MOD4`, une case par route (8 x 4 = 32). Sans
+  touche, l'encodeur règle la profondeur (-1 à 1, `Maj` pour le réglage
+  fin) ; `Ctrl` + encodeur la source, de `NONE` (route libérée) à
+  `macro8` ; `Alt` + encodeur le réglage voisin dans le module de la
+  destination ; `Ctrl` + `Alt` + encodeur le premier réglage du module
+  voisin. Une route posée naît vers `op1.level`, à 0. `Alt` tenue ne
+  coupe plus l'édition sur le module `MOD`.
+- Dessin d'une case de route : la source, le module et le réglage de la
+  destination sur trois lignes, la barre de profondeur qui part du
+  milieu, le rang de la route et la profondeur en clair dessous ; une
+  route libre laisse sa case vide. Encodeur tourné : le bandeau écrit
+  la route entière (`ROUTE 3=LFO2 FILTER1 CUT +25`).
+- Moteur et hôte : `setRoute` (`engine/Patch.h`), `Synth::setRoute`,
+  événement `route` (`host/Player.h`), appliqué sans verrou ;
+  `destGroups` (`engine/Mod.h`) range les destinations par module.
+- Sauvegarde : dès qu'une source ou une destination a changé, la liste
+  `routes` du patch est réécrite en entier (route libre au milieu en
+  `null`, routes libres de fin omises, clé retirée sans route).
+- Manuel : « Régler les routes dans l'app » (note Modulation), image
+  `19-icone-page-mod.svg`.
+
 ## [0.60.1] - 2026-12-26
 
 ### Modifié

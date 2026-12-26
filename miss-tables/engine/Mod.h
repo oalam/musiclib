@@ -2,7 +2,9 @@
 
 #include "engine/Config.h"
 
+#include <string>
 #include <string_view>
+#include <vector>
 
 // Modulation : sources et routes (SPEC.md, « Modulation : 32 routes »). Une
 // route ajoute a sa destination : profondeur x source x plage du parametre.
@@ -37,6 +39,24 @@ namespace misstables
         int source = source::none; // none : route libre
         int dest = -1;             // indice d'un parametre continu
     };
+
+    // Destinations qu'une route peut prendre a l'ecran (ARBITRAGES.md, slice
+    // 8.H, proposition 5), rangees par module dans l'ordre du signal puis de
+    // la modulation : OP1 a OP4, SRC, MATRIX, FILTER1, FILTER2, RESO, AMP,
+    // ENV1 a ENV3, LFO1 a LFO4, ROUTE, FX, MACRO, VOICE, ACCENT. Tous les
+    // reglages continus, sauf les durees d'enveloppe (attack, decay,
+    // release : une route vers elles est sans effet). Rangs croissants dans
+    // un module. La profondeur de la route elle-meme et les cases que le
+    // modele de la source ne nomme pas sont ecartees par l'appelant.
+    struct DestGroup
+    {
+        std::string name;     // nom ecrit a l'ecran
+        std::vector<int> ids; // rangs de la table des parametres
+    };
+    const std::vector<DestGroup>& destGroups();
+    // Rang dans destGroups() du module d'un parametre, propose ou non ; -1
+    // pour un rang hors table ou un reglage sans module (filter.routing).
+    int destGroupOf(int id);
 
     // Ce que le jeu apporte a toute la partie.
     struct Controls

@@ -65,6 +65,17 @@ namespace misstables
     void setStep(Patch& patch, int id, float value);
     float stepOf(const Patch& patch, int id);
 
+    // Edition d'une route en jeu (ARBITRAGES.md, slice 8.H). Rang hors de 0 a
+    // numRoutes - 1 ou source hors table : sans effet.
+    //  - source::none : la route est liberee, sa destination oubliee et sa
+    //    profondeur remise a 0 ;
+    //  - une source sur une route libre : la route nait avec une profondeur
+    //    de 0, vers `dest`, ou vers op1.level si `dest` n'est pas un
+    //    parametre continu ;
+    //  - sinon la source et la destination changent, la profondeur reste ;
+    //    un `dest` qui n'est pas un parametre continu garde la destination.
+    void setRoute(Patch& patch, int route, int source, int dest);
+
     // tableFolder : le dossier ou lire les tables de fichier que le patch cite
     // (vide : tables deja dans la banque seulement).
     Patch parsePatch(std::string_view json, const std::filesystem::path& tableFolder = {});
@@ -79,8 +90,11 @@ namespace misstables
     // donne a la lecture est ecrit par son nom (table et valeur a choix par
     // leur nom, profondeur d'une route dans sa route ; reglages du bus dans
     // l'objet "bus" quand `edited` en porte ; liste de pas d'un LFO dans
-    // l'objet "steps" quand elle differe, au centieme de demi-ton). Le reste du texte
-    // (matrices, listes de formes, routes, bus, ordre des cles) est garde ; la
+    // l'objet "steps" quand elle differe, au centieme de demi-ton ; liste
+    // "routes" recrite en entier des qu'une source ou une destination
+    // differe : une route libre au milieu en null, celles de fin omises,
+    // slice 8.H). Le reste du texte
+    // (matrices, listes de formes, bus, ordre des cles) est garde ; la
     // mise en page est refaite, une cle par ligne. Relu par parsePatch, le
     // resultat rend les parametres de `edited`. Leve PatchError si `json` ne
     // se lit pas.

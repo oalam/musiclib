@@ -81,7 +81,8 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `A Z E R T Y U I` | en `EDIT` : monter les encodeurs 1 à 8, tant que la touche est tenue |
 | `Q S D F G H J K` | en `EDIT` : les descendre |
 | `Maj` tenue | réglage 8 fois plus fin ; sur `TUNE` et `PIT` de la source, au centième de demi-ton |
-| `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur. Case `TBL` d'un opérateur : l'encodeur change de dossier de tables (« Tables d'onde », « Parcourir les tables dans l'app »). `TUNE` et `PIT` de la source : l'encodeur saute d'octave en octave |
+| `Ctrl` tenue | page `FX` : l'encodeur change l'effet de la case au lieu de sa valeur. Case `TBL` d'un opérateur : l'encodeur change de dossier de tables (« Tables d'onde », « Parcourir les tables dans l'app »). `TUNE` et `PIT` de la source : l'encodeur saute d'octave en octave. Module `MOD` : l'encodeur change la source de la route |
+| `Alt` tenue | module `MOD` seulement : l'encodeur change la destination de la route, réglage voisin du même module ; avec `Ctrl`, module voisin (« Modulation », « Régler les routes dans l'app »). Ailleurs, `Alt` tenue coupe les encodeurs |
 | Barre d'espace | en `EDIT` : note d'essai, la dernière note jouée (do 3 à défaut) |
 | `Cmd` + `S` | sauver |
 
@@ -121,8 +122,8 @@ cran tous les quarts de seconde.
 
 Un clavier MIDI branché joue dans les deux modes. Sur la page `MATRIX`,
 seule la position dans la liste de matrices se règle ; les cases d'une
-matrice, les routes de modulation et les macros se règlent encore dans
-le fichier.
+matrice et les macros se règlent encore dans le fichier. Les routes de
+modulation se règlent sur le module `MOD`.
 
 ## Deux parties
 

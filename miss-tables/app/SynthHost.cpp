@@ -220,10 +220,26 @@ void SynthHost::pushFocused (host::Event::Kind kind, int note, float value) noex
 
 void SynthHost::setParam (int id, float value)
 {
-    if (id < 0 || id >= icon::allCount || ! partOn (focus))
+    if (id < 0 || id >= icon::editCount || ! partOn (focus))
         return;
     auto& target = parts[index (focus)];
     target.dirty = true;
+    if (icon::isRouteSource (id) || icon::isRouteDest (id))
+    {
+        // Source ou destination d'une route (slice 8.H) : hors de la table des
+        // parametres. La copie et le moteur appliquent la meme regle (setRoute).
+        const bool source = icon::isRouteSource (id);
+        const int route = id - (source ? icon::routeSourceFirst : icon::routeDestFirst);
+        const Route now = target.patch.routes[(std::size_t) route];
+        const int nextSource = source ? (int) value : now.source;
+        const int nextDest = source ? now.dest : (int) value;
+        setRoute (target.patch, route, nextSource, nextDest);
+        host::Event event { host::Event::Kind::route, route, (float) nextSource, host::nowMs() };
+        event.part = focus;
+        event.extra = nextDest;
+        push (event);
+        return;
+    }
     if (icon::isStep (id))
     {
         // Pas d'un LFO (slice 11.B) : hors de la table des parametres.

@@ -31,7 +31,7 @@ namespace misstables::host
         Facade();
 
         // Modules dans l'ordre du signal puis de la modulation : OP 1 a OP 4,
-        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, STEPS, FX, BUS. SRC et RESO
+        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, STEPS, MOD, FX, BUS. SRC et RESO
         // n'ont pas de pad sur la MK2 (SPEC.md, repartition des 16 pads) : leur
         // place y reste a choisir.
         int moduleCount() const { return static_cast<int>(modules_.size()); }
@@ -101,7 +101,22 @@ namespace misstables::host
         //    (resonator.pitch, slice 14.A) : un demi-ton entier par
         //    cran ; `fine` : un centieme de demi-ton tous les
         //    `notch / fineDivider` pas ; `alt` : d'octave en octave.
-        std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);
+        //  - case de route du module MOD (ARBITRAGES.md, slice 8.H) : sans
+        //    touche, la profondeur, reglage continu de -1 a 1 (rien sur une
+        //    route libre) ; `alt` (Ctrl) : la source, un cran tous les
+        //    `notch` pas, de NONE (la route est liberee) a la derniere,
+        //    id = icon::routeSourceFirst + rang ; `option` (Alt) : le reglage
+        //    voisin dans le module de la destination ; `alt` et `option` : le
+        //    premier reglage du module voisin ; id = icon::routeDestFirst +
+        //    rang, valeur = rang du parametre. Bornes aux deux bouts, `fine`
+        //    sans effet, rien sur une route libre. Les durees d'enveloppe,
+        //    la profondeur de la route elle-meme et les cases que le modele
+        //    de la source ne nomme pas ne sont pas proposees ; un module
+        //    sans reglage a proposer est saute.
+        // `option` hors d'une case de route : rien.
+        std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false, bool option = false);
+        // Vrai sur une page du module MOD : Alt tenue n'y coupe pas l'edition.
+        bool routing() const { return module_ == mod_; }
 
         // Geste MDL (slice 13.A, point 5) : les reglages a ecrire avec
         // `change` quand il change le modele de la source et qu'une machine
@@ -126,6 +141,7 @@ namespace misstables::host
         int module_ = 0;
         int steps_ = 0; // rang du module STEPS
         int source_ = 0; // rang du module SRC
+        int mod_ = 0; // rang du module MOD
         // Remplace les pages du module `module` ; vrai : la page affichee a change.
         bool replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast);
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
@@ -133,5 +149,6 @@ namespace misstables::host
         TableCatalog catalog_;
 
         std::optional<Change> turnTable(int id, int notches, bool folder, float now);
+        std::optional<Change> turnRoute(int route, int notches, bool source, bool module, const Patch& patch);
     };
 }

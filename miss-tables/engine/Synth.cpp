@@ -74,6 +74,19 @@ namespace misstables
             misstables::setStep(parts_[static_cast<std::size_t>(part)].patch, id, value);
     }
 
+    void Synth::setRoute(int part, int route, int source, int dest)
+    {
+        if (valid(part))
+            misstables::setRoute(parts_[static_cast<std::size_t>(part)].patch, route, source, dest);
+    }
+
+    Route Synth::route(int part, int route) const
+    {
+        if (!valid(part) || route < 0 || route >= numRoutes)
+            return {};
+        return parts_[static_cast<std::size_t>(part)].patch.routes[static_cast<std::size_t>(route)];
+    }
+
     bool Synth::usesTable(int index) const
     {
         for (const auto& part : parts_)

@@ -38,6 +38,31 @@ namespace misstables::icon
     constexpr bool isStep(int id) { return id >= stepFirst && id < allCount; }
     // Vrai pour un pas (pas pour le nombre de pas).
     constexpr bool isStepValue(int id) { return isStep(id) && !lfo::isLength(id - stepFirst); }
+    // Routes de modulation (ARBITRAGES.md, slice 8.H). Une case de route cite
+    // sa profondeur (param::ofRoute) : l'encodeur seul la regle comme tout
+    // reglage continu. La source et la destination ne sont ni parametre ni
+    // case : rangs hors des pages, que seule la facade rend dans un
+    // changement et que l'hote ecrit par setRoute (engine/Patch.h).
+    // Valeur : source::Id (-1 : route liberee) ou rang du parametre vise.
+    inline constexpr int routeSourceFirst = allCount;
+    inline constexpr int routeDestFirst = routeSourceFirst + numRoutes;
+    inline constexpr int editCount = routeDestFirst + numRoutes;
+    constexpr bool isRouteSource(int id) { return id >= routeSourceFirst && id < routeDestFirst; }
+    constexpr bool isRouteDest(int id) { return id >= routeDestFirst && id < editCount; }
+    constexpr bool isRouteDepth(int id) { return id >= param::routeFirst && id < param::routeFirst + numRoutes; }
+    // Pages du module MOD : 8 routes par page, MOD1 a MOD4, dans pages().
+    // Bandeau « MOD2 9-16 ». Une route libre se dessine vide.
+    inline constexpr int routePages = numRoutes / 8;
+    // Ce qu'une case de route ecrit : la source (« LFO2 »), puis le module
+    // et le reglage de la destination (« FILTER1 », « CUT »), dans les
+    // signes de l'ecran. Le reglage porte le nom de sa case sur sa page ; a
+    // defaut, la fin de son nom. Route libre : trois chaines vides.
+    struct RouteText
+    {
+        std::string source, module, setting;
+    };
+    RouteText routeText(const Patch& patch, int route);
+
     // Declaration et valeur d'un reglage, du patch ou du bus (un patch sans
     // objet "bus" : les valeurs par defaut), ou d'un pas. id de 0 a allCount.
     const ParamInfo& infoOf(int id);
@@ -132,7 +157,8 @@ namespace misstables::icon
         std::vector<Group> groups{};
     };
     const std::vector<Page>& pages();
-    const Page* findPage(std::string_view module); // nullptr si inconnue
+    // nullptr si inconnue. Une page de routes se trouve aussi par son premier mot (« MOD1 »).
+    const Page* findPage(std::string_view module);
     // Pages du module SRC pour un modele (ARBITRAGES.md, slice 13.B), hors de
     // pages() sauf la derniere :
     //  - machine : une page par page declaree, titre « FM DRUM 2/4 », chaque
