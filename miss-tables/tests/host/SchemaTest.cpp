@@ -137,3 +137,23 @@ TEST_CASE("schema : filtres en serie ou en parallele, source et resonateur selon
     CHECK_FALSE(schema.nodes[Schema::src].off);
     CHECK_FALSE(schema.nodes[Schema::src].note.empty());
 }
+
+TEST_CASE("schema : la frise donne les emplacements pris et le plus proche de la position", "[schema]")
+{
+    Patch patch = withPreset("STACK");
+    for (std::size_t s = 1; s < numSlots; ++s)
+        patch.matrices.slots[s].used = false;
+    REQUIRE(matrixPreset("PARA", patch.matrices.slots[3].state));
+    patch.matrices.slots[3].used = true;
+    patch.params[param::matrixPosition] = 1.6f; // entre le 1er et le 2e pris : le 2e, emplacement D
+    const Schema schema = host::describe(patch, "MATRIX", "MATRIX");
+    CHECK(schema.slots[0]);
+    CHECK(schema.slots[3]);
+    CHECK_FALSE(schema.slots[1]);
+    CHECK(schema.slot == 3);
+    patch.params[param::matrixPosition] = 1.4f;
+    CHECK(host::describe(patch, "MATRIX", "MATRIX").slot == 0);
+    for (auto& slot : patch.matrices.slots)
+        slot.used = false;
+    CHECK(host::describe(patch, "MATRIX", "MATRIX").slot == -1);
+}

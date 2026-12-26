@@ -91,6 +91,21 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.67.0] - 2026-12-26
+
+### Ajouté
+
+- Cadre `MATRIX` du schéma de la fenêtre du Mac [16.D] : sur la ligne
+  du titre, la frise des 8 emplacements `A` à `H` (pris, libre, le
+  plus proche de la position allumé) ; à gauche, tant que les
+  opérateurs tiennent en deux colonnes, la grille 4 x 4 de la matrice
+  entendue (ligne = source, colonne = cible, profondeur de 0 à 127,
+  cyan `PHASE`, orange `RING`, blanc `SYNC`) ; quand ils tiennent en
+  une colonne, des blocs d'opérateur enrichis : la forme d'onde de la
+  table (vignette des écrans) et le niveau de sortie en barre.
+- `host/Schema` : `Schema::slots` et `Schema::slot`. 1 test (367 au
+  total).
+
 ## [0.66.0] - 2026-12-26
 
 ### Ajouté

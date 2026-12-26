@@ -62,8 +62,24 @@ namespace
     // retombe sur le trait du milieu au lieu de remplir le cadre de bruit.
     constexpr float scopeSilence = 1.0e-5f, scopeFloor = 1.0e-3f;
 
-    juce::Rectangle<int> opBox (const Schema::Place& place)
+    // Cadre MATRIX (slice 16.D) : les operateurs y occupent une a quatre colonnes.
+    // Une seule colonne : blocs enrichis (forme d'onde de la table, niveau de
+    // sortie). Une ou deux : la grille 4 x 4 tient a gauche. Au-dela, les blocs
+    // simples remplissent le cadre.
+    constexpr int richW = 108, richH = 30;
+
+    int opColumns (const Schema& schema)
     {
+        int columns = 1;
+        for (const auto& place : schema.places)
+            columns = std::max (columns, place.rank + 1);
+        return columns;
+    }
+
+    juce::Rectangle<int> opBox (const Schema::Place& place, bool rich)
+    {
+        if (rich)
+            return { matrixFrame.getRight() - 12 - richW, 95 + (2 * place.row - (place.rows - 1)) * 17 - richH / 2, richW, richH };
         const int x = matrixFrame.getRight() - 12 - opW - place.rank * (opW + 16);
         const int centre = 92 + (2 * place.row - (place.rows - 1)) * 18;
         return { x, centre - blockH / 2, opW, blockH };
@@ -72,7 +88,7 @@ namespace
     juce::Rectangle<int> blockBox (const Schema& schema, int block)
     {
         if (block >= Schema::op1 && block <= Schema::op4)
-            return opBox (schema.places[(std::size_t) (block - Schema::op1)]);
+            return opBox (schema.places[(std::size_t) (block - Schema::op1)], opColumns (schema) == 1);
         if (block >= Schema::env1 && block <= Schema::mod)
             return { 432 + (block - Schema::env1) * 58, 168, 50, blockH };
         switch (block)
@@ -159,6 +175,18 @@ namespace
         g.setColour (dim ? muted.withAlpha (0.6f) : on ? juce::Colours::white : colour);
         g.setFont (condensed (16.0f));
         g.drawText (text, area.translated (0, 2), juce::Justification::centred);
+    }
+
+    /** Vignette d'un reglage (engine/Icons, celle des ecrans), dans la couleur donnee. */
+    void drawVignette (juce::Graphics& g, int id, const Patch& patch, juce::Point<int> at, juce::Colour colour)
+    {
+        screen::Screen image (64);
+        icon::draw (image, 0, 0, id, patch);
+        g.setColour (colour);
+        for (int y = 0; y < icon::height; ++y)
+            for (int x = 0; x < icon::width; ++x)
+                if (image.get (x, y))
+                    g.fillRect (at.x + x, at.y + y, 1, 1);
     }
 
     namespace keys = ::host::keys;
@@ -794,6 +822,54 @@ void MainComponent::paintSchema (juce::Graphics& g)
     g.setFont (condensed (13.0f));
     g.drawText ("MATRIX   " + juce::String (schema.nodes[Schema::matrix].note), box (Schema::matrix).reduced (8, 3).removeFromTop (16).translated (0, 2), juce::Justification::topLeft);
 
+    // Frise des 8 emplacements, sur la ligne du titre : pris en clair, libre
+    // en sombre, le plus proche de la position allume.
+    const int columns = opColumns (schema);
+    const bool rich = columns == 1;
+    for (int s = 0; s < numSlots; ++s)
+    {
+        const juce::Rectangle<int> slot (box (Schema::matrix).getRight() - 8 - (numSlots - s) * 19, box (Schema::matrix).getY() + 4, 17, 14);
+        const bool used = schema.slots[(std::size_t) s], near = s == schema.slot;
+        g.setColour (near ? lit : used ? buttonFill : hollow);
+        g.fillRoundedRectangle (slot.toFloat(), 3.0f);
+        g.setColour (near ? cyan : used ? frame.brighter (0.35f) : frame);
+        g.drawRoundedRectangle (slot.toFloat().reduced (0.5f), 3.0f, 1.0f);
+        g.setColour (near ? juce::Colours::white : used ? ink : muted.withAlpha (0.45f));
+        g.setFont (condensed (12.0f));
+        g.drawText (juce::String::charToString ((juce::juce_wchar) ('A' + s)), slot.translated (0, 2), juce::Justification::centred);
+    }
+
+    // Grille 4 x 4 de la matrice entendue, a gauche tant que les operateurs
+    // tiennent en deux colonnes : ligne = source, colonne = cible, la
+    // profondeur de 0 a 127 dans la couleur du type.
+    if (columns <= 2)
+    {
+        const int x0 = box (Schema::matrix).getX() + 8, y0 = box (Schema::matrix).getY() + 32, labelW = 14, cw = 28, ch = 20;
+        g.setFont (mono (9.0f));
+        for (int i = 0; i < numOps; ++i)
+        {
+            g.setColour (muted);
+            g.drawText (juce::String (i + 1), x0 + labelW + i * cw, y0, cw - 2, ch - 2, juce::Justification::centred);
+            g.drawText (juce::String (i + 1), x0, y0 + (i + 1) * ch, labelW - 2, ch - 2, juce::Justification::centred);
+            for (int to = 0; to < numOps; ++to)
+            {
+                g.setColour (buttonFill);
+                g.fillRoundedRectangle (juce::Rectangle<int> (x0 + labelW + to * cw, y0 + (i + 1) * ch, cw - 2, ch - 2).toFloat(), 3.0f);
+            }
+        }
+        for (const auto& cell : schema.cells)
+        {
+            const juce::Rectangle<int> at (x0 + labelW + cell.to * cw, y0 + (cell.from + 1) * ch, cw - 2, ch - 2);
+            g.setColour (lit.withAlpha (0.7f));
+            g.fillRoundedRectangle (at.toFloat(), 3.0f);
+            g.setColour (cell.type == CellType::ring ? orange : cell.type == CellType::sync ? ink : cyan);
+            g.drawText (juce::String (juce::roundToInt (cell.depth * 127.0f)), at, juce::Justification::centred);
+        }
+        g.setColour (muted.withAlpha (0.7f));
+        g.setFont (mono (8.0f));
+        g.drawText ("row: source  col: target", x0, y0 + 5 * ch + 2, 140, 10, juce::Justification::centredLeft);
+    }
+
     // Trajet du signal.
     g.setColour (muted);
     for (int op = 0; op < numOps; ++op)
@@ -927,6 +1003,20 @@ void MainComponent::paintSchema (juce::Graphics& g)
         g.drawRoundedRectangle (area.toFloat().reduced (0.5f), 4.0f, aimed ? 1.5f : 1.0f);
         g.setColour (aimed ? juce::Colours::white : node.off ? muted.withAlpha (0.55f) : ink);
         g.setFont (condensed (14.0f));
+        if (rich && block >= Schema::op1 && block <= Schema::op4)
+        {
+            // Bloc enrichi : le nom, la forme d'onde de la table, le niveau de sortie en barre.
+            const int op = block - Schema::op1;
+            g.drawText (juce::String (std::string (host::blockName ((Schema::Block) block))), area.withWidth (42).translated (0, 2), juce::Justification::centred);
+            drawVignette (g, param::ofOp (op, op::table), host.currentPatch(), { area.getX() + 42, area.getY() + 1 },
+                          aimed ? juce::Colours::white : node.off ? muted.withAlpha (0.45f) : cyan);
+            const auto bar = juce::Rectangle<int> (area.getRight() - 6, area.getY() + 3, 3, area.getHeight() - 6);
+            g.setColour (frame);
+            g.fillRect (bar);
+            g.setColour (node.off ? muted : cyan);
+            g.fillRect (bar.withTop (bar.getBottom() - juce::roundToInt (juce::jlimit (0.0f, 1.0f, schema.out[(std::size_t) op]) * (float) bar.getHeight())));
+            continue;
+        }
         const juce::String note (node.note);
         g.drawText (juce::String (std::string (host::blockName ((Schema::Block) block))),
                     note.isEmpty() ? area.translated (0, 2) : area.withTrimmedBottom (9).translated (0, 2), juce::Justification::centred);

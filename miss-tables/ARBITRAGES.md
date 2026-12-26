@@ -5819,7 +5819,7 @@ fils on attend de l'ordre de 12 x 8 = 100 notes par seconde, sous les
 150 de l'estimation. À mesurer en 15.B.
 
 
-## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26)
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26 ; 16.D recadrée et codée le même jour)
 
 Maquette : `maquettes/fenetre-mac.html` (page statique ; quatre zones
 s'y cliquent pour simuler un changement de focus : `FX`, le cadre
@@ -5953,7 +5953,7 @@ description du schéma hors de JUCE, découpage 16.A à 16.E.
 | 16.A | habillage : couleurs, bandeau, afficheur des patchs, colonne des parties, encodeurs dessinés, focus clavier pris d'office ; rien ne change dans les gestes | mineure |
 | 16.B | schéma de la voix : description des blocs et des liens hors de JUCE, bloc du module courant allumé, groupe des opérateurs d'après la matrice, blocs éteints, liserés | mineure |
 | 16.C | oscilloscope de sortie | mineure |
-| 16.D | zone de détail : un dessin par focus | mineure |
+| 16.D | cadre `MATRIX` : frise des emplacements, grille 4 x 4, blocs enrichis (la zone de détail par focus, retirée le 2026-12-26) | mineure |
 | 16.E | manuel : note `04-app-mac.md` reprise, captures | correctif |
 
 ### Arbitrages du 2026-12-26 (propositions closes)
@@ -6148,7 +6148,76 @@ Posé en codant, à revoir à l'usage :
    deux blocs voisins ; sur un son stable cela ne se voit pas.
 10. **Texte** `dBFS` en anglais, comme le reste de la fenêtre.
 
-Suite : essai au clavier des 16.B et 16.C, puis 16.D.
+Essayée par l'utilisateur le 2026-12-26 : visuel « plutôt bien »,
+« c'est fonctionnel d'après mes tests » (détail des essais non
+précisé).
+
+Suite : 16.D.
+
+### État de la 16.D (zone de détail codée puis retirée, cadre `MATRIX` codé le 2026-12-26, v0.67.0)
+
+Retirée sur décision de l'utilisateur, au vu des captures : « on va
+supprimer cette zone détail qui ne sert à rien. Il vaut mieux
+valoriser la zone un peu vide de la matrix ». Le cadre du schéma
+n'est donc pas coupé en deux ; la fenêtre reste à 1112 x 678 points. L'arbitrage du cadrage « en bas une zone dynamique, le détail
+du bloc qui a le focus », la table « Détail par focus » et les
+propositions 12 et 15 sont sans objet.
+
+Ce qui a été codé, pour mémoire (jamais commité, code non gardé) :
+une zone de 112 points sous la voix, fenêtre à 800 points ;
+`Schema::Detail` dans `host/Schema`, calculé sans JUCE ; une rangée
+de cases à vignettes de `engine/Icons` par module, la grille 4 x 4
+de la matrice avec sorties et frise des emplacements, les 32 routes
+de `MOD` sur 4 colonnes, les pas d'un LFO en barres, la chaîne `FX`.
+
+Ce que l'essai a montré :
+
+1. **Double emploi** : pour `RESO`, `AMP`, `BUS`, `ENV`, `LFO`, le
+   détail redessinait les cases de la page affichée. Une première
+   reprise (ne garder que ce que les écrans ne montrent pas, colonnes
+   de routes `TARGETS` / `MODULATED BY`) laissait la zone presque
+   vide sur ces modules.
+2. **Ce que les écrans ne montrent pas** et que la zone apportait :
+   la grille de la matrice, ses niveaux de sortie et la frise des 8
+   emplacements ; les niveaux du `MIXER` ; les 32 routes d'un coup ;
+   tous les pas d'un LFO ; les trois pages d'un opérateur réunies.
+3. **Cadre `MATRIX` souvent vide** : 300 x 156 points ; avec des
+   opérateurs en une colonne (`fx/vortex`, `PARA`), les trois quarts
+   gauches sont vides ; avec une pile de quatre rangs (`STACK`), les
+   quatre colonnes de 70 points le remplissent.
+
+**Cadre `MATRIX`, arbitré par l'utilisateur le 2026-12-26** (trois
+choix retenus sur quatre proposés ; le niveau de sortie écrit sur le
+fil vers le `MIXER` n'a pas été retenu) : frise des emplacements,
+grille 4 x 4 à gauche, blocs d'opérateur enrichis.
+
+Fait : `Schema::slots` et `Schema::slot` dans `host/Schema` ; frise,
+grille et blocs enrichis dans `MainComponent::paintSchema`. 367 tests
+verts (366 + 1). Vu en capture : `fx/vortex` (une colonne, quatre
+blocs enrichis, `OP 2` à `OP 4` sombres, barres de niveau vides,
+grille vide, `A` allumé) ; `essais/hydra` (deux colonnes, blocs
+simples, grille à trois cases, une blanche, une orange, une cyan).
+Pas vu : trois ou quatre colonnes (grille absente), plusieurs
+emplacements pris, une position entre deux emplacements, un bloc
+enrichi avec niveau non nul. Rien n'a été essayé au clavier.
+
+Posé en codant, à revoir à l'usage :
+
+1. **Blocs enrichis en une colonne seulement** : 108 x 30 points,
+   pas de 34. En deux colonnes la grille prend la place ; les blocs
+   restent simples.
+2. **Grille = matrice entendue**, comme les flèches : à une position
+   entre deux emplacements elle montre le mélange, pas un emplacement
+   tel qu'écrit. Les types ne sont pas écrits (`PH`, `RI`, `SY`),
+   seulement la couleur.
+3. **Niveau de sortie** d'un bloc enrichi : une barre de 3 points,
+   sans nombre.
+4. **Forme d'onde** : la vignette de `TBL` à la taille des écrans
+   (58 x 28), valeurs du patch.
+5. **Libellés de la grille** : `1` à `4`, et `row: source  col:
+   target` dessous, en anglais.
+
+Suite : essai au clavier, puis 16.E (manuel).
 
 ### Hors périmètre
 

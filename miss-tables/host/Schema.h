@@ -60,6 +60,10 @@ namespace misstables::host
         std::array<Place, numOps> places{};
         std::array<float, numOps> out{}; // niveaux de sortie entendus
         std::vector<Cell> cells;
+        // Frise des emplacements de la matrice (slice 16.D) : ceux qui sont
+        // pris, et le plus proche de la position (-1 : aucun n'est pris).
+        std::array<bool, numSlots> slots{};
+        int slot = -1;
         std::vector<Wire> wires;
         bool parallel = false; // filtres en parallele ; faux : en serie
     };

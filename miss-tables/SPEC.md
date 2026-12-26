@@ -870,6 +870,18 @@ flèches cyan, seul `OP 1` relié au `MIXER`. Les deux filtres sont
 câblés en série ou en parallèle selon `ROUT`. La description
 (`host/Schema`) se calcule sans JUCE ; la fenêtre la peint.
 
+**Cadre `MATRIX`** (slice 16.D) : il porte ce que la page `MATRIX` ne
+montre pas. Exemple : `essais/hydra`, opérateurs en deux colonnes ; la
+grille écrit 127 en ligne 1 colonne 2, 64 orange en ligne 2 colonne 3,
+64 cyan en ligne 4 colonne 1, et `A` est allumé dans la frise.
+
+| Élément | Règle |
+|---|---|
+| frise | ligne du titre, `A` à `H` : emplacement pris en clair, libre en sombre, le plus proche de la position allumé (la position compte les emplacements pris) |
+| grille 4 x 4 | à gauche, quand les opérateurs tiennent en une ou deux colonnes ; ligne = source, colonne = cible ; la matrice entendue, comme les flèches ; profondeur de 0 à 127, cyan `PHASE`, orange `RING`, blanc `SYNC` |
+| blocs enrichis | quand les opérateurs tiennent en une colonne : nom, forme d'onde de la table (vignette de `TBL`), niveau de sortie entendu en barre à droite |
+| trois ou quatre colonnes | blocs simples, sans grille : la pile remplit le cadre |
+
 **Oscilloscope de sortie** (slice 16.C), dans le cadre `OUT` : une
 période du son de la partie visée, en cyan pour la partie 1, en orange
 pour la partie 2. Exemple : la 440 Hz tenu sur un patch à un sinus, le
@@ -1241,8 +1253,9 @@ ARBITRAGES.md, sous le même nom.
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 10 confirmées ; 15.A (socle) codée le 2026-12-26, miss-match v0.2.0 ; 15.B à 15.E à venir |
 | 16.A | habillage de la fenêtre : bandeau, afficheur des deux patchs, rang des parties, encodeurs dessinés, focus clavier pris d'office | 0.64.0 | codé le 2026-12-26 ; regardé à l'écran le même jour |
 | 16.B | schéma de la voix : blocs dans l'ordre du signal, module affiché allumé, opérateurs rangés d'après la matrice, blocs coupés, routes du module affiché ; `host/Schema` sans JUCE | 0.65.0 | codé le 2026-12-26 ; regardé en capture sur deux patchs, pas essayé au clavier |
-| 16.C | oscilloscope de sortie dans le cadre `OUT` : une période de la partie visée, calée sur la dernière note, ramenée à sa crête, crête en dBFS ; `engine/Scope` sans JUCE | 0.66.0 | codé le 2026-12-26 ; regardé en capture sur un patch (`fx/vortex`, deux notes), pas essayé au clavier |
-| 16.D et 16.E | fenêtre du Mac en panneau, affichage seul, sans souris : détail du module qui a le focus ; manuel ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; arbitré et réaligné sur la slice 14 et la 8.H le même jour, propositions 12 à 15 confirmées ; à coder |
+| 16.C | oscilloscope de sortie dans le cadre `OUT` : une période de la partie visée, calée sur la dernière note, ramenée à sa crête, crête en dBFS ; `engine/Scope` sans JUCE | 0.66.0 | codé le 2026-12-26 ; regardé en capture sur un patch (`fx/vortex`, deux notes) ; essayé par l'utilisateur le même jour : « c'est fonctionnel » |
+| 16.D | cadre `MATRIX` du schéma : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis ; `Schema::slots` | 0.67.0 | codé le 2026-12-26 à la place de la zone de détail du focus, codée puis retirée le même jour sur décision de l'utilisateur (elle répétait les écrans ; ARBITRAGES.md, « État de la 16.D ») ; regardé en capture sur `fx/vortex` et `essais/hydra` ; pas essayé par l'utilisateur |
+| 16.E | manuel : note `04-app-mac.md` reprise, captures | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 ») ; à faire |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
