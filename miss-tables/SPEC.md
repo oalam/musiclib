@@ -1180,7 +1180,7 @@ ARBITRAGES.md, sous le même nom.
 | 14 (retours d'essai) | bandeau par écran (`P1:` / `P2:`, nom long du côté de l'encodeur), flèches latérales = module et verticales = page, pictogramme du type de filtre, dessins de `DRV` / `ENV` / `KEY` et de `STRC`, sortie muette sur une valeur non numérique | 0.59.0 | codé le 2026-12-26 ; à essayer dans la fenêtre ; visuels Elektron des LFO et protection de niveau à cadrer |
 | 14.C | réglages à choix : pilule d'interrupteur (`PHS`), mot sur une pilule (`MRPH`, `FLT`, `SHP`, `ROUT`) ; titre de groupe `ENV` sous les enveloppes | 0.62.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
 | 14.D | gestes de page dans l'app : défaut d'un réglage, page aux défauts, à l'état sauvé, au hasard, valeurs chiffrées | 0.63.0 | codé le 2026-12-26, touches arbitrées le même jour ; à essayer dans la fenêtre |
-| 14.E | manuel : vignettes réexportées, pages des modules réécrites | | cadré et arbitré le 2026-12-25 |
+| 14.E | manuel : vignettes réexportées avec leurs points de page, textes des pages des modules repris | 0.63.1 | fait le 2026-12-26 ; slice 14 codée en entier, 14.C et 14.D à essayer dans la fenêtre |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

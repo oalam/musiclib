@@ -70,6 +70,20 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.63.1] - 2026-12-26
+
+### Modifié
+
+- Manuel [14.E] : 14 images des pages réexportées (`manual/icones.sh`)
+  avec l'ordre des cases de la 14.B, les pilules et le titre de groupe
+  de la 14.C, les points de page de la 14.A. Textes « Les réglages à
+  l'écran » repris dans « Opérateurs », « Mutants », « Filtres »,
+  « Résonateur », « Ampli », « Effets », « Bus », « Modulation » ;
+  « L'app Mac » et « État d'avancement » mis à jour.
+- Outil `miss-tables-icons` : une planche `page:<MODULE>` porte les
+  points de page de son module, ceux de la façade (il ne les posait
+  que sur `SRC`).
+
 ## [0.63.0] - 2026-12-26
 
 ### Ajouté

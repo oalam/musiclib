@@ -28,8 +28,9 @@ P x DLY -> coupe-bas -> delay -> échos D ---------> (+)
 (P + D) x REV -> coupe-bas -> réverbe ------------> (+)
 ```
 
-La page `BUS` des écrans : les échos du delay (`TIME`, `FBK`), sa
-montée (`RISE`), le coupe-bas (`LCUT`) et la queue de la réverbe (`REV`).
+La page `BUS` des écrans. À gauche, le delay : ses échos (`TIME`,
+`FBK`, un seul dessin) et sa montée (`RISE`). À droite, la queue de la
+réverbe (`REV`) et le coupe-bas (`LCUT`), commun aux deux.
 
 ![Page BUS du patch fx-delay](img/18c-icone-page-bus.svg)
 

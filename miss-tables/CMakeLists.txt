@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.63.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.63.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -137,7 +137,7 @@ target_link_libraries(miss-tables-icons-draw PUBLIC miss-tables-engine oalam-scr
 target_compile_options(miss-tables-icons-draw PRIVATE ${MISSTABLES_WARNINGS})
 
 add_executable(miss-tables-icons tools/Icons.cpp)
-target_link_libraries(miss-tables-icons PRIVATE miss-tables-icons-draw)
+target_link_libraries(miss-tables-icons PRIVATE miss-tables-facade)
 target_compile_options(miss-tables-icons PRIVATE ${MISSTABLES_WARNINGS})
 
 # Entre un hote et le moteur, sans JUCE : evenements de jeu, file, rendu par

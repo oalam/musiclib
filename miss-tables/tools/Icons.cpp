@@ -15,6 +15,7 @@
 // Rejouer la liste reecrit les memes fichiers a l'octet pres.
 
 #include "engine/Icons.h"
+#include "host/Facade.h"
 #include "engine/Source.h"
 
 #include <cstdio>
@@ -148,6 +149,17 @@ namespace
                 page = icon::findPage(target.substr(5));
             if (page == nullptr)
                 throw ListError("page inconnue : " + target);
+            // Les autres modules portent aussi leurs points de page (slices
+            // 14.A et 14.E) : ceux de la facade, arrivee sur cette page.
+            if (target.rfind("page:SRC", 0) != 0)
+            {
+                host::Facade facade;
+                facade.follow(patch);
+                for (int m = 0; m < facade.moduleCount() && marks.pages == 0; ++m, facade.stepModule(1))
+                    for (int p = 0; p < 8 && marks.pages == 0; ++p, facade.stepPage(1))
+                        if (&facade.page() == page)
+                            marks = facade.marks();
+            }
             Screen left(Screen::maxWidth);
             Screen right(Screen::maxWidth);
             icon::drawPage(left, right, *page, patch, nullptr, marks);

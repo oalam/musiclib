@@ -60,10 +60,14 @@ mesure.**
 
 ![Page du LFO 1 du patch formes](img/19-icone-page-lfo.svg)
 
-`SHP` et `PHS` partagent un dessin large : un cycle entier, à partir de
-la phase de départ. `SPD` et `MULT` partagent le suivant : ce que le
-LFO parcourt en une mesure, ici 8 x 4 = 32, un quart de cycle, soit la
-première montée du triangle.
+La page reprend celle des LFO d'Elektron. `SHP` et `PHS` partagent un
+dessin large, la forme entre deux accolades, à partir de la phase de
+départ : sa largeur vaut une mesure, la forme s'y répète selon `SPD` x
+`MULT` (ici 8 x 4 = 32, un quart de cycle, soit la première montée du
+triangle). `SPD` est un cadran à deux sens, l'aiguille en haut à zéro ;
+`MULT` un cadre qui écrit la base (`BPM` ou `FIX`) et le facteur. Sur
+l'écran de droite, `MODE` dessine le parcours du LFO après une note,
+`FADE` sa rampe de fondu, `LEN` écrit le nombre de pas.
 
 ![Vignette de lfo1.fade à -0,6](img/19-icone-lfo-fondu.svg)
 

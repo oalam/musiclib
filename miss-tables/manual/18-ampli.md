@@ -34,8 +34,12 @@ seul en 0,8 s :
 
 ![Page de l'ampli du patch stack](img/18-icone-page-ampli.svg)
 
-`LVL` est en première case, sur l'écran de gauche ; l'enveloppe occupe
-l'écran de droite, un seul tracé pour ses quatre encodeurs.
+L'enveloppe occupe l'écran de gauche, un seul tracé pour ses quatre
+encodeurs, avec `ENV` entre deux traits dessous ; les noms `ATK`,
+`DEC`, `SUS`, `REL` et leurs durées reviennent dès qu'un des quatre
+encodeurs tourne. Sur l'écran de droite, trois cases vides puis `LVL`,
+un fader dans son cadre, en dernière case : c'est la place de tout
+niveau sur ces écrans.
 
 Attaque en ligne droite, chute et relâchement en courbe qui ralentit.
 Pour une chute ou un relâchement réglé à `T` secondes :

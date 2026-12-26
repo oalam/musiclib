@@ -116,8 +116,10 @@ manuel donnent les plages du patch.
 Chaque écran règle un objet : sur `AMP`, l'enveloppe à gauche et le
 niveau, en fader, en dernière case à droite ; sur `OP1`, l'onde à
 gauche (`TBL POS MRPH PHS`), la hauteur et le niveau à droite (`RAT DET
-PIT LVL`). Les images des pages dans les chapitres des modules datent
-d'avant cet ordre ; elles seront réexportées.
+PIT LVL`). Un choix court s'écrit sur une pilule (`MRPH`, `ROUT`), ou
+se lit sur un interrupteur (`PHS`) ; sous le tracé d'une enveloppe,
+`ENV` entre deux traits remplace les quatre noms, qui reviennent dès
+qu'un de ses encodeurs tourne.
 
 Une touche tenue parcourt toute la plage d'un réglage en 4 secondes
 environ. Une fréquence avance en octaves ; une durée d'enveloppe avance
@@ -240,7 +242,7 @@ Un patch dont le fichier a disparu est ignoré au lancement. L'ancien
 ## Les valeurs jouées
 
 Exemple : page `AMP`, une note tenue. Sur le tracé de l'enveloppe, qui
-occupe l'écran de droite (cases `ATK` `DEC` `SUS` `REL`), une colonne
+occupe l'écran de gauche (cases `ATK` `DEC` `SUS` `REL`), une colonne
 claire monte l'attaque, descend la chute, s'arrête au
 début de la tenue, puis repart au relâchement.
 

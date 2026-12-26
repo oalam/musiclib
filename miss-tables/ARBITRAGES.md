@@ -4926,7 +4926,7 @@ essai dans la fenêtre. La slice 13 est codée en entier ; suite : la 14.
 4. 13.D : transitoires de synthèse d'abord, confirmé.
 5. Ordre : 13.A, 13.B, 13.C, 13.D, 13.E, puis la slice 14.
 
-## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A à 14.D codées le 2026-12-26)
+## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A à 14.E codées le 2026-12-26 ; 14.C et 14.D à essayer dans la fenêtre)
 
 D'où ça vient : la slice 13 n'applique les règles d'écran du Digitone
 qu'au module `SRC`. Demande de l'utilisateur le 2026-12-25 : réaligner
@@ -5366,6 +5366,32 @@ Posé en codant, à confirmer à l'usage :
     lui donne.
 
 Suite : essai dans la fenêtre, puis 14.E.
+
+### État de la 14.E (faite le 2026-12-26, v0.63.1)
+
+Fait : `manual/icones.sh` rejoué, 14 images de pages réécrites (les 10
+laissées en attente depuis la 14.B, plus celles que touchent la 14.C et
+les points de page) ; l'outil `miss-tables-icons` pose les points de
+page sur toutes les planches, en passant par la façade (« État de la
+14.A », point 9). Textes repris sur le nouvel ordre : « Opérateurs »
+(page `OPn`, page d'enveloppe), « Mutants », « Filtres », « Résonateur »,
+« Ampli », « Effets » (`FXDIST`), « Bus », « Modulation » (page LFO),
+« L'app Mac » (l'avertissement sur les images retiré, les valeurs
+jouées de `AMP` à gauche), « État d'avancement ». Quatre planches
+regardées en image (`OP2`, `FILTER1`, `LFO1`, `FXDIST`).
+
+À savoir :
+
+1. **Périmètre** : seuls les passages qui décrivent les écrans ont été
+   repris. Les fiches « Réglages » (nom, rôle, plage, défaut) citent
+   les réglages par leur nom de patch et n'ont pas bougé.
+2. **`manual/11-operateurs.md`** : la tabulation devant le titre, en
+   ligne 1, n'est pas de ces sessions ; elle est restée hors du commit.
+3. **Gestes de page** : décrits dans le tableau des touches de « L'app
+   Mac » (14.D), sans exemple pas à pas ni image des valeurs chiffrées.
+
+Slice 14 : tout est codé. Restent l'essai des 14.C et 14.D dans la
+fenêtre et les points « posés en codant » à confirmer à l'usage.
 
 ### État de la 8.H (codée le 2026-12-26, v0.61.0)
 

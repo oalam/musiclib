@@ -42,9 +42,12 @@ pincée, juste ; `plaque` a-t-elle le timbre métallique attendu ;
 un corps ou devient-elle confuse ; le niveau est-il cohérent avec les
 autres patchs.
 
-Sur les écrans, la page `RESO` : le modèle, sa hauteur, puis `BRT` (la
-pente du spectre), `DAMP` (la courbe d'extinction) et `POS` (le point où
-la corde est tirée). Ici le patch `corde` :
+Sur les écrans, la page `RESO`. À gauche, le modèle : son type, sa
+hauteur `PIT` (une règle graduée par octave, comme `TUNE`), `STRC`
+(huit partiels, serrés ou étirés) et `BRT` (la pente du spectre). À
+droite, la tenue et le dosage : `DAMP` (la courbe d'extinction), `POS`
+(le point où la corde est tirée), une case vide, puis `MIX` en dernière
+case. Ici le patch `corde` :
 
 ![Page RESO du patch corde](img/17-icone-page-resonateur.svg)
 

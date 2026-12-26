@@ -31,14 +31,20 @@ l'octave et la quinte avec une enveloppe plus courte encore.
 ![Première page de l'opérateur 2 du patch stack](img/11-icone-page-op.svg)
 
 Une page de 8 cases, une par encodeur : la vignette, le nom dessous, la
-valeur à droite quand elle en dit plus que le dessin. `LVL`, toujours
-en première case, est une barre ; `TBL` et `POS` partagent un seul
-dessin large, un cycle de la forme lue, mutants compris ; `RAT`, `DET`
-et `PIT`, sur l'écran de droite, partagent le leur : la forme répétée
-selon le `ratio`. Quand plusieurs cases règlent le même objet, il est
-dessiné une fois sur toute leur largeur, à la manière des écrans
-Elektron ; chaque encodeur garde son nom et sa valeur dessous. `POS` écrit sa valeur en centièmes : sur une table à une seule
-forme, le dessin ne bouge pas.
+valeur à droite quand elle en dit plus que le dessin. Chaque écran
+règle un objet. À gauche, l'onde : `TBL` et `POS` partagent un seul
+dessin large, un cycle de la forme lue, mutants compris ; `MRPH` écrit
+son mode sur une pilule (`MIX` ou `SPEC`) ; `PHS` est un interrupteur,
+bouton à droite quand la phase repart à chaque note (`RESET`), à gauche
+quand elle court (`FREE`). À droite, la hauteur et le niveau : `RAT`,
+`DET` et `PIT` partagent la forme répétée selon le `ratio` ; `LVL`,
+toujours en dernière case, est un fader dans son cadre. Quand plusieurs
+cases règlent le même objet, il est dessiné une fois sur toute leur
+largeur, à la manière des écrans Elektron ; chaque encodeur garde son
+nom et sa valeur dessous. `POS` écrit sa valeur de 0 à 127 : sur une
+table à une seule forme, le dessin ne bouge pas. Au bord droit, trois
+points, un par page du module (`OP2`, `OP2ENV`, `OP2MUT`) ; le carré
+marque la page affichée.
 
 `PAN` reprend le nœud papillon de la Digitakt II : le côté vers lequel
 le son part se remplit depuis le centre, jusqu'au trait de position.
@@ -186,9 +192,14 @@ fait la moitié du chemin à 0,15 x T et 90 % à 0,5 x T (voir
 ![Page d'enveloppe de l'opérateur 2 du patch stack](img/11-icone-page-op-env.svg)
 
 Les quatre cases `ATK`, `DEC`, `SUS`, `REL` partagent un seul tracé,
-sur toute la largeur de l'écran ; le nom sous chaque encodeur dit quel
-segment il règle. Une poignée carrée marque chaque point de cassure, à
-la manière de la Digitakt II. La tenue occupe
+sur toute la largeur de l'écran de gauche. Dessous, un titre de groupe,
+`ENV` entre deux traits : le tracé suffit à dire quel encodeur règle
+quel segment. Dès qu'un des quatre encodeurs tourne, les noms et les
+durées reviennent sous le tracé, la valeur réglée à la place du nom de
+son encodeur ; le titre revient une seconde après le dernier cran. Sur
+l'écran de droite, la sortie de l'opérateur : `PAN` et `FLT2`, les
+mêmes réglages que sur la page `MIXER`. Une poignée carrée marque
+chaque point de cassure, à la manière de la Digitakt II. La tenue occupe
 toujours un quart de la largeur ; les trois durées se partagent le
 reste, une durée très courte gardant 3 colonnes pour rester visible.
 
