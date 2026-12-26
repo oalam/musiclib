@@ -5534,7 +5534,7 @@ réordonnées par la slice 14 ; elles ont été laissées telles quelles
 (chapitres du manuel à reprendre en 14.E), seule
 `19-icone-page-mod.svg` est ajoutée.
 
-## Slice 15 : un patch tiré d'un son de référence (cadrée le 2026-12-26, propositions 1 à 4 confirmées, 5 à 10 à confirmer, rien de codé)
+## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés, rien de codé)
 
 Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée
 d'un morceau ; il écrit `patches/perso/hh-909-5.json`, un patch
@@ -5581,7 +5581,9 @@ seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
 | 15.D | outil : son de référence vers patch, retouche par la mesure, rapport d'écart |
 | 15.E | manuel : mode d'emploi, limites, ce qu'il faut refaire quand le moteur change |
 
-### Propositions, à confirmer
+### Propositions (toutes confirmées le 2026-12-26)
+
+La proposition 7 est révisée par le point V6 de la veille, plus bas.
 
 1. **Où et en quoi** : dossier `miss-tables/match/`, en Python, paquet
    à part (`pyproject.toml`, ruff, mypy strict, pytest, CHANGELOG
@@ -5643,6 +5645,88 @@ seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
 - Le modèle n'a entendu que des sons de miss-tables : devant un
   enregistrement réel, sa prédiction peut être loin. À mesurer en
   15.C sur des sons du pack avant de conclure.
+
+### Apports de la veille du 2026-12-26 (arbitrés le 2026-12-26)
+
+Le relevé est dans VEILLE.md, section 7. Ce qu'il change ici.
+
+**Arbitré par l'utilisateur le 2026-12-26 :**
+
+- **V1 : oui au modèle entraîné de zéro, s'il est gérable sur le
+  Mac.** Il entre au banc de la 15.C avec les pré-entraînés. La
+  première mesure de la 15.C est donc le temps d'entraînement sur le
+  Mac (M4 Pro) d'un petit transformeur sur mel à 48 kHz ; s'il ne
+  tient pas dans une durée acceptable, il sort du banc et l'on reste
+  sur un pré-entraîné affiné. Le seuil « gérable » n'est pas chiffré :
+  à proposer avec la mesure.
+- **V2 à V7 : confirmés.** V6 remplace l'ordre de grandeur de la
+  proposition 7 (on part de 100 000 et l'on monte vers le million
+  selon la courbe).
+- **Licences : aucun usage commercial visé.** Les poids sous licence
+  non commerciale ou à accès conditionné (MERT, Stable Audio Open)
+  sont admis au banc.
+
+- **Propositions 5 à 10 : confirmées** (« je couvre tout »). Plus
+  rien à confirmer avant la 15.A.
+
+- **V1. Mettre un modèle entraîné de zéro au banc de la 15.C, à côté
+  des pré-entraînés.** Aucun travail publié n'affine un encodeur
+  pré-entraîné : tous entraînent de zéro un transformeur sur
+  spectrogramme mel, à la cadence du rendu. Et les seuls modèles
+  publics qui voient au-dessus de 16 kHz sont des codecs (DAC, EnCodec
+  48 kHz), faits pour reconstruire et non pour ranger des timbres.
+  L'arbitrage « pré-entraîné que l'on affine » n'est pas rouvert : la
+  proposition 2 dit déjà « sur veille puis sur banc ». Candidats
+  proposés au banc : (i) encodeur de DAC 44,1 kHz affiné (MIT) ;
+  (ii) LAION-CLAP 48 kHz affiné, après lecture du plafond de son mel ;
+  (iii) un encodeur à 16 kHz complété par l'énergie par bandes à
+  48 kHz (le repli de la proposition 2) ; (iv) un petit transformeur
+  sur mel à 48 kHz, de zéro, comme repère. Le banc tranche, sur le
+  palier (a).
+- **V2. Forme canonique des patchs tirés (15.A).** Les 4 opérateurs
+  sont interchangeables : permuter deux opérateurs et les lignes et
+  colonnes de la matrice donne le même son. Une régression répond
+  alors par la moyenne des solutions. Proposition : le tirage range
+  chaque patch sous une forme unique (ordre des opérateurs fixé par
+  une règle, à écrire) avant de le donner au modèle. Remède partiel,
+  dit la littérature ; le remède complet (modèle génératif par flow
+  matching) est hors du premier jet, à reconsidérer si le palier (b)
+  plafonne.
+- **V3. Plusieurs candidats avant la retouche (15.D).** Le modèle rend
+  k patchs (têtes à choix : les k classes les plus probables ; têtes
+  continues : petites variations), on les rend, on garde le meilleur à
+  la mesure, puis la recherche courte part de lui. k à fixer au banc.
+- **V4. Hauteur et durée tirées dans les exemples (15.A, 15.B).**
+  Note tirée sur deux octaves au moins (un jeu rendu sur une seule
+  note rate les désaccords), durée de note tirée, vélocité fixe. Les
+  percussions gardent leur propre plage.
+- **V5. Tirage des réglages calé sur la bibliothèque (15.A).** Chaque
+  réglage tiré dans la distribution relevée sur les patchs du dépôt
+  (`patches/`, hors `essais/`), élargie, plutôt qu'uniformément ; les
+  blocs facultatifs (filtre 2, résonateur, effets, mutants) éteints
+  une fois sur deux. À défaut, un tirage uniforme donne surtout du
+  bruit et des sons muets.
+- **V6. Taille du jeu : viser le million, pas 100 000 (révise la
+  proposition 7).** Les travaux lus en prennent 1 à 2 millions. À
+  150 notes par seconde (estimation de la proposition 7) :
+  1 000 000 / 150 = 6 667 s, soit 1 h 51 min. Place : Bruford tient
+  1 000 000 d'exemples de 4 s en 22 Go de mel à 64 bandes ; à 128
+  bandes et 1,5 s, 22 x 2 x 1,5 / 4 = 16,5 Go environ. On garde le
+  mel, pas le son. Commencer à 100 000 et tracer l'écart en fonction
+  de la taille pour savoir où s'arrêter.
+- **V7. Mesure d'écart : garder celle de `cale_fmdrum.py` comme juge,
+  lui ajouter deux mesures de la littérature.** Écart spectral
+  multi-échelle et ressemblance de l'enveloppe RMS, rendus dans le
+  rapport à côté de l'écart par bandes (16 bandes x 3 fenêtres). Pas
+  de mesure sur les réglages. Aucune mesure n'est bonne partout :
+  l'écoute de l'utilisateur reste le dernier juge (proposition 9).
+
+Confirmé par la veille, sans changement : la chute hors domaine
+(« Limites connues », troisième point) est forte chez tous, d'un
+facteur 2 environ sur l'écart spectral (6,13 → 11,04 et 15,40 chez
+Hayes) ; la retouche par la mesure est le seul remède à notre portée,
+le synthé n'étant pas dérivable.
+
 
 ## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A codée le 2026-12-26)
 

@@ -376,6 +376,120 @@ Largeur de transition et rejet de la fenêtre de Blackman cités dans
 | hauteur modulée par marches de 1,33 ms | `Voice::update` | lu |
 | pas de fondu ni d'hystérésis au changement de copie | `Voice::update` | lu |
 
+## 7. Veille du 2026-12-26 : un patch tiré d'un son de référence (slice 15)
+
+Faite pour la proposition 2 du cadrage (ARBITRAGES.md, « Slice 15 ») :
+choisir l'encodeur sur veille puis sur banc. Étiquettes : **[lu]** =
+page ouverte ; **[résumé]** = page tronquée à la lecture, la suite vient
+d'un résumé automatique, à relire avant de s'appuyer dessus ;
+**[extrait]** = extrait de recherche ; **[mémoire]** = non vérifié.
+Ce que la veille change au cadrage est dans ARBITRAGES.md, « Apports de
+la veille du 2026-12-26 ».
+
+### Encodeurs pré-entraînés : cadence et licence
+
+Lu sur le dépôt ou la fiche de chaque modèle. « Bande » = moitié de la
+cadence d'entrée ; « non trouvé » = la page ne le dit pas.
+
+| Modèle | Entrée | Bande | Licence du code | Licence des poids |
+|---|---|---|---|---|
+| Descript Audio Codec (DAC) | 44,1 kHz (variantes 24 et 16 kHz) | 22 kHz | MIT | MIT |
+| EnCodec 48 kHz | 48 kHz stéréo, musique | 24 kHz | MIT | non trouvé sur le dépôt |
+| VAE de Stable Audio Open 1.0 | 44,1 kHz stéréo | 22 kHz | non trouvé | licence communautaire Stability, dépôt à accès conditionné |
+| LAION-CLAP | 48 kHz | plafond du mel non trouvé | CC0-1.0 | non trouvé |
+| PaSST | 32 kHz mono | 16 kHz | Apache-2.0 | non trouvé |
+| MERT v1 95M | 24 kHz | 12 kHz | non trouvé | CC BY-NC 4.0 |
+| BEATs | 16 kHz | 8 kHz | non trouvé | non trouvé |
+| M2D | 16 kHz (variante 32 kHz) | 8 ou 16 kHz | LICENSE.pdf non lu | non trouvé |
+| AST | 16 kHz | 8 kHz | BSD-3-Clause | non trouvé |
+
+À retenir :
+
+- **Seuls les codecs voient au-dessus de 16 kHz** : DAC 44,1 kHz,
+  EnCodec 48 kHz, VAE de Stable Audio Open. DAC est le seul dont code
+  et poids sont sous MIT, sans accès conditionné. **[lu]**
+- Les encodeurs « de compréhension » (BEATs, MERT, M2D, AST, PaSST)
+  s'arrêtent à 8, 12 ou 16 kHz : aveugles à la bande de 8 à 20 kHz qui
+  a départagé les charleys, comme le cadrage le craignait.
+- LAION-CLAP prend du 48 kHz, mais le plafond de son banc de filtres
+  mel n'est pas écrit sur la page du dépôt. Il serait à 14 kHz
+  **[mémoire]** : à lire dans sa configuration avant de le mettre au
+  banc.
+- Un codec est entraîné à reconstruire le signal, pas à ranger des
+  timbres : ses vecteurs gardent tout (phase, détail), ce qui n'en fait
+  pas d'office un bon point de départ pour prédire des réglages. Une
+  étude sur les distances d'embedding note EnCodec très sensible au
+  passe-bas et à la distorsion **[extrait]**. À juger au banc.
+
+### Ce que font les travaux publiés
+
+| Travail | Synthé, réglages | Exemples | Encodeur | Sortie |
+|---|---|---|---|---|
+| Bruford et al., DAFx 2024 **[lu]** | Massive, 16 continus choisis à la main, aucun réglage à choix | 1 000 000, note de 1 s dans 4 s, do 4 fixe | AST 12 couches, **entraîné de zéro**, mel 64 bandes | régression, écart quadratique sur les réglages |
+| Hayes et al., ISMIR 2025 **[lu]** puis **[résumé]** | Surge XT, 92 puis 165 réglages, choix en un-parmi-n | 2 000 000 par jeu, 4 s stéréo 44,1 kHz, hauteur tirée sur deux octaves | AST 8 couches, 40 M de poids, pré-entraînement non mentionné, mel 128 bandes | modèle génératif (flow matching), 100 pas de tirage |
+| Synth-JEPA, 2026 **[lu]** | Surge XT, 139 réglages, sans effets | rendus à la volée, 1 M de pas x 64 | transformeur sur mel stéréo 128 bandes, 53 M de poids, **entraîné avec le reste** | recherche dans un espace appris, sans rendu |
+| Braun et Finkelstein, 2026 **[résumé]** | DX7 (Dexed), 31 443 patchs réels | 4 s, 22,05 kHz | CNN14 **entraîné de zéro** | recherche dans une galerie de patchs, pas de prédiction |
+| SynthRL, IJCAI 2025 **[extrait]** | Dexed, puis Surge XT hors domaine | non lu | non lu | apprentissage par renforcement, récompense = ressemblance du son |
+
+Constats :
+
+1. **Aucun de ces travaux n'affine un encodeur pré-entraîné.** Tous
+   entraînent de zéro un transformeur sur spectrogramme mel, calculé à
+   la cadence du rendu (44,1 kHz chez Hayes et Synth-JEPA). Les
+   modèles pré-entraînés n'y servent que de point de comparaison
+   (EfficientAT) ou d'instrument de mesure (CLAP). Bruford écarte même
+   le pré-entraînement ImageNet d'AST.
+2. **Tailles** : 1 à 2 millions d'exemples, 40 à 53 millions de poids,
+   1 million de pas (Hayes : lot de 128, sur une grappe de calcul
+   **[résumé]**). Le jeu de Bruford tient en 22 Go de mel ; ses rendus
+   ont pris 24 h sur un Mac mini de 2018.
+3. **Tirage des patchs** : Bruford tire chaque réglage dans la
+   distribution relevée sur les patchs d'usine, pas uniformément.
+   Hayes tire uniformément mais force les choix (profondeur de LFO
+   nulle une fois sur deux, pas de mise en forme une fois sur deux)
+   **[résumé]**.
+4. **La hauteur doit varier dans les exemples.** Bruford rend tout au
+   do 4 et rate les désaccords d'oscillateur ; les auteurs l'imputent
+   à la note fixe et à l'écart mesuré sur les seuls réglages.
+5. **Plusieurs patchs, un même son** : sujet central de Hayes. Quand
+   des blocs sont interchangeables (oscillateurs, opérateurs), une
+   régression répond par la moyenne des solutions, qui n'en est pas
+   une. Trier les cibles n'est qu'un remède partiel. Leur réponse : un
+   modèle qui tire une solution au lieu de rendre une moyenne, et un
+   jugement sur le son seulement. Chiffres, Surge 165 réglages, écart
+   spectral multi-échelle : 6,13 contre 14,73 pour la régression AST.
+6. **Hors domaine, tout se dégrade** : le même modèle passe de 6,13 à
+   11,04 (NSynth) et 15,40 (FSD50K). Synth-JEPA : ressemblance CLAP
+   0,793 sur des sons de Surge, 0,465 sur NSynth, 0,250 sur FSD50K.
+7. **Plusieurs candidats, on garde le meilleur après rendu** : améliore
+   à la fois le flow matching et Synth-JEPA (Synth-JEPA, sélection
+   « best of k » sur l'écart mel).
+8. **Affiner hors domaine** demande soit un synthé dérivable (DiffMoog,
+   Smith et al. : écart spectral après l'écart sur les réglages
+   **[extrait]**), soit le renforcement (SynthRL). miss-tables n'est
+   pas dérivable : c'est la retouche par la mesure qui tient ce rôle.
+
+### Mesures d'écart
+
+- Mesures courantes : écart spectral multi-échelle (MSS), MFCC
+  déformés dans le temps (wMFCC), transport optimal spectral (SOT),
+  ressemblance de l'enveloppe RMS (Hayes ; Synth-JEPA ajoute CLAP).
+  Aucune mesure sur les réglages : elle punirait une solution
+  équivalente.
+- **Pas de mesure universelle** : sur 16 couples synthé / mesure, la
+  meilleure dépend du synthé (Salimi et al., 2025 **[extrait]**) ;
+  même constat en 2026 : spectre pour un filtre, enveloppe pour une
+  modulation d'amplitude, JTFS pour un glissement de hauteur **[lu]**.
+- L'écart spectral juge mal les intervalles de hauteur et coûte cher
+  (Han, Lostanlen, Lagrange, 2023 **[extrait]**).
+
+### Entraîner sur le Mac
+
+PyTorch sur MPS : pas de `bfloat16` sur une partie des configurations
+(Hayes s'en sert), nombres complexes mal couverts (donc spectrogramme
+à calculer sur le processeur), pas de mesure publiée trouvée pour
+l'affinage d'un transformeur audio. À mesurer en 15.C. **[extrait]**
+
 ## Sources
 
 - Vital, code : https://github.com/mtytel/vital
@@ -417,3 +531,23 @@ Largeur de transition et rejet de la fenêtre de Blackman cités dans
 - Karplus-Strong étendu, J. O. Smith : https://ccrma.stanford.edu/~jos/pasp/Extended_Karplus_Strong_Algorithm.html
 - LFO Elektron, fil Elektronauts : https://www.elektronauts.com/t/ive-a-question-about-lfo-spd-64-in-the-dt-manual/125817
 - Manuel Digitakt (table des LFO à relire) : https://cdn.www.elektron.se/media/downloads/digitakt/Digitakt_User_Manual_ENG_OS1.50_230303.pdf
+- Sound matching par AST (Bruford et al., DAFx 2024) : https://arxiv.org/abs/2407.16643
+- Inversion de synthé et symétries, flow matching (Hayes et al., ISMIR 2025) : https://arxiv.org/abs/2506.07199 ; code : https://github.com/ben-hayes/synth-permutations (non ouvert)
+- Synth-JEPA (2026) : https://arxiv.org/abs/2609.31024 ; exemples : https://benhayes.net/synth-jepa
+- SynthRL (IJCAI 2025, non lu, PDF illisible par l'outil) : https://www.ijcai.org/proceedings/2025/1129
+- Embeddings partagés son / réglages du DX7 (2026) : https://arxiv.org/abs/2608.18226
+- Mesures d'écart hors domaine, distance partielle sur les réglages (2026) : https://arxiv.org/abs/2608.27698
+- Mesures de ressemblance pour le sound matching itératif (Salimi et al., 2025) : https://arxiv.org/abs/2506.22628
+- Perceptual-Neural-Physical sound matching (Han et al., 2023) : https://arxiv.org/abs/2301.02886
+- DiffMoog : https://arxiv.org/abs/2401.12570
+- Distances d'embedding de codecs audio : https://arxiv.org/abs/2509.18823
+- Descript Audio Codec : https://github.com/descriptinc/descript-audio-codec
+- EnCodec : https://github.com/facebookresearch/encodec
+- LAION-CLAP : https://github.com/LAION-AI/CLAP
+- MERT v1 95M : https://huggingface.co/m-a-p/MERT-v1-95M
+- BEATs : https://github.com/microsoft/unilm/tree/master/beats
+- PaSST : https://github.com/kkoutini/PaSST
+- M2D : https://github.com/nttcslab/m2d
+- Stable Audio Open 1.0 : https://huggingface.co/stabilityai/stable-audio-open-1.0
+- AST : https://github.com/YuanGongND/ast
+- PyTorch sur Apple Silicon : https://huggingface.co/docs/transformers/main/perf_train_special
