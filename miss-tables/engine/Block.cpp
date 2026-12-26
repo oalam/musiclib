@@ -48,7 +48,7 @@ namespace misstables
             if (std::find(reserved.begin(), reserved.end(), c.key) != reserved.end())
                 return what + "nom de patch reserve";
             const auto dots = std::count(c.label.begin(), c.label.end(), '.');
-            if (c.label.empty() || c.label.size() > (dots == 1 ? 5u : 4u))
+            if (c.label.empty() || c.label.size() > (dots == 1 || c.label == "RATIO" ? 5u : 4u))
                 return what + "nom court vide ou trop long";
             if (c.title.empty())
                 return what + "nom long vide";

@@ -166,6 +166,7 @@ namespace misstables
             {{"STRING MACHINE", {"CHORD", "CHORUS", "REGISTER", "RIGHT"}}, &StringMachineModel::make},
             // Machines (slice 13) : pages propres, cases declarees.
             swarmerEntry(),
+            fmDrumEntry(),
         };
         return table;
     }

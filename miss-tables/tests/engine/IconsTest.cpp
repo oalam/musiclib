@@ -761,7 +761,7 @@ TEST_CASE("cases de la source : un pictogramme par libelle, valeur de 0 a 127", 
     CHECK(icon::signOf("INVERSION") == icon::Sign::dial); // hors vocabulaire : le cadran
     // La quatrieme case d'un modele de Plaits est le fondu de ses deux sorties.
     for (int m = src::kick; m < src::modelCount; ++m)
-        if (const std::string_view name = blockLabel(param::srcAux, m); !name.empty())
+        if (const std::string_view name = blockLabel(param::srcAux, m); !name.empty() && !sourceInfo(m)->machine())
         {
             INFO(name);
             CHECK(icon::signOf(name) == icon::Sign::mix);
@@ -872,4 +872,72 @@ TEST_CASE("SWARMER : sa page, le dessin large DET MIX, ses pictogrammes", "[icon
     CHECK(icon::label(param::ofSourceCase(4), patch) == "-2");
     set(patch, param::ofSourceCase(1)) = 80.0f / 127.0f;
     CHECK(icon::label(param::ofSourceCase(1), patch) == "80");
+}
+
+TEST_CASE("FM DRUM : ses quatre pages, ses dessins larges, ses pictogrammes", "[icons][source][fmdrum]")
+{
+    const auto& pages = icon::sourcePages(src::fmDrum);
+    REQUIRE(pages.size() == 5);
+    const char* names[4][8]{{"TUNE", "STIM", "SDEP", "ALGO", "OP.C", "OP.AB", "FDBK", "FOLD"},
+                            {"RATIO", "DEC", "END", "MOD", "RATIO", "DEC", "END", "MOD"},
+                            {"HOLD", "DEC", "PH.C", "LEV", "", "", "NRST", "NRM"},
+                            {"NHLD", "NDEC", "TRAN", "TLEV", "BASE", "WDTH", "GRAN", "NLEV"}};
+    for (std::size_t p = 0; p < 4; ++p)
+    {
+        CHECK(pages[p]->module == "FM DRUM " + std::to_string(p + 1) + "/4");
+        for (std::size_t i = 0; i < 8; ++i)
+        {
+            CHECK(pages[p]->names[i] == names[p][i]);
+            const int id = p == 0 && i == 0 ? static_cast<int>(param::srcPitch) : names[p][i][0] == 0 ? -1 : param::ofSourceCase(static_cast<int>(p * 8 + i));
+            CHECK(pages[p]->ids[i] == id);
+        }
+    }
+    CHECK(pages[4]->ids == std::array<int, 8>{param::srcModel, -1, -1, -1, -1, -1, -1, param::srcLevel});
+    // Dessins larges : DEC END de chaque operateur (page 2), BASE WDTH (page 4) ; pas le DEC du corps.
+    REQUIRE(pages[1]->groups.size() == 2);
+    CHECK(pages[1]->groups[0].first == 1);
+    CHECK(pages[1]->groups[1].first == 5);
+    CHECK(pages[2]->groups.empty());
+    REQUIRE(pages[3]->groups.size() == 1);
+    CHECK(pages[3]->groups[0].first == 4);
+
+    CHECK(icon::signOf("ALGO") == icon::Sign::algo);
+    CHECK(icon::signOf("FDBK") == icon::Sign::feedback);
+    CHECK(icon::signOf("NRST") == icon::Sign::toggle);
+    CHECK(icon::signOf("OP.C") == icon::Sign::series);
+    CHECK(icon::signOf("OP.AB") == icon::Sign::series);
+
+    // Chaque case fait bouger le dessin de sa page.
+    Patch patch = defaultPatch();
+    set(patch, param::srcModel) = static_cast<float>(src::fmDrum);
+    const BlockInfo* info = sourceInfo(src::fmDrum);
+    const auto sheet = [&](int c, float v) {
+        for (int k = 0; k < numSourceCases; ++k)
+            set(patch, param::ofSourceCase(k)) = srccase::def(info, k);
+        set(patch, param::ofSourceCase(c)) = v;
+        Screen left(Screen::maxWidth);
+        Screen right(Screen::maxWidth);
+        icon::drawPage(left, right, *pages[static_cast<std::size_t>(c / 8)], patch);
+        std::vector<bool> pixels;
+        for (const Screen* s : {&left, &right})
+            for (int y = 0; y < Screen::height; ++y)
+                for (int x = 0; x < Screen::maxWidth; ++x)
+                    pixels.push_back(s->get(x, y));
+        return pixels;
+    };
+    for (const CaseInfo& c : info->cases)
+    {
+        INFO(c.key);
+        CHECK(sheet(caseIndex(c), 0.0f) != sheet(caseIndex(c), 1.0f));
+    }
+    // Les sept algorithmes ont sept dessins.
+    for (int a = 0; a < 7; ++a)
+        for (int b = a + 1; b < 7; ++b)
+            CHECK(sheet(3, caseValue(a, 7)) != sheet(3, caseValue(b, 7)));
+    // Valeurs en clair : l'algorithme de 1 a 7, la phase en degres, le rapport dans son cadre.
+    set(patch, param::ofSourceCase(3)) = caseValue(4, 7);
+    CHECK(icon::label(param::ofSourceCase(3), patch) == "5");
+    set(patch, param::ofSourceCase(18)) = 1.0f;
+    CHECK(icon::label(param::ofSourceCase(18), patch) == "91");
+    CHECK(icon::label(param::ofSourceCase(8), patch).empty());
 }

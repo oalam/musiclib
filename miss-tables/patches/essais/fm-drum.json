@@ -1,0 +1,12 @@
+{
+  "name": "fm-drum",
+  "params": {
+    "op1.level": 0.0, "op2.level": 0.0, "op3.level": 0.0, "op4.level": 0.0,
+    "amp.attack": 0.0, "amp.decay": 0.3, "amp.sustain": 1.0, "amp.release": 1.2,
+    "source.model": "FM DRUM", "source.level": 0.8,
+    "source.stim": 0.5, "source.sdep": 0.6, "source.algo": 0.0,
+    "source.moda": 0.3, "source.deca": 0.25,
+    "source.hold": 0.2, "source.dec": 0.62, "source.body": 0.8,
+    "source.tran": 0.15, "source.tlev": 0.35
+  }
+}

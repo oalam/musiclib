@@ -56,6 +56,11 @@ namespace misstables
     const std::vector<SourceEntry>& sourceTable();
     // Machine SWARMER (engine/blocks/Swarmer.cpp, slice 13.C).
     SourceEntry swarmerEntry();
+    // Machine FM DRUM (engine/blocks/FmDrum.cpp, slice 13.D).
+    SourceEntry fmDrumEntry();
+    // Un cycle de la forme que lisent OP.C et OP.AB de FM DRUM, pour le
+    // dessin : value de 0 a 1 le long des six series, phase en cycles.
+    float fmDrumShape(float value, float phase);
     // Le modele de rang model dans la table ; nul pour OFF ou hors table.
     const BlockInfo* sourceInfo(int model);
 

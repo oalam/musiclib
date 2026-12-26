@@ -125,10 +125,17 @@ namespace
     {
         if (target.rfind("page:", 0) == 0)
         {
-            // page:SRC1 : la premiere page du module SRC pour le modele du patch.
-            const icon::Page* page = target == "page:SRC1"
-                ? icon::sourcePages(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])).front()
-                : icon::findPage(target.substr(5));
+            // page:SRC1 a page:SRC4 : la page de ce rang du module SRC pour le
+            // modele du patch (une machine en a jusqu'a 4 avant la page commune).
+            const icon::Page* page = nullptr;
+            if (target.size() == 9 && target.rfind("page:SRC", 0) == 0 && target[8] >= '1' && target[8] <= '4')
+            {
+                const auto& all = icon::sourcePages(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
+                const auto rank = static_cast<std::size_t>(target[8] - '1');
+                page = rank == 0 || rank + 1 < all.size() ? all[rank] : nullptr;
+            }
+            else
+                page = icon::findPage(target.substr(5));
             if (page == nullptr)
                 throw ListError("page inconnue : " + target);
             Screen left(Screen::maxWidth);

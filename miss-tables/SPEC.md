@@ -380,10 +380,28 @@ Digitone), une octave. La valeur s'écrit à deux décimales (`+12.00`)
 dans le cadre du dessin, au-dessus d'une règle graduée par octave où
 glisse un repère.
 
-**Cible (slice 13, suite)** : la machine `FM DRUM` (corps FM à
-3 opérateurs, bruit, transitoire), d'après le Digitone II. Une machine
-passe par l'ampli de la voix, comme les modèles de Plaits.
-Cadrage : ARBITRAGES.md, « Slice 13 » ; relevé : [DIGITONE.md](DIGITONE.md).
+**Machine `FM DRUM`** (slice 13.D), d'après le Digitone II : quatre
+pages, `TUNE` et 29 cases. Exemple : `source.model` = `FM DRUM`,
+`source.sdep` à 0,45, `source.dec` à 0,55, `amp.sustain` à 1 et
+`amp.release` à 0,8 s : un kick dont la hauteur tombe sur la note et qui
+sonne jusqu'au bout de sa chute, même sur une note de 50 ms.
+
+| Page | A | B | C | D | E | F | G | H |
+|---|---|---|---|---|---|---|---|---|
+| 1 | `TUNE` | `STIM` | `SDEP` | `ALGO` | `OP.C` | `OP.AB` | `FDBK` | `FOLD` |
+| 2 | `RATIO` (A) | `DEC` (A) | `END` (A) | `MOD` (A) | `RATIO` (B) | `DEC` (B) | `END` (B) | `MOD` (B) |
+| 3 | `HOLD` | `DEC` | `PH.C` | `LEV` | | | `NRST` | `NRM` |
+| 4 | `NHLD` | `NDEC` | `TRAN` | `TLEV` | `BASE` | `WDTH` | `GRAN` | `NLEV` |
+
+Le corps : trois opérateurs en modulation de phase, C porteur, sept
+algorithmes (1, 2 : A et B modulent C ; 3, 4 : cascade ; 5 à 7 : B
+second porteur, hors repli), balayage de hauteur, repli, enveloppe
+maintien / chute dont le dernier cran est l'infini. Le bruit (du blanc
+au grain clairsemé) et le transitoire (8 transitoires de synthèse
+fondus) passent ensemble par un filtre pied / largeur. La machine passe
+par l'ampli de la voix, comme les modèles de Plaits. Courbes et valeurs
+maison : ARBITRAGES.md, « État de la 13.D » ; relevé :
+[DIGITONE.md](DIGITONE.md).
 
 ## Filtres (en service)
 
@@ -1101,7 +1119,8 @@ ARBITRAGES.md, sous le même nom.
 | 13.B (socle) | pages du module `SRC` selon le modèle, page commune (`MDL`, `PIT`, `LVL` en dernière case), geste `MDL`, crans des cases | 0.52.0 | codé ; à essayer dans la fenêtre |
 | 13.B (suite) | points de page, encodeur touché (nom long au bandeau, valeur sous le dessin), case vide sans cadre, pictogrammes des machines | | cadré ; à coder |
 | 13.C | machine `SWARMER` ; `TUNE` et `PIT` à la manière du Digitone (demi-ton par cran, centième en fin, octave avec `Ctrl`, deux décimales, règle graduée) ; dessin large `DET` / `MIX` | 0.53.0 | codé ; à écouter et à essayer dans la fenêtre |
-| 13.D, 13.E | machine `FM DRUM`, patchs et manuel, d'après le Digitone II | | cadré et arbitré le 2026-12-25 ; à coder |
+| 13.D | machine `FM DRUM` : 4 pages, 29 cases, 7 algorithmes, bruit, transitoires de synthèse ; ses dessins | 0.54.0 | codé ; à écouter et à essayer dans la fenêtre |
+| 13.E | patchs (kicks, caisses, charleys, nappes d'essaim) et chapitre du manuel | | cadré et arbitré le 2026-12-25 ; à coder |
 | 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

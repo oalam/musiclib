@@ -23,6 +23,10 @@ namespace
         Patch p = defaultPatch();
         p.matrices.slots[0].state.out = {0.0f, 0.0f, 0.0f, 0.0f};
         p.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(model);
+        // Une machine part de ses defauts, comme a la lecture d'un patch qui ne cite que le modele.
+        if (const BlockInfo* info = sourceInfo(model); info != nullptr && info->machine())
+            for (int c = 0; c < numSourceCases; ++c)
+                p.params[static_cast<std::size_t>(param::ofSourceCase(c))] = srccase::def(info, c);
         return p;
     }
 }
@@ -160,7 +164,7 @@ TEST_CASE("table des sources : source.model en tire ses valeurs, dans l'ordre de
     REQUIRE(model.values.size() == table.size() + 1);
     CHECK(model.values[0] == "OFF");
     const char* names[]{"KICK", "SNARE", "HAT", "GRAIN", "SWARM", "SPEECH", "NOISE", "PARTICLE",
-                         "CHORD", "ADDITIVE", "STRING", "MODAL", "FM6 A", "FM6 B", "FM6 C", "CHIPTUNE", "STRING MACHINE", "SWARMER"};
+                         "CHORD", "ADDITIVE", "STRING", "MODAL", "FM6 A", "FM6 B", "FM6 C", "CHIPTUNE", "STRING MACHINE", "SWARMER", "FM DRUM"};
     for (int m = src::kick; m < src::modelCount; ++m)
     {
         CHECK(table[static_cast<std::size_t>(m - 1)].info.name == names[m - 1]);
@@ -202,6 +206,10 @@ TEST_CASE("source : le modele choisi en jeu (setParam) s'entend, note tenue ou n
         testing::run(plain, 20);
         testing::run(edited, 20);
         edited.setParam(param::srcModel, static_cast<float>(m));
+        // Une machine arrive avec ses defauts (geste MDL de la facade).
+        if (const BlockInfo* info = sourceInfo(m); info->machine())
+            for (int c = 0; c < numSourceCases; ++c)
+                edited.setParam(param::ofSourceCase(c), srccase::def(info, c));
         INFO("modele " << m);
         CHECK(testing::run(plain, 60) != testing::run(edited, 60));
         plain.noteOff(57);
@@ -630,4 +638,236 @@ TEST_CASE("SWARMER : DET, ANIM et N.MOD font bouger l'essaim", "[source][swarmer
     CHECK(still != heard(swarmer({{"det", 0.0f}, {"nmod", 1.0f}}), 48, 800));
     for (const float s : heard(swarmer({{"det", 1.0f}, {"anim", 1.0f}, {"nmod", 1.0f}, {"mix", 1.0f}}), 96, 400))
         REQUIRE(std::isfinite(s));
+}
+
+// ---- FM DRUM (ARBITRAGES.md, slice 13.D) ------------------------------------
+
+namespace
+{
+    Patch fmDrum(std::initializer_list<std::pair<const char*, float>> cases = {})
+    {
+        Patch p = sourceOnly(src::fmDrum);
+        const BlockInfo* info = sourceInfo(src::fmDrum);
+        for (const auto& [key, value] : cases)
+        {
+            const int index = srccase::find(info, key);
+            REQUIRE(index >= 0);
+            p.params[static_cast<std::size_t>(param::ofSourceCase(index))] = value;
+        }
+        return p;
+    }
+
+    // Niveau efficace de la part [from, to[ du son, en fractions de sa duree.
+    float part(const std::vector<float>& x, float from, float to)
+    {
+        const auto a = static_cast<std::ptrdiff_t>(from * static_cast<float>(x.size()));
+        const auto b = static_cast<std::ptrdiff_t>(to * static_cast<float>(x.size()));
+        return testing::rms(std::vector<float>(x.begin() + a, x.begin() + b));
+    }
+
+    constexpr float algoAt(int number) { return caseValue(number - 1, 7); }
+}
+
+TEST_CASE("FM DRUM : quatre pages, TUNE en A puis 29 cases aux places du Digitone", "[source][fmdrum]")
+{
+    const BlockInfo* info = sourceInfo(src::fmDrum);
+    REQUIRE(info != nullptr);
+    CHECK(info->name == "FM DRUM");
+    REQUIRE(info->machine());
+    CHECK(srccase::check(*info).empty());
+    CHECK(info->cases.size() == 29);
+    struct Place { const char* key; const char* label; };
+    const Place places[32]{
+        {nullptr, nullptr}, {"stim", "STIM"}, {"sdep", "SDEP"}, {"algo", "ALGO"}, {"opc", "OP.C"}, {"opab", "OP.AB"}, {"fdbk", "FDBK"}, {"fold", "FOLD"},
+        {"ratioa", "RATIO"}, {"deca", "DEC"}, {"enda", "END"}, {"moda", "MOD"}, {"ratiob", "RATIO"}, {"decb", "DEC"}, {"endb", "END"}, {"modb", "MOD"},
+        {"hold", "HOLD"}, {"dec", "DEC"}, {"phc", "PH.C"}, {"body", "LEV"}, {nullptr, nullptr}, {nullptr, nullptr}, {"nrst", "NRST"}, {"nrm", "NRM"},
+        {"nhld", "NHLD"}, {"ndec", "NDEC"}, {"tran", "TRAN"}, {"tlev", "TLEV"}, {"base", "BASE"}, {"wdth", "WDTH"}, {"gran", "GRAN"}, {"nlev", "NLEV"}};
+    for (int c = 0; c < 32; ++c)
+    {
+        INFO("case " << c + 1);
+        const CaseInfo* declared = caseAt(*info, c);
+        if (places[c].key == nullptr)
+        {
+            CHECK(declared == nullptr); // TUNE (source.pitch) et les deux places vides de la page 3
+            continue;
+        }
+        REQUIRE(declared != nullptr);
+        CHECK(declared->key == places[c].key);
+        CHECK(declared->label == places[c].label);
+        CHECK(srccase::find(info, places[c].key) == c);
+    }
+    // Les cases a crans et les plages qui ne vont pas de 0 a 127.
+    const CaseInfo* algo = caseAt(*info, 3);
+    CHECK(algo->steps == 7);
+    CHECK(caseShown(*algo, 0.0f) == 1.0f);
+    CHECK(caseShown(*algo, 1.0f) == 7.0f);
+    const CaseInfo* phase = caseAt(*info, 18);
+    CHECK(phase->steps == 92);
+    CHECK(caseShown(*phase, 1.0f) == 91.0f);
+    CHECK(caseAt(*info, 22)->steps == 2);
+    CHECK(caseAt(*info, 23)->steps == 2);
+    const CaseInfo* ratio = caseAt(*info, 8);
+    CHECK(ratio->decimals == 2);
+    CHECK(caseShown(*ratio, ratio->def) == Approx(1.0f));
+    CHECK(caseShown(*ratio, 1.0f) == 16.0f);
+    // Defaut du Digitone : la chute du corps a l'infini.
+    CHECK(srccase::def(info, 17) == 1.0f);
+}
+
+TEST_CASE("FM DRUM : le corps suit la note, TUNE et le balayage", "[source][fmdrum]")
+{
+    const auto flat = heard(fmDrum({{"sdep", 0.0f}}), 36);
+    CHECK(testing::rms(flat) > 0.01f);
+    Patch tuned = fmDrum({{"sdep", 0.0f}});
+    tuned.params[static_cast<std::size_t>(param::srcPitch)] = -12.0f;
+    CHECK(heard(tuned, 48) == flat);
+    // Le balayage part de plus haut et retombe sur la note : le debut change, pas la fin.
+    const auto swept = heard(fmDrum({{"sdep", 1.0f}, {"stim", 0.2f}}), 36, 800);
+    const auto still = heard(fmDrum({{"sdep", 0.0f}, {"stim", 0.2f}}), 36, 800);
+    const auto crossings = [](const std::vector<float>& x, float from, float to) {
+        int count = 0;
+        for (auto i = static_cast<std::size_t>(from * static_cast<float>(x.size())) + 2; i < static_cast<std::size_t>(to * static_cast<float>(x.size())); i += 2)
+            count += (x[i - 2] < 0.0f) != (x[i] < 0.0f) ? 1 : 0;
+        return count;
+    };
+    CHECK(crossings(swept, 0.0f, 0.02f) > 2 * crossings(still, 0.0f, 0.02f));
+    CHECK(std::abs(crossings(swept, 0.8f, 1.0f) - crossings(still, 0.8f, 1.0f)) <= 2);
+}
+
+TEST_CASE("FM DRUM : enveloppe du corps, maintien puis chute, dernier cran de DEC a l'infini", "[source][fmdrum]")
+{
+    // Defaut : DEC a l'infini, le corps tient.
+    const auto held = heard(fmDrum({{"sdep", 0.0f}}), 48, 800);
+    CHECK(part(held, 0.8f, 1.0f) == Approx(part(held, 0.1f, 0.3f)).epsilon(0.02));
+    // DEC court : le corps s'eteint.
+    const auto shortBody = heard(fmDrum({{"sdep", 0.0f}, {"dec", 0.3f}}), 48, 800);
+    CHECK(part(shortBody, 0.8f, 1.0f) < 0.001f * part(shortBody, 0.0f, 0.02f));
+    // HOLD retarde la chute.
+    const auto kept = heard(fmDrum({{"sdep", 0.0f}, {"dec", 0.3f}, {"hold", 0.7f}}), 48, 800);
+    CHECK(part(kept, 0.3f, 0.4f) > 100.0f * part(shortBody, 0.3f, 0.4f));
+    CHECK(part(kept, 0.9f, 1.0f) < 0.01f * part(kept, 0.3f, 0.4f));
+    // LEV a 0 : plus de corps, et sans bruit ni transitoire plus rien.
+    CHECK(testing::rms(heard(fmDrum({{"body", 0.0f}}))) == 0.0f);
+}
+
+TEST_CASE("FM DRUM : les sept algorithmes, ce que B module et qui est reinjecte", "[source][fmdrum]")
+{
+    const auto with = [](int algo, std::initializer_list<std::pair<const char*, float>> more) {
+        Patch p = fmDrum({{"algo", algoAt(algo)}, {"sdep", 0.0f}});
+        const BlockInfo* info = sourceInfo(src::fmDrum);
+        for (const auto& [key, value] : more)
+            p.params[static_cast<std::size_t>(param::ofSourceCase(srccase::find(info, key)))] = value;
+        return heard(p, 48, 100);
+    };
+    for (int algo = 1; algo <= 7; ++algo)
+    {
+        INFO("algorithme " << algo);
+        // A module C dans tous les algorithmes.
+        CHECK(with(algo, {}) != with(algo, {{"moda", 0.6f}}));
+        for (const float s : with(algo, {{"moda", 1.0f}, {"modb", 1.0f}, {"fdbk", 1.0f}, {"fold", 1.0f}, {"opc", 0.4f}, {"opab", 0.9f}}))
+            REQUIRE(std::isfinite(s));
+    }
+    // 1, 2, 3 : B module C. 4 : B ne passe que par A, sans dose de A il ne s'entend pas.
+    for (const int algo : {1, 2, 3})
+        CHECK(with(algo, {}) != with(algo, {{"modb", 0.6f}}));
+    CHECK(with(4, {}) == with(4, {{"modb", 0.6f}}));
+    CHECK(with(4, {{"moda", 0.6f}}) != with(4, {{"moda", 0.6f}, {"modb", 0.6f}}));
+    // 3 se distingue de 1 (B module aussi A) et de 4 (B module aussi C).
+    CHECK(with(3, {{"moda", 0.6f}, {"modb", 0.6f}}) != with(1, {{"moda", 0.6f}, {"modb", 0.6f}}));
+    CHECK(with(3, {{"moda", 0.6f}, {"modb", 0.6f}}) != with(4, {{"moda", 0.6f}, {"modb", 0.6f}}));
+    // 5 a 7 : B second porteur, MOD B est son niveau ; il sonne sans le corps.
+    for (const int algo : {5, 6, 7})
+    {
+        CHECK(testing::rms(with(algo, {{"body", 0.0f}, {"modb", 1.0f}, {"endb", 1.0f}})) > 0.01f);
+        CHECK(testing::rms(with(algo, {{"body", 0.0f}})) == 0.0f);
+    }
+    CHECK(testing::rms(with(1, {{"body", 0.0f}, {"modb", 1.0f}, {"endb", 1.0f}})) == 0.0f);
+    // B porteur ne passe pas par le repli.
+    CHECK(with(5, {{"body", 0.0f}, {"modb", 1.0f}}) == with(5, {{"body", 0.0f}, {"modb", 1.0f}, {"fold", 1.0f}}));
+    // Reinjection : sur B seul (1, 5), sur A seul (6).
+    CHECK(with(1, {{"moda", 0.6f}}) == with(1, {{"moda", 0.6f}, {"fdbk", 0.8f}}));           // B reinjecte, sans dose : inaudible
+    CHECK(with(1, {{"modb", 0.6f}}) != with(1, {{"modb", 0.6f}, {"fdbk", 0.8f}}));
+    CHECK(with(6, {{"moda", 0.6f}}) != with(6, {{"moda", 0.6f}, {"fdbk", 0.8f}}));
+    CHECK(with(2, {{"moda", 0.6f}}) != with(2, {{"moda", 0.6f}, {"fdbk", 0.8f}}));
+    // Formes : OP.C change le corps nu, OP.AB seulement ce qui est module.
+    CHECK(with(1, {}) != with(1, {{"opc", 0.5f}}));
+    CHECK(with(1, {}) == with(1, {{"opab", 0.5f}}));
+    CHECK(with(1, {{"moda", 0.6f}}) != with(1, {{"moda", 0.6f}, {"opab", 0.5f}}));
+    // Rapport, chute et niveau de fin de la modulation.
+    CHECK(with(1, {{"moda", 0.6f}}) != with(1, {{"moda", 0.6f}, {"ratioa", 0.3f}}));
+    CHECK(with(1, {{"moda", 0.6f}}) != with(1, {{"moda", 0.6f}, {"deca", 0.9f}}));
+    CHECK(with(1, {{"moda", 0.6f}}) != with(1, {{"moda", 0.6f}, {"enda", 0.5f}}));
+    // Repli et phase de depart de C.
+    CHECK(with(1, {}) != with(1, {{"fold", 0.5f}}));
+    CHECK(with(1, {}) != with(1, {{"phc", caseValue(90, 92)}}));
+}
+
+TEST_CASE("FM DRUM : bruit, transitoire et leur filtre", "[source][fmdrum]")
+{
+    const auto layer = [](std::initializer_list<std::pair<const char*, float>> more, int blocks = 100) {
+        Patch p = fmDrum({{"body", 0.0f}});
+        const BlockInfo* info = sourceInfo(src::fmDrum);
+        for (const auto& [key, value] : more)
+            p.params[static_cast<std::size_t>(param::ofSourceCase(srccase::find(info, key)))] = value;
+        return heard(p, 48, blocks);
+    };
+    // Le bruit : son niveau, sa chute, son maintien.
+    const auto noise = layer({{"nlev", 1.0f}}, 800);
+    CHECK(part(noise, 0.0f, 0.02f) > 0.01f);
+    CHECK(part(noise, 0.8f, 1.0f) < 0.001f * part(noise, 0.0f, 0.02f));
+    const auto keptNoise = layer({{"nlev", 1.0f}, {"nhld", 0.7f}}, 800);
+    CHECK(part(keptNoise, 0.3f, 0.4f) > 100.0f * part(noise, 0.3f, 0.4f));
+    // GRAN : du blanc au grain clairseme, la plupart des echantillons a zero.
+    const auto sparse = layer({{"nlev", 1.0f}, {"nhld", 1.0f}, {"gran", 1.0f}, {"wdth", 1.0f}}, 400);
+    CHECK(testing::rms(sparse) > 0.0f);
+    CHECK(testing::rms(layer({{"nlev", 1.0f}, {"nhld", 1.0f}, {"gran", 1.0f}})) != testing::rms(layer({{"nlev", 1.0f}, {"nhld", 1.0f}})));
+    // NRM : C module le bruit en anneau.
+    CHECK(layer({{"nlev", 1.0f}}) != layer({{"nlev", 1.0f}, {"nrm", 1.0f}}));
+    // Le transitoire : son niveau, son choix ; il dure moins de 25 ms.
+    CHECK(testing::rms(layer({})) == 0.0f);
+    const auto click = layer({{"tlev", 1.0f}}, 400);
+    CHECK(part(click, 0.0f, 0.02f) > 1.0e-4f);
+    CHECK(part(click, 0.5f, 1.0f) < 1.0e-6f);
+    CHECK(click != layer({{"tlev", 1.0f}, {"tran", 0.5f}}, 400));
+    CHECK(layer({{"tlev", 1.0f}, {"tran", 0.5f}}, 400) != layer({{"tlev", 1.0f}, {"tran", 1.0f}}, 400));
+    // Le filtre : le pied retire le grave, la largeur retire l'aigu.
+    const auto dark = layer({{"tlev", 1.0f}, {"tran", 1.0f}}, 40); // salve assombrie : le pied a 10 kHz n'en laisse presque rien
+    CHECK(testing::rms(layer({{"tlev", 1.0f}, {"tran", 1.0f}, {"base", 0.9f}}, 40)) < 0.5f * testing::rms(dark));
+    const auto burst = layer({{"tlev", 1.0f}, {"tran", 6.0f / 7.0f}}, 40); // salve blanche : 3 octaves au-dessus de 20 Hz
+    CHECK(testing::rms(layer({{"tlev", 1.0f}, {"tran", 6.0f / 7.0f}, {"wdth", 0.3f}}, 40)) < 0.5f * testing::rms(burst));
+}
+
+TEST_CASE("FM DRUM : NRST rejoue le meme bruit a chaque note", "[source][fmdrum]")
+{
+    const auto twice = [](float nrst) {
+        Synth synth;
+        Patch p = fmDrum({{"body", 0.0f}, {"nlev", 1.0f}, {"nrst", nrst}});
+        p.params[static_cast<std::size_t>(param::ampRelease)] = 0.01f;
+        synth.loadPatch(p);
+        synth.noteOn(48, 1.0f);
+        const auto first = testing::run(synth, 30);
+        synth.noteOff(48);
+        testing::run(synth, 400);
+        synth.noteOn(48, 1.0f);
+        const auto second = testing::run(synth, 30);
+        float gap = 0.0f;
+        for (std::size_t i = 0; i < first.size(); ++i)
+            gap = std::max(gap, std::abs(first[i] - second[i]));
+        return gap;
+    };
+    CHECK(twice(1.0f) < 1.0e-4f);
+    CHECK(twice(0.0f) > 0.01f);
+}
+
+TEST_CASE("FM DRUM : reste fini aux extremes, a toutes les notes", "[source][fmdrum]")
+{
+    for (const int note : {12, 48, 96, 120})
+        for (const float v : {0.0f, 1.0f})
+        {
+            Patch p = sourceOnly(src::fmDrum);
+            for (int c = 0; c < numSourceCases; ++c)
+                p.params[static_cast<std::size_t>(param::ofSourceCase(c))] = v;
+            for (const float s : heard(p, note, 100))
+                REQUIRE(std::isfinite(s));
+        }
 }

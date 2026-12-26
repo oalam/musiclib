@@ -70,6 +70,41 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.54.0] - 2026-12-26
+
+### Ajouté
+
+- **Machine `FM DRUM`** (ARBITRAGES.md, « 13.D : `FM DRUM` »), d'après
+  le Digitone II : un corps en modulation de phase à 3 opérateurs
+  (C porteur, A et B modulateurs, 7 algorithmes), balayé en hauteur et
+  replié ; une couche de bruit et une couche de transitoire, filtrées
+  ensemble. Quatre pages, `TUNE` + 29 cases aux places du Digitone.
+  Pas d'enveloppe de sortie propre : la machine passe par l'ampli de la
+  voix. Dans le patch : `source.model` `FM DRUM`, cases `source.stim`,
+  `source.sdep`, `source.algo`, `source.opc`, `source.opab`,
+  `source.fdbk`, `source.fold`, `source.ratioa`, `source.deca`,
+  `source.enda`, `source.moda` (et les mêmes en `b`), `source.hold`,
+  `source.dec`, `source.phc`, `source.body`, `source.nrst`,
+  `source.nrm`, `source.nhld`, `source.ndec`, `source.tran`,
+  `source.tlev`, `source.base`, `source.wdth`, `source.gran`,
+  `source.nlev`. `engine/blocks/FmDrum.cpp`, `src::fmDrum`. Patch
+  d'essai `patches/essais/fm-drum.json`. [13.D]
+- **Dessins de `FM DRUM`** : mini-schéma de l'algorithme
+  (`icon::Sign::algo`), forme réelle de `OP.C` et `OP.AB`
+  (`Sign::series`), losanges emboîtés de `FDBK` (`Sign::feedback`),
+  pilule de `NRST` et `NRM` (`Sign::toggle`), rapport dans un cadre à
+  la lettre de son opérateur, dessins larges `DEC` / `END` de chaque
+  opérateur et `BASE` / `WDTH`, pictogramme du modèle. [13.D]
+- `CaseInfo::decimals` : une case peut afficher sa valeur avec deux
+  décimales (`RATIO`). [13.D]
+- `miss-tables-icons` : `page:SRC2` à `page:SRC4` pour les pages
+  suivantes d'une machine. [13.D]
+
+### Modifié
+
+- Nom court d'une case : `RATIO` (5 lettres sans point) est admis,
+  écrit ainsi sur le Digitone. [13.D]
+
 ## [0.53.0] - 2026-12-25
 
 ### Ajouté

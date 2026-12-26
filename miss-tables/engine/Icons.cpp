@@ -939,6 +939,13 @@ namespace misstables::icon
                         for (const int side : {-1, 1})
                             pen.fill(cx + side * (2 + k * k * 2) - 1, 6 + k * 3, 3, H - 8 - k * 3);
                     break;
+                case src::fmDrum: // tambour : un fut vu de trois quarts, une baguette
+                    ring(pen, cx, 9, 15.0f, 4.0f);
+                    ring(pen, cx, 21, 15.0f, 4.0f, 0.0f, 0.5f);
+                    line(pen, cx - 15, 9, cx - 15, 21);
+                    line(pen, cx + 15, 9, cx + 15, 21);
+                    line(pen, cx + 4, 8, cx + 22, 1);
+                    break;
                 default: pen.dots(H / 2); break; // OFF
             }
         }
@@ -1129,6 +1136,9 @@ namespace misstables::icon
             {"RATIO", Sign::number}, {"PATCH", Sign::number},
             // Formes d'onde continues (SWARMER).
             {"SWRM", Sign::wave}, {"MAIN", Sign::wave},
+            // FM DRUM.
+            {"ALGO", Sign::algo}, {"FDBK", Sign::feedback}, {"NRST", Sign::toggle}, {"NRM", Sign::toggle},
+            {"OP.C", Sign::series}, {"OP.AB", Sign::series}, {"MOD", Sign::fader},
         };
         for (const Entry& entry : vocabulary)
             if (entry.label == label)
@@ -1138,6 +1148,23 @@ namespace misstables::icon
 
     namespace
     {
+        // Une valeur dans un cadre ouvert en haut, en gros quand elle y tient ;
+        // letter : l'operateur que la valeur regle (A, B), dans l'ouverture.
+        void drawNumber(const Pen& pen, const std::string& text, std::string_view letter = {})
+        {
+            constexpr int left = 8, wide = W - 16;
+            pen.fill(left, 2, 1, H - 3);
+            pen.fill(left + wide - 1, 2, 1, H - 3);
+            pen.fill(left, H - 2, wide, 1);
+            pen.fill(left, 2, 6, 1);
+            pen.fill(left + wide - 6, 2, 6, 1);
+            const int scale = Screen::textWidth(text, 2) <= wide - 4 ? 2 : 1;
+            const int top = letter.empty() ? (H - Screen::glyphHeight * scale) / 2 + 1 : (scale == 2 ? 9 : 13);
+            pen.screen.text(pen.x0 + (W - Screen::textWidth(text, scale)) / 2, pen.y0 + top, text, scale);
+            if (!letter.empty())
+                pen.screen.text(pen.x0 + (W - Screen::textWidth(letter)) / 2, pen.y0, letter);
+        }
+
         // Les pictogrammes des cases de la source. v de 0 a 1.
         void drawSign(const Pen& pen, Sign sign, float v)
         {
@@ -1252,18 +1279,69 @@ namespace misstables::icon
                     break;
                 }
                 case Sign::number:
+                    drawNumber(pen, number("%.0f", std::round(static_cast<double>(v) * 127.0)));
+                    break;
+                case Sign::algo:
                 {
-                    // La valeur en gros dans un cadre ouvert en haut.
-                    constexpr int left = 8, wide = W - 16;
-                    pen.fill(left, 2, 1, H - 3);
-                    pen.fill(left + wide - 1, 2, 1, H - 3);
-                    pen.fill(left, H - 2, wide, 1);
-                    pen.fill(left, 2, 6, 1);
-                    pen.fill(left + wide - 6, 2, 6, 1);
-                    const std::string text = number("%.0f", std::round(static_cast<double>(v) * 127.0));
-                    pen.screen.text(pen.x0 + (W - Screen::textWidth(text, 2)) / 2, pen.y0 + (H - Screen::glyphHeight * 2) / 2 + 1, text, 2);
+                    // A en haut a gauche, B en haut a droite, C en bas ; un trait
+                    // par modulation, double bordure sur l'operateur reinjecte,
+                    // un trait vers le bas quand B gagne la sortie.
+                    struct Wiring { bool bToA, bToC, fbA, fbB, bOut; };
+                    static constexpr Wiring wirings[]{{false, true, false, true, false}, {false, true, true, true, false},
+                                                      {true, true, false, true, false},  {true, false, false, true, false},
+                                                      {false, false, false, true, true}, {false, false, true, false, true},
+                                                      {false, false, true, true, true}};
+                    const Wiring& wiring = wirings[static_cast<std::size_t>(caseStep(v, 7))];
+                    constexpr int ax = 10, bx = 37, cx3 = 23, top = 2, low = 17, bw = 11, bh = 10;
+                    const auto box = [&](int x, int y, std::string_view letter, bool doubled) {
+                        pen.frame(x, y, bw, bh);
+                        if (doubled)
+                            pen.frame(x - 2, y - 2, bw + 4, bh + 4);
+                        pen.screen.text(pen.x0 + x + 3, pen.y0 + y + 2, letter);
+                    };
+                    box(ax, top, "A", wiring.fbA);
+                    box(bx, top, "B", wiring.fbB);
+                    box(cx3, low, "C", false);
+                    line(pen, ax + bw / 2, top + bh + 2, cx3 + 2, low - 1); // A module toujours C
+                    if (wiring.bToC)
+                        line(pen, bx + bw / 2, top + bh + 2, cx3 + bw - 3, low - 1);
+                    if (wiring.bToA)
+                        line(pen, ax + bw + 2, top + bh / 2, bx - 3, top + bh / 2);
+                    if (wiring.bOut)
+                        line(pen, bx + bw / 2, top + bh + 2, bx + bw / 2, H - 1);
                     break;
                 }
+                case Sign::feedback:
+                {
+                    // Un losange, puis des losanges emboites a mesure que la valeur monte.
+                    const int count = 1 + std::min(3, static_cast<int>(v * 4.0f));
+                    for (int k = 0; k < count; ++k)
+                    {
+                        const int r = 4 + 3 * k;
+                        line(pen, cx - 2 * r, cy, cx, cy - r);
+                        line(pen, cx, cy - r, cx + 2 * r, cy);
+                        line(pen, cx + 2 * r, cy, cx, cy + r);
+                        line(pen, cx, cy + r, cx - 2 * r, cy);
+                    }
+                    break;
+                }
+                case Sign::toggle:
+                {
+                    // Pilule : le bouton a gauche (non), a droite (oui).
+                    constexpr int wide = 26, tall = 13, left = cx - wide / 2, top = cy - tall / 2;
+                    pen.fill(left + 2, top, wide - 4, 1);
+                    pen.fill(left + 2, top + tall - 1, wide - 4, 1);
+                    pen.fill(left, top + 2, 1, tall - 4);
+                    pen.fill(left + wide - 1, top + 2, 1, tall - 4);
+                    for (const int x : {left + 1, left + wide - 2})
+                        for (const int y : {top + 1, top + tall - 2})
+                            pen.set(x, y);
+                    pen.fill(v >= 0.5f ? left + wide - 12 : left + 3, top + 3, 9, tall - 6);
+                    break;
+                }
+                case Sign::series:
+                    pen.curve([v](float x) { return 0.5f + 0.42f * fmDrumShape(v, x); });
+                    break;
             }
         }
     }
@@ -1295,6 +1373,29 @@ namespace misstables::icon
         // DET et MIX de SWARMER en un dessin large : la barre du principal au
         // centre, les six de l'essaim par paires, qui s'ecartent avec DET et
         // dont la hauteur suit MIX (a 0, il n'en reste que des points).
+        void drawSwarmBars(const Pen& pen, float det, float mix);
+
+        // DEC et END d'un operateur de FM DRUM en un dessin large : la chute
+        // de la modulation, qui s'arrete a son niveau de fin.
+        void drawDecayEnd(const Pen& pen, float decay, float end)
+        {
+            pen.dots(H - 1);
+            const float tau = 0.04f + 0.5f * decay * decay;
+            pen.curve([tau, end](float x) { return 0.92f * (end + (1.0f - end) * std::exp(-x / tau)); });
+        }
+
+        // BASE et WDTH de FM DRUM en un dessin large : la bande que le filtre
+        // laisse au bruit et au transitoire, du grave (gauche) a l'aigu. Un
+        // trapeze, qui devient un pic quand la largeur tombe.
+        void drawBand(const Pen& pen, float base, float width)
+        {
+            const float low = 0.04f + 0.92f * base;
+            const float high = std::min(0.96f, low + 0.92f * width);
+            pen.curve([low, high](float x) {
+                return 0.04f + 0.85f * std::clamp(std::min((x - low) / 0.05f + 1.0f, (high - x) / 0.05f + 1.0f), 0.0f, 1.0f);
+            });
+        }
+
         void drawSwarmBars(const Pen& pen, float det, float mix)
         {
             const int cx = pen.w / 2;
@@ -1349,8 +1450,16 @@ namespace misstables::icon
         const bool wide = w > W;
         if (wide && (id == param::fxDistFreq || id == param::fxDistRes))
             return drawDistFilter(pen, patch);
-        if (wide && param::isSourceCase(id)) // DET et MIX d'une machine, groupes par buildSourcePages
-            return drawSwarmBars(pen, std::clamp(value(patch, id), 0.0f, 1.0f), std::clamp(value(patch, id + 1), 0.0f, 1.0f));
+        if (wide && param::isSourceCase(id)) // deux cases d'une machine, groupees par buildSourcePages
+        {
+            const std::string_view first = blockLabel(id, static_cast<int>(value(patch, param::srcModel)));
+            const float a = std::clamp(value(patch, id), 0.0f, 1.0f), b = std::clamp(value(patch, id + 1), 0.0f, 1.0f);
+            if (first == "DEC")
+                return drawDecayEnd(pen, a, b);
+            if (first == "BASE")
+                return drawBand(pen, a, b);
+            return drawSwarmBars(pen, a, b);
+        }
         const Target t = targetOf(id);
         switch (kindOf(id))
         {
@@ -1386,6 +1495,16 @@ namespace misstables::icon
                 if (param::isSourceCase(id))
                     if (const std::string_view name = blockLabel(id, static_cast<int>(value(patch, param::srcModel))); !name.empty())
                     {
+                        // Rapport d'une machine : sa valeur affichee dans le cadre, a la lettre de son operateur.
+                        const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel)));
+                        const CaseInfo* declared = model != nullptr ? caseAt(*model, id - param::srcCaseFirst) : nullptr;
+                        if (declared != nullptr && signOf(name) == Sign::number)
+                        {
+                            const char last = declared->key.back();
+                            drawNumber(pen, number(declared->decimals == 2 ? "%.2f" : "%.0f", static_cast<double>(caseShown(*declared, value(patch, id)))),
+                                       last == 'a' ? "A" : last == 'b' ? "B" : "");
+                            break;
+                        }
                         drawSign(pen, signOf(name), std::clamp(value(patch, id), 0.0f, 1.0f));
                         break;
                     }
@@ -1487,7 +1606,11 @@ namespace misstables::icon
             const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel)));
             const CaseInfo* declared = model != nullptr ? caseAt(*model, id - param::srcCaseFirst) : nullptr;
             if (declared != nullptr)
-                return shown(number("%.0f", static_cast<double>(caseShown(*declared, v))));
+            {
+                if (signOf(declared->label) == Sign::number) // le cadre porte deja le nombre
+                    return {};
+                return shown(number(declared->decimals == 2 ? "%.2f" : "%.0f", static_cast<double>(caseShown(*declared, v))));
+            }
             // Reglage d'un modele de Plaits : de 0 a 127, comme sur les machines
             // Elektron ; rien a cote du cadre qui porte deja le nombre.
             const std::string_view name = model != nullptr ? blockLabel(id, static_cast<int>(value(patch, param::srcModel))) : std::string_view{};
@@ -1703,11 +1826,15 @@ namespace misstables::icon
                 page.ids[static_cast<std::size_t>(c.encoder)] = param::ofSourceCase(caseIndex(c));
                 page.names[static_cast<std::size_t>(c.encoder)] = c.label;
             }
-            // DET suivi de MIX : un dessin large (les sept barres), sur un meme ecran.
+            // Deux cases voisines qui montrent le meme objet : un dessin large,
+            // sur un meme ecran (les sept barres, la chute vers son niveau de
+            // fin, la bande du filtre).
+            constexpr std::pair<std::string_view, std::string_view> pairs[]{{"DET", "MIX"}, {"DEC", "END"}, {"BASE", "WDTH"}};
             for (Page& page : built)
                 for (int i = 0; i < 7; ++i)
-                    if (i != 3 && page.names[static_cast<std::size_t>(i)] == "DET" && page.names[static_cast<std::size_t>(i + 1)] == "MIX")
-                        page.groups.push_back({i, 2});
+                    for (const auto& [first, second] : pairs)
+                        if (i != 3 && page.names[static_cast<std::size_t>(i)] == first && page.names[static_cast<std::size_t>(i + 1)] == second)
+                            page.groups.push_back({i, 2});
             if (built[0].ids[0] < 0)
             {
                 built[0].ids[0] = param::srcPitch;

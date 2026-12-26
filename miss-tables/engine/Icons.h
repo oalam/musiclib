@@ -81,7 +81,12 @@ namespace misstables::icon
         mix,     // fondu entre les deux sorties du modele : curseur entre deux bornes
         dial,    // un selecteur ou un reglage sans image propre : cadran a aiguille
         number,  // un numero ou un rapport : la valeur dans un cadre ouvert
-        wave     // une forme d'onde continue (SWRM, MAIN) : sinus, triangle, scie, carre et leurs fondus
+        wave,    // une forme d'onde continue (SWRM, MAIN) : sinus, triangle, scie, carre et leurs fondus
+        // FM DRUM (slice 13.D).
+        algo,     // l'algorithme : mini-schema des operateurs A, B, C, double bordure = reinjection
+        feedback, // la reinjection : des losanges emboites, de plus en plus nombreux
+        toggle,   // un interrupteur : pilule, le bouton a gauche (non) ou a droite (oui)
+        series    // la forme de OP.C et OP.AB : un cycle des series additives fondues
     };
     Sign signOf(std::string_view label); // dial pour un libelle hors vocabulaire
 
@@ -134,7 +139,9 @@ namespace misstables::icon
     //  - modele de Plaits : une page a son nom, ses reglages sous leurs
     //    libelles sur les encodeurs A a D ;
     //  - DET suivi de MIX sur une page de machine : un seul dessin large,
-    //    les sept barres de SWARMER (slice 13.C) ;
+    //    les sept barres de SWARMER (slice 13.C) ; de meme DEC suivi de END
+    //    (la chute vers son niveau de fin) et BASE suivi de WDTH (la bande
+    //    du filtre), pour FM DRUM (slice 13.D) ;
     //  - puis la page commune SRC : MDL en premiere case, LVL en derniere,
     //    et PIT quand le modele n'a pas TUNE sur sa page.
     // model nul (OFF) : la page commune seule.

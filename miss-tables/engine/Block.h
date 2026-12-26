@@ -29,6 +29,7 @@ namespace misstables
         int steps = 0;          // 0 : continue ; sinon nombre de crans (au moins 2)
         int page = 1;           // place : page de 1 a 4, encodeur de 0 (A) a 7 (H)
         int encoder = 0;
+        int decimals = 0;       // decimales de la valeur affichee (RATIO de FM DRUM : 2)
     };
 
     struct BlockInfo
@@ -73,7 +74,7 @@ namespace misstables
     // Controle de la declaration d'une machine : texte de la premiere faute,
     // vide si tout est en regle. Noms de patch en minuscules et chiffres,
     // uniques, hors des noms que reserved cite ; nom court de 4 caracteres au
-    // plus (5 avec un point) ; defaut de 0 a 1 ; crans a 0 ou au moins 2 ;
+    // plus (5 avec un point, ou pour RATIO, ecrit ainsi sur le Digitone) ; defaut de 0 a 1 ; crans a 0 ou au moins 2 ;
     // place dans les 4 pages de 8, une case par place ; maxCases au plus.
     std::string checkCases(const BlockInfo& info, const std::vector<std::string_view>& reserved, int maxCases);
 

@@ -4251,7 +4251,7 @@ Résultat du tri : 4 358 fichiers, 1 710 gardés dans 53 dossiers, 2 648
 État : 298 tests verts. Jamais essayé dans la fenêtre, tri jamais
 écouté.
 
-## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25 ; 13.A codée le 2026-12-25)
+## Slice 13 : machines `FM DRUM` et `SWARMER` (cadrée, revue et arbitrée le 2026-12-25 ; 13.A à 13.D codées, 13.D le 2026-12-26)
 
 D'où ça vient : la veille [DIGITONE.md](DIGITONE.md) (manuel du
 Digitone II OS 1.12, vidéos d'Elektron, de loopop, de J5 Music) et ses
@@ -4650,6 +4650,101 @@ Quatre pages, celles du Digitone (DIGITONE.md, « `FM DRUM` »), soit
   impulsion filtrée, salves de bruit de 2 à 20 ms), sans fichier.
   Seconde étape possible : des extraits du pack de l'utilisateur.
   *(confirmé le 2026-12-25)*
+
+#### État de la 13.D (codée le 2026-12-26, v0.54.0)
+
+Fait : la machine (`engine/blocks/FmDrum.cpp`, dernière de la table des
+sources, `src::fmDrum`), ses quatre pages, ses dessins. 330 tests verts
+(321 + 9) ; les 34 empreintes des modèles de Plaits sont inchangées. Les
+620 rendus de référence n'ont pas été rejoués. Jamais écoutée, jamais
+essayée dans la fenêtre : dessins regardés en aperçu, dix rendus dans
+`~/Desktop/miss-tables-slice13/` (`13D-*.wav`, crêtes de 0,06 à 0,19).
+
+Le Digitone ne documente ni les courbes ni les plages : tout ce qui
+suit est un choix maison, à régler à l'oreille.
+
+1. **Défauts** : seul « chute du corps à l'infini » vient du relevé.
+   Le reste est posé pour qu'une note sonne : `STIM` 64, `SDEP` 64
+   (40 et 48 avant l'écoute du 2026-12-26),
+   `ALGO` 1, formes au sinus, `RATIO` 1.00, `DEC` A et B 48, doses
+   `MOD` à 0, `LEV` 100, `NDEC` 56, `WDTH` 127, niveaux du bruit et du
+   transitoire à 0.
+2. **Balayage** : `SDEP` à fond = 72 demi-tons au-dessus de la note ;
+   `STIM` = constante de temps de 1 ms à 500 ms (1 ms x 500^v). Le
+   balayage porte les trois opérateurs. La fréquence glisse en ligne
+   droite sur chaque tranche de 16 échantillons.
+3. **`RATIO`** : continu, de 0.25 à 16.00 en ligne droite, deux
+   décimales, compté par rapport à C. Pas une liste de rapports comme
+   sur le `FM TONE`. *(confirmé le 2026-12-26)*
+4. **Doses** : `MOD` au carré, 1,3 cycle de phase à fond (8,2 rad) ;
+   `FDBK` au carré, 0,45 cycle à fond, moyenne des deux dernières
+   sorties de l'opérateur réinjecté.
+5. **Chutes** (temps à -60 dB) : modulation et bruit, de 5 ms à 5 s ;
+   corps, de 10 ms à 10 s, dernier cran (127) infini. `HOLD` et `NHLD` :
+   v² x 1 s, dernier cran = tant que la porte tient. Pas d'attaque.
+6. **Formes** `OP.C`, `OP.AB` : six séries fondues en mélange, dans une
+   table propre à la machine, hors de la banque et de la liste `TBL`
+   (comme en 13.C). Scie et carré à 64 harmoniques, scie réduite aux
+   8 premiers, carré réduit aux impairs jusqu'à 7, cloche = partiels 1,
+   3, 4, 7, 9, 11, 14, 17 d'amplitudes inégales.
+7. **Algorithmes 5 à 7** : B sort à côté du corps, hors repli et hors
+   enveloppe du corps ; `MOD` B (en ligne droite) est son niveau, `DEC`
+   et `END` son enveloppe. Il s'entend donc avec `LEV` à 0.
+8. **`PH.C`** : case à 92 crans (0 à 90 degrés, 91 = libre). A et B
+   repartent toujours de zéro à la note.
+9. **Bruit** : `GRAN` tire un grain avec une chance de 2^(-10 v) par
+   échantillon (47 grains par seconde à fond), gain rattrapé en racine,
+   plafonné à 8. `NRM` multiplie le bruit par C, avant repli. Sans
+   `NRST`, chaque voix a son tirage.
+10. **Filtre** : passe-haut au pied (`BASE`, 20 Hz à 18 kHz), passe-bas
+    `WDTH` x 10 octaves plus haut (20 kHz au plus), 12 dB par octave
+    chacun (`fx::Svf`).
+11. **Transitoires** : clic de 0,1 ms, sinus amorti à 800 Hz, à
+    3,5 kHz, salves de bruit de 2, 5, 10 et 20 ms, salve de 20 ms
+    assombrie à 2 kHz ; 21 ms au plus, tirage fixe. `TRAN` fond deux
+    voisins et se lit en cours de note.
+12. **Niveaux** : corps 0,5, B porteur 0,5, bruit 0,6 (0,4 avant
+    l'écoute du 2026-12-26), transitoire 0,8.
+    Les niveaux sautent d'une tranche à l'autre (0,33 ms), sans
+    glissement.
+13. **Dessins** : `ALGO` en mini-schéma (double bordure = réinjection,
+    trait vers le bas = B à la sortie), `OP.C` / `OP.AB` par leur cycle
+    réel, `FDBK` en losanges emboîtés, `NRST` / `NRM` en pilule, `MOD`
+    en fader, `RATIO` dans un cadre à la lettre de l'opérateur, dessins
+    larges `DEC END` (A et B) et `BASE WDTH`. `STIM`, `SDEP`, `FOLD`,
+    `HOLD`, `PH.C`, `TRAN`, `NHLD` gardent le cadran. `NRST` et `NRM`
+    écrivent 0 ou 1 à côté du nom.
+14. **`RATIO`**, nom court de 5 lettres sans point : admis par
+    exception dans `checkCases`, écrit ainsi sur le Digitone.
+
+Essais retouchés : un essai qui pose un modèle sans passer par un patch
+donne à une machine ses défauts (`sourceOnly`), comme le fait la
+lecture d'un patch ; avec toutes ses cases à 0, `FM DRUM` se tait
+(`LEV` à 0).
+
+Écoute du 2026-12-26 (rendus `13D-*.wav`) : le kick a plus d'attaque
+que les kicks d'avant mais reste « un poil sec » ; la descente de
+hauteur est trop rapide et pas assez profonde ; la caisse est au bon
+niveau, le charley pourrait monter. Suites : défauts de `STIM` et de
+`SDEP` montés à 64 (constante de temps de 7 ms à 23 ms, profondeur de
+27 à 36 demi-tons), gain du bruit de 0,4 à 0,6, patch d'essai repris
+(descente plus lente et plus profonde, chute plus longue, transitoire
+plus bas). Réécoute du 2026-12-26 : `13D-kick-v2a` retenu (« pas besoin
+d'aller plus loin », le v2b plus lent et plus profond est écarté),
+`13D-charley-v2` et `13D-caisse-v2` validés.
+
+Constat du 2026-12-26 : l'essai « un LFO a pas vers opN.pitch sequence
+un operateur sans toucher aux autres » (`tests/engine/ModTest.cpp`) a
+échoué une fois sur huit passages de la suite complète, et passe seul
+six fois sur six. Il ne touche pas à la source. Cause non cherchée :
+essai instable, à reproduire avant de conclure.
+
+Reste : écoute et réglage des points 1 à 12, essai dans la fenêtre,
+charge au banc, repliement de la FM et du repli à écouter dans l'aigu
+(point 9 de la 13.A ; le x2 interne n'est pas fait). Vu en aperçu : la
+page commune `SRC` tirée par `page:SRC` de `miss-tables-icons` montre
+`PIT` même pour une machine (l'outil prend la page générique, pas celle
+du modèle). Patchs et chapitre du manuel : 13.E.
 
 ### Hors périmètre
 

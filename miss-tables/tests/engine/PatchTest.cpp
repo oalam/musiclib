@@ -1,5 +1,6 @@
 #include "engine/Patch.h"
 #include "engine/Params.h"
+#include "engine/Source.h"
 
 #include "engine/Wavetable.h"
 
@@ -393,4 +394,24 @@ TEST_CASE("SWARMER : un patch de machine se lit et s'ecrit par ses noms de case"
     CHECK(out.find("source.m7") == std::string::npos);
     const Patch again = parsePatch(out);
     CHECK(again.params == edited.params);
+}
+
+TEST_CASE("FM DRUM : ses noms de case, dont ceux qui accolent la lettre de l'operateur", "[source][fmdrum]")
+{
+    const std::string text = R"({ "params": { "source.model": "FM DRUM", "source.sdep": 0.32, "source.deca": 0.25, "source.decb": 0.5,
+                                              "source.dec": 0.75, "source.body": 0.6, "source.algo": 0.5 } })";
+    const Patch p = parsePatch(text);
+    const auto at = [&](int c) { return p.params[static_cast<std::size_t>(param::ofSourceCase(c))]; };
+    CHECK(p.params[static_cast<std::size_t>(param::srcModel)] == static_cast<float>(src::fmDrum));
+    CHECK(at(2) == 0.32f);
+    CHECK(at(9) == 0.25f);
+    CHECK(at(13) == 0.5f);
+    CHECK(at(17) == 0.75f);
+    CHECK(at(19) == 0.6f);
+    CHECK(at(3) == 0.5f);
+    // Une case absente prend le defaut de la machine : NDEC, WDTH.
+    CHECK(at(25) == srccase::def(sourceInfo(src::fmDrum), 25));
+    CHECK(at(29) == 1.0f);
+    // Un nom d'une autre machine est refuse.
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "source.model": "FM DRUM", "source.swrm": 0.3 } })"), PatchError);
 }
