@@ -42,6 +42,12 @@ pincée, juste ; `plaque` a-t-elle le timbre métallique attendu ;
 un corps ou devient-elle confuse ; le niveau est-il cohérent avec les
 autres patchs.
 
+Sur un son tenu (un essaim, une nappe), le résonateur est nourri sans
+arrêt et monte vite : chaque voix est écrêtée en douceur au-dessus du
+plein niveau, ce qui borne le pire, mais le son reste nettement plus
+fort qu'avec une excitation frappée. Baisser `MIX` ou `DAMP` avant
+d'allumer un type sur un son tenu.
+
 Sur les écrans, la page `RESO`. À gauche, le modèle : son type, sa
 hauteur `PIT` (une règle graduée par octave, comme `TUNE`), `STRC`
 (huit partiels, serrés ou étirés) et `BRT` (la pente du spectre). À

@@ -5,6 +5,7 @@
 #include "engine/Filters.h"
 
 #include <array>
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -50,6 +51,21 @@ namespace misstables
         // Niveau du son resonne, pose pour qu'une note frappee sorte proche
         // du niveau du son direct.
         static constexpr float wetGain = 1.5f;
+        // Ecretage doux du son resonne, par voix (ARBITRAGES.md, slice 14,
+        // arbitrage du 2026-12-26) : un son tenu et large nourrit les
+        // resonances sans arret et monte de 10 a 20 dB au-dessus du plein
+        // niveau. Sous le genou, le son passe tel quel, au bit pres ; au-dessus,
+        // il s'arrondit vers le plafond sans jamais l'atteindre.
+        static constexpr float clipKnee = 1.0f;    // le plein niveau
+        static constexpr float clipCeiling = 2.0f; // +6 dB, par voix, avant le melange
+        static float softClip(float x) noexcept
+        {
+            const float a = x < 0.0f ? -x : x;
+            if (!(a > clipKnee)) // sous le genou, ou non numerique : tel quel
+                return x;
+            const float over = clipKnee + (clipCeiling - clipKnee) * std::tanh((a - clipKnee) / (clipCeiling - clipKnee));
+            return x < 0.0f ? -over : over;
+        }
         // Sous cette crete sur un bloc, la queue d'une voix au repos s'arrete.
         static constexpr float silence = 1.0e-4f;
 

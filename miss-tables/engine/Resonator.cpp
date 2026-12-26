@@ -98,9 +98,12 @@ namespace misstables
             float peak = 0.0f;
             for (std::size_t s = 0; s < count; ++s)
             {
-                const float wetLeft = impl.odd[s] * wetGain;
-                const float wetRight = impl.even[s] * wetGain;
-                peak = std::max({peak, std::abs(wetLeft), std::abs(wetRight)});
+                const float rawLeft = impl.odd[s] * wetGain;
+                const float rawRight = impl.even[s] * wetGain;
+                // La crete d'avant l'ecretage : le garde-fou doit voir l'infini.
+                peak = std::max({peak, std::abs(rawLeft), std::abs(rawRight)});
+                const float wetLeft = softClip(rawLeft);
+                const float wetRight = softClip(rawRight);
                 const float dry = 1.0f - u.mix;
                 left[s] += (bus.active ? bus.outLeft[s] * dry : 0.0f) + wetLeft * u.mix;
                 right[s] += (bus.active ? bus.outRight[s] * dry : 0.0f) + wetRight * u.mix;

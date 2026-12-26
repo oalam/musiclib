@@ -499,9 +499,11 @@ les types.
   `STRING REV` s'éteint toujours (moins de 30 s à `damping` 1) ;
   `damping` y allonge à la fois la corde et la réverbe. `STRING` seule ne
   s'éteint pas à `damping` 1 (question 30).
-- **Pas de limiteur dans le bloc** : un son tenu dans `MODAL` ou une
-  corde, `mix` à 1 et `damping` haut, sort très au-dessus du plein niveau
-  (question 31).
+- **Écrêtage doux par voix** (arbitré le 2026-12-26, v0.63.2) : le son
+  résonné passe tel quel sous le plein niveau et s'arrondit au-dessus
+  vers un plafond de +6 dB. Un son tenu dans `MODAL` ou une corde,
+  `damping` haut, ne sort plus 10 à 20 dB au-dessus du plein niveau ; il
+  reste plus fort qu'un patch calme (question 31).
 - Réglages modulables par voix, relus par bloc.
 
 ## Ampli et jeu (en service)
@@ -889,6 +891,10 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
   partie. Ces deux derniers n'ont pas de réglage dans la fenêtre.
 - La logique des pages vit hors de JUCE (`host/Facade`) : `mr-brain` et
   l'hôte du Pi s'en serviront.
+- **Cible (16)** : autour des deux écrans, inchangés, un bandeau d'état,
+  un schéma de la voix dont chaque bloc donne le focus à son module, le
+  détail de ce module dessous, et l'oscilloscope de la note jouée.
+  Maquette : `maquettes/fenetre-mac.html`.
 
 ### Vignettes
 
@@ -1182,6 +1188,7 @@ ARBITRAGES.md, sous le même nom.
 | 14.D | gestes de page dans l'app : défaut d'un réglage, page aux défauts, à l'état sauvé, au hasard, valeurs chiffrées | 0.63.0 | codé le 2026-12-26, touches arbitrées le même jour ; à essayer dans la fenêtre |
 | 14.E | manuel : vignettes réexportées avec leurs points de page, textes des pages des modules repris | 0.63.1 | fait le 2026-12-26 ; slice 14 codée en entier, 14.C et 14.D à essayer dans la fenêtre |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
+| 16.A à 16.F | fenêtre du Mac en panneau : habillage, schéma de la voix à blocs cliquables (opérateurs dessinés d'après la matrice), détail du module qui a le focus, oscilloscope de sortie ; les deux écrans de la MK2 gardés tels quels | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 16 », maquette `maquettes/fenetre-mac.html`) ; propositions 1 à 11 à confirmer ; rien de codé |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

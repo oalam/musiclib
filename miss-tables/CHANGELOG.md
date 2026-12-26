@@ -70,6 +70,19 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.63.2] - 2026-12-26
+
+### Corrigé
+
+- Résonateur sur un son tenu [14, retours d'essai] : écrêtage doux du
+  son résonné, par voix, avant le mélange (`Resonators::softClip`).
+  Sous le plein niveau le son passe au bit près ; au-dessus, il
+  s'arrondit vers un plafond de +6 dB. Sur `nuee-basse` avec `STRING`,
+  `MIX` 0,5, `DAMP` 0,9, la fenêtre de 50 ms la plus forte passe de
+  -4,9 à -12,2 dB (crête de 0,0 à -11,2 dBFS). Neuf des seize patchs à
+  résonateur rendent le même fichier ; six bougent de 0,1 dB au plus,
+  `exp/vitrail` de -1,1 dB.
+
 ## [0.63.1] - 2026-12-26
 
 ### Modifié

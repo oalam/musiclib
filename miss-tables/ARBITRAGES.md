@@ -5393,6 +5393,57 @@ regardées en image (`OP2`, `FILTER1`, `LFO1`, `FXDIST`).
 Slice 14 : tout est codé. Restent l'essai des 14.C et 14.D dans la
 fenêtre et les points « posés en codant » à confirmer à l'usage.
 
+### État de l'écrêtage doux du résonateur (codé le 2026-12-26, v0.63.2)
+
+Fait : `Resonators::softClip` (`engine/Resonator.h`), appliqué au son
+résonné de chaque voix après `wetGain`, avant le mélange. Tel quel
+jusqu'à 1,0 ; au-dessus, 1 + tanh(x - 1), plafond 2,0. 352 tests verts
+(351 + 1). Rien n'a été écouté.
+
+Mesure préalable, crête du son résonné par voix : de 0,25 (`bois`) à
+3,9 (`caisse`) sur les seize patchs de la bibliothèque ; de 2,2 à 13,0
+sur `nuee-basse` avec le résonateur allumé.
+
+Rendus avant / après (`miss-tables-render`, fenêtre de 50 ms la plus
+forte, puis crête, en dBFS) :
+
+| Rendu | Avant | Après | Écart |
+|---|---|---|---|
+| `nuee-basse` tel quel | -27,3 (crête -22,9) | identique | 0 |
+| `MODAL`, `MIX` 0,5, `DAMP` 0,3 | -25,8 | -25,8 | 0,0 |
+| `MODAL`, `DAMP` 1 | -8,5 (crête 0,0) | -14,1 (crête -10,9) | -5,6 (14,1 - 8,5) |
+| `STRING`, `DAMP` 0,3 | -16,1 | -16,8 | -0,7 |
+| `STRING`, `DAMP` 0,9 | -4,9 (crête 0,0) | -12,2 (crête -11,2) | -7,3 |
+| `SYMPA`, `DAMP` 0,3 | -9,5 | -13,7 | -4,2 |
+| `SYMPA`, `DAMP` 0,9 | -4,9 (crête 0,0) | -12,5 (crête -11,2) | -7,6 |
+| `STRING REV`, `DAMP` 0,9 | -5,4 (crête 0,0) | -12,6 (crête -11,2) | -7,2 |
+| `FM`, `DAMP` 0,9 | -21,1 | -21,1 | 0,0 |
+
+Patchs de la bibliothèque : `bois`, `harpe`, `marimba`, `corde`,
+`cordes-accord`, `corde-retard`, `corde-reverbe`, `plaque`, `voix-fm`
+rendent le même fichier. `caisse` et `rebond` perdent 0,1 dB,
+`chaman`, `fx-echo-montant`, `sympathique`, `sympathiques` moins de
+0,05 dB, `vitrail` 1,1 dB (-17,4 à -18,5) : à réécouter.
+
+Lecture : le pire n'atteint plus le limiteur, la crête tient à
+-11 dBFS au lieu de 0. Le saut au choix d'un type reste : `nuee-basse`
+joue à -27,3 dB, `STRING` à `DAMP` 0,3 donne -16,8, soit +10,5 dB
+(27,3 - 16,8), et `DAMP` 0,9 +15,1 dB (27,3 - 12,2), contre +22,4 dB
+avant (27,3 - 4,9). L'écrêtage borne, il n'égalise pas.
+
+Posé en codant, à confirmer :
+
+1. **Genou à 1,0, plafond à 2,0** : genou au plein niveau pour ne pas
+   toucher les patchs frappés ; un plafond plus bas protégerait mieux
+   et changerait `caisse`, `vitrail`, `rebond`.
+2. **Par voix** : un accord additionne ses voix, chacune écrêtée à
+   part ; le limiteur de sortie reste le dernier rempart.
+3. **Valeur non numérique** : elle traverse l'écrêtage, le garde-fou
+   du résonateur et celui de la sortie gardent la main.
+4. Reste à part, non codé : la résonance du filtre à fond (+13,6 à
+   +17,4 dB), et le saut de niveau lui-même (gain du résonateur asservi
+   à son entrée, écarté le 2026-12-26 au profit de l'écrêtage).
+
 ### État de la 8.H (codée le 2026-12-26, v0.61.0)
 
 Les trois sous-slices (moteur et hôte, façade, dessin et manuel) sont
@@ -5555,6 +5606,152 @@ seule machine `FM DRUM`, par tirage et mutations, sans rien apprendre.
 - Le modèle n'a entendu que des sons de miss-tables : devant un
   enregistrement réel, sa prédiction peut être loin. À mesurer en
   15.C sur des sons du pack avant de conclure.
+
+## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée le 2026-12-26, rien de codé)
+
+Maquette : `maquettes/fenetre-mac.html` (page statique, quatre zones
+cliquables : `FX`, le cadre `MATRIX`, `LFO 2`, le titre `MODULATION`).
+Point de départ : `spec-ui.png`, capture de GAF EMX Control, dont on
+reprend l'habillage, pas le panneau « tout visible ».
+
+### Arbitré par l'utilisateur le 2026-12-26
+
+- **Habillage** de la capture : fond bleu nuit, cyan pour l'actif,
+  cadres titrés, blocs éteints quand ils ne s'appliquent pas.
+- **Les deux écrans de la MK2 restent au centre, tels quels** (512 x 128
+  chacun, un bit par pixel). La fenêtre continue de montrer ce que
+  montrera la MK2.
+- **Un schéma de la voix à la place d'une ligne de boutons** : un bloc
+  par module, dans l'ordre du signal, d'après
+  `manual/img/02-trajet-voix.svg`. Le groupe des opérateurs se dessine
+  d'après la matrice.
+- **Le cadre du schéma est coupé en deux** : en haut la voix entière,
+  fixe ; en bas une zone dynamique, le détail du bloc qui a le focus.
+  Cette zone tient lieu d'éditeur avancé : pas d'onglets à part
+  (`Matrice`, `Routes`, `Pas`).
+- **Oscilloscope de sortie**, comme sur l'Hydrasynth : la forme d'onde
+  de la note jouée.
+- **Tout tient sur l'écran du Mac au réglage courant** : 1496 x 967
+  points. La maquette fait 1112 x 799 ; sous la barre de menus et la
+  barre de titre il reste 967 - 37 - 28 = 902 points de haut.
+- **`miss-tables` seulement.** Le même habillage pour la fenêtre `--sim`
+  de `mr-brain` a été évoqué, pas arbitré.
+
+### Exemple
+
+Patch `NUEE-03` en partie 1. On clique le bloc `FX` du schéma : il
+passe en cyan, les deux écrans ouvrent la page `FX`, et la zone du bas
+dessine la chaîne des cases dans l'ordre du son : `LOFI` (case 1), `CHOR`
+(case 2) avec `CHOR2` accroché dessous (case 3), `GAIN` en pointillé
+(pas de case, 0 dB), niveau et panoramique de la partie, puis la somme
+et le limiteur ; `DLY` (case 4) et `REV` (case 5) partent en dérivation
+vers le bus ; les cases 6 à 8 sont en pointillé. On tourne l'encodeur
+`Z` : le bloc `CHOR` du détail s'allume, comme la case 2 de l'écran. On
+clique le cadre `MATRIX` : le détail devient la grille 4 x 4 de
+l'emplacement, les quatre niveaux de sortie et la frise des 8
+emplacements. Pendant ce temps, à droite du schéma, l'oscilloscope
+montre une période de la note tenue.
+
+### Zones de la fenêtre
+
+| Zone | Contenu |
+|---|---|
+| bandeau | état (audio, MIDI, charge, suréchantillonnage) ; afficheur des deux patchs, `P1` en cyan, `P2` en orange, avec leur dossier et « modifié » ; boutons actuels |
+| colonne des parties | `P1`, `P2`, et sous chacune `LVL` et `PAN` de la partie (aujourd'hui sans réglage dans la fenêtre) |
+| schéma, haut | la voix : `OP 1` à `OP 4` dans le cadre `MATRIX`, `SRC`, `MIXER`, `FILTER 1`, `FILTER 2`, `AMP`, `RESO`, `FX`, `BUS`, sortie avec l'oscilloscope ; dessous, la rangée de modulation (`ENV 1` à `3`, `LFO 1` à `4`, `STEPS`) |
+| schéma, bas | détail du bloc qui a le focus, hauteur fixe (166 points dans la maquette) |
+| écrans | les deux écrans de la MK2, huit encodeurs dessinés sous leur case avec la touche qui les tourne |
+| clavier | mode `EDIT` / `PLAY`, clavier dessiné |
+
+**Groupe des opérateurs.** Porteurs (niveau de sortie non nul) à droite,
+contre le `MIXER` ; modulateurs à gauche ; une flèche par case non
+nulle, cyan pour `PHASE`, orange pour `RING`, tirets pour `SYNC`,
+épaisseur selon la profondeur, nombre écrit à côté ; une boucle pour la
+diagonale.
+
+**Autres signes.** Bloc éteint : module coupé (source sans modèle,
+enveloppe ou LFO sans route). Liseré orange : module qui en module un
+autre, sa route en pointillé. Câblage des deux filtres selon `ROUT`.
+
+**Détail par focus** (seul `FX` est dessiné en entier dans la maquette) :
+
+| Focus | Détail |
+|---|---|
+| `OP n` | table, mutant 1, mutant 2, enveloppe, puis niveau, panoramique et part vers le filtre 2 |
+| `MATRIX` | grille 4 x 4 de l'emplacement, niveaux de sortie, frise des 8 emplacements et position |
+| `SRC`, `RESO` | le modèle et ses réglages |
+| `FILTER` | les deux filtres, leur courbe, série ou parallèle, drive |
+| `AMP`, `ENV` | le tracé, et pour une enveloppe libre ce qu'elle vise |
+| `LFO`, `STEPS` | la forme, les pas en barres, les réglages, ce que le LFO vise |
+| `MODULATION` (module `MOD`) | la table des routes de la partie |
+| `FX` | la chaîne des 8 cases (exemple ci-dessus) |
+| `BUS` | coupe-bas, delay, réverbe, somme, limiteur |
+
+### Découpage
+
+| Slice | Contenu | Version |
+|---|---|---|
+| 16.A | habillage : couleurs, bandeau, afficheur des patchs, colonne des parties (sans `LVL` ni `PAN`), encodeurs dessinés ; rien ne change dans les gestes | mineure |
+| 16.B | schéma de la voix : blocs cliquables qui donnent le focus, groupe des opérateurs d'après la matrice, blocs éteints, liserés | mineure |
+| 16.C | oscilloscope de sortie | mineure |
+| 16.D | zone de détail, en lecture : un dessin par focus | mineure |
+| 16.E | réglage à la souris dans le détail : cellules de la matrice, pas, routes, `LVL` et `PAN` des parties | mineure |
+| 16.F | manuel : note `04-app-mac.md` reprise, captures | correctif |
+
+### Propositions, à confirmer
+
+1. **Souris** : en 16.B, le clic ne fait que donner le focus. Le
+   réglage à la souris n'arrive qu'en 16.E, et seulement dans le
+   détail ; les huit encodeurs dessinés restent des témoins, tournés au
+   clavier.
+2. **Matrice entre deux emplacements** (position 1.5) : le schéma
+   dessine le mélange entendu (flèches à demi-profondeur), pas
+   l'emplacement le plus proche. Le placement des blocs est celui de
+   l'emplacement le plus proche, pour qu'ils ne sautent pas pendant un
+   glissement.
+3. **Routes de modulation** : seules celles du bloc qui a le focus sont
+   tracées (ce qu'il vise, ou ce qui le vise) ; les autres modules qui
+   modulent gardent le liseré. 32 routes tracées ensemble seraient
+   illisibles.
+4. **Oscilloscope** : la partie visée, prise après l'ampli et le
+   résonateur, avant les inserts et le bus (l'écho et la réverbe
+   brouillent la forme) ; une période, calée sur la dernière note
+   déclenchée parmi celles qui sonnent, comme les valeurs jouées ;
+   tampon publié sans verrou par le fil audio.
+5. **Oscilloscope sur la MK2** : hors de cette slice. Sur l'Hydrasynth
+   il est à l'écran de la machine ; ici ce serait une vue de repos d'un
+   des deux écrans, à cadrer avec le mode d'édition de `mr-brain`.
+6. **8.G et 8.H** : inchangées. Les pages `MATRIXA` / `MATRIXB` (à
+   coder) et le module `MOD` (codé, v0.61.0) restent le chemin des
+   encodeurs, celui que la MK2 aura ; le détail de la 16.E est un second
+   chemin, à la souris, sur les mêmes réglages.
+7. **Le schéma vit dans l'app** (`app/`, JUCE), pas dans `host/Facade` :
+   la MK2 ne l'affichera pas. Le focus, lui, reste celui de la façade
+   (module et page courants).
+8. **Schéma du manuel** : `02-trajet-voix.svg` reste dessiné à part ;
+   pas de code commun avec la fenêtre dans cette slice.
+9. **Taille** : fenêtre fixe, 1112 x 800 points au plus, pas de
+   redimensionnement.
+10. **Police** : une condensée livrée avec macOS (`DIN Condensed` dans
+    la maquette), aucune police embarquée.
+11. **Dossier `maquettes/`** : créé pour cette page ; `spec-ui.png`
+    reste à la racine, non suivi, tant que rien n'est dit.
+
+### Hors périmètre
+
+- La fenêtre `--sim` de `mr-brain`.
+- Un panneau où tous les réglages sont visibles à la fois.
+- Tout changement des écrans, des vignettes et de la façade.
+- L'hôte du Pi.
+
+### Limites connues de la maquette
+
+- Le contenu des deux écrans est approché, ce ne sont pas les vraies
+  vignettes ; ils ne suivent pas le focus.
+- Seul l'état de départ (`FX`) a été regardé en image ; les trois
+  autres détails n'ont été vérifiés que par le chargement de la page.
+- Le fil de `SRC` vers le `MIXER` passe derrière `ENV 1`.
+- Le bouton `Session` du bandeau n'est là que pour remplir la place.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 

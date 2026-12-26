@@ -25,13 +25,19 @@ branchés derrière les filtres. L'usage est dans « Résonateur ».
    mono (demi-somme gauche et droite).
 2. Le modèle rend deux sorties.
 3. Mélange : direct x (1 - mix) + résonné x 1,5 x mix. Le mélange
-   glisse sur le bloc.
+   glisse sur le bloc. Avant le mélange, le son résonné de chaque voix
+   passe par un écrêtage doux (`Resonators::softClip`) : tel quel, au
+   bit près, sous le plein niveau (1,0) ; au-dessus, il s'arrondit en
+   tangente hyperbolique vers un plafond de 2,0 (+6 dB), jamais
+   atteint. Exemple : une crête de 13 sort à 2,0, une crête de 1,5 à
+   1,46 (1 + tanh(0,5) = 1,462).
 4. Quand la voix est libérée, son résonateur continue sur du silence
    jusqu'à ce que sa crête passe sous 0,0001 (-80 dB) sur un bloc.
 
 La classe `Part` de Rings (polyphonie, pinceur interne, limiteur de
-sortie) n'est pas reprise : pas de limiteur, donc un son tenu avec
-`damping` à 1 monte très haut.
+sortie) n'est pas reprise. Sans rien, un son tenu avec `damping` haut
+monte de 10 à 20 dB au-dessus du plein niveau : l'écrêtage doux du
+point 3 le borne.
 
 ## `MODAL`
 
@@ -220,6 +226,6 @@ plus de la cadence. Prix :
 ## Limites et pistes
 
 - Durée du `MODAL` liée à la cadence (à confirmer, voir plus haut).
-- Pas de limiteur : surveiller le niveau sur un son tenu.
+- Écrêtage doux par voix, pas de limiteur : sur un son tenu, le niveau reste 10 à 15 dB au-dessus de celui d'un patch calme ; à surveiller.
 - Pas de bascule lissée entre deux accords de `SYMPA Q`.
 - Lectures : VEILLE.md, « Plaits et Rings ».

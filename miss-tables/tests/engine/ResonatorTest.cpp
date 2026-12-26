@@ -3,6 +3,7 @@
 #include "Helpers.h"
 
 #include <catch2/catch_approx.hpp>
+#include <cmath>
 #include <catch2/catch_test_macros.hpp>
 
 using Catch::Approx;
@@ -499,4 +500,26 @@ TEST_CASE("STRING REV : 16 voix tenues, amortissement au plus long, restent fini
     for (const float s : testing::run(synth, 750)) // 1 s
         REQUIRE(std::isfinite(s));
     CHECK(synth.ringingVoices() == numVoices);
+}
+
+TEST_CASE("ecretage doux du son resonne : tel quel sous le plein niveau, borne au-dessus", "[resonator][clip]")
+{
+    using R = Resonators;
+    // Sous le genou : la meme valeur, au bit pres.
+    for (const float x : {0.0f, 0.25f, -0.7f, R::clipKnee, -R::clipKnee})
+        REQUIRE(R::softClip(x) == x);
+    // Au-dessus : croissant, impair, sans saut au genou, jamais au plafond.
+    float last = R::clipKnee;
+    for (float x = R::clipKnee; x < 40.0f; x += 0.05f)
+    {
+        const float y = R::softClip(x);
+        REQUIRE(y >= last);
+        REQUIRE(y <= x);
+        REQUIRE(y <= R::clipCeiling);
+        REQUIRE(R::softClip(-x) == -y);
+        last = y;
+    }
+    REQUIRE(R::softClip(R::clipKnee + 0.01f) == Approx(R::clipKnee + 0.01f).margin(1.0e-4));
+    REQUIRE(R::softClip(13.0f) == Approx(R::clipCeiling).margin(1.0e-3)); // la crete mesuree sur nuee-basse, STRING, DAMP 0,9
+    REQUIRE(std::isnan(R::softClip(std::nanf(""))));                      // le garde-fou de la sortie garde la main
 }
