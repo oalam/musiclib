@@ -8,6 +8,8 @@
 #include "engine/Source.h"
 #include "engine/TableBank.h"
 
+#include <utility>
+
 namespace misstables
 {
     namespace
@@ -173,6 +175,68 @@ namespace misstables
                          {fx::lfo::waveNames.begin(), fx::lfo::waveNames.end()}});
         }
 
+        // Nom long d'un reglage (ARBITRAGES.md, slice 14.A, point 4) : l'objet
+        // puis le reglage, 24 signes au plus. Vide pour une case de la source.
+        std::string titleOf(std::string_view name)
+        {
+            using Pair = std::pair<std::string_view, std::string_view>;
+            // Noms entiers qui ne suivent pas la regle « objet + reglage ».
+            static constexpr Pair whole[]{
+                {"matrix.position", "Matrix Position"}, {"voice.pitch", "Voice Pitch"}, {"voice.mode", "Voice Mode"},
+                {"voice.glide", "Glide Time"}, {"accent.threshold", "Accent Threshold"}, {"accent.amount", "Accent Amount"},
+                {"filter.routing", "Filter Routing"}, {"source.model", "Source Model"}, {"source.pitch", "Source Pitch"},
+                {"source.level", "Source Level"}, {"fx.filt.res", "FX Filter Resonance"}, {"fx.noise.level", "FX Noise Level"},
+                {"fx.noise.res", "FX Noise Resonance"}, {"fx.dist.mix", "Dist Mix"}, {"fx.dist.filter", "Dist Filter"},
+                {"fx.dist.freq", "Dist Filter Frequency"}, {"fx.dist.res", "Dist Filter Resonance"}, {"fx.dist.shape", "Dist Filter Shape"},
+                {"fx.dist.bias", "Dist Bias"}, {"fx.flng.feedback", "Flanger Feedback"}, {"fx.lfo.wave", "FX LFO Waveform"}};
+            for (const auto& [key, title] : whole)
+                if (name == key)
+                    return std::string(title);
+            const auto dot = name.find('.');
+            const std::string_view head = name.substr(0, dot);
+            const std::string_view tail = dot == std::string_view::npos ? std::string_view{} : name.substr(dot + 1);
+            if (head == "source")
+                return {};
+            // L'objet : « op1 » s'ecrit « Op1 », « lfo2 » « LFO2 », « macro3 » « Macro 3 ».
+            static constexpr Pair objects[]{{"op", "Op"}, {"amp", "Amp"}, {"env", "Env"}, {"lfo", "LFO"}, {"filter", "Filter"},
+                                            {"resonator", "Resonator"}, {"fx", "FX"}, {"macro", "Macro "}, {"route", "Route "}};
+            std::string title;
+            for (const auto& [key, word] : objects)
+                if (head.substr(0, key.size()) == key)
+                {
+                    title = std::string(word) + std::string(head.substr(key.size()));
+                    break;
+                }
+            if (tail.empty())
+                return title;
+            const bool isLfo = head.substr(0, 3) == "lfo", isOp = head.substr(0, 2) == "op";
+            static constexpr Pair settings[]{
+                {"ratio", "Ratio"}, {"detune", "Detune"}, {"level", "Level"}, {"pan", "Pan"}, {"table", "Wavetable"}, {"position", "Position"},
+                {"env.attack", "Attack"}, {"env.decay", "Decay"}, {"env.sustain", "Sustain"}, {"env.release", "Release"},
+                {"attack", "Attack"}, {"decay", "Decay"}, {"sustain", "Sustain"}, {"release", "Release"},
+                {"filter2", "Filter 2 Send"}, {"proc1.type", "Mutant 1 Type"}, {"proc1.amount", "Mutant 1 Amount"},
+                {"proc2.type", "Mutant 2 Type"}, {"proc2.amount", "Mutant 2 Amount"}, {"pitch", "Pitch"},
+                {"speed", "Speed"}, {"mult", "Multiplier"}, {"shape", "Waveform"}, {"fade", "Fade"},
+                {"type", "Type"}, {"cutoff", "Cutoff"}, {"res", "Resonance"}, {"drive", "Drive"}, {"env", "Env Depth"}, {"key", "Key Track"},
+                {"structure", "Structure"}, {"brightness", "Brightness"}, {"damping", "Damping"}, {"mix", "Mix"},
+                {"depth", "Depth"}, {"value", "Amount"}};
+            std::string_view setting;
+            if (tail == "phase")
+                setting = isLfo ? "Start Phase" : "Phase Reset";
+            else if (tail == "mode")
+                setting = "Trig Mode";
+            else if (tail == "morph")
+                setting = isOp ? "Morph Mode" : "Morph";
+            else
+                for (const auto& [key, word] : settings)
+                    if (tail == key)
+                    {
+                        setting = word;
+                        break;
+                    }
+            return setting.empty() ? title : title + " " + std::string(setting);
+        }
+
         std::vector<ParamInfo> build()
         {
             std::vector<ParamInfo> t;
@@ -186,6 +250,8 @@ namespace misstables
             declareResonator(t);
             declareSource(t);
             declareEffects(t);
+            for (ParamInfo& info : t)
+                info.title = titleOf(info.name);
             return t;
         }
     }

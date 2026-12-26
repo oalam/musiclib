@@ -43,7 +43,7 @@ jouent la partie 1 (voir « Deux parties »).
 
 | Élément | Rôle |
 |---|---|
-| Les deux écrans | la page du module affiché : 8 cases, une par encodeur, comme sur la MK2 ; tant qu'une note sonne, les dessins suivent le jeu (voir « Les valeurs jouées »). Au bout du bandeau de l'écran gauche, `P1` ou `P2` : la partie visée |
+| Les deux écrans | la page du module affiché : 8 cases, une par encodeur, comme sur la MK2 ; tant qu'une note sonne, les dessins suivent le jeu (voir « Les valeurs jouées »). Au bandeau de l'écran gauche, `P1:` et le nom du patch de la partie 1 ; à celui de l'écran droit, `P2:` et le sien quand la partie 2 joue ; la partie visée est en vidéo inverse |
 | `Audio / MIDI...` | canal MIDI de chaque partie (`CH 1`, `CH 2`), carte de sortie, taille de bloc, entrées MIDI |
 | `Patch...` | choisir un fichier de patch pour la partie visée |
 | `Reload` | relire le fichier du patch de la partie visée ; ses réglages non sauvés sont perdus |
@@ -63,7 +63,7 @@ ligne `audio` passe en rouge et tout sonne trop haut ou trop bas : régler
 
 Exemple : fermer le filtre du patch `fx-dist`.
 
-1. Flèche bas jusqu'à la page `FILTER1` (les écrans la montrent).
+1. Flèche droite jusqu'à la page `FILTER1` (les écrans la montrent).
 2. `Tab` : la ligne `keys` passe à `EDIT`.
 3. Tenir la barre d'espace (une note sonne) et tenir `S` : la coupure
    descend, la courbe de la case `CUT` glisse vers la gauche.
@@ -71,8 +71,8 @@ Exemple : fermer le filtre du patch `fx-dist`.
 
 | Touche | Rôle |
 |---|---|
-| Flèches haut, bas | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `FX`, `BUS` |
-| Flèches gauche, droite | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `FX`, `FX2` et `FXDIST`) |
+| Flèches gauche, droite | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `FX`, `BUS` |
+| Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `FX`, `FX2` et `FXDIST`) |
 | `Alt` + flèches haut, bas | patch précédent, suivant du dossier du patch courant, par ordre alphabétique, en boucle. Les retouches non sauvées sont perdues |
 | `Alt` + flèches gauche, droite | premier patch du dossier précédent, suivant (`acid/`, `bass/`, `exp/`...). `Ctrl` fait de même si macOS ne garde pas `Ctrl` + flèches pour Mission Control |
 | `1`, `2` | partie visée : pages, clavier dessiné, changement de patch, `Reload` et sauvegarde agissent sur elle. Dans les deux modes |
@@ -91,12 +91,27 @@ milieu). `1` et `2` sont les deux premières touches de la rangée des
 chiffres, sans `Maj` : sur un clavier AZERTY, celles qui écrivent `&` et
 `é`.
 
-Dans le module `SRC`, l'écran reprend trois repères du Digitone : une
-colonne de points de page au bord droit, le point courant en carré ;
-quand un encodeur tourne, son nom long et sa valeur au bandeau (`SWEEP
-DEPTH=41`) et la valeur à la place du nom sous le dessin, pendant une
-seconde après le dernier cran ; une case sans réglage reste vide
-(« Machines », « Les pages dans la fenêtre »).
+Sur tous les modules, l'écran reprend trois repères du Digitone : une
+colonne de points de page au bord droit, un par page du module, le
+point courant en carré ; quand un encodeur tourne, son nom long et sa
+valeur au bandeau de l'écran qui le porte (`AMP RELEASE=320MS`, `SWEEP DEPTH=41`) et la valeur
+à la place du nom sous le dessin, pendant une seconde après le dernier
+cran ; une case sans réglage reste vide (« Machines », « Les pages
+dans la fenêtre »).
+
+Un réglage sans unité s'écrit comme sur les machines Elektron : de 0 à
+127 pour un niveau, une dose, une résonance ; de -64 à 63 pour un
+panoramique ou une profondeur à signe. Une durée s'écrit en
+millisecondes ou en secondes, une fréquence en Hz, une hauteur en
+demi-tons. Le fichier du patch garde ses unités propres : `amp.level`
+à 0.8 s'affiche 102 (0,8 x 127 = 101,6). Les fiches « Réglages » de ce
+manuel donnent les plages du patch.
+
+Chaque écran règle un objet : sur `AMP`, l'enveloppe à gauche et le
+niveau, en fader, en dernière case à droite ; sur `OP1`, l'onde à
+gauche (`TBL POS MRPH PHS`), la hauteur et le niveau à droite (`RAT DET
+PIT LVL`). Les images des pages dans les chapitres des modules datent
+d'avant cet ordre ; elles seront réexportées.
 
 Une touche tenue parcourt toute la plage d'un réglage en 4 secondes
 environ. Une fréquence avance en octaves ; une durée d'enveloppe avance

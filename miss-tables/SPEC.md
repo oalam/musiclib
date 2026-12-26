@@ -845,11 +845,11 @@ clavier, le clavier dessiné ; boutons `Audio / MIDI...` (avec `CH 1` et
 | `A Z E R T Y U I` / `Q S D F G H J K` (par leur place) | en `EDIT`, tournent les 8 encodeurs de la page ; `Maj` : 8 fois plus fin |
 | `Ctrl` + encodeur | change le type d'une case `FX` au lieu de sa valeur ; sur `TBL`, passe au dossier de tables voisin |
 | barre d'espace | en `EDIT`, tient une note d'essai (la dernière jouée, do 3 à défaut) |
-| flèches haut / bas | module suivant |
-| flèches gauche / droite | page ou exemplaire suivant du module |
+| flèches gauche / droite | module précédent, suivant |
+| flèches haut / bas | page ou exemplaire précédent, suivant du module |
 | `Alt` ou `Ctrl` + haut / bas | patch voisin du dossier, en boucle (macOS réserve `Ctrl` + flèches à Mission Control par défaut) |
 | `Alt` ou `Ctrl` + gauche / droite | premier patch du dossier voisin |
-| `1`, `2` (par leur place) | partie visée par les pages, le clavier et la sauvegarde ; repère `P1` / `P2` à l'écran |
+| `1`, `2` (par leur place) | partie visée par les pages, le clavier et la sauvegarde ; `P1:NOM` au bandeau de l'écran gauche, `P2:NOM` à celui du droit, la partie visée en vidéo inverse |
 | `Maj` + `2` | éteint la partie 2 |
 | `Cmd` + `S` | écrit le patch dans son fichier |
 
@@ -902,14 +902,54 @@ pareil.
 | Page | Cases groupées | Dessin |
 |---|---|---|
 | `OPn` | `TBL` `POS` ; `RAT` `DET` `PIT` | la forme d'onde réellement lue ; la forme répétée selon le ratio |
-| `OPnMUT` | les 4 cases | la forme, mutants appliqués |
+| `OPnMUT` | `MUT1` `AMT1` ; `MUT2` `AMT2` | la forme après le mutant 1 seul ; la forme, les deux mutants appliqués |
 | `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR, poignées carrées aux cassures |
 | `FILTERn` | `CUT` `RES` `MRPH` | courbe de réponse par famille de type |
 | `LFOn` | `SHP` `PHS` ; `SPD` `MULT` | la forme sur un cycle ; ce que le LFO parcourt en une mesure |
 | `BUS` | `TIME` `FBK` | les échos |
 | `FXDIST` | `FREQ` `RES` | courbe du filtre de la saturation |
 
-- `LVL` est toujours la première case d'une page ; `PAN` se dessine en
+- **Un écran = un objet** (slice 14.B) : les cases 1 à 4, sur l'écran
+  gauche, règlent un objet, les cases 5 à 8 un autre ; un réglage commun
+  aux deux va à droite. Un niveau est un fader dans son cadre, en
+  dernière case de l'écran de son objet.
+
+| Page | Écran gauche | Écran droit |
+|---|---|---|
+| `OPn` | `TBL POS MRPH PHS` | `RAT DET PIT LVL` |
+| `OPnENV` | `ATK DEC SUS REL` | – – `PAN FLT2` |
+| `OPnMUT` | `MUT1 AMT1` – – | `MUT2 AMT2` – – |
+| `AMP` | `ATK DEC SUS REL` | – – – `LVL` |
+| `FILTERn` | `TYP CUT RES MRPH` | `DRV ENV KEY ROUT` |
+| `RESO` | `TYP PIT STRC BRT` | `DAMP POS` – `MIX` |
+| `FX2` | `FRES FFBK` – – | `NRES` – – `NLVL` |
+| `FXDIST` | `BIAS` – – `MIX` | `FLT SHP FREQ RES` |
+| `BUS` | `TIME FBK RISE` – | `REV LCUT` – – |
+
+- **Cadre d'une page** (slices 13.B et 14.A), sur tous les modules : une
+  colonne de points au bord droit de l'écran droit, un par page ou
+  exemplaire, le courant en carré ; quand un encodeur tourne, le
+  bandeau de l'écran qui porte l'encodeur (gauche : A à D, droit : E à H)
+  écrit son nom long et sa valeur (`AMP RELEASE=320MS`), la
+  valeur prend la place du nom sous le dessin, le nom revient 1 s après
+  le dernier cran. Le nom long est déclaré avec le réglage
+  (`ParamInfo::title`).
+- **Valeurs en clair** : un réglage continu sans unité s'écrit comme sur
+  les machines Elektron, de 0 à 127 (niveau, dose, résonance) ou de -64
+  à 63 (panoramique, profondeur à signe). Durées, Hz, demi-tons,
+  centièmes de ton et suivi de clavier gardent leur unité. Le patch,
+  lui, garde ses unités propres (0 à 1, secondes, Hz).
+- `PIT` du résonateur se règle et s'écrit comme `TUNE` (demi-ton par
+  cran, centième avec `Maj`, octave avec `Ctrl`).
+- **Filtre** : `TYP` porte le pictogramme du type (sa forme à une
+  coupure au milieu : pente selon les pôles, bande, creux, peigne,
+  voyelles), qui ne bouge pas avec `CUT` ni `RES` ; la courbe large à
+  côté montre le réglage. `DRV` : la courbe de transfert, de plus en plus
+  écrasée. `ENV` : une silhouette d'enveloppe au-dessus (profondeur
+  positive) ou au-dessous du milieu. `KEY` : la coupure selon la note,
+  une droite dont la pente suit le réglage, sur un clavier.
+- **Résonateur** : `STRC` montre huit partiels, serrés ou étirés.
+- `PAN` se dessine en
   nœud papillon ; `SRC` et `RESO` portent un pictogramme par modèle ;
   `DIST` montre sa courbe de transfert ; `MATRIX` une grille 4 x 4 (carré
   plein `PHASE`, cadre `SYNC`, damier `RING`, taille selon la
@@ -1121,7 +1161,10 @@ ARBITRAGES.md, sous le même nom.
 | 13.C | machine `SWARMER` ; `TUNE` et `PIT` à la manière du Digitone (demi-ton par cran, centième en fin, octave avec `Ctrl`, deux décimales, règle graduée) ; dessin large `DET` / `MIX` | 0.53.0 | fait ; `DET` réglé à l'écoute, patchs `nuee` écoutés le 2026-12-26 |
 | 13.D | machine `FM DRUM` : 4 pages, 29 cases, 7 algorithmes, bruit, transitoires de synthèse ; ses dessins | 0.54.0 | fait ; écouté le 2026-12-26 (kick, caisse, charley) |
 | 13.E | quatorze patchs des machines (`perc/fmd-*`, `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse`) et chapitre « Machines » du manuel | 0.56.0 | fait le 2026-12-26 ; écouté le 2026-12-26 : charleys calés sur des samples de 909, lead et basse repris ; slice 13 close |
-| 14.A à 14.E | réalignement des autres modules sur les règles d'écran du Digitone II : points de page, encodeur tourné, un écran = un objet, niveau en dernière case, gestes de page | | cadré et arbitré le 2026-12-25 ; à coder après la slice 13 entière |
+| 14.A | cadre commun à toutes les pages : points de page, encodeur tourné, nom long par réglage ; valeurs de 0 à 127 et de -64 à 63 ; `PIT` du résonateur comme `TUNE` | 0.57.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
+| 14.B | ordre des cases : un écran = un objet, niveau en fader en dernière case | 0.58.0 | codé le 2026-12-26 ; à essayer dans la fenêtre |
+| 14 (retours d'essai) | bandeau par écran (`P1:` / `P2:`, nom long du côté de l'encodeur), flèches latérales = module et verticales = page, pictogramme du type de filtre, dessins de `DRV` / `ENV` / `KEY` et de `STRC`, sortie muette sur une valeur non numérique | 0.59.0 | codé le 2026-12-26 ; à essayer dans la fenêtre ; visuels Elektron des LFO et protection de niveau à cadrer |
+| 14.C à 14.E | pictogrammes des réglages à choix et titre de groupe ; gestes de page dans l'app ; manuel (vignettes réexportées, pages des modules réécrites) | | cadré et arbitré le 2026-12-25 ; touches de la 14.D à proposer avant de la coder |
 | 15.A à 15.E | outil Mac à part : un patch complet tiré d'un son de référence, par un modèle audio pré-entraîné que l'on affine sur des rendus du moteur, puis retouche par la mesure | | cadré le 2026-12-26 (ARBITRAGES.md, « Slice 15 ») ; propositions 1 à 4 confirmées, 5 à 10 à confirmer ; à coder après la slice 14 |
 | à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
 

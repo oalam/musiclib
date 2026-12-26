@@ -299,11 +299,11 @@ Exemple : donner 12 pas au LFO 2 et monter le deuxième d'une quinte.
 
 1. Page `LFO2` : mettre `SHP` sur `step`, puis monter `LEN` (encodeur 7)
    à 12. La vignette `SHP` dessine les 12 paliers, tous à zéro.
-2. Flèche bas : le module `STEPS` montre la page `STEP2 1-8`, un pas
+2. Flèche droite : le module `STEPS` montre la page `STEP2 1-8`, un pas
    par encodeur.
 3. Monter l'encodeur 2 de sept crans : la case écrit `+7`, la barre
    monte au-dessus de la ligne du zéro.
-4. Flèche droite : `STEP2 9-16`. Les cases 13 à 16 sont vides (`--`),
+4. Flèche bas : `STEP2 9-16`. Les cases 13 à 16 sont vides (`--`),
    la liste s'arrête à 12.
 5. `Cmd` + `S` : la liste est écrite dans l'objet `"steps"` du patch.
 

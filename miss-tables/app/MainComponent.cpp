@@ -345,15 +345,16 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         stepPatch (code == juce::KeyPress::downKey || code == juce::KeyPress::rightKey ? 1 : -1, horizontal);
         return true;
     }
-    if (vertical)
+    // Fleches laterales : module ; verticales : page (inversees le 2026-12-26).
+    if (horizontal)
     {
-        facade.stepModule (code == juce::KeyPress::downKey ? 1 : -1);
+        facade.stepModule (code == juce::KeyPress::rightKey ? 1 : -1);
         pageChanged();
         return true;
     }
-    if (horizontal)
+    if (vertical)
     {
-        facade.stepPage (code == juce::KeyPress::rightKey ? 1 : -1);
+        facade.stepPage (code == juce::KeyPress::downKey ? 1 : -1);
         pageChanged();
         return true;
     }
@@ -413,18 +414,17 @@ void MainComponent::timerCallback()
         for (auto& s : screens)
             s.clear();
         const int part = host.focused();
+        // Bandeau : « P1:NOM » sur l'ecran gauche, « P2:NOM » sur le droit si la
+        // partie 2 joue ou si elle est visee, la partie visee en video inverse.
+        icon::Marks marks = facade.marks();
+        marks.part = part;
+        for (int which = 0; which < numParts; ++which)
+            marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
+                                                              : (which == part ? std::string ("OFF") : std::string());
         if (host.partOn (part))
-            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, facade.marks());
+            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, marks);
         else
-        {
-            // Partie 2 eteinte : la page de depart, sans nom de patch.
-            Patch off = host.currentPatch();
-            off.name = "OFF";
-            icon::drawPage (screens[0], screens[1], facade.page(), off, nullptr, facade.marks());
-        }
-        // Repere de la partie visee, au bout du bandeau de l'ecran gauche.
-        const std::string tag = part == 1 ? "P2" : "P1";
-        screens[0].text (screens[0].columns() - 3 - screen::Screen::textWidth (tag), 3, tag);
+            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), nullptr, marks); // partie 2 eteinte : la page de depart
         repaint (0, 0, getWidth(), margin + screen::Screen::height * scale + margin);
     }
     if (++ticks % 3 == 0)
@@ -449,8 +449,8 @@ void MainComponent::updateLabels()
                         juce::dontSendNotification);
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified (0) || host.modified (1) ? "miss-tables *" : "miss-tables");
-    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave   Space: note   Tab: play   arrows: module, page   Alt+arrows: patch, folder"
-                               : "keys: PLAY   1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K   Tab: edit   arrows: module, page   Alt+arrows: patch, folder   Cmd+S: save",
+    keysLabel.setText (editing ? "keys: EDIT   1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX type, TUNE octave   Space: note   Tab: play   left/right: module   up/down: page   Alt+arrows: patch, folder"
+                               : "keys: PLAY   1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K   Tab: edit   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("audio: " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),
                         juce::dontSendNotification);

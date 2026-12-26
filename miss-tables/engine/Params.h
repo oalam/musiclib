@@ -22,6 +22,11 @@ namespace misstables
         // Vrai : valeur en Hz, modulee en octaves. Une route y multiplie au lieu
         // d'ajouter ; sa plage est le nombre d'octaves entre min et max.
         bool octaves = false;
+        // Nom long, en anglais comme sur le Digitone (« Amp Release ») : celui
+        // que le bandeau ecrit quand l'encodeur tourne (ARBITRAGES.md, slice
+        // 14.A, point 4). Vide pour les cases de la source, nommees par leur
+        // modele.
+        std::string title{};
     };
 
     namespace op

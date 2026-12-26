@@ -231,8 +231,20 @@ TEST_CASE("matrice : un point par case vide, un carre selon la profondeur et le 
 TEST_CASE("niveau en barre, panoramique en noeud papillon", "[icons]")
 {
     Patch patch = defaultPatch();
-    set(patch, param::ampLevel) = 0.5f;
-    REQUIRE(lit(drawn(param::ampLevel, patch), X + icon::width / 2 - 8, Y, 16, icon::height - 1) == 16 * 13);
+    set(patch, param::resoMix) = 0.5f;
+    REQUIRE(lit(drawn(param::resoMix, patch), X + icon::width / 2 - 8, Y, 16, icon::height - 1) == 16 * 13);
+    // Un niveau est un fader dans son cadre (slice 14.B) : il se remplit avec la valeur,
+    // celui du bruit a moitie (des points).
+    set(patch, param::ampLevel) = 0.2f;
+    const int low = inZone(drawn(param::ampLevel, patch));
+    set(patch, param::ampLevel) = 0.9f;
+    const int high = inZone(drawn(param::ampLevel, patch));
+    REQUIRE(high > low);
+    REQUIRE_FALSE(same(drawn(param::ampLevel, patch), drawn(param::resoMix, patch)));
+    set(patch, param::fxNoiseLevel) = 0.9f;
+    REQUIRE(inZone(drawn(param::fxNoiseLevel, patch)) < high);
+    set(patch, param::ofOp(0, op::level)) = 0.9f;
+    REQUIRE(same(drawn(param::ofOp(0, op::level), patch), drawn(param::ampLevel, patch)));
 
     // Le noeud de la Digitakt II : deux triangles en contour, pointes au
     // centre. Au centre : image symetrique, rien de rempli.
@@ -552,12 +564,12 @@ TEST_CASE("valeurs jouees : le dessin d'un reglage module suit la valeur jouee, 
     // La page : un seul calcul du patch joue, meme resultat que case par case.
     const icon::Page* page = icon::findPage("FILTER1");
     REQUIRE(page != nullptr);
-    Screen leftLive, rightLive, leftPatch, rightPatch;
+    Screen leftLive(Screen::maxWidth), rightLive(Screen::maxWidth), leftPatch(Screen::maxWidth), rightPatch(Screen::maxWidth);
     icon::drawPage(leftLive, rightLive, *page, p, &live);
     icon::drawPage(leftPatch, rightPatch, *page, p);
     REQUIRE(!same(leftLive, leftPatch));
     live.sounding = false;
-    Screen leftIdle, rightIdle;
+    Screen leftIdle(Screen::maxWidth), rightIdle(Screen::maxWidth);
     icon::drawPage(leftIdle, rightIdle, *page, p, &live);
     REQUIRE(same(leftIdle, leftPatch));
     REQUIRE(same(rightIdle, rightPatch));
@@ -609,18 +621,19 @@ TEST_CASE("dessin large : une seule courbe sur les cases du groupe, un nom sous 
     // TYP, a gauche du groupe, garde sa case : rien entre elle et le groupe.
     REQUIRE(lit(left, icon::caseWidth - 3, y0, 6, icon::height) == 0);
     // DRV, ENV, KEY ne redessinent plus la courbe : barre et noeuds papillon.
-    REQUIRE(icon::kindOf(param::ofFilter(0, flt::drive)) == icon::Kind::level);
-    REQUIRE(icon::kindOf(param::ofFilter(0, flt::env)) == icon::Kind::pan);
-    REQUIRE(icon::kindOf(param::ofFilter(0, flt::key)) == icon::Kind::pan);
+    REQUIRE(icon::kindOf(param::ofFilter(0, flt::drive)) == icon::Kind::shape);
+    REQUIRE(icon::kindOf(param::ofFilter(0, flt::env)) == icon::Kind::shape);
+    REQUIRE(icon::kindOf(param::ofFilter(0, flt::key)) == icon::Kind::shape);
 
-    // Enveloppe de l'ampli : un trace sur tout l'ecran de droite, sans trait
-    // epais ; LVL seul a gauche.
+    // Enveloppe de l'ampli : un trace sur tout l'ecran de gauche, sans trait
+    // epais ; a droite trois cases vides puis LVL en derniere case (slice 14.B).
     Screen ampLeft(Screen::maxWidth), ampRight(Screen::maxWidth);
     icon::drawPage(ampLeft, ampRight, *icon::findPage("AMP"), patch);
     for (int c = 0; c < 4; ++c)
-        REQUIRE(lit(ampRight, c * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
-    REQUIRE(lit(ampRight, icon::caseWidth - 3, y0, 6, icon::height) > 0);
-    REQUIRE(lit(ampLeft, icon::caseWidth, y0, 3 * icon::caseWidth, icon::height) == 0);
+        REQUIRE(lit(ampLeft, c * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
+    REQUIRE(lit(ampLeft, icon::caseWidth - 3, y0, 6, icon::height) > 0);
+    REQUIRE(lit(ampRight, 0, y0, 3 * icon::caseWidth, icon::height + 10) == 0);
+    REQUIRE(lit(ampRight, 3 * icon::caseWidth, y0, icon::caseWidth, icon::height) > 0);
 }
 
 TEST_CASE("pictogrammes : un dessin par modele de source et de resonateur, tous differents, dans la zone", "[icons][model]")
@@ -1026,16 +1039,41 @@ TEST_CASE("encodeur touche : nom long et valeur au bandeau, valeur a la place du
     Screen touchedLeft(Screen::maxWidth), touchedRight(Screen::maxWidth);
     icon::drawPage(touchedLeft, touchedRight, *pages[0], patch, nullptr, {5, 0, 2});
 
-    // Bandeau de l'ecran droit : « SWEEP DEPTH=41 » a la place du nom du patch, cale a droite.
+    // Bandeau de l'ecran qui porte l'encodeur (C : le gauche) : « SWEEP DEPTH=41 », cale a
+    // droite ; l'ecran droit garde le nom du patch.
     Screen expected(Screen::maxWidth);
     const std::string band = "SWEEP DEPTH=41";
-    expected.text(Screen::maxWidth - 3 - Screen::textWidth(band), 3, band);
+    const int bandX = Screen::maxWidth - 3 - Screen::textWidth(band);
+    expected.text(bandX, 3, band);
     bool bandSame = true;
     for (int y = 0; y < 12; ++y)
-        for (int x = 0; x < Screen::maxWidth; ++x)
-            bandSame = bandSame && expected.get(x, y) == touchedRight.get(x, y);
+        for (int x = bandX - 3; x < Screen::maxWidth; ++x)
+            bandSame = bandSame && expected.get(x, y) == touchedLeft.get(x, y);
     CHECK(bandSame);
-    CHECK(lit(touchedRight, 0, 0, Screen::maxWidth, 12) != lit(right, 0, 0, Screen::maxWidth, 12));
+    CHECK(lit(touchedRight, 0, 0, Screen::maxWidth, 12) == lit(right, 0, 0, Screen::maxWidth, 12));
+    CHECK(lit(right, 0, 0, Screen::maxWidth, 12) > 0);
+    // Encodeur de l'ecran droit (E) : le bandeau droit change, le gauche garde le module seul.
+    Screen heldLeft(Screen::maxWidth), heldRight(Screen::maxWidth);
+    icon::drawPage(heldLeft, heldRight, *pages[0], patch, nullptr, {5, 0, 4});
+    CHECK(lit(heldLeft, 0, 0, Screen::maxWidth, 12) == lit(left, 0, 0, Screen::maxWidth, 12));
+    CHECK(lit(heldRight, 0, 0, Screen::maxWidth, 12) != lit(right, 0, 0, Screen::maxWidth, 12));
+    // Deux parties : P1 a gauche, P2 a droite, la partie visee en video inverse.
+    icon::Marks two{5, 0, -1, {"NUEE-BASSE", "KICK"}, 1};
+    Screen p1(Screen::maxWidth), p2(Screen::maxWidth);
+    icon::drawPage(p1, p2, *pages[0], patch, nullptr, two);
+    const int w1 = Screen::textWidth("P1:NUEE-BASSE"), w2 = Screen::textWidth("P2:KICK");
+    Screen plain1(Screen::maxWidth);
+    plain1.text(Screen::maxWidth - 3 - w1, 3, "P1:NUEE-BASSE");
+    CHECK(lit(p1, Screen::maxWidth - 6 - w1, 0, w1 + 6, 12) == lit(plain1, Screen::maxWidth - 6 - w1, 0, w1 + 6, 12));
+    Screen plain2(Screen::maxWidth);
+    plain2.text(Screen::maxWidth - 3 - w2, 3, "P2:KICK");
+    const int ink = lit(plain2, 0, 0, Screen::maxWidth, 12);
+    CHECK(lit(p2, 0, 0, Screen::maxWidth, 12) == (w2 + 5) * (Screen::glyphHeight + 4) - ink); // cartouche plein, lettres eteintes
+    two.parts[1].clear(); // partie 2 eteinte : rien a droite
+    two.part = 0;
+    Screen q1(Screen::maxWidth), q2(Screen::maxWidth);
+    icon::drawPage(q1, q2, *pages[0], patch, nullptr, two);
+    CHECK(lit(q2, 0, 0, Screen::maxWidth, 12) == 0);
 
     // Sous le dessin de SDEP : « 41 » au lieu de « SDEP » ; le dessin et les autres cases ne bougent pas.
     const int x = 2 * icon::caseWidth + (icon::caseWidth - icon::width) / 2;
@@ -1047,7 +1085,7 @@ TEST_CASE("encodeur touche : nom long et valeur au bandeau, valeur a la place du
         for (int col = 2 * icon::caseWidth; col < 3 * icon::caseWidth; ++col)
             nameSame = nameSame && value.get(col, y) == touchedLeft.get(col, y);
     CHECK(nameSame);
-    CHECK(lit(touchedLeft, 0, 0, Screen::maxWidth, nameRow) == lit(left, 0, 0, Screen::maxWidth, nameRow));
+    CHECK(lit(touchedLeft, 0, 12, Screen::maxWidth, nameRow - 12) == lit(left, 0, 12, Screen::maxWidth, nameRow - 12));
     CHECK(lit(touchedLeft, 0, nameRow, 2 * icon::caseWidth, 10) == lit(left, 0, nameRow, 2 * icon::caseWidth, 10));
     CHECK(lit(touchedLeft, 3 * icon::caseWidth, nameRow, icon::caseWidth, 10) == lit(left, 3 * icon::caseWidth, nameRow, icon::caseWidth, 10));
 
@@ -1070,4 +1108,165 @@ TEST_CASE("encodeur touche : nom long et valeur au bandeau, valeur a la place du
     const int gx = (first % 4) * icon::caseWidth;
     CHECK(lit(plain, gx, nameRow, icon::caseWidth, 10) != lit(held, gx, nameRow, icon::caseWidth, 10));
     CHECK(lit(plain, gx + icon::caseWidth, nameRow, icon::caseWidth, 10) == lit(held, gx + icon::caseWidth, nameRow, icon::caseWidth, 10));
+}
+
+TEST_CASE("nom long : chaque reglage d'une page a le sien, 24 signes au plus", "[icons][marks]")
+{
+    const Patch patch = defaultPatch();
+    for (const icon::Page& page : icon::pages())
+        for (std::size_t i = 0; i < 8; ++i)
+        {
+            if (page.ids[i] < 0)
+                continue;
+            const std::string name = icon::longName(page.ids[i], page.names[i], patch);
+            INFO(page.module << " " << page.names[i] << " : " << name);
+            CHECK_FALSE(name.empty());
+            CHECK(name.size() <= 24);
+            // Un nom long, pas le nom court repris tel quel (hors la source, nommee en 13.B).
+            if (page.module != "SRC")
+                CHECK(name != page.names[i]);
+        }
+    CHECK(icon::longName(param::ampRelease, "REL", patch) == "AMP RELEASE");
+    CHECK(icon::longName(param::ofFilter(0, flt::cutoff), "CUT", patch) == "FILTER1 CUTOFF");
+    CHECK(icon::longName(param::ofOp(1, op::proc2Amount), "AMT2", patch) == "OP2 MUTANT 2 AMOUNT");
+    CHECK(icon::longName(param::ofLfo(2, lfo::mode), "MODE", patch) == "LFO3 TRIG MODE");
+    CHECK(icon::longName(param::resoBrightness, "BRT", patch) == "RESONATOR BRIGHTNESS");
+    // Hors table : bus, pas d'un LFO, case d'effet (le nom de l'effet qu'elle porte).
+    CHECK(icon::longName(icon::busFirst + bus::reverbTime, "REV", patch) == "REVERB TIME");
+    CHECK(icon::longName(icon::stepFirst + lfo::lengthId(1), "LEN", patch) == "LFO2 STEPS");
+    CHECK(icon::longName(icon::stepFirst + lfo::stepId(0, 11), "12", patch) == "LFO1 STEP 12");
+    CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", patch) == "FX3 OFF");
+}
+
+TEST_CASE("valeur en clair : de 0 a 127 et de -64 a 63 sans unite, l'unite gardee sinon", "[icons][marks]")
+{
+    Patch patch = defaultPatch();
+    set(patch, param::ampLevel) = 0.8f;
+    CHECK(icon::valueText(param::ampLevel, patch) == "102"); // 0,8 x 127 = 101,6
+    set(patch, param::ampSustain) = 1.0f;
+    CHECK(icon::valueText(param::ampSustain, patch) == "127");
+    set(patch, param::ofOp(0, op::pan)) = -1.0f;
+    CHECK(icon::valueText(param::ofOp(0, op::pan), patch) == "-64");
+    set(patch, param::ofOp(0, op::pan)) = 1.0f;
+    CHECK(icon::valueText(param::ofOp(0, op::pan), patch) == "+63");
+    set(patch, param::ofOp(0, op::pan)) = 0.0f;
+    CHECK(icon::valueText(param::ofOp(0, op::pan), patch) == "+0");
+    set(patch, param::ofOp(0, op::proc1Amount)) = 0.5f;
+    CHECK(icon::label(param::ofOp(0, op::proc1Amount), patch) == "+32");
+    // Plage de 0 a 0,9 : toute la plage de 0 a 127.
+    set(patch, param::fxFlngFeedback) = 0.9f;
+    CHECK(icon::valueText(param::fxFlngFeedback, patch) == "127");
+    // Unites gardees : duree, Hz, demi-tons.
+    set(patch, param::ampRelease) = 0.32f;
+    CHECK(icon::valueText(param::ampRelease, patch) == "320MS");
+    set(patch, param::ofFilter(0, flt::cutoff)) = 2500.0f;
+    CHECK(icon::valueText(param::ofFilter(0, flt::cutoff), patch) == "2.5K");
+    set(patch, param::resoPitch) = -7.0f;
+    CHECK(icon::valueText(param::resoPitch, patch) == "-7.00");
+    CHECK(icon::kindOf(param::resoPitch) == icon::Kind::level); // la regle graduee de TUNE
+    // Case d'effet : de 0 a 127, de -64 a 63 pour un effet a deux sens.
+    int filt = 0, lofi = 0;
+    const ParamInfo& type = icon::infoOf(param::ofFx(0, efx::type));
+    for (std::size_t k = 0; k < type.values.size(); ++k)
+    {
+        if (type.values[k] == "FILT")
+            filt = static_cast<int>(k);
+        if (type.values[k] == "LOFI")
+            lofi = static_cast<int>(k);
+    }
+    REQUIRE(filt > 0);
+    REQUIRE(lofi > 0);
+    set(patch, param::ofFx(0, efx::type)) = static_cast<float>(lofi);
+    set(patch, param::ofFx(0, efx::value)) = 0.5f;
+    CHECK(icon::valueText(param::ofFx(0, efx::value), patch) == "64");
+    set(patch, param::ofFx(0, efx::type)) = static_cast<float>(filt);
+    set(patch, param::ofFx(0, efx::value)) = -0.5f;
+    CHECK(icon::valueText(param::ofFx(0, efx::value), patch) == "-32");
+    CHECK(icon::longName(param::ofFx(0, efx::value), "FX1", patch) == "FX1 FILT");
+}
+
+TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "[icons][pages]")
+{
+    const auto names = [](std::string_view module)
+    {
+        const icon::Page* page = icon::findPage(module);
+        REQUIRE(page != nullptr);
+        std::string all;
+        for (std::size_t i = 0; i < 8; ++i)
+            all += (i == 4 ? "/ " : "") + (page->names[i].empty() ? std::string("-") : std::string(page->names[i])) + " ";
+        return all;
+    };
+    // Le tableau de la slice 14.B (ARBITRAGES.md), ligne par ligne.
+    CHECK(names("OP1") == "TBL POS MRPH PHS / RAT DET PIT LVL ");
+    CHECK(names("OP3ENV") == "ATK DEC SUS REL / - - PAN FLT2 ");
+    CHECK(names("OP2MUT") == "MUT1 AMT1 - - / MUT2 AMT2 - - ");
+    CHECK(names("AMP") == "ATK DEC SUS REL / - - - LVL ");
+    CHECK(names("RESO") == "TYP PIT STRC BRT / DAMP POS - MIX ");
+    CHECK(names("FX2") == "FRES FFBK - - / NRES - - NLVL ");
+    CHECK(names("FXDIST") == "BIAS - - MIX / FLT SHP FREQ RES ");
+    CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
+    CHECK(names("BUS") == "TIME FBK RISE - / REV LCUT - - ");
+    // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
+    for (const icon::Page& page : icon::pages())
+        for (const icon::Page::Group& group : page.groups)
+        {
+            INFO(page.module);
+            CHECK((group.first < 4) == (group.first + group.count - 1 < 4));
+            for (int k = 0; k < group.count; ++k)
+                CHECK(page.ids[static_cast<std::size_t>(group.first + k)] >= 0);
+        }
+    // OPnMUT : un dessin de 2 cases par mutant ; le premier montre l'onde apres lui seul.
+    const icon::Page* mut = icon::findPage("OP1MUT");
+    REQUIRE(mut->groups.size() == 2);
+    Patch patch = defaultPatch();
+    set(patch, param::ofOp(0, op::proc2Type)) = 1.0f;
+    set(patch, param::ofOp(0, op::proc2Amount)) = 0.8f;
+    const Screen one = drawn(param::ofOp(0, op::proc1Type), patch);
+    const Screen two = drawn(param::ofOp(0, op::proc2Type), patch);
+    CHECK_FALSE(same(one, two));
+    CHECK(same(one, drawn(param::ofOp(0, op::proc1Type), defaultPatch())));
+}
+
+TEST_CASE("filtre : TYP en pictogramme du type ; DRV, ENV, KEY et STRC ont leur dessin", "[icons][filter]")
+{
+    Patch patch = defaultPatch();
+    const int type = param::ofFilter(0, flt::type);
+    // Le pictogramme dit le type, pas le reglage : il ne bouge ni avec CUT ni avec RES.
+    set(patch, type) = static_cast<float>(flt::ldr24);
+    const Screen low = drawn(type, patch);
+    set(patch, param::ofFilter(0, flt::cutoff)) = 200.0f;
+    set(patch, param::ofFilter(0, flt::res)) = 0.9f;
+    CHECK(same(low, drawn(type, patch)));
+    CHECK_FALSE(same(drawn(param::ofFilter(0, flt::cutoff), patch), low));
+    // Passe-bas, passe-haut, bande, 6 dB, peigne, voyelles : des pictogrammes differents.
+    std::vector<Screen> seen{low};
+    for (const int other : {flt::ms20hp, flt::bp3ler, flt::lp1pole, flt::lp8pole, flt::combPos, flt::vowel, flt::snh})
+    {
+        set(patch, type) = static_cast<float>(other);
+        const Screen s = drawn(type, patch);
+        INFO("type " << other);
+        for (const Screen& before : seen)
+            CHECK_FALSE(same(before, s));
+        seen.push_back(s);
+    }
+    // Chaque dessin suit sa valeur et reste dans la zone.
+    for (const int id : {param::ofFilter(0, flt::drive), param::ofFilter(0, flt::env), param::ofFilter(0, flt::key), static_cast<int>(param::resoStructure)})
+    {
+        INFO("reglage " << id);
+        const ParamInfo& info = icon::infoOf(id);
+        set(patch, id) = info.min + 0.2f * (info.max - info.min);
+        const Screen a = drawn(id, patch);
+        set(patch, id) = info.max;
+        const Screen b = drawn(id, patch);
+        CHECK_FALSE(same(a, b));
+        CHECK(inZone(b) > 10);
+        CHECK(litAll(b) == inZone(b));
+    }
+    // ENV : au-dessus du milieu en positif, dessous en negatif.
+    const int env = param::ofFilter(0, flt::env);
+    set(patch, env) = 1.0f;
+    const Screen up = drawn(env, patch);
+    set(patch, env) = -1.0f;
+    const Screen down = drawn(env, patch);
+    CHECK(lit(up, X, Y, icon::width, icon::height / 2 - 1) > lit(down, X, Y, icon::width, icon::height / 2 - 1));
 }

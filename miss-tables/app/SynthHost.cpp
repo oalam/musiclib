@@ -417,6 +417,17 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
     }
     lastCallbackMs = startMs;
 
+    // Garde de sortie : une valeur qui n'est pas un nombre (calcul diverge) ne part jamais vers
+    // la carte son, le bloc sort muet. Le niveau, lui, est borne au plein niveau par le limiteur du moteur.
+    bool finite = true;
+    for (int i = 0; i < frames; ++i)
+        finite = finite && std::isfinite (scratchL[(size_t) i]) && std::isfinite (scratchR[(size_t) i]);
+    if (! finite)
+    {
+        std::fill_n (scratchL.begin(), frames, 0.0f);
+        std::fill_n (scratchR.begin(), frames, 0.0f);
+    }
+
     for (int channel = 0; channel < numOutputs; ++channel)
     {
         if (outputs[channel] == nullptr)

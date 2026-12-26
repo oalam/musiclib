@@ -57,9 +57,9 @@ namespace misstables::host
         bool follow(const Patch& patch);
 
         // Cadre de la page (ARBITRAGES.md, slice 13.B, points 2 et 3) : les
-        // points de page et l'encodeur touche, pour icon::drawPage. Module
-        // SRC seulement ; la slice 14.A l'etend aux autres modules, ou il
-        // reste vide en attendant.
+        // points de page et l'encodeur touche, pour icon::drawPage. Sur tous
+        // les modules depuis la slice 14.A : un point par page ou exemplaire
+        // que stepPage parcourt (OP1, OP1ENV, OP1MUT : 3 ; LFO1 a LFO4 : 4).
         icon::Marks marks() const;
         // Encodeur touche : sa case montre sa valeur a la place de son nom, le
         // bandeau son nom long. Sans effet sur une case vide. Vrai : l'etat a
@@ -97,7 +97,8 @@ namespace misstables::host
         // (lfo::lengthId, lfo::stepId) : l'hote l'ecrit par setStep.
         //  - case a crans d'une machine (slice 13.B) : un cran tous les
         //    `notch` pas, comme un reglage a choix.
-        //  - TUNE et PIT (source.pitch, slice 13.C) : un demi-ton entier par
+        //  - TUNE et PIT (source.pitch, slice 13.C), PIT du resonateur
+        //    (resonator.pitch, slice 14.A) : un demi-ton entier par
         //    cran ; `fine` : un centieme de demi-ton tous les
         //    `notch / fineDivider` pas ; `alt` : d'octave en octave.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false);

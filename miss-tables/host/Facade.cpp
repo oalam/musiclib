@@ -108,8 +108,6 @@ namespace misstables::host
 
     icon::Marks Facade::marks() const
     {
-        if (module_ != source_)
-            return {};
         const Module& m = modules_[static_cast<std::size_t>(module_)];
         return {static_cast<int>(m.pages.size()), m.shown, touched_};
     }
@@ -218,9 +216,10 @@ namespace misstables::host
                 return std::nullopt;
             return Change{id, next};
         }
-        if (id == param::srcPitch)
+        if (id == param::srcPitch || id == param::resoPitch)
         {
-            // TUNE, PIT (slice 13.C), comme sur le Digitone : un demi-ton entier
+            // TUNE, PIT de la source (slice 13.C) et PIT du resonateur (slice
+            // 14.A), comme sur le Digitone : un demi-ton entier
             // par cran ; `fine` : un centieme tous les `notch / fineDivider`
             // pas ; `alt` (FUNC) : d'octave en octave, sur les multiples de 12.
             const int per = fine && !alt ? notch / fineDivider : notch;

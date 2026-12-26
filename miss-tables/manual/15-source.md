@@ -56,7 +56,7 @@ patchs (ils sortent plus bas, crêtes de 0,09 à 0,20) ; `parole` et
 `grains` bougent-ils sous leur LFO.
 
 Sur les écrans, le module `SRC` a deux pages pour un modèle de Plaits
-(flèches gauche et droite). La première porte le nom du modèle et ses
+(flèches haut et bas). La première porte le nom du modèle et ses
 réglages, chacun sous le libellé que le modèle lui donne, avec sa valeur
 de 0 à 127. Le dessin dépend du libellé, dans le vocabulaire des écrans
 Elektron : une bosse qui se déplace pour un filtre ou un formant, une

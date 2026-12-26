@@ -35,6 +35,9 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 11.B | édition des pas d'un LFO dans la fenêtre : module `STEPS`, case `LEN` | « Modulation », « Le LFO à pas » |
 | 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL`, par dossier ; `Ctrl` + `TBL` change de dossier ; tables inutilisées retirées de la mémoire ; banque akwf triée en sous-dossiers | « Tables d'onde », « Parcourir les tables dans l'app » |
+| 14 (retours d'essai) | bandeau par écran (`P1:` / `P2:`, nom long du côté de l'encodeur), flèches latérales = module et verticales = page, pictogramme du type de filtre, dessins de `DRV`, `ENV`, `KEY` et `STRC`, sortie muette sur une valeur non numérique | « L'app Mac » |
+| 14.B | ordre des cases : un écran = un objet, niveau en fader en dernière case ; un dessin par mutant sur `OPnMUT` | « L'app Mac » ; chapitres des modules à réécrire (14.E) |
+| 14.A | points de page et encodeur tourné sur tous les modules, nom long par réglage ; valeurs de 0 à 127 et de -64 à 63 ; `PIT` du résonateur comme `TUNE` | « L'app Mac » |
 | 13.E | outil `tools/cale_fmdrum.py` (calage d'un patch `FM DRUM` sur un sample) ; quatorze instruments des machines (`perc/fmd-*`, `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse`), chapitre « Machines » | « Machines » |
 | 13.D | machine `FM DRUM` : corps FM à trois opérateurs, bruit, transitoire, quatre pages | « Machines », « `FM DRUM` » |
 | 13.C | machine `SWARMER` : un principal et six oscillateurs désaccordés ; `TUNE` et `PIT` à la manière du Digitone | « Machines », « `SWARMER` » |

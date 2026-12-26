@@ -69,25 +69,25 @@ TEST_CASE("facade : un reglage continu parcourt sa plage en 1024 pas, borne aux 
 {
     Facade facade;
     Patch patch = defaultPatch();
-    const int position = param::ofOp(0, op::position); // encodeur 3 de la page OP1, de 0 a 1
-    REQUIRE(facade.page().ids[2] == position);
+    const int position = param::ofOp(0, op::position); // encodeur 2 de la page OP1, de 0 a 1
+    REQUIRE(facade.page().ids[1] == position);
 
-    REQUIRE(turn(facade, patch, 2, 8));
+    REQUIRE(turn(facade, patch, 1, 8));
     CHECK(value(patch, position) == Approx(8.0 / 1024.0));
     for (int i = 0; i < 127; ++i)
-        turn(facade, patch, 2, 8);
+        turn(facade, patch, 1, 8);
     CHECK(value(patch, position) == Approx(1.0f));
-    CHECK_FALSE(turn(facade, patch, 2, 8)); // en butee : rien a ecrire
-    REQUIRE(turn(facade, patch, 2, -8, true)); // fin : 8 fois moins
+    CHECK_FALSE(turn(facade, patch, 1, 8)); // en butee : rien a ecrire
+    REQUIRE(turn(facade, patch, 1, -8, true)); // fin : 8 fois moins
     CHECK(value(patch, position) == Approx(1.0 - 1.0 / 1024.0));
     for (int i = 0; i < 200; ++i)
-        turn(facade, patch, 2, -8);
+        turn(facade, patch, 1, -8);
     CHECK(value(patch, position) == 0.0f);
 
     CHECK_FALSE(turn(facade, patch, 8, 8)); // pas de neuvieme encodeur
-    facade.stepPage(1);                      // OP1ENV : la huitieme case est vide
-    REQUIRE(facade.page().ids[7] < 0);
-    CHECK_FALSE(turn(facade, patch, 7, 8));
+    facade.stepPage(1);                      // OP1ENV : la cinquieme case est vide
+    REQUIRE(facade.page().ids[4] < 0);
+    CHECK_FALSE(turn(facade, patch, 4, 8));
 }
 
 TEST_CASE("facade : une frequence se regle en octaves, une duree d'enveloppe finement au debut", "[facade]")
@@ -106,13 +106,13 @@ TEST_CASE("facade : une frequence se regle en octaves, une duree d'enveloppe fin
     CHECK(value(patch, cutoff) == 20.0f);
 
     goTo(facade, "AMP");
-    REQUIRE(facade.page().ids[4] == param::ampAttack);
+    REQUIRE(facade.page().ids[0] == param::ampAttack);
     patch.params[static_cast<std::size_t>(param::ampAttack)] = 0.0f;
     for (int i = 0; i < 32; ++i) // un quart de la course : 10 s / 64
-        turn(facade, patch, 4, 8);
+        turn(facade, patch, 0, 8);
     CHECK(value(patch, param::ampAttack) == Approx(10.0 / 64.0).epsilon(0.01));
     for (int i = 0; i < 100; ++i)
-        turn(facade, patch, 4, 8);
+        turn(facade, patch, 0, 8);
     CHECK(value(patch, param::ampAttack) == 10.0f);
 }
 
@@ -139,9 +139,9 @@ TEST_CASE("facade : un reglage a choix avance d'un cran tous les 64 pas", "[faca
     // (le parcours des fichiers : TableBankTest).
     goTo(facade, "OP 1");
     const int table = param::ofOp(0, op::table);
-    REQUIRE(facade.page().ids[1] == table);
+    REQUIRE(facade.page().ids[0] == table);
     for (int i = 0; i < 8 * 600; ++i)
-        turn(facade, patch, 1, 8);
+        turn(facade, patch, 0, 8);
     CHECK(value(patch, table) == static_cast<float>(factoryTableCount() - 1));
 
     // Le mutant d'un operateur se choisit sur sa page OPnMUT, un cran tous les 64 pas.
@@ -420,15 +420,25 @@ TEST_CASE("facade : TUNE par demi-ton entier, au centieme en reglage fin, par oc
     CHECK(octave->value == 12.0f);
 }
 
-TEST_CASE("facade : points de page et encodeur touche, pour le module SRC", "[facade][source][marks]")
+TEST_CASE("facade : points de page et encodeur touche, sur tous les modules", "[facade][source][marks]")
 {
     Facade facade;
     Patch patch = defaultPatch();
-    // Hors de SRC : pas de cadre (slice 14.A).
+    // Slice 14.A : le cadre sur tous les modules, un point par page que stepPage parcourt.
     goTo(facade, "AMP");
-    CHECK(facade.touch(0));
-    CHECK(facade.marks().pages == 0);
+    CHECK(facade.touch(7));
+    CHECK(facade.marks().pages == 1);
+    CHECK(facade.marks().touched == 7);
+    goTo(facade, "OP 1");
     CHECK(facade.marks().touched == -1);
+    CHECK(facade.marks().pages == 3);
+    CHECK(facade.marks().current == 0);
+    facade.stepPage(1);
+    CHECK(facade.marks().current == 1);
+    goTo(facade, "LFO");
+    CHECK(facade.marks().pages == 4);
+    goTo(facade, "ENV");
+    CHECK(facade.marks().pages == 3);
 
     patch.params[static_cast<std::size_t>(param::srcModel)] = static_cast<float>(src::fmDrum);
     facade.follow(patch);
@@ -464,4 +474,30 @@ TEST_CASE("facade : points de page et encodeur touche, pour le module SRC", "[fa
     CHECK(facade.follow(patch));
     CHECK(facade.touched() == -1);
     CHECK(facade.marks().pages == 2);
+}
+
+TEST_CASE("facade : PIT du resonateur, comme TUNE : demi-ton, centieme avec Maj, octave avec Ctrl", "[facade][marks]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "RESO");
+    int pit = -1;
+    for (int i = 0; i < 8; ++i)
+        if (facade.page().ids[static_cast<std::size_t>(i)] == param::resoPitch)
+            pit = i;
+    REQUIRE(pit >= 0);
+    CHECK_FALSE(turn(facade, patch, pit, Facade::notch - 1)); // pas encore un cran
+    REQUIRE(turn(facade, patch, pit, 1));
+    CHECK(value(patch, param::resoPitch) == 1.0f);
+    REQUIRE(turn(facade, patch, pit, Facade::notch / Facade::fineDivider, true));
+    CHECK(value(patch, param::resoPitch) == Approx(1.01f));
+    // Hors d'un demi-ton juste, le cran rejoint le voisin dans le sens du geste.
+    REQUIRE(turn(facade, patch, pit, Facade::notch));
+    CHECK(value(patch, param::resoPitch) == 2.0f);
+    const auto octave = facade.turn(pit, Facade::notch, false, patch, true);
+    REQUIRE(octave);
+    CHECK(octave->value == 12.0f);
+    // Bornes : -24 et +24.
+    REQUIRE(turn(facade, patch, pit, 40 * Facade::notch));
+    CHECK(value(patch, param::resoPitch) == 24.0f);
 }

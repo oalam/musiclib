@@ -55,6 +55,10 @@ namespace misstables::icon
 
         float value(const Patch& patch, int id) { return valueOf(patch, id); }
 
+        // TUNE et PIT de la source, PIT du resonateur : une hauteur en demi-tons,
+        // ecrite et reglee comme TUNE sur le Digitone (slices 13.C et 14.A).
+        bool isTune(int id) { return id == param::srcPitch || id == param::resoPitch; }
+
         // Case d'effet (0 a 7) dont id est la valeur, -1 sinon.
         int fxCaseOf(int id)
         {
@@ -369,15 +373,19 @@ namespace misstables::icon
         // Courbe de reponse dessinee, pas mesuree : abscisse en octaves de 20 Hz
         // a 20 kHz, 60 dB sur la hauteur, pente selon le nombre de poles, bosse
         // a la coupure selon res (18 dB a fond).
-        void drawFilter(const Pen& pen, const Patch& patch, const Target& t)
+        // `emblem` (case TYP) : le pictogramme du type, sa forme a une coupure
+        // au milieu et une resonance moyenne, quels que soient CUT et RES : il
+        // dit le type (pente selon les poles, bande, creux, peigne, voyelles),
+        // la courbe large a cote dit le reglage.
+        void drawFilter(const Pen& pen, const Patch& patch, const Target& t, bool emblem = false)
         {
             const auto of = [&](flt::Param p) { return value(patch, param::ofFilter(t.index, p)); };
             const int type = static_cast<int>(of(flt::type));
             const Family family = familyOf(type);
-            const float res = of(flt::res);
+            const float res = emblem ? 0.35f : of(flt::res);
             const float morph = of(flt::morph);
             const float span = std::log2(flt::maxHz / flt::minHz);              // octaves sur la largeur
-            const float cut = std::log2(std::max(flt::minHz, of(flt::cutoff)) / flt::minHz); // octaves depuis 20 Hz
+            const float cut = emblem ? 0.5f * span : std::log2(std::max(flt::minHz, of(flt::cutoff)) / flt::minHz); // octaves depuis 20 Hz
 
             if (family.shape == Family::flat)
                 return pen.curve([](float) { return 0.6f; }, type == flt::off);
@@ -549,6 +557,43 @@ namespace misstables::icon
             const auto at = static_cast<std::size_t>(std::max(0.0f, value(patch, id)));
             return at < info.values.size() ? info.values[at] : std::string{};
         }
+
+        // Valeur d'un reglage continu sans unite, ecrite comme sur les machines
+        // Elektron (ARBITRAGES.md, slice 14, arbitrage du 2026-12-26) : de 0 a
+        // 127 pour une plage qui part de 0 (niveau, dose, resonance), de -64 a
+        // 63 pour une plage symetrique de -1 a 1 (panoramique, profondeur).
+        // Vide pour un reglage qui garde son unite (duree, Hz, demi-tons,
+        // suivi de clavier) : l'appelant l'ecrit. Le patch garde ses unites.
+        std::string elektron(int id, const Patch& patch)
+        {
+            const ParamInfo& info = infoOf(id);
+            if (isStep(id) || !info.continuous || info.octaves)
+                return {};
+            const float v = value(patch, id);
+            if (const int c = fxCaseOf(id); c >= 0)
+            {
+                // Case d'effet : de -64 a 63 pour un effet a deux sens (FILT, GAIN, LFO), sinon de 0 a 127.
+                const auto type = static_cast<std::size_t>(value(patch, param::ofFx(c, efx::type)));
+                const bool bipolar = type >= 1 && type <= effectTable().size() && effectTable()[type - 1].bipolar;
+                return bipolar ? number("%+.0f", std::clamp(std::round(static_cast<double>(v) * 64.0), -64.0, 63.0))
+                               : number("%.0f", std::round(static_cast<double>(std::clamp(v, 0.0f, 1.0f)) * 127.0));
+            }
+            if (info.min == 0.0f && info.max <= 1.0f)
+                return number("%.0f", std::round(static_cast<double>(std::clamp(v / info.max, 0.0f, 1.0f)) * 127.0));
+            if (info.min == -1.0f && info.max == 1.0f)
+                return number("%+.0f", std::clamp(std::round(static_cast<double>(v) * 64.0), -64.0, 63.0));
+            return {};
+        }
+
+        // Valeur en clair d'un reglage sans ecriture propre : a la maniere
+        // Elektron s'il est sans unite, sinon le nombre.
+        std::string plain(int id, const Patch& patch)
+        {
+            if (std::string text = elektron(id, patch); !text.empty())
+                return text;
+            const ParamInfo& info = infoOf(id);
+            return number(info.max - info.min > 4.0f ? "%.0f" : "%.2f", static_cast<double>(value(patch, id)));
+        }
     }
 
     namespace
@@ -708,6 +753,63 @@ namespace misstables::icon
                           });
                 pen.fill(at - 1, top - 1, 3, 3);
             }
+        }
+
+        // Dessins propres a un reglage (retours du 2026-12-26) :
+        //  - DRV d'un filtre : la courbe de transfert, droite a 0 (pointille),
+        //    de plus en plus ecrasee ;
+        //  - ENV : la silhouette d'une enveloppe au-dessus de la ligne du
+        //    milieu (profondeur positive, la coupure monte) ou dessous ;
+        //  - KEY : la coupure selon la note, une droite dont la pente suit le
+        //    reglage, sur un clavier ; a plat (pointille) sans suivi ;
+        //  - STRC du resonateur : huit partiels, serres vers le grave ou
+        //    etires vers l'aigu.
+        void drawShape(const Pen& pen, const Patch& patch, int id)
+        {
+            const float v = value(patch, id);
+            if (id == param::resoStructure)
+            {
+                pen.dots(H - 1);
+                const float stretch = 0.5f + 1.5f * std::clamp(v, 0.0f, 1.0f);
+                for (int k = 1; k <= 8; ++k)
+                {
+                    const float place = std::pow(static_cast<float>(k) / 8.0f, stretch);
+                    const int x = 1 + static_cast<int>(std::lround(place * static_cast<float>(W - 4)));
+                    pen.bar(x, 2, static_cast<float>(H) * (1.0f - 0.09f * static_cast<float>(k - 1)));
+                }
+                return;
+            }
+            const Target t = targetOf(id);
+            if (t.field == flt::drive)
+            {
+                const float gain = 1.0f + 9.0f * std::clamp(v, 0.0f, 1.0f);
+                pen.fill(W / 2, 2, 1, H - 4); // les axes
+                pen.dots(H / 2);
+                pen.curve([gain](float x) { return 0.5f + 0.45f * std::tanh(gain * (2.0f * x - 1.0f)) / std::tanh(gain); }, v <= 0.0f);
+                return;
+            }
+            if (t.field == flt::env)
+            {
+                const float depth = std::clamp(v, -1.0f, 1.0f);
+                pen.dots(H / 2);
+                if (depth == 0.0f)
+                    return;
+                pen.curve([depth](float x)
+                          {
+                              // Attaque, chute, tenue, relachement.
+                              const float e = x < 0.15f ? x / 0.15f
+                                            : x < 0.45f ? 1.0f - 0.5f * (x - 0.15f) / 0.3f
+                                            : x < 0.75f ? 0.5f
+                                            : 0.5f * (1.0f - x) / 0.25f;
+                              return 0.5f + 0.46f * depth * e;
+                          });
+                return;
+            }
+            // KEY : de -2 a 2, 1 = un demi-ton par demi-ton.
+            const float slope = std::clamp(v / 2.0f, -1.0f, 1.0f);
+            for (int x = 2; x < W - 2; x += 7) // les touches
+                pen.fill(x, H - 4, 5, 3);
+            pen.curve([slope](float x) { return 0.55f + 0.4f * slope * (2.0f * x - 1.0f); }, slope == 0.0f);
         }
     }
 
@@ -1045,7 +1147,9 @@ namespace misstables::icon
         if (id == param::fxDistBias)
             return Kind::pan;
         // Source : pas de dessin par modele, ses 32 cases en barres (slices 8.E.3 et 13.B).
-        if (param::isSourceCase(id) || id == param::resoStructure)
+        if (id == param::resoStructure)
+            return Kind::shape;
+        if (param::isSourceCase(id))
             return Kind::level;
         if (id == param::resoDamping || id == param::resoBrightness || id == param::resoPosition)
             return Kind::resonator;
@@ -1081,17 +1185,15 @@ namespace misstables::icon
                 // La courbe ne dit rien de ces trois reglages : une barre pour la
                 // saturation, un noeud papillon pour les deux profondeurs a signe
                 // (slice 8.F : plus de courbe redessinee a l'identique).
-                if (t.field == flt::drive)
-                    return Kind::level;
-                if (t.field == flt::env || t.field == flt::key)
-                    return Kind::pan;
+                if (t.field == flt::drive || t.field == flt::env || t.field == flt::key)
+                    return Kind::shape;
                 return Kind::filter;
             case Target::matrix: return Kind::matrix;
             default: break;
         }
         if (id == param::ampLevel || id == param::srcLevel || id == param::resoMix)
             return Kind::level;
-        if (id == param::srcPitch) // TUNE, PIT : la regle graduee (slice 13.C)
+        if (isTune(id)) // TUNE, PIT : la regle graduee (slices 13.C et 14.A)
             return Kind::level;
         return Kind::none;
     }
@@ -1463,7 +1565,18 @@ namespace misstables::icon
         const Target t = targetOf(id);
         switch (kindOf(id))
         {
-            case Kind::wave: drawWave(pen, patch, t.index, 1.0f); break;
+            case Kind::wave:
+                // Mutant 1 (slice 14.B, un mutant par ecran) : l'onde apres lui
+                // seul ; le mutant 2 montre le resultat des deux.
+                if (t.field == op::proc1Type || t.field == op::proc1Amount)
+                {
+                    Patch alone = patch;
+                    alone.params[static_cast<std::size_t>(param::ofOp(t.index, op::proc2Type))] = 0.0f;
+                    drawWave(pen, alone, t.index, 1.0f);
+                    break;
+                }
+                drawWave(pen, patch, t.index, 1.0f);
+                break;
             case Kind::tuning: drawWave(pen, patch, t.index, std::min(16.0f, value(patch, param::ofOp(t.index, op::ratio)))); break;
             case Kind::envelope:
             {
@@ -1488,7 +1601,8 @@ namespace misstables::icon
                     pen.column(std::min(w - 1, static_cast<int>(p * static_cast<float>(w))));
                 }
                 break;
-            case Kind::filter: drawFilter(pen, patch, t); break;
+            case Kind::filter: drawFilter(pen, patch, t, t.field == flt::type && !wide); break;
+            case Kind::shape: drawShape(pen, patch, id); break;
             case Kind::matrix: drawMatrix(pen, patch); break;
             case Kind::level:
                 // Case de la source nommee par son modele : son pictogramme.
@@ -1508,9 +1622,20 @@ namespace misstables::icon
                         drawSign(pen, signOf(name), std::clamp(value(patch, id), 0.0f, 1.0f));
                         break;
                     }
-                if (id == param::srcPitch)
+                if (isTune(id))
                 {
                     drawTune(pen, value(patch, id), infoOf(id).max);
+                    break;
+                }
+                // Un niveau est un fader (slice 14.B), celui du bruit rempli de points.
+                if (id == param::ampLevel || id == param::srcLevel || (t.group == Target::op && t.field == op::level))
+                {
+                    drawSign(pen, Sign::fader, std::clamp(normalized(id, patch), 0.0f, 1.0f));
+                    break;
+                }
+                if (id == param::fxNoiseLevel)
+                {
+                    drawSign(pen, Sign::noise, std::clamp(normalized(id, patch), 0.0f, 1.0f));
                     break;
                 }
                 drawLevel(pen, normalized(id, patch));
@@ -1596,10 +1721,8 @@ namespace misstables::icon
         }
         if (id == param::fxDistFreq)
             return shown(hertz(v));
-        if (id == param::srcPitch) // demi-tons a deux decimales, comme TUNE sur le Digitone
+        if (isTune(id)) // demi-tons a deux decimales, comme TUNE sur le Digitone
             return shown(number("%+.2f", static_cast<double>(v)));
-        if (id == param::resoPitch)
-            return shown(number("%+.0f", static_cast<double>(v))); // demi-tons
         // Case d'une machine : sa valeur sur la plage affichee (slice 13.B).
         if (param::isSourceCase(id))
         {
@@ -1643,10 +1766,10 @@ namespace misstables::icon
                     case op::attack:
                     case op::decay:
                     case op::release: return shown(seconds(v));
-                    // En centiemes : le dessin ne bouge pas sur une table a une seule forme ou sans mutant choisi.
+                    // En clair : le dessin ne bouge pas sur une table a une seule forme ou sans mutant choisi.
                     case op::position:
                     case op::proc1Amount:
-                    case op::proc2Amount: return shown(number("%.0f", static_cast<double>(v) * 100.0));
+                    case op::proc2Amount: return shown(elektron(id, patch));
                     default: return {};
                 }
             case Target::amp:
@@ -1660,8 +1783,8 @@ namespace misstables::icon
                 {
                     case flt::cutoff: return shown(hertz(v));
                     case flt::drive:
-                    case flt::env:
-                    case flt::key: return shown(number("%.0f", static_cast<double>(v) * 100.0)); // en centiemes : le dessin ne le montre pas
+                    case flt::env: return shown(elektron(id, patch)); // en clair : le dessin ne le montre pas
+                    case flt::key: return shown(number("%+.0f", static_cast<double>(v) * 100.0)); // en centiemes : 100 = un demi-ton par demi-ton
                     default: return {};
                 }
             default: return {};
@@ -1673,7 +1796,7 @@ namespace misstables::icon
         if (id < 0 || id >= allCount)
             return {};
         const float v = valueOf(patch, id);
-        if (id == param::srcPitch)
+        if (isTune(id))
             return shown(number("%+.2f", static_cast<double>(v)));
         if (param::isSourceCase(id))
         {
@@ -1683,17 +1806,39 @@ namespace misstables::icon
                 return shown(number(declared->decimals == 2 ? "%.2f" : "%.0f", static_cast<double>(caseShown(*declared, v))));
             return shown(number("%.0f", std::round(static_cast<double>(std::clamp(v, 0.0f, 1.0f)) * 127.0)));
         }
+        // Case d'effet : sa dose, le repos n'ecrit que le type de DIST.
+        if (fxCaseOf(id) >= 0)
+            return shown(elektron(id, patch));
         if (std::string text = label(id, patch); !text.empty())
             return text;
         const ParamInfo& info = infoOf(id);
         if (!info.values.empty() && !isStep(id))
             return shown(choice(id, patch));
-        return shown(number(info.max - info.min > 4.0f ? "%.0f" : "%.2f", static_cast<double>(v)));
+        return shown(plain(id, patch));
     }
 
     std::string longName(int id, std::string_view name, const Patch& patch)
     {
         constexpr std::size_t most = 24;
+        if (id < 0 || id >= allCount)
+            return shown(name, most);
+        // Hors table (slice 14.A, point 4) : pas d'un LFO, bus, case d'effet.
+        if (isStep(id))
+        {
+            const int sub = id - stepFirst;
+            const std::string lfoName = "LFO" + std::to_string(lfo::lfoOfStep(sub) + 1);
+            return lfo::isLength(sub) ? lfoName + " STEPS" : lfoName + " STEP " + std::to_string(lfo::indexOfStep(sub) + 1);
+        }
+        if (isBus(id))
+        {
+            constexpr std::array<std::string_view, bus::count> titles{"DELAY TIME", "DELAY FEEDBACK", "DELAY RISE", "BUS LOW CUT", "REVERB TIME"};
+            return std::string(titles[static_cast<std::size_t>(id - busFirst)]);
+        }
+        if (const int c = fxCaseOf(id); c >= 0)
+        {
+            const std::string effect = shown(choice(param::ofFx(c, efx::type), patch), most);
+            return "FX" + std::to_string(c + 1) + " " + (effect.empty() ? std::string("OFF") : effect);
+        }
         if (id == param::srcModel)
             return "MODEL";
         if (id == param::srcLevel)
@@ -1704,6 +1849,8 @@ namespace misstables::icon
             if (const BlockInfo* model = sourceInfo(static_cast<int>(value(patch, param::srcModel))); model != nullptr)
                 if (const CaseInfo* declared = caseAt(*model, id - param::srcCaseFirst); declared != nullptr && !declared->title.empty())
                     return shown(declared->title, most);
+        if (const ParamInfo& info = infoOf(id); !info.title.empty())
+            return shown(info.title, most);
         return shown(name, most);
     }
 
@@ -1750,12 +1897,11 @@ namespace misstables::icon
             name = effectName;
         }
         // TUNE, PIT : la valeur est deja dans le cadre du dessin, le nom reste seul dessous.
-        const std::string text = id == param::srcPitch ? std::string{} : label(id, patch);
+        const std::string text = isTune(id) ? std::string{} : label(id, patch);
         if (kindOf(id) == Kind::none)
         {
             // Pas de dessin : la valeur en gros dans la zone de la vignette.
-            const ParamInfo& info = infoOf(id);
-            const std::string big = !text.empty() ? text : shown(number(info.max - info.min > 4.0f ? "%.0f" : "%.2f", static_cast<double>(value(patch, id))));
+            const std::string big = !text.empty() ? text : shown(plain(id, patch));
             const int scale = Screen::textWidth(big, 2) <= width ? 2 : 1;
             screen.text(x + (width - Screen::textWidth(big, scale)) / 2, y + (height - Screen::glyphHeight * scale) / 2, big, scale);
             screen.text(x, y + nameY, touched ? std::string_view(big) : name);
@@ -1798,14 +1944,17 @@ namespace misstables::icon
             {
                 const std::string n = "OP" + std::to_string(o + 1);
                 const auto of = [o](op::Param p) { return param::ofOp(o, p); };
-                // Le niveau en premiere case, comme LEV sur la Digitakt II.
-                t.push_back({n, {of(op::level), of(op::table), of(op::position), of(op::pan), of(op::ratio), of(op::detune), of(op::pitch), -1},
-                             {"LVL", "TBL", "POS", "PAN", "RAT", "DET", "PIT", ""}, {{1, 2}, {4, 3}}});
-                t.push_back({n + "ENV", {of(op::attack), of(op::decay), of(op::sustain), of(op::release), of(op::toFilter2), of(op::phase), of(op::morph), -1},
-                             {"ATK", "DEC", "SUS", "REL", "FLT2", "PHS", "MRPH", ""}, {{0, 4}}});
-                // Les deux mutants de l'operateur : le type, puis la dose.
-                t.push_back({n + "MUT", {of(op::proc1Type), of(op::proc1Amount), of(op::proc2Type), of(op::proc2Amount), -1, -1, -1, -1},
-                             {"MUT1", "AMT1", "MUT2", "AMT2", "", "", "", ""}, {{0, 4}}});
+                // Un ecran = un objet, le niveau en derniere case de l'ecran de
+                // son objet (ARBITRAGES.md, slice 14.B) : l'onde a gauche, la
+                // hauteur et le niveau a droite.
+                t.push_back({n, {of(op::table), of(op::position), of(op::morph), of(op::phase), of(op::ratio), of(op::detune), of(op::pitch), of(op::level)},
+                             {"TBL", "POS", "MRPH", "PHS", "RAT", "DET", "PIT", "LVL"}, {{0, 2}, {4, 3}}});
+                // L'enveloppe a gauche, la sortie a droite.
+                t.push_back({n + "ENV", {of(op::attack), of(op::decay), of(op::sustain), of(op::release), -1, -1, of(op::pan), of(op::toFilter2)},
+                             {"ATK", "DEC", "SUS", "REL", "", "", "PAN", "FLT2"}, {{0, 4}}});
+                // Un mutant par ecran : le type, puis la dose, en un dessin de 2 cases.
+                t.push_back({n + "MUT", {of(op::proc1Type), of(op::proc1Amount), -1, -1, of(op::proc2Type), of(op::proc2Amount), -1, -1},
+                             {"MUT1", "AMT1", "", "", "MUT2", "AMT2", "", ""}, {{0, 2}, {4, 2}}});
             }
             t.push_back({"MATRIX", {param::matrixPosition, -1, -1, -1, -1, -1, -1, -1}, {"POS", "", "", "", "", "", "", ""}});
             // MIXER (slice 8.C) : la place de chaque operateur et sa part envoyee au filtre 2.
@@ -1818,9 +1967,9 @@ namespace misstables::icon
                 t.push_back({"FILTER" + std::to_string(f + 1), {of(flt::type), of(flt::cutoff), of(flt::res), of(flt::morph), of(flt::drive), of(flt::env), of(flt::key), param::filterRouting},
                              {"TYP", "CUT", "RES", "MRPH", "DRV", "ENV", "KEY", "ROUT"}, {{1, 3}}});
             }
-            // Le niveau en premiere case ; l'enveloppe sur l'ecran de droite, ou
-            // son trace tient en entier (un dessin ne passe pas d'un ecran a l'autre).
-            t.push_back({"AMP", {param::ampLevel, -1, -1, -1, param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease}, {"LVL", "", "", "", "ATK", "DEC", "SUS", "REL"}, {{4, 4}}});
+            // L'enveloppe sur l'ecran de gauche, ou son trace tient en entier ;
+            // le niveau en derniere case (slice 14.B).
+            t.push_back({"AMP", {param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, -1, param::ampLevel}, {"ATK", "DEC", "SUS", "REL", "", "", "", "LVL"}, {{0, 4}}});
             for (int e = 0; e < numEnvs; ++e)
             {
                 const auto of = [e](env::Param p) { return param::ofEnv(e, p); };
@@ -1835,17 +1984,21 @@ namespace misstables::icon
             // Source : la page commune (slice 13.B), derniere du module SRC ;
             // les pages du modele viennent de sourcePages. Puis le resonateur.
             t.push_back(buildSourcePages(nullptr).back());
-            t.push_back({"RESO", {param::resoType, param::resoPitch, param::resoStructure, param::resoBrightness, param::resoDamping, param::resoPosition, param::resoMix, -1},
-                         {"TYP", "PIT", "STRC", "BRT", "DAMP", "POS", "MIX", ""}});
+            // Le modele a gauche ; la tenue et le dosage a droite, MIX en derniere case.
+            t.push_back({"RESO", {param::resoType, param::resoPitch, param::resoStructure, param::resoBrightness, param::resoDamping, param::resoPosition, -1, param::resoMix},
+                         {"TYP", "PIT", "STRC", "BRT", "DAMP", "POS", "", "MIX"}});
             // Effets et bus (slice 8.E.2).
             t.push_back({"FX", {param::ofFx(0, efx::value), param::ofFx(1, efx::value), param::ofFx(2, efx::value), param::ofFx(3, efx::value),
                                 param::ofFx(4, efx::value), param::ofFx(5, efx::value), param::ofFx(6, efx::value), param::ofFx(7, efx::value)},
                          {"FX1", "FX2", "FX3", "FX4", "FX5", "FX6", "FX7", "FX8"}});
-            t.push_back({"FX2", {param::fxFiltRes, param::fxNoiseLevel, param::fxNoiseRes, param::fxFlngFeedback, -1, -1, -1, -1}, {"FRES", "NLVL", "NRES", "FFBK", "", "", "", ""}});
-            t.push_back({"FXDIST", {param::fxDistMix, param::fxDistFilter, param::fxDistFreq, param::fxDistRes, param::fxDistShape, param::fxDistBias, -1, -1},
-                         {"MIX", "FLT", "FREQ", "RES", "SHP", "BIAS", "", ""}, {{2, 2}}});
-            t.push_back({"BUS", {busFirst + bus::delayTime, busFirst + bus::delayFeedback, busFirst + bus::delayRise, busFirst + bus::lowCut, busFirst + bus::reverbTime, -1, -1, -1},
-                         {"TIME", "FBK", "RISE", "LCUT", "REV", "", "", ""}, {{0, 2}}});
+            // Filtre et flanger a gauche, le bruit a droite, son niveau en derniere case.
+            t.push_back({"FX2", {param::fxFiltRes, param::fxFlngFeedback, -1, -1, param::fxNoiseRes, -1, -1, param::fxNoiseLevel}, {"FRES", "FFBK", "", "", "NRES", "", "", "NLVL"}});
+            // La distorsion a gauche, son filtre a droite.
+            t.push_back({"FXDIST", {param::fxDistBias, -1, -1, param::fxDistMix, param::fxDistFilter, param::fxDistShape, param::fxDistFreq, param::fxDistRes},
+                         {"BIAS", "", "", "MIX", "FLT", "SHP", "FREQ", "RES"}, {{6, 2}}});
+            // Le delay a gauche ; a droite la reverbe et le coupe-bas, commun aux deux.
+            t.push_back({"BUS", {busFirst + bus::delayTime, busFirst + bus::delayFeedback, busFirst + bus::delayRise, -1, busFirst + bus::reverbTime, busFirst + bus::lowCut, -1, -1},
+                         {"TIME", "FBK", "RISE", "", "REV", "LCUT", "", ""}, {{0, 2}}});
             return t;
         }();
         return table;
@@ -1994,13 +2147,40 @@ namespace misstables::icon
         constexpr int bandY = 3;
         constexpr int caseY = 18;
         left.text(3, bandY, shown(page.module, 12));
+        // Texte cale a droite du bandeau d'un ecran ; `lit` : en video inverse.
+        // Il efface ce qu'il recouvre (un nom long peut mordre sur le nom du module).
+        const auto tag = [](screen::Screen& s, const std::string& text, bool lit)
+        {
+            if (text.empty())
+                return;
+            const int w = Screen::textWidth(text);
+            const int x = s.columns() - 3 - w;
+            s.fill(x - 3, bandY - 2, w + 5, Screen::glyphHeight + 4, lit);
+            s.text(x, bandY, text, 1, !lit);
+        };
         // Encodeur touche sur une case qui porte un reglage : son nom long et
-        // sa valeur a la place du nom du patch, comme sur le Digitone.
+        // sa valeur au bandeau de l'ecran qui porte l'encodeur, comme sur le
+        // Digitone, a la place du nom du patch ou de la partie.
         const int touched = marks.touched >= 0 && marks.touched < 8 && page.ids[static_cast<std::size_t>(marks.touched)] >= 0 ? marks.touched : -1;
-        const std::string name = touched < 0 ? shown(patch.name, 20)
+        const std::string held = touched < 0 ? std::string{}
                                              : longName(page.ids[static_cast<std::size_t>(touched)], page.names[static_cast<std::size_t>(touched)], patch)
                                                    + "=" + valueText(page.ids[static_cast<std::size_t>(touched)], patch);
-        right.text(right.columns() - 3 - Screen::textWidth(name), bandY, name);
+        const bool parts = marks.part >= 0;
+        const auto part = [&](int which)
+        {
+            const std::string& name = marks.parts[static_cast<std::size_t>(which)];
+            return name.empty() ? std::string{} : "P" + std::to_string(which + 1) + ":" + shown(name, 20);
+        };
+        if (touched >= 0 && touched < 4)
+            tag(left, held, false);
+        else if (parts)
+            tag(left, part(0), marks.part == 0);
+        if (touched >= 4)
+            tag(right, held, false);
+        else if (parts)
+            tag(right, part(1), marks.part == 1);
+        else
+            tag(right, shown(patch.name, 20), false);
         // Points de page : une colonne dans la marge droite de l'ecran droit,
         // centree sur la hauteur des vignettes ; le point courant en carre.
         if (marks.pages >= 2)

@@ -340,11 +340,11 @@ TEST_CASE("l'encodeur TBL parcourt le dossier de la table, Ctrl change de dossie
     facade.setTableFolder(folder);
     Patch patch = defaultPatch();
     const int id = param::ofOp(0, op::table);
-    REQUIRE(facade.page().ids[1] == id);
+    REQUIRE(facade.page().ids[0] == id);
     auto& bank = tableBank();
     const auto turn = [&](int steps, bool alt)
     {
-        const auto change = facade.turn(1, steps, false, patch, alt);
+        const auto change = facade.turn(0, steps, false, patch, alt);
         if (change)
             patch.params[static_cast<std::size_t>(change->id)] = change->value;
         return change.has_value();

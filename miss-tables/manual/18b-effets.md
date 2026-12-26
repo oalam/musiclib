@@ -51,6 +51,36 @@ pointillé. Ici le patch `fx-souffle`, puis le patch `fx-dist` :
 
 ![Page FX du patch fx-dist](img/18b-icone-page-fx.svg)
 
+## Poser un effet dans la fenêtre
+
+Un patch neuf a ses 8 cases sur `OFF`. Pour en remplir une au clavier
+du Mac, en mode `EDIT` (`Tab` bascule entre `PLAY` et `EDIT`) :
+
+1. Flèche droite jusqu'au module `FX`. Les écrans montrent 8 cases,
+   `FX1` à `FX8`, chacune sur un encodeur : `A Z E R` pour les cases 1
+   à 4, `T Y U I` pour les cases 5 à 8.
+2. **Choisir l'effet** : tenir `Ctrl` et tourner l'encodeur de la case.
+   `Ctrl` + `A` fait défiler les effets de la case 1 vers l'avant
+   (`FILT`, `KILL`, `LOFI`, `COMB`…), `Ctrl` + `Q` vers l'arrière, un
+   effet par cran. Le nom de l'effet s'écrit sous la case, et au
+   bandeau pendant qu'on tourne (`FX1 LOFI`).
+3. **Doser** : relâcher `Ctrl`, tourner le même encodeur. `A` monte la
+   valeur, `Q` la baisse, `Maj` tenue pour le réglage fin.
+4. **Retirer l'effet** : `Ctrl` + `Q` jusqu'à `OFF`.
+5. Flèche bas : les pages `FX2` et `FXDIST` portent les réglages hors
+   case (résonance de `FILT`, bruit, réinjection du flanger, filtre et
+   biais de `DIST`).
+6. `Cmd` + `S` garde les cases dans le patch.
+
+L'ordre des cases est l'ordre du traitement : la case 1 passe avant la
+case 2. Pour un delay ou une réverbe, poser `DLY` ou `REV` dans une
+case : sa valeur est l'envoi au bus, réglé dans le module `BUS`.
+
+Sur la MK2, ce geste n'existe pas encore : les pages d'édition du
+synthé sont un mode de `mr-brain` qui reste à coder. Le geste prévu
+est le même, un bouton tenu à la place de `Ctrl` ; il sera décrit ici
+quand le mode existera.
+
 ## Les effets
 
 | `fxN.type` | Ce qu'il fait | Valeur |

@@ -4926,7 +4926,7 @@ essai dans la fenêtre. La slice 13 est codée en entier ; suite : la 14.
 4. 13.D : transitoires de synthèse d'abord, confirmé.
 5. Ordre : 13.A, 13.B, 13.C, 13.D, 13.E, puis la slice 14.
 
-## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25, à coder après la slice 13)
+## Slice 14 : réalignement des autres modules sur les règles du Digitone (cadrée et arbitrée le 2026-12-25 ; 14.A et 14.B codées le 2026-12-26)
 
 D'où ça vient : la slice 13 n'applique les règles d'écran du Digitone
 qu'au module `SRC`. Demande de l'utilisateur le 2026-12-25 : réaligner
@@ -5074,6 +5074,168 @@ question 4 de DIGITONE.md)*
    choix de modèle ou de type et les niveaux en dernière case. Les
    touches restent à proposer au début de la 14.D.
 5. Ordre : après la slice 13 entière.
+
+### Arbitrages du 2026-12-26 (avant de coder la 14.A)
+
+Deux points laissés ouverts par la slice 13, tranchés par l'utilisateur :
+
+1. **Plages affichées à la manière Elektron** (note du 2026-12-25,
+   « État de la 13.B ») : un réglage sans unité s'écrit de 0 à 127
+   (niveau, dose, résonance, sustain) ou de -64 à 63 (panoramique,
+   profondeur à signe). Durées, Hz, demi-tons et centièmes de ton
+   gardent leur unité. **Les patchs restent en unités propres**, aucun
+   fichier ne change. Écartés : l'affichage actuel, et le passage des
+   patchs en pas de 0 à 127.
+2. **`resonator.pitch`** (« État de la 13.C », point 2) : aligné sur
+   `TUNE`.
+3. Périmètre de la session : 14.A et 14.B ; 14.C à 14.E en session
+   neuve.
+
+### État de la 14.A (codée le 2026-12-26, v0.57.0)
+
+Fait : les quatre points du cadrage. `Facade::marks` ne se limite plus
+à `SRC` ; `ParamInfo::title` porte le nom long, calculé dans
+`engine/Params.cpp` (`titleOf`) ; `icon::longName` nomme le bus, les
+pas et les cases d'effet ; `icon::valueText` et `icon::label` écrivent
+les valeurs sans unité à la manière Elektron ; `PIT` du résonateur
+suit les règles de `TUNE` dans `Facade::turn` et prend la règle
+graduée. 336 tests verts (333 + 3).
+
+Exemple : `amp.level` à 0.8 s'affiche `102` (0,8 x 127 = 101,6) ;
+`op1.pan` à -1 `-64`, à 1 `+63` ; `amp.release` à 0.32 `320MS`.
+
+Posé en codant, à confirmer :
+
+1. **Noms longs** : « objet + réglage » (`Op1 Ratio`, `Env2 Attack`,
+   `LFO3 Trig Mode`, `Filter1 Env Depth`, `Resonator Brightness`). Les
+   mutants s'y appellent `Mutant 1 Type` / `Mutant 1 Amount`, comme
+   `MUT1` / `AMT1` à l'écran ; les réglages gardent leur nom
+   `opN.procK.*`. `opN.phase` = `Phase Reset`, `lfoN.phase` = `Start
+   Phase`, `lfoN.shape` = `Waveform`, `lfoN.mult` = `Multiplier`
+   (vocabulaire du Digitone). La liste entière est dans `titleOf`.
+2. **Source** : le bandeau garde `MODEL`, `PITCH`, `TUNE`, `LEVEL` de
+   la 13.B, sans le mot `SOURCE` devant (les titres `Source Model`…
+   existent dans la table mais l'écran ne s'en sert pas).
+3. **Case d'effet** : nom long = `FXn` suivi du nom de l'effet porté
+   (`FX3 LOFI`, `FX3 OFF`) ; valeur de -64 à 63 pour un effet à deux
+   sens (`FILT`, `GAIN`, `LFO`), de 0 à 127 sinon.
+4. **Plage qui part de 0 sans finir à 1** (`fx.flng.feedback` 0 à 0,9,
+   `delay.feedback` 0 à 0,95) : toute la plage s'écrit de 0 à 127.
+5. **Gardent leur écriture** : `filterN.key` en centièmes signés
+   (`+100` = un demi-ton par demi-ton, plage -2 à 2), `fx.noise.res`
+   (Q de 0,5 à 16), `matrix.position`, `lfoN.speed` (déjà -64 à 63),
+   `opN.ratio`, `opN.detune`.
+6. **Le signe** : une valeur de -64 à 63 porte toujours son signe
+   (`+0`, `+32`).
+7. **Au repos aussi** : `POS`, `AMT1`, `AMT2`, `DRV`, `ENV` écrivaient
+   des centièmes à côté du nom ; ils écrivent la valeur Elektron, la
+   même qu'à l'encodeur tourné.
+8. **`MATRIX` et `STEPS`** reçoivent le cadre comme les autres (le
+   cadrage met `MATRIX` hors du cadre parce que la 8.G lui donnera ses
+   écrans ; en attendant, sa page actuelle a le même comportement que
+   les autres).
+9. **Outil `miss-tables-icons`** : il ne pose les points de page que
+   sur les pages de `SRC`. À étendre en 14.E, avec la réexportation des
+   vignettes.
+
+### État de la 14.B (codée le 2026-12-26, v0.58.0)
+
+Fait : les neuf lignes du tableau, telles quelles (`engine/Icons.cpp`,
+`pages()`), vérifiées par un essai qui relit le tableau ligne par
+ligne. 337 tests verts (336 + 1) ; six essais qui citaient les
+anciennes places réalignés. Huit pages rendues et regardées en image
+(`OP2`, `OP2ENV`, `OP1MUT`, `AMP`, `RESO`, `FX2`, `FXDIST`, `BUS`) ;
+rien n'a été essayé dans la fenêtre.
+
+Posé en codant, à confirmer :
+
+1. **Fader** pour `LVL` d'un opérateur et de l'ampli (le dessin de
+   `LVL` de la source, 13.B) ; `NLVL` prend le fader rempli de points,
+   celui d'un niveau de bruit dans le vocabulaire du Digitone. `MIX`
+   de `RESO` et de `FXDIST` garde sa barre : un dosage, pas un niveau ;
+   le curseur entre deux bornes (`Sign::mix`) lui irait, à voir en
+   14.C.
+2. **`OPnMUT`** : le dessin du mutant 1 montre l'onde après lui seul,
+   celui du mutant 2 le résultat des deux. Avant, les quatre cases
+   partageaient un seul dessin, les deux mutants appliqués.
+3. **`OPn`** : le dessin large de l'onde couvre `TBL` et `POS` comme
+   avant ; `MRPH` redessine un cycle dans sa case et `PHS` écrit
+   `RESET` en gros, en attendant leur pilule de la 14.C.
+4. **Manuel** : les chapitres des modules décrivent encore l'ancien
+   ordre et leurs images en sortent (14.E). « L'app Mac » dit le
+   nouvel ordre et prévient. `manual/11-operateurs.md` porte une
+   modification qui n'est pas de cette session : non touché.
+
+Suite : essai dans la fenêtre, puis 14.C ; les touches de la 14.D sont
+à proposer avant de la coder.
+
+### Retours d'essai des 14.A et 14.B (2026-12-26, v0.59.0)
+
+Essai de la fenêtre par l'utilisateur, huit retours.
+
+| Retour | Suite |
+|---|---|
+| nom long et valeur du côté de l'écran qui porte l'encodeur | fait : bandeau de l'écran gauche pour A à D, du droit pour E à H |
+| écran 1 pour `P1: NUEE-BASS`, écran 2 pour `P2:` s'il y en a un, celui sélectionné mis en avant | fait : `P1:NOM` et `P2:NOM` calés à droite de chaque bandeau, la partie visée en vidéo inverse |
+| inverser flèches latérales et verticales | fait : gauche / droite = module, haut / bas = page |
+| filtres : la forme doit refléter le type de filtre | fait : `TYP` porte un pictogramme du type, fixe |
+| meilleures icônes pour drive, env et key des filtres | fait : courbe de transfert, silhouette d'enveloppe à signe, pente sur un clavier |
+| pareil pour la structure du résonateur | fait : huit partiels serrés ou étirés |
+| les LFO doivent reprendre les visuels d'Elektron | **à cadrer** : DIGITONE.md n'a pas de relevé de la page LFO |
+| « un énorme son bruyant au casque », il faudrait une protection | **en partie** : sortie muette sur une valeur non numérique ; cause non trouvée, protection de niveau à cadrer |
+
+Posé en codant, à confirmer :
+
+1. **`Alt` + flèches** (patch voisin haut / bas, dossier voisin gauche
+   / droite) non inversées : seul le couple module / page l'est.
+2. **Partie 2 éteinte** : rien au bandeau droit, sauf si elle est
+   visée (`P2:OFF`, en vidéo inverse).
+3. **Le nom long remplace** `P1:NOM` ou `P2:NOM` de son écran tant que
+   l'encodeur tourne ; sur l'écran gauche il efface ce qu'il recouvre,
+   nom du module compris s'il est long.
+4. **Pictogramme `TYP`** : la courbe de la famille du type à une
+   coupure au milieu et une résonance de 0,35. Deux types de même
+   famille et de même nombre de pôles (les ladders 24 dB entre eux) ont
+   le même pictogramme : le nom en clair les départage.
+5. **Images du manuel** : sans partie, le nom du patch reste seul au
+   bandeau de l'écran droit.
+
+Protection de niveau, constat : le limiteur du moteur borne déjà la
+sortie au plein niveau (`fx::Limiter`, plafond 1,0). Un patch calme
+suivi d'un son au plein niveau fait donc un saut de 10 à 20 dB sans
+qu'aucune borne soit franchie. Baisser la sortie de l'app d'un nombre
+fixe de dB ne change pas ce saut. Pistes, à arbitrer : chercher la
+cause (quel patch, quel encodeur) et la borner à la source ; plafond
+plus bas dans l'app seule (un limiteur à -12 dBFS, qui écraserait aussi
+les patchs forts pendant qu'on les règle) ; garde sur les sauts
+brusques. Rien de cela n'est codé.
+
+Cause probable, mesurée le 2026-12-26 (l'utilisateur jouait
+`nuee-basse` ou `nuee-scie`) : le résonateur allumé sur un son tenu.
+Les deux patchs jouent à -27 dBFS efficace (crête -23). Rendus de
+`nuee-basse` avec un seul réglage changé, écart au patch tel quel, sur
+la fenêtre de 50 ms la plus forte :
+
+| Réglage changé | Écart |
+|---|---|
+| `RESO` `TYP` = `MODAL`, `MIX` 0,5, `DAMP` 0,3 (défaut) / 0,5 / 0,7 / 1 | -2,7 / +9,1 / +14,7 / +18,2 dB |
+| `STRING`, `DAMP` 0,3 / 0,5 / 0,9 | +11,0 / +16,9 / +23,0 dB |
+| `SYMPA`, `DAMP` 0,3 / 0,9 | +18,0 / +22,5 dB |
+| `STRING REV`, `DAMP` 0,3 / 0,9 | +15,7 / +21,9 dB |
+| `FM`, tout `DAMP` | +6,2 dB |
+| `filter1.res` à 1 (`LP Ldr24`) | +13,6 dB (27,3 - 13,7) |
+| `LP 8 Pole`, `res` 1 | +17,4 dB (27,3 - 9,9) |
+| `DRV`, `ENV`, `KEY` à fond | moins de 2 dB |
+
+Lecture : les niveaux du résonateur ont été réglés sur des excitations
+frappées (`corde`, `plaque`, `caisse`). Un son tenu et large comme
+l'essaim nourrit les résonances sans arrêt : choisir `STRING` ou
+`SYMPA` suffit à monter de 11 à 18 dB d'un cran, et `DAMP` pousse
+jusqu'au limiteur (crête 0 dBFS). Borner `DAMP` ne règle donc pas le
+cas. Pistes à arbitrer, rien de codé : écrêtage doux de la sortie du
+résonateur par voix ; gain du résonateur asservi à son entrée ; ou
+plafond dans l'app. Toute retouche du moteur change les rendus des
+patchs à résonateur, à réécouter.
 
 ## Slice 15 : un patch tiré d'un son de référence (cadrée le 2026-12-26, propositions 1 à 4 confirmées, 5 à 10 à confirmer, rien de codé)
 

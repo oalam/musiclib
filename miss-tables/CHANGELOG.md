@@ -70,6 +70,89 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.59.0] - 2026-12-26
+
+Retours d'essai de la fenêtre du 2026-12-26 (ARBITRAGES.md, « Retours
+d'essai des 14.A et 14.B ») [14].
+
+### Modifié
+
+- **Bandeau par écran** : `P1:NOM` à droite du bandeau de l'écran
+  gauche, `P2:NOM` sur l'écran droit quand la partie 2 joue ; la partie
+  visée en vidéo inverse. Le repère `P1` / `P2` seul disparaît.
+- **Encodeur tourné** : le nom long et la valeur s'écrivent au bandeau
+  de l'écran qui porte l'encodeur (A à D : gauche, E à H : droit).
+- **Flèches inversées** : gauche / droite changent de module, haut /
+  bas de page. `Alt` + flèches (patch, dossier) ne bougent pas.
+- **Filtre** : la case `TYP` porte le pictogramme du type (pente selon
+  les pôles, bande, creux, peigne, voyelles, paliers), fixe quels que
+  soient `CUT` et `RES` ; elle redessinait la courbe du réglage. `DRV`,
+  `ENV` et `KEY` quittent la barre et les nœuds papillon : courbe de
+  transfert, silhouette d'enveloppe à signe, pente sur un clavier.
+- **Résonateur** : `STRC` montre huit partiels serrés ou étirés, à la
+  place d'une barre.
+
+### Ajouté
+
+- **Garde de sortie de l'app** : un bloc qui porte une valeur non
+  numérique (calcul divergent) sort muet au lieu de partir vers la
+  carte son. Le niveau reste borné au plein niveau par le limiteur du
+  moteur ; une protection plus basse est à cadrer.
+- Documentation : « Effets », section « Poser un effet dans la
+  fenêtre » (choisir l'effet d'une case avec `Ctrl` + encodeur, doser,
+  retirer ; pas encore de geste à la MK2).
+
+## [0.58.0] - 2026-12-26
+
+### Modifié
+
+- **Ordre des cases** (ARBITRAGES.md, « 14.B ») [14.B] : un écran = un
+  objet, le niveau en dernière case de l'écran de son objet. Neuf pages
+  suivent le tableau arbitré le 2026-12-25 : `OPn` (`TBL POS MRPH PHS` /
+  `RAT DET PIT LVL`), `OPnENV` (`ATK DEC SUS REL` / – – `PAN FLT2`),
+  `OPnMUT` (`MUT1 AMT1` – – / `MUT2 AMT2` – –), `AMP` (`ATK DEC SUS REL`
+  / – – – `LVL`), `RESO` (`MIX` en dernière case), `FX2` (`FRES FFBK` –
+  – / `NRES` – – `NLVL`), `FXDIST` (`BIAS` – – `MIX` / `FLT SHP FREQ
+  RES`), `BUS` (`TIME FBK RISE` – / `REV LCUT` – –). `FILTERn`, `ENVn`,
+  `LFOn`, `MIXER`, `FX` ne bougent pas. Les patchs ne changent pas.
+- `OPnMUT` : un dessin de 2 cases par mutant au lieu d'un de 4. Celui du
+  mutant 1 montre l'onde après lui seul, celui du mutant 2 le résultat
+  des deux.
+- Un niveau se dessine en fader dans son cadre, comme `LVL` de la
+  source : `LVL` d'un opérateur, `LVL` de l'ampli ; `NLVL` prend le
+  fader rempli de points du bruit. `MIX` (`RESO`, `FXDIST`) garde sa
+  barre.
+
+## [0.57.0] - 2026-12-26
+
+### Ajouté
+
+- **Cadre commun à toutes les pages** (ARBITRAGES.md, « 14.A ») [14.A] :
+  les points de page au bord droit de l'écran droit et l'encodeur tourné
+  (nom long et valeur au bandeau, valeur à la place du nom sous le
+  dessin, retour au nom après 1 s) valent pour tous les modules, plus
+  seulement `SRC`. Un point par page ou exemplaire : 3 pour `OP 1`, 4
+  pour `LFO`, 3 pour `ENV`.
+- **Nom long par réglage**, en anglais comme sur le Digitone : champ
+  `ParamInfo::title` (`Amp Release`, `Filter1 Cutoff`, `Op2 Mutant 2
+  Amount`), 24 signes au plus. Les pas d'un LFO (`LFO1 STEP 12`), le bus
+  (`DELAY TIME`) et les cases d'effet (`FX3 LOFI`, le nom de l'effet
+  porté) reçoivent le leur dans `engine/Icons`.
+
+### Modifié
+
+- **Valeurs à la manière Elektron** (arbitrage du 2026-12-26) : un
+  réglage continu sans unité s'écrit de 0 à 127 (niveau, dose,
+  résonance, sustain) ou de -64 à 63 (panoramique, profondeur à signe,
+  dose d'un mutant), au repos comme à l'encodeur tourné. Durées, Hz,
+  demi-tons, centièmes de ton et suivi de clavier gardent leur unité.
+  `POS`, `AMT1`, `AMT2`, `DRV` et `ENV` du filtre quittent les
+  centièmes. Les patchs gardent leurs unités, aucun fichier ne change.
+- **`PIT` du résonateur** (`resonator.pitch`) aligné sur `TUNE`
+  (arbitrage du 2026-12-26) : un demi-ton par cran, centième avec
+  `Maj`, octave avec `Ctrl`, deux décimales dans un cadre, règle
+  graduée de -24 à +24.
+
 ## [0.56.0] - 2026-12-26
 
 ### Ajouté

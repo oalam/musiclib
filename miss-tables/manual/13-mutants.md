@@ -151,7 +151,7 @@ trois. Le préréglage de matrice `HYDRA` refait son câblage FM et sync.
 ## Les réglages à l'écran
 
 Chaque opérateur a sa page de mutants, `OP1MUT` à `OP4MUT` (troisième
-page du module, flèche droite). Ici celle de l'opérateur 1 du patch
+page du module, flèche bas). Ici celle de l'opérateur 1 du patch
 `cassure` :
 
 ![Page des mutants de l'opérateur 1 du patch cassure](img/13-icone-page-mutants.svg)

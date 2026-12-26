@@ -61,7 +61,9 @@ namespace misstables::icon
         effect,   // case d'effet ou reglage du bus : le dessin de l'effet (libs/screen/FxIcons.h)
         step,     // un pas de LFO : barre depuis le zero, vers le haut ou le bas
         resonator, // resonateur : courbe d'extinction, pente du spectre, point sur la corde
-        model     // modele de la source ou du resonateur : un pictogramme par modele
+        model,    // modele de la source ou du resonateur : un pictogramme par modele
+        shape     // dessin propre au reglage : saturation (DRV), profondeur d'enveloppe (ENV) et suivi
+                  // de clavier (KEY) d'un filtre, partiels du resonateur (STRC)
     };
     Kind kindOf(int id);
 
@@ -164,13 +166,25 @@ namespace misstables::icon
         int pages = 0;    // pages que le module parcourt : un point chacune ; moins de 2 : aucun point
         int current = 0;  // rang de la page affichee : son point en carre
         int touched = -1; // encodeur touche, de 0 a 7 ; -1 : aucun
+        // Les deux parties au bandeau : « P1:NOM » sur l'ecran gauche, « P2:NOM »
+        // sur le droit quand la partie 2 a un nom, la partie visee (0 ou 1) en
+        // video inverse. part -1 : le nom du patch seul sur l'ecran droit
+        // (images du manuel).
+        std::array<std::string, 2> parts{};
+        int part = -1;
     };
     // Valeur d'un reglage en clair, toujours ecrite (label se tait quand le
     // dessin suffit) : celle que montre l'encodeur touche.
+    // Un reglage sans unite s'ecrit a la maniere Elektron (slice 14) : de 0 a
+    // 127 (niveau, dose, resonance), de -64 a 63 (panoramique, profondeur a
+    // signe) ; durees, Hz, demi-tons et centiemes gardent leur unite.
     std::string valueText(int id, const Patch& patch);
     // Nom long d'une case, pour le bandeau : le titre d'une case de machine
-    // (« SWEEP DEPTH »), TUNE, PITCH, MODEL, LEVEL pour la source ; a defaut
-    // `name`, le nom ecrit sous le dessin. Dans les signes de l'ecran.
+    // (« SWEEP DEPTH »), TUNE, PITCH, MODEL, LEVEL pour la source ; pour les
+    // autres reglages, ParamInfo::title (« AMP RELEASE ») ; pour un pas de
+    // LFO, un reglage du bus et une case d'effet, un nom pose ici (« LFO1
+    // STEP 12 », « DELAY TIME », « FX3 LOFI »). A defaut `name`, le nom
+    // ecrit sous le dessin. Dans les signes de l'ecran, 24 au plus.
     std::string longName(int id, std::string_view name, const Patch& patch);
 
     // La page sur deux ecrans de 256 x 64, 4 cases chacun, bandeau en haut :
@@ -178,7 +192,8 @@ namespace misstables::icon
     // partagent un dessin large ; chacune garde son nom et sa valeur dessous.
     // Une case sans reglage reste vide. Avec marks : une colonne de points au
     // bord droit de l'ecran droit, un par page, le courant en carre ; pour
-    // l'encodeur touche, le bandeau ecrit « NOM LONG=valeur » a la place du
-    // nom du patch et la valeur prend la place du nom sous le dessin.
+    // l'encodeur touche, le bandeau de l'ecran qui porte l'encodeur (gauche :
+    // A a D, droit : E a H) ecrit « NOM LONG=valeur » a la place du nom du
+    // patch ou de la partie, et la valeur prend la place du nom sous le dessin.
     void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr, const Marks& marks = {});
 }
