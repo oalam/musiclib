@@ -35,7 +35,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 11.B | édition des pas d'un LFO dans la fenêtre : module `STEPS`, case `LEN` | « Modulation », « Le LFO à pas » |
 | 10 (lot 2) | 24 instruments de plus, 71 en tout, dont dix kicks du tribe au hardtek | « Écrire un patch », « La bibliothèque de patchs » |
 | 12.A à 12.C | tables de fichier à l'encodeur `TBL`, par dossier ; `Ctrl` + `TBL` change de dossier ; tables inutilisées retirées de la mémoire ; banque akwf triée en sous-dossiers | « Tables d'onde », « Parcourir les tables dans l'app » |
-| 13.E | quatorze instruments des machines (`perc/fmd-*`, `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse`), chapitre « Machines » | « Machines » |
+| 13.E | outil `tools/cale_fmdrum.py` (calage d'un patch `FM DRUM` sur un sample) ; quatorze instruments des machines (`perc/fmd-*`, `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse`), chapitre « Machines » | « Machines » |
 | 13.D | machine `FM DRUM` : corps FM à trois opérateurs, bruit, transitoire, quatre pages | « Machines », « `FM DRUM` » |
 | 13.C | machine `SWARMER` : un principal et six oscillateurs désaccordés ; `TUNE` et `PIT` à la manière du Digitone | « Machines », « `SWARMER` » |
 | 13.B (cadre) | points de page, encodeur tourné (nom long et valeur au bandeau, valeur sous le dessin), case sans réglage vide ; module `SRC` | « Machines », « Les pages dans la fenêtre » |

@@ -360,9 +360,10 @@ enregistrement. Les deux charleys de la bibliothèque sont à 2,19 et
 
 ## Les patchs des machines
 
-Quatorze instruments, écrits sur les valeurs retenues à l'écoute du
-2026-12-26 pour le kick, la caisse et le charleston, puis déclinés sans
-écoute : à trier à l'oreille.
+Quatorze instruments. Écoutés le 2026-12-26 : les deux charlestons ont
+été calés sur des samples de 909 (« Caler un patch sur un sample »), le
+lead et la basse repris pour gagner en chaleur ; les autres sont
+retenus tels quels.
 
 | Dossier | Patch | Machine | Ce que c'est |
 |---|---|---|---|

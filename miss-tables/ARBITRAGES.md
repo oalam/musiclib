@@ -4544,7 +4544,8 @@ Posé en codant, à confirmer :
    du patch : le constat de la 13.D (`PIT` montré pour une machine) est
    clos.
 
-Reste de la 13.B : essai dans la fenêtre.
+Essai dans la fenêtre par l'utilisateur le 2026-12-26 : concluant
+(points de page, encodeur tourné, case vide). La 13.B est close.
 
 ### 13.C : `SWARMER`
 
@@ -4895,7 +4896,10 @@ aigu. Rendus `13E-fmd-charley-ouvert-v4.wav` et
 rangé dans `tools/cale_fmdrum.py` (demande de l'utilisateur) ; relancé,
 il retrouve le patch du charley fermé à l'identique.
 
-Reste : tri à l'oreille des quatorze patchs (rendus `13E-*.wav` dans
+Réécoute du 2026-12-26 : les deux charleys calés sur les 909 sont
+« ok pour le moment ». La slice 13 est close.
+
+Reste éventuel : tri à l'oreille des quatorze patchs (rendus `13E-*.wav` dans
 `~/Desktop/miss-tables-slice13/`, dont `13E-nuee-basse-acid.wav`),
 essai dans la fenêtre. La slice 13 est codée en entier ; suite : la 14.
 

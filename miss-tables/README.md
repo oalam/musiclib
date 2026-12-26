@@ -6,9 +6,11 @@ l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
 État (v0.56.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
 Mac) faite sauf la matrice (8.G, cadrée) ; slices 9 (deux parties), 10
-(71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer. Le
+(71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer ;
+slice 13 (machines `SWARMER` et `FM DRUM`, 14 instruments) faite et
+écoutée. Le
 synthé se joue en MIDI dans une app Mac : 4 opérateurs à table, matrice
-4 x 4, source Plaits, deux filtres par voix, résonateur, effets d'insert
+4 x 4, source Plaits ou machine, deux filtres par voix, résonateur, effets d'insert
 par partie, bus delay / réverbe, deux parties. Un patch se règle dans la
 fenêtre, au clavier du Mac, sauf la matrice qui s'écrit dans le fichier
 JSON ; pas encore de page d'édition à la MK2 ni de version Pi 5. Le
