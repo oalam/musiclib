@@ -9,7 +9,9 @@ cree: 2026-12-15
 Note extraite de [SPEC.md](SPEC.md) (slice 30) et reprise en entier le
 2026-12-15. Elle fait foi pour le mode `ASEQ` ; SPEC.md n'en garde qu'un
 résumé et le statut. Les motifs, les accords et les progressions de
-l'arpège restent décrits dans SPEC.md (slices 11 à 21).
+l'arpège sont décrits dans SPEC.md (« Arpégiateur : mode `ARPG` ») ; leurs
+cadrages, slices 11 à 21, et ceux des slices citées plus bas (22, 27, 29,
+32) sont dans [ARBITRAGES.md](ARBITRAGES.md).
 
 **Les tranches 30.A à 30.E sont codées** (2026-12-24 et 2026-12-25,
 v0.62.0, à essayer ; cf. « Découpage »). La 30.E est passée avant la 30.C

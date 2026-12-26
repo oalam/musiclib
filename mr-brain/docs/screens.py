@@ -1,10 +1,10 @@
-"""Captures du guide utilisateur : écrans et LED rendus par le vrai code, sans matériel.
+"""Captures du manuel : écrans et LED rendus par le vrai code, sans matériel.
 
 Chaque scène pilote un `Engine` comme les tests (gestes, horloge simulée à
 143 BPM) puis assemble les deux écrans 256 × 64 (`render.left` / `render.right`)
 et, en dessous, les LED GROUP et les 16 pads (`Engine.leds`).
 
-    .venv/bin/python docs/screens.py          # → docs/img/*.png
+    .venv/bin/python docs/screens.py          # → manual/img/*.png
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ from mr_brain.hid_mk2 import ButtonEvent, EncoderEvent, PadEvent, pad_label
 from mr_brain.project import Project, load_project
 from mr_brain.selection import Selector, list_projects
 
-OUT = Path(__file__).parent / "img"
+OUT = Path(__file__).parent.parent / "manual" / "img"
 MS = 1_000_000
 SECOND = 1_000_000_000
 TICK = round(60e9 / (24 * 143))  # 143 BPM
@@ -245,27 +245,27 @@ def progression(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
 
 
 SCENES: dict[str, Scene] = {
-    "01-selection": selection,
-    "02-mpc-arret": live_stopped,
-    "03-mpc-annonce": live_announce,
-    "04-mpc-jeu": live_playing,
-    "05-mpc-frappe": mpc_hit,
-    "06-compte-a-rebours": live_countdown,
-    "07-encodeur": live_encoder,
-    "08-repeat": live_repeat,
-    "09-mute": live_mute,
-    "10-clavier-chromatique": design_chroma,
+    "03-selection": selection,
+    "04-ecrans-arret": live_stopped,
+    "16-annonce-banque": live_announce,
+    "04-ecrans-jeu": live_playing,
+    "10-frappe": mpc_hit,
+    "16-compte-a-rebours": live_countdown,
+    "13-encodeur": live_encoder,
+    "17-repeat": live_repeat,
+    "14-mute": live_mute,
+    "11-clavier-chromatique": design_chroma,
     "11-clavier-gamme": design_scale,
-    "12-perform": perform,
-    "13-arpege": arpeggio,
-    "14-progression": progression,
+    "15-perform": perform,
+    "18-arpege": arpeggio,
+    "18-progression": progression,
 }
 
 
 def main() -> None:
     cfg = load_config()
     project = load_project()
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     for name, scene in SCENES.items():
         eng, now, pads = scene(cfg, project)
         compose(eng, now, pads).save(OUT / f"{name}.png")

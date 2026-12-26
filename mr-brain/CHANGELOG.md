@@ -3,6 +3,33 @@
 Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
+## [Non publié]
+
+### Modifié
+
+- Documentation : `SPEC.md` réduite à la description de l'outil (en
+  service, à essayer, cible), 3 664 lignes ramenées à 1 048. Les
+  cadrages, les décisions datées, les mesures et les retours d'essai
+  passent dans `ARBITRAGES.md`, qui reprend l'ancien texte en entier,
+  titres inchangés : les renvois « SPEC.md § Slice N » et « SPEC,
+  question N » du code et de ce fichier s'y lisent. `README.md`,
+  `SEQUENCEUR.md` et `docs/GUIDE.md` renvoient aux deux fichiers.
+- Documentation : manuel par notes dans `manual/`, sur le modèle de
+  celui de miss-tables (index et règles d'écriture, `assemble.sh`, table
+  des réglages fabriquée). Premier lot : « Introduction », « Vue
+  d'ensemble », « Prise en main », « Lire les écrans et les LED », « État
+  d'avancement ». Second lot, le bloc « Jouer » : « Le kit », « Le
+  clavier », « Vélocité et pression », « Tracks et encodeurs », « Mutes »,
+  « Perform », « Banques et phrases », « Quantize, swing, note repeat ». Les captures passent de `docs/img/` à `manual/img/`,
+  préfixées du numéro de leur note ; `docs/screens.py` y écrit.
+  `docs/GUIDE.md` reste en place jusqu'à la dernière note.
+
+### Corrigé
+
+- `config/default.yaml` : le commentaire de `sim.pressure` annonçait la
+  vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
+  0,4), 2080 donne 108. Valeur inchangée.
+
 ## [0.67.0] - 2026-12-25
 
 ### Ajouté

@@ -1,7 +1,9 @@
 # mr-brain
 
 Maschine MK2 en HID brut devant la Digitakt II. La spec fait foi :
-[SPEC.md](SPEC.md). Avancement : [CHANGELOG.md](CHANGELOG.md).
+[SPEC.md](SPEC.md) (ce que fait l'outil et la cible). Cadrages, décisions
+datées et mesures : [ARBITRAGES.md](ARBITRAGES.md). Mode `ASEQ` :
+[SEQUENCEUR.md](SEQUENCEUR.md). Avancement : [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation (Mac, prototype)
 
@@ -71,8 +73,11 @@ couper ; SPEC « Synchro Mac / Pi des réglages appris »).
 couleurs, dispositions du clavier (B-H), table `mpc` des 16 pads (track, tranche,
 label, couleur).
 
-Guide utilisateur : [docs/GUIDE.md](docs/GUIDE.md) ; captures régénérées par
+Manuel : [manual/](manual/_index.md), une note par thème, assemblé par
+`manual/assemble.sh` ; captures régénérées dans `manual/img/` par
 `.venv/bin/python docs/screens.py` (écrans et LED rendus par le vrai code).
+L'ancien guide, [docs/GUIDE.md](docs/GUIDE.md) (v0.49.0), reste jusqu'à ce que
+toutes les notes du manuel soient écrites.
 
 `projects/<set>.yaml` : fiche de chaque banque (titre, tempo, tonique, mode,
 phrase), **généré** par `mr-brain convert` depuis le front matter `mrbrain:` de

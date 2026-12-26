@@ -6,10 +6,15 @@ maj: 2026-11-12
 
 # Guide utilisateur — mr-brain
 
+> Remplacé par le manuel, [manual/](../manual/_index.md), en cours
+> d'écriture depuis le 2026-12-26. Ce guide décrit la v0.49.0 et sera
+> retiré quand la dernière note du manuel sera écrite.
+
 La Maschine MK2 joue la Digitakt II sans Mac ni logiciel Native Instruments :
 pads, encodeurs et écrans pilotés par mr-brain, la DT2 garde l'horloge et le
 transport. Ce guide décrit la v0.49.0 (mode unique, pads MPC). La spec fait
-foi pour le détail : [SPEC.md](../SPEC.md).
+foi pour le détail : [SPEC.md](../SPEC.md) ; les cadrages et les décisions
+datées sont dans [ARBITRAGES.md](../ARBITRAGES.md).
 
 Les captures sont rendues par le code de l'appareil (`docs/screens.py`),
 écrans en haut, LED GROUP A-H et pads en dessous. Les LED au repos y sont
@@ -46,7 +51,7 @@ côtés, le plus récent gagne. La console le dit (`synchro Pi (lancement) :
 session-solaris.json : Mac -> Pi`). Pi éteint ou hors réseau : `play`
 démarre sans lui après 3 s.
 
-![Sélection de projet](img/01-selection.png)
+![Sélection de projet](../manual/img/03-selection.png)
 
 L'encodeur maître fait défiler les projets, son appui charge. Le dernier
 joué est présélectionné : un appui suffit. SHIFT + BROWSE (◀ ou ▶) revient
@@ -62,7 +67,7 @@ projet ou à l'arrêt. En jeu, REC reste la boucle de gestes.
 
 ## 2. Lire les écrans
 
-![Pads en MPC, transport arrêté](img/02-mpc-arret.png)
+![Pads en MPC, transport arrêté](../manual/img/04-ecrans-arret.png)
 
 - **Écran gauche, coin gauche** : comme sur la DT2, le pattern en cours en
   noir sur blanc (`D03`, `---` tant que la DT2 n'a rien dit) et, dessous,
@@ -90,7 +95,7 @@ projet ou à l'arrêt. En jeu, REC reste la boucle de gestes.
   sélectionnée, une jauge par encodeur. Jauge en pointillé = valeur pas
   encore confirmée par la DT2 (après un changement de pattern).
 
-![Pads en MPC, transport lancé](img/04-mpc-jeu.png)
+![Pads en MPC, transport lancé](../manual/img/04-ecrans-jeu.png)
 
 ## 3. Jouer le kit : les pads MPC
 
@@ -123,7 +128,7 @@ cymbale au-dessus du hat.
 - Vélocité = force de frappe. À la frappe, l'écran gauche affiche le pad,
   la track, la tranche et la vélocité :
 
-![Frappe de l'open hat](img/05-mpc-frappe.png)
+![Frappe de l'open hat](../manual/img/10-frappe.png)
 
 La table est dans `config/default.yaml` (`mpc:`) : track, note, label et
 couleur de chaque pad. **À vérifier** : la note qui joue la tranche 1 (60
@@ -135,7 +140,7 @@ supposée). Si la DT2 joue autre chose, on corrige les notes de la table.
   changement de banque règle la tonique, le mode, la phrase et la
   disposition du clavier, et annonce la banque 2 s :
 
-![Annonce de la banque E](img/03-mpc-annonce.png)
+![Annonce de la banque E](../manual/img/16-annonce-banque.png)
 
 - **GROUP A-H seul** choisit la banque courante sur la MK2, sans rien
   envoyer à la DT2 (couleurs du clavier, phrase).
@@ -148,7 +153,7 @@ supposée). Si la DT2 joue autre chose, on corrige les notes de la table.
 
 ## 5. Compteur de phrases
 
-![Dernières mesures avant le cap](img/06-compte-a-rebours.png)
+![Dernières mesures avant le cap](../manual/img/16-compte-a-rebours.png)
 
 - Mesure 1 au Start de la DT2 et à chaque changement de pattern (à la barre
   suivante). Une LED GROUP de plus toutes les 8 mesures : celle du bloc en cours
@@ -162,7 +167,7 @@ supposée). Si la DT2 joue autre chose, on corrige les notes de la table.
 
 ## 6. Encodeurs et tracks
 
-![SELECT + pad 9, puis BR et OVER tournés](img/07-encodeur.png)
+![SELECT + pad 9, puis BR et OVER tournés](../manual/img/13-encodeur.png)
 
 - **SELECT + pad n** : track n pour les 8 encodeurs (et pour le clavier).
   **SELECT + pad 16** : la track active de la DT2. Tourner un bouton sur la
@@ -185,7 +190,7 @@ supposée). Si la DT2 joue autre chose, on corrige les notes de la table.
 
 ### Perform : SOLO
 
-![SOLO, pads 3 et 7 dans le groupe, CUT ouvert](img/12-perform.png)
+![SOLO, pads 3 et 7 dans le groupe, CUT ouvert](../manual/img/15-perform.png)
 
 - **SOLO** (LED pleine) : les pads ne jouent plus, pad n = track n, que
   les pads soient en MPC ou en clavier. Pads en bleu très faible, ceux du
@@ -200,7 +205,7 @@ supposée). Si la DT2 joue autre chose, on corrige les notes de la table.
 
 ## 7. Mutes
 
-![MUTE tenu : seconde rangée coupée](img/09-mute.png)
+![MUTE tenu : seconde rangée coupée](../manual/img/14-mute.png)
 
 **MUTE + pad n** mute ou rouvre la track n. MUTE tenu, les pads montrent
 les tracks ouvertes en couleur, les mutées éteintes. Les mutes joués sur la
@@ -223,7 +228,7 @@ MUTE + pad la mute.
   pression du doigt. Les 8 boutons au-dessus des écrans choisissent la
   division. **SHIFT + NOTE REPEAT** verrouille le repeat.
 
-![NOTE REPEAT tenu, 1/16 sur le hat](img/08-repeat.png)
+![NOTE REPEAT tenu, 1/16 sur le hat](../manual/img/17-repeat.png)
 
 ## 9. Le clavier (PAD MODE)
 
@@ -232,7 +237,7 @@ MUTE + pad la mute.
 restent ceux du MPC, encadrés ; une frappe montre sa note et son degré
 à la place de la banque, l'octave décalée s'affiche à droite (`oct +1`).
 
-![Clavier chromatique en la# phrygien, track 13](img/10-clavier-chromatique.png)
+![Clavier chromatique en la# phrygien, track 13](../manual/img/11-clavier-chromatique.png)
 
 - La disposition suit le mode de la banque (éolien → Aeolian, phrygien →
   Phrygian…) et part de sa tonique.
@@ -241,7 +246,7 @@ restent ceux du MPC, encadrés ; une frappe montre sa note et son degré
 - **Gammes** : seules les notes du mode, tonique rouge, tierce jaune,
   quinte verte.
 
-![Clavier en fa éolien](img/11-clavier-gamme.png)
+![Clavier en fa éolien](../manual/img/11-clavier-gamme.png)
 
 - **Flèches de transport ◀ ▶** : octave −1 / +1, ±4 au plus.
 - **Menu**, boutons d'écran 1-4 : GAMME (disposition), TRACK, QUANT,
@@ -261,7 +266,7 @@ mais les pads tenus ne sonnent plus en accord, ils sont joués un par un,
 une note par division, calés sur l'horloge de la DT2. Transport arrêté, il
 n'y a pas d'arpège : les pads jouent comme au clavier.
 
-![Mode ARPG, PATTERN tenu : divisions en haut, ORD, OCT, GATE, MOT puis INV, CHD, PRG, BAR ; le motif LONG à droite de l'étiquette ARPG ; les pads montrent la banque de presets](img/13-arpege.png)
+![Mode ARPG, PATTERN tenu : divisions en haut, ORD, OCT, GATE, MOT puis INV, CHD, PRG, BAR ; le motif LONG à droite de l'étiquette ARPG ; les pads montrent la banque de presets](../manual/img/18-arpege.png)
 
 - **PATTERN tenu** : la config de l'arpège, ci-dessus. Les encodeurs 1-3
   règlent `ORD` (UP montant, DOWN descendant, UPDN aller-retour, PLAY
@@ -310,7 +315,7 @@ n'y a pas d'arpège : les pads jouent comme au clavier.
   vidéo inverse, puis le nom de l'accord (`Gb`, `Bbm`, `Cm7b5`… ; la note
   seule avec `CHD OFF`). Plusieurs pads tenus : l'accord du premier.
 
-![Mode ARPG, progression 1637 sur le pad de la tonique en Bb phrygien : deuxième accord, le 6 en inverse, Gb](img/14-progression.png)
+![Mode ARPG, progression 1637 sur le pad de la tonique en Bb phrygien : deuxième accord, le 6 en inverse, Gb](../manual/img/18-progression.png)
 - **Pads, PATTERN tenu** : la banque des 16 presets, un par pad. Un pad
   rappelle son preset ; **SHIFT + pad** y écrit les réglages courants
   (ordre, octaves, gate, division, motif, renversement, accord,

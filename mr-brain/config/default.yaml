@@ -10,7 +10,7 @@ midi:
                                  # active au premier bouton tourné sur la DT2 (2026-11-09)
 
 sim:                         # slice 32 : play --sim (fenêtre) et play --synth (sans DT2)
-  pressure: 2080             # frappe au clavier du Mac, sur 4095 : vélocité 100 (Alt : 4095)
+  pressure: 2080             # frappe au clavier du Mac, sur 4095 : vélocité 108 (Alt : 4095, vélocité 127)
   synth_port: "miss-tables"  # port MIDI de l'app miss-tables
   bpm: 160                   # tempo de la clock interne sans --bpm
 
