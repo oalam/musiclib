@@ -3,7 +3,8 @@
 L'outil rend ses exemples avec `miss-tables-render` et n'écrit un patch que
 pour la version du moteur qui les a rendus (ARBITRAGES.md, slice 15,
 proposition 10). Ce module donne cette version, lue dans `CMakeLists.txt`,
-la table des réglages du moteur et le rendu d'une note (slice 15.A).
+la table des réglages du moteur, le rendu d'une note (slice 15.A) et le rendu
+d'un lot de notes (slice 15.B).
 """
 
 from __future__ import annotations
@@ -11,9 +12,11 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from miss_match.params import ParamTable
 
@@ -111,3 +114,53 @@ def render_note(
     )
     if not wav.exists():
         raise RenderError(f"rendu non écrit : {wav}")
+
+
+class NoteJob(BaseModel):
+    """Une note à rendre dans un lot : le patch, le fichier à écrire, la note jouée."""
+
+    patch: Path
+    wav: Path
+    note: int
+    duration: float  # durée tenue, en secondes
+    velocity: float = 0.9
+    tail: float = 0.5
+
+
+def render_notes(
+    jobs: Sequence[NoteJob], *, oversampling: int = 2, render: Path | None = None
+) -> list[float]:
+    """Rend un lot de notes d'un seul lancement (`--notes`) ; rend la crête de chaque fichier.
+
+    Chaque fichier est identique à l'octet à celui de `render_note` : le moteur
+    rend chaque note dans un processus fils, qui part de l'état d'un lancement neuf.
+    """
+    if not jobs:
+        return []
+    for job in jobs:
+        if "\t" in str(job.patch) or "\t" in str(job.wav):
+            raise RenderError(f"tabulation dans un chemin : {job.patch} ou {job.wav}")
+    with tempfile.TemporaryDirectory(prefix="miss-match-") as folder:
+        listing = Path(folder) / "lot.tsv"
+        listing.write_text(
+            "".join(
+                f"{job.patch}\t{job.wav}\t{job.note}\t{job.duration:g}"
+                f"\t{job.velocity:g}\t{job.tail:g}\n"
+                for job in jobs
+            ),
+            encoding="utf-8",
+        )
+        text = _run(
+            [str(render or render_path()), "--notes", str(listing), "--os", str(oversampling)]
+        )
+    peaks: dict[str, float] = {}
+    for line in text.splitlines():
+        name, _, peak = line.rpartition("\t")
+        try:
+            peaks[name] = float(peak)
+        except ValueError as error:
+            raise RenderError(f"ligne de lot illisible : {line}") from error
+    missing = [job.wav for job in jobs if str(job.wav) not in peaks or not job.wav.exists()]
+    if missing:
+        raise RenderError(f"{len(missing)} rendus non écrits, dont {missing[0]}")
+    return [peaks[str(job.wav)] for job in jobs]

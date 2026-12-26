@@ -8,8 +8,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from miss_match.dataset import load_shard
 from miss_match.draw import AMP_KEYS, FILTER_KEYS, OP_KEYS, Tier, draw_patch, make_sampler, playable
-from miss_match.engine import load_param_table, miss_tables_root, render_note
+from miss_match.engine import (
+    NoteJob,
+    RenderError,
+    load_param_table,
+    miss_tables_root,
+    render_note,
+    render_notes,
+)
 from miss_match.gap import measure, read_mono
 from miss_match.main import main
 
@@ -91,3 +99,51 @@ def test_commandes_params_et_draw(
     assert main(["draw", str(tmp_path), "--palier", "a", "--nombre", "3", "--rendre"]) == 0
     assert len(list(tmp_path.glob("*.json"))) == 3 and len(list(tmp_path.glob("*.wav"))) == 3
     assert "patchs sur 3 s'entendent" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("tier", list(Tier))
+def test_le_lot_rend_les_memes_octets_que_la_note_seule(
+    render: Path, tmp_path: Path, tier: Tier
+) -> None:
+    sampler = make_sampler(load_param_table(render), miss_tables_root() / "patches", seed=5)
+    jobs = []
+    for index in range(6):
+        drawn = draw_patch(sampler, tier, index)
+        patch = tmp_path / f"{index}.json"
+        patch.write_text(json.dumps(drawn.patch), encoding="utf-8")
+        jobs.append(
+            NoteJob(
+                patch=patch,
+                wav=tmp_path / f"lot-{index}.wav",
+                note=drawn.note,
+                duration=drawn.duration,
+            )
+        )
+        render_note(patch, tmp_path / f"seul-{index}.wav", drawn.note, drawn.duration)
+    peaks = render_notes(jobs)
+    assert len(peaks) == 6
+    for index in range(6):
+        alone = (tmp_path / f"seul-{index}.wav").read_bytes()
+        assert (tmp_path / f"lot-{index}.wav").read_bytes() == alone
+
+
+def test_un_patch_refuse_fait_echouer_le_lot(render: Path, tmp_path: Path) -> None:
+    bad = tmp_path / "faux.json"
+    bad.write_text("{", encoding="utf-8")
+    with pytest.raises(RenderError):
+        render_notes([NoteJob(patch=bad, wav=tmp_path / "x.wav", note=48, duration=0.2)])
+
+
+def test_dataset_rejoue_a_l_identique_sur_plusieurs_fils(
+    render: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = ["dataset", "--palier", "c", "--nombre", "60", "--graine", "4"]
+    assert main([*args, "--lot", "20", "--fils", "3", "--dossier", str(tmp_path / "a")]) == 0
+    assert main([*args, "--lot", "60", "--fils", "1", "--dossier", str(tmp_path / "b")]) == 0
+    left = np.concatenate([load_shard(tmp_path / "a", k).mel for k in range(3)])
+    right = load_shard(tmp_path / "b", 0)
+    assert np.array_equal(left, right.mel)
+    assert int(right.mel.max(axis=(1, 2)).min()) > 0  # aucun exemple muet
+    capsys.readouterr()
+    assert main([*args, "--lot", "20", "--fils", "3", "--dossier", str(tmp_path / "a")]) == 0
+    assert "0 exemples écrits" in capsys.readouterr().out

@@ -31,6 +31,11 @@ from miss_match.params import CaseInfo, ParamInfo, ParamTable
 
 PatchJson = dict[str, Any]
 
+# Numéro du tirage : à monter dès qu'une graine ne donne plus les mêmes patchs
+# (règle, constante ou ordre des tirages modifiés). Un jeu d'exemples le note et
+# refuse d'être complété par un autre tirage (slice 15.B).
+DRAW_VERSION = 1
+
 # Tirage d'un réglage (V5). Une fois sur UNIFORM il est tiré dans toute sa plage ;
 # sinon une valeur relevée dans la bibliothèque, gardée telle quelle une fois sur
 # EXACT (les rapports entiers d'opérateur restent entiers), sinon déplacée d'un

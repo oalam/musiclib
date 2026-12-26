@@ -5611,7 +5611,7 @@ réordonnées par la slice 14 ; elles ont été laissées telles quelles
 (chapitres du manuel à reprendre en 14.E), seule
 `19-icone-page-mod.svg` est ajoutée.
 
-## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés ; 15.A codée le 2026-12-26)
+## Slice 15 : un patch tiré d'un son de référence (cadrée et arbitrée le 2026-12-26 : propositions 1 à 10 confirmées, veille faite et ses 7 points arbitrés ; 15.A et 15.B codées le 2026-12-26)
 
 Exemple : on donne à l'outil `HH 909 5 sr2.wav`, ou une basse tirée
 d'un morceau ; il écrit `patches/perso/hh-909-5.json`, un patch
@@ -5894,6 +5894,117 @@ Cadence relevée, pour la proposition 7 : 200 notes rendues en 16 s par
 un seul fil, soit 200 / 16 = 12 notes par seconde, x2 compris. Sur 8
 fils on attend de l'ordre de 12 x 8 = 100 notes par seconde, sous les
 150 de l'estimation. À mesurer en 15.B.
+
+### État de la 15.B (codée le 2026-12-26, miss-match v0.3.0, trois jeux de 100 000 écrits le 2026-12-26)
+
+Exemple : `uv run miss-match dataset --palier a --nombre 100000
+--graine 1` écrit 100 lots de 1 000 exemples dans
+`~/.cache/miss-tables/match/jeux/a-g1/`. Relancée, la commande ne
+refait que ce qui manque ; avec `--nombre 1000000`, elle agrandit le
+jeu sans toucher aux lots déjà écrits.
+
+Fait, dans `tools/Render.cpp` et `match/` (66 tests verts, dont 11
+avec le vrai moteur ; ruff et mypy propres) :
+
+- **Rendu par lot** : `miss-tables-render --notes <liste.tsv>`. Relevé
+  de départ : un rendu d'une note prend 77 ms, dont 75 pour calculer
+  les tables d'usine au lancement et 2 pour la note. Le lot calcule les
+  tables une fois, puis rend chaque note dans un processus fils, qui
+  part de l'état d'un lancement neuf (graines de bruit comprises).
+  Vérifié : 1 200 rendus sur 1 200 identiques à l'octet à ceux de
+  `--note` (200 patchs x 3 paliers x 2 suréchantillonnages).
+- **Générateur** : `miss_match.dataset`. L'exemple de rang n est tiré
+  d'une graine faite de la graine du jeu, du palier, de n et du nombre
+  de tirages refusés avant lui. Il ne dépend donc ni du nombre de
+  processus, ni de la taille des lots, ni des autres exemples (vérifié
+  : mêmes mel pour 3 lots de 20 sur 3 processus et 1 lot de 60 sur 1).
+- **Rejet des muets** (« État de la 15.A », point 7) : un rendu sous
+  -50 dBFS de crête est retiré et son rang tiré de nouveau. Relevé sur
+  4 000 exemples par palier : (a) 71 tirages retirés sur 4 071, soit
+  1,7 % ; (b) 232 sur 4 232, soit 5,5 % ; (c) 440 sur 4 440, soit
+  9,9 %.
+- **Fiche du jeu** (proposition 10) : `jeu.json` note la version de
+  miss-tables, le numéro du tirage, l'empreinte de la bibliothèque,
+  les réglages du mel. La commande refuse de compléter un jeu fait
+  avec autre chose.
+
+Cadence relevée (propositions 7 et V6), Mac M4 Pro, 4 000 exemples,
+tirage, rendu, mel et écriture compris :
+
+| Palier | Suréch. | Processus | Exemples par seconde |
+|---|---|---|---|
+| a | x2 | 8 | 456 |
+| b | x2 | 8 | 356 |
+| c | x2 | 8 | 272 |
+| c | x1 | 8 | 340 |
+| c | x2 | 4 | 149 |
+| c | x2 | 10 | 280 |
+| c | x2 | 14 | 261 |
+
+Ce que ça donne au palier (c), le plus lent : 100 000 exemples en
+100 000 / 272 = 368 s, soit 6 min 8 s ; 1 000 000 en 1 000 000 / 272 =
+3 676 s, soit 1 h 1 min (l'estimation de V6 donnait 1 h 51 min). Au
+palier (a) : 100 000 / 456 = 219 s, soit 3 min 39 s.
+
+Place relevée, lots compressés : (a) 19,8 Mo pour 4 000 exemples, soit
+19 800 / 4 000 = 4,95 ko par exemple ; (b) 12,0 Mo, soit 3,0 ko ;
+(c) 19,1 Mo, soit 4,8 ko. Un jeu de 100 000 tient donc 300 à 500 Mo,
+un jeu de 1 000 000 de 3 à 5 Go (V6 estimait 16,5 Go).
+
+Posé en codant, à confirmer :
+
+1. **Mel** : 128 bandes de 20 Hz à 20 kHz (échelle mel), fenêtre de
+   Hann de 2 048 points (42,7 ms) complétée de zéros à 4 096 pour que
+   les bandes graves ne soient pas vides, mono (canaux moyennés). Pas
+   de 512 points (10,7 ms) aux paliers (b) et (c), soit 141 trames
+   pour 1,5 s ; pas de 256 points (5,3 ms) au palier (a), soit 150
+   trames pour 0,8 s. Ces réglages sont ceux de l'entrée du modèle
+   entraîné de zéro : si le banc de la 15.C en veut d'autres, le jeu se
+   refait (quelques minutes à 100 000).
+2. **Niveaux sur un octet** : dB par pas de 0,5 dB, de -100 à
+   +27,5 dB (0 dB = un sinus à pleine échelle, à quelques dB près).
+   L'erreur d'arrondi est de 0,25 dB au plus.
+3. **Le son n'est gardé que sur demande** (`--son`, mono 16 bits dans
+   le lot). V6 dit « on garde le mel, pas le son », mais les candidats
+   pré-entraînés du banc (encodeur de DAC, CLAP) lisent une forme
+   d'onde, pas notre mel : le jeu du banc de la 15.C devra être écrit
+   avec `--son`, ou les rendus rejoués à la volée.
+4. **Suréchantillonnage x2 gardé** (« État de la 15.A », point 10) :
+   le x1 ne gagne que 340 / 272 = 1,25 fois, et les exemples restent
+   rendus comme les repères de `cale_fmdrum.py`.
+5. **8 processus par défaut** (`--fils`) : 10 n'apportent que 3 %, 14
+   font moins bien.
+6. **Lots de 1 000 exemples** (`--lot`), un `.npz` compressé et un
+   `.jsonl.gz` par lot. Le patch est gardé en entier, tel que tiré :
+   la mise en forme des cibles (valeurs de 0 à 1, classes) est laissée
+   aux têtes de la 15.C.
+7. **8 tirages au plus par rang** ; au-delà la commande s'arrête et
+   dit le rang (jamais atteint sur les 28 000 exemples du banc).
+8. **Empreinte de la bibliothèque dans la fiche** : le tirage est calé
+   sur `patches/` (V5), donc ajouter ou retoucher un patch du dépôt
+   change les exemples d'une même graine. Un jeu commencé avant ne se
+   complète plus : il reste lisible, mais s'agrandit dans un autre
+   dossier. Même règle pour le numéro du tirage
+   (`miss_match.draw.DRAW_VERSION`), à monter à la main quand une
+   règle du tirage change.
+9. **Dossier** : `~/.cache/miss-tables/match/jeux/<palier>-g<graine>/`
+   (proposition 8), ou `--dossier`.
+
+Jeux écrits le 2026-12-26, graine 1, moteur 0.67.1, x2, sans `--son`,
+sur le disque externe (`--dossier`), le disque du Mac n'ayant que
+12 Go libres :
+
+| Dossier | Exemples | Durée | Cadence | Tirages muets retirés | Place |
+|---|---|---|---|---|---|
+| `/Volumes/xtreme/miss-match/jeux/a-g1/` | 100 000 | 211,8 s | 472 par seconde | 1 607 (1,6 %) | 494,0 Mo |
+| `/Volumes/xtreme/miss-match/jeux/b-g1/` | 100 000 | 268,2 s | 373 par seconde | 6 349 (6,0 %) | 298,3 Mo |
+| `/Volumes/xtreme/miss-match/jeux/c-g1/` | 100 000 | 348,6 s | 287 par seconde | 10 748 (9,7 %) | 475,0 Mo |
+
+Total : 211,8 + 268,2 + 348,6 = 828,6 s, soit 13 min 49 s, et
+494,0 + 298,3 + 475,0 = 1 267 Mo. Part des muets : retirés /
+(100 000 + retirés). Le dossier par défaut du code reste
+`~/.cache/miss-tables/match/jeux/` (proposition 8). Les monter vers le
+million se fera sur ce disque, selon la courbe de la 15.C (V6).
 
 
 ## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26 ; 16.D recadrée et codée le même jour ; 16.E faite le même jour, slice close)

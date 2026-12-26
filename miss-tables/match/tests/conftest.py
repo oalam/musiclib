@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -125,3 +126,22 @@ def render() -> Path:
     if not path.exists():
         pytest.skip(f"outil absent : {path}")
     return path
+
+
+def write(folder: Path, name: str, params: dict[str, Any]) -> None:
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / name).write_text(json.dumps({"name": name, "params": params}), encoding="utf-8")
+
+
+@pytest.fixture
+def patches(tmp_path: Path) -> Path:
+    root = tmp_path / "patches"
+    write(
+        root / "bass", "a.json", {"op1.ratio": 2, "op1.table": "saw", "filter1.type": "LP Ladder"}
+    )
+    write(root / "bass", "b.json", {"op1.ratio": 0.5, "op2.table": "perso", "fx1.type": "DIST"})
+    write(
+        root / "perc", "c.json", {"source.model": "FM DRUM", "source.dec": 0.7, "amp.release": 0.6}
+    )
+    write(root / "essais", "d.json", {"op1.ratio": 31})
+    return root

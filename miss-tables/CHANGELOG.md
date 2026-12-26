@@ -13,6 +13,13 @@ entrée balise sa slice de SPEC.md entre crochets.
   miss-match. `miss-tables-render --params` : la table des réglages en
   JSON (nom, plage, défaut, choix ; cases de chaque modèle de source ;
   types de case de la matrice). Le son du moteur ne change pas. [15.A]
+- `miss-tables-render --notes <liste.tsv> [--os 1|2|4]` : rendu d'un lot
+  de notes seules, une ligne `patch`, `sortie.wav`, note, durée,
+  vélocité, queue (séparés par des tabulations) par note. Les tables
+  d'usine ne sont calculées qu'une fois, puis chaque note est rendue
+  dans un processus fils : le fichier est identique à l'octet à celui
+  de `--note` (vérifié sur 1 200 rendus), à 59 à 115 notes par seconde
+  sur un fil au lieu de 12. Le son du moteur ne change pas. [15.B]
 
 ### Modifié
 

@@ -240,6 +240,7 @@ mêmes fichiers à l'octet près.
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/stack.json /tmp/stack.wav --os 2
 ~/.cache/miss-tables/build/miss-tables-render patches/perc/fmd-kick-rond.json /tmp/note.wav --note 33 --dur 0.3   # une note seule, relachee apres 0,3 s, puis 0,5 s de queue (--tail)
 ~/.cache/miss-tables/build/miss-tables-render --params                                          # la table des reglages en JSON, lue par miss-match
+~/.cache/miss-tables/build/miss-tables-render --notes /tmp/lot.tsv --os 2                       # un lot de notes seules (patch, sortie.wav, note, duree, velocite, queue, separes par des tabulations) : memes fichiers que --note, tables calculees une seule fois
 ~/.cache/miss-tables/build/miss-tables-render patches/bass/rolling.json /tmp/deux.wav --os 2 --part2 patches/lead/cri-fm.json   # deux parties : la partie 2 rejoue la ligne en canon, une croche plus tard, une octave plus haut
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/glide.json /tmp/glide.wav --os 2 --sweep
 ~/.cache/miss-tables/build/miss-tables-render patches/essais/gate.json /tmp/gate.wav --os 2            # LFO calé sur les 160 BPM du rendu

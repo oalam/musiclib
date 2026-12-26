@@ -10,6 +10,14 @@ from pathlib import Path
 
 from miss_match import __version__
 from miss_match.bands import LONG, SHORT
+from miss_match.dataset import (
+    DATASETS,
+    SHARD,
+    DatasetError,
+    ShardReport,
+    generate,
+    make_spec,
+)
 from miss_match.draw import DrawError, Tier, draw_patch, make_sampler, playable
 from miss_match.engine import (
     EngineVersionError,
@@ -20,6 +28,7 @@ from miss_match.engine import (
     render_note,
 )
 from miss_match.gap import GapError, measure_files, read_mono
+from miss_match.mel import MelError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -41,6 +50,19 @@ def build_parser() -> argparse.ArgumentParser:
     draw.add_argument("--graine", type=int, default=1)
     draw.add_argument(
         "--rendre", action="store_true", help="rend chaque patch et dit s'il s'entend"
+    )
+    dataset = commands.add_parser(
+        "dataset", help="écrit ou complète un jeu d'exemples, hors du dépôt"
+    )
+    dataset.add_argument("--palier", choices=[tier.value for tier in Tier], default=Tier.B.value)
+    dataset.add_argument("--nombre", type=int, default=100_000)
+    dataset.add_argument("--graine", type=int, default=1)
+    dataset.add_argument("--fils", type=int, default=8, help="processus de rendu (8)")
+    dataset.add_argument("--lot", type=int, default=SHARD, help="exemples par lot (1000)")
+    dataset.add_argument("--os", type=int, choices=[1, 2, 4], default=2, dest="oversampling")
+    dataset.add_argument("--son", action="store_true", help="garde aussi le son, en plus du mel")
+    dataset.add_argument(
+        "--dossier", type=Path, help=f"dossier du jeu ({DATASETS}/<palier>-g<graine> par défaut)"
     )
     return parser
 
@@ -91,6 +113,43 @@ def _draw(folder: Path, tier: Tier, count: int, seed: int, render: bool) -> None
         print(f"{heard} patchs sur {count} s'entendent")
 
 
+def _dataset(args: argparse.Namespace) -> None:
+    tier = Tier(args.palier)
+    folder: Path = args.dossier or DATASETS / f"{tier.value}-g{args.graine}"
+    sampler = make_sampler(load_param_table(), miss_tables_root() / "patches", args.graine)
+    spec = make_spec(
+        sampler,
+        tier,
+        args.graine,
+        args.nombre,
+        shard=args.lot,
+        oversampling=args.oversampling,
+        audio=args.son,
+    )
+    print(
+        f"{folder} : {spec.count} exemples du palier {tier.value} en {spec.shards} lots, "
+        f"mel {spec.mel.bands} x {spec.frames}, moteur {spec.engine}, x{spec.oversampling}"
+    )
+    seen = 0
+    tenth = max(1, spec.shards // 10)
+
+    def progress(report: ShardReport) -> None:
+        nonlocal seen
+        seen += 1
+        if seen % tenth == 0:
+            print(f"  {seen} lots écrits", flush=True)
+
+    report = generate(spec, folder, workers=args.fils, on_shard=progress)
+    size = sum(path.stat().st_size for path in folder.iterdir() if path.is_file())
+    print(
+        f"{report.written} exemples écrits en {report.seconds:.1f} s, "
+        f"{report.rejected} tirages muets retirés ; "
+        f"le jeu tient {report.examples} exemples, {size / 1e6:.1f} Mo"
+    )
+    if report.written and report.seconds > 0.0:
+        print(f"cadence : {report.written / report.seconds:.0f} exemples par seconde")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -102,7 +161,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             _gap(args.reference, args.rendu, args.court)
         elif args.command == "draw":
             _draw(args.dossier, Tier(args.palier), args.nombre, args.graine, args.rendre)
-    except (EngineVersionError, RenderError, GapError, DrawError) as error:
+        elif args.command == "dataset":
+            _dataset(args)
+    except (
+        EngineVersionError,
+        RenderError,
+        GapError,
+        DrawError,
+        DatasetError,
+        MelError,
+    ) as error:
         print(f"miss-match : {error}", file=sys.stderr)
         return 1
     return 0

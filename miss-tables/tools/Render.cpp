@@ -20,6 +20,17 @@
 // defaut), puis --tail secondes de queue (0,5 par defaut). C'est le rendu des
 // exemples de miss-match.
 //
+//   miss-tables-render --notes <liste.tsv> [--os 1|2|4]
+//
+// Rend un lot de notes seules (ARBITRAGES.md, slice 15.B) : une ligne par
+// note, `patch<TAB>sortie.wav<TAB>note<TAB>duree<TAB>velocite<TAB>queue`. Les
+// tables d'usine ne sont calculees qu'une fois (75 ms sur les 77 d'un rendu
+// d'une note), puis chaque note est rendue dans un processus fils : elle part
+// du meme etat qu'un lancement neuf, donc le fichier est identique a l'octet
+// a celui de --note, quel que soit son rang dans le lot. Une ligne
+// `sortie.wav<TAB>crete` par note sur la sortie standard ; code 1 si une note
+// au moins a echoue.
+//
 //   miss-tables-render --params
 //
 // Ecrit sur la sortie standard la table des reglages en JSON, pour miss-match
@@ -28,6 +39,8 @@
 
 #include "engine/Source.h"
 #include "engine/Synth.h"
+#include "engine/TableBank.h"
+#include "engine/Wavetable.h"
 
 #include <algorithm>
 #include <array>
@@ -36,8 +49,12 @@
 #include <cstdio>
 #include <cstring>
 #include <fstream>
+#include <sstream>
 #include <string>
 #include <vector>
+
+#include <sys/wait.h>
+#include <unistd.h>
 
 namespace
 {
@@ -70,6 +87,118 @@ namespace
         for (const float x : interleaved)
             put(f, static_cast<std::uint16_t>(static_cast<std::int16_t>(std::lround(std::clamp(x, -1.0f, 1.0f) * 32767.0f))), 2);
         return static_cast<bool>(f);
+    }
+
+    // Une note seule : enfoncee au premier echantillon, relachee au premier
+    // bloc qui commence a `held` secondes ou apres, puis `tail` secondes de
+    // queue. Rend la crete ; `out` recoit le son entrelace.
+    float playNote(Synth& synth, int note, double held, float velocity, double tail, std::vector<float>& out)
+    {
+        const int release = static_cast<int>(std::lround(held * sampleRate));
+        const int total = release + static_cast<int>(tail * sampleRate);
+        out.clear();
+        out.reserve(static_cast<std::size_t>(total) * 2);
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        float peak = 0.0f;
+        for (int at = 0; at < total; at += blockSize)
+        {
+            if (at == 0)
+                synth.noteOn(note, velocity);
+            else if (at >= release && at - release < blockSize)
+                synth.noteOff(note);
+            synth.process(l.data(), r.data(), blockSize);
+            for (std::size_t i = 0; i < blockSize; ++i)
+            {
+                out.push_back(l[i]);
+                out.push_back(r[i]);
+                peak = std::max({peak, std::abs(l[i]), std::abs(r[i])});
+            }
+        }
+        return peak;
+    }
+
+    // Charge le patch, joue la note, ecrit le fichier. Rend la crete, ou une
+    // valeur negative apres avoir dit l'erreur.
+    float renderNote(const std::string& patchPath, const std::string& wavPath, int os, int note, double held, float velocity, double tail)
+    {
+        Synth synth(os);
+        synth.setTempo(160.0);
+        try
+        {
+            synth.loadPatch(loadPatchFile(patchPath));
+        }
+        catch (const PatchError& e)
+        {
+            std::fprintf(stderr, "%s\n", e.what());
+            return -1.0f;
+        }
+        std::vector<float> out;
+        const float peak = playNote(synth, note, held, velocity, tail, out);
+        if (!writeWav(wavPath, out))
+        {
+            std::fprintf(stderr, "ecriture impossible : %s\n", wavPath.c_str());
+            return -1.0f;
+        }
+        return peak;
+    }
+
+    // --notes : un lot de notes seules, pour le jeu d'exemples de miss-match
+    // (slice 15.B). Seuls les calculs sans etat sont faits avant les fils
+    // (tables d'usine, tables du morphing) : un fils part donc de l'etat d'un
+    // lancement neuf, bruits des machines compris.
+    int renderNotes(const char* listPath, int os)
+    {
+        std::ifstream list(listPath);
+        if (!list)
+        {
+            std::fprintf(stderr, "liste illisible : %s\n", listPath);
+            return 1;
+        }
+        Wavetable::prepareMorph();
+        tableBank();
+        int failed = 0;
+        std::string line;
+        for (int row = 1; std::getline(list, line); ++row)
+        {
+            if (line.empty())
+                continue;
+            std::vector<std::string> cells;
+            std::istringstream fields(line);
+            for (std::string cell; std::getline(fields, cell, '\t');)
+                cells.push_back(cell);
+            if (cells.size() != 6)
+            {
+                std::fprintf(stderr, "%s, ligne %d : 6 champs attendus, %zu lus\n", listPath, row, cells.size());
+                ++failed;
+                continue;
+            }
+            const int note = std::clamp(std::atoi(cells[2].c_str()), 0, 127);
+            const double held = std::clamp(std::atof(cells[3].c_str()), 0.0, 60.0);
+            const float velocity = std::clamp(static_cast<float>(std::atof(cells[4].c_str())), 0.0f, 1.0f);
+            const double tail = std::clamp(std::atof(cells[5].c_str()), 0.0, 60.0);
+            std::fflush(stdout);
+            std::fflush(stderr);
+            const pid_t child = fork();
+            if (child < 0)
+            {
+                std::fprintf(stderr, "processus fils impossible, ligne %d\n", row);
+                return 1;
+            }
+            if (child == 0)
+            {
+                const float peak = renderNote(cells[0], cells[1], os, note, held, velocity, tail);
+                if (peak >= 0.0f)
+                    std::printf("%s\t%.6f\n", cells[1].c_str(), static_cast<double>(peak));
+                std::fflush(stdout);
+                std::fflush(stderr);
+                _exit(peak >= 0.0f ? 0 : 1);
+            }
+            int status = 0;
+            if (waitpid(child, &status, 0) < 0 || !WIFEXITED(status) || WEXITSTATUS(status) != 0)
+                ++failed;
+        }
+        return failed == 0 ? 0 : 1;
     }
 
     // Texte JSON d'un nom : guillemets et barres obliques inverses proteges.
@@ -136,10 +265,19 @@ int main(int argc, char** argv)
         printParams();
         return 0;
     }
+    if (argc >= 3 && std::strcmp(argv[1], "--notes") == 0)
+    {
+        int factor = 1;
+        for (int i = 3; i + 1 < argc; ++i)
+            if (std::strcmp(argv[i], "--os") == 0)
+                factor = std::atoi(argv[++i]);
+        return renderNotes(argv[2], factor);
+    }
     if (argc < 3)
     {
         std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes] [--part2 <patch.json>]\n"
                              "        miss-tables-render <patch.json> <sortie.wav> --note <midi> [--dur secondes] [--vel 0..1] [--tail secondes] [--os 1|2|4]\n"
+                             "        miss-tables-render --notes <liste.tsv> [--os 1|2|4]\n"
                              "        miss-tables-render --params\n");
         return 2;
     }

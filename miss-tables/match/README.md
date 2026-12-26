@@ -14,7 +14,7 @@ section 7.
 | Sous-slice | Contenu | État |
 |---|---|---|
 | 15.A | socle : rendu d'une note, table des réglages, mesure d'écart, tirage de patchs | codé le 2026-12-26 (v0.2.0), jamais écouté ; 11 choix à confirmer dans ARBITRAGES.md, « État de la 15.A » |
-| 15.B | jeu d'exemples | à venir |
+| 15.B | jeu d'exemples : générateur rejouable, hors du dépôt | codé le 2026-12-26 (v0.3.0) ; trois jeux de 100 000 écrits dans `/Volumes/xtreme/miss-match/jeux/` (`a-g1`, `b-g1`, `c-g1`) ; 9 choix à confirmer dans ARBITRAGES.md, « État de la 15.B » |
 | 15.C | modèle : banc des encodeurs, têtes, entraînement | à venir |
 | 15.D | outil : son de référence vers patch, retouche par la mesure | à venir |
 | 15.E | manuel | à venir |
@@ -28,6 +28,7 @@ uv run miss-match version                      # versions de l'outil et du moteu
 uv run miss-match params                       # résumé de la table des réglages lue dans le moteur
 uv run miss-match gap ref.wav rendu.wav        # les trois mesures d'écart ; --court pour un son bref
 uv run miss-match draw /tmp/tirage --palier b --nombre 20 --graine 1 --rendre
+uv run miss-match dataset --palier a --nombre 100000 --graine 1   # écrit ou complète ~/.cache/miss-tables/match/jeux/a-g1/
 ```
 
 `draw` écrit un patch par fichier (`tirage-b-000003.json`), dit la note
@@ -35,6 +36,33 @@ et la durée à jouer, et avec `--rendre` rend chaque note et dit si elle
 s'entend. Paliers : `a` percussions sur `FM DRUM`, `b` 4 opérateurs +
 matrice + filtre 1, `c` le patch complet. À graine égale, le tirage est
 le même.
+
+`dataset` écrit un jeu d'exemples : des paires (mel d'une note, patch
+qui l'a rendue). Exemple : 100 000 exemples du palier `a` donnent 100
+lots dans `~/.cache/miss-tables/match/jeux/a-g1/`, en 3 min 40 s et
+500 Mo environ.
+
+- **Rejouable.** L'exemple de rang n ne dépend que de la graine, du
+  palier et de n. Relancer la même commande ne refait que les lots qui
+  manquent ; avec un `--nombre` plus grand, elle agrandit le jeu ; ni
+  `--fils` ni `--lot` ne changent les exemples.
+- **Fichiers.** `jeu.json` (la fiche), puis par lot `lot-00042.npz`
+  (`mel` [exemples, 128 bandes, trames] sur un octet, `note`, `held`,
+  `index`, `attempt`) et `lot-00042.jsonl.gz` (un patch par ligne, avec
+  sa note et sa durée). `miss_match.dataset.load_shard` relit un lot,
+  `miss_match.mel.decode` rend les dB.
+- **Muets.** Un rendu dont la crête est sous -50 dBFS est retiré et
+  son rang tiré de nouveau (2 à 10 % des tirages selon le palier).
+- **Le mel, pas le son.** `--son` garde aussi le son (mono, 16 bits)
+  dans le lot, pour les encodeurs qui lisent une forme d'onde.
+- **Un jeu ne vaut que pour son moteur.** La fiche note la version de
+  miss-tables, le numéro du tirage et l'empreinte de la bibliothèque
+  `patches/` ; si l'un des trois a changé, la commande refuse de
+  compléter le jeu : il se refait dans un autre dossier (`--dossier`).
+
+Cadence relevée sur le Mac (M4 Pro, 8 processus, x2) : 456 exemples par
+seconde au palier `a`, 356 au `b`, 272 au `c`. Place : 3 à 5 ko par
+exemple.
 
 ## Modules
 
@@ -45,6 +73,8 @@ le même.
 | `bands.py` | écart par bandes, le juge ; lu aussi par `tools/cale_fmdrum.py` (numpy seul) |
 | `gap.py` | rapport d'écart : bandes, multi-échelle, enveloppe |
 | `draw.py` | tirage par palier, forme canonique, test « s'entend » |
+| `mel.py` | mel d'un exemple, tel qu'il est gardé sur disque |
+| `dataset.py` | jeu d'exemples : fiche, lots, rejet des muets, reprise |
 
 ## Installation
 
