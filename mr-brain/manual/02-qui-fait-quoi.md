@@ -18,7 +18,7 @@ Maschine MK2 --USB--> Pi ou Mac (mr-brain) --USB MIDI--> Digitakt II --> son
                              |                    changements de pattern,
                              |                    boutons et mutes joués
                              +--MIDI (sur le Mac)--> app miss-tables --> son
-                                tracks 17 et 18
+                                relais de la DT2 : tracks MIDI 13 et 14
 ```
 
 Exemple : la DT2 joue le pattern B03 à 160 BPM. Elle envoie 24 tops
@@ -75,8 +75,8 @@ trigs, encodeurs en p-locks (« Garder dans la DT2 »).
 |---|---|
 | 16 pads | jouent ; leur rôle dépend du mode (ci-dessous) |
 | 8 encodeurs, sous les écrans | les 8 réglages de la track sélectionnée, ou ceux du mode quand un bouton est tenu |
-| 8 boutons d'écran, au-dessus des écrans | menu (1 à 4), ou la division du repeat, de l'arpège et du séquenceur |
-| Encodeur maître | valeur de l'entrée de menu, choix du projet |
+| 8 boutons d'écran, au-dessus des écrans | menu (1 à 5 ; le 5 = division du repeat, de l'arpège et du séquenceur) |
+| Encodeur maître | valeur de l'entrée de menu, division (NOTE REPEAT ou PATTERN tenu), choix du projet |
 | BROWSE ◀ ▶ | page d'encodeurs |
 | GROUP A à H | banque courante ; transport lancé, leurs LED comptent les mesures |
 | Colonne de gauche (SHIFT, SELECT, MUTE, SOLO, PAD MODE, PATTERN, NAVIGATE, DUPLICATE) | modificateurs et modes |

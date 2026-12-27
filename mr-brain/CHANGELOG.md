@@ -7,6 +7,14 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ### Modifié
 
+- Documentation : deux idées consignées le 2026-12-26 dans
+  `ARBITRAGES.md` (« Idées consignées le 2026-12-26 »), sans numéro de
+  slice ni code : verrous par pas vers `miss-tables` (tracks 17 et 18),
+  et jusqu'à 8 pages de 16 pas avec un multiplicateur de résolution pour
+  `STEP` et `ASEQ`. Six points arbitrés, dix à trancher au cadrage.
+  `SPEC.md` (cible `STEP`) et `SEQUENCEUR.md` (hors périmètre, « plus de
+  16 pas » levé) y renvoient.
+
 - Documentation : `SPEC.md` réduite à la description de l'outil (en
   service, à essayer, cible), 3 664 lignes ramenées à 1 048. Les
   cadrages, les décisions datées, les mesures et les retours d'essai
@@ -20,15 +28,69 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   d'ensemble », « Prise en main », « Lire les écrans et les LED », « État
   d'avancement ». Second lot, le bloc « Jouer » : « Le kit », « Le
   clavier », « Vélocité et pression », « Tracks et encodeurs », « Mutes »,
-  « Perform », « Banques et phrases », « Quantize, swing, note repeat ». Les captures passent de `docs/img/` à `manual/img/`,
+  « Perform », « Banques et phrases », « Quantize, swing, note repeat ».
+  Troisième lot, la fin du bloc « Jouer » : « L'arpégiateur », « Le
+  séquenceur », « La boucle de gestes », « Le synthé », « Garder dans la
+  DT2 », avec quatre captures de plus (`19-pas`, `19-sequence`,
+  `20-boucle`, `21-synthe`) et leurs scènes dans `docs/screens.py`.
+  Quatrième lot, « Fichiers et outils » et l'annexe : « Projets »,
+  « Configuration », « Le Pi », « Sans matériel », « Journal de
+  session », « Façade de miss-track », « Aide-mémoire ». Le manuel est
+  complet. Les captures passent de `docs/img/` à `manual/img/`,
   préfixées du numéro de leur note ; `docs/screens.py` y écrit.
-  `docs/GUIDE.md` reste en place jusqu'à la dernière note.
+  `docs/GUIDE.md`, arrêté à la v0.49.0, est retiré : `README.md` et
+  `SPEC.md` ne renvoient plus qu'au manuel.
 
 ### Corrigé
 
 - `config/default.yaml` : le commentaire de `sim.pressure` annonçait la
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
+
+## [0.70.0] - 2026-12-28
+
+### Retiré
+
+- [34.A] Tracks 17 et 18 de la slice 33 : boutons `SYN 1` et `SYN 2`
+  (`ALL` et `AUTO WRITE` redeviennent libres), coupure d'une partie par
+  MUTE + `SYN n`, `S1` / `S2` à l'écran, dans le menu TRACK et dans
+  `TRK` de la page `VOX`, routage des canaux 16 et 17 du moteur. Le
+  synthé se joue par les tracks MIDI 13 et 14 de la DT2 (v0.69.0).
+- Couleurs 17 et 18 de `track_colors` dans `config/default.yaml`.
+
+### Modifié
+
+- `play --random` pose la voix A sur la track 13 et B sur la 14.
+- Une session enregistrée sur la track 17 ou 18 se relit sur la
+  track 1 ; ses parties coupées sont ignorées.
+- Manuel : note « Le synthé » réécrite ; capture `21-synthe.png` plus
+  fabriquée par `docs/screens.py`.
+
+## [0.69.0] - 2026-12-28
+
+### Ajouté
+
+- [34.A] Relais de la DT2 vers le port `miss-tables` : ce que les tracks
+  MIDI 13 et 14 émettent sur les canaux des parties (`synth.channels`,
+  13 et 14) est recopié tel quel, notes, CC, pitch bend et pression,
+  ainsi que tout Program Change, en plus de la clock. La DT2 séquence
+  donc les deux parties du synthé, et une note jouée sur la MK2 vers la
+  track 13 ou 14 fait sonner le synthé par le renvoi de la DT2.
+- [34.A] Pitch bend et pression joués sur une track 13 ou 14 partent
+  aussi au port du synthé : la DT2 ne les renvoie pas (sonde A,
+  `ARBITRAGES.md`, « Constats track MIDI de la DT2 »).
+
+## [0.68.0] - 2026-12-28
+
+### Modifié
+
+- [34.B] La division quitte les 8 boutons d'écran. Elle devient la
+  cinquième entrée du menu, `DIV` (bouton d'écran 5, puis encodeur
+  maître), bornée de 1/4 à 1/64. Raccourci de jeu : NOTE REPEAT ou
+  PATTERN tenu, l'encodeur maître règle la division quel que soit le
+  focus. Les LED des boutons d'écran montrent toujours le focus du
+  menu ; les boutons 6 à 8 sont libres. Le changement reste un geste de
+  la boucle (`DIV 1/8`). Cadrage : `ARBITRAGES.md`, « Slice 34 ».
 
 ## [0.67.0] - 2026-12-25
 

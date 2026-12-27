@@ -2,8 +2,6 @@
 
 Chaque slice de SPEC.md (table « Phases ») livre sa partie du manuel.
 Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
-Une note citée ici mais pas encore écrite est marquée « à écrire » dans
-l'index du manuel.
 
 | Slice | Ce qu'elle a livré | Note du manuel |
 |---|---|---|
@@ -22,14 +20,16 @@ l'index du manuel.
 | 28 | façade de miss-track | « Façade de miss-track » |
 | 30.A à 30.G, 30.I | séquenceur `ASEQ`, seconde voix, page `TIME` | « Le séquenceur » |
 | 32 | fenêtre `--sim`, clock interne `--synth` | « Sans matériel » |
-| 33 | tracks 17 et 18, `SYN 1` et `SYN 2` | « Le synthé » |
+| 33 | tracks 17 et 18 : retirées par la 34.A, la clock relayée reste | |
+| 34.A | relais des tracks MIDI 13 et 14 de la DT2 et des Program Change vers `miss-tables` ; `SYN 1` et `SYN 2` retirés | « Le synthé » |
+| 34.B | division au menu et à l'encodeur maître, boutons d'écran libérés | « Le clavier », « Quantize, swing, note repeat » |
 
 À essayer (codé, tests verts, pas encore validé sur la machine) : la
 boucle de gestes (22) ; le journal de session sur le Pi (25.A) ; la
 façade de miss-track avec l'app (28) ; tout le séquenceur `ASEQ` (30) ;
-la fenêtre et la clock interne à la main (32) ; les tracks 17 et 18
-avec l'app miss-tables (33) ; l'aftertouch avec un preset de la DT2 qui
-l'assigne (10).
+la fenêtre et la clock interne à la main (32) ; le relais des tracks MIDI 13 et
+14 avec l'app miss-tables (34.A) ; l'aftertouch avec un preset de la DT2 qui
+l'assigne (10) ; la division à l'encodeur maître (34.B).
 
 Pas encore là : menu des réglages sur la MK2, grille de pas `STEP`,
 mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,

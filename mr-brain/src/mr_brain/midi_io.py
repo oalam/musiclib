@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import queue
 import time
-from dataclasses import dataclass, replace
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any, Literal
 
 import mido
 
 from mr_brain.clock import ClockTracker
-from mr_brain.config import SYNTH_TRACKS
 from mr_brain.engine import (
     Aftertouch,
     ControlChange,
@@ -22,7 +22,19 @@ from mr_brain.engine import (
     ProgramChange,
 )
 
-InKind = Literal["clock", "start", "continue", "stop", "sysex", "program_change", "control_change"]
+InKind = Literal[
+    "clock",
+    "start",
+    "continue",
+    "stop",
+    "sysex",
+    "program_change",
+    "control_change",
+    "note_on",  # 34.A : ce qu'une track MIDI de la DT2 émet, à relayer au synthé
+    "note_off",
+    "pitchwheel",
+    "aftertouch",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -42,7 +54,14 @@ class Realtime:
     kind: Literal["clock", "start", "continue", "stop"]
 
 
-Wire = MidiOut | Realtime  # tout ce qui part sur un port de sortie
+@dataclass(frozen=True, slots=True)
+class ToSynth:
+    """Message de la DT2 recopié tel quel vers le port du synthé, sur son canal (34.A)."""
+
+    msg: MidiOut
+
+
+Wire = MidiOut | Realtime | ToSynth  # tout ce qui part sur un port de sortie
 
 
 class MidiError(Exception):
@@ -114,10 +133,10 @@ class Dt2Out:
 
 
 class Router:
-    """Deux destinations (slice 33.A). Le canal d'un message du moteur vaut track - 1 :
-    de 0 à 15 il part vers `dt2`, sur ce canal ; 16 et 17 (tracks 17 et 18) partent vers
-    `synth`, sur les canaux `channels` des parties de miss-tables. Le temps réel ne va
-    qu'au synthé. Un port absent (`None`) : le message est perdu, sans erreur.
+    """Deux destinations. Le canal d'un message du moteur vaut track - 1 : il part vers
+    `dt2`, sur ce canal. Vont au synthé : le temps réel, ce que la DT2 émet et qu'on lui
+    recopie (`ToSynth`, 34.A), et le bend et la pression des tracks `channels`, en double.
+    Un port absent (`None`) : le message est perdu, sans erreur.
 
     `play --synth` passe le port du synthé aux deux places : les 16 tracks y jouent sur
     leur canal, comme en slice 32."""
@@ -128,19 +147,29 @@ class Router:
         self._channels = channels  # de 1 à 16, comme dans la config
 
     def send(self, msg: Wire) -> None:
-        if isinstance(msg, Realtime):
+        if isinstance(msg, ToSynth):
+            port, msg = self._synth, msg.msg
+        elif isinstance(msg, Realtime):
             port = self._synth
-        elif msg.channel >= SYNTH_TRACKS[0] - 1:
-            port = self._synth
-            msg = replace(msg, channel=self._channels[msg.channel - (SYNTH_TRACKS[0] - 1)] - 1)
         else:
             port = self._dt2
+            # 34.A : bend et pression joués sur une track du synthé. La DT2 ne les renvoie
+            # pas (sonde A) : ils partent aussi au synthé. Les notes, elles, reviennent.
+            direct = isinstance(msg, PitchBend | Aftertouch) and msg.channel + 1 in self._channels
+            if direct and self._synth is not None and self._synth is not port:
+                self._synth.send(msg)
         if port is not None:
             port.send(msg)
 
 
-def relay(ev: MidiIn) -> Realtime | None:
-    """Clock de la DT2 recopiée vers le synthé (slice 33.A) : tops et transport."""
+def relay(ev: MidiIn, channels: tuple[int, ...] = ()) -> Realtime | ToSynth | None:
+    """Ce que la DT2 émet et que le synthé doit recevoir. Tops et transport (33.A). Depuis
+    la 34.A : les Program Change, quel que soit leur canal, et ce qui sort des tracks MIDI
+    sur les canaux `channels` des parties (de 1 à 16) : notes, CC, bend, pression."""
+    if ev.kind == "program_change":
+        return ToSynth(ProgramChange(*ev.data))
+    if ev.kind in _RELAYED and ev.data and ev.data[0] + 1 in channels:
+        return ToSynth(_RELAYED[ev.kind](*ev.data))
     if ev.kind == "clock":
         return Realtime("clock")
     if ev.kind == "start":
@@ -150,6 +179,15 @@ def relay(ev: MidiIn) -> Realtime | None:
     if ev.kind == "stop":
         return Realtime("stop")
     return None
+
+
+_RELAYED: dict[str, Callable[..., MidiOut]] = {
+    "note_on": NoteOn,  # vélocité 0 comprise : la DT2 éteint ses notes ainsi
+    "note_off": NoteOff,
+    "control_change": ControlChange,
+    "pitchwheel": PitchBend,
+    "aftertouch": Aftertouch,
+}
 
 
 class VirtualOut(Dt2Out):
@@ -221,6 +259,14 @@ class Dt2In:
                     data = (msg.channel, msg.program)
                 elif msg.type == "control_change":
                     data = (msg.channel, msg.control, msg.value)
+                elif msg.type == "note_on":
+                    data = (msg.channel, msg.note, msg.velocity)
+                elif msg.type == "note_off":
+                    data = (msg.channel, msg.note)
+                elif msg.type == "pitchwheel":
+                    data = (msg.channel, msg.pitch)
+                elif msg.type == "aftertouch":
+                    data = (msg.channel, msg.value)
                 inbox.put(MidiIn(msg.type, t, data))
 
         try:

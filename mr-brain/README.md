@@ -76,8 +76,6 @@ label, couleur).
 Manuel : [manual/](manual/_index.md), une note par thème, assemblé par
 `manual/assemble.sh` ; captures régénérées dans `manual/img/` par
 `.venv/bin/python docs/screens.py` (écrans et LED rendus par le vrai code).
-L'ancien guide, [docs/GUIDE.md](docs/GUIDE.md) (v0.49.0), reste jusqu'à ce que
-toutes les notes du manuel soient écrites.
 
 `projects/<set>.yaml` : fiche de chaque banque (titre, tempo, tonique, mode,
 phrase), **généré** par `mr-brain convert` depuis le front matter `mrbrain:` de
@@ -98,7 +96,7 @@ la tonique et le mode affichés ; en design, celle choisie par GROUP.
 .venv/bin/mr-brain play               # sélection de projet (maître : choisir, appui : charger ;
                                       # dernier joué présélectionné, SHIFT + BROWSE = y revenir),
                                       # pads en MPC (table mpc), PAD MODE = MPC / clavier,
-                                      # GROUP A-H = banque, boutons d'écran 1-4 = menu
+                                      # GROUP A-H = banque, boutons d'écran 1-5 = menu
                                       # (maître : régler l'entrée au focus,
                                       # appui : focus suivant),
                                       # flèches BROWSE = page d'encodeurs ◀ ▶ en boucle,
@@ -139,18 +137,16 @@ deux options sont indépendantes (`--sim` seule joue la DT2, `--synth` seule
 joue le synthé depuis la vraie MK2). Sans `--project`, le transport part
 quand un projet est choisi.
 
-Sans `--synth`, `play` ouvre aussi le port `miss-tables` s'il existe : les
-tracks 17 et 18 y jouent les deux parties de l'app, sur les canaux
-`synth.channels` de la config (13 et 14), et la clock de la DT2 y est
-recopiée. App fermée, `play` démarre comme avant et l'écrit au lancement.
+Sans `--synth`, `play` ouvre aussi le port `miss-tables` s'il existe et y
+recopie ce que la DT2 émet : sa clock, ses Program Change, et les notes,
+CC, pitch bend et pression de ses tracks MIDI sur les canaux
+`synth.channels` de la config (13 et 14). Les tracks 13 et 14 de la DT2,
+passées en machine MIDI, jouent donc les deux parties de l'app. App
+fermée, `play` démarre comme avant et l'écrit au lancement.
 
-Sur la MK2, `ALL` choisit la track 17 et `AUTO WRITE` la 18 (étiquettes
-`SYN 1` et `SYN 2`) : les pads passent en clavier et jouent la partie,
-`ARPG` et `ASEQ` aussi. À l'écran la track se lit `S1` ou `S2`, les cases
-des encodeurs de page restent vides. MUTE + `SYN n` coupe ou rend la
-partie (LED faible : coupée ; pleine : track choisie). SELECT + pad
-revient à une track de la DT2. Dans la fenêtre `--sim`, les deux boutons
-se cliquent (`ALL` et `AUTO WRITE`, sous-titrés `SYN 1` et `SYN 2`).
+Sur la MK2, SELECT + pad 13 ou 14 choisit la track : les notes des pads,
+de `ARPG` et d'`ASEQ` partent à la DT2, qui les renvoie vers le synthé.
+Les tracks 17 et 18 (`SYN 1`, `SYN 2`) sont retirées depuis la v0.70.0.
 
 Clavier AZERTY, touches lues à leur place physique, fenêtre au premier plan :
 

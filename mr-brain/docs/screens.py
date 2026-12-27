@@ -244,6 +244,52 @@ def progression(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
     return eng, k * TICK, True
 
 
+def sequence_step(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
+    eng = Engine(cfg, ClockTracker(), project)
+    now = running(eng, 12, program=1 * 16 + 2)  # B03, fa mineur harmonique
+    btn(eng, "SELECT", t=now)
+    hit(eng, 10, now)  # track 10 pour la basse
+    eng.handle(PadEvent(_index(10), False, 0), now)
+    btn(eng, "SELECT", False, t=now)
+    btn(eng, "PATTERN", t=now)  # mode ARPG
+    btn(eng, "PATTERN", False, t=now + MS)
+    btn(eng, "NOTE_REPEAT", t=now + 2 * MS)  # maintien
+    btn(eng, "NOTE_REPEAT", False, t=now + 3 * MS)
+    hit(eng, 1, now + 4 * MS)  # fa posé
+    eng.handle(PadEvent(_index(1), False, 0), now + 30 * MS)
+    btn(eng, "NAVIGATE", t=now + 40 * MS)  # mode ASEQ
+    btn(eng, "NAVIGATE", False, t=now + 41 * MS)
+    raw = cfg.arp.raw_per_choice
+    eng.handle(EncoderEvent(2, -11 * raw, 0), now + 50 * MS)  # PLS 16 → 5
+    eng.handle(PadEvent(_index(9), True, 2500), now + 60 * MS)  # pas 5 tenu
+    eng.handle(EncoderEvent(1, 2 * raw, 0), now + 70 * MS)  # OFS +2
+    return eng, now + 80 * MS, True
+
+
+def sequence_rest(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
+    eng, now, _ = sequence_step(cfg, project)
+    eng.handle(PadEvent(_index(9), False, 0), now)
+    eng.handle(EncoderEvent(4, 5 * cfg.arp.raw_per_choice, 0), now)  # OLEN 5
+    first = now // TICK + 1
+    for k in range(first, first + 30):
+        eng.clock.tick(k * TICK)
+        eng.tick(k * TICK)
+    return eng, k * TICK + 4 * SECOND, True
+
+
+def gesture_loop(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
+    eng = Engine(cfg, ClockTracker(), project)
+    now = running(eng, 3, program=4 * 16 + 2)
+    btn(eng, "REC", t=now)  # armée, part à la mesure suivante
+    btn(eng, "REC", False, t=now + MS)
+    for k in range(now // TICK + 1, 7 * 96 + 30):  # cinquième mesure de la boucle
+        eng.clock.tick(k * TICK)
+        eng.tick(k * TICK)
+        if k == 7 * 96 + 24:
+            hit(eng, 3, k * TICK)  # une frappe de snare, enregistrée
+    return eng, k * TICK, True
+
+
 SCENES: dict[str, Scene] = {
     "03-selection": selection,
     "04-ecrans-arret": live_stopped,
@@ -259,6 +305,9 @@ SCENES: dict[str, Scene] = {
     "15-perform": perform,
     "18-arpege": arpeggio,
     "18-progression": progression,
+    "19-pas": sequence_step,
+    "19-sequence": sequence_rest,
+    "20-boucle": gesture_loop,
 }
 
 

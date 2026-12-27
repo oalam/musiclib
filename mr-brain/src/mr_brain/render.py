@@ -11,8 +11,8 @@ sur une ligne, sans valeur ; jauge en pointillé tant qu'elle est hors prise.
 - Bandeau droit : mesure / longueur, phrase, cap ; barre de progression,
   inversée dans les 4 dernières mesures ; compte à rebours `-2` / `-1` en
   bandeau inversé.
-- NOTE REPEAT : les 8 divisions dans les deux bandeaux, chacune sous son
-  bouton d'écran, la division choisie inversée.
+- NOTE REPEAT : les 8 divisions dans les deux bandeaux, la division choisie
+  inversée. Une règle à lire : depuis la 34.B elle se règle à l'encodeur maître.
 - Bascule de mode proposée : l'écran droit entier.
 - Design (slice 5.D, revu le 2026-11-09) : icône `D` au coin haut gauche
   (le cadre reste), valeurs du menu sous les boutons 1-4 (GAMME, TRACK,
@@ -55,7 +55,6 @@ from mr_brain import voice
 from mr_brain.arp import CHANCE, MOTIF_STEPS, REST, TIE, accented, chord_name, hits
 from mr_brain.aseq import STEPS as SEQ_STEPS
 from mr_brain.aseq import Sequence
-from mr_brain.config import SYNTH_TRACKS, track_label
 from mr_brain.display import HEIGHT, WIDTH, new_image, text_image
 from mr_brain.layouts import FLAT_NAMES, degree_name, flat_note
 from mr_brain.phrase import BLOCK_BARS
@@ -199,7 +198,7 @@ def _showing_repeat(engine: Engine) -> bool:
 
 
 def _repeat_band(d: ImageDraw.ImageDraw, engine: Engine, screen: int) -> None:
-    """Les 4 divisions des boutons d'écran au-dessus de cet écran, la choisie inversée."""
+    """Les 4 divisions de cet écran (règle de 8 sur les deux), la choisie inversée."""
     font = _font(DIVISION)
     for i in range(COLS):
         name = DIVISIONS[screen * COLS + i][0]
@@ -312,8 +311,8 @@ PATTERN_H = 22  # pattern noir sur blanc, en haut de la colonne DT2
 
 
 def _track_text(head: str, track: int) -> str:
-    """`TR 12` pour une track de la DT2, `S1` ou `S2` pour une partie du synthé."""
-    return track_label(track) if track in SYNTH_TRACKS else f"{head} {track}"
+    """`TR 12` : une track de la DT2."""
+    return f"{head} {track}"
 
 
 def _dt2_column(d: ImageDraw.ImageDraw, engine: Engine) -> None:
@@ -629,8 +628,6 @@ def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> No
         else:
             _arp_faders(d, engine.seq_view(), touched, screen)
         return
-    if engine.fader_track in SYNTH_TRACKS:
-        return  # pages de CC de la DT2 : cases vides sur le synthé (slice 33)
     page = engine.cfg.encoders.pages[engine.faders.page_index]
     views = engine.faders.view(engine.fader_track)
     for i in range(COLS):

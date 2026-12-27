@@ -30,7 +30,6 @@ puis les pièges, et finit par la fiche « Réglages » quand il y en a.
 | Écriture | Sens |
 |---|---|
 | PAD MODE, SHIFT, GROUP C | un bouton de la MK2, par son nom imprimé |
-| `SYN 1` | un bouton renommé : son rôle n'est pas celui de sa sérigraphie (`ALL` sur la face avant) |
 | pad 5 | un pad, par son numéro imprimé : 1 en bas à gauche, 16 en haut à droite |
 | SHIFT + PLAY | tenir le premier, appuyer sur le second |
 | PATTERN tenu, pad 3 | le premier reste enfoncé pendant tout le geste |

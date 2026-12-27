@@ -37,7 +37,7 @@ de son encodeur.
 | Où | Ce qu'on lit | Détail |
 |---|---|---|
 | coin haut gauche, noir sur blanc | le pattern en cours | `---` tant que la DT2 n'a annoncé aucun pattern |
-| dessous | la track sélectionnée | `TR 9` ; `S1`, `S2` pour les parties du synthé ; `x2 3` en SOLO : groupe de 2 tracks dont la première est la 3 |
+| dessous | la track sélectionnée | `TR 9` ; `x2 3` en SOLO : groupe de 2 tracks dont la première est la 3 |
 | en haut, à droite du pattern | la banque et sa tonalité | `D-TRIBE  Bb Phrygian` ; cède la place un instant à un message (ci-dessous) |
 | bande du milieu | les 16 mutes | une case par track |
 
@@ -108,7 +108,7 @@ ordre de priorité, la première qui s'applique gagne :
 |---|---|---|
 | sélection de projet, accueil, extinction | les deux écrans entiers | tant que l'écran est ouvert |
 | PATTERN tenu en `ARPG` ou `ASEQ` : les réglages de l'arpège | les deux bandeaux et le bas | tant que PATTERN est tenu |
-| NOTE REPEAT tenu, ou pad qui répète : les 8 divisions | les deux bandeaux, une division sous chaque bouton d'écran | tant que le repeat est actif |
+| NOTE REPEAT tenu, ou pad qui répète : les 8 divisions | les deux bandeaux, la division choisie inversée (elle se règle à l'encodeur maître) | tant que le repeat est actif |
 | compte à rebours `-2`, `-1` | bandeau droit | les 2 dernières mesures avant un cap |
 | annonce de banque : clé, titre, description | bandeau droit | 2 s, au changement de banque |
 | alerte | à la place de la banque, bandeau gauche | tant qu'elle dure |
@@ -185,9 +185,7 @@ rôle est actif ou pendant l'appui.
 | SHIFT, SELECT, MUTE | au repos | tenu |
 | BROWSE ◀ ▶ | au repos | pendant l'appui |
 | flèches de transport, en clavier | octave à 0 | du côté où l'octave est décalée |
-| boutons d'écran 1 à 4 | entrées du menu | l'entrée au focus |
-| boutons d'écran 1 à 8, repeat ou `ARPG` | les divisions | la division choisie |
-| `SYN 1`, `SYN 2` | partie coupée | partie choisie (éteinte sinon, et sans l'app miss-tables) |
+| boutons d'écran 1 à 5 | entrées du menu | l'entrée au focus |
 
 Piège : PLAY qui clignote ne dit pas que la MK2 a lancé quelque chose.
 Il recopie le transport de la DT2.

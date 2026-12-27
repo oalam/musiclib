@@ -205,8 +205,6 @@ class SimPanel:
         for alias, code in ENCODER_DOWN_ALIASES.items():
             self._turn_keys[alias] = self._turn_keys[code]
         self.labels[Target("encoder", 0)] = "< >"
-        for n, name in enumerate(("ALL", "AUTO_WRITE"), 1):  # étiquettes de la MK2 (slice 33)
-            self.labels[Target("button", name)] = f"SYN {n}"
         for name, label, *_ in MACROS:
             self.labels[Target("macro", name)] = label
         self._keys[KEY_RAND] = Target("macro", MACROS[0][0])
@@ -367,7 +365,7 @@ def hint(engine: Engine) -> str:
         )
     return (
         "Pour le séquenceur : B (ARPG), ; (maintien), une touche de pad, N (ASEQ)   |   "
-        "clic SYN 1 ou SYN 2 : jouer miss-tables   |   Espace : transport"
+        "Espace : transport"
     )
 
 

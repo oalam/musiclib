@@ -22,7 +22,6 @@ charley revient.
 | MUTE + pad n | coupe ou rouvre la track n |
 | MUTE tenu | les pads montrent l'état des tracks ; l'étiquette affiche `MUTE` |
 | MUTE + pad 16 | refusé : la track 16 n'a pas de canal à elle |
-| MUTE + `SYN 1`, `SYN 2` | coupe une partie du synthé (« Le synthé ») |
 
 Sous MUTE, **pad n = track n**, pas la disposition du kit : le pad 5
 coupe la track 5, même si en kit il joue la track 8.

@@ -2452,6 +2452,286 @@ points posés sans arbitrage :
 18 ne s'enregistrent nulle part pour l'instant), mode d'édition (`EDIT`),
 `LINK`, `STACK`, split, étiquettes des boutons, `miss-tables` sur le Pi.
 
+## Idées consignées le 2026-12-26 : p-locks vers miss-tables, 8 pages et multiplicateur (six points arbitrés, à cadrer)
+
+Deux demandes de l'utilisateur, notées telles quelles. Six points
+sont arbitrés (ci-dessous) ; le reste de ce qui suit chaque demande est
+une lecture à confirmer. Aucun numéro de slice n'est encore attribué.
+
+**Arbitré le 2026-12-26** (réponses de l'utilisateur) :
+
+- **Les pages et le multiplicateur valent pour la grille `STEP` et pour
+  `ASEQ`.** Une page par défaut. Les pages suivantes servent à « intégrer
+  des variations subtiles sur certaines pages (notamment la dernière
+  mesure d'une phrase) ». Pour `ASEQ`, la ligne « plus de 16 pas » du
+  hors-périmètre de `SEQUENCEUR.md` est donc levée.
+- **Longueur et multiplicateur par track**, et non communs à toutes les
+  grilles comme le proposait la slice 27.
+- **Slices nouvelles** : la slice 27 n'est pas réécrite ; ses points
+  « 1, 2 ou 4 mesures, en 1/16 » et « longueur commune » seront
+  remplacés par le cadrage de ces slices.
+- **Une page de variation est une copie retouchée** : ajouter une page
+  recopie une page existante, qu'on modifie ensuite.
+- **Les pages jouent à la suite, comme sur la DT2** (1, 2, ... n, puis
+  retour à la 1). Pas de placement dans la phrase par le compteur.
+- **Les boutons GROUP montrent la page** : 8 boutons A à H pour 8 pages.
+
+**Idée 1 : « gérer des p-locks à la Elektron pour piloter miss-tables ».**
+
+Exemple visé (lecture) : `SYN 1` choisi, grille de pas ouverte, pad du
+pas 5 tenu, un encodeur de la page du synthé tourné : ce pas seul joue
+avec la table d'onde déplacée, les autres gardent le réglage du patch.
+
+- Le geste existe déjà sur le papier pour la DT2 : slice 27, « pad tenu
+  + encodeur = valeur verrouillée sur ce pas », avec le retour à la
+  valeur de la track au pas suivant. L'idée l'étend aux tracks 17 et 18.
+- Ce qui manque pour le faire :
+  - des pages d'encodeurs sur la 17 et la 18 : elles sont sans effet
+    depuis la slice 33 (proposition 5), « jusqu'au mode d'édition du
+    synthé », lui-même à cadrer (`miss-tables/SPEC.md`, phases à venir) ;
+  - une commande MIDI des paramètres de `miss-tables` : la table des
+    NRPN n'est pas écrite (`miss-tables/SPEC.md`, question 26) ;
+  - la grille de pas elle-même (slice 27, non codée).
+- Différence avec la DT2 : la DT2 peut graver les verrous (LIVE REC),
+  `miss-tables` non ; les verrous vivraient dans `mr-brain` seul, d'où
+  la question de leur sauvegarde (la slice 27 garde la grille en mémoire
+  seulement).
+
+**Idée 2 : « gérer 8 pages de 16 pas avec un multiplicateur de
+time-resolution ».**
+
+- 8 pages × 16 pas = 128 pas, la taille d'un pattern de la DT2. En
+  1/16 : 128 / 16 = 8 mesures ; multiplicateur 1/2 : 16 mesures ;
+  multiplicateur 2 : 4 mesures.
+- Référence Elektron (SCALE de la DT2) : 1/8, 1/4, 1/2, 3/4, 1, 3/2, 2.
+- Cela revient sur deux points de la slice 27 : la longueur arbitrée le
+  2026-12-07 (« 1, 2 ou 4 mesures, en 1/16 ») et son hors-périmètre
+  (« plus de 4 mesures, autre division que le 1/16 »), et sur le
+  hors-périmètre d'`ASEQ` (« plus de 16 pas »).
+
+**À trancher au cadrage** :
+
+1. Copie retouchée : de quelle page part la copie (la 1, la
+   précédente, celle qu'on choisit) ? Une retouche de la source après
+   coup se reporte-t-elle sur ses copies (lecture retenue : non, comme
+   sur la DT2) ?
+2. Boutons GROUP : ils choisissent aujourd'hui la banque courante, leurs
+   LED montrent le compteur de phrases ou la banque, et SHIFT + GROUP n
+   recale le compteur. En `STEP` et en `ASEQ`, la page prend-elle leur
+   place (banque et compteur accessibles hors de ces modes), ou par un
+   bouton tenu ? LED : page affichée, page en lecture, pages existantes.
+   GROUP sert-il aussi à créer une page et à fixer leur nombre ?
+3. « Par track » en `ASEQ` : une séquence par track, ou pages et
+   multiplicateur réglés pour chacune des deux voix ?
+4. Rencontre avec les longueurs séparées d'`ASEQ` (`LEN` du rythme,
+   `OLEN` de la mélodie) : les pages allongent-elles l'un, l'autre, ou
+   les deux ?
+5. Valeurs du multiplicateur : celles de la DT2, ou une liste réduite ?
+6. La dernière mesure d'une phrase : avec des pages jouées à la suite,
+   une variation en fin de phrase de 32 mesures demande 8 pages au
+   multiplicateur 1/4 (8 pages x 4 mesures), ou une page de 16 pas
+   rejouée et un autre moyen. À voir à l'usage.
+7. Idée 1 : quels paramètres de `miss-tables` sont verrouillables, et
+   par quel message (NRPN de la table à écrire, ou CC provisoires) ?
+8. Idée 1 : les verrous valent-ils aussi pour les pas d'`ASEQ` joués sur
+   la 17 et la 18, ou pour la grille `STEP` seule ?
+9. Sauvegarde des grilles, des pages et de leurs verrous (par projet ?),
+   puisque rien n'est gravé côté synthé.
+10. Numéros et ordre des slices nouvelles, par rapport à la slice 27, au
+    mode d'édition du synthé et à la table des NRPN.
+
+## Slice 34 : la DT2 séquence miss-tables par ses tracks 13 et 14, zones du synthé aux boutons d'écran (cadrée le 2026-12-28, sept points arbitrés, propositions 1 à 12 à confirmer, rien de codé)
+
+Exemple visé, sur le Mac : pattern B03 de la DT2, la track 13 est une
+track MIDI sur le canal 13. Ses trigs jouent la partie 1 de
+`miss-tables`, ses verrous de CC bougent les macros. On choisit la
+track 13 sur la MK2 (SELECT + pad 13) : les 8 boutons d'écran
+deviennent 8 zones du synthé, les 8 encodeurs règlent la page affichée,
+les pads restent un clavier. La DT2 passe à B04 : `miss-tables` rappelle
+l'état rangé pour B04.
+
+Le pendant côté synthé est la slice 21 de `miss-tables`
+(`miss-tables/ARBITRAGES.md`) : elle porte le contenu du lien (zones,
+commandes, état par pattern). Cette slice porte les gestes de la MK2 et
+le relais MIDI.
+
+**Arbitré le 2026-12-28** (réponses de l'utilisateur) :
+
+- **La DT2 séquence le synthé.** Ses tracks 13 et 14 sont, selon le
+  pattern, soit des tracks MIDI qui pilotent `miss-tables` (canal 13 =
+  partie 1, canal 14 = partie 2), soit de l'audio samplé. Cela renverse
+  « la DT2 ne séquence pas le synthé » (arbitrage du 2026-12-23).
+- **Les tracks 17 et 18 sont retirées** (slice 33) : `SYN 1`, `SYN 2`,
+  `S1` / `S2` à l'écran et dans `TRK` de la page `VOX`, menu TRACK
+  jusqu'à 18. Les boutons `ALL` et `AUTO WRITE` redeviennent libres.
+- **`FREEZE` et le « LIVE REC du Pi » sont retirés** : le pattern de la
+  DT2 garde les notes et les verrous.
+- **Les Program Change vont jusqu'à `miss-tables`**, qui rappelle un
+  état complet par pattern (patchs des deux parties, valeurs des macros,
+  réglages du bus).
+- **Audio** : le synthé sort un mixage stéréo vers l'entrée de la DT2.
+  L'idée « partie 1 à gauche, partie 2 à droite » est abandonnée.
+- **Les divisions quittent les boutons d'écran** pour un réglage global,
+  dans un menu minimal codé tout de suite (extrait de la slice 24).
+- **`mr-brain` et `miss-tables` se connectent, ils ne fusionnent pas** :
+  deux programmes, un lien local. Confirme l'arbitrage du 2026-12-24.
+
+**Ce qui existe** (vérifié dans le code le 2026-12-28) :
+
+- L'app n'ouvre qu'un port, son entrée virtuelle `miss-tables`
+  (`app/SynthHost.cpp`). Elle ne lit pas la DT2.
+- `mr-brain` lit déjà la DT2 et recopie vers ce port les tops et le
+  transport (`midi_io.relay`, slice 33.A). Le relais des notes, des CC
+  et des Program Change de la DT2 n'existe pas.
+- Une track MIDI de la DT2 a 16 CC assignables (`VAL1` à `VAL8` en
+  `[FLTR]`, `VAL9` à `VAL16` en `[AMP]`) et des accords de 4 notes
+  (`digitakt/kb/fiches/5-midi/02-tracks-midi.md`).
+- La fenêtre de l'app dessine déjà les deux écrans de la MK2 et les
+  8 encodeurs, pilotés au clavier du Mac.
+
+**Propositions, à confirmer** :
+
+1. **Relais.** `mr-brain` recopie vers le port `miss-tables` ce que la
+   DT2 émet sur les canaux 13 et 14 (notes, CC, pitch bend, pression) et
+   ses Program Change, en plus de la clock. Rien d'autre ne passe. Sur
+   le Pi 5, même relais.
+2. **Jouer le synthé depuis la MK2.** Track 13 ou 14 choisie, les notes
+   des pads, de `ARPG` et d'`ASEQ` partent vers la DT2 sur le canal de
+   la track, comme pour les autres tracks : la DT2 les enregistre en
+   LIVE REC. Le chemin jusqu'au synthé dépend de la sonde A.
+3. **Track MIDI ou audio : déclaré dans le projet.** Le front matter
+   `mrbrain:` de la doctrine dit, par banque, si les tracks 13 et 14
+   sont au synthé. Sans déclaration : audio, rien ne change.
+4. **Zones aux boutons d'écran**, dès que la track choisie est au
+   synthé, sans mode `EDIT`. Huit zones, dans l'ordre du signal ; un
+   appui répété passe à l'exemplaire ou à la page suivante (liste des
+   zones : slice 21 de `miss-tables`, proposition 2).
+5. **Encodeurs** : sur une track au synthé, les 8 encodeurs règlent les
+   8 cases de la page affichée. Les pages de CC de la DT2 n'y ont pas
+   cours. BROWSE ◀ ▶ change de page dans la zone.
+6. **Pads** : ils restent un clavier pendant l'édition. Cela remplace
+   « un pad = un module » (arbitrage du 2026-12-23).
+7. **Écrans.** Première étape : la fenêtre du Mac sert d'écran, la MK2
+   garde ses écrans de jeu et affiche le nom de la zone. Seconde
+   étape : `miss-tables` rend ses écrans à `mr-brain`, qui les affiche
+   (principe 1 de `miss-tables/SPEC.md`).
+8. **Menu minimal des divisions.** SHIFT + appui sur l'encodeur maître
+   ouvre le menu (geste de la slice 24), une seule rubrique `JEU`, trois
+   entrées : division du repeat, de l'arpège, d'`ASEQ`. Valeurs écrites
+   dans `state/settings.json`.
+9. **Division sous NOTE REPEAT tenu.** Changer la division du repeat est
+   un geste de jeu : NOTE REPEAT tenu, les boutons d'écran gardent les
+   divisions, sur toutes les tracks. À confirmer, l'arbitrage dit
+   « ailleurs ».
+10. **Presets de l'arpège** : ils gardent leur division ; rappeler un
+    preset la pose, le menu la montre.
+11. **`play --synth` et `--random`** (slice 32) restent : sans DT2, les
+    tracks 13 et 14 sortent sur le port du synthé. `--random` passe de
+    `S1` / `S2` aux tracks 13 et 14.
+12. **Grille de la DT2** : `Id2` et `Id3` occupent les tracks 13 et 14
+    dans la doctrine. Leur sort dans les banques au synthé est à dire
+    dans la doctrine du set, pas ici.
+
+**Sondes à passer sur la DT2 avant de coder** :
+
+- **A.** Une track MIDI renvoie-t-elle vers sa sortie USB les notes
+  reçues sur son canal ? Si oui, le relais suffit. Si non, `mr-brain`
+  envoie les notes aux deux ports, et il faut vérifier qu'elles ne
+  sonnent pas deux fois en lecture du pattern.
+- **B.** Le Program Change sort-il en USB, sur quel canal, et combien de
+  tops avant la mesure (10 relevés en entrée le 2026-11-09) ?
+- **C.** Un verrou de CC sur une track MIDI : la valeur de la track
+  est-elle renvoyée au trig suivant sans verrou ?
+- **D.** L'entrée externe passe-t-elle par le compresseur de la DT2
+  (ducking par le kick) ? Sinon, un LFO du synthé calé sur la clock
+  vers le niveau de la partie tient lieu de ducking à la noire.
+
+**Sondes A, B et C passées le 2026-12-28** (« Constats track MIDI de
+la DT2 », plus bas). Ce qu'elles changent :
+
+- Proposition 1 : le relais suffit pour les notes et pour les CC
+  assignés à un `VAL` de la track. Le Program Change arrive sur le
+  canal 16, environ 11 tops avant le changement.
+- Proposition 2 : les notes de la MK2 passent par la DT2 et reviennent
+  en 1 ms. Le pitch bend, la pression et les CC non assignés ne
+  reviennent pas : `mr-brain` les envoie lui-même au port du synthé, en
+  plus de la DT2. Les notes, elles, ne partent que vers la DT2, sinon
+  elles sonnent deux fois.
+- Proposition 5 de la slice 21 de `miss-tables` : un CC envoyé à la DT2
+  sur un `VAL` assigné déplace la valeur de base de la track. Les
+  encodeurs de la MK2 peuvent donc régler les macros par la DT2, et le
+  réglage reste dans le pattern.
+- Sonde D : l'entrée externe peut passer par le compresseur de la DT2.
+  Le ducking par le kick reste l'affaire de la DT2, rien à coder dans
+  le synthé.
+
+**Découpage proposé** :
+
+| Tranche | Contenu | Dépend de |
+|---|---|---|
+| 34.A | relais des canaux 13 et 14 et des Program Change ; retrait des tracks 17 et 18 | sondes A et B |
+| 34.B | menu minimal des divisions, boutons d'écran libérés | |
+| 34.C | zones aux boutons d'écran, encodeurs vers la page affichée, fenêtre du Mac comme écran | 21.A de `miss-tables` |
+| 34.D | écrans du synthé sur la MK2 | 21.D de `miss-tables` |
+
+**État de la 34.A** (codée le 2026-12-28 : relais en v0.69.0, retrait
+des tracks 17 et 18 en v0.70.0, 476 tests verts, jamais essayée avec
+la MK2). Choix posés en codant :
+
+- **Retrait complet**, sans coexistence : `SYN 1`, `SYN 2`, coupure de
+  partie, `S1` / `S2`. Une session gardée sur la track 17 ou 18 revient
+  sur la track 1. `play --random` passe aux tracks 13 et 14.
+- **Plus de règle propre au synthé sur les tracks 13 et 14** : PAD MODE
+  y bascule encore vers le kit, les encodeurs y envoient les CC de la
+  DT2. Les zones du synthé viendront avec la 34.C.
+
+- **Le relais ne dépend pas du projet** : pas de déclaration par banque
+  (proposition 3). Une track 13 ou 14 en audio n'émet rien sur son
+  canal, il n'y a donc rien à filtrer.
+- **Tout Program Change est relayé**, quel que soit son canal, tel
+  quel. L'app n'en fait rien tant que la 21.C n'est pas codée.
+- **Canaux** : ceux de `synth.channels` (13 et 14), qui servaient aux
+  tracks 17 et 18. Les changer déplace aussi le relais.
+- **Bend et pression en double** vers le synthé pour les tracks 13 et
+  14, que la track soit MIDI ou audio : sans déclaration, `mr-brain` ne
+  sait pas. Sur une track audio le synthé reçoit un bend sans note.
+- **Les CC des encodeurs** ne sont pas doublés : un CC assigné à un
+  `VAL` revient par la DT2, les autres n'ont pas de sens pour le synthé.
+- Le relais passe par l'ordonnanceur, comme la clock : il sort au tour
+  de boucle suivant.
+
+**État de la 34.B** (codée le 2026-12-28, v0.68.0, 495 tests verts,
+jamais essayée sur la MK2). Demandée par l'utilisateur avant les
+propositions 8 à 10, qu'elle ne suit pas à la lettre. Choix posés en
+codant, à confirmer à l'essai :
+
+- **Pas de menu neuf.** Le menu à l'encodeur maître existait (GAMME,
+  TRACK, QUANT, PHRASE) : la division en devient la cinquième entrée,
+  `DIV`, bouton d'écran 5. Ni SHIFT + appui sur l'encodeur maître, ni
+  `state/settings.json` : la division était déjà gardée dans la session.
+  Le menu de la slice 24 reste à faire.
+- **Une seule division**, comme avant : le repeat, l'arpège et `ASEQ`
+  partagent la même valeur dans le code. Pas trois entrées.
+- **Raccourci de jeu** à la place de la proposition 9 : NOTE REPEAT ou
+  PATTERN tenu, l'encodeur maître règle la division quel que soit le
+  focus. Les boutons d'écran ne portent plus de division nulle part.
+- **`DIV` est bornée** de 1/4 à 1/64, alors que les autres entrées du
+  menu tournent en boucle : un saut de 1/64 à 1/4 en plein jeu
+  s'entendrait.
+- **Affichage** : la règle des 8 divisions en haut des écrans est
+  gardée sous NOTE REPEAT et PATTERN tenus, la choisie inversée. Elle
+  tombe encore sous les boutons d'écran, qui ne la règlent plus. Hors
+  de ces deux gestes, la division ne se lit qu'au passage du message
+  `DIV 1/16` ; les LED des boutons d'écran ne la montrent plus.
+- **Presets** : inchangés, un preset rappelé pose sa division.
+- Les boutons d'écran 6 à 8 sont libres ; REC tenu + boutons 1 à 4
+  règle toujours la longueur de la boucle.
+
+**Ce que la slice défait** : le code de la 33.B (`SYN 1`, `SYN 2`,
+coupure de partie, `S1` / `S2`) et la moitié du routeur de la 33.A
+(canaux 16 et 17 vers `synth.channels`) ; la clock relayée reste. La
+slice 33 n'a jamais été essayée avec l'app.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**
@@ -3666,6 +3946,39 @@ backend `dummy`, sans DAC et sans moteur d'effets.
   de noyau demande une garde de retour arrière qui se désactive
   elle-même ; contrôler le contenu des canaux, pas seulement les xruns,
   et ne rien renvoyer vers la DT2 sans l'avoir contrôlé.
+
+## Constats track MIDI de la DT2 (slice 34, 2026-12-28, DT2 en USB sur le Mac)
+
+Pattern G16 à 120 BPM, track 13 en machine MIDI, `CHAN` 13, `VAL1` sur
+le CC 70 à 20, trigs aux pas 1, 5, 9, 13, verrou de `VAL1` à 100 sur le
+pas 5. `PROGRAM CHG OUT CH` à 16. Sondes hors dépôt (scripts jetables),
+transport lancé.
+
+- **Sonde A, notes reçues sur le canal de la track** : renvoyées par la
+  sortie USB, en 0,8 à 1,2 ms aller-retour. Note off renvoyée en note
+  on de vélocité 0. Un accord de deux notes revient note par note.
+- **Sonde A, le reste** : un CC assigné à un `VAL` (CC 70) revient, en
+  12 ms, et devient la valeur de base de la track (elle est réémise au
+  trig suivant). Un CC non assigné (74), la molette (CC 1), le pitch
+  bend et la pression de canal ne reviennent pas.
+- **Sonde B, Program Change** : émis en USB sur le canal 16, numéro =
+  banque x 16 + pattern - 1 (G16 = 6 x 16 + 15 = 111, G14 = 109). Il
+  part 0,23 s avant le changement, aux quatre changements relevés :
+  0,23 s x 48 tops par seconde = 11 tops avant la barre. Il part à ce
+  moment, pas à la sélection du pattern.
+- **Sonde C, verrou de CC** : la valeur verrouillée part avec la note
+  du pas 5 (CC 70 = 100), la valeur de la track revient avec la note du
+  pas 9 (CC 70 = 20). Rien aux pas 13 et 1 : le CC n'est émis que
+  lorsqu'il change. Il est réémis une fois au premier trig après un
+  changement de pattern.
+- **Gate** : note off 0,12 s après la note on, soit un pas à 120 BPM
+  (60 / 120 / 4 = 0,125 s).
+- **Sonde D, entrée externe et compresseur** : la page de routage du
+  compresseur propose `IN L/R` (lu sur la machine par l'utilisateur).
+  L'entrée externe peut donc passer par le compresseur. Le pompage par
+  le kick n'a pas été écouté.
+- Pas relevé : la position exacte en tops depuis le Start (le transport
+  tournait déjà au début de l'écoute).
 
 ## Références
 

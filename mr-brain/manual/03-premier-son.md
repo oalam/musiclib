@@ -101,7 +101,7 @@ Pour revenir à cette liste : SHIFT + BROWSE (◀ ou ▶), transport arrêté.
 7. **PAD MODE.** `KEYS` : les pads sont un clavier dans la tonalité de
    la banque, sur la track 9. Le pad rouge est la tonique.
 8. **PATTERN.** `ARPG` : tenir trois pads, ils sont joués un par un,
-   calés sur la DT2. Les boutons d'écran changent la division.
+   calés sur la DT2. PATTERN tenu, l'encodeur maître change la division.
 9. **NOTE REPEAT.** Sa LED s'allume : l'arpège continue pads relâchés.
 10. **PAD MODE.** Retour au kit, l'arpège s'arrête.
 

@@ -320,7 +320,7 @@ def cmd_play(
     last_save = 0
     internal = InternalClock(cfg.sim.bpm if bpm is None else bpm) if synth else None
     out: Dt2Out | None  # DT2 ; avec --synth, le synthé à sa place
-    synth_out: Dt2Out | None  # tracks 17 et 18, clock (slice 33.A)
+    synth_out: Dt2Out | None  # relais de la DT2 : clock, tracks MIDI 13 et 14, PC (34.A)
     inp: Dt2In | None
     if synth:  # le synthé à la place de la DT2 : rien à lire, la clock est fabriquée ici
         out, inp = Dt2Out.open(cfg.sim.synth_port), None
@@ -334,9 +334,8 @@ def cmd_play(
             synth_out = Dt2Out.open(cfg.sim.synth_port)
         except MidiPortNotFoundError:  # le Pi, ou l'app fermée : on joue sans
             synth_out = None
-            print(f"port {cfg.sim.synth_port!r} absent : tracks 17 et 18 muettes")
+            print(f"port {cfg.sim.synth_port!r} absent : rien ne sera relayé au synthé")
     router = Router(out, synth_out, cfg.synth.channels)
-    engine.set_synth(synth_out is not None)  # SYN 1 et SYN 2 : seulement avec le synthé
     if randomize:  # après la session : elle ne doit pas reprendre la main
         print(f"--random : {engine.randomize()}")
     sched: Scheduler[Wire] | None = Scheduler(router.send) if out is not None else None
@@ -396,7 +395,7 @@ def cmd_play(
 
     target = f"synthé ({cfg.sim.synth_port})" if synth else "essai sans DT2" if dry_run else "DT2"
     if not synth and synth_out is not None:
-        target += f" + synthé ({cfg.sim.synth_port}) sur les tracks 17 et 18"
+        target += f" + synthé ({cfg.sim.synth_port}) par les tracks MIDI 13 et 14"
     print(
         f"play : {target}{' ; MK2 simulée' if sim else ''} ; pads en MPC ; "
         "PAD MODE = MPC / clavier ; GROUP = banque ; SHIFT + BROWSE = projet ; "
@@ -423,8 +422,9 @@ def cmd_play(
             if inp is not None:
                 for ev in inp.drain():
                     feed_engine(engine, ev)
-                    if sched is not None and (tick := relay(ev)) is not None:
-                        sched.at(ev.t_ns, tick)  # la clock de la DT2 cale les effets du synthé
+                    relayed = relay(ev, cfg.synth.channels) if sched is not None else None
+                    if sched is not None and relayed is not None:
+                        sched.at(ev.t_ns, relayed)  # clock, tracks MIDI 13 et 14, Program Change
                     if ev.kind in ("start", "stop"):
                         print(f"{ev.kind} {_clock_line(clock)}")
             if internal is not None:

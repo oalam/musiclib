@@ -104,7 +104,7 @@ def test_synth_channels_are_two_distinct_midi_channels(cfg: Config, channels: li
         Config.model_validate(raw)
 
 
-def test_track_label_names_the_parts_of_the_synth() -> None:
+def test_track_label_names_a_track_of_the_dt2() -> None:
     from mr_brain.config import track_label
 
-    assert [track_label(t) for t in (3, 16, 17, 18)] == ["T03", "T16", "S1", "S2"]
+    assert [track_label(t) for t in (3, 13, 16)] == ["T03", "T13", "T16"]

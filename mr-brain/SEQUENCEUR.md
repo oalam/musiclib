@@ -222,7 +222,7 @@ Pas 1 en haut à gauche, une rangée par temps, comme la grille `STEP` :
 | PATTERN tenu, SHIFT + pad n | sauve la séquence en cours dans l'emplacement n |
 | PATTERN tenu + NOTE REPEAT | `RAND` : fabrique une séquence (cf. Fabriquer une séquence) |
 | PATTERN + SHIFT tenus + NOTE REPEAT | `PREV` : ligne précédente |
-| 8 boutons d'écran | division de 1/4 à 1/64, triolets compris, comme en `ARPG` : effet immédiat, la mesure ne bouge pas |
+| PATTERN tenu + encodeur maître, ou entrée `DIV` du menu | division de 1/4 à 1/64, triolets compris, comme en `ARPG` : effet immédiat, la mesure ne bouge pas (aux boutons d'écran jusqu'à la v0.67.0) |
 | ERASE bref | remet la séquence à plat : 16 pas `x`, aucun décalage, `OLEN` à `=`, `RND` et `TRS` à 0, `AMP` à 100 % |
 | DUPLICATE bref | capture, puis retour (cf. Capturer et revenir) |
 | DUPLICATE tenu + pads | copie un pas sur d'autres (cf. Copier un pas) |
@@ -574,7 +574,7 @@ Juste après `SEQ`, par BROWSE. Pad tenu ou non, elle règle la voix B.
 
 | Encodeur | Valeurs | Départ | Effet |
 |---|---|---|---|
-| 1 `TRK` | `OFF`, 1 à 15, `S1`, `S2` | `OFF` | track de B ; `OFF` = une seule voix. **SHIFT tenu : track de A**, 1 à 15, `S1`, `S2` |
+| 1 `TRK` | `OFF`, 1 à 15 | `OFF` | track de B ; `OFF` = une seule voix. **SHIFT tenu : track de A**, 1 à 15 |
 | 2 `RHY` | `FOLW`, `GAPS`, `HALF`, `EUCL`, `ACNT`, `CALL` | `FOLW` | rythme de B (table ci-dessous) |
 | 3 `DLY` | 0 à 15 pas | 0 | retard de B sur A ; sans effet en `GAPS` et `CALL` |
 | 4 `MEL` | `FOLW`, `MIRR`, `REVR`, `PEDL`, `CHRD`, `LAST` | `FOLW` | mélodie de B (table plus bas) |
@@ -589,11 +589,12 @@ track ne peut pas porter les deux voix : l'encodeur saute celle de l'autre.
 La 16 est exclue : son canal est celui de l'AUTO CHANNEL. Changer de track
 pendant qu'une note sonne la coupe sur l'ancienne track.
 
-**`S1` et `S2` sont les tracks 17 et 18**, les deux parties de
-`miss-tables` (arbitré le 2026-12-25). Les deux voix se mêlent
-librement : A sur la 13 de la DT2 et B sur `S2`, ou A sur `S1` et B sur
-`S2` pour deux patchs du synthé. Sans le port `miss-tables`, l'encodeur
-saute `S1` et `S2` (proposé).
+**Le synthé se joue par les tracks 13 et 14** de la DT2, passées en
+machine MIDI (slice 34 de `mr-brain`, arbitrage du 2026-12-28) : A sur
+la 13 et B sur la 14 pour deux patchs de `miss-tables`. `S1` et `S2`
+(tracks 17 et 18, arbitrées le 2026-12-25) sont retirées depuis la
+v0.70.0 ; les mentions qui en restent plus bas dans ce fichier sont
+celles du jour où elles ont été écrites.
 
 ### Ce que joue B
 
@@ -1121,7 +1122,10 @@ Plus de deux voix ; une voix B écrite à part, ou figée en séquence libre (à
 revoir après essai de la 30.G) ; séquences nommées ou écrites dans la
 config ; rappel automatique au changement de pattern de la DT2 (il
 remplacerait la ligne en pleine transition, à revoir à l'usage) ; effacer
-un emplacement depuis la MK2 ; plus de 16 pas ; `OFS` en demi-tons ; CC
+un emplacement depuis la MK2 ; plus de 16 pas (levé le 2026-12-26 :
+jusqu'à 8 pages de 16 pas et un multiplicateur de résolution, par track,
+à cadrer, cf. ARBITRAGES.md, « Idées consignées le 2026-12-26 ») ; `OFS`
+en demi-tons ; CC
 verrouillés par pas (c'est `STEP`) ; copier une rangée ou toute la
 séquence ; annuler / rétablir
 (DUPLICATE en tient lieu) ; micro-timing ; changement de gamme dans une

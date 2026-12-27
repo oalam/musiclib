@@ -22,9 +22,9 @@ from mr_brain.layouts import scale
 from mr_brain.presets import SeqSlot
 from mr_brain.project import Bank, Project
 from mr_brain.quantize import QUANTIZE_CYCLE
+from mr_brain.repeat import DIVISIONS
 from mr_brain.selection import Entry, Selector
 from mr_brain.session import Session
-from mr_brain.timing import Time
 
 PAD1 = 12  # index HID du pad 1 (constat slice 0)
 MS = 1_000_000
@@ -51,6 +51,15 @@ def press(eng: Engine, t: int, pressure: int = 3000, pad: int = PAD1) -> list[Ti
 def btn(eng: Engine, name: str, pressed: bool = True, t: int = 0) -> None:
     assert name in BUTTONS
     eng.handle(ButtonEvent(name, pressed), t)
+
+
+def set_division(eng: Engine, name: str, t: int = 0) -> None:
+    """La division par le menu (34.B) : bouton d'écran 5, puis l'encodeur maître."""
+    names = [d for d, _ in DIVISIONS]
+    btn(eng, "DISPLAY_5", True, t)
+    btn(eng, "DISPLAY_5", False, t)
+    eng.handle(EncoderEvent(0, names.index(name) - names.index(eng.division), 0), t)
+    assert eng.division == name
 
 
 def group(eng: Engine) -> str | None:
@@ -164,8 +173,10 @@ def test_note_off_never_before_quantized_note_on(cfg: Config) -> None:
 def test_repeat_hits_on_division_grid(cfg: Config) -> None:
     eng = Engine(cfg, running_clock(60))
     btn(eng, "NOTE_REPEAT")
-    btn(eng, "DISPLAY_2")  # 1/8
-    assert eng.division == "1/8"
+    btn(eng, "DISPLAY_2")  # plus de division aux boutons d'écran (34.B) : focus du menu
+    assert eng.division == "1/16" and eng.menu == 1
+    turn_master(eng, -2)  # NOTE REPEAT tenu : l'encodeur maître règle la division
+    assert eng.division == "1/8" and eng.track == 1 and eng.last_control == "DIV 1/8"
     out = press(eng, 13 * TICK)  # 1 tick après le 12 : premier coup au 12 (immédiat)
     ons = [t for t, m in out if isinstance(m, NoteOn)]
     assert ons and ons[0] == 13 * TICK + 3 * MS  # en retard sur 12 : envoyé tout de suite
@@ -443,7 +454,7 @@ def test_menu_master_applies_on_turn(cfg: Config, project: Project) -> None:
     btn(eng, "GROUP_C")
     assert eng.menu == 0  # focus sur GAMME au départ
     assert eng.leds().buttons["DISPLAY_1"] > eng.leds().buttons["DISPLAY_2"]
-    assert "DISPLAY_5" not in eng.leds().buttons  # 4 entrées, plus de BANK
+    assert "DISPLAY_6" not in eng.leds().buttons  # 5 entrées, plus de BANK
     turn_master(eng, 1)  # C-DAVYL éolien : Aeolian au départ, Phrygian juste après
     assert eng.menu_view()[0] == ("GAMME", "Phrygian", True)
     assert (eng.layout.group, eng.last_control) == ("D", "Phrygian")  # appliqué au cran
@@ -464,7 +475,12 @@ def test_menu_push_cycles_focus(cfg: Config, project: Project) -> None:
     assert eng.track == 5
     btn(eng, "MASTER_PUSH")
     btn(eng, "MASTER_PUSH")
-    btn(eng, "MASTER_PUSH")  # QUANT, PHRASE, puis retour à GAMME
+    btn(eng, "MASTER_PUSH")  # QUANT, PHRASE, DIV
+    assert eng.menu_view()[4] == ("DIV", "1/16", True)
+    turn_master(eng, 3)  # 1/16T, 1/32, 1/32T
+    turn_master(eng, 9)  # bornée : pas de retour à 1/4 par le bout
+    assert eng.division == "1/64" and eng.last_control == "DIV 1/64"
+    btn(eng, "MASTER_PUSH")  # retour à GAMME
     assert eng.menu == 0
     btn(eng, "DISPLAY_7")  # pas d'entrée : focus inchangé
     assert eng.menu == 0
@@ -1070,9 +1086,11 @@ def test_arp_needs_running_transport_and_stops_with_it(cfg: Config) -> None:
 
 def test_arp_config_encoders_and_division_buttons(cfg: Config) -> None:
     eng = arp(cfg)
-    btn(eng, "DISPLAY_2")  # divisions : tout le temps en ARPG, PATTERN tenu ou non
-    assert eng.division == "1/8"
+    btn(eng, "DISPLAY_2")  # 34.B : focus du menu, la division ne bouge plus
+    assert eng.division == "1/16" and eng.leds().buttons["DISPLAY_2"] == LED_MAX
     btn(eng, "PATTERN", t=SECOND)
+    turn_master(eng, -2)  # PATTERN tenu : l'encodeur maître règle la division
+    assert eng.division == "1/8" and eng.track == 1
     step, gate_step = cfg.arp.raw_per_choice, cfg.arp.raw_per_gate_step
     assert eng.handle(EncoderEvent(2, step - 1, 0), 0) == [] and eng.arp_octaves == 1
     eng.handle(EncoderEvent(2, 1, 0), 0)  # la course s'accumule : une valeur par `step`
@@ -1651,9 +1669,8 @@ def test_loop_restores_arp_settings_at_each_lap(cfg: Config) -> None:
     btn(eng, "PATTERN", False, t=SECOND)
     start = eng.division
     b.to(96 + 100)
-    other = "DISPLAY_2" if eng.leds().buttons["DISPLAY_2"] != LED_MAX else "DISPLAY_3"
-    b.tap(other)  # division changée en mesure 2
-    changed = eng.division
+    changed = "1/8" if start != "1/8" else "1/8T"
+    set_division(eng, changed, b.now)  # division changée en mesure 2
     assert changed != start and eng.loop is not None
     assert eng.loop.gestures[-1].label == f"DIV {changed}"
     b.to(96 + 192 + 50)
@@ -2417,7 +2434,7 @@ def test_a_saved_sequence_comes_back_on_the_bar_and_prev_undoes_the_recall(
     assert eng.seq_user[3] == SeqSlot(seq=line, arp=eng.seq_user[3].arp, vox=eng.vox)
     btn(eng, "ERASE")  # la séquence à plat, puis une autre division
     btn(eng, "ERASE", False)
-    btn(eng, "DISPLAY_2")
+    set_division(eng, "1/8")
     flat, division = eng.seq.model_copy(deep=True), eng.division
     assert flat == Sequence() and division != eng.seq_user[3].arp.division
     _bank(eng, 4)
@@ -2451,108 +2468,6 @@ def test_bank_pads_show_the_slots_and_no_longer_edit_the_steps(cfg: Config) -> N
     assert eng.leds().pads[_index(3)] == scale(cfg.leds.preset, cfg.leds.dim)  # retouché
     _bank(eng, 3, t=4 * SECOND)  # transport arrêté : rappel immédiat
     assert eng.seq == Sequence() and eng.seq_slot_shown == 3
-
-
-# --- slice 33 : tracks 17 et 18, les deux parties de miss-tables --------------------
-
-
-def _notes(msgs: list[Timed]) -> list[tuple[str, int]]:
-    """(type, canal du moteur) des notes de la liste."""
-    from mr_brain.engine import NoteOff, NoteOn
-
-    return [(type(m).__name__, m.channel) for _, m in msgs if isinstance(m, NoteOn | NoteOff)]
-
-
-def synth_engine(cfg: Config) -> Engine:
-    eng = Engine(cfg, running_clock())
-    eng.set_synth(True)
-    return eng
-
-
-def test_syn_buttons_do_nothing_without_the_synth_port(cfg: Config) -> None:
-    eng = Engine(cfg)
-    btn(eng, "ALL")
-    assert eng.track == 1 and eng.mpc
-    leds = eng.leds()
-    assert leds.buttons["ALL"] == 0 and leds.buttons["AUTO_WRITE"] == 0
-
-
-def test_syn_buttons_select_tracks_17_and_18_in_keyboard(cfg: Config) -> None:
-    eng = synth_engine(cfg)
-    btn(eng, "ALL")
-    assert eng.track == 17 and not eng.mpc and eng.last_control == "S1 selected"
-    assert _notes(press(eng, 0)) == [("NoteOn", 16)]
-    assert eng.leds().buttons["ALL"] == LED_MAX and eng.leds().buttons["AUTO_WRITE"] == 0
-    btn(eng, "AUTO_WRITE", t=10 * MS)  # la note tenue sur la 17 garde sa track
-    assert eng.track == 18 and eng.status().startswith("S2")
-    assert _notes(eng.handle(PadEvent(PAD1, False, 0), 20 * MS)) == [("NoteOff", 16)]
-    assert _notes(press(eng, 30 * MS)) == [("NoteOn", 17)]
-
-
-def test_pad_mode_keeps_the_keyboard_on_a_synth_track(cfg: Config) -> None:
-    eng = synth_engine(cfg)
-    btn(eng, "AUTO_WRITE")
-    btn(eng, "PAD_MODE")
-    assert not eng.mpc and eng.last_control == "S2: keyboard only"
-
-
-def test_page_encoders_send_nothing_on_a_synth_track(cfg: Config) -> None:
-    eng = synth_engine(cfg)
-    btn(eng, "ALL")
-    assert eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), MS) == []
-    assert eng.faders.values() == {}
-
-
-def test_dt2_knob_does_not_leave_a_synth_track(cfg: Config) -> None:
-    eng = synth_engine(cfg)
-    btn(eng, "ALL")
-    eng.on_control_change(3, 54, 112)  # BR tourné sur la track 4 de la DT2
-    assert eng.track == 17 and eng.faders.view(4)[1].value == 112
-
-
-def test_mute_and_syn_button_silences_the_part_and_releases_its_notes(cfg: Config) -> None:
-    eng = synth_engine(cfg)
-    btn(eng, "AUTO_WRITE")
-    assert _notes(press(eng, 0)) == [("NoteOn", 17)]
-    btn(eng, "MUTE", t=10 * MS)
-    out = eng.handle(ButtonEvent("AUTO_WRITE", True), 11 * MS)
-    assert _notes(out) == [("NoteOff", 17)] and eng.last_control == "S2 muted"
-    assert eng.track == 18  # MUTE tenu : pas de sélection
-    btn(eng, "AUTO_WRITE", False, 12 * MS)
-    btn(eng, "MUTE", False, 13 * MS)
-    eng.handle(PadEvent(PAD1, False, 0), 14 * MS)
-    assert _notes(press(eng, 20 * MS)) == []  # coupée : la note ne part pas
-    eng.handle(PadEvent(PAD1, False, 0), 30 * MS)
-    btn(eng, "ALL", t=40 * MS)
-    assert eng.leds().buttons["AUTO_WRITE"] == round(LED_MAX * cfg.leds.dim)  # coupée : faible
-    btn(eng, "MUTE", t=50 * MS)
-    btn(eng, "AUTO_WRITE", t=51 * MS)
-    assert eng.synth_muted == set() and eng.last_control == "S2 unmuted"
-
-
-def test_track_menu_reaches_18_with_the_synth(cfg: Config) -> None:
-    from mr_brain.engine import MENU
-
-    entry = MENU.index("TRACK")
-    assert len(Engine(cfg)._menu_items(entry)[0]) == 16
-    eng = synth_engine(cfg)
-    labels, _, choose = eng._menu_items(entry)
-    assert labels[16:] == ["S1 SYN 1", "S2 SYN 2"]
-    choose(17)
-    assert eng.track == 18 and not eng.mpc
-
-
-def test_session_keeps_the_synth_track_and_its_mutes(cfg: Config) -> None:
-    eng = synth_engine(cfg)
-    btn(eng, "ALL")
-    eng.synth_muted = {18}
-    snap = Session.model_validate_json(eng.snapshot().model_dump_json())
-    assert (snap.track, snap.synth_muted) == (17, [18])
-    back = Engine(cfg)
-    back.restore(snap)
-    assert back.track == 17 and not back.mpc and back.synth_muted == {18}
-    back.set_synth(False)  # le Pi, ou l'app fermée : retour à une track de la DT2
-    assert back.track == 1
 
 
 # --- séquenceur : seconde voix (slice 30.G) ------------------------------------------
@@ -2697,197 +2612,29 @@ def test_vox_held_pad_tunes_the_step_of_a_it_comes_from(cfg: Config) -> None:
     assert eng.seq.ofs[0] == 2 and eng.last_control == "STEP 1 OFS1 +2"
 
 
-def test_vox_on_the_synth_parts(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    eng.set_synth(True)
-    btn(eng, "BROWSE_RIGHT")
-    eng.handle(EncoderEvent(1, 99 * cfg.arp.raw_per_choice, 0), 0)
-    assert eng.vox_track == 18 and eng.seq_view()[0] == ("TRK", "S2")
-    btn(eng, "SHIFT")
-    eng.handle(EncoderEvent(1, 99 * cfg.arp.raw_per_choice, 0), 0)
-    assert eng.vox_lead == 17 and eng.seq_view()[0] == ("TRKA", "S1")  # la 18 est à B
-    btn(eng, "SHIFT", False)
-    assert set(_voices(eng, 16, 31)) == {16, 17}
-
-
-def test_vox_follows_the_session_and_the_bank_without_its_tracks(cfg: Config) -> None:
-    eng, _ = vox_engine(cfg)
-    eng.vox.rhy, eng.vox.cuts[4] = "GAPS", True
-    snap = eng.snapshot()
-    again = Engine(cfg, running_clock())
-    again.restore(snap.model_validate_json(snap.model_dump_json()))
-    assert again.vox == eng.vox and (again.vox_track, again.vox_lead) == (3, 1)
-    _bank(eng, 3, save=True)
-    assert eng.seq_user[3].vox == eng.vox
-    eng.vox.rhy = "EUCL"
-    _bank(eng, 3, t=2 * SECOND)
-    _voices(eng, 16, 33)  # la mesure passe
-    assert eng.vox.rhy == "GAPS" and eng.vox_track == 3
-
-
-def test_vox_pads_show_b_and_the_link_to_a(cfg: Config) -> None:
-    """Page VOX, `DLY` 2 : la position 3 (pad 15) porte un coup de B, à la couleur de sa
-    track ; coupé, il faiblit ; le pas 1 de A (pad 13) reste en retrait."""
-    eng, _ = vox_engine(cfg)
-    eng.vox.dly = 2
-    eng._seq_cursor = None
-    b, a = cfg.track_colors[3], cfg.track_colors[1]
-    pads = eng.leds().pads
-    assert pads[_index(15)] == b
-    assert pads[_index(13)] not in (a, b, (0, 0, 0))  # A : faible
-    assert pads[_index(14)] == (0, 0, 0)
-    eng.vox.cuts[2] = True
-    assert eng.leds().pads[_index(15)] not in (b, (0, 0, 0))
-    btn(eng, "BROWSE_LEFT")  # page SEQ : le pas éteint où B joue prend sa couleur
-    eng.vox.cuts[2] = False
-    assert eng.seq_page and eng.leds().pads[_index(15)] not in (a, (0, 0, 0))
-
-
-# --- séquenceur : page TIME, groove et accidents (slice 30.I) --------------------------
-
-
-def _swing_tap(eng: Engine, t: int = 0) -> None:
-    btn(eng, "SWING", t=t)
-    btn(eng, "SWING", False, t=t)
-
-
-def _attacks(eng: Engine, first: int, last: int, channel: int = 0) -> list[tuple[float, int]]:
-    """(position en ticks, vélocité) des notes d'un canal, du tick `first` au tick `last`."""
-    found: list[tuple[float, int]] = []
-    eng.tick((first - 1) * TICK - 10 * MS)  # ce qui précède, rattrapé d'un coup
-    for k in range(first, last):
-        for tt, m in eng.tick(k * TICK - 10 * MS):
-            if isinstance(m, NoteOn) and m.channel == channel and tt / TICK >= first - 0.9:
-                found.append((round(tt / TICK, 2), m.velocity))
-    return found
-
-
-def test_swing_tap_opens_the_time_page(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    _swing_tap(eng)
-    assert eng.time_page and eng.seq_menu and eng.last_control == "page TIME"
-    assert eng.seq_view() == [
-        *(("SWNG", "50%"), ("GRV", "OFF"), ("AMT", "60%"), ("SRC", "OFF")),
-        *(("HOLD", "1B"), ("EVRY", "4B"), ("DEST", "LEN"), ("DPTH", "60%")),
-    ]
-    assert eng.leds().buttons["SWING"] == LED_MAX
-    step = cfg.arp.raw_per_choice
-    eng.handle(EncoderEvent(1, 8 * step, 0), SECOND)
-    eng.handle(EncoderEvent(2, 1 * step, 0), SECOND)
-    eng.handle(EncoderEvent(4, 3 * step, 0), SECOND)
-    assert (eng.swing, eng.seq.time.grv, eng.seq.time.src) == (58, "TRIB", "RAMP")
-    assert eng.last_control == "TIME SRC RAMP"
-    _tap(eng, 16)  # les pads restent les pas
-    assert not eng.seq.on[3]
-    btn(eng, "BROWSE_RIGHT")  # depuis TIME, comme depuis SEQ
-    assert eng.vox_page and not eng.time_page
-    _swing_tap(eng)
-    _swing_tap(eng)
-    assert eng.seq_page and not eng.time_page and not eng.vox_page
-
-
-def test_swing_held_with_master_keeps_its_role(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    btn(eng, "SWING")
-    turn_master(eng, 4)
-    btn(eng, "SWING", False)
-    assert eng.swing == 54 and not eng.time_page
-    eng2 = Engine(cfg, running_clock())  # hors ASEQ : pas de page TIME
-    _swing_tap(eng2)
-    assert not eng2.time_page
-
-
-def test_len_accident_shortens_the_loop_then_gives_the_line_back(cfg: Config) -> None:
-    """`RAMP`, `LEN`, `DPTH` 100 % : la mesure 4 tourne en 12 pas, la 5 repart du pas 1."""
-    eng, _ = aseq(cfg)
-    eng.seq.on = [i in LINE for i in range(16)]
-    eng.seq.time = Time(src="RAMP", dpth=100)
-    played = _voices(eng, 32, 79)[0]
-    assert sorted(n - 32 for n in played if n < 48) == list(LINE)
-    assert sorted(n - 48 for n in played if 48 <= n < 64) == [0, 3, 6, 10, 12, 15]
-    assert sorted(n - 64 for n in played if n >= 64) == list(LINE)
-    assert eng.fx is None and eng.seq.length == 16  # rattrapé, rien d'écrit
-
-
-def test_accident_label_shows_while_it_lasts(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    eng.seq.time = Time(src="RAMP", dpth=100)
-    _voices(eng, 40, 50)
-    assert eng.fx is not None and eng.fx.label == "SIG 12/16"
-    eng.seq.time.src = "OFF"  # `SRC` à `OFF` rend la ligne
-    _voices(eng, 51, 52)
-    assert eng.fx is None
-
-
-def test_div_accident_changes_the_grid_for_one_bar(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    eng.seq.time = Time(src="RAMP", dest="DIV", dpth=100)  # 1/16 vers 1/16T
-    at = [p for p, _ in _attacks(eng, 2 * BAR, 5 * BAR)]
-    assert [p for p in at if p < 3 * BAR] == [2 * BAR + 6.0 * i for i in range(16)]
-    assert [p for p in at if 3 * BAR <= p < 4 * BAR] == [3 * BAR + 4.0 * i for i in range(24)]
-    assert [p for p in at if p >= 4 * BAR] == [4 * BAR + 6.0 * i for i in range(16)]
-
-
-def test_setting_changed_mid_accident_lands_back_on_the_grid(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    btn(eng, "DISPLAY_3")  # 1/8T : 8 ticks
-    eng.seq.time = Time(src="RAMP", dest="DIV", dpth=100)  # accident en 1/16 : 6 ticks
-    _attacks(eng, 3 * BAR - 8, 3 * BAR + 8)
-    eng.seq.time.hold = "1/2"  # l'accident ne couvre plus que la fin de la mesure
-    at = [p for p, _ in _attacks(eng, 3 * BAR + 9, 5 * BAR)]
-    assert [p for p in at if p >= 4 * BAR] == [4 * BAR + 8.0 * i for i in range(12)]
-
-
-def test_groove_delays_pushes_and_softens(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    flat = _attacks(eng, BAR, BAR + 24)
-    eng.seq.time = Time(grv="DRAG", amt=100)
-    drag = _attacks(eng, 2 * BAR, 2 * BAR + 24)
-    assert [p - 2 * BAR for p, _ in drag] == pytest.approx([0.0, 6.6, 12.84, 18.48])
-    assert drag[0][1] == flat[0][1] and drag[1][1] == round(flat[1][1] * 0.7)
-    eng.seq.time = Time(grv="PUSH", amt=100)  # en avance : calculé avant son heure
-    push = _attacks(eng, 3 * BAR, 3 * BAR + 24)
-    assert [p - 3 * BAR for p, _ in push] == pytest.approx([0.0, 5.52, 11.28, 17.64])
-
-
-def test_second_voice_follows_the_accident(cfg: Config) -> None:
-    eng, _ = vox_engine(cfg)
-    eng.vox.dly = 2
-    eng.seq.time = Time(src="RAMP", dpth=100)
-    played = _voices(eng, 48, 79)
-    assert sorted(n - 48 for n in played[2] if n < 64) == [2, 5, 8, 12, 14]
-    assert sorted(n - 64 for n in played[2] if n >= 64) == [2, 5, 8, 12, 14]
-
-
-def test_time_page_is_kept_with_the_sequence(cfg: Config) -> None:
-    eng, _ = aseq(cfg)
-    eng.seq.time = Time(grv="GALO", src="SINE", evry=8)
-    saved = eng.snapshot().seq
-    assert saved is not None and saved.time == eng.seq.time  # session
-    btn(eng, "ERASE")
-    btn(eng, "ERASE", False)
-    assert eng.seq.on == [True] * 16 and eng.seq.time.grv == "GALO"  # à plat, TIME gardée
-    btn(eng, "PATTERN")
-    btn(eng, "NOTE_REPEAT")  # RAND
-    btn(eng, "NOTE_REPEAT", False)
-    btn(eng, "PATTERN", False)
-    line = eng._seq_pending[0].seq if eng._seq_pending else eng.seq
-    assert line.time == Time(grv="GALO", src="SINE", evry=8)
+def test_session_saved_on_a_synth_track_comes_back_on_track_1(cfg: Config) -> None:
+    """Fichier d'avant la 34.A : track 17 ou 18 et parties coupées, lus sans erreur."""
+    old = Session.model_validate({"track": 18, "synth_muted": [17]})
+    eng = Engine(cfg)
+    eng.restore(old)
+    assert eng.track == 1 and "ALL" not in eng.leds().buttons
+    btn(eng, "ALL")  # plus de SYN 1 : le bouton est libre
+    assert eng.track == 1
 
 
 # --- `play --random` : deux voix au hasard dès le lancement ----------------------------
 
 
 def test_randomize_starts_two_voices_on_the_synth(cfg: Config) -> None:
+    """34.A : les deux parties du synthé se jouent par les tracks 13 et 14 de la DT2."""
     eng = Engine(cfg, running_clock(300))
-    eng.set_synth(True)
     eng._rng.seed(7)
     shown = eng.randomize()
-    assert shown.startswith("A S1, B S2 : RHY ")
-    assert eng.aseq and eng.vox_on and (eng.vox_lead, eng.vox_track) == (17, 18)
+    assert shown.startswith("A T13, B T14 : RHY ")
+    assert eng.aseq and eng.vox_on and (eng.vox_lead, eng.vox_track) == (13, 14)
     assert eng.seq.on[0] and not eng._arp_notes  # la note attend le premier tick
     played = _voices(eng, 60, 123)  # quatre mesures : même `CALL` ou `HALF` s'y entendent
-    assert set(played) == {16, 17}
+    assert set(played) == {12, 13}
 
 
 def test_randomize_without_the_synth_takes_two_dt2_tracks(cfg: Config) -> None:

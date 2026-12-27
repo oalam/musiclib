@@ -26,7 +26,6 @@ s'affiche à gauche, sous le pattern (`TR 9`).
 | SELECT + pad n | sélectionne la track n |
 | SELECT + pad 16 | sélectionne l'AUTO CHANNEL : les encodeurs règlent la track active de la DT2 |
 | tourner un bouton sur la DT2 | sélectionne la track de ce bouton sur la MK2 (`T04 selected (DT2)`) |
-| `SYN 1`, `SYN 2` | sélectionne la track 17 ou 18 du synthé |
 | menu TRACK | la même chose, à l'encodeur maître |
 
 Tant que SELECT est tenu, les pads montrent les tracks (pad n =
@@ -153,8 +152,8 @@ l'enregistre en p-lock, un par pas, **que la track soit active ou
 non** : on peut enregistrer le filtre de la basse en regardant le kick
 (« Garder dans la DT2 »).
 
-Les tracks 17 et 18 du synthé n'ont pas ces réglages : leurs cases
-restent vides.
+Sur une track 13 ou 14 passée en machine MIDI pour le synthé, ces CC
+n'ont pas d'effet sur le son (« Le synthé »).
 
 Quoi vérifier : tourner `CUT` sur la MK2 fait bouger le bouton du
 filtre à l'écran de la DT2 ; tourner un bouton sur la DT2 fait bouger

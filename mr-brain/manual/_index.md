@@ -27,24 +27,23 @@ d'écriture en tête, des listes en annexe.
 | | [[15-perform]] | SOLO : plusieurs tracks sous les mêmes encodeurs | écrite |
 | | [[16-banques-phrases]] | banque courante, compteur de phrases, recalages | écrite |
 | | [[17-quantize-repeat]] | quantize, swing, note repeat | écrite |
-| | `18-arpege` | mode `ARPG` : motifs, accords, progressions, renversements, presets | lot 3 |
-| | `19-sequenceur` | mode `ASEQ` : prise en main, renvoi à SEQUENCEUR.md | lot 3 |
-| | `20-boucle-gestes` | REC : enregistrer, superposer, annuler, couper | lot 3 |
-| | `21-synthe` | tracks 17 et 18 : les deux parties de miss-tables | lot 3 |
-| | `22-enregistrer` | garder dans la DT2 : LIVE REC, trigs et p-locks | lot 3 |
-| Fichiers et outils | `30-projets` | de la doctrine du set au fichier projet | lot 4 |
-| | `31-config` | `config/default.yaml` : kit, pages, motifs, presets, couleurs | lot 4 |
-| | `32-pi` | le Pi : service, mise à jour, synchro avec le Mac, extinction | lot 4 |
-| | `33-sans-materiel` | fenêtre `--sim`, clock interne `--synth` | lot 4 |
-| | `34-journal` | journal de session | lot 4 |
-| | `35-trackz` | façade de miss-track | lot 4 |
-| Annexes | `40-aide-memoire` | tous les gestes, bouton par bouton | lot 4 |
+| | [[18-arpege]] | mode `ARPG` : motifs, accords, progressions, renversements, presets | écrite |
+| | [[19-sequenceur]] | mode `ASEQ` : prise en main, renvoi à SEQUENCEUR.md | écrite |
+| | [[20-boucle-gestes]] | REC : enregistrer, superposer, annuler, couper | écrite |
+| | [[21-synthe]] | le synthé miss-tables joué par les tracks MIDI 13 et 14 de la DT2 | écrite |
+| | [[22-enregistrer]] | garder dans la DT2 : LIVE REC, trigs et p-locks | écrite |
+| Fichiers et outils | [[30-projets]] | de la doctrine du set au fichier projet | écrite |
+| | [[31-config]] | `config/default.yaml` : kit, pages, motifs, presets, couleurs | écrite |
+| | [[32-pi]] | le Pi : service, mise à jour, synchro avec le Mac, extinction | écrite |
+| | [[33-sans-materiel]] | fenêtre `--sim`, clock interne `--synth` | écrite |
+| | [[34-journal]] | journal de session | écrite |
+| | [[35-trackz]] | façade de miss-track | écrite |
+| Annexes | [[40-aide-memoire]] | tous les gestes, bouton par bouton | écrite |
 | | [[41-etat]] | état d'avancement, slice par slice | écrite |
 | | (fabriquée) | table des réglages, réunie par `assemble.sh` | |
 
-Tant que les lots 3 et 4 ne sont pas écrits, leur contenu se lit dans
-`docs/GUIDE.md` (arrêté à la v0.49.0) et dans SPEC.md. Le guide sera
-retiré quand la dernière note sera écrite.
+Toutes les notes sont écrites. L'ancien guide `docs/GUIDE.md` (arrêté à
+la v0.49.0) est retiré : le manuel le remplace.
 
 ## Fabriquer le fichier final
 

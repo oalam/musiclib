@@ -23,8 +23,6 @@ degré : `Db6 minor 3rd`.
   changer, sans quitter le clavier.
 - Une note tenue au moment de la bascule ou d'un changement de track est
   relâchée proprement : pas de note bloquée.
-- Choisir `SYN 1` ou `SYN 2` passe les pads en clavier d'office
-  (« Le synthé »).
 
 Les écrans restent ceux du kit, avec un cadre autour de l'écran gauche
 pour signaler le clavier.
@@ -115,26 +113,28 @@ la#5 (note 70).
 
 ## Le menu
 
-Quatre entrées, une par bouton d'écran, de gauche à droite :
+Cinq entrées, une par bouton d'écran, de gauche à droite :
 
 | Bouton d'écran | Entrée | Ce qu'elle règle |
 |---|---|---|
 | 1 | GAMME | la disposition du clavier |
-| 2 | TRACK | la track sélectionnée (jusqu'à 18 avec le synthé) |
+| 2 | TRACK | la track sélectionnée |
 | 3 | QUANT | la quantize : off, 1/16, 1/8 |
 | 4 | PHRASE | la longueur de phrase : 32 ou 64 |
+| 5 | DIV | la division du repeat, de l'arpège et du séquenceur, de 1/4 à 1/64 |
 
 - Une entrée a toujours le focus, GAMME au départ ; la LED de son
   bouton est pleine.
 - **L'encodeur maître** change sa valeur à chaque cran, tout de suite,
-  en boucle. Il n'y a rien à valider.
+  en boucle (la division s'arrête aux deux bouts). Il n'y a rien à
+  valider.
 - **L'appui sur l'encodeur maître** passe à l'entrée suivante ; un
   bouton d'écran donne le focus à la sienne.
 - La valeur choisie passe 1,5 s dans le bandeau gauche.
 
-Le menu marche aussi en kit. En `ARPG` et en `ASEQ`, et tant que NOTE
-REPEAT est tenu, les boutons d'écran sont pris par les divisions ;
-l'encodeur maître règle toujours l'entrée qui avait le focus.
+Le menu marche aussi en kit, en `ARPG` et en `ASEQ`. Un raccourci :
+tant que NOTE REPEAT ou PATTERN est tenu, l'encodeur maître règle la
+division, quelle que soit l'entrée au focus.
 
 ## Ce que la DT2 reçoit
 

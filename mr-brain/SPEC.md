@@ -26,8 +26,7 @@ Ce qui n'est pas de la description vit ailleurs :
 - [README.md](README.md) : installer, lancer, tester.
 - [CHANGELOG.md](CHANGELOG.md) : ce que chaque version a livré.
 - [manual/](manual/_index.md) : le manuel utilisateur (ce qui est codé),
-  une note par thème. En cours d'écriture ; d'ici là,
-  [docs/GUIDE.md](docs/GUIDE.md), arrêté à la v0.49.0.
+  une note par thème.
 - `miss-track/SPEC.md` et `miss-tables/SPEC.md` : les tables de messages
   des deux projets voisins, que `mr-brain` consomme sans les redéfinir.
 
@@ -50,7 +49,7 @@ Maschine MK2 --USB HID--> Raspberry Pi (mr-brain) --USB MIDI--> Digitakt II
                                   |   mr-brain/projects/*.yaml
                                   |
                                   +--MIDI (port virtuel, sur le Mac)--> miss-tables
-                                     tracks 17 et 18 : notes, pression, clock relayée
+                                     relais de la DT2 : clock, tracks MIDI 13 et 14, Program Change
 ```
 
 Exemple : DT2 lancée à 160 BPM sur le pattern B03. La MK2 affiche `B03`,
@@ -107,12 +106,12 @@ polyphonique.
 | horloge suivie, quantize, swing, note repeat | journal de session (25.A) | menu des réglages (24) |
 | compteur de phrases, banques suivies par Program Change | façade `trackz` avec l'app `miss-track` (28) | audio et rapport de session (25.B à 25.D) |
 | encodeurs en CC sur deux pages, valeurs apprises de la DT2, mutes, SOLO | fenêtre `--sim` et clock interne `--synth` (32) | départ d'effet par track (26, non arbitré) |
-| arpégiateur `ARPG` : motifs, accords, progressions, renversements, 16 presets | tracks 17 et 18 de `miss-tables` (33) | grille de pas, mode `STEP` (27) |
+| arpégiateur `ARPG` : motifs, accords, progressions, renversements, 16 presets | relais des tracks MIDI 13 et 14 vers `miss-tables` (34.A) | grille de pas, mode `STEP` (27) |
 | projets, sélection, session, synchro Mac / Pi | séquenceur `ASEQ` (30.A à 30.G, 30.I) | dessin des écrans hors de la boucle (29) |
 | service du Pi, retour arrière, extinction depuis la MK2 | | pression des doigts dans l'arpège (31) |
 | | | dessins animés d'`ASEQ` (30.H) |
 
-Tests : 495 verts à la v0.67.0, sans matériel.
+Tests : 476 verts à la v0.70.0, sans matériel.
 
 ## Matériel et réglages de la DT2 (en service)
 
@@ -169,8 +168,8 @@ active de la DT2.
   fermer). La MK2 réelle en est une réalisation, la fenêtre `--sim` une
   autre.
 - **Routage des sorties** (`midi_io.Router`) : chaque message dit où il
-  va. Tracks 1 à 16 : DT2, canal = numéro de track. Tracks 17 et 18 :
-  port `miss-tables`.
+  va. Tracks 1 à 16 : DT2, canal = numéro de track. Vers le port
+  `miss-tables` : ce que la DT2 émet et qu'on lui recopie (34.A).
 - **Limite connue** : le dessin se fait dans la boucle de jeu. Sur le
   Pi 3B il prend environ 10,5 ms toutes les 50 ms, pendant lesquelles la
   MK2 n'est pas lue : une frappe sur cinq attend, jusqu'à 10 ms. Cible :
@@ -255,7 +254,7 @@ mrbrain:
 
 Par projet, dans `state/session-<projet>.json` : banque courante,
 disposition et octave du clavier, dernier Program Change reçu, track
-sélectionnée (17 et 18 comprises), page et valeurs des faders, mutes,
+sélectionnée, page et valeurs des faders, mutes,
 division, réglages de l'arpège, séquence et seconde voix d'`ASEQ`,
 coupures des parties du synthé.
 
@@ -355,8 +354,11 @@ perd au plus 2 s de session.
   Premier coup sur la division la plus proche, puis un coup par
   division ; durée d'un coup = moitié de la division. **SHIFT + NOTE
   REPEAT** verrouille le repeat.
-- **8 boutons d'écran** : la division (1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32,
-  1/32T, 1/64), affichée sous chaque bouton, la choisie inversée.
+- **Division** (1/4, 1/8, 1/8T, 1/16, 1/16T,
+  1/32, 1/32T, 1/64) : NOTE REPEAT tenu, l'encodeur maître la règle, bornée
+  aux deux bouts ; les 8 valeurs s'affichent en haut des deux écrans, la
+  choisie inversée. Sinon, entrée `DIV` du menu. La même division sert
+  au repeat, à l'arpège et à `ASEQ`.
 - Vélocité de chaque coup = pression courante du pad. Chaque coup part
   sur le canal de son pad. Pas d'aftertouch pendant le repeat.
 
@@ -406,12 +408,12 @@ joue la **track sélectionnée**, sur son canal.
   degré (`Db6 minor 3rd`) sur une barre de vélocité.
 - Une note tenue au moment d'une bascule s'éteint sur le canal et la
   note où elle est partie.
-- **Menu**, boutons d'écran 1 à 4 : GAMME (disposition), TRACK, QUANT,
-  PHRASE. Une entrée a toujours le focus (GAMME au départ) : l'encodeur
-  maître règle sa valeur à chaque cran, en boucle ; son appui passe à
-  l'entrée suivante. La valeur passe 1,5 s dans le bandeau gauche. En
-  `ARPG` et en `ASEQ`, les boutons d'écran sont pris par les divisions ;
-  l'encodeur maître règle toujours l'entrée au focus.
+- **Menu**, boutons d'écran 1 à 5 : GAMME (disposition), TRACK, QUANT,
+  PHRASE, `DIV` (division). Une entrée a toujours le focus (GAMME au
+  départ) : l'encodeur maître règle sa valeur à chaque cran, en boucle
+  (`DIV` est bornée) ; son appui passe à l'entrée suivante. La valeur
+  passe 1,5 s dans le bandeau gauche. NOTE REPEAT ou PATTERN tenu,
+  l'encodeur maître règle la division quel que soit le focus.
 
 ### Vélocité et aftertouch
 
@@ -438,7 +440,6 @@ joue la **track sélectionnée**, sur son canal.
 - **SELECT + pad 16** : l'AUTO CHANNEL, donc la track active de la DT2.
 - **Un bouton tourné sur la DT2** sélectionne sa track sur la MK2
   (`T04 selected (DT2)`).
-- **`SYN 1` et `SYN 2`** : tracks 17 et 18 (cf. Synthé).
 - Anti-rebond : un pad relâché depuis moins de `play.tap_debounce_ms`
   (150 ms) ne rebascule pas sous SELECT, MUTE ou SOLO.
 
@@ -550,7 +551,8 @@ boucle, une note par double croche, calée sur l'horloge de la DT2.
 - **Moteur** : celui du repeat. Première note sur la division la plus
   proche, puis une note par division. Vélocité de chaque note = pression
   courante de son pad.
-- **8 boutons d'écran** : la division, PATTERN tenu ou non.
+- **Division** : encodeur maître, PATTERN tenu ; sinon entrée `DIV` du
+  menu.
 - **NOTE REPEAT** : maintien (LED allumée). L'arpège continue pads
   relâchés ; un appui, tous pads relâchés, remplace les notes ; un appui
   pendant qu'un pad est tenu en ajoute.
@@ -691,34 +693,45 @@ et 8. À la mesure 9 la boucle reprend seule, avec les mêmes gestes.
 - Écran droit : `ARM`, `REC`, `LOOP` ou `OFF` à la place de l'étiquette
   du mode, et la mesure de la boucle (`L 5 / 8`).
 
-## Synthé : tracks 17 et 18, fenêtre, clock interne (à essayer)
+## Synthé : tracks MIDI 13 et 14, fenêtre, clock interne (à essayer)
 
-### Tracks 17 et 18
+### Le synthé joué par la DT2
 
-Les deux parties de l'app `miss-tables` sont deux tracks de plus.
+Les deux parties de l'app `miss-tables` se jouent par les tracks 13 et
+14 de la DT2, passées en machine MIDI. Les tracks 17 et 18 de la
+slice 33 (`SYN 1`, `SYN 2`) sont retirées depuis la v0.70.0 ; les
+boutons `ALL` et `AUTO WRITE` sont libres.
 
-- **`SYN 1`** (bouton `ALL`) choisit la track 17, **`SYN 2`**
-  (`AUTO WRITE`) la track 18. Leurs notes sortent sur le port
-  `miss-tables` (`sim.synth_port`), canaux `synth.channels` (13 et 14).
-- Tout ce qui joue des notes vaut pour elles : clavier, `ARPG`, `ASEQ`,
-  repeat, pression. Pas de `MPC` : la track 17 ou 18 choisie, les pads
-  passent en clavier. Les encodeurs de pages (CC de la DT2) y sont sans
-  effet.
-- **MUTE + `SYN n`** coupe la partie : la coupure est tenue par
-  `mr-brain`, les notes ne partent pas. LED pleine quand la track est
-  choisie, faible quand la partie est coupée.
-- Écrans : `S1` ou `S2` à la place de `T13`. Le menu TRACK va jusqu'à 18.
-- **Clock relayée** : en `play`, les tops, Start, Stop et Continue de la
-  DT2 sont recopiés vers le port du synthé.
-- Sans le port `miss-tables` (le Pi, ou l'app fermée), `play` démarre
-  quand même : `SYN 1` et `SYN 2` restent éteints.
-- Les tracks 17 et 18 ne s'enregistrent nulle part pour l'instant.
+**Relais des tracks MIDI 13 et 14 (34.A, à essayer).** En `play`, avec
+le port `miss-tables` ouvert :
 
-| Commande | Tracks 1 à 16 | Tracks 17 et 18 |
+| Ce que la DT2 émet | Ce qui part au synthé |
+|---|---|
+| tops, Start, Stop, Continue | recopiés (depuis la 33.A) |
+| notes, CC, pitch bend, pression sur les canaux 13 et 14 | recopiés tels quels, même canal |
+| Program Change, quel que soit le canal | recopié |
+| le reste | rien |
+
+- Réglage de la DT2 : track 13 ou 14 en machine MIDI, `CHAN` 13 ou 14,
+  sortie MIDI vers l'USB, envoi des Program Change activé.
+- Une note jouée sur la MK2 vers la track 13 ou 14 part à la DT2, qui
+  la renvoie : c'est ce renvoi qui fait sonner le synthé, en 1 ms
+  environ. `mr-brain` ne l'envoie pas lui-même au synthé.
+- Pitch bend et pression joués sur ces tracks partent aux deux ports :
+  la DT2 ne les renvoie pas.
+- Track 13 ou 14 en audio : la DT2 n'émet rien sur son canal, rien ne
+  part.
+
+| Commande | Tracks 1 à 16 | Port `miss-tables` |
 |---|---|---|
-| `play` | DT2 | `miss-tables` si son port existe, sinon muettes |
-| `play --synth` | `miss-tables` | `miss-tables` |
+| `play` | DT2 | relais de la DT2, si le port existe |
+| `play --synth` | `miss-tables`, sur leur canal : les tracks 13 et 14 jouent les deux parties | tout |
 | `play --dry-run` | rien | rien |
+
+- `MUTE + pad 13` ou `14` coupe la track sur la DT2, donc la partie.
+- Sans le port `miss-tables` (le Pi, ou l'app fermée), `play` démarre
+  quand même et l'écrit.
+- `play --random` pose la voix A sur la track 13 et B sur la 14.
 
 ### Fenêtre `--sim` et clock interne `--synth`
 
@@ -844,7 +857,6 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SOLO | perform : tap sur pad n = ajoute ou retire la track n | en service |
 | SELECT + pad | track des encodeurs et du clavier (16 = track active de la DT2) | en service |
 | MUTE + pad | mute de pattern de la track | en service |
-| `SYN 1` (`ALL`), `SYN 2` (`AUTO WRITE`) | tracks 17 et 18 ; MUTE + `SYN n` coupe la partie | à essayer |
 | GROUP A-H | banque courante, sans envoi ; LED : compteur ou banque | en service |
 | SHIFT + GROUP n | recale le compteur au bloc n | en service |
 | SHIFT + PLAY | phrase à 1 à la barre suivante | en service |
@@ -857,14 +869,14 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SWING + encodeur maître | swing 50 à 75 % | en service |
 | SWING bref | page `TIME` | à essayer |
 | NOTE REPEAT | tenu + pad : repeat ; SHIFT : verrou ; en `ARPG` : maintien | en service |
-| 8 boutons d'écran | 1 à 4 : focus du menu GAMME, TRACK, QUANT, PHRASE ; divisions sous NOTE REPEAT, en `ARPG` et en `ASEQ` | en service |
-| Encodeur maître | valeur de l'entrée au focus ; appui : entrée suivante, chargement d'un projet | en service |
+| 8 boutons d'écran | 1 à 5 : focus du menu GAMME, TRACK, QUANT, PHRASE, `DIV` ; 6 à 8 libres | en service ; `DIV` à essayer |
+| Encodeur maître | valeur de l'entrée au focus ; NOTE REPEAT ou PATTERN tenu : division ; appui : entrée suivante, chargement d'un projet | en service ; division à essayer |
 | REC | boucle de gestes ; à la sélection : journal de session | à essayer |
 | SHIFT + pad 1 / pad 2 | boucle : annuler / rétablir | à essayer |
 | SHIFT + REC | boucle : couper sans vider | à essayer |
 | ERASE | bref : vide la boucle (hors `ASEQ`) | à essayer |
 | SHIFT + ERASE tenus 2 s | extinction du Pi | en service |
-| STEP, SCENE, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME | non affectés, LED éteintes | |
+| STEP, SCENE, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE | non affectés, LED éteintes | |
 
 Boutons promis par les cibles : STEP (grille de pas), SCENE proposé
 pour ACID V, SAMPLING proposé pour le départ d'effet, SHIFT + appui sur
@@ -875,6 +887,21 @@ l'encodeur maître pour le menu des réglages. Les gestes propres à
 
 Chaque cible est cadrée en détail dans ARBITRAGES.md, sous le titre de
 sa slice. Seul ce qui est arbitré est repris ici.
+
+### Le synthé séquencé par la DT2 (slice 34)
+
+Les tracks 13 et 14 de la DT2 sont, selon le pattern, des tracks MIDI
+qui jouent les parties 1 et 2 de `miss-tables` (canaux 13 et 14) ou de
+l'audio samplé. `mr-brain` recopie vers le port `miss-tables` les notes
+et les CC de ces deux canaux, les Program Change et la clock ; le
+synthé rappellera un état complet par pattern (slice 21 de
+`miss-tables`). Relais et retrait des tracks 17 et 18 : codés (34.A). Track 13 ou 14 choisie, les 8 boutons d'écran
+choisissent une zone du synthé, les encodeurs règlent la page, les pads
+restent un clavier. Les divisions ont quitté les boutons d'écran
+(34.B, codée). `mr-brain` et `miss-tables` restent deux
+programmes reliés. Le synthé sort en stéréo vers l'entrée de la DT2.
+Le détail est proposé, à confirmer ; quatre sondes sur la DT2 avant de
+coder.
 
 ### Dessin des écrans hors de la boucle de jeu (slice 29)
 
@@ -903,6 +930,15 @@ tenu + encodeur = valeur verrouillée sur ce pas (CC des pages, hauteur,
 durée, vélocité). Le détail est proposé, à confirmer. Préalables :
 sondes des questions 24 et 25 ; deux écarts à régler avec `ASEQ` (nom
 `LEN`, sens du blanc).
+
+Deux idées du 2026-12-26 la touchent, à cadrer en slices nouvelles :
+verrous par pas vers `miss-tables` (tracks 17 et 18), et jusqu'à
+8 pages de 16 pas avec un multiplicateur de résolution. Arbitré : pages
+et multiplicateur valent pour `STEP` et pour `ASEQ`, par track, une
+page par défaut, les suivantes sont des copies retouchées (variations,
+dernière mesure d'une phrase), jouées à la suite comme sur la DT2 et
+montrées par les boutons GROUP ; cela remplacera « 1, 2 ou 4 mesures
+en 1/16 ». Cf. ARBITRAGES.md, « Idées consignées le 2026-12-26 ».
 
 ### Pression des doigts dans l'arpège (slice 31)
 
@@ -994,7 +1030,8 @@ et une version mineure dans `pyproject.toml`.
 | 30 | séquenceur `ASEQ` | 30.A à 30.G et 30.I à essayer ; 30.H à venir |
 | 31 | pression des doigts dans l'arpège | à venir |
 | 32 | MK2 simulée, clock interne, sortie vers `miss-tables` | à essayer |
-| 33 | tracks 17 et 18 | à essayer |
+| 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
+| 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0) et 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) à essayer ; 34.C et 34.D cadrées, propositions à confirmer |
 
 ## Questions ouvertes
 

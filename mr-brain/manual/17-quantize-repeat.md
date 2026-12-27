@@ -18,8 +18,8 @@ liaison USB (environ 1 ms) n'est pas recopié dans le son.
 Exemple : DT2 à 143 BPM, quantize en 1/16. Une double croche dure
 60 / 143 / 4 = 105 ms. Un pad frappé 30 ms avant le pas attend 30 ms et
 tombe dessus. Frappé 30 ms après, il part tout de suite. NOTE REPEAT
-tenu et pad 4 tenu : le charley joue toutes les doubles croches ; le
-bouton d'écran 6 le passe en 1/32.
+tenu et pad 4 tenu : le charley joue toutes les doubles croches ; deux
+crans de l'encodeur maître vers la droite le passent en 1/32.
 
 ## La quantize
 
@@ -81,7 +81,8 @@ séquenceur.
 | Geste | Effet |
 |---|---|
 | NOTE REPEAT tenu + pad tenu | le pad se répète à la division choisie |
-| boutons d'écran 1 à 8 | la division |
+| NOTE REPEAT tenu + encodeur maître | la division, bornée de 1/4 à 1/64 |
+| bouton d'écran 5 puis encodeur maître | la division, sans tenir NOTE REPEAT (entrée `DIV` du menu) |
 | SHIFT + NOTE REPEAT | verrouille le repeat : il reste actif sans tenir le bouton ; même geste pour le libérer |
 
 ![NOTE REPEAT tenu, 1/16 sur le charley](img/17-repeat.png)

@@ -350,19 +350,17 @@ class SimConfig(BaseModel):
     bpm: float = Field(160.0, ge=30, le=300)  # tempo de la clock interne sans --bpm
 
 
-SYNTH_TRACKS = (17, 18)  # les deux parties de miss-tables, après les 16 tracks de la DT2
-N_TRACKS = SYNTH_TRACKS[-1]
+N_TRACKS = 16  # les tracks de la DT2 ; le synthé se joue par ses tracks MIDI 13 et 14 (34.A)
 
 
 def track_label(track: int) -> str:
-    """`T13` pour une track de la DT2, `S1` ou `S2` pour une partie du synthé (slice 33)."""
-    if track in SYNTH_TRACKS:
-        return f"S{SYNTH_TRACKS.index(track) + 1}"
+    """`T13` : une track de la DT2."""
     return f"T{track:02d}"
 
 
 class SynthConfig(BaseModel):
-    """Tracks 17 et 18 (slice 33) : le canal MIDI de chaque partie de miss-tables."""
+    """Le canal MIDI de chaque partie de miss-tables : ceux des tracks MIDI de la DT2 qui
+    les jouent, relayés vers le port du synthé (34.A)."""
 
     channels: tuple[int, int] = (13, 14)  # ceux des parties dans l'app, de 1 à 16
 
@@ -403,7 +401,7 @@ class Config(BaseModel):
     @classmethod
     def _tracks(cls, v: dict[int, RGB]) -> dict[int, RGB]:
         if sorted(v) != list(range(1, N_TRACKS + 1)):
-            raise ValueError("track_colors : les 16 tracks de la DT2, puis la 17 et la 18")
+            raise ValueError("track_colors : les 16 tracks de la DT2")
         return v
 
     @model_validator(mode="after")

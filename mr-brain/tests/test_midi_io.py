@@ -5,7 +5,15 @@ import pytest
 
 from mr_brain import midi_io
 from mr_brain.config import Config
-from mr_brain.engine import Aftertouch, ControlChange, Engine, NoteOff, NoteOn
+from mr_brain.engine import (
+    Aftertouch,
+    ControlChange,
+    Engine,
+    NoteOff,
+    NoteOn,
+    PitchBend,
+    ProgramChange,
+)
 
 
 def test_find_port(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -129,23 +137,6 @@ def test_virtual_sysex_in_failure_is_a_midi_error(monkeypatch: pytest.MonkeyPatc
         midi_io.VirtualSysexIn.open("mr-brain trackz")
 
 
-def test_router_sends_track_18_to_the_synth_on_its_part_channel() -> None:
-    dt2, synth = FakePort(), FakePort()
-    router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
-    router.send(NoteOn(12, 60, 100))  # track 13 : DT2, canal inchangé
-    router.send(NoteOn(16, 36, 90))  # track 17 : partie 1, canal 13
-    router.send(NoteOn(17, 60, 100))  # track 18 : partie 2, canal 14
-    router.send(NoteOff(17, 60))
-    router.send(Aftertouch(17, 50))
-    assert [str(m) for m in dt2.sent] == ["note_on channel=12 note=60 velocity=100 time=0"]
-    assert [str(m) for m in synth.sent] == [
-        "note_on channel=12 note=36 velocity=90 time=0",
-        "note_on channel=13 note=60 velocity=100 time=0",
-        "note_off channel=13 note=60 velocity=0 time=0",
-        "aftertouch channel=13 value=50 time=0",
-    ]
-
-
 def test_router_keeps_realtime_for_the_synth() -> None:
     dt2, synth = FakePort(), FakePort()
     router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
@@ -160,29 +151,75 @@ def test_router_keeps_realtime_for_the_synth() -> None:
     ]
 
 
-def test_router_without_the_synth_port_drops_tracks_17_and_18() -> None:
-    dt2 = FakePort()
-    router = midi_io.Router(midi_io.Dt2Out(dt2), None, (13, 14))
-    router.send(NoteOn(17, 60, 100))
-    router.send(midi_io.Realtime("clock"))
-    router.send(NoteOn(0, 60, 100))
-    assert [str(m) for m in dt2.sent] == ["note_on channel=0 note=60 velocity=100 time=0"]
-
-
 def test_router_with_the_synth_in_place_of_the_dt2_plays_every_track_there() -> None:
     synth = FakePort()
     out = midi_io.Dt2Out(synth)
     router = midi_io.Router(out, out, (13, 14))  # play --synth
     router.send(NoteOn(4, 60, 100))
-    router.send(NoteOn(16, 60, 100))
+    router.send(NoteOn(12, 60, 100))
+    router.send(midi_io.Realtime("clock"))
     assert [str(m) for m in synth.sent] == [
         "note_on channel=4 note=60 velocity=100 time=0",
         "note_on channel=12 note=60 velocity=100 time=0",
+        "clock time=0",
     ]
 
 
-def test_relay_copies_clock_and_transport_only() -> None:
-    kinds = ("clock", "start", "continue", "stop", "sysex", "program_change", "control_change")
+def test_relay_copies_clock_and_transport() -> None:
+    kinds = ("clock", "start", "continue", "stop", "sysex")
     relayed = [midi_io.relay(midi_io.MidiIn(k, 0)) for k in kinds]  # type: ignore[arg-type]
     assert relayed[:4] == [midi_io.Realtime(k) for k in kinds[:4]]  # type: ignore[arg-type]
-    assert relayed[4:] == [None, None, None]
+    assert relayed[4] is None
+
+
+def test_relay_copies_midi_tracks_of_the_synth_channels_and_program_changes() -> None:
+    """34.A : ce qu'émettent les tracks MIDI 13 et 14 de la DT2, et tout Program Change."""
+
+    def relay(kind: str, *data: int) -> object:
+        return midi_io.relay(midi_io.MidiIn(kind, 0, data), (13, 14))  # type: ignore[arg-type]
+
+    to = midi_io.ToSynth
+    assert relay("note_on", 12, 60, 100) == to(NoteOn(12, 60, 100))
+    assert relay("note_on", 13, 60, 0) == to(NoteOn(13, 60, 0))  # note off de la DT2
+    assert relay("note_off", 12, 60) == to(NoteOff(12, 60))
+    assert relay("control_change", 12, 70, 100) == to(ControlChange(12, 70, 100))
+    assert relay("pitchwheel", 13, -200) == to(PitchBend(13, -200))
+    assert relay("aftertouch", 12, 40) == to(Aftertouch(12, 40))
+    assert relay("program_change", 15, 111) == to(ProgramChange(15, 111))  # canal 16
+    assert relay("note_on", 0, 60, 100) is None  # une autre track : rien
+    assert relay("control_change", 8, 94, 1) is None
+    assert midi_io.relay(midi_io.MidiIn("note_on", 0, (12, 60, 100))) is None  # sans canaux
+
+
+def test_router_sends_relayed_messages_to_the_synth_only() -> None:
+    dt2, synth = FakePort(), FakePort()
+    router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
+    router.send(midi_io.ToSynth(NoteOn(12, 60, 100)))
+    router.send(midi_io.ToSynth(ProgramChange(15, 111)))
+    assert dt2.sent == []
+    assert [str(m) for m in synth.sent] == [
+        "note_on channel=12 note=60 velocity=100 time=0",
+        "program_change channel=15 program=111 time=0",
+    ]
+    midi_io.Router(midi_io.Dt2Out(dt2), None, (13, 14)).send(midi_io.ToSynth(NoteOn(12, 60, 1)))
+    assert dt2.sent == []  # sans le port du synthé : perdu, sans erreur
+
+
+def test_router_doubles_bend_and_pressure_of_a_synth_track() -> None:
+    """La DT2 ne renvoie ni le bend ni la pression (sonde A) : ils partent aux deux ports.
+    Les notes ne partent qu'à la DT2, qui les renvoie."""
+    dt2, synth = FakePort(), FakePort()
+    router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
+    router.send(NoteOn(12, 60, 100))
+    router.send(PitchBend(12, 500))
+    router.send(Aftertouch(13, 40))
+    router.send(Aftertouch(2, 40))  # track 3 : la DT2 seule
+    assert len(dt2.sent) == 4
+    assert [str(m) for m in synth.sent] == [
+        "pitchwheel channel=12 pitch=500 time=0",
+        "aftertouch channel=13 value=40 time=0",
+    ]
+    both = FakePort()
+    out = midi_io.Dt2Out(both)
+    midi_io.Router(out, out, (13, 14)).send(PitchBend(12, 500))  # play --synth : une fois
+    assert len(both.sent) == 1

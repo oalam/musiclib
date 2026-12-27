@@ -14,8 +14,8 @@ sim:                         # slice 32 : play --sim (fenêtre) et play --synth 
   synth_port: "miss-tables"  # port MIDI de l'app miss-tables
   bpm: 160                   # tempo de la clock interne sans --bpm
 
-synth:                       # slice 33 : tracks 17 et 18, les deux parties de miss-tables
-  channels: [13, 14]         # canal MIDI de la partie 1 et de la partie 2 dans l'app
+synth:                       # slice 34 : les deux parties de miss-tables, jouées par les tracks MIDI de la DT2
+  channels: [13, 14]         # canaux relayés vers le port du synthé (partie 1, partie 2) = tracks 13 et 14
 
 velocity:
   window_ms: 2.0             # la vélocité = pression maximale sur cette fenêtre après l'attaque
@@ -185,8 +185,6 @@ track_colors:
   14: [0, 200, 255]    # Id3
   15: [255, 255, 255]  # FX de transition
   16: [40, 40, 40]     # réserve, Preset Pool
-  17: [255, 0, 60]     # SYN 1 : partie 1 de miss-tables (basse)
-  18: [0, 200, 255]    # SYN 2 : partie 2 de miss-tables (lead)
 
 # Codes de track affichés à côté de T01-T16 : colonne « Codes » de la grille
 # (doctrine §1, digitakt/doctrine.md), les deux premiers au plus
