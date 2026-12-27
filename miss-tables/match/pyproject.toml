@@ -1,6 +1,6 @@
 [project]
 name = "miss-match"
-version = "0.4.0"
+version = "0.5.0"
 description = "Un patch de miss-tables tiré d'un son de référence (outil Mac, slice 15)"
 requires-python = ">=3.12"
 dependencies = [

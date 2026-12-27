@@ -34,6 +34,7 @@ from miss_match.targets import Classes, Layout, Units, decode, encode, make_layo
 MODELS = Path.home() / ".cache/miss-tables/match/modeles"
 CARD_FILE = "modele.json"
 WEIGHTS_FILE = "modele.pt"
+RESUME_FILE = "reprise.pt"  # état de l'entraînement en cours, retiré à la fin
 
 
 class TrainError(Exception):
@@ -80,6 +81,13 @@ class ModelCard(BaseModel):
     tool: str = __version__
 
     @property
+    def trained_shards(self) -> int:
+        """Nombre de lots, pris depuis le premier, qui ont servi à l'entraînement."""
+        if self.config.train_shards is not None:
+            return self.config.train_shards
+        return self.dataset.shards - self.config.val_shards
+
+    @property
     def engine(self) -> str:
         """Version de miss-tables pour laquelle le modèle vaut (proposition 10)."""
         return self.dataset.engine
@@ -103,11 +111,24 @@ def val_range(spec: DatasetSpec, config: TrainConfig) -> range:
 def load_examples(
     folder: Path, shards: Sequence[int], layout: Layout, table: ParamTable
 ) -> Examples:
-    """Lit des lots et range leurs patchs en cibles."""
-    mels, notes, helds, units, classes = [], [], [], [], []
-    for shard in shards:
+    """Lit des lots et range leurs patchs en cibles.
+
+    Le mel est écrit lot après lot dans un seul tableau : un million d'exemples
+    du palier a tient 19,2 Go, qu'une concaténation doublerait.
+    """
+    spec = read_spec(folder)
+    if spec is None:
+        raise TrainError(f"pas de jeu d'exemples dans {folder}")
+    sizes = [spec.span(shard)[1] - spec.span(shard)[0] for shard in shards]
+    mel = np.empty((sum(sizes), spec.mel.bands, spec.frames), dtype=np.uint8)
+    notes, helds, units, classes = [], [], [], []
+    first = 0
+    for shard, size in zip(shards, sizes, strict=True):
         lot = load_shard(folder, shard)
-        mels.append(lot.mel)
+        if lot.mel.shape != (size, *mel.shape[1:]):
+            raise TrainError(f"lot {shard} de {folder} : forme inattendue {lot.mel.shape}")
+        mel[first : first + size] = lot.mel
+        first += size
         notes.append(lot.note)
         helds.append(lot.held)
         for drawn in lot.patches:
@@ -115,7 +136,7 @@ def load_examples(
             units.append(unit)
             classes.append(rank)
     return Examples(
-        mel=np.concatenate(mels),
+        mel=mel,
         note=np.concatenate(notes),
         held=np.concatenate(helds),
         units=np.stack(units),
@@ -128,8 +149,9 @@ def pick_device() -> str:
 
 
 def _tensors(examples: Examples, device: str) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
+    # Le mel reste en mémoire centrale : seuls les paquets passent sur `device`.
     return (
-        torch.from_numpy(examples.mel).to(device),
+        torch.from_numpy(examples.mel),
         torch.from_numpy(examples.note.astype(np.float32)).to(device),
         torch.from_numpy(examples.held).to(device),
         torch.from_numpy(examples.units).to(device),
@@ -154,7 +176,7 @@ def _validate(
     error, right = 0.0, 0.0
     for first in range(0, len(mel), batch):
         cut = slice(first, first + batch)
-        units, scores = model(mel[cut], note[cut], held[cut])
+        units, scores = model(mel[cut].to(note.device), note[cut], held[cut])
         error += float((units - want_units[cut]).abs().sum())
         for head, score in enumerate(scores):
             right += float((score.argmax(dim=1) == want[cut, head]).sum())
@@ -171,7 +193,11 @@ def train(
     device: str | None = None,
     on_epoch: Callable[[EpochLog], None] | None = None,
 ) -> ModelCard:
-    """Entraîne un modèle sur le jeu de `dataset` ; écrit poids et fiche dans `folder`."""
+    """Entraîne un modèle sur le jeu de `dataset` ; écrit poids et fiche dans `folder`.
+
+    L'état est gardé à chaque époque dans `reprise.pt` : relancé avec les mêmes
+    réglages après une coupure, l'entraînement repart de la dernière époque finie.
+    """
     spec = read_spec(dataset)
     if spec is None:
         raise TrainError(f"pas de jeu d'exemples dans {dataset}")
@@ -210,34 +236,66 @@ def train(
             return (step + 1) / rise
         return 0.5 * (1.0 + math.cos(math.pi * (step - rise) / max(1, steps - rise)))
 
-    schedule = torch.optim.lr_scheduler.LambdaLR(optimizer, pace)
+    folder.mkdir(parents=True, exist_ok=True)
     logs: list[EpochLog] = []
+    before = 0.0  # secondes d'entraînement faites avant une reprise
+    resume = folder / RESUME_FILE
+    if resume.exists():
+        try:
+            state = torch.load(resume, map_location="cpu", weights_only=True)
+            if state["config"] != config.model_dump_json() or state["examples"] != count:
+                raise TrainError(
+                    f"{resume} vient d'un autre entraînement : le retirer, ou un autre dossier"
+                )
+            model.load_state_dict(state["model"])
+            optimizer.load_state_dict(state["optimizer"])
+            logs = [EpochLog.model_validate(log) for log in state["logs"]]
+            before = float(state["seconds"])
+        except (OSError, RuntimeError, KeyError, ValidationError) as error:
+            raise TrainError(f"reprise illisible : {resume}") from error
     started = time.perf_counter()
     mel, note, held, want_units, want = seen
-    for epoch in range(1, config.epochs + 1):
+    per_epoch = math.ceil(count / config.batch)
+    for epoch in range(len(logs) + 1, config.epochs + 1):
         model.train()
         lap = time.perf_counter()
-        order = torch.randperm(count, device=used)
+        # L'ordre d'une époque ne dépend que de la graine et de son rang : une reprise le retrouve.
+        order = torch.randperm(count, generator=torch.Generator().manual_seed(config.seed + epoch))
         total = torch.zeros((), device=used)
-        for start in range(0, count, config.batch):
-            cut = order[start : start + config.batch]
-            units, scores = model(mel[cut], note[cut], held[cut])
-            loss = _loss(units, scores, want_units[cut], want[cut])
+        for rank, start in enumerate(range(0, count, config.batch)):
+            for group in optimizer.param_groups:
+                group["lr"] = config.lr * pace((epoch - 1) * per_epoch + rank)
+            cut = order[start : start + config.batch].sort().values
+            there = cut.to(used)
+            units, scores = model(mel[cut].to(used), note[there], held[there])
+            loss = _loss(units, scores, want_units[there], want[there])
             optimizer.zero_grad(set_to_none=True)
             loss.backward()  # type: ignore[no-untyped-call]
             nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
-            schedule.step()
             total += loss.detach() * len(cut)
-        error, right = _validate(model, apart, config.batch)
+        off, right = _validate(model, apart, config.batch)
         log = EpochLog(
             epoch=epoch,
             loss=float(total) / count,
-            val_units=error,
+            val_units=off,
             val_classes=right,
             seconds=time.perf_counter() - lap,
         )
         logs.append(log)
+        partial = folder / (RESUME_FILE + ".partiel")
+        torch.save(
+            {
+                "config": config.model_dump_json(),
+                "examples": count,
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "logs": [entry.model_dump() for entry in logs],
+                "seconds": before + time.perf_counter() - started,
+            },
+            partial,
+        )
+        partial.replace(resume)
         if on_epoch is not None:
             on_epoch(log)
     card = ModelCard(
@@ -249,12 +307,12 @@ def train(
         examples=count,
         weights=sum(p.numel() for p in model.parameters()),
         device=used,
-        seconds=time.perf_counter() - started,
+        seconds=before + time.perf_counter() - started,
         logs=logs,
     )
-    folder.mkdir(parents=True, exist_ok=True)
     torch.save(model.state_dict(), folder / WEIGHTS_FILE)
     (folder / CARD_FILE).write_text(card.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    resume.unlink(missing_ok=True)
     return card
 
 

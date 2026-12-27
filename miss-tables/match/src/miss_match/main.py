@@ -17,6 +17,7 @@ from miss_match.dataset import (
     ShardReport,
     generate,
     make_spec,
+    read_spec,
 )
 from miss_match.draw import DrawError, Tier, draw_patch, make_sampler, playable
 from miss_match.engine import (
@@ -79,6 +80,9 @@ def build_parser() -> argparse.ArgumentParser:
     judge = commands.add_parser("evaluate", help="écart au son d'un modèle, exemples tenus à part")
     judge.add_argument("modele", type=Path, help="dossier ou nom du modèle")
     judge.add_argument("--nombre", type=int, default=500)
+    judge.add_argument(
+        "--jeu", type=Path, help="autre jeu : ses derniers lots servent d'exemples tenus à part"
+    )
     judge.add_argument("--court", action="store_true", help="son bref : fenêtres de 0 à 70 ms")
     guess = commands.add_parser("predict", help="patch tiré d'un son par le modèle seul")
     guess.add_argument("modele", type=Path, help="dossier ou nom du modèle")
@@ -163,6 +167,9 @@ def _dataset(args: argparse.Namespace) -> None:
             print(f"  {seen} lots écrits", flush=True)
 
     report = generate(spec, folder, workers=args.fils, on_shard=progress)
+    settled = read_spec(folder)
+    if settled is not None and settled.replayed:
+        print(f"jeu commencé sous le moteur {', '.join(settled.replayed)} : rejeu identique")
     size = sum(path.stat().st_size for path in folder.iterdir() if path.is_file())
     print(
         f"{report.written} exemples écrits en {report.seconds:.1f} s, "
@@ -214,7 +221,7 @@ def _evaluate(args: argparse.Namespace) -> None:
         model,
         card,
         load_param_table(),
-        Path(card.dataset_folder),
+        args.jeu or Path(card.dataset_folder),
         args.nombre,
         windows=SHORT if args.court else LONG,
     )

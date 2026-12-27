@@ -15,7 +15,7 @@ section 7.
 |---|---|---|
 | 15.A | socle : rendu d'une note, table des réglages, mesure d'écart, tirage de patchs | codé le 2026-12-26 (v0.2.0), jamais écouté ; 11 choix à confirmer dans ARBITRAGES.md, « État de la 15.A » |
 | 15.B | jeu d'exemples : générateur rejouable, hors du dépôt | codé le 2026-12-26 (v0.3.0) ; trois jeux de 100 000 écrits dans `/Volumes/xtreme/miss-match/jeux/` (`a-g1`, `b-g1`, `c-g1`) ; 9 choix à confirmer dans ARBITRAGES.md, « État de la 15.B » |
-| 15.C | modèle : banc des encodeurs, têtes, entraînement | entamée le 2026-12-26 (v0.4.0) : cibles du palier `a`, modèle entraîné de zéro (`a-zero-100k` : 7,24 dB d'écart par bandes médian contre 13,21 au hasard, 43 min d'entraînement), évaluation au son ; restent le banc des pré-entraînés (15.C2) et les paliers `b` et `c` (15.C3) ; choix à confirmer dans ARBITRAGES.md, « État de la 15.C » |
+| 15.C | modèle : banc des encodeurs, têtes, entraînement | entamée le 2026-12-26 (v0.5.0) : cibles du palier `a`, modèle entraîné de zéro (`a-zero-100k` : 7,24 dB d'écart par bandes médian contre 13,21 au hasard, 43 min d'entraînement), évaluation au son ; entraînement sur 300 000 puis 1 000 000 fait dans la nuit du 2026-12-26 (`a-zero-300k` : 6,31 dB en 2 h 07 ; `a-zero-1m` : 5,13 dB en 7 h 00, contre 12,55 au hasard sur les mêmes exemples ; la courbe de taille ne plafonne pas) ; restent le banc des pré-entraînés (15.C2) et les paliers `b` et `c` (15.C3) ; choix à confirmer dans ARBITRAGES.md, « État de la 15.C » |
 | 15.D | outil : son de référence vers patch, retouche par la mesure | à venir |
 | 15.E | manuel | à venir |
 
@@ -60,8 +60,12 @@ lots dans `~/.cache/miss-tables/match/jeux/a-g1/`, en 3 min 40 s et
   dans le lot, pour les encodeurs qui lisent une forme d'onde.
 - **Un jeu ne vaut que pour son moteur.** La fiche note la version de
   miss-tables, le numéro du tirage et l'empreinte de la bibliothèque
-  `patches/` ; si l'un des trois a changé, la commande refuse de
-  compléter le jeu : il se refait dans un autre dossier (`--dossier`).
+  `patches/` ; si le tirage ou la bibliothèque a changé, la commande
+  refuse de compléter le jeu : il se refait dans un autre dossier
+  (`--dossier`). Si seule la version du moteur a changé, elle rejoue
+  les 100 premiers exemples : mêmes mel à l'octet, le son n'a pas
+  bougé, le jeu s'agrandit et la fiche garde l'ancienne version dans
+  `replayed` ; sinon elle refuse.
 
 `train` entraîne un modèle sur un jeu (palier `a` seulement pour
 l'instant) : un petit transformeur qui lit le mel, entraîné de zéro.
@@ -70,6 +74,9 @@ l'instant) : un petit transformeur qui lit le mel, entraîné de zéro.
   soit 2 000 exemples, ne servent jamais à l'entraînement. `--lots 10`
   n'entraîne que sur les 10 premiers lots : c'est ainsi que l'on trace
   l'écart en fonction de la taille du jeu.
+- **Reprise.** L'état est gardé à chaque époque (`reprise.pt`) :
+  après une coupure, la même commande repart de la dernière époque
+  finie. Le fichier est retiré à la fin.
 - **Fichiers.** `modele.pt` (les poids) et `modele.json` (la fiche :
   forme du modèle, ordre des cibles, fiche du jeu, version du moteur,
   relevé par époque).
@@ -82,6 +89,9 @@ l'instant) : un petit transformeur qui lit le mel, entraîné de zéro.
 patch vrai et le patch prédit de chaque exemple tenu à part, à la même
 note, et donne la médiane des trois mesures de `gap`. La ligne
 « hasard » est le repère : le patch d'un autre exemple, à la même note.
+`--jeu <dossier>` juge sur les derniers lots du jeu agrandi depuis
+l'entraînement : c'est ainsi que des modèles entraînés sur 10 000,
+100 000 et 1 000 000 d'exemples se comparent sur les mêmes sons.
 
 `predict` passe un fichier son (48 kHz, une note) dans le modèle, écrit
 le patch, le rend à côté et dit l'écart. C'est le modèle seul, sans la

@@ -69,3 +69,30 @@ def test_refus(table: ParamTable, dataset: Path, tmp_path: Path) -> None:
         train(dataset, tmp_path / "m", config, table, device="cpu")
     with pytest.raises(TrainError):
         load_model(tmp_path / "absent")
+
+
+def test_reprise_apres_une_coupure(table: ParamTable, dataset: Path, tmp_path: Path) -> None:
+    """Deux époques d'un trait, ou une époque, une coupure, puis la suite : mêmes poids."""
+    config = TrainConfig.model_validate(SMALL)
+    whole = train(dataset, tmp_path / "trait", config, table, device="cpu")
+
+    class Cut(Exception):
+        pass
+
+    def stop(log: object) -> None:
+        raise Cut
+
+    folder = tmp_path / "coupe"
+    with pytest.raises(Cut):
+        train(dataset, folder, config, table, device="cpu", on_epoch=stop)
+    assert (folder / "reprise.pt").exists() and not (folder / "modele.pt").exists()
+    resumed = train(dataset, folder, config, table, device="cpu")
+    assert not (folder / "reprise.pt").exists()
+    assert [log.epoch for log in resumed.logs] == [1, 2]
+    for a, b in zip(whole.logs, resumed.logs, strict=True):
+        assert (a.loss, a.val_units) == pytest.approx((b.loss, b.val_units), rel=1e-5)
+    other = TrainConfig.model_validate({**SMALL, "epochs": 3})
+    with pytest.raises(Cut):
+        train(dataset, folder, other, table, device="cpu", on_epoch=stop)
+    with pytest.raises(TrainError):
+        train(dataset, folder, config, table, device="cpu")

@@ -60,6 +60,7 @@ DATASETS = Path.home() / ".cache/miss-tables/match/jeux"
 SPEC_FILE = "jeu.json"
 SHARD = 1000  # exemples par lot
 ATTEMPTS = 8  # tirages d'un même rang avant d'abandonner
+REPLAY = 100  # exemples du premier lot rejoués pour accepter un autre moteur
 # Pas du mel par palier : 5,3 ms pour les percussions, 10,7 ms pour les sons tenus.
 HOPS: dict[Tier, int] = {Tier.A: 256, Tier.B: 512, Tier.C: 512}
 
@@ -88,6 +89,7 @@ class DatasetSpec(BaseModel):
     draw: int = DRAW_VERSION
     library: str  # empreinte de ce que le tirage a relevé dans patches/
     tool: str = __version__  # version de miss-match, pour mémoire
+    replayed: list[str] = []  # moteurs précédents du jeu, quittés après un rejeu identique
 
     @property
     def shards(self) -> int:
@@ -173,10 +175,45 @@ def read_spec(folder: Path) -> DatasetSpec | None:
         raise DatasetError(f"fiche illisible : {path}") from error
 
 
-def _settle_spec(spec: DatasetSpec, folder: Path) -> None:
-    """Écrit la fiche, après avoir refusé de compléter un jeu fait autrement."""
+def replay_matches(known: DatasetSpec, folder: Path, render_batch: RenderBatch) -> bool:
+    """Vrai si les `REPLAY` premiers exemples du jeu, rejoués, donnent les mêmes mel à l'octet."""
+    if not shard_done(known, folder, 0):
+        return False
+    lot = load_shard(folder, 0)
+    with tempfile.TemporaryDirectory(prefix="miss-match-rejeu-") as scratch:
+        jobs: list[NoteJob] = []
+        for slot, example in enumerate(lot.patches[:REPLAY]):
+            patch = Path(scratch) / f"{slot}.json"
+            patch.write_text(json.dumps(example.patch), encoding="utf-8")
+            jobs.append(
+                NoteJob(
+                    patch=patch,
+                    wav=patch.with_suffix(".wav"),
+                    note=example.note,
+                    duration=example.duration,
+                    velocity=example.velocity,
+                    tail=example.tail,
+                )
+            )
+        render_batch(jobs, known.oversampling)
+        return all(
+            bool((log_mel(read_mono(job.wav)[0], known.mel, known.frames) == lot.mel[slot]).all())
+            for slot, job in enumerate(jobs)
+        )
+
+
+def _settle_spec(
+    spec: DatasetSpec, folder: Path, replay: Callable[[DatasetSpec], bool] | None = None
+) -> DatasetSpec:
+    """Écrit la fiche, après avoir refusé de compléter un jeu fait autrement ; rend la fiche écrite.
+
+    Un autre moteur seul ne condamne pas le jeu : si `replay` dit que ses
+    exemples rejoués sont identiques, le son n'a pas changé ; la fiche prend
+    la nouvelle version et garde l'ancienne dans `replayed`.
+    """
     known = read_spec(folder)
     if known is not None:
+        spec = spec.model_copy(update={"replayed": known.replayed})
         if known.count > spec.count:
             raise DatasetError(
                 f"{folder} tient déjà {known.count} exemples : on agrandit un jeu, "
@@ -189,12 +226,21 @@ def _settle_spec(spec: DatasetSpec, folder: Path) -> None:
                 for name in DatasetSpec.model_fields
                 if getattr(same, name) != getattr(spec, name)
             )
-            raise DatasetError(
-                f"{folder} a été fait autrement ({', '.join(changed)}) : "
-                "un autre dossier, ou le jeu à refaire en entier"
-            )
+            if changed != ["engine"] or replay is None:
+                raise DatasetError(
+                    f"{folder} a été fait autrement ({', '.join(changed)}) : "
+                    "un autre dossier, ou le jeu à refaire en entier"
+                )
+            if not replay(known):
+                raise DatasetError(
+                    f"{folder} a été rendu par le moteur {known.engine} et ses exemples "
+                    f"rejoués par le {spec.engine} ne sont plus les mêmes : "
+                    "un autre dossier, ou le jeu à refaire en entier"
+                )
+            spec = spec.model_copy(update={"replayed": [*known.replayed, known.engine]})
     folder.mkdir(parents=True, exist_ok=True)
     (folder / SPEC_FILE).write_text(spec.model_dump_json(indent=2) + "\n", encoding="utf-8")
+    return spec
 
 
 def example_key(spec: DatasetSpec, index: int, attempt: int) -> str:
@@ -366,7 +412,9 @@ def generate(
     ce processus ; sinon `workers` processus se partagent les lots.
     """
     started = time.perf_counter()
-    _settle_spec(spec, folder)
+    spec = _settle_spec(
+        spec, folder, lambda known: replay_matches(known, folder, render_batch or _render)
+    )
     todo = [shard for shard in range(spec.shards) if not shard_done(spec, folder, shard)]
     reports: list[ShardReport] = []
 

@@ -19,7 +19,7 @@ import numpy as np
 from pydantic import BaseModel
 
 from miss_match.bands import LONG, Window, from_attack
-from miss_match.dataset import RenderBatch, load_shard
+from miss_match.dataset import RenderBatch, load_shard, read_spec
 from miss_match.draw import PatchJson
 from miss_match.engine import NoteJob, render_notes
 from miss_match.gap import GapError, GapReport, measure, read_mono
@@ -91,7 +91,19 @@ def evaluate_sound(
     render_batch: RenderBatch | None = None,
 ) -> SoundReport:
     """Écart au son du modèle sur `count` exemples tenus à part."""
-    lots = [load_shard(dataset, shard) for shard in val_range(card.dataset, card.config)]
+    spec = read_spec(dataset)
+    if spec is None:
+        raise EvaluateError(f"pas de jeu d'exemples dans {dataset}")
+    apart = val_range(spec, card.config)
+    loose = {"count", "engine", "replayed", "tool"}  # ce qu'un jeu agrandi peut changer
+    if spec.model_dump(exclude=loose) != card.dataset.model_dump(exclude=loose) or (
+        apart.start < card.trained_shards
+    ):
+        raise EvaluateError(
+            f"{dataset} n'est pas le jeu du modèle agrandi, ou ses derniers lots ont servi "
+            "à l'entraînement"
+        )
+    lots = [load_shard(dataset, shard) for shard in apart]
     drawn = [patch for lot in lots for patch in lot.patches][:count]
     if len(drawn) < 2:
         raise EvaluateError("il faut au moins deux exemples tenus à part")

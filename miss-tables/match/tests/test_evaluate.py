@@ -53,3 +53,19 @@ def test_patch_tire_d_un_fichier(table: ParamTable, trained: Path) -> None:
         match_reference(
             model, card, table, trained / "ref44.wav", out, 33, 0.2, render_batch=FakeRender()
         )
+
+
+def test_exemples_tenus_a_part_d_un_jeu_agrandi(
+    table: ParamTable, patches: Path, trained: Path
+) -> None:
+    """Le jeu agrandi après l'entraînement : ses derniers lots n'ont pas été vus."""
+    model, card = load_model(trained / "modele", device="cpu")
+    sampler = make_sampler(table, patches, 0)
+    bigger = make_spec(sampler, Tier.A, 3, 50, engine="9.9.9", shard=10)
+    generate(bigger, trained / "jeu", sampler=sampler, render_batch=FakeRender())
+    report = evaluate_sound(model, card, table, trained / "jeu", 6, render_batch=FakeRender())
+    assert report.model.count == 6
+    other = make_spec(sampler, Tier.A, 4, 30, engine="9.9.9", shard=10)
+    generate(other, trained / "autre", sampler=sampler, render_batch=FakeRender())
+    with pytest.raises(EvaluateError):
+        evaluate_sound(model, card, table, trained / "autre", 6, render_batch=FakeRender())

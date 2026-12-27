@@ -4,6 +4,30 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `pyproject.toml` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de `miss-tables/ARBITRAGES.md` entre crochets.
 
+## [0.5.0] - 2026-12-26
+
+### Ajouté
+
+- De quoi entraîner sur un million d'exemples. [15.C]
+  - `miss-match dataset` agrandit un jeu rendu par un autre moteur
+    quand le son n'a pas changé : les 100 premiers exemples sont
+    rejoués ; s'ils donnent les mêmes mel à l'octet, la fiche prend la
+    nouvelle version et garde l'ancienne dans `replayed`. Sinon, refus
+    comme avant.
+  - `miss-match train` garde son état à chaque époque (`reprise.pt`) :
+    relancé avec les mêmes réglages après une coupure, il repart de la
+    dernière époque finie et rend les mêmes poids.
+  - `miss-match evaluate <modèle> --jeu <dossier>` : juge un modèle sur
+    les derniers lots d'un jeu agrandi depuis, pour comparer des
+    modèles sur les mêmes exemples tenus à part.
+
+### Modifié
+
+- `miss_match.train` : le mel reste en mémoire centrale, seuls les
+  paquets passent sur la carte graphique (un million d'exemples du
+  palier a : 19,2 Go). L'ordre d'une époque ne dépend que de la graine
+  et de son rang. Cadence inchangée.
+
 ## [0.4.0] - 2026-12-26
 
 ### Ajouté

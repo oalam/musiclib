@@ -6007,7 +6007,7 @@ Total : 211,8 + 268,2 + 348,6 = 828,6 s, soit 13 min 49 s, et
 million se fera sur ce disque, selon la courbe de la 15.C (V6).
 
 
-### État de la 15.C (entamée le 2026-12-26, miss-match v0.4.0 : socle et modèle de zéro au palier a ; jamais écoutée)
+### État de la 15.C (entamée le 2026-12-26, miss-match v0.5.0 : socle et modèle de zéro au palier a ; entraînement sur 300 000 puis 1 000 000 lancé le 2026-12-26 au soir, résultats à reporter ; jamais écoutée)
 
 Exemple : `uv run miss-match train /Volumes/xtreme/miss-match/jeux/a-g1
 --nom a-zero-100k --epoques 20` entraîne un transformeur sur 98 000
@@ -6135,7 +6135,7 @@ Posé en codant, à confirmer :
     `drum_frame` porte le cadre fixe du palier a (mis en commun avec
     les cibles). Le tirage ne change pas (`DRAW_VERSION` reste à 1).
 
-**À arbitrer : la version du moteur dans la fiche d'un jeu.** Les trois
+**Version du moteur dans la fiche d'un jeu (arbitré le 2026-12-26 : vérification par rejeu, issue b).** Les trois
 jeux ont été rendus par le moteur 0.67.1 ; le dépôt est passé en 0.68.0
 (8.G, des pages de la fenêtre). Vérifié le 2026-12-26 : 100 exemples
 de chaque jeu rejoués par le moteur 0.68.0 donnent des mel identiques
@@ -6145,7 +6145,79 @@ aujourd'hui d'agrandir `a-g1` vers le million, et `predict` prévient
 à chaque appel. Deux issues : (a) une « version du son » à part dans le
 moteur, montée seulement quand un rendu change ; (b) garder le numéro
 du moteur et ajouter à `dataset` une vérification par rejeu (un lot
-rejoué identique vaut accord). Non tranché, rien n'est codé.
+rejoué identique vaut accord). **L'utilisateur retient (b).** Codé en
+v0.5.0 : quand seule la version du moteur diffère, `miss-match
+dataset` rejoue les 100 premiers exemples du jeu ; mel identiques à
+l'octet, la fiche prend la nouvelle version et garde l'ancienne dans
+`replayed` ; sinon refus, comme avant. Fait sur `a-g1` le 2026-12-26 :
+fiche passée de 0.67.1 à 0.68.0. `predict` prévient encore quand la
+fiche d'un modèle porte un autre moteur que le dépôt (les modèles
+`a-zero-10k` et `a-zero-100k` portent 0.67.1).
+
+**Gros entraînement (demandé par l'utilisateur le 2026-12-26 : 300 000
+puis 1 000 000, modèle de zéro, palier a).** Chaîne lancée le
+2026-12-26 à 21 h 42 en tâche détachée :
+`/Volumes/xtreme/miss-match/journal/chaine-a-zero.sh`, relevé dans
+`chaine-a-zero.log` à côté. Étapes : `a-g1` porté à 1 000 000
+(900 000 / 456 = 33 min attendues) ; `a-zero-10k` et `a-zero-100k`
+rejugés sur les nouveaux exemples tenus à part (lots 998 et 999, que
+ni l'un ni l'autre n'a vus) ; `a-zero-300k` (`--lots 300`, 300 000 x
+20 / 755 = 2 h 12 min attendues) ; `a-zero-1m` (998 000 x 20 / 755 =
+7 h 21 min attendues) ; chaque modèle est jugé sur 500 exemples et sur
+les trois `HH 909` (patchs et rendus dans
+`/Volumes/xtreme/miss-match/essais/`). Fin attendue le 2026-12-27 vers
+8 h. Résultats ci-dessous. Trois retouches l'ont précédée
+(v0.5.0, 84 tests verts dont 12 avec le vrai moteur) : le rejeu
+ci-dessus ; le mel gardé en mémoire centrale (19,2 Go pour un
+million, cadence inchangée) ; l'état gardé à chaque époque
+(`reprise.pt`), pour qu'une coupure ne coûte qu'une époque : relancer
+la même commande `train` reprend où elle s'était arrêtée.
+
+**Résultats du gros entraînement (chaîne finie le 2026-12-27 à 7 h 22,
+sans coupure).** Jeu `a-g1` porté à 1 000 000 en 1 738,4 s (900 000 /
+1 738,4 = 518 exemples par seconde, 14 430 muets retirés, 4 941,5 Mo).
+Les quatre modèles sont jugés sur les mêmes 500 exemples tenus à part
+(lots 998 et 999), médiane et quartiles, hasard = 12,55 dB par bandes,
+17,98 dB multi-échelle, 0,787 d'enveloppe :
+
+| Modèle | Exemples | Durée | Bandes (quartiles) | Multi-échelle | Enveloppe | Erreur des valeurs, au mieux | Classes, au mieux |
+|---|---|---|---|---|---|---|---|
+| `a-zero-10k` | 8 000 | 265 s | 8,75 dB (6,26 à 12,18) | 12,17 dB | 0,923 | | |
+| `a-zero-100k` | 98 000 | 2 597 s | 7,22 dB (4,76 à 10,29) | 10,52 dB | 0,949 | 0,1493 (époque 15) | 74,8 % |
+| `a-zero-300k` | 300 000 | 7 596 s | 6,31 dB (4,16 à 9,75) | 9,32 dB | 0,959 | 0,1374 (époque 16) | 75,3 % |
+| `a-zero-1m` | 998 000 | 25 190 s | 5,13 dB (3,19 à 8,19) | 7,73 dB | 0,977 | 0,1261 (époque 16) | 76,1 % |
+
+Lecture. (1) La courbe de taille ne plafonne pas : 8,75 - 7,22 =
+1,53 dB gagnés de 10 000 à 100 000, puis 7,22 - 6,31 = 0,91 dB de
+100 000 à 300 000 et 6,31 - 5,13 = 1,18 dB de 300 000 à un million,
+soit 0,91 + 1,18 = 2,09 dB sur la dernière décade contre 1,53 sur la
+précédente. Le million comble (12,55 - 5,13) / 12,55 = 59 % de l'écart
+du hasard, contre (12,55 - 7,22) / 12,55 = 42 % pour 100 000.
+(2) Durées : 7 596 s = 2 h 07 pour 300 000 (300 000 x 20 / 7 596 = 790
+exemples par seconde), 25 190 s = 7 h 00 pour le million (998 000 x 20
+/ 25 190 = 792) ; le million tient dans le seuil proposé d'une nuit.
+(3) Les deux gros modèles cessent de progresser sur les exemples tenus
+à part vers l'époque 16 alors que la perte d'entraînement descend
+encore (0,7667 puis 0,7411 pour le million) : léger sur-apprentissage
+de fin de course, sans dégât (0,1261 puis 0,1264). (4) Les classes
+restent à 76,1 % au mieux contre 74,1 % pour la classe majoritaire :
+`ALGO`, `NRST` et `NRM` ne se lisent toujours presque pas dans le mel.
+
+`HH 909` du pack, modèle seul, note 33 (écart par bandes / multi-échelle
+/ enveloppe) :
+
+| Son | `a-zero-100k` | `a-zero-300k` | `a-zero-1m` |
+|---|---|---|---|
+| HH 5 | 9,21 / 12,01 / 0,993 | 5,68 / 10,37 / 0,967 | 3,41 / 7,19 / 0,986 |
+| HH 4 | 9,15 / 11,19 / 0,972 | 4,90 / 9,28 / 0,985 | 6,90 / 8,17 / 0,989 |
+| HH 1 (`--court`) | 5,19 / 7,59 / 0,998 | 5,76 / 7,34 / 0,983 | 5,41 / 7,26 / 0,925 |
+
+Le million gagne nettement sur HH 5 (9,21 à 3,41 dB), fait moins bien
+que 300 000 sur HH 4 (6,90 contre 4,90) et ne bouge pas sur HH 1 : sur
+trois sons réels la mesure est bruitée, et le critère de la slice
+(2,19 et 1,92 dB) n'est atteint par aucun modèle seul ; il reste dû à
+la retouche par la mesure (15.D). Rien n'a été écouté. Patchs et
+rendus dans `/Volumes/xtreme/miss-match/essais/`.
 
 Pour la 15.C2 : les candidats pré-entraînés lisent une forme d'onde
 (« État de la 15.B », point 3). Il faudra un jeu du palier a écrit avec

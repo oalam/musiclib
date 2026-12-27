@@ -136,7 +136,8 @@ def test_un_jeu_fait_autrement_n_est_pas_complete(
         generate(spec_of(sampler, count=10), tmp_path, sampler=sampler, render_batch=fake)
     with pytest.raises(DatasetError, match="oversampling"):
         generate(spec_of(sampler, oversampling=1), tmp_path, sampler=sampler, render_batch=fake)
-    other = make_spec(sampler, Tier.B, 3, 25, engine="9.9.10", shard=10)
+    # Un autre moteur avec autre chose de changé : pas de rejeu, refus.
+    other = make_spec(sampler, Tier.B, 3, 25, engine="9.9.10", shard=10, oversampling=1)
     with pytest.raises(DatasetError, match="engine"):
         generate(other, tmp_path, sampler=sampler, render_batch=fake)
     # Un patch de plus dans la bibliothèque : le tirage ne rend plus les mêmes exemples.
@@ -164,3 +165,28 @@ def test_lot_illisible(tmp_path: Path) -> None:
     (tmp_path / "jeu.json").write_text("{", encoding="utf-8")
     with pytest.raises(DatasetError):
         read_spec(tmp_path)
+
+
+def test_un_autre_moteur_passe_par_rejeu(sampler: Sampler, tmp_path: Path) -> None:
+    """15.C : même son sous un autre moteur, le jeu s'agrandit et garde l'ancienne version."""
+    generate(spec_of(sampler, count=20), tmp_path, sampler=sampler, render_batch=FakeRender())
+    newer = make_spec(sampler, Tier.B, 3, 30, engine="9.9.10", shard=10)
+    report = generate(newer, tmp_path, sampler=sampler, render_batch=FakeRender())
+    assert report.written == 10
+    settled = read_spec(tmp_path)
+    assert settled is not None
+    assert (settled.engine, settled.replayed, settled.count) == ("9.9.10", ["9.9.9"], 30)
+    # Relancée, la commande ne rejoue plus rien et garde l'historique.
+    again = generate(newer, tmp_path, sampler=sampler, render_batch=FakeRender())
+    assert again.written == 0
+    kept = read_spec(tmp_path)
+    assert kept is not None and kept.replayed == ["9.9.9"]
+
+
+def test_un_autre_moteur_au_son_different_est_refuse(sampler: Sampler, tmp_path: Path) -> None:
+    generate(spec_of(sampler, count=20), tmp_path, sampler=sampler, render_batch=FakeRender())
+    newer = make_spec(sampler, Tier.B, 3, 30, engine="9.9.10", shard=10)
+    with pytest.raises(DatasetError, match="ne sont plus les mêmes"):
+        generate(newer, tmp_path, sampler=sampler, render_batch=FakeRender(mute=1))
+    known = read_spec(tmp_path)
+    assert known is not None and (known.engine, known.count) == ("9.9.9", 20)
