@@ -56,7 +56,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 13.B (socle) | pages du module `SRC` selon le modèle : page du modèle sous ses libellés, puis page commune (`MDL`, `PIT`, `LVL` en dernière case) | « Source » |
 | 13.A | prise à machines : 32 cases de réglage par source (`source.m5` à `source.m32`), porte donnée au modèle | « Source », « Les 32 cases » |
 
-À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), les pages de la matrice (8.G), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
+À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
 
 Pas encore là : prendre ou libérer un emplacement de la liste de matrices dans la fenêtre, la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».
