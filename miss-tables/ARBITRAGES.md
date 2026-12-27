@@ -6697,6 +6697,103 @@ et panoramique des parties réglables dans la fenêtre.
   `MODULATION` en tient lieu), détail des routes en simple table, pas
   de vignettes dans le détail, oscilloscope sans niveau.
 
+## Slice 21 : le synthé séquencé par la DT2 et réglé depuis la MK2 (cadrée le 2026-12-28, arbitrages du jour repris, propositions 1 à 10 à confirmer, rien de codé)
+
+Exemple visé : la track 13 de la DT2 est une track MIDI sur le
+canal 13. Ses trigs jouent la partie 1, ses verrous de `VAL1` à `VAL8`
+bougent les 8 macros. Sur la MK2, track 13 choisie, le bouton d'écran 3
+affiche la zone des filtres dans la fenêtre, l'encodeur 2 tourne la
+case 2 de la page. La DT2 passe de B03 à B04 : les deux patchs, les
+macros et le bus de B04 sont rappelés.
+
+Les arbitrages du 2026-12-28 et les gestes de la MK2 sont dans
+`mr-brain/ARBITRAGES.md`, « Slice 34 ». Ils ne sont pas recopiés ici.
+Cette slice dit ce que l'app doit recevoir et faire.
+
+**Ce que ces arbitrages changent dans ce projet** :
+
+- Principe 6 de `SPEC.md` : le séquenceur n'est plus celui de `mr-brain`
+  seul. La DT2 séquence les deux parties ; `ARPG` et `ASEQ` jouent dans
+  ses tracks.
+- Section « Jeu et édition depuis `mr-brain` et la MK2 » : tracks 17 et
+  18, `FREEZE`, « LIVE REC du Pi » et « un pad = un module » sont
+  retirés. `LINK` et le split sont à reprendre ou à retirer
+  (proposition 10).
+- « Sur le Mac : sortie audio courante, sans passer par la DT2 » devient
+  un choix de câblage : la sortie du Mac peut aller à l'entrée de la
+  DT2, en stéréo. Rien à coder.
+- Le canal 13 ne « sert » plus « qu'à `mr-brain` » : c'est celui de la
+  track 13 de la DT2.
+
+**Propositions, à confirmer** :
+
+1. **Un seul port.** Tout arrive par l'entrée virtuelle `miss-tables`,
+   relayé par `mr-brain` : notes et CC des canaux 13 et 14, Program
+   Change, clock, et les commandes de la MK2. L'app n'ouvre pas la DT2.
+2. **Huit zones**, une par bouton d'écran, dans l'ordre du signal :
+
+   | Bouton | Zone | Appui répété |
+   |---|---|---|
+   | 1 | `OP` | opérateur suivant, 1 à 4 |
+   | 2 | `MATRIX` | `MATRIXA`, `MATRIXB`, `MATRIXOUT` |
+   | 3 | `SRC` et `MIXER` | de l'un à l'autre |
+   | 4 | `FILTER` et `RESO` | filtre 1, filtre 2, résonateur |
+   | 5 | `AMP` et `VOICE` | de l'un à l'autre |
+   | 6 | `ENV` | enveloppe suivante, 1 à 3 |
+   | 7 | `LFO`, `STEPS`, `MOD` | LFO 1 à 4, puis `STEPS`, puis `MOD` |
+   | 8 | `FX`, `BUS`, `PERF`, `PART` | de l'un au suivant |
+
+   Le découpage est posé à l'estime ; il se règle dans la fenêtre.
+3. **Commandes de la MK2** : des CC sur un canal réservé du port (16
+   proposé, hors des canaux des parties). Partie visée, zone 1 à 8,
+   page précédente et suivante, tour d'encodeur 1 à 8 en relatif. La
+   fenêtre suit comme elle suit le clavier du Mac. Table tenue à la
+   main dans `SPEC.md`.
+4. **Les macros en CC** : 8 CC fixes par partie, sur le canal de la
+   partie, à assigner à `VAL1` à `VAL8` de la track de la DT2. C'est la
+   « commande MIDI des macros » de la slice 18 ; elle se code là ou ici,
+   une seule fois.
+5. **CC de base** : une table courte et fixe sur `VAL9` à `VAL16`
+   (cutoff et résonance du filtre 1, niveau de la partie, envois delay
+   et réverbe, trois places libres). La table complète des paramètres
+   reste en NRPN (principe 5), que la DT2 n'émet pas.
+6. **Base et décalage.** Le CC de base pose la valeur du paramètre ; la
+   macro s'ajoute par ses routes. Une macro reste une source de
+   modulation : rien ne change dans le moteur.
+7. **État par pattern.** Un état = patch de chaque partie, valeurs des
+   8 macros de chaque partie, réglages du bus, niveau et panoramique des
+   parties. Rangé dans le projet, par numéro de Program Change
+   (banque x 16 + pattern - 1).
+8. **Rappel.** Au Program Change, l'état se prépare ; il s'applique à la
+   barre de mesure suivante, relevée sur la clock. Changer un patch
+   coupe ses notes : la coupure tombe donc sur la barre. Pattern sans
+   état rangé : on garde l'état en cours.
+9. **Écriture d'un état** : un geste explicite, « ranger l'état en
+   cours pour le pattern en cours », depuis la fenêtre et depuis la
+   MK2. Pas d'écriture automatique.
+10. **`LINK` et split** : `STACK` s'obtient en mettant les tracks 13 et
+    14 sur le même canal, ou en copiant les trigs. Proposé : retirer
+    `LINK` et le split de la cible.
+
+**Découpage proposé** :
+
+| Tranche | Contenu | Dépend de |
+|---|---|---|
+| 21.A | commandes de la MK2 reçues par le port : partie, zone, page, encodeurs ; la fenêtre suit | |
+| 21.B | macros en CC et table courte des CC de base | slice 18 pour la page `PERF` |
+| 21.C | état par pattern : écriture, rappel au Program Change, calage sur la barre | sonde B de `mr-brain` |
+| 21.D | écrans rendus à `mr-brain` pour la MK2 : il faut une sortie, port virtuel ou autre lien, à cadrer | |
+
+**Questions** :
+
+- La coupure des notes au changement de patch s'entend-elle sur la
+  barre, ou faut-il laisser finir les queues (deux patchs un instant) ?
+- Un patch chargé à la volée tient-il dans le temps d'un tour audio, ou
+  faut-il le préparer hors du fil audio dès le Program Change ?
+- Ducking par le kick : principe 7 maintenu (hors périmètre). Sonde D
+  de `mr-brain` passée le 2026-12-28 : le routage du compresseur de la
+  DT2 accepte `IN L/R`, le ducking se fait donc dans la DT2.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

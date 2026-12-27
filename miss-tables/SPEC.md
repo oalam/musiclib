@@ -1061,6 +1061,15 @@ Rien de cette section n'est codé dans `miss-tables`. Ce qui touche
 `mr-brain` se cadre dans `mr-brain/SPEC.md` (tracks du synthé : sa
 slice 33).
 
+> Arbitrage du 2026-12-28 (slice 21, ARBITRAGES.md) : la DT2 séquence
+> le synthé par ses tracks MIDI 13 et 14, `mr-brain` relaie ses notes,
+> ses CC et ses Program Change, et le synthé rappelle un état complet
+> par pattern. Sont retirés de ce qui suit : les tracks 17 et 18,
+> `FREEZE`, le « LIVE REC du Pi » et « un pad = un module » (les zones
+> passent aux 8 boutons d'écran, les pads restent un clavier). `LINK`
+> et le split sont en suspens. La section sera réécrite quand les
+> propositions de la slice 21 seront confirmées.
+
 **Tracks 17 et 18.** Les deux parties sont deux tracks de plus dans la
 sélection de `mr-brain` : track 17 = partie 1, track 18 = partie 2, avec
 les mêmes gestes que les 16 tracks de la DT2. La DT2 ne séquence pas le
@@ -1262,7 +1271,8 @@ ARBITRAGES.md, sous le même nom.
 | 16.C | oscilloscope de sortie dans le cadre `OUT` : une période de la partie visée, calée sur la dernière note, ramenée à sa crête, crête en dBFS ; `engine/Scope` sans JUCE | 0.66.0 | codé le 2026-12-26 ; regardé en capture sur un patch (`fx/vortex`, deux notes) ; essayé par l'utilisateur le même jour : « c'est fonctionnel » |
 | 16.D | cadre `MATRIX` du schéma : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis ; `Schema::slots` | 0.67.0 | codé le 2026-12-26 à la place de la zone de détail du focus, codée puis retirée le même jour sur décision de l'utilisateur (elle répétait les écrans ; ARBITRAGES.md, « État de la 16.D ») ; regardé en capture sur `fx/vortex` et `essais/hydra` ; essayé par l'utilisateur le même jour : « essai fructueux » |
 | 16.E | manuel : note `04-app-mac.md` reprise (zones de la fenêtre, schéma de la voix, cadre `MATRIX`, oscilloscope), trois captures | 0.67.1 | fait le 2026-12-26 ; slice 16 close |
-| à venir | hôte du Pi 5 ; mode d'édition dans `mr-brain` ; `LINK` et split ; « LIVE REC du Pi » ; scènes | | à cadrer, ordre non arbitré |
+| 21 | le synthé séquencé par la DT2 et réglé depuis la MK2 : commandes de zone et d'encodeurs, macros et CC de base, état par pattern rappelé au Program Change, écrans rendus à `mr-brain` | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 21 »), propositions 1 à 10 à confirmer ; rien de codé |
+| à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
 
