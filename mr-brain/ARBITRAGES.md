@@ -3186,6 +3186,43 @@ Ce que la slice défait : le calque posé par-dessus un mode (35.A), le
 perform verrouillé (slice 9), l'entrée en `ASEQ` par NAVIGATE (30.A),
 la bascule `MPC` ↔ `KEYS` et `ARPG` ↔ clavier par appuis répétés.
 
+## Slice 37 : page des macros à l'entrée du mode SCENE (cadrée et arbitrée le 2026-12-28 : propositions 1 à 6 confirmées ; codée, v0.86.0, 518 tests verts, jamais essayée)
+
+Exemple visé : SCENE pressé, les écrans de la MK2 montrent la page
+`PERF` de miss-tables. Les encodeurs 1 à 4 tournent les macros 1 à 4 de
+la partie 1, les encodeurs 5 à 8 celles de la partie 2. Le bouton
+d'écran 4 passe aux filtres ; SCENE pressé de nouveau revient aux
+macros.
+
+Demande de l'utilisateur du 2026-12-28. Ce que l'app affiche et reçoit
+est dans `miss-tables/ARBITRAGES.md`, « Slice 23 » ; arbitré le même
+jour : 4 + 4, et page d'arrivée du mode SCENE sans prendre de bouton
+d'écran.
+
+**Propositions, confirmées le 2026-12-28** :
+
+1. **Entrer en mode SCENE envoie le CC 108** (valeur 127, canal 16) :
+   l'app affiche `PERF`. Aucun bouton d'écran n'est allumé plein tant
+   que `PERF` est affichée.
+2. **SCENE pressé seul, déjà en mode SCENE** : retour à `PERF`. SCENE
+   ne quitte donc pas le mode ; on en sort par les boutons des autres
+   modes, comme aujourd'hui.
+3. **SCENE tenu + geste** (momentané) : inchangé, le mode d'avant
+   revient au relâché ; `PERF` est affichée pendant la tenue.
+4. **Encodeurs sur `PERF`** : mêmes CC qu'ailleurs (24 à 31 accéléré,
+   32 à 39 sous SHIFT), l'app sait que la page est `PERF`. Aucun CC de
+   partie n'est envoyé : la page porte les deux.
+5. **SHIFT + SCENE** (autre partie) : sans effet sur `PERF` ; la partie
+   choisie vaut pour la zone ouverte ensuite et pour le clavier.
+6. **Pads** : inchangés, le clavier joue la partie visée (36.C).
+
+**État** (codée le 2026-12-28). Deux écarts aux propositions, à
+confirmer à l'essai : le CC 108 part à l'appui de SCENE, pas au
+relâché, donc `PERF` s'affiche aussi pendant un appui tenu ; le CC de
+partie (102) part toujours quand la partie visée change, `PERF`
+affichée ou non (l'app l'ignore pour cette page). Le manuel (notes sur
+le mode SCENE) n'est pas repris : il attend la 36.E.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**

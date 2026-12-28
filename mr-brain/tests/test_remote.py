@@ -18,6 +18,7 @@ def test_part_zone_and_page() -> None:
     assert remote.zone(3) == Remote(103, 3)
     assert remote.page(1) == Remote(104, 1)
     assert remote.page(-1) == Remote(104, 127)
+    assert remote.perf() == Remote(108, 127)  # slice 37
 
 
 def test_turn_is_relative_in_twos_complement() -> None:

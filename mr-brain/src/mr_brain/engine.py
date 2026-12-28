@@ -452,6 +452,7 @@ class Engine:
         # miss-tables et les encodeurs règlent sa page, par des commandes sur son port
         self.synth_direct = False  # `play --synth` : pas de DT2, tracks 13 et 14 au synthé
         self.zone: int | None = None  # dernière zone choisie, pour l'écran et les LED
+        self.perf = False  # slice 37 : l'app montre la page PERF (macros des deux parties)
         # commandes en attente pour les apps, rendues par handle et tick
         self._remote: list[Remote | Transit] = []
         # 35.B, 35.C : transition miss-track. Armée : SHIFT tenu après un bouton d'écran.
@@ -961,6 +962,12 @@ class Engine:
             return
         self._scene_down = (self.mode, False)
         self.mode = "SYNTH"  # rien n'est quitté tant que SCENE est tenu
+        # slice 37 : SCENE affiche la page PERF, à l'entrée comme déjà en mode synthé ;
+        # aucune zone n'est allumée tant qu'elle est affichée
+        self.perf = True
+        self.zone = None
+        self._remote.append(remote.perf())
+        self.leds_dirty = True
 
     def _scene_released(self, now: int) -> None:
         """Relâché sans geste du synthé : le mode synthé reste, quelle que soit la durée
@@ -980,6 +987,7 @@ class Engine:
         """Bouton d'écran sous le calque du synthé : sa zone dans l'app. La partie est
         redite à chaque appui (l'app a pu être relancée). Les pages d'ASEQ ne bougent pas."""
         self.zone = index
+        self.perf = False  # une zone quitte la page PERF
         self._scene_gesture()
         self._part_sent = part
         self._remote += [remote.part(part), remote.zone(index)]
@@ -991,7 +999,7 @@ class Engine:
         échelles et l'app choisit. Pas bruts pour une case à crans (sans accélération) ;
         pas accélérés pour une case continue, à la course des CC de la DT2 (`encoders`).
         SHIFT tenu : réglage fin, pas bruts, sans accélération."""
-        self.last_control = f"SYN{part + 1} ENC {index}"
+        self.last_control = f"PERF ENC {index}" if self.perf else f"SYN{part + 1} ENC {index}"
         self._scene_gesture()
         if "SHIFT" in self._held_buttons:
             return remote.turn(index, delta, remote.CC_ENCODER_FINE)
@@ -3027,6 +3035,7 @@ class Engine:
             part = self.synth_part
             if part is not None:  # mode synthé : la page de la zone
                 self._scene_gesture()
+                self.perf = False  # une flèche de page quitte la page PERF
                 self._remote.append(remote.page(step))
                 self.last_control = f"SYN{part + 1} page {'+' if step > 0 else '-'}"
                 self.leds_dirty = True

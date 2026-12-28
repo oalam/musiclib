@@ -60,6 +60,17 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.86.0] - 2026-12-28
+
+### Ajouté
+
+- [37] SCENE affiche la page `PERF` de miss-tables (CC 108 du canal 16) :
+  encodeurs 1 à 4, macros 1 à 4 de la partie 1 ; 5 à 8, celles de la
+  partie 2. À l'entrée en mode SCENE comme en y étant déjà (retour aux
+  macros). Un bouton d'écran ou une flèche de page la quitte ; aucun
+  bouton d'écran n'est allumé plein tant qu'elle est affichée. Demande
+  miss-tables v0.75.0.
+
 ## [0.85.0] - 2026-12-28
 
 ### Modifié

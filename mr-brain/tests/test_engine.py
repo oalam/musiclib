@@ -3114,3 +3114,24 @@ def test_rec_and_screen_button_keeps_the_loop_length_under_shift(cfg: Config) ->
     btn(eng, "SHIFT")
     assert eng.handle(ButtonEvent("DISPLAY_2", True), MS) == []
     assert not eng.transit
+
+
+def test_scene_shows_the_perf_page_and_a_zone_leaves_it(cfg: Config) -> None:
+    """Slice 37 : SCENE affiche la page PERF de l'app, à l'entrée comme en mode synthé."""
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    out = scene_tap(eng)
+    assert (0, Remote(108, 127)) in out and eng.perf and eng.zone is None
+    assert all(eng.leds().buttons[f"DISPLAY_{i}"] < LED_MAX for i in range(1, 9))
+    # encodeur 6 : macro 2 de la partie 2, par les mêmes CC, sans CC de partie
+    turned = eng.handle(EncoderEvent(6, 3, 0), SECOND)
+    assert turned[0] == (SECOND, Remote(21, 3)) and eng.last_control == "PERF ENC 6"
+    assert all(m.control != 102 for _, m in turned)
+    eng.handle(ButtonEvent("DISPLAY_4", True), 2 * SECOND)  # une zone la quitte
+    assert not eng.perf and eng.zone == 3
+    assert eng.leds().buttons["DISPLAY_4"] == LED_MAX
+    back = scene_tap(eng, 3 * SECOND)  # SCENE, déjà en mode synthé : retour à PERF
+    assert (3 * SECOND, Remote(108, 127)) in back and eng.perf and eng.zone is None
+    eng.handle(ButtonEvent("BROWSE_RIGHT", True), 4 * SECOND)  # une flèche de page aussi
+    assert not eng.perf

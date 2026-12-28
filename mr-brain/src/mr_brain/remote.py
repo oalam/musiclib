@@ -18,6 +18,7 @@ CC_PAGE = 104  # valeur relative : page suivante ou précédente
 CC_BROWSER = 105  # 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermée (34.E)
 CC_PATCH = 106  # valeur relative : patch suivant ou précédent dans la famille, un cran chacun
 CC_FAMILY = 107  # valeur relative : famille suivante ou précédente
+CC_PERF = 108  # 127 : page PERF, les macros 1 à 4 des deux parties (slice 37)
 MAX_STEPS = 63  # pas par message, dans un sens ou dans l'autre
 CC_ENCODER_FAST = 24  # 24 à 31 : les mêmes, pas accélérés (réglage continu)
 CC_ENCODER_FINE = 32  # 32 à 39 : les mêmes, SHIFT tenu, pas bruts (réglage fin)
@@ -50,6 +51,11 @@ def part(index: int) -> Remote:
 def zone(index: int) -> Remote:
     """Bouton d'écran `index` (0 à 7). La même zone renvoyée vaut un appui répété."""
     return Remote(CC_ZONE, index)
+
+
+def perf() -> Remote:
+    """Page PERF de l'app : encodeurs 1 à 4, macros de la partie 1 ; 5 à 8, partie 2."""
+    return Remote(CC_PERF, 127)
 
 
 def page(step: int) -> Remote:
