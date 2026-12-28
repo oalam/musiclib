@@ -54,8 +54,8 @@ Maschine MK2 --USB HID--> Raspberry Pi (mr-brain) --USB MIDI--> Digitakt II
 
 Exemple : DT2 lancée à 160 BPM sur le pattern B03. La MK2 affiche `B03`,
 la banque `B-FLATIRON` et sa tonalité, la mesure `10 / 32`. Un pad frappé
-un peu avant le temps part sur le temps. PAD MODE passe les pads en
-clavier dans la gamme de la banque ; PATTERN les arpège ; la DT2 en LIVE
+un peu avant le temps part sur le temps. PAD MODE passe les
+pads en clavier dans la gamme de la banque ; PATTERN les arpège ; la DT2 en LIVE
 REC garde les notes en trigs et les mouvements d'encodeurs en p-locks.
 
 Le même code tourne sur le Mac (prototypage, travail) et sur le Pi
@@ -69,8 +69,8 @@ Le même code tourne sur le Mac (prototypage, travail) et sur le Pi
 2. **La MK2 est la seule interface.** Ni écran, ni clavier, ni front web,
    ni Wi-Fi sur scène. Le réseau ne sert qu'à la maison (git, SSH).
 3. **Un seul mode de jeu.** Pas de bascule live / design : les pads
-   changent de rôle (`MPC`, `KEYS`, `ARPG`, `ASEQ`, `SOLO`), le reste
-   garde le même comportement.
+   changent de rôle (`MPC`, `KEYS`, `ARPG`, `ASEQ`, synthé : un seul
+   à la fois depuis la 36.A), le reste garde le même comportement.
 4. **La DT2 ne reçoit que du MIDI ordinaire.** Notes, CC, pitch bend,
    aftertouch de canal : tout ce que joue le Pi s'entend et s'enregistre
    en LIVE REC comme une frappe ou un bouton tourné. Ce qui compte est
@@ -109,9 +109,10 @@ polyphonique.
 | arpégiateur `ARPG` : motifs, accords, progressions, renversements, 16 presets | relais des tracks MIDI 13 et 14 vers `miss-tables` (34.A) | grille de pas, mode `STEP` (27) |
 | projets, sélection, session, synchro Mac / Pi | séquenceur `ASEQ` (30.A à 30.G, 30.I) | dessin des écrans hors de la boucle (29) |
 | service du Pi, retour arrière, extinction depuis la MK2 | | pression des doigts dans l'arpège (31) |
-| | calque du synthé au bouton SCENE (35.A), choix du patch à BROWSE (34.E), transition `miss-track` sous SHIFT (35.B, 35.C) | dessins animés d'`ASEQ` (30.H) |
+| | mode synthé au bouton SCENE (35.A, 36.A, 36.C), choix du patch à BROWSE (34.E), transition `miss-track` sous SHIFT (35.B, 35.C) | dessins animés d'`ASEQ` (30.H) |
+| | modes exclusifs (36.A), SOLO temporaire (36.B) | SHIFT + pad = cellule de la matrice du synthé (36.D) |
 
-Tests : 511 verts à la v0.77.2, sans matériel.
+Tests : 517 verts à la v0.85.0, sans matériel.
 
 ## Matériel et réglages de la DT2 (en service)
 
@@ -188,8 +189,10 @@ gigue d'envoi 0,6 ms en moyenne, 1,05 ms au pire, 32,5 % d'un cœur.
 | `mr-brain play` | le jeu : MK2 + DT2 ; ouvre la sélection de projet |
 | `play --project <fichier>` | charge un projet sans passer par la sélection |
 | `play --dry-run` | sans DT2 : notes affichées seulement |
+| `play --port <nom>` | DT2 sur un autre port MIDI que `midi.port_hint` ; `--port "Maschine Controller MK2"` : DT2 branchée aux prises DIN de la MK2, sur le Mac seulement (à essayer) |
 | `play --sim` | fenêtre et clavier du Mac à la place de la MK2 (à essayer) |
 | `play --synth [--bpm N]` | sans DT2 : clock interne, tout sort vers `miss-tables` (à essayer) |
+| `play --synth --port <nom>` | DT2 gardée sur ce port (clock, kit, CC), les notes des canaux 13 et 14 vont droit à `miss-tables` sans passer par elle (à essayer) |
 | `play --random` | `ASEQ` à deux voix dès le lancement, ligne et seconde voix tirées au hasard (à essayer) |
 | `play --show-speed`, `--raw-per-step N` | réglage de la course des encodeurs |
 | `mr-brain convert <doctrine>` | doctrine du set → `projects/<set>.yaml` (sur le Mac) |
@@ -367,6 +370,42 @@ perd au plus 2 s de session.
 
 ## Pads (en service)
 
+### Modes (36.A, à essayer)
+
+Exemple : au lancement, `KEYS`. PATTERN : `ARPG`. SHIFT + PATTERN :
+`ASEQ`. SCENE : le synthé. SHIFT + PAD MODE : retour au kit.
+
+Un seul mode à la fois ; on en sort en entrant dans un autre.
+
+| Mode | Entrée | Pads |
+|---|---|---|
+| `KEYS`, au lancement | PAD MODE | clavier de la track sélectionnée |
+| `MPC` | SHIFT + PAD MODE | le kit |
+| `ARPG` | PATTERN | clavier, les notes tenues sont arpégées |
+| `ASEQ` | SHIFT + PATTERN | les 16 pas de la séquence |
+| synthé (`SYN1`, `SYN2` à l'écran) | SCENE | clavier de la partie visée de `miss-tables` |
+
+- **LED** : le bouton d'entrée du mode en cours est plein (PAD MODE en
+  `MPC` et `KEYS`, PATTERN en `ARPG` et `ASEQ`, SCENE au synthé), les
+  autres faibles.
+- **Ce qui joue reste en fond** (arbitré le 2026-12-28) : un arpège
+  maintenu (NOTE REPEAT en `ARPG`) ou la séquence d'`ASEQ` continue de
+  jouer quand on entre en `MPC`, en `KEYS` ou au synthé. Les pads du
+  nouveau mode n'y ajoutent pas de note. PATTERN clignote au temps tant
+  qu'il y a un fond. Un arpège sans maintien s'arrête à la sortie.
+- **Reprendre ou arrêter le fond** : PATTERN revient en `ARPG` avec les
+  mêmes notes (la séquence s'arrête, l'arpège les joue), SHIFT +
+  PATTERN en `ASEQ`. Pour tout arrêter : `ARPG`, puis NOTE REPEAT
+  (maintien coupé).
+- **En `ASEQ`**, PATTERN sans SHIFT : tenu, la config (`KEY`, `SCAL`,
+  banque de séquences) ; bref (moins de 300 ms, sans réglage), passage
+  en `ARPG`.
+- **PAD MODE et SHIFT + PAD MODE** : inversés le 2026-12-28 à la demande
+  de l'utilisateur (le cadrage posait PAD MODE = `MPC`). `KEYS` est le
+  mode du lancement (`play.mode` de la config, `KEYS` ou `MPC`).
+- **SELECT, MUTE et SOLO** ne sont pas des modes : ils ne valent que
+  tenus.
+
 ### Kit `MPC` (au chargement)
 
 Un pad par track, note 60 sur le canal de la track (la tranche 1 d'une
@@ -392,8 +431,8 @@ machine SLICE, le sample à sa hauteur sinon). Lecture MPC, pad 1 en bas
 
 ### Clavier `KEYS`
 
-**PAD MODE** bascule `MPC` ↔ clavier (LED pleine en clavier). Le clavier
-joue la **track sélectionnée**, sur son canal.
+**PAD MODE** entre en `KEYS`, **SHIFT + PAD MODE** revient en
+`MPC` (36.A, inversé le 2026-12-28). Le clavier joue la **track sélectionnée**, sur son canal.
 
 - **Disposition calée sur la banque** : celle de son mode (éolien →
   `Aeolian`, chromatique → `Chroma`), départ sur sa tonique dans l'octave
@@ -496,17 +535,22 @@ choisies par BROWSE ◀ ▶, en boucle :
   inconnu : pad en blanc faible sous MUTE, case tramée à l'écran ; une
   track inconnue est traitée comme ouverte.
 
-### Perform : SOLO
+### Perform : SOLO tenu (36.B, à essayer)
 
-- **SOLO** bascule le mode (LED pleine). Les pads ne jouent plus :
-  pad n = track n, pad 16 refusé. Un tap ajoute la track au groupe, un
-  second la retire.
-- Les encodeurs agissent sur toutes les tracks du groupe, sans rien
-  tenir ; les valeurs restent. Groupe vide = track sélectionnée.
-- Pads en bleu très faible, ceux du groupe en vert vif. Écran : la
-  première track du groupe, `x2 3` s'il y en a deux.
-- **SOLO** ou **PAD MODE** en sort, groupe vidé, sans changer la
-  disposition.
+Exemple : SOLO tenu + pads 1 et 3, encodeur 2 tourné : le filtre des
+tracks 1 et 3 bouge ensemble. SOLO relâché : les deux reviennent à leur
+valeur d'avant.
+
+- **SOLO ne vaut que tenu** ; le perform verrouillé de la slice 9
+  n'existe plus. Tenu, les pads ne jouent plus : pad n = track n, pad 16
+  refusé. Un tap ajoute la track au groupe, un second la retire.
+- Les encodeurs agissent sur toutes les tracks du groupe, sur les pages
+  de la track, dans tous les modes (en `ASEQ` et au synthé aussi).
+  Groupe vide : les encodeurs gardent leur rôle du mode.
+- **Au relâché**, le groupe se vide et chaque paramètre tourné revient à
+  sa valeur d'avant (un CC par paramètre et par track, vers la DT2).
+- Pads en bleu très faible, ceux du groupe en vert vif. Écran : `SOLO`,
+  la première track du groupe, `x2 3` s'il y en a deux.
 
 ## Banques et compteur de phrases (en service)
 
@@ -550,9 +594,9 @@ boucle, une note par double croche, calée sur l'horloge de la DT2.
 
 - **PATTERN** entre dans le mode (LED allumée). Les pads sont le clavier
   de `KEYS` ; les pads tenus ne sonnent pas en accord, ils forment
-  l'arpège. Un appui bref sur PATTERN (moins de 300 ms, sans réglage
-  pendant l'appui) sort vers `KEYS`, PAD MODE vers `MPC` ; la sortie
-  coupe l'arpège.
+  l'arpège. On en sort en entrant dans un autre mode (36.A) : un appui
+  bref sur PATTERN n'en sort plus. La sortie coupe l'arpège, sauf s'il
+  est maintenu : il reste alors en fond (« Modes », plus haut).
 - **Moteur** : celui du repeat. Première note sur la division la plus
   proche, puis une note par division. Vélocité de chaque note = pression
   courante de son pad.
@@ -642,7 +686,7 @@ la config), un caractère par pas, les espaces séparent les temps :
 
 Décrit en entier dans [SEQUENCEUR.md](SEQUENCEUR.md), qui fait foi.
 
-NAVIGATE allume `ASEQ` : les notes tenues de l'`ARPG` sont jouées par
+SHIFT + PATTERN entre en `ASEQ` (36.A ; NAVIGATE avant) : les notes tenues de l'`ARPG` sont jouées par
 une séquence de 1 à 16 pas éditée aux pads. Un rythme (pas allumés,
 types, longueur `LEN`) et une mélodie (décalages `OFS` en degrés de la
 gamme, longueur `OLEN`) bouclent chacun à leur longueur.
@@ -651,7 +695,7 @@ gamme, longueur `OLEN`) bouclent chacun à leur longueur.
 |---|---|---|
 | 30.A | séquence, pads, LED, page `SEQ` | à essayer |
 | 30.B | types, durée, chance, condition, copie d'un pas | à essayer |
-| 30.C | NAVIGATE tenu = clavier, `KEY` et `SCAL`, copie d'un motif | à essayer |
+| 30.C | NAVIGATE tenu = clavier (seul rôle de NAVIGATE depuis la 36.A), `KEY` et `SCAL`, copie d'un motif | à essayer |
 | 30.D | capture et retour (DUPLICATE), banque de 16 séquences par projet | à essayer |
 | 30.E | euclidien `PLS`, `ROT`, hasard `RND`, `RAND` | à essayer |
 | 30.F | accumulation par pas | à essayer |
@@ -739,15 +783,15 @@ le port `miss-tables` ouvert :
 - `play --random` pose la voix A sur la track 13 et B sur la 14.
 
 **Zones du synthé aux boutons d'écran (34.C, à essayer).** Elles ne
-s'ouvrent que par le calque du bouton SCENE (35.A, plus bas) : depuis
+s'ouvrent qu'en mode synthé, par le bouton SCENE (plus bas) : depuis
 la v0.77.0, choisir la track 13 ou 14 n'y mène plus (retiré à la
 demande de l'utilisateur le 2026-12-28). Exemple : SCENE bref, bouton
 d'écran 4. La fenêtre de `miss-tables` passe sur la partie 1 et affiche
 le filtre 1 ; l'encodeur 1 règle sa première case.
 
-| Geste, calque du synthé allumé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
+| Geste, en mode synthé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
 |---|---|---|
-| ouvrir le calque, changer de partie | partie visée | CC 102 |
+| entrer en mode synthé, changer de partie | partie visée | CC 102 |
 | bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` ; appui répété : exemplaire ou module suivant | CC 102 puis CC 103 |
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : même course et même accélération que les CC de la DT2 (`encoders`), toute la plage en 127 × 15 / 1024 = 1,86 tour au geste lent, 127 × 4 / 1024 = 0,50 tour au geste rapide. Réglage à choix : sans accélération, 16 crans par tour | le geste part deux fois, l'app choisit selon la case : CC 16 à 23, pas bruts ; CC 24 à 31, pas accélérés (1 024 pour toute la plage) |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu, centièmes de `TUNE`, `PIT` et des pas de `STEPS` | CC 32 à 39, pas bruts |
@@ -773,48 +817,56 @@ le filtre 1 ; l'encodeur 1 règle sa première case.
 - **Repli** : port absent au lancement, ou aucune tranche reçue depuis
   3 s (app fermée) : la bande des faders écrit les 8 zones, la dernière
   choisie en vidéo inverse.
-- **Menu** : calque allumé, les boutons d'écran ne posent plus le focus
+- **Menu** : en mode synthé, les boutons d'écran ne posent plus le focus
   du menu ; l'appui sur l'encodeur maître le fait encore.
-- **Ce qui garde la main** : la sélection de projet, SOLO verrouillé,
-  PATTERN tenu en `ARPG`, REC + bouton d'écran (longueur de la boucle).
+- **Ce qui garde la main** : la sélection de projet, un groupe SOLO
+  tenu, REC + bouton d'écran (longueur de la boucle).
 - Un CC reçu de la DT2 sur le canal d'une track déclarée `synth` ne déplace pas
   la sélection et n'est pas appris : ce sont les verrous de la track
   MIDI, pas un bouton tourné.
 
-**Calque du synthé au bouton SCENE (35.A, à essayer).** Exemple : track
-3 sélectionnée, les pads jouent le kit. SCENE bref : les boutons
+**Mode synthé au bouton SCENE (35.A, repris par les 36.A et 36.C, à
+essayer).** Exemple : les pads jouent le kit. SCENE bref : les boutons
 d'écran, les encodeurs, BROWSE et les écrans passent à la partie 1 de
-`miss-tables` ; les pads jouent toujours le kit.
+`miss-tables`, les pads jouent cette partie au clavier. SHIFT + PAD
+MODE : retour au kit.
 
 | Geste | Effet |
 |---|---|
-| SCENE appuyé puis relâché, sans autre geste, quelle que soit la durée | verrouille le calque, ou l'éteint |
-| SCENE tenu + bouton d'écran, encodeur ou BROWSE | le calque vaut le temps de l'appui, puis revient à son état d'avant |
-| SHIFT + SCENE, calque verrouillé | l'autre partie ; la dernière choisie est gardée |
+| SCENE appuyé puis relâché, sans autre geste, quelle que soit la durée | entre en mode synthé ; déjà au synthé, rien ne change |
+| SCENE tenu + bouton d'écran, encodeur, BROWSE ou pad | le synthé vaut le temps de l'appui, puis le mode d'avant revient |
+| SHIFT + SCENE, en mode synthé | l'autre partie ; la dernière choisie est gardée |
+| bouton d'un autre mode, SCENE tenu ou non | ce mode ; il reste au relâché de SCENE |
 
-- **Ce que le calque prend** : les gestes de la table des zones
-  ci-dessus, avec les mêmes messages. La partie visée est celle du
-  calque ; la track sélectionnée n'y change rien.
-- **Ce qu'il laisse** : pads, track sélectionnée, mode, mutes, GROUP,
-  encodeur maître.
-- **Sans clé `synth` dans la banque, ou sans projet** : le calque
+- **Ce que le mode prend** : les gestes de la table des zones
+  ci-dessus, avec les mêmes messages, et les pads. La partie visée est
+  celle du mode ; la track sélectionnée n'y change rien.
+- **Pads (36.C)** : clavier de la gamme de la banque, sur le canal de
+  la partie visée (13 ou 14). Les notes partent vers la DT2, dont la
+  track MIDI les renvoie au synthé (34.A) ; avec `play --synth`, droit
+  au synthé. Octave aux flèches de transport, repeat, pression : comme
+  en `KEYS`. Une note tenue garde sa cible au changement de mode.
+- **Ce qu'il laisse** : track sélectionnée, mutes, GROUP, encodeur
+  maître.
+- **Sans clé `synth` dans la banque, ou sans projet** : le mode
   s'ouvre quand même.
-- **LED de SCENE** : pleine calque allumé ou SCENE tenu, éteinte sinon.
-  La partie se lit sur l'écran de l'app ; le dernier geste écrit
-  `SYN1 LAYER`, `SYN2 LAYER` ou `LAYER OFF`.
-- **`ASEQ`** : le calque prend les encodeurs et BROWSE aux pages `SEQ`,
-  `VOX` et `TIME`, qui attendent dessous ; un bouton d'écran ne les
-  quitte pas. Un pad de pas tenu garde ses encodeurs.
-- **Ce qui garde la main** : la sélection de projet, SOLO verrouillé,
-  PATTERN tenu en `ARPG`, REC + bouton d'écran.
-- Le calque n'est pas gardé dans la session : éteint au lancement.
+- **LED de SCENE** : pleine en mode synthé, faible sinon. La partie se
+  lit sur l'écran de l'app et dans l'étiquette du mode (`SYN1`,
+  `SYN2`).
+- **`ASEQ`** : SCENE tenu + geste règle le synthé puis rend les pages
+  `SEQ`, `VOX` et `TIME` ; SCENE bref passe au synthé, la séquence en
+  fond.
+- **Ce qui garde la main** : la sélection de projet, un groupe SOLO
+  tenu, REC + bouton d'écran.
+- Le mode n'est pas gardé dans la session : `KEYS` au lancement.
+- **SHIFT + pad = cellule de la matrice** : cible, 36.D.
 
 **Choix du patch (34.E, à essayer ; côté app : 21.E de `miss-tables`,
-v0.72.0).** Exemple : calque allumé sur la partie 1, BROWSE tenu,
+v0.72.0).** Exemple : mode synthé sur la partie 1, BROWSE tenu,
 l'encodeur maître d'un cran à droite : le patch suivant de la famille
 est chargé.
 
-| Geste, calque du synthé allumé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
+| Geste, en mode synthé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
 |---|---|---|
 | BROWSE tenu | la liste des patchs de la famille s'affiche, pour la partie visée | CC 102, puis CC 105 à 127 |
 | BROWSE tenu + encodeur maître | patch précédent ou suivant, chargé à chaque cran | CC 106, relatif, un pas par cran |
@@ -931,7 +983,7 @@ le direct revient d'un coup.
   posée plein.
 - **Ce qui garde son rôle** : SHIFT seul et ses gestes (SHIFT + GROUP,
   SHIFT + PLAY, SHIFT + pad), REC + bouton d'écran, la sélection de
-  projet. Le calque du synthé revient à la sortie.
+  projet. Le mode synthé revient à la sortie.
 - SHIFT n'est pas relayé à l'app. Rien ne part vers la DT2.
 - Sur le Pi, le port n'a pas d'auditeur : le geste est sans effet.
 - La table fait foi dans `miss-track/SPEC.md` ; `transit.py` la
@@ -960,8 +1012,8 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
   cours ; un pointillé sépare les temps.
 - **Bandeau droit** : la phrase, `mesure / longueur`, les mesures avant
   le cap, le pattern suivant ou l'octave du clavier ; à droite
-  l'étiquette du mode (`MPC`, `KEYS`, `ARPG`, `ASEQ`, `SOLO`, ou `MUTE`
-  et `SELECT` tant qu'ils sont tenus), le temps de jeu et le tempo.
+  l'étiquette du mode (`MPC`, `KEYS`, `ARPG`, `ASEQ`, `SYN1` ou `SYN2`,
+  ou `MUTE`, `SELECT` et `SOLO` tant qu'ils sont tenus), le temps de jeu et le tempo.
 - **Barre de la phrase** : une case par mesure, un trait toutes les
   8 mesures, un pointillé toutes les 4.
 - **Bas des deux écrans** : les 8 encodeurs, nom et jauge, sans valeur
@@ -978,11 +1030,12 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | Contrôle | Effet | Statut |
 |---|---|---|
 | Pad | kit `MPC`, clavier, arpège ou pas d'`ASEQ` selon le mode | en service |
-| PAD MODE | `MPC` ↔ clavier ; sort de `ARPG`, `ASEQ` et SOLO | en service |
-| PATTERN | bref : `ARPG` ↔ clavier ; tenu : config de l'arpège, pad n = preset n, SHIFT + pad n = sauver | en service |
-| NAVIGATE | `ASEQ` ; tenu + pads : clavier ; SHIFT + NAVIGATE : échange des voix | à essayer |
+| PAD MODE | mode `KEYS` ; SHIFT + PAD MODE : mode `MPC` | à essayer (36.A) |
+| PATTERN | mode `ARPG` ; SHIFT + PATTERN : mode `ASEQ` ; tenu : config de l'arpège, pad n = preset n, SHIFT + pad n = sauver ; en `ASEQ`, bref : `ARPG` | à essayer (36.A) |
+| NAVIGATE | en `ASEQ`, tenu + pads : clavier (changer les notes) | à essayer |
+| SHIFT + flèche sous BROWSE | en `ASEQ` : échange des deux voix ; ailleurs : sélection de projet | à essayer (36.A) |
 | DUPLICATE | en `ASEQ` : capture et retour ; tenu + pads : copie d'un pas | à essayer |
-| SOLO | perform : tap sur pad n = ajoute ou retire la track n | en service |
+| SOLO tenu | perform : tap sur pad n = ajoute ou retire la track n ; tout est rendu au relâché | à essayer (36.B) |
 | SELECT + pad | track des encodeurs et du clavier (16 = track active de la DT2) | en service |
 | MUTE + pad | mute de pattern de la track | en service |
 | GROUP A-H | banque courante, sans envoi ; LED : compteur ou banque | en service |
@@ -1005,8 +1058,8 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SHIFT + REC | boucle : couper sans vider | à essayer |
 | ERASE | bref : vide la boucle (hors `ASEQ`) | à essayer |
 | SHIFT + ERASE tenus 2 s | extinction du Pi | en service |
-| SCENE | bref : calque du synthé ; tenu : calque le temps de l'appui ; SHIFT + SCENE : l'autre partie | à essayer |
-| BROWSE tenu | calque du synthé allumé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille | à essayer |
+| SCENE | bref : mode synthé ; tenu + geste : synthé le temps de l'appui ; SHIFT + SCENE : l'autre partie | à essayer |
+| BROWSE tenu | en mode synthé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille | à essayer |
 | STEP, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE, ENTER | non affectés, LED éteintes | |
 
 Boutons promis par les cibles : STEP (grille de pas), SAMPLING
@@ -1037,13 +1090,13 @@ coder.
 
 ### Modes exclusifs, pads de la matrice (slice 36)
 
-Arbitré le 2026-12-28, rien n'est codé. Un seul mode à la fois : `MPC`
-(PAD MODE), `KEYS` (SHIFT + PAD MODE), `ARPG` (PATTERN), `ASEQ`
-(SHIFT + PATTERN), synthé (SCENE). SELECT, SOLO et MUTE ne valent que
-tenus ; le perform verrouillé disparaît. NAVIGATE n'est plus un bouton
-de mode ; l'échange des voix passe à SHIFT + flèche sous BROWSE, en
-`ASEQ`. En mode synthé, zone `MATRIX`, les 16 pads sont les cellules de
-la matrice ; ailleurs, le clavier de la partie visée.
+Les modes exclusifs (36.A), le SOLO temporaire (36.B) et le clavier du
+synthé (36.C) sont codés le 2026-12-28, décrits plus haut (« Modes »,
+« Perform : SOLO tenu », « Mode synthé au bouton SCENE »). Reste la
+36.D : en mode synthé, SHIFT + pad édite une cellule de la matrice
+4 x 4 de `miss-tables` (profondeur, type, coupure), avec une sous-slice
+de l'app à cadrer (messages nouveaux, retour d'état pour les LED), puis
+le manuel.
 
 ### Dessin des écrans hors de la boucle de jeu (slice 29)
 
@@ -1158,7 +1211,7 @@ et une version mineure dans `pyproject.toml`.
 | 6 | projets : front matter, `convert`, sélection, session | fait |
 | 7 | portage Pi : service, synchro git, retour arrière, extinction | en service ; critère « jouable en moins de 30 s » à remesurer |
 | 8 | mode unique, pads `MPC` | en service |
-| 9 | perform SOLO, PATTERN libéré, écrans du clavier | en service |
+| 9 | perform SOLO (verrou retiré par la 36.B), PATTERN libéré, écrans du clavier | en service |
 | 10 | aftertouch | en service ; à essayer avec un preset qui l'assigne |
 | 11 à 21 | arpégiateur : motifs, presets, accords, progressions, ratchets, longueur libre, pas probabilistes, renversements | fait, validé à l'essai |
 | 22 | boucle de gestes | à essayer |
@@ -1175,7 +1228,7 @@ et une version mineure dans `pyproject.toml`.
 | 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
 | 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
-| 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | cadrée le 2026-12-28, à coder |
+| 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 
 ## Questions ouvertes
 

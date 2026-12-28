@@ -108,3 +108,11 @@ def test_track_label_names_a_track_of_the_dt2() -> None:
     from mr_brain.config import track_label
 
     assert [track_label(t) for t in (3, 13, 16)] == ["T03", "T13", "T16"]
+
+
+def test_the_repository_starts_in_keys() -> None:
+    """`play.mode` : KEYS au lancement, à la demande de l'utilisateur (2026-12-28)."""
+    from mr_brain.config import load_config
+    from mr_brain.engine import Engine
+
+    assert Engine(load_config()).mode_name == "KEYS"

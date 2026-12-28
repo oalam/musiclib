@@ -388,7 +388,7 @@ def _left_band(
         _progression(d, x, playing)
         return
     played, off_bank = engine.harmony
-    if engine.aseq and off_bank is not None:  # ASEQ écarté de la bank : `F HARM` `BANK Bb PHRG`
+    if engine.seq_mode and off_bank is not None:  # ASEQ écarté de la bank : `F HARM` `BANK Bb PHRG`
         font = _font(16)
         _bold(d, (x, 3), played, font, 1)
         tag = f"BANK {off_bank}"
@@ -767,7 +767,7 @@ def right(engine: Engine, now: int) -> Image.Image:
         steps = engine.arp_steps
         if engine.arp_menu and steps is not None:  # le motif choisi, à droite de l'étiquette
             _motif(d, steps)
-    elif engine.aseq and not _phrase_alert(engine, now):
+    elif engine.seq_mode and not _phrase_alert(engine, now):
         _sequence(d, engine.seq, engine.arp_gate)
         if engine.vox_on:
             _vox_row(d, engine.seq, engine.vox)

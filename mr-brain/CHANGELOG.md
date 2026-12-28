@@ -9,8 +9,8 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 - Documentation : slice 36 cadrée le 2026-12-28 dans `ARBITRAGES.md`,
   sans code : modes exclusifs (`MPC`, `KEYS`, `ARPG`, `ASEQ`, synthé),
-  SELECT, SOLO et MUTE temporaires, NAVIGATE sorti des modes, pads de
-  la matrice en mode synthé. Sept points arbitrés, cinq propositions à
+  SELECT, SOLO et MUTE temporaires, NAVIGATE sorti des modes, pads au
+  clavier en mode synthé et SHIFT + pad pour la matrice. Sept points arbitrés, cinq propositions à
   confirmer. `SPEC.md` (cibles, phases) y renvoie.
 
 - Documentation : slice 35 cadrée le 2026-12-28 dans `ARBITRAGES.md`,
@@ -59,6 +59,117 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 - `config/default.yaml` : le commentaire de `sim.pressure` annonçait la
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
+
+## [0.85.0] - 2026-12-28
+
+### Modifié
+
+- [36.A] Les pads sont en `KEYS` au lancement, à la demande de
+  l'utilisateur. Nouveau réglage `play.mode` (`KEYS` ou `MPC`) dans
+  `config/default.yaml`.
+
+## [0.84.0] - 2026-12-28
+
+### Modifié
+
+- [36.A] PAD MODE et SHIFT + PAD MODE inversés à la demande de
+  l'utilisateur : PAD MODE = `KEYS`, SHIFT + PAD MODE = `MPC`. `MPC`
+  reste le mode du lancement.
+
+## [0.83.0] - 2026-12-28
+
+### Ajouté
+
+- [34.D] Écrans de `miss-tables` : décodage des bandes partielles
+  (`7D 03 <écran> <tranche> <col> <count>`, `miss-tables` v0.73.0).
+  L'app n'envoie plus que les colonnes changées d'une tranche, à débit
+  plafonné : avant, une page qui bougeait saturait le port, les écrans
+  cessaient d'arriver 12 à 38 s et la MK2 revenait à l'écran de
+  `mr-brain`. Il faut `miss-tables` v0.73.0 ou plus avec cette version,
+  et l'inverse.
+
+## [0.82.1] - 2026-12-28
+
+### Corrigé
+
+- Plantage (`KeyError` dans `_fire`) quand deux pads frappés ensemble en
+  `ARPG`, en `ASEQ` ou sous NOTE REPEAT voyaient leur fenêtre de vélocité
+  s'écouler au même tick : la première frappe faisait déjà partir la
+  seconde. Vu sur la MK2 le 2026-12-28.
+
+## [0.82.0] - 2026-12-28
+
+### Ajouté
+
+- `play --synth --port <nom>` : la DT2 reste branchée sur ce port (sa
+  clock, le kit, les CC) et les notes des parties du synthé (canaux 13
+  et 14) partent droit vers `miss-tables`, sans le détour par les tracks
+  MIDI de la DT2. Pour la DT2 reliée par les prises DIN de la MK2, où ce
+  retour n'arrive pas. Sans `--port`, `--synth` reste « sans DT2 » ;
+  sans `--synth`, le chemin par la DT2 (USB) est inchangé.
+
+## [0.81.0] - 2026-12-28
+
+### Ajouté
+
+- `play --port <nom>` : port MIDI de la DT2 à la place de
+  `midi.port_hint`, sans toucher à la config. Sert à la DT2 branchée aux
+  prises DIN de la MK2 (`--port "Maschine Controller MK2"`, sur le Mac :
+  les prises passent par le pilote Native Instruments). Clock reçue par
+  ce port vérifiée hors `mr-brain` ; le jeu avec la MK2 tenue en HID
+  reste à essayer.
+
+## [0.80.0] - 2026-12-28
+
+### Ajouté
+
+- [36.C] En mode synthé, les pads sont le clavier de la partie visée de
+  `miss-tables` : gamme et octave du clavier de `KEYS`, canal de la
+  partie (13 ou 14), quelle que soit la track sélectionnée. Une note
+  jouée SCENE tenu compte pour un geste : le mode d'avant revient au
+  relâché, la note tenue garde sa cible.
+
+## [0.79.0] - 2026-12-28
+
+### Modifié
+
+- [36.B] SOLO ne vaut que tenu, comme SELECT et MUTE. SOLO tenu + pads
+  forme le groupe, les encodeurs le règlent ; au relâché le groupe se
+  vide et chaque paramètre tourné revient à sa valeur d'avant.
+
+### Retiré
+
+- [36.B] Perform verrouillé de la slice 9 (SOLO en bascule, sortie par
+  PAD MODE).
+
+## [0.78.0] - 2026-12-28
+
+### Modifié
+
+- [36.A] Un seul mode à la fois, on en sort en entrant dans un autre :
+  PAD MODE = `MPC`, SHIFT + PAD MODE = `KEYS`, PATTERN = `ARPG`,
+  SHIFT + PATTERN = `ASEQ`, SCENE = synthé (le calque de la 35.A devient
+  un mode, étiquette `SYN1` ou `SYN2`). SCENE tenu + geste reste
+  momentané.
+- [36.A] Un arpège maintenu ou la séquence d'`ASEQ` continue de jouer en
+  fond hors de son mode ; PATTERN clignote au temps tant qu'il joue.
+- [36.A] Échange des deux voix d'`ASEQ` à SHIFT + flèche sous BROWSE.
+- [36.A] En `ASEQ`, PATTERN bref passe en `ARPG` ; tenu, il garde la
+  config.
+
+### Retiré
+
+- [36.A] Entrée en `ASEQ` par NAVIGATE (il garde « tenu + pads = changer
+  les notes »), bascules `MPC` ↔ clavier par PAD MODE et `ARPG` ↔
+  clavier par appui bref sur PATTERN, calque du synthé posé par-dessus
+  un mode.
+
+### Documentation
+
+- Slice 36 : proposition 4 arbitrée (fond), découpage 36.A à 36.E et
+  choix posés en codant dans `ARBITRAGES.md` (« État des 36.A, 36.B et
+  36.C ») ; `SPEC.md` décrit les modes, le SOLO tenu et le mode synthé.
+  Le manuel (`manual/`) n'est pas encore repris : 36.E.
 
 ## [0.77.2] - 2026-12-28
 

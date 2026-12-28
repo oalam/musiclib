@@ -346,11 +346,11 @@ def hint(engine: Engine) -> str:
     """Ce qu'on peut faire maintenant, dit en touches : la ligne d'aide du bas de la fenêtre."""
     if engine.selector is not None:
         return "Projet : flèches gauche / droite pour choisir, Entrée pour charger"
-    if engine.aseq:
+    if engine.seq_mode:
         if engine.vox_page and engine.vox_track is None:
             page = "page VOX : tenir T (TRK) fait entrer la voix B, G la retire"
         elif engine.vox_page:
-            page = "page VOX : Ctrl = voix B au hasard, Y RHY, U DLY, I MEL   Maj + N échange"
+            page = "page VOX : Ctrl = voix B au hasard, Y RHY, U DLY, I MEL   Maj + @ échange"
         elif engine.time_page:
             page = "page TIME : Y GRV et U AMT le groove, I SRC lance les accidents"
         elif engine.seq_page:
@@ -358,13 +358,13 @@ def hint(engine: Engine) -> str:
         else:
             page = "page de la track"
         return f"ASEQ, {page}   |   pages : @ et < (SEQ, VOX, track), Ech (TIME)"
-    if engine.arp:
+    if engine.arp_mode:
         return (
-            "ARPG : ; pour le maintien, une touche de pad pour la note, puis N = ASEQ "
+            "ARPG : ; pour le maintien, une touche de pad pour la note, puis Maj + B = ASEQ "
             "(le séquenceur)   |   B tenu : réglages de l'arpège"
         )
     return (
-        "Pour le séquenceur : B (ARPG), ; (maintien), une touche de pad, N (ASEQ)   |   "
+        "Pour le séquenceur : B (ARPG), ; (maintien), une touche de pad, Maj + B (ASEQ)   |   "
         "Espace : transport"
     )
 

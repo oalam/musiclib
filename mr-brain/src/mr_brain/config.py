@@ -93,6 +93,7 @@ class AftertouchConfig(BaseModel):
 class PlayConfig(BaseModel):
     """Réglages de départ de la session ; modifiables à la MK2, jamais réécrits."""
 
+    mode: Literal["MPC", "KEYS"] = "KEYS"  # mode des pads au lancement
     quantize: Literal["off", "1/16", "1/8"] = "1/16"
     swing: int = Field(50, ge=50, le=75)
     repeat: Literal["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "1/64"] = "1/16"

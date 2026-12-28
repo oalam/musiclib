@@ -3044,12 +3044,12 @@ s'entend avec la scène `RISER` ; SHIFT relâché, le direct revient sans
 clic. Avec le verrou, SHIFT relâché ne change rien, SHIFT bref rend le
 direct. Sans les deux apps, `play` fonctionne comme avant.
 
-## Slice 36 : modes exclusifs, pads de la matrice en mode SCENE (cadrée le 2026-12-28, sept points arbitrés, rien de codé)
+## Slice 36 : modes exclusifs, pads de la matrice en mode SCENE (cadrée le 2026-12-28, huit points arbitrés, 36.A à 36.C codées)
 
 Exemple visé : au lancement, `MPC`. PATTERN : `ARPG`. SHIFT + PATTERN :
 `ASEQ`. SCENE : le mode synthé, les écrans et les encodeurs sont à
-`miss-tables` ; bouton d'écran 2, zone `MATRIX` : les 16 pads sont les
-16 cellules de la matrice, pad 7 tenu + encodeur règle sa profondeur.
+`miss-tables`, les pads jouent le synthé ; SHIFT + pad 7 : la cellule 7
+de la matrice, à régler.
 PAD MODE : retour au kit. SOLO tenu + pads 1 et 3, un encodeur tourné :
 les deux tracks bougent ensemble ; SOLO relâché, tout est rendu.
 
@@ -3082,16 +3082,25 @@ un mode, SOLO verrouillé).
 - **PATTERN tenu** garde la config de l'arpège et les presets (PATTERN
   tenu + encodeur, + pad ; PATTERN tenu puis SHIFT + pad = sauver).
   SHIFT enfoncé le premier, puis PATTERN : `ASEQ`.
-- **Pads en mode SCENE** : dans la zone `MATRIX`, une cellule de la
-  matrice 4 x 4 par pad (ligne = opérateur source, colonne = cible) ;
-  dans les autres zones, clavier de la partie visée.
+- **Pads en mode SCENE** : ils jouent le synthé, clavier de la partie
+  visée, dans toutes les zones. **L'édition de la matrice passe par
+  SHIFT + pad** : une cellule de la matrice 4 x 4 par pad (ligne =
+  opérateur source, colonne = cible). Révisé par l'utilisateur le
+  2026-12-28 : la première version (pads = cellules dans la zone
+  `MATRIX`, clavier ailleurs) est abandonnée.
 
 **Propositions, à confirmer** :
 
-1. **Pads de la matrice** : pad tenu + encodeur = profondeur de la
-   cellule (0 à 127) ; pad bref = cellule coupée ou rendue, profondeur
-   gardée ; SHIFT + pad = type (`PHASE`, `SYNC`, `RING`) ; LED :
-   intensité selon la profondeur, couleur selon le type.
+1. **SHIFT + pad, cellule de la matrice** : SHIFT tenu, pad n tenu +
+   encodeur 1 = profondeur de la cellule (0 à 127), encodeur 2 = type
+   (`PHASE`, `SYNC`, `RING`) ; SHIFT + pad bref = cellule coupée ou
+   rendue, profondeur gardée. Valable dans toutes les zones du mode
+   SCENE ; l'écran passe sur la matrice le temps du geste. SHIFT tenu,
+   les LED des pads montrent la matrice (intensité selon la profondeur,
+   couleur selon le type) ; SHIFT relâché, celles du clavier.
+   En mode SCENE, SHIFT + pad 1 / pad 2 (annuler / rétablir de la
+   boucle de gestes) cède la place ; SHIFT + bouton d'écran reste la
+   transition `miss-track`.
 2. **Côté app** : messages nouveaux vers `miss-tables` (cellule,
    profondeur, type) et retour de l'état de la matrice pour les LED ;
    sous-slice de `miss-tables` à cadrer. L'emplacement réglé reste le
@@ -3100,12 +3109,78 @@ un mode, SOLO verrouillé).
    d'avant revient au relâché), SHIFT + SCENE pour l'autre partie,
    BROWSE tenu pour le patch, la transition `miss-track` sous SHIFT +
    bouton d'écran.
-4. **Notes tenues** : `ARPG` et `ASEQ` partagent aujourd'hui leurs notes
-   et leur maintien ; à préciser ce que devient l'arpège qui tourne
-   quand on entre dans un autre mode (coupé, ou laissé en fond).
-5. **Découpage** à faire à l'ouverture de la slice : modes exclusifs et
-   boutons d'entrée ; SOLO temporaire ; échange des voix ; clavier en
-   mode SCENE ; pads de la matrice (avec `miss-tables`) ; manuel.
+4. **Notes tenues** : arbitré le 2026-12-28, **laissé en fond**.
+   L'arpège maintenu ou la séquence d'`ASEQ` continue de jouer quand on
+   entre en `MPC`, en `KEYS` ou au synthé ; on y revient par PATTERN ou
+   SHIFT + PATTERN. Un seul joueur de fond : d'`ASEQ` à `ARPG`,
+   l'arpège reprend les notes de la séquence, comme avant.
+5. **Découpage**, fait à l'ouverture de la slice le 2026-12-28 :
+
+   | Tranche | Contenu | Statut |
+   |---|---|---|
+   | 36.A | modes exclusifs et boutons d'entrée, fond, NAVIGATE sorti des modes, échange des voix | codée, v0.78.0, à essayer |
+   | 36.B | SOLO temporaire, perform verrouillé retiré | codée, v0.79.0, à essayer |
+   | 36.C | pads au clavier de la partie visée en mode synthé | codée, v0.80.0, à essayer |
+   | 36.D | SHIFT + pad = cellule de la matrice, avec la sous-slice de `miss-tables` | à cadrer côté app, à coder |
+   | 36.E | manuel (`manual/`, notes 11, 15, 18, 19, 21, 40) | à faire |
+
+**État des 36.A, 36.B et 36.C** (codées le 2026-12-28, v0.78.0 à
+v0.80.0, 513 tests verts, non commitées, jamais essayées sur la MK2).
+Choix posés en codant, à confirmer à l'essai :
+
+1. **PATTERN en `ASEQ`** : la table d'entrée dit PATTERN = `ARPG`, et
+   PATTERN tenu garde la config. Les deux sont tenus par la durée :
+   tenu ou suivi d'un réglage, la config d'`ASEQ` (`KEY`, `SCAL`,
+   banque de séquences, `RAND`) et le mode reste ; bref (moins de
+   300 ms, sans réglage), passage en `ARPG` au relâché. Depuis les
+   autres modes, PATTERN entre en `ARPG` dès l'appui.
+2. **Un appui bref sur PATTERN ne sort plus d'`ARPG`** (la bascule
+   `ARPG` ↔ clavier est défaite) ; PAD MODE ne bascule plus, il entre
+   en `MPC`.
+3. **Fond** : seul un arpège *maintenu* reste en fond ; sans maintien,
+   il s'arrête à la sortie d'`ARPG`, pads tenus compris. Les pads du
+   nouveau mode n'entrent pas dans l'arpège de fond et ne s'allument
+   pas pour lui. Le note repeat redevient disponible hors d'`ARPG` et
+   d'`ASEQ`, même avec un fond.
+4. **Arrêter le fond** : pas de geste nouveau. Revenir en `ARPG`
+   (PATTERN), puis NOTE REPEAT coupe le maintien ; depuis `ASEQ` en
+   fond, cela fait deux appuis. Un geste direct reste à décider si
+   l'essai le demande.
+5. **LED** : le bouton d'entrée du mode en cours est plein (PAD MODE
+   pour `MPC` et `KEYS`, sans distinction) ; PATTERN clignote au temps
+   tant qu'un fond joue ; SCENE faible hors du mode synthé (éteinte
+   avant) ; NAVIGATE faible en `ASEQ`, pleine tenu, éteinte ailleurs.
+6. **SCENE** : l'appui vaut dès l'enfoncement. Relâché sans geste : le
+   mode synthé reste (il n'y a plus de second appui pour l'éteindre).
+   Relâché après un geste (bouton d'écran, encodeur, BROWSE, pad
+   frappé) : le mode d'avant revient. Rien n'est quitté tant que SCENE
+   est tenu : un arpège sans maintien n'est coupé qu'au relâché sans
+   geste. Un autre bouton de mode appuyé SCENE tenu l'emporte.
+7. **SHIFT + SCENE hors du mode synthé** : sans effet, comme avant.
+8. **Étiquette du mode au synthé** : `SYN1` ou `SYN2` ; les messages
+   `SYN1 LAYER` et `LAYER OFF` disparaissent.
+9. **Échange des voix** : SHIFT + l'une ou l'autre flèche sous BROWSE,
+   en `ASEQ`. Sans voix B : message `SWAP: no voice B`, la sélection de
+   projet ne s'ouvre pas.
+10. **SOLO tenu** : rejoint MUTE et SELECT (même anti-rebond, même
+    étiquette à l'écran). MUTE ou SELECT tenu en même temps l'emporte
+    sur SOLO. Les valeurs rendues au relâché le sont par track et par
+    paramètre, même pour une track retirée du groupe entre-temps ; le
+    pitch bend revient par SHIFT, comme ailleurs. SOLO tenu avec un
+    groupe passe devant les pages d'`ASEQ` et du synthé : les encodeurs
+    règlent les pages de la track.
+11. **Clavier du synthé** : gamme et octave du clavier de `KEYS`
+    (celles de la banque) ; canal de la partie visée, que la banque
+    déclare `synth` ou non. Les notes prennent le chemin des autres
+    (DT2, puis relais 34.A). SHIFT + pad 1 / pad 2 garde pour l'instant
+    annuler / rétablir de la boucle de gestes ; la 36.D le reprendra.
+12. **Session** : le mode n'y est pas gardé, `MPC` au lancement ;
+    `play --random` entre en `ASEQ`.
+13. **PAD MODE et SHIFT + PAD MODE inversés** le 2026-12-28, après
+    essai, à la demande de l'utilisateur : PAD MODE = `KEYS`,
+    SHIFT + PAD MODE = `MPC` (v0.84.0). La table d'entrée plus haut
+    garde le cadrage d'origine. Mode du lancement : `KEYS`, demandé
+    par l'utilisateur le 2026-12-28 (v0.85.0, `play.mode` de la config).
 
 Ce que la slice défait : le calque posé par-dessus un mode (35.A), le
 perform verrouillé (slice 9), l'entrée en `ASEQ` par NAVIGATE (30.A),

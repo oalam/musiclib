@@ -35,6 +35,7 @@ aftertouch:                  # pad tenu : sa pression module la track (aftertouc
   interval_ms: 10            # au plus un message par canal sur ce délai
 
 play:
+  mode: KEYS                 # mode des pads au lancement : KEYS (clavier) ou MPC (kit)
   quantize: "1/16"         # off, 1/16, 1/8 ; GRID fait défiler
   swing: 50                  # 50-75 %, SWING + encodeur maître
   repeat: "1/16"            # division de départ du note repeat

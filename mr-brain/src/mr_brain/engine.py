@@ -45,9 +45,9 @@ Rend des messages datés `(instant_ns, message)` que l'ordonnanceur envoie.
   PATTERN + pad toujours disponibles. Les mentions live / design ci-dessus
   sont l'historique des slices 5-6.
 - Slice 9 : PATTERN + pad retiré (la DT2 seule change de pattern) ; LED GROUP
-  arrêté = la banque courante seule ; perform par SOLO (`perform_lock`) : les
-  pads ne jouent plus, un tap sur le pad n ajoute ou retire la track n au groupe
-  des encodeurs, PAD MODE en sort ; PB tenu par SHIFT ;
+  arrêté = la banque courante seule ; perform par SOLO : les pads ne jouent plus,
+  un tap sur le pad n ajoute ou retire la track n au groupe des encodeurs (SOLO
+  tenu seulement depuis la 36.B, tout est rendu au relâché) ; PB tenu par SHIFT ;
   écrans du clavier = ceux du MPC.
 - Slice 22 : boucle de gestes (`loop.py`). REC arme la boucle (départ à la mesure
   suivante), puis lecture seule, puis overdub ; REC tenu + bouton d'écran 1-4 = 1, 2, 4,
@@ -213,7 +213,9 @@ class Aftertouch:
 MidiOut = (
     NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch | Remote | Transit
 )
-MODIFIERS = ("MUTE", "SELECT")  # + pad : commande, pas de note
+MODIFIERS = ("MUTE", "SELECT", "SOLO")  # tenus, + pad : commande, pas de note (36.B)
+# slice 36.A : un seul mode à la fois, on en sort en entrant dans un autre
+Mode = Literal["MPC", "KEYS", "ARPG", "ASEQ", "SYNTH"]
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
 RANDOM_VELOCITY = 100  # note tenue de `play --random`
 SEQ_ACCENT = 0.5  # LED d'un pas accentué : blanc à mi-force, le pas lu reste le plus vif
@@ -221,7 +223,7 @@ SEQ_HISTORY = 16  # lignes remplacées par RAND que PREV peut rendre
 KEY_MIN, KEY_MAX = -5, 6  # `KEY` : demi-tons depuis la tonalité de la bank, au plus près
 SEQ_TAP_NS = 300_000_000  # ASEQ : pad relâché avant, sans encodeur tourné : pas basculé
 SHIFT_TAP_NS = 300_000_000  # transition verrouillée : SHIFT bref, sans autre geste, en sort (35.C)
-ARP_TAP_NS = 300_000_000  # PATTERN relâché avant : appui bref (sortie d'ARPG), sinon config
+ARP_TAP_NS = 300_000_000  # PATTERN relâché avant, en ASEQ : appui bref (ARPG), sinon config
 POWEROFF_HOLD_NS = 2_000_000_000  # SHIFT + ERASE tenus : extinction du Pi
 # mutes de la DT2, 1 = muté, 0 = ouvert ; `encoders.mute_cc` choisit celui que joue la MK2
 MUTE_SCOPES = {94: "global", 110: "pattern"}
@@ -334,16 +336,18 @@ class Engine:
         self._phrase_override: PhraseLength | None = None  # menu PHRASE ; None = celle de la banque
         self.menu = 0  # entrée de menu qui a le focus (index dans MENU) ; GAMME au départ
         self.clock = clock or ClockTracker()
-        self.mpc = True  # pads en MPC (table `mpc`) ; False : clavier (PAD MODE bascule)
+        # 36.A : mode courant. `arp` et `aseq` disent ce qui joue (l'arpège, la séquence),
+        # y compris en fond hors de leur mode ; `mode` dit à quoi servent pads et écrans.
+        self.mode: Mode = cfg.play.mode  # au lancement : `play.mode`, KEYS par défaut
         self.group = KEYBOARD_GROUP  # disposition du clavier (index dans `cfg.layouts`)
         self.quantize: QuantizeMode = cfg.play.quantize
         self.swing = cfg.play.swing
         self.division: str = cfg.play.repeat
         self.repeat_held = False
         self.repeat_locked = False
-        self.arp = False  # mode ARPG (PATTERN) : les pads tenus du clavier sont arpégés
-        # PATTERN tenu en ARPG : (instant de l'appui, appui qui a ouvert le mode ou servi
-        # à un réglage) ; un appui bref qui n'a servi à rien sort du mode au relâché
+        self.arp = False  # un arpège joue (mode ARPG ou ASEQ, ou laissé en fond)
+        # PATTERN tenu : (instant de l'appui, appui qui a ouvert le mode ou servi à un
+        # réglage) ; en ASEQ, un appui bref qui n'a servi à rien passe en ARPG au relâché
         self._pattern_down: tuple[int, bool] | None = None
         self.arp_order: ArpOrder = cfg.arp.order
         self.arp_octaves = cfg.arp.octaves
@@ -365,7 +369,7 @@ class Engine:
         self._arp_pos: float | None = None  # position (ticks) de la prochaine note
         self._arp_step = 0
         self._arp_residue: dict[int, int] = {}  # encodeur de la page ARP → reste de rotation
-        # slice 30.A : mode ASEQ (NAVIGATE), les notes tenues de l'arpège jouées par une séquence
+        # slice 30.A : la séquence joue les notes tenues de l'arpège (mode ASEQ, ou en fond)
         self.aseq = False
         self.seq = Sequence()
         self.seq_page = True  # page SEQ sous les encodeurs ; BROWSE passe aux pages de la track
@@ -397,9 +401,8 @@ class Engine:
         # celle qu'elle remplace) ; les 16 dernières lignes remplacées, en mémoire seulement
         self._seq_pending: tuple[_Line, bool] | None = None
         self._seq_history: list[_Line] = []
-        # slice 30.C : NAVIGATE tenu en ASEQ = clavier (appui, a servi) ; tonalité `KEY` en
-        # demi-tons depuis celle de la bank ; `KEY` et `SCAL` tournés, en attente de la mesure
-        self._nav_down: tuple[int, bool] | None = None
+        # slice 30.C : NAVIGATE tenu en ASEQ = clavier ; tonalité `KEY` en demi-tons
+        # depuis celle de la bank ; `KEY` et `SCAL` tournés, en attente de la mesure
         self.key_shift = 0
         self._key_pending: int | None = None
         self._group_pending: int | None = None
@@ -459,9 +462,10 @@ class Engine:
         self._shift_tap: int | None = None  # verrou : date de l'appui de SHIFT, None s'il a servi
         self._part_sent: int | None = None  # partie visée dite à l'app, None : aucune
         self.browsing = False  # 34.E : BROWSE tenu, liste des patchs ouverte dans l'app
-        self.overlay = False  # 35.A : calque du synthé verrouillé par SCENE
-        self.overlay_part = 0  # partie du calque, la dernière choisie
-        self._scene_down: tuple[int, bool] | None = None  # appui de SCENE : (date, geste fait)
+        self.overlay_part = 0  # partie visée en mode synthé, la dernière choisie
+        # appui de SCENE : (mode d'avant, geste fait). Sans geste, le mode synthé reste au
+        # relâché ; après un geste, le mode d'avant revient (momentané).
+        self._scene_down: tuple[Mode, bool] | None = None
         self.last_program: int | None = None  # dernier PC reçu
         self.bank: int | None = None  # banque courante, 0 = A : PC reçu ou GROUP seul
         self.last_control = ""  # dernier geste de contrôle, pour l'écran
@@ -469,8 +473,10 @@ class Engine:
         self.last_touch: tuple[int, int] | None = None  # (encodeur 1-8, instant) pour l'écran
         self.last_hit: tuple[int, int, int, int] | None = None  # (pad, note, vélocité, instant)
         self.last_hit_mpc = False  # dernière frappe jouée en MPC (écran : label et cible)
-        self.perform_lock = False  # SOLO : perform verrouillé, les pads ne jouent plus
-        self._latched: dict[int, int] = {}  # perform verrouillé : pads allumés → track visée
+        # 36.B : SOLO tenu + pads = groupe de tracks que les encodeurs règlent ensemble ;
+        # au relâché le groupe se vide et chaque valeur tournée revient
+        self._latched: dict[int, int] = {}  # pads du groupe → track visée
+        self._solo_saved: dict[tuple[int, int], int] = {}  # valeurs d'avant, à rendre
         self._released_at: dict[int, int] = {}  # SOLO : dernier relâché de chaque pad (rebonds)
         # SHIFT tenu : valeur d'avant de chaque (track, paramètre) tourné, rendue au relâché
         self._shift_saved: dict[tuple[int, int], int] = {}
@@ -508,21 +514,38 @@ class Engine:
 
     @property
     def mode_name(self) -> str:
-        """Mode courant, toujours affiché : MUTE ou SELECT tenu, SOLO, ARPG, sinon KEYS
-        ou MPC."""
+        """Mode courant, toujours affiché : MUTE, SELECT ou SOLO tenu, sinon le mode
+        (`SYN1` ou `SYN2` au synthé)."""
         for name in MODIFIERS:  # tenu : le pad commande, comme les LED
             if name in self._held_buttons:
                 return name
-        if self.perform_lock:
-            return "SOLO"
-        if self.aseq:
-            return "ASEQ"
-        return "ARPG" if self.arp else "KEYS" if self.keyboard else "MPC"
+        return f"SYN{self.overlay_part + 1}" if self.mode == "SYNTH" else self.mode
+
+    @property
+    def mpc(self) -> bool:
+        """Pads en MPC (table `mpc`) ; False : clavier."""
+        return self.mode == "MPC"
 
     @property
     def keyboard(self) -> bool:
         """Pads en clavier (vue détaillée à l'écran) ; False : MPC."""
         return not self.mpc
+
+    @property
+    def arp_mode(self) -> bool:
+        """Mode ARPG ou ASEQ : les pads du clavier entrent dans l'arpège, PATTERN tenu
+        ouvre sa config. Faux quand l'arpège joue en fond d'un autre mode."""
+        return self.mode in ("ARPG", "ASEQ")
+
+    @property
+    def seq_mode(self) -> bool:
+        """Mode ASEQ : pads = pas, pages SEQ, VOX et TIME."""
+        return self.mode == "ASEQ"
+
+    @property
+    def background(self) -> bool:
+        """Un arpège maintenu ou une séquence joue en fond, hors de son mode (36.A)."""
+        return self.arp and not self.arp_mode and bool(self._arp_notes)
 
     @property
     def sheet(self) -> tuple[str, Bank] | None:
@@ -604,19 +627,19 @@ class Engine:
     @property
     def repeat_active(self) -> bool:
         """NOTE REPEAT tenu ou verrouillé ; jamais en ARPG, où l'arpège le remplace."""
-        return not self.arp and (self.repeat_held or self.repeat_locked)
+        return not self.arp_mode and (self.repeat_held or self.repeat_locked)
 
     @property
     def arp_menu(self) -> bool:
         """Config de l'arpège à l'écran et sous les encodeurs : ARPG, PATTERN tenu."""
-        return self.arp and "PATTERN" in self._held_buttons
+        return self.arp_mode and "PATTERN" in self._held_buttons
 
     @property
     def seq_menu(self) -> bool:
         """Page SEQ à l'écran et sous les encodeurs : ASEQ, hors config de l'arpège. Un pad
         de pas tenu l'impose depuis les pages de la track : les encodeurs règlent ce pas."""
         shown = self.seq_page or self.vox_page or self.time_page or bool(self._seq_down)
-        return self.aseq and shown and not self.arp_menu
+        return self.seq_mode and shown and not self.arp_menu and not self._latched
 
     @property
     def vox_on(self) -> bool:
@@ -868,54 +891,89 @@ class Engine:
 
     @property
     def synth_part(self) -> int | None:
-        """Partie visée par les boutons d'écran et les encodeurs, None hors du synthé :
-        calque éteint, sélection de projet ouverte ou perform verrouillé."""
+        """Partie visée par les boutons d'écran et les encodeurs, None hors du mode
+        synthé, sélection de projet ouverte ou groupe SOLO tenu."""
         if self.selector is not None or self._latched:
             return None
-        # 35.A : la partie du calque, quelle que soit la track. Choisir la track 13 ou 14
-        # n'ouvre plus le synthé (retiré le 2026-12-28) : seul SCENE le fait.
+        # 35.A : la partie choisie, quelle que soit la track. Choisir la track 13 ou 14
+        # n'ouvre pas le synthé (retiré le 2026-12-28) : seul SCENE le fait.
         return self.overlay_part if self.overlay_on else None
 
     @property
     def overlay_on(self) -> bool:
-        """Calque du synthé (35.A) : verrouillé par un appui bref sur SCENE, ou le temps
-        que SCENE est tenu. Boutons d'écran, encodeurs, BROWSE et écrans vont à l'app ;
-        pads, track sélectionnée et mode ne bougent pas."""
-        return self.overlay or "SCENE" in self._held_buttons
+        """Mode synthé (36.A, le calque de la 35.A devenu un mode) : boutons d'écran,
+        encodeurs, BROWSE et écrans vont à l'app."""
+        return self.mode == "SYNTH"
 
     @property
     def synth_page(self) -> bool:
-        """Les encodeurs règlent la page de miss-tables : track au synthé, hors de la
-        config de l'arpège et des pages d'ASEQ. Le calque prend les encodeurs aux pages
-        SEQ, VOX et TIME, sauf pad de pas tenu."""
-        if self.synth_part is None or self.arp_menu:
-            return False
-        return not self.seq_menu or not self._seq_down
+        """Les encodeurs règlent la page de miss-tables : mode synthé."""
+        return self.synth_part is not None
+
+    # --- modes exclusifs (slice 36.A) ----------------------------------------------
+
+    def _enter(self, mode: Mode) -> None:
+        """Entre dans `mode` ; on sort de l'ancien en entrant. Un arpège maintenu ou une
+        séquence continue de jouer en fond hors d'ARPG et d'ASEQ ; ARPG reprend les notes
+        de la séquence, ASEQ celles de l'arpège."""
+        self._scene_down = None  # un mode choisi SCENE tenu : il reste au relâché
+        self._left(self.mode, mode)
+        self.mode = mode
+        if mode == "ARPG":
+            self.arp = True
+            self.aseq = False
+            self._seq_cursor = None
+        elif mode == "ASEQ":
+            self.arp = True
+            self.aseq = self.arp_hold = self.seq_page = True  # notes toujours maintenues
+            self.vox_page = self.time_page = False
+            self._seq_cursor = None
+            if not self._arp_notes:
+                self.last_control = "NOTES ?"
+        elif mode == "KEYS":  # le mode est déjà affiché : seule la gamme
+            self.last_control = self.layout.name
+        if self.arp_mode:
+            self.repeat_held = False
+            self._repeats.clear()
+        self.leds_dirty = True
+
+    def _left(self, old: Mode, new: Mode) -> None:
+        """Sortie de `old` vers `new`. Un arpège sans maintien s'arrête ; maintenu, il
+        reste en fond, comme la séquence."""
+        self._seq_down.clear()
+        self._arp_residue.clear()
+        held = self.arp_hold and bool(self._arp_notes)
+        if old == "ARPG" and new not in ("ARPG", "ASEQ") and not held:
+            self._leave_arp()
 
     def _scene_gesture(self) -> None:
-        """Geste du calque fait SCENE tenu : l'appui n'est plus un appui bref."""
+        """Geste du synthé fait SCENE tenu : le mode d'avant reviendra au relâché."""
         if self._scene_down is not None:
             self._scene_down = (self._scene_down[0], True)
 
     def _scene_pressed(self, shift: bool, now: int) -> None:
-        """SCENE : le calque vaut dès l'appui. SHIFT + SCENE, calque verrouillé : l'autre
-        partie."""
+        """SCENE : le mode synthé vaut dès l'appui. SHIFT + SCENE, en mode synthé :
+        l'autre partie."""
         if shift:
-            if self.overlay:
+            if self.mode == "SYNTH":
                 self.overlay_part = (self.overlay_part + 1) % len(self.cfg.synth.channels)
-                self.last_control = f"SYN{self.overlay_part + 1} LAYER"
+                self.last_control = f"SYN{self.overlay_part + 1}"
             return
-        self._scene_down = (now, False)
+        self._scene_down = (self.mode, False)
+        self.mode = "SYNTH"  # rien n'est quitté tant que SCENE est tenu
 
     def _scene_released(self, now: int) -> None:
-        """Relâché sans geste du calque : bascule du verrou, quelle que soit la durée de
-        l'appui (le dessin des écrans de l'app retarde la lecture du relâché : une limite
-        de 300 ms faisait manquer des appuis). Après un geste : le calque revient à son
-        état d'avant l'appui."""
+        """Relâché sans geste du synthé : le mode synthé reste, quelle que soit la durée
+        de l'appui (le dessin des écrans de l'app retarde la lecture du relâché : une
+        limite de 300 ms faisait manquer des appuis). Après un geste : le mode d'avant
+        revient (momentané)."""
         down, self._scene_down = self._scene_down, None
-        if down is not None and not down[1]:
-            self.overlay = not self.overlay
-            self.last_control = f"SYN{self.overlay_part + 1} LAYER" if self.overlay else "LAYER OFF"
+        if down is None:
+            return
+        self.mode = down[0]
+        if not down[1]:
+            self._enter("SYNTH")
+            self.last_control = f"SYN{self.overlay_part + 1}"
         self.leds_dirty = True
 
     def _zone(self, index: int, part: int) -> None:
@@ -960,11 +1018,8 @@ class Engine:
         miss-tables, 34.A). Une ligne de `RAND`, une seconde voix de `voice.generate`, la
         tonique de la gamme tenue dès que le transport tourne. Rend le résumé à afficher."""
         lead, other = self.cfg.synth.channels
-        self.track, self.mpc, self.arp = lead, False, True
-        self.repeat_held = False
-        self._repeats.clear()
-        self.aseq = self.arp_hold = self.seq_page = True
-        self.vox_page = self.time_page = False
+        self.track = lead
+        self._enter("ASEQ")
         self.seq, self.seq_slot = generate(self.seq, self._rng), None
         self.vox = voice.generate(self._rng)
         self.vox_lead, self.vox_track = lead, other
@@ -986,6 +1041,8 @@ class Engine:
             self._button(ev, now)
             if ev.name == "SHIFT" and not ev.pressed:
                 return self._release_shift(now)
+            if ev.name == "SOLO" and not ev.pressed:
+                return self._release_solo(now)
             return []
         if isinstance(ev, EncoderEvent):
             if ev.index == 0:
@@ -1094,7 +1151,7 @@ class Engine:
         if self.arp_menu:
             self._arp_turn(index, delta, now)
             return []
-        if self.seq_menu and not self.synth_page:  # 35.A : le calque passe devant
+        if self.seq_menu:
             self._seq_turn(index, delta, now)
             return []
         if (part := self.synth_part) is not None:  # 34.C : la page affichée par l'app
@@ -1123,21 +1180,23 @@ class Engine:
     # --- arpégiateur : mode ARPG (slice 11) -------------------------------------
 
     def _pattern_pressed(self, now: int) -> None:
-        """PATTERN : entre en ARPG (clavier) ; déjà en ARPG, l'appui ouvre la config tant
-        qu'il est tenu, et sort du mode au relâché s'il a été bref et n'a rien réglé."""
-        self._pattern_down = (now, not self.arp)
-        if self.arp:
+        """PATTERN : entre en ARPG ; SHIFT + PATTERN : en ASEQ (36.A). Tenu, il ouvre la
+        config du mode. Déjà en ASEQ, sans SHIFT : la config tant qu'il est tenu, et ARPG
+        au relâché s'il a été bref et n'a rien réglé."""
+        if "SHIFT" in self._held_buttons:
+            self._pattern_down = (now, True)
+            if self.mode != "ASEQ":
+                self._enter("ASEQ")
             return
-        self.arp = True
-        self.mpc = False
-        self.repeat_held = False
-        self._repeats.clear()
+        self._pattern_down = (now, self.mode != "ASEQ")
+        if not self.arp_mode:
+            self._enter("ARPG")
 
     def _pattern_released(self, now: int) -> None:
         down, self._pattern_down = self._pattern_down, None
         brief = down is not None and not down[1] and now - down[0] < ARP_TAP_NS
-        if self.arp and brief and not self.aseq:  # en ASEQ, PATTERN ne sort pas du mode
-            self._leave_arp()
+        if self.mode == "ASEQ" and brief:  # ARPG reprend les notes de la séquence
+            self._enter("ARPG")
         self.leds_dirty = True
 
     def _pattern_used(self) -> None:
@@ -1146,7 +1205,7 @@ class Engine:
             self._pattern_down = (self._pattern_down[0], True)
 
     def _leave_arp(self) -> None:
-        """Sortie : l'arpège et son maintien s'arrêtent (les note off sont déjà planifiés)."""
+        """L'arpège et son maintien s'arrêtent (les note off sont déjà planifiés)."""
         self.arp = self.arp_hold = self.aseq = False
         self._seq_down.clear()
         self._arp_residue.clear()
@@ -1604,8 +1663,9 @@ class Engine:
         self.leds_dirty = True
 
     def _vox_swap(self) -> None:
-        """SHIFT + NAVIGATE : la ligne passe sur la track de B et la réponse sur celle de
-        A, au premier temps de la mesure suivante ; tout de suite si rien ne joue."""
+        """SHIFT + flèche sous BROWSE, en ASEQ (36.A) : la ligne passe sur la track de B
+        et la réponse sur celle de A, au premier temps de la mesure suivante ; tout de
+        suite si rien ne joue."""
         self._vox_swap_pending = not self._vox_swap_pending
         self._note("SWAP" if self._vox_swap_pending else "SWAP OFF")
         if self._vox_swap_pending and not self._seq_live:
@@ -1788,34 +1848,6 @@ class Engine:
         return [(off, NoteOff(tail[0], tail[1]))]
 
     # --- séquenceur : mode ASEQ (slice 30.A, SEQUENCEUR.md) ----------------------------
-
-    def _navigate(self, now: int) -> None:
-        """NAVIGATE : entre en ASEQ (depuis ARPG, KEYS ou MPC). Déjà en ASEQ : tenu, les
-        pads sont le clavier (30.C) ; bref et sans pad frappé, retour en ARPG au relâché.
-        Les notes tenues et la séquence sont gardées dans les deux sens."""
-        self._seq_down.clear()
-        self.leds_dirty = True
-        if self.aseq:
-            self._nav_down = (now, False)
-            return
-        self._nav_down = (now, True)  # l'appui qui ouvre le mode n'en sort pas
-        if not self.arp:
-            self.arp = True
-            self.mpc = False
-            self.repeat_held = False
-            self._repeats.clear()
-        self.aseq = self.arp_hold = self.seq_page = True  # notes toujours maintenues
-        self.vox_page = self.time_page = False
-        if not self._arp_notes:
-            self.last_control = "NOTES ?"
-        self._seq_cursor = None
-
-    def _navigate_released(self, now: int) -> None:
-        down, self._nav_down = self._nav_down, None
-        if self.aseq and down is not None and not down[1] and now - down[0] < SEQ_TAP_NS:
-            self.aseq = False
-            self._seq_cursor = None
-        self.leds_dirty = True
 
     def _seq_pad(self, pad: int, ev: PadEvent, now: int) -> list[Timed]:
         """Pad en ASEQ : un pas. Appui bref, sans encodeur tourné : allumé ou éteint, au
@@ -2377,10 +2409,8 @@ class Engine:
     # --- perform : SOLO -------------------------------------------------------
 
     def _latch(self, pad: int) -> None:
-        """Perform verrouillé : un tap ajoute la track n du pad n au groupe, un second la
-        retire (grille des tracks, jamais la table `mpc`)."""
-        self._consumed.add(pad)  # pas de note jusqu'au relâché
-        self.leds_dirty = True
+        """SOLO tenu : un tap ajoute la track n du pad n au groupe, un second la retire
+        (grille des tracks, jamais la table `mpc`)."""
         if self._latched.pop(pad, None) is not None:
             self.last_control = f"PERF -T{pad:02d}"
             return
@@ -2389,11 +2419,18 @@ class Engine:
             self._latched[pad] = track
             self.last_control = f"PERF +T{track:02d}"
 
-    def _toggle_lock(self) -> None:
-        """SOLO : perform verrouillé ou pads rejoués ; la sortie vide le groupe."""
-        self.perform_lock = not self.perform_lock
-        if not self.perform_lock:
-            self._latched.clear()
+    def _release_solo(self, now: int) -> list[Timed]:
+        """SOLO relâché (36.B) : le groupe se vide, chaque paramètre tourné revient à sa
+        valeur d'avant."""
+        out: list[Timed] = []
+        for (track, param), value in sorted(self._solo_saved.items()):
+            self.faders.received(track, param, value)
+            self._loop_param(None, "SOLO", track, param, value, now)
+            out.append((now, self._param_out(track - 1, param, value)))
+        self._solo_saved.clear()
+        self._latched.clear()
+        self.leds_dirty = True
+        return self._journal_out(out, "mk2")
 
     def _perform_turn(self, index: int, delta: int, now: int) -> list[Timed]:
         """Encodeur en perform : même pas sur chaque track tenue."""
@@ -2412,6 +2449,8 @@ class Engine:
             if value is None:
                 continue
             self._keep_for_shift(track, param, before)
+            if param != PITCH_BEND:  # rendu au relâché de SOLO (le PB a son centre)
+                self._solo_saved.setdefault((track, param), before)
             who = "FX" if param in self.faders.fixed else f"PERF T{track:02d}"
             self.last_control = f"{who} {name} {value}"
             if param == PITCH_BEND:
@@ -2424,6 +2463,9 @@ class Engine:
 
     def _command(self, pad: int, now: int) -> list[Timed]:
         held = self._held_buttons
+        if "SOLO" in held and not held & {"SELECT", "MUTE"}:
+            self._latch(pad)
+            return []
         if "SELECT" in held:  # la 16 = AUTO CHANNEL : la track active de la DT2
             self.track = pad
             auto = pad == self.cfg.midi.auto_channel
@@ -2851,18 +2893,19 @@ class Engine:
             if name == "REC" and not self._rec_used:
                 self._rec_toggle(now)
             if name == "NAVIGATE":
-                self._navigate_released(now)
+                self.leds_dirty = True
             if name == "SWING":
                 down, self._swing_down = self._swing_down, None
-                if self.aseq and down is not None and not down[1] and now - down[0] < SEQ_TAP_NS:
+                brief = down is not None and not down[1] and now - down[0] < SEQ_TAP_NS
+                if self.seq_mode and brief:
                     self._time_toggle()
             if name == "DUPLICATE":
                 down, self._dup_down = self._dup_down, None
                 brief = down is not None and not down[1] and now - down[0] < SEQ_TAP_NS
-                if self.aseq and brief and self._seq_copy is None:  # aucun pad frappé
+                if self.seq_mode and brief and self._seq_copy is None:  # aucun pad frappé
                     self._snap_toggle()
                 self._seq_copy = None
-            if name == "ERASE" and self._erase_alone and self.aseq:
+            if name == "ERASE" and self._erase_alone and self.seq_mode:
                 self._erase_alone = False  # en ASEQ, ERASE ne vide pas la boucle de gestes
                 if not self._seq_erase_used and self.vox_page:  # page VOX : coups de B rendus
                     self.vox.cuts = [False] * SEQ_STEPS
@@ -2891,7 +2934,7 @@ class Engine:
             self._erase_alone = False
             self.last_control = "POWER OFF: hold 2 s"
             return
-        if name == "ERASE" and self.aseq and self.arp_menu and not shift:
+        if name == "ERASE" and self.seq_mode and self.arp_menu and not shift:
             self._erase_alone = False  # ni séquence à plat, ni boucle vidée au relâché
             self._harmony_reset()
             return
@@ -2904,7 +2947,7 @@ class Engine:
         if name == "DUPLICATE":
             self._seq_copy = None
             self._dup_down = (now, shift)
-            if shift and self.aseq and self._snap is not None:  # la capture est oubliée
+            if shift and self.seq_mode and self._snap is not None:  # la capture est oubliée
                 self._snap, self._snap_back = None, False
                 self._note("SNAP OFF")
             return
@@ -2961,6 +3004,12 @@ class Engine:
         if shift and name.startswith("GROUP_"):
             self._recalibrate(GROUPS.index(name[-1]) * BLOCK_BARS + 1)
             return
+        if shift and name in ("BROWSE_LEFT", "BROWSE_RIGHT") and self.seq_mode:
+            if self.vox_on:  # 36.A : échange des deux voix, en ASEQ seulement
+                self._vox_swap()
+            else:
+                self._note("SWAP: no voice B")
+            return
         if shift and name in ("BROWSE_LEFT", "BROWSE_RIGHT"):  # sélection de projet
             if self.selector is not None:
                 self.selector = None
@@ -2976,25 +3025,25 @@ class Engine:
             # ASEQ : SEQ, VOX, puis les pages de la track, en boucle dans les deux sens
             page = self.faders.page_index
             part = self.synth_part
-            if part is not None:  # 35.A : calque du synthé, la page de la zone, même en ASEQ
+            if part is not None:  # mode synthé : la page de la zone
                 self._scene_gesture()
                 self._remote.append(remote.page(step))
                 self.last_control = f"SYN{part + 1} page {'+' if step > 0 else '-'}"
                 self.leds_dirty = True
                 return
-            if self.aseq and self.time_page:  # depuis TIME : comme depuis SEQ
+            if self.seq_mode and self.time_page:  # depuis TIME : comme depuis SEQ
                 self.time_page, self.seq_page = False, True
-            if self.aseq and self.seq_page:
+            if self.seq_mode and self.seq_page:
                 self.seq_page, self.vox_page = False, step > 0
-            elif self.aseq and self.vox_page:
+            elif self.seq_mode and self.vox_page:
                 self.seq_page, self.vox_page = step < 0, False
             else:
                 page = self.faders.cycle(step)  # en boucle
                 edge = 0 if step > 0 else self.faders.n_pages - 1
-                done = self.aseq and page == edge  # le tour fini : retour à SEQ ou à VOX
+                done = self.seq_mode and page == edge  # le tour fini : retour à SEQ ou à VOX
                 self.seq_page, self.vox_page = done and step > 0, done and step < 0
             shown = f"{page + 1}/{self.faders.n_pages}"
-            if self.aseq and (self.seq_page or self.vox_page):
+            if self.seq_mode and (self.seq_page or self.vox_page):
                 shown = "SEQ" if self.seq_page else "VOX"
             self.last_control = f"page {shown}"
             self.leds_dirty = True
@@ -3004,27 +3053,19 @@ class Engine:
             return
         if name.startswith("GROUP_"):
             self._choose_bank(GROUPS.index(name[-1]))
-        elif name == "SOLO" or (name == "PAD_MODE" and self.perform_lock):
-            self._toggle_lock()  # PAD MODE sous SOLO : sortie, disposition inchangée
-        elif name == "NAVIGATE" and shift and self.vox_on:
-            self._vox_swap()
-        elif name == "NAVIGATE":
-            self._navigate(now)
+        elif name == "NAVIGATE":  # 36.A : plus un mode ; tenu en ASEQ, les pads = clavier
+            self._seq_down.clear()
         elif name == "PATTERN":
             self._pattern_pressed(now)
-        elif name == "PAD_MODE":  # MPC <-> clavier ; les notes tenues gardent leur cible
-            if self.arp:  # ARPG : sortie vers MPC
-                self._leave_arp()
-            self.mpc = not self.mpc
-            if not self.mpc:  # le mode est déjà affiché en bas à gauche : seule la gamme
-                self.last_control = self.layout.name
+        elif name == "PAD_MODE":  # 36.A, inversé le 2026-12-28 : KEYS, SHIFT + PAD MODE : MPC
+            self._enter("MPC" if shift else "KEYS")
         elif name == "GRID":
             i = QUANTIZE_CYCLE.index(self.quantize)
             self.quantize = QUANTIZE_CYCLE[(i + 1) % len(QUANTIZE_CYCLE)]
-        elif name == "NOTE_REPEAT" and self.aseq:  # notes toujours maintenues en ASEQ
+        elif name == "NOTE_REPEAT" and self.seq_mode:  # notes toujours maintenues en ASEQ
             if "PATTERN" in held:
                 self._seq_random(back=shift)
-        elif name == "NOTE_REPEAT" and self.arp:
+        elif name == "NOTE_REPEAT" and self.arp_mode:
             before = self._loop_settings()
             self._set_hold(not self.arp_hold)
             self._loop_changed(None, "HOLD", before, now)
@@ -3059,11 +3100,9 @@ class Engine:
                 self._consumed.discard(pad)
                 self._released_at[pad] = now
             return []
-        seq_pad = self.aseq and not self.perform_lock and not self._held_buttons & set(MODIFIERS)
+        seq_pad = self.seq_mode and not self._held_buttons & set(MODIFIERS)
         if seq_pad and "NAVIGATE" in self._held_buttons:  # NAVIGATE tenu : le clavier (30.C)
             seq_pad = False
-            if ev.pressed and self._nav_down is not None:
-                self._nav_down = (self._nav_down[0], True)  # le relâché ne sortira pas du mode
         if seq_pad and pad not in self._pressure:  # tenu d'avant l'entrée : sa note, pas un pas
             return self._seq_pad(pad, ev, now)
         if ev.pressed and pad not in self._pressure and self.arp_menu:  # banque de presets
@@ -3087,11 +3126,6 @@ class Engine:
             self._consumed.add(pad)
             self.leds_dirty = True
             return self._command(pad, now) if not self._bounce(pad, now) else []
-        if ev.pressed and pad not in self._pressure and self.perform_lock:
-            self._consumed.add(pad)
-            if not self._bounce(pad, now):
-                self._latch(pad)
-            return []
         if ev.pressed:
             was_held = pad in self._pressure
             self._pressure[pad] = ev.pressure
@@ -3101,6 +3135,8 @@ class Engine:
             elif not was_held:  # pad tenu à la fin d'un repeat : pas de nouvelle frappe
                 self._attacks[pad] = _Attack(now, ev.pressure)
                 self.leds_dirty = True
+                if self.mode == "SYNTH":  # 36.C : une note jouée SCENE tenu est un geste
+                    self._scene_gesture()
             else:
                 self._loop_pressure(pad, ev.pressure, now)
             return self.tick(now)
@@ -3146,7 +3182,8 @@ class Engine:
         window = int(self.cfg.velocity.window_ms * 1e6)
         out: list[Timed] = []
         for pad in [p for p, a in self._attacks.items() if now - a.start >= window]:
-            out += self._fire(pad, now)
+            if pad in self._attacks:  # `_fire` rappelle `tick` (arpège, repeat) : déjà parti
+                out += self._fire(pad, now)
         horizon = now + int(self.cfg.play.horizon_ms * 1e6)
         out += self._loop_tick(now, horizon)  # avant l'arpège : il joue leurs réglages
         div = DIVISION_TICKS[self.division]
@@ -3232,10 +3269,13 @@ class Engine:
 
     def target(self, pad: int) -> tuple[int, int]:
         """(canal 0-15, note) du pad : tranche de la table `mpc` sur le canal de sa track,
-        ou note du clavier sur la track sélectionnée (la 16 = AUTO CHANNEL)."""
+        ou note du clavier sur la track sélectionnée (la 16 = AUTO CHANNEL). En mode
+        synthé (36.C) : le clavier, sur le canal de la partie visée."""
         if self.mpc:
             entry = self.cfg.mpc_pad(pad)
             return entry.track - 1, entry.note
+        if self.mode == "SYNTH":
+            return self.cfg.synth.channels[self.overlay_part] - 1, pad_note(self.layout, pad)
         return self.track - 1, pad_note(self.layout, pad)
 
     def _fire(self, pad: int, now: int) -> list[Timed]:
@@ -3250,7 +3290,7 @@ class Engine:
             self._sounding[pad] = (channel, note, now)
             return self._journal_out([(now, NoteOn(channel, note, vel))], "mk2")
         here = self.clock.ticks_at(now) or ticks  # position où le geste prend effet
-        if self.arp:  # la note entre dans l'arpège au lieu de sonner
+        if self.arp_mode:  # la note entre dans l'arpège au lieu de sonner
             self._arp_add(pad, channel, note, vel, ticks)
             self._loop_pad_on(pad, "arp", channel, note, vel, att.peak, here, ticks)
             return self.tick(now)
@@ -3291,9 +3331,10 @@ class Engine:
 
     def leds(self) -> LedState:
         dim = self.cfg.leds.dim
-        lit = set(self._attacks) | set(self._sounding) | set(self._repeats) | set(self._arp_notes)
+        lit = set(self._attacks) | set(self._sounding) | set(self._repeats)
+        if self.arp_mode:  # en fond, l'arpège ne marque pas les pads d'un autre mode
+            lit |= set(self._arp_notes)
         lit = {self._real(p) for p in lit}  # gestes rejoués par la boucle : leur pad d'origine
-        lit |= set(self._latched)  # pads du groupe SOLO : pleins
         held = self._held_buttons
         pads: list[RGB] = [(0, 0, 0)] * N_PADS
         slots, shown = self.arp_slots(), self.arp_preset_shown
@@ -3313,7 +3354,10 @@ class Engine:
                     pads[index] = self.cfg.leds.mute_unknown if muted is None else track
             elif "SELECT" in held:
                 pads[index] = track if pad == self.track else (0, 0, 0)
-            elif self.aseq and self.arp_menu and not self.perform_lock:
+            elif "SOLO" in held:  # le groupe en vert, le reste en bleu faible
+                on = pad in self._latched
+                pads[index] = self.cfg.leds.perform_on if on else self.cfg.leds.perform_idle
+            elif self.seq_mode and self.arp_menu:
                 # banque de séquences : occupé faible, en cours plein, rappel en attente clignotant
                 if pad in self.seq_user:
                     full = self.cfg.leds.preset
@@ -3321,7 +3365,7 @@ class Engine:
                         pads[index] = full if beat else (0, 0, 0)
                     else:
                         pads[index] = full if pad == seq_shown else scale(full, dim)
-            elif self.aseq and not self.perform_lock and "NAVIGATE" not in held:
+            elif self.seq_mode and "NAVIGATE" not in held:
                 # les 16 pas, à la couleur de la track ; NAVIGATE tenu : le clavier
                 step = pad_step(pad)
                 color = self.cfg.track_colors[self.vox_lead if self.vox_on else self.track]
@@ -3353,9 +3397,6 @@ class Engine:
                 if slot is not None:
                     full = self.cfg.leds.preset
                     pads[index] = full if slot[0] == shown else scale(full, dim)
-            elif self.perform_lock:  # SOLO : remplace les couleurs du MPC et du clavier
-                on = pad in self._latched
-                pads[index] = self.cfg.leds.perform_on if on else self.cfg.leds.perform_idle
             else:
                 full, rest = self._pad_full(pad)
                 pads[index] = full if pad in lit else scale(full, dim if rest else 0)
@@ -3370,7 +3411,7 @@ class Engine:
             if self.bank is not None:
                 groups[self.bank] = self.cfg.leds.bank
         low = round(LED_MAX * dim)
-        snap = self.aseq and self._snap is not None
+        snap = self.seq_mode and self._snap is not None
         if self.loop is None or self.loop_state == "off":
             rec = 0
         elif self.loop_state == "play":
@@ -3382,19 +3423,21 @@ class Engine:
         if self.selector is not None:  # sélection : la session du projet choisi est armée
             entry = self.selector.current
             rec = LED_MAX if entry is not None and entry.name in self.armed else 0
+        arp_held = self.arp_mode and self.arp_hold
         buttons = {
             "REC": rec,
             "GRID": LED_MAX if self.quantize != "off" else 0,
-            "NOTE_REPEAT": LED_MAX if self.repeat_active or self.arp_hold else 0,
-            "PATTERN": LED_MAX if self.arp else low,
-            "NAVIGATE": LED_MAX if self.aseq else low,
+            "NOTE_REPEAT": LED_MAX if self.repeat_active or arp_held else 0,
+            # 36.A : chaque bouton d'entrée plein dans son mode ; PATTERN clignote au temps
+            # tant qu'un arpège ou une séquence joue en fond
+            "PATTERN": LED_MAX if self.arp_mode or (self.background and beat) else low,
+            "NAVIGATE": LED_MAX if "NAVIGATE" in held else low if self.seq_mode else 0,
             # capture d'ASEQ : allumée tant qu'elle existe, clignote en attendant son retour
             "DUPLICATE": LED_MAX if snap and (beat or not self._snap_back) else 0,
-            "SWING": LED_MAX if self.swing > 50 or (self.aseq and self.time_page) else 0,
+            "SWING": LED_MAX if self.swing > 50 or (self.seq_mode and self.time_page) else 0,
             "PLAY": LED_MAX if st is not None and st.half_beat_on else 0,  # au tempo
-            "PAD_MODE": low if self.mpc else LED_MAX,
-            "SOLO": LED_MAX if self.perform_lock else low,
-            "SCENE": LED_MAX if self.overlay_on else 0,  # 35.A : calque du synthé
+            "PAD_MODE": LED_MAX if self.mode in ("MPC", "KEYS") else low,
+            "SCENE": LED_MAX if self.overlay_on else low,  # mode synthé
         }
         for name in MODIFIERS:
             buttons[name] = LED_MAX if name in held else low

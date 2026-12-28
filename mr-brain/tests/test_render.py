@@ -154,7 +154,7 @@ def test_mode_tag_always_shown(cfg: Config) -> None:
     held = render.right(eng, 0).crop(render.TAG_BOX_REPEAT)
     assert held.getpixel((1, 1)) and held.tobytes() != mpc
     eng.handle(ButtonEvent("NOTE_REPEAT", False), 0)
-    eng.handle(ButtonEvent("PAD_MODE", True), 0)  # sort de SOLO, toujours en MPC
+    eng.handle(ButtonEvent("SOLO", False), 0)  # 36.B : SOLO ne vaut que tenu
     assert eng.mode_name == "MPC"
     assert render.right(eng, 0).crop(render.TAG_BOX).tobytes() == mpc
 
@@ -365,7 +365,8 @@ def test_aseq_right_screen_draws_the_sequence(cfg: Config) -> None:
     """ASEQ au repos : la séquence prend le bandeau droit, 16 px par pas. LEN à 12 : un
     trait à la limite ; un pas éteint n'est plus qu'un point ; un accent monte plus haut."""
     eng = Engine(cfg, running_clock(80))
-    eng.handle(ButtonEvent("NAVIGATE", True), 0)
+    for name, down in (("SHIFT", True), ("PATTERN", True), ("PATTERN", False), ("SHIFT", False)):
+        eng.handle(ButtonEvent(name, down), 0)  # SHIFT + PATTERN : ASEQ (36.A)
     eng.seq.length = 12
     eng.seq.on[1] = False
     eng.seq.typ[2] = "X"
@@ -387,8 +388,9 @@ def test_aseq_key_and_scal_mark_the_bank_and_blink_while_waiting(
     bank ; une valeur qui attend la mesure clignote. Au repos, écarté de la bank : la
     tonalité jouée et `BANK Bb PHRG` dans le bandeau gauche."""
     eng = Engine(cfg, running_clock(80), project)
-    for name in ("GROUP_D", "NAVIGATE"):
+    for name in ("GROUP_D", "SHIFT", "PATTERN"):
         eng.handle(ButtonEvent(name, True), 0)
+    for name in ("GROUP_D", "PATTERN", "SHIFT"):
         eng.handle(ButtonEvent(name, False), 0)
     rest = render.left(eng, 10 * SECOND)
     eng.handle(ButtonEvent("PATTERN", True), 0)
@@ -410,6 +412,7 @@ def test_second_voice_row_on_the_right_screen(cfg: Config) -> None:
 
     eng = Engine(cfg)
     eng.arp = eng.aseq = True
+    eng.mode = "ASEQ"
     eng.seq.on = [i in (0, 3, 6, 10, 12) for i in range(16)]
     plain = render.right(eng, 0)
     eng.vox_track, eng.vox_lead = 14, 13
@@ -427,6 +430,7 @@ def test_accident_tag_on_the_right_screen(cfg: Config) -> None:
 
     eng = Engine(cfg)
     eng.arp = eng.aseq = True
+    eng.mode = "ASEQ"
     plain = render.right(eng, 0)
     eng.fx = Accident(0, 0.0, "SIG 7/16", length=7)
     shown = render.right(eng, 0)
@@ -441,7 +445,7 @@ def test_synth_track_shows_zones_instead_of_faders(cfg: Config) -> None:
     eng.synth_direct = True
     eng.track = 13  # la track 13 seule n'ouvre plus le synthé : les faders restent
     faders = render.left(eng, 0).tobytes()
-    eng.overlay = True
+    eng.mode = "SYNTH"
     zones = render.left(eng, 0).tobytes()
     assert zones != faders
     eng.handle(ButtonEvent("DISPLAY_2", True), 0)
