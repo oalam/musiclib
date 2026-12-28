@@ -110,6 +110,17 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.78.0] - 2026-12-28
+
+### Ajouté
+
+- [25] Commande de la MK2 : CC 40 à 47 du canal 16, le tour de
+  l'encodeur 1 à 8 fait CONTROL tenu. La fenêtre le prend pour le geste
+  `Ctrl` + encodeur du clavier : l'effet d'une case `FX` (un cran par
+  effet, 16 par tour), le dossier de tables sur `TBL`, l'octave sur
+  `TUNE` et `PIT`, la source d'une route de la matrice. Sans effet sur
+  la page `PERF`. Demande mr-brain v0.87.0.
+
 ## [0.75.0] - 2026-12-28
 
 ### Ajouté

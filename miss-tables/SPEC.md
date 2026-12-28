@@ -1090,6 +1090,7 @@ bouge.
 | 16 à 23 | tour de l'encodeur 1 à 8, pas bruts : pris pour une case à crans | relative : 1 à 63 = vers la droite, 65 à 127 = vers la gauche (valeur - 128) ; 0 et 64 : rien |
 | 24 à 31 | le même tour, pas accélérés : pris pour une case continue | relative, de même |
 | 32 à 39 | tour de l'encodeur 1 à 8, SHIFT tenu : réglage fin, pas bruts | relative, de même |
+| 40 à 47 | le même tour, CONTROL tenu, pas bruts : le `Ctrl` + encodeur du clavier (slice 25) | relative, de même |
 | 102 | partie visée | 0 = partie 1, 1 = partie 2 |
 | 103 | zone | 0 à 7, le bouton d'écran 1 à 8 ; la zone déjà affichée = appui répété |
 | 104 | page de la zone | relative : 1 = suivante, 127 = précédente |
@@ -1115,6 +1116,12 @@ bouge.
     en pas bruts, sans accélération. Case continue : la plage en
     8 tours. `TUNE`, `PIT`, pas de `STEPS` : au centième, 1 024 / 8 =
     128 centièmes par tour. Sans effet sur un choix.
+- CONTROL tenu (slice 25, CC 40 à 47) : le geste `Ctrl` + encodeur du
+  clavier, en pas bruts, 16 crans par tour. Sur une case `FX`, il
+  change l'effet que la case porte ; sur `TBL`, le dossier de tables ;
+  sur `TUNE` et `PIT`, l'octave ; dans la matrice, la source. Sans
+  effet sur les autres cases et sur la page `PERF`. `mr-brain`
+  n'envoie alors que cette plage, CONTROL passe devant SHIFT.
 - Ces CC ne vont pas au moteur. Tout autre message du canal 16 suit le
   chemin de jeu (partie 1, ou partie 2 si son canal est le 16).
 - La fenêtre suit dans les deux modes du clavier, `PLAY` et `EDIT`.
@@ -1394,6 +1401,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.A | commandes de la MK2 reçues par le port (CC du canal 16 : partie, zone, page, encodeurs), huit zones dans la façade, la fenêtre suit | 0.69.0 | codé le 2026-12-28 ; 380 tests verts ; jamais essayé avec `mr-brain` ni la MK2 (ARBITRAGES.md, « État de la 21.A ») |
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
+| 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

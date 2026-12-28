@@ -6,7 +6,8 @@
 // « Slice 21 », 21.A) : mr-brain les envoie en CC sur un canal reserve, hors
 // des canaux des parties. La fenetre les suit comme elle suit le clavier du
 // Mac. Un tour d'encodeur arrive en trois echelles : mr-brain ne sait pas ce
-// que la case regle, l'app choisit. Sans JUCE : commun a l'app Mac et, plus tard, a l'hote du Pi 5.
+// que la case regle, l'app choisit. Une quatrieme plage porte le tour fait
+// CONTROL tenu (slice 25). Sans JUCE : commun a l'app Mac et, plus tard, a l'hote du Pi 5.
 //
 // La table est tenue a la main dans SPEC.md (« Commandes de la MK2 ») et dans
 // mr-brain (src/mr_brain/remote.py) : les deux programmes ne partagent pas de
@@ -20,6 +21,7 @@ namespace misstables::host::remote
     inline constexpr int ccEncoder = 16;     // 16 a 23 : encodeurs 1 a 8, pas bruts (reglage a crans)
     inline constexpr int ccEncoderFast = 24; // 24 a 31 : les memes, pas acceleres (reglage continu)
     inline constexpr int ccEncoderFine = 32; // 32 a 39 : les memes, SHIFT tenu, pas bruts (reglage fin)
+    inline constexpr int ccEncoderAlt = 40;  // 40 a 47 : les memes, CONTROL tenu, pas bruts : le Ctrl du clavier (slice 25)
     inline constexpr int ccPart = 102;       // 0 : partie 1, 1 : partie 2
     inline constexpr int ccZone = 103;       // 0 a 7 : zone du bouton d'ecran 1 a 8
     inline constexpr int ccPage = 104;       // valeur relative : page suivante ou precedente
@@ -31,8 +33,9 @@ namespace misstables::host::remote
     struct Command
     {
         enum class Kind { part, zone, page, turn, browser, patch, family, perf };
-        // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case.
-        enum class Scale { raw, fast, fine };
+        // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case ;
+        // alt : CONTROL tenu, ce que la case porte (l'effet d'une case FX), comme Ctrl au clavier.
+        enum class Scale { raw, fast, fine, alt };
         Kind kind = Kind::part;
         int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7 ; browser : 1 ouverte, 0 fermee
         int steps = 0;     // page, family : +1 ou -1 ; turn : pas de la facade, signes ; patch : crans, signes
@@ -54,7 +57,7 @@ namespace misstables::host::remote
         if (status != (0xb0 | (channel - 1)) || data1 > 127 || data2 > 127)
             return false;
         const int cc = data1, value = data2;
-        if (cc >= ccEncoder && cc < ccEncoderFine + encoders)
+        if (cc >= ccEncoder && cc < ccEncoderAlt + encoders)
         {
             if (relative(value) == 0)
                 return false;

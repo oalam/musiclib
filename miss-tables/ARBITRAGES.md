@@ -7908,6 +7908,39 @@ la table des CC de `SPEC.md` sont à jour.
 - Macros bougées par les verrous `VAL1` à `VAL8` de la DT2 (21.B).
 - Valeur des macros gardée par pattern ou par projet (21.C).
 
+## Slice 25 : `Ctrl` + encodeur depuis la MK2 (bouton arbitré le 2026-12-28, codée le 2026-12-28, v0.78.0, 405 tests verts, jamais essayée)
+
+Exemple visé : mode SCENE, bouton d'écran 8, la page `FX` et ses
+8 cases. CONTROL tenu, encodeur 3 tourné d'un cran : la case 3 passe de
+`OFF` à `FILT`, puis `KILL`, `LOFI`… CONTROL relâché, le même encodeur
+dose l'effet.
+
+Demande de l'utilisateur du 2026-12-28 : poser un effet depuis la MK2,
+ce qui ne se faisait qu'au clavier du Mac (`Ctrl` + encodeur). Le côté
+MK2 est dans `mr-brain/ARBITRAGES.md`, « Slice 38 ».
+
+**Arbitré par l'utilisateur le 2026-12-28** : le bouton tenu est
+CONTROL (sans rôle jusque-là), choisi sur sa place, à gauche des
+écrans, au-dessus de BROWSE.
+
+**Codé, sans proposition à part** (à confirmer à l'essai) :
+
+1. **Une quatrième plage de CC d'encodeur**, 40 à 47 du canal 16,
+   relative comme les trois autres, en pas bruts. `host/Remote.h` la
+   rend en `Scale::alt` ; la fenêtre appelle `Facade::turn` avec `alt`,
+   le drapeau de `Ctrl` au clavier.
+2. **Tout ce que `Ctrl` + encodeur fait au clavier vient avec** : effet
+   d'une case `FX`, dossier de tables sur `TBL`, octave sur `TUNE` et
+   `PIT`, source d'une route de la matrice. Rien d'ajouté à la façade.
+3. **Un cran tous les 64 pas** : 1 024 / 64 = 16 effets par tour
+   d'encodeur de la MK2, sans accélération.
+4. **Page `PERF`** : sans effet, une macro n'a rien d'autre à porter.
+5. **Hors périmètre** : `Ctrl` + `Alt` + encodeur (destination et
+   module voisin d'une route de la matrice), remise d'une page à l'état
+   sauvé, tirage au hasard, sauvegarde du patch (`Cmd` + `S`) : toujours
+   au clavier du Mac. Un effet posé depuis la MK2 n'est donc gardé que
+   si le patch est sauvé au Mac.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

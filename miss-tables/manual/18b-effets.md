@@ -76,10 +76,25 @@ L'ordre des cases est l'ordre du traitement : la case 1 passe avant la
 case 2. Pour un delay ou une réverbe, poser `DLY` ou `REV` dans une
 case : sa valeur est l'envoi au bus, réglé dans le module `BUS`.
 
-Sur la MK2, ce geste n'existe pas encore : les pages d'édition du
-synthé sont un mode de `mr-brain` qui reste à coder. Le geste prévu
-est le même, un bouton tenu à la place de `Ctrl` ; il sera décrit ici
-quand le mode existera.
+## Poser un effet depuis la MK2
+
+Le geste est le même, le bouton CONTROL tenu à la place de `Ctrl`
+(`mr-brain` v0.87.0 ou plus, codé le 2026-12-28, pas encore essayé sur
+la machine) :
+
+1. SCENE, puis le bouton d'écran 8 : la page `FX`, ses 8 cases sur les
+   8 encodeurs.
+2. **Choisir l'effet** : tenir CONTROL et tourner l'encodeur de la
+   case, un effet par cran, 16 crans par tour. Vers la droite : `FILT`,
+   `KILL`, `LOFI`, `COMB`… Le nom s'écrit sous la case, sur l'écran de
+   la MK2 comme dans la fenêtre.
+3. **Doser** : relâcher CONTROL, tourner le même encodeur ; SHIFT tenu
+   pour le réglage fin.
+4. **Retirer l'effet** : CONTROL tenu, vers la gauche jusqu'à `OFF`.
+5. BROWSE ◀ ▶ : les pages `FX2` et `FXDIST`.
+
+L'effet posé vit dans le patch en cours ; pour le garder, `Cmd` + `S`
+au clavier du Mac. Changer de patch sans sauver le perd.
 
 ## Les effets
 

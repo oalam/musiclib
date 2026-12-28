@@ -570,7 +570,8 @@ void MainComponent::pollRemote()
                 if (perfPage)
                 {
                     // Une macro est continue : les pas acceleres, ou les pas fins sous SHIFT.
-                    if (command.scale != Scale::raw)
+                    // CONTROL tenu (slice 25) : sans effet sur une macro.
+                    if (command.scale == Scale::fast || command.scale == Scale::fine)
                         turnPerf (command.index, command.steps);
                     break;
                 }
@@ -579,7 +580,10 @@ void MainComponent::pollRemote()
                     pageChanged();
                 // Trois echelles pour un meme geste : fin (SHIFT), sinon les pas
                 // acceleres pour une case continue, les pas bruts pour une case a crans.
-                if (command.scale == Scale::fine)
+                // CONTROL tenu (slice 25) : le Ctrl du clavier, pas bruts.
+                if (command.scale == Scale::alt)
+                    turnEncoder (command.index, command.steps, false, true, false);
+                else if (command.scale == Scale::fine)
                     turnEncoder (command.index, command.steps, true, false, false);
                 else if ((command.scale == Scale::fast) == facade.continuousAt (command.index, host.currentPatch()))
                     turnEncoder (command.index, command.steps, false, false, false);

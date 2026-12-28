@@ -53,6 +53,11 @@ TEST_CASE("commandes de la MK2 : tours d'encodeur en relatif, trois echelles", "
     CHECK(c.index == 7);
     CHECK(c.scale == remote::Command::Scale::fine);
 
+    REQUIRE(remote::fromMidi(cc16, 47, 127, c)); // encodeur 8, CONTROL tenu (slice 25)
+    CHECK(c.index == 7);
+    CHECK(c.steps == -1);
+    CHECK(c.scale == remote::Command::Scale::alt);
+
     CHECK_FALSE(remote::fromMidi(cc16, 16, 0, c));  // sans effet
     CHECK_FALSE(remote::fromMidi(cc16, 16, 64, c));
 }
@@ -65,7 +70,7 @@ TEST_CASE("commandes de la MK2 : le reste suit son chemin de jeu", "[remote]")
     CHECK_FALSE(remote::fromMidi(0x9f, 60, 100, c)); // note sur le canal 16
     CHECK_FALSE(remote::fromMidi(cc16, 123, 0, c));  // tout relacher
     CHECK_FALSE(remote::fromMidi(cc16, 1, 64, c));   // molette
-    CHECK_FALSE(remote::fromMidi(cc16, 40, 1, c));   // hors table
+    CHECK_FALSE(remote::fromMidi(cc16, 48, 1, c));   // hors table
     CHECK(c.index == 42);                            // out inchange
 }
 
