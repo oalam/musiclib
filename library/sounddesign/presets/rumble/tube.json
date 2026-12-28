@@ -1,0 +1,126 @@
+{
+  "id": "tube",
+  "treatment": "rumble",
+  "label": "Rumble sale (tube)",
+  "description": "Plus de saturation et de haut-grave, retour rapide entre les coups : grondement qui pousse a 180 BPM et plus.",
+  "settings": {
+    "bpm": 165.0,
+    "bars": 1.0,
+    "hits_per_bar": 4.0,
+    "one_shot": 1.0
+  },
+  "chains": [
+    {
+      "name": "Kick",
+      "mute": true,
+      "gain_db": 0.0,
+      "devices": [
+        {
+          "type": "highpass",
+          "params": {
+            "cutoff_frequency_hz": 25.0
+          },
+          "bypass": false
+        }
+      ]
+    },
+    {
+      "name": "Rumble",
+      "mute": false,
+      "gain_db": 0.0,
+      "devices": [
+        {
+          "type": "reverb",
+          "params": {
+            "room_size": 0.362,
+            "damping": 0.0354,
+            "wet_level": 0.615,
+            "dry_level": 0.0,
+            "width": 0.0
+          },
+          "bypass": false
+        },
+        {
+          "type": "lowpass",
+          "params": {
+            "cutoff_frequency_hz": 350.0
+          },
+          "bypass": false
+        },
+        {
+          "type": "distortion",
+          "params": {
+            "drive_db": 48.5
+          },
+          "params_end": {
+            "drive_db": 45.3
+          },
+          "bypass": false
+        },
+        {
+          "type": "peak",
+          "params": {
+            "cutoff_frequency_hz": 120.0,
+            "gain_db": 4.0,
+            "q": 0.456
+          },
+          "bypass": false
+        },
+        {
+          "type": "ladder_lp",
+          "params": {
+            "cutoff_hz": 260.0,
+            "resonance": 0.3,
+            "drive": 2.0
+          },
+          "bypass": false
+        },
+        {
+          "type": "highpass",
+          "params": {
+            "cutoff_frequency_hz": 433.0
+          },
+          "bypass": false
+        },
+        {
+          "type": "dynamic_tube",
+          "params": {
+            "model": 2.0,
+            "drive_db": 15.2,
+            "output_db": 0.0,
+            "hi_quality": 1.0
+          },
+          "bypass": false
+        },
+        {
+          "type": "duck",
+          "params": {
+            "depth_db": 33.8,
+            "attack_ms": 22.9,
+            "hold_ms": 157.0,
+            "release_ms": 38.0
+          },
+          "bypass": false
+        },
+        {
+          "type": "width",
+          "params": {
+            "width": 0.0
+          },
+          "bypass": false
+        }
+      ]
+    }
+  ],
+  "master": [
+    {
+      "type": "limiter",
+      "params": {
+        "threshold_db": -1.0,
+        "release_ms": 60.0
+      },
+      "bypass": false
+    }
+  ],
+  "output_peak_db": -1.0
+}
