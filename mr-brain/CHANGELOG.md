@@ -60,6 +60,17 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.87.0] - 2026-12-28
+
+### Ajouté
+
+- [38] CONTROL tenu + encodeur 1 à 8, en mode synthé : le tour part sur
+  les CC 40 à 47 du canal 16, que miss-tables prend pour son `Ctrl` +
+  encodeur. Sur la page `FX`, il choisit l'effet de la case (un par
+  cran, 16 par tour) ; relâché, l'encodeur dose. CONTROL passe devant
+  SHIFT ; sa LED est faible en mode synthé, pleine tenu. Demande
+  miss-tables v0.78.0.
+
 ## [0.86.0] - 2026-12-28
 
 ### Ajouté

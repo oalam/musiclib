@@ -68,6 +68,7 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 | SCENE bref * | calque du synthé : boutons d'écran, encodeurs, BROWSE et écrans à `miss-tables` | « Le synthé » |
 | SCENE tenu + geste * | calque le temps de l'appui | « Le synthé » |
 | SHIFT + SCENE * | calque : l'autre partie | « Le synthé » |
+| CONTROL tenu + encodeur * | synthé : ce que la case porte (l'effet d'une case `FX`) | « Le synthé » |
 | BROWSE tenu + encodeur maître * | synthé : patch précédent, suivant | « Le synthé » |
 | BROWSE tenu + flèches sous l'encodeur maître * | synthé : famille de patchs | « Le synthé » |
 | BROWSE, en `ASEQ` * | pages `SEQ`, `VOX`, puis celles de la track | « Le séquenceur » |
@@ -166,7 +167,7 @@ Pages de la track :
 
 ## Boutons sans rôle
 
-STEP, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE : LED éteintes,
+STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE : LED éteintes,
 sans effet.
 
 ## Commandes

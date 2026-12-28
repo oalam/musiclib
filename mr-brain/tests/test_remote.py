@@ -8,6 +8,7 @@ def test_table_matches_miss_tables() -> None:
     """La table de `miss-tables/host/Remote.h`, recopiée à la main (21.A)."""
     assert remote.CHANNEL == 16
     assert (remote.CC_ENCODER, remote.CC_ENCODER_FAST, remote.CC_ENCODER_FINE) == (16, 24, 32)
+    assert remote.CC_ENCODER_ALT == 40  # slice 38
     assert remote.COURSE == 1024
     assert (remote.CC_PART, remote.CC_ZONE, remote.CC_PAGE) == (102, 103, 104)
     assert len(remote.ZONES) == 8
@@ -25,6 +26,7 @@ def test_turn_is_relative_in_twos_complement() -> None:
     assert remote.turn(1, 5) == [Remote(16, 5)]
     assert remote.turn(8, -2) == [Remote(23, 126)]
     assert remote.turn(3, 1, remote.CC_ENCODER_FINE) == [Remote(34, 1)]
+    assert remote.turn(8, -1, remote.CC_ENCODER_ALT) == [Remote(47, 127)]
     assert remote.turn(1, 0) == []
 
 

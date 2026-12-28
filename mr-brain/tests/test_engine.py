@@ -2804,6 +2804,16 @@ def test_encoders_and_browse_go_to_the_synth_page(cfg: Config, project: Project)
     btn(eng, "SHIFT")  # réglage fin : pas bruts, sans accélération
     assert eng.handle(EncoderEvent(1, 4, 0), MS) == [(MS, Remote(32, 4))]
     btn(eng, "SHIFT", False)
+    # 38 : CONTROL tenu, le `Ctrl` de l'app (l'effet d'une case FX) ; pas bruts, devant SHIFT
+    assert eng.leds().buttons["CONTROL"] == eng.leds().buttons["BROWSE"] != LED_MAX
+    btn(eng, "CONTROL")
+    assert eng.leds().buttons["CONTROL"] == LED_MAX
+    assert eng.handle(EncoderEvent(8, 64, 0), MS) == [(MS, Remote(47, 63)), (MS, Remote(47, 1))]
+    btn(eng, "SHIFT")
+    assert eng.handle(EncoderEvent(1, -2, 0), MS) == [(MS, Remote(40, 126))]
+    btn(eng, "SHIFT", False)
+    btn(eng, "CONTROL", False)
+    assert eng.handle(EncoderEvent(1, 4, 0), MS)[0] == (MS, Remote(16, 4))
 
     # geste rapide : l'accélération des CC, la même rotation va plus loin
     def steps(out: list[Timed]) -> int:

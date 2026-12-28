@@ -1060,7 +1060,8 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SHIFT + ERASE tenus 2 s | extinction du Pi | en service |
 | SCENE | bref : mode synthé ; tenu + geste : synthé le temps de l'appui ; SHIFT + SCENE : l'autre partie | à essayer |
 | BROWSE tenu | en mode synthé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille | à essayer |
-| STEP, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE, ENTER | non affectés, LED éteintes | |
+| CONTROL tenu + encodeur | en mode synthé : le `Ctrl` + encodeur de l'app, change ce que la case porte (l'effet d'une case `FX`) ; CC 40 à 47 du canal 16 (slice 38) | à essayer |
+| STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE, ENTER | non affectés, LED éteintes | |
 
 Boutons promis par les cibles : STEP (grille de pas), SAMPLING
 proposé pour le départ d'effet, SHIFT + appui sur l'encodeur maître pour
@@ -1229,6 +1230,7 @@ et une version mineure dans `pyproject.toml`.
 | 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
+| 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
 
 ## Questions ouvertes
 

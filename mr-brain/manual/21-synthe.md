@@ -116,8 +116,14 @@ Calque allumé :
 | le même bouton encore | exemplaire ou module suivant de la zone (filtre 1, filtre 2, résonateur) |
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : 1,86 tour pour toute la plage tourné lentement, un demi tour tourné vite, la même accélération que pour les CC de la DT2. Réglage à choix : 16 crans par tour, sans accélération |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu ; `TUNE` et `PIT` au centième |
+| CONTROL tenu + encodeur | ce que la case porte, un cran à la fois, 16 crans par tour : l'effet d'une case `FX`, le dossier de tables sur `TBL`, l'octave sur `TUNE` et `PIT`, la source d'une route de la matrice. Sans effet ailleurs (app `miss-tables` v0.78.0 ou plus) |
 | BROWSE ◀ ▶ | page précédente, suivante (`OP1`, `OP1ENV`, `OP1MUT`) |
 
+- **Poser un effet** : bouton d'écran 8 (page `FX`), CONTROL tenu,
+  encodeur de la case tourné jusqu'à l'effet voulu (`FILT`, `KILL`,
+  `LOFI`…, `OFF` pour le retirer). CONTROL relâché, le même encodeur
+  le dose. L'effet n'est gardé dans le patch que par `Cmd` + `S` au
+  clavier du Mac.
 - Le calque vise la partie 1 la première fois, puis la dernière
   choisie. La partie se lit sur l'écran de l'app.
 - Le bouton d'écran de la zone choisie est allumé plein, son nom est en

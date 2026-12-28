@@ -3223,6 +3223,35 @@ partie (102) part toujours quand la partie visée change, `PERF`
 affichée ou non (l'app l'ignore pour cette page). Le manuel (notes sur
 le mode SCENE) n'est pas repris : il attend la 36.E.
 
+## Slice 38 : CONTROL tenu + encodeur, poser un effet depuis la MK2 (bouton arbitré le 2026-12-28 ; codée, v0.87.0, jamais essayée)
+
+Exemple visé : mode SCENE, bouton d'écran 8, la page `FX`. CONTROL
+tenu, encodeur 3 tourné d'un cran : la case 3 de l'app passe de `OFF`
+à `FILT`. CONTROL relâché, l'encodeur 3 dose l'effet.
+
+Demande de l'utilisateur du 2026-12-28. Ce que l'app fait du geste est
+dans `miss-tables/ARBITRAGES.md`, « Slice 25 ».
+
+**Arbitré par l'utilisateur le 2026-12-28** : le bouton est CONTROL,
+parmi les boutons sans rôle, pour sa place (à gauche des écrans,
+au-dessus de BROWSE : main gauche tenue, main droite sur l'encodeur).
+
+**Codé, sans proposition à part** (à confirmer à l'essai) :
+
+1. **CONTROL tenu + encodeur 1 à 8, en mode synthé** : le tour part sur
+   les CC 40 à 47 du canal 16, en pas bruts, sans accélération, et sur
+   cette plage seulement. L'app le prend pour son `Ctrl` + encodeur.
+2. **CONTROL passe devant SHIFT** : les deux tenus, c'est le geste de
+   CONTROL.
+3. **LED de CONTROL** : faible en mode synthé, pleine tant qu'il est
+   tenu, éteinte hors du mode (bouton sans rôle).
+4. **SCENE tenu + CONTROL + encodeur** : le tour vaut geste du synthé,
+   le mode d'avant revient au relâché de SCENE, comme pour tout
+   encodeur.
+5. **Hors du mode synthé** : CONTROL reste sans effet.
+6. **Hors périmètre** : sauver le patch depuis la MK2. L'effet posé
+   n'est gardé que par `Cmd` + `S` au Mac.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**

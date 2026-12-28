@@ -22,6 +22,7 @@ CC_PERF = 108  # 127 : page PERF, les macros 1 à 4 des deux parties (slice 37)
 MAX_STEPS = 63  # pas par message, dans un sens ou dans l'autre
 CC_ENCODER_FAST = 24  # 24 à 31 : les mêmes, pas accélérés (réglage continu)
 CC_ENCODER_FINE = 32  # 32 à 39 : les mêmes, SHIFT tenu, pas bruts (réglage fin)
+CC_ENCODER_ALT = 40  # 40 à 47 : les mêmes, CONTROL tenu, pas bruts : le `Ctrl` de l'app (38)
 COURSE = 1024  # pas de l'app pour toute la plage d'un réglage continu (`Facade::course`)
 
 # Zones des 8 boutons d'écran, dans l'ordre du signal (slice 21 de miss-tables,
@@ -66,7 +67,8 @@ def page(step: int) -> Remote:
 def turn(encoder: int, steps: int, base: int = CC_ENCODER) -> list[Remote]:
     """Encodeur 1 à 8 tourné de `steps` pas : un message par tranche de 63 pas. `base` :
     l'échelle, `CC_ENCODER` (pas bruts, que l'app prend pour une case à crans),
-    `CC_ENCODER_FAST` (pas accélérés, pour une case continue) ou `CC_ENCODER_FINE`."""
+    `CC_ENCODER_FAST` (pas accélérés, pour une case continue), `CC_ENCODER_FINE` ou
+    `CC_ENCODER_ALT` (CONTROL tenu : ce que la case porte, l'effet d'une case `FX`)."""
     control = base + encoder - 1
     out: list[Remote] = []
     while steps:

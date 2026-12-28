@@ -998,9 +998,13 @@ class Engine:
         l'app. `mr-brain` ne sait pas ce que la case règle : le geste part en deux
         échelles et l'app choisit. Pas bruts pour une case à crans (sans accélération) ;
         pas accélérés pour une case continue, à la course des CC de la DT2 (`encoders`).
-        SHIFT tenu : réglage fin, pas bruts, sans accélération."""
+        SHIFT tenu : réglage fin, pas bruts, sans accélération. CONTROL tenu (38) : le
+        `Ctrl` de l'app, pas bruts ; il change ce que la case porte (l'effet d'une case
+        `FX`, la source d'une route) et passe devant SHIFT."""
         self.last_control = f"PERF ENC {index}" if self.perf else f"SYN{part + 1} ENC {index}"
         self._scene_gesture()
+        if "CONTROL" in self._held_buttons:
+            return remote.turn(index, delta, remote.CC_ENCODER_ALT)
         if "SHIFT" in self._held_buttons:
             return remote.turn(index, delta, remote.CC_ENCODER_FINE)
         fast = self.faders.span_steps(index, delta, remote.COURSE, now)
@@ -3456,6 +3460,8 @@ class Engine:
         buttons["BROWSE"] = LED_MAX if self.browsing else low if self.synth_part is not None else 0
         for name in ("MASTER_LEFT", "MASTER_RIGHT"):
             buttons[name] = (LED_MAX if name in held else low) if self.browsing else 0
+        if self.synth_part is not None:  # 38 : CONTROL tenu + encodeur, le `Ctrl` de l'app
+            buttons["CONTROL"] = LED_MAX if "CONTROL" in held else low
         if self.keyboard:  # pleine du côté où l'on est décalé
             buttons["TRANSPORT_LEFT"] = LED_MAX if self.octave < 0 else low
             buttons["TRANSPORT_RIGHT"] = LED_MAX if self.octave > 0 else low
