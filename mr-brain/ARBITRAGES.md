@@ -2676,6 +2676,35 @@ la DT2 », plus bas). Ce qu'elles changent :
 | 34.B | menu minimal des divisions, boutons d'écran libérés | |
 | 34.C | zones aux boutons d'écran, encodeurs vers la page affichée, fenêtre du Mac comme écran | 21.A de `miss-tables` |
 | 34.D | écrans du synthé sur la MK2 (codée le 2026-12-28, v0.72.0) | 21.D de `miss-tables` |
+| 34.E | choix du patch : BROWSE tenu + encodeur maître, flèches sous l'encodeur maître pour la famille (codée côté `mr-brain` le 2026-12-28, v0.74.0) | 21.E de `miss-tables` (v0.72.0) |
+
+**34.E, choix du patch** (demandée et arbitrée le 2026-12-28, codée le
+même jour côté `mr-brain`, v0.74.0, 505 tests verts, jamais essayée).
+Exemple : calque du synthé allumé, BROWSE tenu, deux crans d'encodeur
+maître : deux patchs plus loin dans la famille, chacun chargé au
+passage ; flèche droite sous l'encodeur maître : famille suivante.
+
+Arbitré par l'utilisateur le 2026-12-28 :
+
+- **Geste** : BROWSE + encodeur maître, et les flèches sous l'encodeur
+  maître.
+- **Chargement à chaque cran**, pour entendre en parcourant.
+- **Flèches par famille** (`acid`, `bass`, `exp`, `fx`, `keys`,
+  `lead`, `pad`, `perc`).
+- **Le dossier `essais` est exclu** de la liste.
+
+Choix posés en codant, à confirmer :
+
+- **Messages** : CC 105 (liste ouverte 127, fermée 0), CC 106 (patch,
+  relatif, un pas par cran), CC 107 (famille, relatif), canal 16.
+  Table dans `miss-tables/SPEC.md`, recopiée dans `remote.py`.
+- **Les flèches n'agissent que BROWSE tenu** : une flèche touchée par
+  mégarde ne change pas le son en jeu.
+- **BROWSE hors du synthé** : sans effet, `BROWSE: no synth`.
+- **La partie est redite à l'appui de BROWSE**, comme pour une zone.
+- **BROWSE tenu sous SCENE tenu** compte pour un geste du calque.
+- **Côté app** : 21.E de `miss-tables`, codée le 2026-12-28 (v0.72.0).
+  L'ensemble n'a jamais été essayé.
 
 **État de la 34.A** (codée le 2026-12-28 : relais en v0.69.0, retrait
 des tracks 17 et 18 en v0.70.0, 476 tests verts, jamais essayée avec
@@ -2817,7 +2846,7 @@ coupure de partie, `S1` / `S2`) et la moitié du routeur de la 33.A
 (canaux 16 et 17 vers `synth.channels`) ; la clock relayée reste. La
 slice 33 n'a jamais été essayée avec l'app.
 
-## Slice 35 : calque du synthé au bouton SCENE, transition miss-track sous SHIFT (cadrée le 2026-12-28, trois points arbitrés, propositions 1 à 16 à confirmer, à coder)
+## Slice 35 : calque du synthé au bouton SCENE, transition miss-track sous SHIFT (cadrée le 2026-12-28, trois points arbitrés, propositions 1 à 16 à confirmer, 35.A codée)
 
 Exemple visé, calque : banque D, la track 3 est sélectionnée, les pads
 jouent le kit. Un appui bref sur SCENE : sa LED s'allume, les boutons
@@ -2882,8 +2911,9 @@ commande à la MK2 que `mr-brain play` arrêté.
    mutes, l'encodeur maître, GROUP.
 3. **Bref ou tenu** : relâché en moins de 300 ms sans autre geste, SCENE
    bascule le calque. Tenu avec un geste du calque (bouton d'écran,
-   encodeur, BROWSE), le calque vaut le temps de l'appui et s'éteint au
-   relâché, même s'il était éteint avant.
+   encodeur, BROWSE), le calque vaut le temps de l'appui, puis revient à
+   son état d'avant l'appui : éteint s'il l'était, verrouillé sinon
+   (précisé en codant la 35.A).
 4. **Partie** : partie 1 au premier allumage, la dernière choisie
    ensuite. SHIFT + SCENE passe à l'autre partie, calque allumé.
 5. **LED de SCENE** : pleine calque allumé, éteinte sinon. La partie se
@@ -2939,6 +2969,29 @@ Transition `miss-track` :
 | 35.B | port `mr-brain trackz` dans `play`, armement, fondu, effets, écrans de l'app, retour au relâché | message « retour en A » et réception des CC 56 à 63 par le port dans `miss-track` |
 | 35.C | verrou à l'appui de l'encodeur maître, sortie au SHIFT bref | 35.B |
 | 35.D | manuel : « Le synthé », « Façade de miss-track », « Aide-mémoire » | |
+
+**État de la 35.A** (codée le 2026-12-28, v0.73.0, 502 tests verts,
+jamais essayée avec l'app). Propositions 1 à 8 codées telles
+qu'écrites, sauf la précision de la 3. Choix posés en codant, à
+confirmer :
+
+- **Le calque vaut dès l'appui de SCENE**, sans attendre 300 ms : un
+  appui bref qui l'éteint le montre donc encore le temps de l'appui.
+- **SCENE tenu plus de 300 ms sans geste** : rien ne change.
+- **SHIFT + SCENE, calque éteint** : sans effet.
+- **Pad de pas tenu en `ASEQ`** : ses encodeurs règlent le pas, même
+  calque allumé.
+- **Un bouton d'écran sous le calque ne quitte pas les pages `SEQ`,
+  `VOX`, `TIME`** : elles reviennent telles quelles calque éteint.
+- **Menu** : calque allumé, les boutons d'écran ne posent plus le
+  focus ; l'appui sur l'encodeur maître le fait encore.
+- **Session** : le calque n'est pas gardé, éteint au lancement.
+- **Dernier geste à l'écran** : `SYN1 LAYER`, `SYN2 LAYER`, `LAYER OFF`
+  (visible quand l'app ne renvoie pas ses écrans).
+- Code : `engine.overlay`, `overlay_part`, `overlay_on`,
+  `_scene_pressed`, `_scene_released` ; `synth_part` et `synth_page`
+  en tiennent compte, `render` et `main` les lisent sans changement de
+  fond.
 
 **À vérifier avant la 35.B** : l'app, MK2 prise par `play`, écoute bien
 le port et y renvoie ses écrans ; elle lit les CC 56 à 63 venus du

@@ -2802,3 +2802,153 @@ def test_aseq_keeps_its_pages_and_the_synth_page_is_one_stop(cfg: Config, projec
     assert eng.synth_page
     btn(eng, "BROWSE_LEFT")
     assert eng.vox_page
+
+
+# --- slice 35.A : calque du synthé au bouton SCENE ----------------------------
+
+
+def scene_tap(eng: Engine, t: int = 0) -> list[Timed]:
+    out = eng.handle(ButtonEvent("SCENE", True), t)
+    return out + eng.handle(ButtonEvent("SCENE", False), t + 100 * MS)
+
+
+def test_scene_tap_latches_the_synth_layer_and_leaves_the_track(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)  # sans projet : aucune banque ne déclare `synth`
+    select(eng, PAD7)
+    assert eng.synth_part is None and eng.leds().buttons["SCENE"] == 0
+    assert scene_tap(eng)[0] == (0, Remote(102, 0))  # la partie 1 est dite dès l'appui
+    assert eng.overlay and eng.synth_page and eng.track == 7 and eng.mpc
+    assert eng.last_control == "SYN1 LAYER"
+    assert eng.leds().buttons["SCENE"] == LED_MAX
+    assert eng.handle(ButtonEvent("DISPLAY_4", True), SECOND)[-1] == (SECOND, Remote(103, 3))
+    assert eng.handle(EncoderEvent(2, 5, 0), SECOND)[0] == (SECOND, Remote(17, 5))
+    assert eng.handle(ButtonEvent("BROWSE_RIGHT", True), SECOND) == [(SECOND, Remote(104, 1))]
+    assert press(eng, 2 * SECOND)  # les pads jouent toujours le kit
+    scene_tap(eng, 3 * SECOND)
+    assert not eng.overlay and eng.synth_part is None and eng.last_control == "LAYER OFF"
+    assert eng.leds().buttons["SCENE"] == 0
+
+
+def test_scene_held_is_momentary_and_gives_the_mk2_back(cfg: Config) -> None:
+    from mr_brain.engine import ControlChange
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    select(eng, PAD7)
+    btn(eng, "SCENE")
+    assert eng.handle(EncoderEvent(2, 5, 0), 50 * MS)[0] == (50 * MS, Remote(17, 5))
+    btn(eng, "SCENE", False, 100 * MS)  # relâché tôt, mais un geste a été fait
+    assert not eng.overlay and eng.synth_part is None
+    out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), SECOND)  # retour aux CC de la DT2
+    assert isinstance(out[0][1], ControlChange)
+    btn(eng, "SCENE", True, 2 * SECOND)  # tenu longtemps sans geste : rien ne bascule
+    btn(eng, "SCENE", False, 3 * SECOND)
+    assert not eng.overlay
+    scene_tap(eng, 4 * SECOND)  # verrouillé : un geste SCENE tenu le laisse allumé
+    btn(eng, "SCENE", True, 5 * SECOND)
+    eng.handle(ButtonEvent("DISPLAY_2", True), 5 * SECOND)
+    btn(eng, "SCENE", False, 5 * SECOND + 50 * MS)
+    assert eng.overlay
+
+
+def test_shift_scene_swaps_the_part_of_the_layer(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    btn(eng, "SHIFT")
+    scene_tap(eng)  # calque éteint : SHIFT + SCENE ne fait rien
+    assert not eng.overlay and eng.overlay_part == 0
+    btn(eng, "SHIFT", False)
+    scene_tap(eng, SECOND)
+    btn(eng, "SHIFT", True, 2 * SECOND)
+    out = eng.handle(ButtonEvent("SCENE", True), 2 * SECOND)
+    assert out == [(2 * SECOND, Remote(102, 1))]  # la partie 2 est dite à l'app
+    btn(eng, "SCENE", False, 2 * SECOND + 50 * MS)
+    btn(eng, "SHIFT", False, 2 * SECOND + 60 * MS)
+    assert eng.overlay and eng.overlay_part == 1 and eng.last_control == "SYN2 LAYER"
+    scene_tap(eng, 3 * SECOND)
+    scene_tap(eng, 4 * SECOND)  # rallumé : la dernière partie choisie
+    assert eng.synth_part == 1
+
+
+def test_layer_wins_over_the_selected_synth_track(cfg: Config, project: Project) -> None:
+    eng = Engine(cfg, None, synth_project(project, [13, 14]))
+    eng.bank = 1
+    select(eng, PAD14)
+    assert eng.synth_part == 1
+    scene_tap(eng, SECOND)
+    assert eng.synth_part == 0  # la partie du calque
+    scene_tap(eng, 2 * SECOND)
+    assert eng.synth_part == 1  # calque éteint : la track sélectionnée, comme en 34.C
+
+
+def test_layer_takes_the_encoders_from_the_aseq_pages(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    btn(eng, "NAVIGATE")
+    btn(eng, "NAVIGATE", False, SECOND)
+    assert eng.aseq and eng.seq_menu
+    assert eng.handle(EncoderEvent(2, 5, 0), SECOND) == []  # page SEQ
+    scene_tap(eng, 2 * SECOND)
+    assert eng.synth_page and eng.seq_page  # la page SEQ attend dessous
+    assert eng.handle(EncoderEvent(2, 5, 0), 3 * SECOND)[0] == (3 * SECOND, Remote(17, 5))
+    eng.handle(ButtonEvent("DISPLAY_6", True), 3 * SECOND)
+    assert eng.seq_page  # une zone ne quitte pas la page SEQ sous le calque
+    out = eng.handle(ButtonEvent("BROWSE_RIGHT", True), 3 * SECOND)
+    assert out == [(3 * SECOND, Remote(104, 1))] and eng.seq_page
+    scene_tap(eng, 4 * SECOND)
+    assert eng.seq_menu and not eng.synth_page
+    assert eng.handle(EncoderEvent(2, 5, 0), 5 * SECOND) == []  # la page SEQ est rendue
+
+
+def test_layer_yields_to_project_selection_and_perform(cfg: Config) -> None:
+    eng = Engine(cfg)
+    scene_tap(eng)
+    btn(eng, "SOLO", True, SECOND)
+    eng.handle(PadEvent(PAD7, True, 2500), SECOND)  # un pad dans le groupe SOLO
+    eng.handle(PadEvent(PAD7, False, 0), SECOND)
+    assert eng.overlay and eng.synth_part is None  # SOLO verrouillé garde la main
+
+
+# --- slice 34.E : choix du patch, BROWSE tenu ---------------------------------
+
+
+def test_browse_held_opens_the_patch_list_and_the_master_scrolls(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    eng.synth_direct = True
+    select(eng, PAD14)
+    menu = eng.menu
+    out = eng.handle(ButtonEvent("BROWSE", True), MS)
+    assert out == [(MS, Remote(102, 1)), (MS, Remote(105, 127))]  # la partie redite, la liste
+    assert eng.browsing and eng.leds().buttons["BROWSE"] == LED_MAX
+    assert eng.handle(EncoderEvent(0, 2, 0), 2 * MS) == [(2 * MS, Remote(106, 2))]
+    assert eng.handle(EncoderEvent(0, -1, 0), 3 * MS) == [(3 * MS, Remote(106, 127))]
+    assert eng.handle(ButtonEvent("MASTER_RIGHT", True), 4 * MS) == [(4 * MS, Remote(107, 1))]
+    assert eng.handle(ButtonEvent("MASTER_LEFT", True), 5 * MS) == [(5 * MS, Remote(107, 127))]
+    assert eng.menu == menu  # le menu ne bouge pas
+    assert eng.handle(ButtonEvent("BROWSE", False), 6 * MS) == [(6 * MS, Remote(105, 0))]
+    assert not eng.browsing
+    assert eng.handle(ButtonEvent("MASTER_RIGHT", True), 7 * MS) == []  # BROWSE relâché : rien
+    assert eng.handle(EncoderEvent(0, 1, 0), 8 * MS) == []  # l'encodeur maître rend le menu
+
+
+def test_browse_needs_the_synth_and_works_under_the_layer(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    select(eng, PAD7)
+    assert eng.handle(ButtonEvent("BROWSE", True), MS) == []  # track audio : rien
+    assert not eng.browsing and eng.last_control == "BROWSE: no synth"
+    assert eng.leds().buttons["BROWSE"] == 0
+    eng.handle(ButtonEvent("BROWSE", False), 2 * MS)
+    btn(eng, "SCENE", True, SECOND)  # calque le temps de l'appui
+    assert eng.handle(ButtonEvent("BROWSE", True), SECOND)[-1] == (SECOND, Remote(105, 127))
+    eng.handle(EncoderEvent(0, 1, 0), SECOND)
+    eng.handle(ButtonEvent("BROWSE", False), SECOND + 50 * MS)
+    btn(eng, "SCENE", False, SECOND + 100 * MS)
+    assert not eng.overlay  # le choix du patch compte pour un geste du calque

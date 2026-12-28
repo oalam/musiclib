@@ -129,6 +129,65 @@ toujours les deux tracks au synthé.
 - Ces commandes ne passent pas par la DT2 : elles vont droit au port
   `miss-tables`, sur son canal 16. Rien n'est écrit dans le pattern.
 
+### Le calque : régler le synthé sans quitter sa track
+
+Choisir la track 13 emmène tout avec elle : les pads deviennent le
+clavier du synthé, et il faut que la banque la déclare. Or la DT2 joue
+souvent le synthé toute seule, par son pattern, pendant que les mains
+sont sur le kit. Le bouton SCENE sert à ça : il pose un **calque** du
+synthé sur la MK2. Les boutons d'écran, les encodeurs, BROWSE et les
+écrans passent à l'app ; les pads, la track sélectionnée, le mode et
+les mutes ne bougent pas.
+
+Exemple : track 3 sélectionnée, les pads jouent le kit. SCENE, bref :
+sa LED s'allume, les écrans montrent l'app. Bouton d'écran 4,
+encodeur 1 : le filtre de la partie 1 s'ouvre pendant que le kit joue.
+SCENE, bref : la MK2 est rendue. Pour une seule retouche : SCENE tenu,
+encodeur 1 tourné, SCENE relâché.
+
+| Geste | Effet |
+|---|---|
+| SCENE, bref (moins de 300 ms, rien d'autre) | allume le calque, ou l'éteint |
+| SCENE tenu + bouton d'écran, encodeur ou BROWSE | calque le temps de l'appui ; au relâché il revient à ce qu'il était |
+| SHIFT + SCENE, calque allumé | passe à l'autre partie |
+
+- Le calque vise la partie 1 la première fois, puis la dernière
+  choisie. La partie se lit sur l'écran de l'app.
+- Il s'ouvre même sur une banque sans clé `synth` : on prépare un son
+  avant la banque suivante.
+- Calque allumé sur une track au synthé, c'est la partie du calque qui
+  compte, pas celle de la track.
+- En `ASEQ`, le calque prend les encodeurs et BROWSE aux pages `SEQ`,
+  `VOX` et `TIME`, qui reviennent telles quelles calque éteint. Un pad
+  de pas tenu garde ses encodeurs.
+- Le calque s'éteint à l'arrêt de `mr-brain`.
+
+### Choisir un patch
+
+Changer de patch se fait aussi depuis la MK2, avec le bouton BROWSE
+(app `miss-tables` v0.72.0 ou plus) : tant qu'il est tenu, l'écran
+gauche montre les patchs
+d'une famille (un dossier de `patches/` : `acid`, `bass`, `pad`…),
+l'encodeur maître passe de l'un à l'autre et chaque patch est chargé au
+passage, pour l'entendre. Il vaut pour la partie visée : celle de la
+track au synthé, ou celle du calque.
+
+| Geste | Effet |
+|---|---|
+| BROWSE tenu | la liste des patchs de la famille s'affiche |
+| BROWSE tenu + encodeur maître | patch précédent ou suivant, chargé à chaque cran |
+| BROWSE tenu + flèche ◀ ▶ sous l'encodeur maître | premier patch de la famille précédente ou suivante |
+| BROWSE relâché | la liste se ferme, le patch reste |
+
+- Les flèches sautent le dossier `essais`.
+- La liste tourne en boucle. Les retouches non sauvées du patch
+  quitté sont perdues.
+- Les flèches ne font rien si BROWSE n'est pas tenu.
+- Hors du synthé (track audio, calque éteint), BROWSE ne fait rien et
+  l'écran écrit `BROWSE: no synth`.
+- Ne pas confondre avec BROWSE ◀ ▶, les deux flèches qui changent de
+  page.
+
 ## Pièges
 
 - **Rien ne sonne.** L'app doit être ouverte avant `mr-brain play` : le

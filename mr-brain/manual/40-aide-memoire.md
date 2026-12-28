@@ -65,6 +65,11 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 | PATTERN tenu + encodeur | config de l'arpège : `ORD OCT GATE MOT INV CHD PRG BAR` | « L'arpégiateur » |
 | encodeur, en `ASEQ`, aucun pad tenu * | page `SEQ` : `LEN PLS ROT OLEN RND GATE TRS AMP` | « Le séquenceur » |
 | encodeur, en `ASEQ`, pad tenu * | le pas : `OFS TYP DUR ACC MAX MOD PRB CND` | « Le séquenceur » |
+| SCENE bref * | calque du synthé : boutons d'écran, encodeurs, BROWSE et écrans à `miss-tables` | « Le synthé » |
+| SCENE tenu + geste * | calque le temps de l'appui | « Le synthé » |
+| SHIFT + SCENE * | calque : l'autre partie | « Le synthé » |
+| BROWSE tenu + encodeur maître * | synthé : patch précédent, suivant | « Le synthé » |
+| BROWSE tenu + flèches sous l'encodeur maître * | synthé : famille de patchs | « Le synthé » |
 | BROWSE, en `ASEQ` * | pages `SEQ`, `VOX`, puis celles de la track | « Le séquenceur » |
 | PATTERN tenu + encodeur, en `ASEQ` * | `ORD OCT KEY SCAL INV CHD PRG BAR` ; avec SHIFT, encodeur 4 : `MOT` | « Le séquenceur » |
 | encodeur maître | valeur de l'entrée de menu au focus ; choix du projet | « Le clavier », « Prise en main » |
@@ -150,7 +155,7 @@ Pages de la track :
 
 ## Boutons sans rôle
 
-STEP, SCENE, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME : LED éteintes,
+STEP, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE : LED éteintes,
 sans effet.
 
 ## Commandes

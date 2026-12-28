@@ -31,3 +31,13 @@ def test_turn_splits_a_fast_gesture() -> None:
     """Au plus 63 pas par message : 64 vaudrait « rien » de l'autre côté."""
     assert remote.turn(2, 130) == [Remote(17, 63), Remote(17, 63), Remote(17, 4)]
     assert remote.turn(2, -64) == [Remote(17, 65), Remote(17, 127)]
+
+
+def test_patch_browser_messages() -> None:
+    """Choix du patch (34.E) : liste ouverte ou fermée, patch et famille en relatif."""
+    assert remote.browser(True) == Remote(105, 127)
+    assert remote.browser(False) == Remote(105, 0)
+    assert remote.patch(2) == [Remote(106, 2)]
+    assert remote.patch(-1) == [Remote(106, 127)]
+    assert remote.family(1) == Remote(107, 1)
+    assert remote.family(-1) == Remote(107, 127)

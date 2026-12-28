@@ -25,6 +25,8 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 34.B | division au menu et à l'encodeur maître, boutons d'écran libérés | « Le clavier », « Quantize, swing, note repeat » |
 | 34.C | track au synthé : zones de `miss-tables` aux boutons d'écran, encodeurs vers la page affichée, BROWSE, clé `synth` des banques | « Le synthé », « Projets » |
 | 34.D | track au synthé : les deux écrans de la MK2 montrent ceux de l'app `miss-tables` | « Le synthé » |
+| 34.E | choix du patch à BROWSE tenu, avec l'app `miss-tables` v0.72.0 | « Le synthé » |
+| 35.A | calque du synthé au bouton SCENE, bref ou tenu | « Le synthé » |
 
 À essayer (codé, tests verts, pas encore validé sur la machine) : la
 boucle de gestes (22) ; le journal de session sur le Pi (25.A) ; la
@@ -33,7 +35,8 @@ la fenêtre et la clock interne à la main (32) ; le relais des tracks MIDI 13 e
 14 avec l'app miss-tables (34.A) ; l'aftertouch avec un preset de la DT2 qui
 l'assigne (10) ; la division à l'encodeur maître (34.B) ; les zones du
 synthé aux boutons d'écran avec l'app miss-tables (34.C) ; les écrans
-de l'app sur la MK2 (34.D).
+de l'app sur la MK2 (34.D) ; le calque du synthé au bouton SCENE
+(35.A).
 
 Pas encore là : menu des réglages sur la MK2, grille de pas `STEP`,
 mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,

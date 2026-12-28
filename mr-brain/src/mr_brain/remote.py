@@ -15,6 +15,9 @@ CC_ENCODER = 16  # 16 à 23 : encodeurs 1 à 8, pas bruts en relatif (réglage �
 CC_PART = 102  # 0 : partie 1, 1 : partie 2
 CC_ZONE = 103  # 0 à 7 : zone du bouton d'écran 1 à 8
 CC_PAGE = 104  # valeur relative : page suivante ou précédente
+CC_BROWSER = 105  # 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermée (34.E)
+CC_PATCH = 106  # valeur relative : patch suivant ou précédent dans la famille, un cran chacun
+CC_FAMILY = 107  # valeur relative : famille suivante ou précédente
 MAX_STEPS = 63  # pas par message, dans un sens ou dans l'autre
 CC_ENCODER_FAST = 24  # 24 à 31 : les mêmes, pas accélérés (réglage continu)
 CC_ENCODER_FINE = 32  # 32 à 39 : les mêmes, SHIFT tenu, pas bruts (réglage fin)
@@ -65,3 +68,19 @@ def turn(encoder: int, steps: int, base: int = CC_ENCODER) -> list[Remote]:
         out.append(Remote(control, relative(chunk)))
         steps -= chunk
     return out
+
+
+def browser(opened: bool) -> Remote:
+    """Liste des patchs de la partie visée : ouverte tant que BROWSE est tenu."""
+    return Remote(CC_BROWSER, 127 if opened else 0)
+
+
+def patch(steps: int) -> list[Remote]:
+    """Encodeur maître tourné de `steps` crans, BROWSE tenu : autant de patchs plus loin
+    dans la famille, chargés à chaque cran par l'app."""
+    return turn(1, steps, CC_PATCH)
+
+
+def family(step: int) -> Remote:
+    """Famille de patchs suivante (`step` > 0) ou précédente."""
+    return Remote(CC_FAMILY, relative(1 if step > 0 else -1))

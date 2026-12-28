@@ -637,7 +637,7 @@ def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> No
     touched = None
     if engine.last_touch is not None and now - engine.last_touch[1] < OVERLAY_NS:
         touched = engine.last_touch[0] - 1
-    if engine.arp_menu or engine.seq_menu:
+    if (engine.arp_menu or engine.seq_menu) and not engine.synth_page:  # 35.A : calque devant
         if engine.arp_menu:
             blink_off = now // BLINK_NS % 2 == 1
             _arp_faders(d, engine.arp_view(), touched, screen, engine.arp_marks(), blink_off)

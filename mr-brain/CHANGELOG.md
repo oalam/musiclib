@@ -54,6 +54,37 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.74.0] - 2026-12-28
+
+### Ajouté
+
+- Choix du patch du synthé depuis la MK2 [34.E] ; côté app, la 21.E de
+  `miss-tables` (v0.72.0). BROWSE tenu, sur une track au synthé ou sous
+  le calque : CC 105 à 127 (liste ouverte), à 0 au relâché. BROWSE tenu
+  + encodeur maître : CC 106 relatif, un patch par cran. BROWSE tenu +
+  flèche sous l'encodeur maître : CC 107 relatif, famille précédente ou
+  suivante. Canal 16 du port `miss-tables`. Hors du synthé, BROWSE
+  écrit `BROWSE: no synth`. LED de BROWSE faible sur le synthé, pleine
+  tenu ; flèches allumées tant que BROWSE est tenu. 505 tests verts,
+  jamais essayé.
+
+## [0.73.0] - 2026-12-28
+
+### Ajouté
+
+- Calque du synthé au bouton SCENE [35.A]. Un appui bref (moins de
+  300 ms, sans autre geste) verrouille ou éteint le calque : boutons
+  d'écran (zones), encodeurs, SHIFT + encodeur, BROWSE et écrans vont à
+  l'app `miss-tables`, quelles que soient la track sélectionnée et la
+  clé `synth` de la banque ; pads, track, mode et mutes ne bougent pas.
+  SCENE tenu + un geste du calque : le calque vaut le temps de l'appui,
+  puis revient à son état d'avant. SHIFT + SCENE, calque verrouillé :
+  l'autre partie. LED de SCENE pleine calque allumé. En `ASEQ`, le
+  calque prend les encodeurs et BROWSE aux pages `SEQ`, `VOX` et `TIME`
+  sans les quitter ; un pad de pas tenu garde ses encodeurs. La
+  sélection de projet, SOLO verrouillé et PATTERN tenu en `ARPG` gardent
+  la main. 502 tests verts, jamais essayé avec l'app.
+
 ## [0.72.1] - 2026-12-28
 
 ### Modifié
