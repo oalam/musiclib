@@ -8,5 +8,12 @@
     "op1.pan": -0.4, "op2.pan": 0.4,
     "amp.release": 0.3
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.5
+    }
+  ],
   "matrices": [ { "preset": "PARA" } ]
 }

@@ -7,6 +7,7 @@
     "lfo1.speed": 8, "lfo1.mult": "BPM8", "lfo1.shape": "triangle"
   },
   "routes": [
-    { "source": "lfo1", "dest": "filter1.morph", "depth": 0.5 }
+    { "source": "lfo1", "dest": "filter1.morph", "depth": 0.5 },
+    { "source": "pressure", "dest": "filter1.drive", "depth": 0.5 }
   ]
 }

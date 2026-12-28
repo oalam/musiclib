@@ -46,6 +46,22 @@ namespace misstables::host
         // Page ou exemplaire suivant du module (OP1, OP1ENV puis OP1MUT, LFO1 a LFO4), en boucle.
         void stepPage(int direction);
 
+        // Zones des boutons d'ecran de la MK2 (ARBITRAGES.md, « Slice 21 »,
+        // 21.A), dans l'ordre du signal : OP (OP 1 a OP 4), MATRIX, SRC (SRC,
+        // MIXER), FILTER (FILTER, RESO), AMP, ENV, LFO (LFO, STEPS, MOD), FX
+        // (FX, BUS). VOICE, PERF et PART du cadrage n'ont pas encore de module.
+        static constexpr int zoneCount = 8;
+        static std::string_view zoneName(int zone);
+        // Zone du module affiche, de 0 a 7.
+        int zone() const;
+        // Bouton d'ecran `zone` (0 a 7). Depuis une autre zone : le module que
+        // la zone montrait la derniere fois (le premier au depart), a la page
+        // qu'il avait. Appui repete : l'exemplaire suivant de MATRIX, FILTER,
+        // ENV et LFO (leurs pages), puis le module suivant de la zone, en
+        // boucle ; OP, SRC, MIXER, RESO, AMP, STEPS, MOD, FX et BUS gardent leur page, que
+        // stepPage parcourt. Hors de 0 a 7 : rien.
+        void pressZone(int zone);
+
         // Module STEPS (SPEC.md, slice 11.B) : ses pages suivent le patch,
         // 8 pas par page, pour chaque LFO en forme step, autant de pages que
         // sa liste en demande ; aucun LFO en step : une page vide. A appeler
@@ -125,6 +141,12 @@ namespace misstables::host
         //    emplacement pris : rien.
         // `option` hors d'une case de route : rien.
         std::optional<Change> turn(int encoder, int steps, bool fine, const Patch& patch, bool alt = false, bool option = false);
+        // Vrai si `turn` sans touche regle la case de l'encodeur sur la course
+        // d'un reglage continu (`course` pas pour la plage) ; faux si elle
+        // avance par crans (choix, TUNE, PIT, pas de STEPS, case a crans d'une
+        // machine) ou si elle est vide. Commandes de la MK2 (slice 21.A) : le
+        // geste accelere ne vaut que pour un reglage continu.
+        bool continuousAt(int encoder, const Patch& patch) const;
         // Vrai sur une page du module MOD : Alt tenue n'y coupe pas l'edition.
         bool routing() const { return module_ == mod_; }
 
@@ -176,6 +198,9 @@ namespace misstables::host
         int steps_ = 0; // rang du module STEPS
         int source_ = 0; // rang du module SRC
         int mod_ = 0; // rang du module MOD
+        std::array<int, zoneCount> zoneLast_{}; // module montre par chaque zone a sa derniere visite
+        int moduleNamed(std::string_view name) const; // rang d'un module, 0 s'il manque
+        int zoneFirst(int zone) const;                // rang du premier module d'une zone
         // Remplace les pages du module `module` ; vrai : la page affichee a change.
         bool replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast);
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur

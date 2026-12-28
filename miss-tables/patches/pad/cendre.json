@@ -1,0 +1,76 @@
+{
+  "name": "cendre",
+  "params": {
+    "op1.level": 0.0,
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "source.model": "SWARMER",
+    "source.level": 0.8,
+    "source.swrm": 0.4,
+    "source.det": 0.35,
+    "source.mix": 0.8,
+    "source.moct": 0.5,
+    "source.main": 0.2,
+    "source.anim": 0.7,
+    "source.nmod": 0.35,
+    "lfo1.speed": 6,
+    "lfo1.mult": "BPM4",
+    "lfo1.shape": "triangle",
+    "lfo2.speed": 9,
+    "lfo2.mult": "BPM2",
+    "lfo2.phase": 0.4,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 900,
+    "filter1.res": 0.2,
+    "resonator.type": "SYMPA",
+    "resonator.structure": 0.35,
+    "resonator.brightness": 0.3,
+    "resonator.damping": 0.6,
+    "resonator.position": 0.3,
+    "resonator.mix": 0.3,
+    "amp.attack": 1.8,
+    "amp.decay": 2.0,
+    "amp.sustain": 0.8,
+    "amp.release": 4.0,
+    "amp.level": 0.1,
+    "fx1.type": "LOFI",
+    "fx1.value": 0.2,
+    "fx2.type": "CHOR",
+    "fx2.value": 0.4,
+    "fx3.type": "REV",
+    "fx3.value": 0.55
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.swrm",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo2",
+      "dest": "source.det",
+      "depth": 0.2
+    },
+    {
+      "source": "lfo2",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "lfo1",
+      "dest": "resonator.structure",
+      "depth": 0.25
+    },
+    {
+      "source": "lfo1",
+      "dest": "resonator.mix",
+      "depth": 0.15
+    },
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    }
+  ]
+}

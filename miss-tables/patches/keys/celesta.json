@@ -1,0 +1,41 @@
+{
+  "name": "celesta",
+  "params": {
+    "op1.pan": -0.15,
+    "op3.pan": 0.15,
+    "op2.ratio": 4.0,
+    "op2.level": 0.3,
+    "op2.env.decay": 0.3,
+    "op2.env.sustain": 0.0,
+    "op3.ratio": 2.0,
+    "op3.detune": 3,
+    "op3.level": 0.35,
+    "op3.env.decay": 0.9,
+    "op3.env.sustain": 0.0,
+    "op4.ratio": 11.0,
+    "op4.level": 0.3,
+    "op4.env.decay": 0.05,
+    "op4.env.sustain": 0.0,
+    "amp.attack": 0.0,
+    "amp.decay": 1.6,
+    "amp.sustain": 0.0,
+    "amp.release": 0.8,
+    "amp.level": 0.5,
+    "fx1.type": "REV",
+    "fx1.value": 0.3,
+    "op1.env.release": 0.8,
+    "op3.env.release": 0.8
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "op2.level",
+      "depth": 0.3
+    }
+  ],
+  "matrices": [
+    {
+      "preset": "2 X 2"
+    }
+  ]
+}

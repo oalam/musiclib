@@ -20,6 +20,11 @@
       "source": "wheel",
       "dest": "op4.level",
       "depth": 0.6
+    },
+    {
+      "source": "pressure",
+      "dest": "op3.level",
+      "depth": 0.5
     }
   ]
 }

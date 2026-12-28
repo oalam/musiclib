@@ -71,6 +71,8 @@ TEST_CASE("facade : un reglage continu parcourt sa plage en 1024 pas, borne aux 
     Patch patch = defaultPatch();
     const int position = param::ofOp(0, op::position); // encodeur 2 de la page OP1, de 0 a 1
     REQUIRE(facade.page().ids[1] == position);
+    CHECK(facade.continuousAt(1, patch)); // commandes de la MK2 : le geste accelere y vaut
+    CHECK_FALSE(facade.continuousAt(8, patch));
 
     REQUIRE(turn(facade, patch, 1, 8));
     CHECK(value(patch, position) == Approx(8.0 / 1024.0));
@@ -123,6 +125,7 @@ TEST_CASE("facade : un reglage a choix avance d'un cran tous les 64 pas", "[faca
     goTo(facade, "LFO");
     const int shape = param::ofLfo(0, lfo::shape);
     REQUIRE(facade.page().ids[0] == shape);
+    CHECK_FALSE(facade.continuousAt(0, patch)); // a crans : les pas bruts de la MK2
     for (int i = 0; i < 7; ++i)
         CHECK_FALSE(turn(facade, patch, 0, 8)); // 56 pas : pas encore un cran
     CHECK(turn(facade, patch, 0, 8, true));    // le reglage fin ne ralentit pas un choix
@@ -882,4 +885,87 @@ TEST_CASE("pages de la matrice : rien sans emplacement pris", "[facade][matrix]"
     CHECK_FALSE(facade.turn(1, Facade::course / 2, false, patch));
     CHECK_FALSE(facade.turn(1, Facade::notch, false, patch, true));
     CHECK(facade.pageDefaults(patch).empty());
+}
+
+TEST_CASE("facade : huit zones, l'appui repete passe a l'exemplaire ou au module suivant", "[facade][zones]")
+{
+    Facade facade;
+    const char* names[] = {"OP", "MATRIX", "SRC", "FILTER", "AMP", "ENV", "LFO", "FX"};
+    for (int z = 0; z < Facade::zoneCount; ++z)
+        CHECK(Facade::zoneName(z) == names[z]);
+    CHECK(Facade::zoneName(8).empty());
+    CHECK(facade.zone() == 0);
+
+    // OP : d'un operateur au suivant, chacun garde sa page.
+    facade.stepPage(1); // OP1ENV
+    facade.pressZone(0);
+    CHECK(facade.page().module == "OP2");
+    facade.pressZone(0);
+    facade.pressZone(0);
+    CHECK(facade.page().module == "OP4");
+    facade.pressZone(0); // en boucle
+    CHECK(facade.page().module == "OP1ENV");
+
+    // FILTER : filtre 1, filtre 2, resonateur, puis retour au filtre 1.
+    facade.pressZone(3);
+    CHECK(facade.zone() == 3);
+    CHECK(facade.page().module == "FILTER1");
+    facade.pressZone(3);
+    CHECK(facade.page().module == "FILTER2");
+    facade.pressZone(3);
+    CHECK(facade.page().module == "RESO");
+    facade.pressZone(3);
+    CHECK(facade.page().module == "FILTER1");
+
+    // ENV : une seule entree, ses trois enveloppes en boucle.
+    facade.pressZone(5);
+    CHECK(facade.page().module == "ENV1");
+    facade.pressZone(5);
+    facade.pressZone(5);
+    CHECK(facade.page().module == "ENV3");
+    facade.pressZone(5);
+    CHECK(facade.page().module == "ENV1");
+
+    // LFO : LFO 1 a 4, STEPS, MOD ; MOD garde ses pages pour stepPage.
+    facade.pressZone(6);
+    for (int i = 0; i < 4; ++i)
+        facade.pressZone(6);
+    CHECK(facade.moduleName() == "STEPS");
+    facade.pressZone(6);
+    CHECK(facade.page().module == "MOD1 1-8");
+    facade.stepPage(1);
+    CHECK(facade.page().module == "MOD2 9-16");
+
+    // Une zone retrouve le module qu'elle montrait, a sa page.
+    facade.pressZone(4);
+    CHECK(facade.moduleName() == "AMP");
+    facade.pressZone(4); // une seule page : rien ne bouge
+    CHECK(facade.moduleName() == "AMP");
+    facade.pressZone(6);
+    CHECK(facade.page().module == "MOD2 9-16");
+    facade.pressZone(6);
+    CHECK(facade.page().module == "LFO1");
+
+    // Le clavier du Mac et les zones se melent : la zone suit le module affiche.
+    facade.stepModule(1); // STEPS
+    CHECK(facade.zone() == 6);
+    facade.stepModule(2); // FX
+    CHECK(facade.zone() == 7);
+    facade.pressZone(7);
+    CHECK(facade.moduleName() == "BUS");
+
+    facade.pressZone(8); // hors des huit zones : rien
+    facade.pressZone(-1);
+    CHECK(facade.moduleName() == "BUS");
+}
+
+TEST_CASE("facade : changer de zone relache l'encodeur touche", "[facade][zones]")
+{
+    Facade facade;
+    REQUIRE(facade.touch(1));
+    facade.pressZone(1);
+    CHECK(facade.touched() == -1);
+    CHECK(facade.page().module == "MATRIX");
+    facade.pressZone(1);
+    CHECK(facade.page().module == "MATRIXA");
 }

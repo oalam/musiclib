@@ -301,6 +301,64 @@ sorties de la matrice se règlent sur les pages `MATRIXA`, `MATRIXB` et
 de modulation sur le module `MOD`. Les macros se règlent encore dans le
 fichier.
 
+## Régler un son depuis la MK2
+
+Le clavier du Mac n'est pas la seule main sur la fenêtre. Quand
+`mr-brain` tourne et qu'une track au synthé est choisie sur la MK2
+(track 13 ou 14), ses 8 boutons d'écran, ses 8 encodeurs et ses flèches
+BROWSE pilotent la fenêtre à distance : la fenêtre reste l'écran, la MK2
+devient les mains. Rien ne se branche de plus : les commandes passent
+par le port MIDI `miss-tables`, celui qui porte déjà les notes.
+
+Exemple : SELECT + pad 13 sur la MK2, puis le bouton d'écran 4. La
+fenêtre passe sur la partie 1 et affiche le filtre 1. L'encodeur 1
+tourne `FREQ`. Un second appui sur le bouton 4 montre le filtre 2, un
+troisième le résonateur.
+
+Les 8 boutons d'écran sont 8 zones, dans l'ordre du signal :
+
+| Bouton | Zone | Appui répété |
+|---|---|---|
+| 1 | `OP` | opérateur suivant, 1 à 4 ; chacun garde sa page |
+| 2 | `MATRIX` | `MATRIX`, `MATRIXA`, `MATRIXB`, `MATRIXOUT` |
+| 3 | `SRC` | `SRC`, puis `MIXER` |
+| 4 | `FILTER` | filtre 1, filtre 2, puis `RESO` |
+| 5 | `AMP` | rien : une seule page |
+| 6 | `ENV` | enveloppe suivante, 1 à 3 |
+| 7 | `LFO` | LFO 1 à 4, puis `STEPS`, puis `MOD` |
+| 8 | `FX` | `FX`, puis `BUS` |
+
+- **Une zone se souvient.** Quitter `LFO` sur le LFO 3 puis y revenir
+  montre le LFO 3, pas le LFO 1.
+- **Les flèches BROWSE** changent de page dans le module affiché, comme
+  les flèches haut et bas du clavier : `OP1`, `OP1ENV`, `OP1MUT` ; les
+  4 pages de `MOD` ; `FX`, `FX2`, `FXDIST`.
+- **Un réglage continu accélère**, comme les CC de la DT2 : tourné
+  lentement, un encodeur de la MK2 parcourt sa plage en 1,86 tour ;
+  tourné vite, en un demi tour.
+- **Un réglage à choix n'accélère pas** : 16 crans par tour, quelle que
+  soit la vitesse. De même `TUNE`, `PIT` et les pas de `STEPS`, par
+  demi-ton ou par unité.
+- **SHIFT tenu** : réglage fin, sans accélération, comme `Maj` au
+  clavier. Un réglage continu demande 8 tours pour sa plage ; `TUNE`,
+  `PIT` et les pas de `STEPS` avancent au centième.
+- **La partie visée suit la track** : track 13, partie 1 ; track 14,
+  partie 2.
+- La fenêtre suit dans les deux modes du clavier, `PLAY` et `EDIT`, et
+  le clavier du Mac garde tous ses gestes.
+
+Ce qui reste au clavier du Mac : les gestes à `Ctrl` et à `Alt` (type
+d'un effet, source et destination d'une route, type d'une case de
+matrice, dossier de tables voisin), le retour d'un réglage à son défaut,
+la page au hasard, la sauvegarde et le choix du patch.
+
+Les deux écrans de la fenêtre sont recopiés sur ceux de la MK2 tant
+qu'une track au synthé y est choisie : l'app les envoie à `mr-brain`
+par un port MIDI de sortie, lui aussi nommé `miss-tables`. On règle
+donc un son sans regarder le Mac. L'app doit être lancée avant
+`mr-brain`. Les gestes de la MK2 sont décrits dans le manuel de
+`mr-brain`, « Le synthé ».
+
 ## Deux parties
 
 Un synthé à deux parties, c'est deux instruments dans la même boîte :
@@ -395,7 +453,8 @@ partie 2 sont perdus, sans demander.
   "parts": [
     { "patch": "/…/patches/bass/rolling.json", "channel": 13, "level": 1.0, "pan": 0.0 },
     { "patch": "/…/patches/lead/cri-fm.json", "channel": 14, "level": 1.0, "pan": 0.0 }
-  ]
+  ],
+  "gain": 12.0
 }
 ```
 
@@ -405,10 +464,18 @@ partie 2 sont perdus, sans demander.
 | `channel` | canal MIDI de la partie | 1 à 16 |
 | `level` | niveau de la partie après ses effets ; vaut aussi pour ses envois au bus | 0 à 1 |
 | `pan` | place de la partie entre gauche et droite, en balance | -1 à 1 |
+| `gain` | gain de sortie de l'app, en dB, pour les deux parties ensemble | 0 à 24 (12 sans la clé) |
+
+Le gain de sortie remonte le niveau général. Le moteur garde une
+grande marge pour que 16 voix ensemble ne saturent pas ; une note
+seule sortait donc très bas. À 12 dB le son est 4 fois plus fort. Si
+un accord dense dépasse, il est arrondi en douceur plutôt qu'écrêté
+net ; si cet arrondi s'entend, baisser `gain` à 6 ou 9.
 
 Le fichier est réécrit à chaque changement de patch, de canal, et à
 l'extinction de la partie 2. `level` et `pan` n'ont pas encore de
-réglage dans la fenêtre : ils se changent dans le fichier, app fermée.
+réglage dans la fenêtre, `gain` non plus : ils se changent dans le
+fichier, app fermée.
 La colonne `PARTS` les affiche à l'échelle des écrans : `level` à 1.0
 s'écrit `LVL 127`, `pan` à -0.5 s'écrit `PAN -32` (-0,5 x 64).
 Un patch dont le fichier a disparu est ignoré au lancement. L'ancien

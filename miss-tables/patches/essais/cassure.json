@@ -16,6 +16,11 @@
       "source": "env1",
       "dest": "op1.proc1.amount",
       "depth": 0.45
+    },
+    {
+      "source": "pressure",
+      "dest": "op1.proc1.amount",
+      "depth": 0.4
     }
   ],
   "matrices": [

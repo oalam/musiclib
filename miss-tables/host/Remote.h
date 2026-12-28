@@ -1,0 +1,78 @@
+#pragma once
+
+#include <cstdint>
+
+// Commandes de la MK2 recues par le port MIDI de l'app (ARBITRAGES.md,
+// « Slice 21 », 21.A) : mr-brain les envoie en CC sur un canal reserve, hors
+// des canaux des parties. La fenetre les suit comme elle suit le clavier du
+// Mac. Un tour d'encodeur arrive en trois echelles : mr-brain ne sait pas ce
+// que la case regle, l'app choisit. Sans JUCE : commun a l'app Mac et, plus tard, a l'hote du Pi 5.
+//
+// La table est tenue a la main dans SPEC.md (« Commandes de la MK2 ») et dans
+// mr-brain (src/mr_brain/remote.py) : les deux programmes ne partagent pas de
+// code.
+namespace misstables::host::remote
+{
+    inline constexpr int channel = 16; // de 1 a 16
+    inline constexpr int encoders = 8;
+
+    // CC du canal reserve.
+    inline constexpr int ccEncoder = 16;     // 16 a 23 : encodeurs 1 a 8, pas bruts (reglage a crans)
+    inline constexpr int ccEncoderFast = 24; // 24 a 31 : les memes, pas acceleres (reglage continu)
+    inline constexpr int ccEncoderFine = 32; // 32 a 39 : les memes, SHIFT tenu, pas bruts (reglage fin)
+    inline constexpr int ccPart = 102;       // 0 : partie 1, 1 : partie 2
+    inline constexpr int ccZone = 103;       // 0 a 7 : zone du bouton d'ecran 1 a 8
+    inline constexpr int ccPage = 104;       // valeur relative : page suivante ou precedente
+
+    struct Command
+    {
+        enum class Kind { part, zone, page, turn };
+        // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case.
+        enum class Scale { raw, fast, fine };
+        Kind kind = Kind::part;
+        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7
+        int steps = 0;     // page : +1 ou -1 ; turn : pas de la facade, signes
+        Scale scale = Scale::raw; // turn
+    };
+
+    // Valeur relative, en complement a deux sur 7 bits : 1 a 63 = +1 a +63,
+    // 65 a 127 = -63 a -1. 0 et 64 : rien.
+    constexpr int relative(int value) noexcept
+    {
+        return value >= 1 && value <= 63 ? value : value >= 65 && value <= 127 ? value - 128 : 0;
+    }
+
+    // Un message MIDI vers une commande. Faux : ce n'est pas une commande
+    // (autre canal, autre message, CC hors table, valeur hors plage ou sans
+    // effet), out inchange ; le message suit alors son chemin de jeu.
+    constexpr bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, Command& out) noexcept
+    {
+        if (status != (0xb0 | (channel - 1)) || data1 > 127 || data2 > 127)
+            return false;
+        const int cc = data1, value = data2;
+        if (cc >= ccEncoder && cc < ccEncoderFine + encoders)
+        {
+            if (relative(value) == 0)
+                return false;
+            const int scale = (cc - ccEncoder) / encoders;
+            out = {Command::Kind::turn, (cc - ccEncoder) % encoders, relative(value), static_cast<Command::Scale>(scale)};
+            return true;
+        }
+        if (cc == ccPart && value <= 1)
+        {
+            out = {Command::Kind::part, value, 0, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccZone && value < 8)
+        {
+            out = {Command::Kind::zone, value, 0, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccPage && relative(value) != 0)
+        {
+            out = {Command::Kind::page, 0, relative(value) > 0 ? 1 : -1, Command::Scale::raw};
+            return true;
+        }
+        return false;
+    }
+}

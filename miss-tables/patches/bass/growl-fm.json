@@ -44,6 +44,11 @@
       "source": "velocity",
       "dest": "op2.level",
       "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
     }
   ],
   "matrices": [

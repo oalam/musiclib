@@ -41,6 +41,8 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 16.B | schéma de la voix : un bloc par module dans l'ordre du son, module affiché allumé, opérateurs rangés d'après la matrice, routes du module affiché | « Jouer le synthé sur le Mac », « Le schéma de la voix » |
 | 16.C | oscilloscope de sortie : une période de la note jouée, crête en dBFS | « Jouer le synthé sur le Mac », « L'oscilloscope de sortie » |
 | 16.D | cadre `MATRIX` : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis | « Jouer le synthé sur le Mac », « Le cadre `MATRIX` » |
+| 21.A | commandes de la MK2 reçues par le port MIDI (partie, zone, page, encodeurs), huit zones ; à essayer avec `mr-brain` | « Jouer le synthé sur le Mac », « Régler un son depuis la MK2 » |
+| 21.D | écrans de la fenêtre envoyés à `mr-brain` pour la MK2 ; à essayer avec `mr-brain` | « Régler un son depuis la MK2 » |
 | 16.E | note « Jouer le synthé sur le Mac » reprise sur la fenêtre en panneau, trois captures | « Jouer le synthé sur le Mac » |
 | 14.E | images des pages réexportées avec leurs points de page, textes « Les réglages à l'écran » des modules repris sur l'ordre des cases de la 14.B | les chapitres des modules |
 | 14.D | gestes de page dans la fenêtre : `Retour arrière` + encodeur (défaut d'un réglage), `Ctrl` + `Retour arrière` (page à l'état sauvé, aux défauts avec `Maj`), `Ctrl` + `Entrée` (hasard), `V` tenue (valeurs chiffrées) | « L'app Mac » |

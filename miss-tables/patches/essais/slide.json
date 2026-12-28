@@ -9,5 +9,12 @@
     "filter1.env": 0.3,
     "env1.decay": 0.25, "env1.sustain": 0.0,
     "amp.decay": 0.3, "amp.sustain": 0.6, "amp.release": 0.05
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

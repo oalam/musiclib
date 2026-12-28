@@ -30,6 +30,11 @@ namespace misstables
     (gauche / droite).
     Cmd + S : ecrit le patch.
 
+    Commandes de la MK2 (ARBITRAGES.md, « Slice 21 », 21.A) : mr-brain envoie
+    par le port MIDI la partie visee, la zone d'un bouton d'ecran, la page et
+    les tours d'encodeur (host/Remote.h). La fenetre les suit dans les deux
+    modes du clavier, comme les fleches et les touches d'encodeur.
+
     Deux parties (SPEC.md, « Slice 9 : deux parties ») : les touches 1 et 2
     choisissent la partie visee, Maj + 2 eteint la partie 2. Pages, clavier
     dessine, changement de patch, Reload et sauvegarde agissent sur la
@@ -57,6 +62,10 @@ private:
     void timerCallback() override;
     void updateLabels();
     void pollKeyboard();
+    void pollRemote();          // commandes de la MK2 recues par le port (slice 21.A)
+    void sendScreens (bool all); // ecrans vers mr-brain : les tranches changees, ou toutes (slice 21.D)
+    // Un encodeur tourne de `steps` pas bruts, au clavier du Mac ou depuis la MK2.
+    void turnEncoder (int encoder, int steps, bool fine, bool alt, bool option);
     void setEditing (bool shouldEdit);
     void load (const juce::File& file);
     void choosePatch();
@@ -91,6 +100,8 @@ private:
     float peakShown = 0.0f;
     int peakAge = 0;
     int ticks = 0;
+    // Derniers ecrans envoyes a mr-brain, pour n'envoyer que les tranches changees.
+    std::array<std::array<std::uint8_t, host::screenlink::frameBytes>, 2> sentScreens {};
 };
 
 } // namespace misstables

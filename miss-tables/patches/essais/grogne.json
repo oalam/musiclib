@@ -8,7 +8,8 @@
   },
   "routes": [
     { "source": "lfo1", "dest": "voice.pitch", "depth": 0.0 },
-    { "source": "env1", "dest": "route1.depth", "depth": 0.12 }
+    { "source": "env1", "dest": "route1.depth", "depth": 0.12 },
+    { "source": "pressure", "dest": "op3.level", "depth": 0.5 }
   ],
   "matrices": [ { "preset": "STACK" } ]
 }

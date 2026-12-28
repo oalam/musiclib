@@ -10,7 +10,8 @@
   "routes": [
     { "source": "env1", "dest": "voice.pitch", "depth": 0.25 },
     { "source": "env2", "dest": "op2.level", "depth": 1.0 },
-    { "source": "velocity", "dest": "op3.level", "depth": 0.8 }
+    { "source": "velocity", "dest": "op3.level", "depth": 0.8 },
+    { "source": "pressure", "dest": "op2.level", "depth": 0.15 }
   ],
   "matrices": [ { "preset": "STACK" } ]
 }

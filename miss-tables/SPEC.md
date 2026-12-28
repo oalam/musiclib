@@ -518,7 +518,9 @@ les types.
 | `accent.threshold` | vélocité à partir de laquelle une note est accentuée | 0 à 1 | 100 / 127 = 0,787 |
 | `accent.amount` | dose de l'accent ; 0 = pas d'accent | 0 à 1 | 0 |
 
-Marge de sortie de 0,25 après la somme des voix.
+Marge de sortie de 0,25 après la somme des voix. L'app la rattrape par
+son gain de sortie (`session.json`, clé `gain`, 12 dB au départ) ; le
+moteur et `miss-tables-render` sortent toujours avec la marge.
 
 **Famille acide.** Exemple : une scie dans `LP Diode24`, `voice.mode` =
 `LEGATO`, `voice.glide` = 0,06 s, `accent.amount` = 0,8 : les notes
@@ -956,6 +958,13 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
 - **Session** : `session.json` garde d'un lancement à l'autre les deux
   chemins de patch, les deux canaux, niveau et panoramique de chaque
   partie. Ces deux derniers n'ont pas de réglage dans la fenêtre.
+- **Gain de sortie** (v0.71.0, à écouter) : clé `gain` de
+  `session.json`, en dB, de 0 à 24, 12 par défaut, soit un facteur
+  10^(12 / 20) = 3,98. Appliqué par l'app après le moteur, suivi d'un
+  écrêtage doux : tel quel jusqu'à 0,7 du plein niveau, arrondi
+  au-dessus, jamais 1. Pas de réglage dans la fenêtre. Une note seule,
+  mesurée de -19 à -28 dBFS en crête sans gain, sort donc de -7 à
+  -16 dBFS.
 - La logique des pages vit hors de JUCE (`host/Facade`) : `mr-brain` et
   l'hôte du Pi s'en serviront.
 - **Cible (16)** : autour des deux écrans, inchangés, un bandeau d'état,
@@ -1057,9 +1066,92 @@ pareil.
 
 ## Jeu et édition depuis `mr-brain` et la MK2 (cible)
 
-Rien de cette section n'est codé dans `miss-tables`. Ce qui touche
-`mr-brain` se cadre dans `mr-brain/SPEC.md` (tracks du synthé : sa
-slice 33).
+Seules les commandes de la MK2 sont codées (21.A, ci-dessous) ; le reste
+de la section est une cible. Ce qui touche `mr-brain` se cadre dans
+`mr-brain/SPEC.md` (zones du synthé : sa slice 34).
+
+### Commandes de la MK2 (21.A, codée le 2026-12-28, à essayer)
+
+Exemple : sur la MK2, track 13 choisie, le bouton d'écran 4 est pressé.
+`mr-brain` envoie au port `miss-tables` le CC 102 à 0 puis le CC 103 à
+3, sur le canal 16 : la fenêtre passe sur la partie 1 et affiche
+`FILTER1`. L'encodeur 2 tourné envoie le CC 17 : la case 2 de la page
+bouge.
+
+| CC (canal 16) | Commande | Valeur |
+|---|---|---|
+| 16 à 23 | tour de l'encodeur 1 à 8, pas bruts : pris pour une case à crans | relative : 1 à 63 = vers la droite, 65 à 127 = vers la gauche (valeur - 128) ; 0 et 64 : rien |
+| 24 à 31 | le même tour, pas accélérés : pris pour une case continue | relative, de même |
+| 32 à 39 | tour de l'encodeur 1 à 8, SHIFT tenu : réglage fin, pas bruts | relative, de même |
+| 102 | partie visée | 0 = partie 1, 1 = partie 2 |
+| 103 | zone | 0 à 7, le bouton d'écran 1 à 8 ; la zone déjà affichée = appui répété |
+| 104 | page de la zone | relative : 1 = suivante, 127 = précédente |
+
+- La table est tenue à la main ici, dans `host/Remote.h` et dans
+  `mr-brain/src/mr_brain/remote.py`.
+- Un tour d'encodeur compte en pas de la façade : 1 024 pas pour toute
+  la plage d'un réglage continu, 64 par cran d'un réglage à choix.
+- Trois échelles pour un tour (arbitré le 2026-12-28) : `mr-brain` ne
+  sait pas ce que règle la case, il envoie chaque geste sans SHIFT deux
+  fois, en pas bruts et en pas accélérés, et l'app choisit
+  (`Facade::continuousAt`).
+  - Case à crans (choix, `TUNE`, `PIT`, pas de `STEPS`, case à crans
+    d'une machine) : les pas bruts, sans accélération. Un encodeur de la
+    MK2 fait 1 024 pas par tour, soit 1 024 / 64 = 16 crans par tour.
+  - Case continue : les pas accélérés, par l'accélération des encodeurs
+    de CC de `mr-brain`. Geste lent : toute la plage en 1,86 tour ;
+    geste rapide : en 0,50 tour.
+  - SHIFT tenu : réglage fin de la façade, celui de `Maj` au clavier,
+    en pas bruts, sans accélération. Case continue : la plage en
+    8 tours. `TUNE`, `PIT`, pas de `STEPS` : au centième, 1 024 / 8 =
+    128 centièmes par tour. Sans effet sur un choix.
+- Ces CC ne vont pas au moteur. Tout autre message du canal 16 suit le
+  chemin de jeu (partie 1, ou partie 2 si son canal est le 16).
+- La fenêtre suit dans les deux modes du clavier, `PLAY` et `EDIT`.
+
+Zones (`host/Facade`, `pressZone`) :
+
+| Bouton | Zone | Appui répété |
+|---|---|---|
+| 1 | `OP` | opérateur suivant, 1 à 4 ; chacun garde sa page |
+| 2 | `MATRIX` | `MATRIX`, `MATRIXA`, `MATRIXB`, `MATRIXOUT` |
+| 3 | `SRC` | `SRC`, puis `MIXER` |
+| 4 | `FILTER` | filtre 1, filtre 2, puis `RESO` |
+| 5 | `AMP` | rien : une seule page |
+| 6 | `ENV` | enveloppe suivante, 1 à 3 |
+| 7 | `LFO` | LFO 1 à 4, puis `STEPS`, puis `MOD` |
+| 8 | `FX` | `FX`, puis `BUS` |
+
+- Une zone quittée puis reprise retrouve le module qu'elle montrait, à
+  sa page.
+- `OP`, `SRC`, `MIXER`, `RESO`, `STEPS`, `MOD`, `FX` et `BUS` gardent
+  leurs pages pour le CC 104 (les flèches verticales du clavier).
+- `VOICE`, `PERF` et `PART` du cadrage n'ont pas de module : elles
+  entreront dans les zones 5 et 8 quand ils existeront.
+
+### Écrans rendus à `mr-brain` (21.D, à essayer)
+
+Les deux écrans de la fenêtre sont déjà au format de la MK2 : 256 x 64
+pixels, 1 bit, 8 pixels par octet, bit de poids fort à gauche. L'app
+les envoie à `mr-brain`, qui les pose tels quels sur la MK2 quand une
+track au synthé est choisie (sa 34.D).
+
+- **Lien** : un port MIDI de sortie virtuel `miss-tables`, du même nom
+  que le port d'entrée. `mr-brain` l'ouvre en entrée.
+- **Message** : un SysEx par tranche de 8 lignes,
+  `F0 7D 01 <écran 0 ou 1> <tranche 0 à 7> <293 octets> F7`. Les
+  256 octets de la tranche sont tassés par groupes de 7, chacun précédé
+  d'un octet qui porte leurs bits de poids fort : 256 + 37 = 293. C'est
+  le format des écrans de `miss-track` (`host/ScreenLink.h`).
+- **Cadence** : les tranches qui ont changé, deux fois moins souvent
+  que le dessin (15 Hz) ; les 16 tranches une fois par seconde, pour un
+  `mr-brain` lancé après l'app. Un message fait 4 + 293 + 2 = 299
+  octets : 16 x 299 = 4 784 octets par seconde au repos, 15 fois plus
+  (71 760) si tout change à chaque envoi.
+- L'app envoie toujours, qu'on l'écoute ou non, et ce qu'elle affiche :
+  la partie visée, la page, les valeurs jouées.
+
+### Cible
 
 > Arbitrage du 2026-12-28 (slice 21, ARBITRAGES.md) : la DT2 séquence
 > le synthé par ses tracks MIDI 13 et 14, `mr-brain` relaie ses notes,
@@ -1271,7 +1363,13 @@ ARBITRAGES.md, sous le même nom.
 | 16.C | oscilloscope de sortie dans le cadre `OUT` : une période de la partie visée, calée sur la dernière note, ramenée à sa crête, crête en dBFS ; `engine/Scope` sans JUCE | 0.66.0 | codé le 2026-12-26 ; regardé en capture sur un patch (`fx/vortex`, deux notes) ; essayé par l'utilisateur le même jour : « c'est fonctionnel » |
 | 16.D | cadre `MATRIX` du schéma : frise des emplacements, grille 4 x 4, blocs d'opérateur enrichis ; `Schema::slots` | 0.67.0 | codé le 2026-12-26 à la place de la zone de détail du focus, codée puis retirée le même jour sur décision de l'utilisateur (elle répétait les écrans ; ARBITRAGES.md, « État de la 16.D ») ; regardé en capture sur `fx/vortex` et `essais/hydra` ; essayé par l'utilisateur le même jour : « essai fructueux » |
 | 16.E | manuel : note `04-app-mac.md` reprise (zones de la fenêtre, schéma de la voix, cadre `MATRIX`, oscilloscope), trois captures | 0.67.1 | fait le 2026-12-26 ; slice 16 close |
-| 21 | le synthé séquencé par la DT2 et réglé depuis la MK2 : commandes de zone et d'encodeurs, macros et CC de base, état par pattern rappelé au Program Change, écrans rendus à `mr-brain` | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 21 »), propositions 1 à 10 à confirmer ; rien de codé |
+| 17 | morphing entre les deux parties par transport du spectre, commandé par un crossfader | | cadrée et arbitrée le 2026-12-27 (ARBITRAGES.md, « Slice 17 ») ; essai hors ligne écouté ; à coder |
+| 18 | variante d'un patch capturée dans une macro : routes écrites depuis l'écart entre l'état sauvé et l'état réglé, page `PERF`, commande MIDI des macros | | cadrée et arbitrée le 2026-12-27 (ARBITRAGES.md, « Slice 18 ») ; à coder ; tiendra lieu de scènes |
+| 19 | table d'onde tirée d'un sample : outil hors ligne `tools/sample_table.py`, découpe par la hauteur ou par tranches, 256 cycles au plus | | cadrée le 2026-12-27, propositions à confirmer (ARBITRAGES.md, « Slice 19 ») |
+| 20 | machine granulaire `GRANULAR` dans la source : banque de samples, grains, tête de lecture, hasards | | cadrée le 2026-12-27, propositions à confirmer (ARBITRAGES.md, « Slice 20 ») |
+| 21 | le synthé séquencé par la DT2 et réglé depuis la MK2 : commandes de zone et d'encodeurs, macros et CC de base, état par pattern rappelé au Program Change, écrans rendus à `mr-brain` | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 21 »), propositions 1 à 10 à confirmer ; 21.B à 21.D à coder |
+| 21.A | commandes de la MK2 reçues par le port (CC du canal 16 : partie, zone, page, encodeurs), huit zones dans la façade, la fenêtre suit | 0.69.0 | codé le 2026-12-28 ; 380 tests verts ; jamais essayé avec `mr-brain` ni la MK2 (ARBITRAGES.md, « État de la 21.A ») |
+| 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
@@ -1341,3 +1439,12 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     où l'on choisit un préréglage par emplacement, avec ses quelques
     réglages éventuels ; un second niveau, éditeur de préréglage,
     cellule par cellule. La 8.G cadrée ne décrit que le second.
+43. **La source dans la matrice** (idée du 2026-12-27) : aujourd'hui
+    la source ne module pas les opérateurs et n'est pas modulée par
+    eux. Deux pistes : une ligne « source vers OP n » de plus dans la
+    matrice (4 cases ; phase ou anneau depuis un modèle de Plaits, une
+    machine ou le nuage de grains de la slice 20), ou un type
+    d'opérateur qui lit un sample en grains (jusqu'à 4 nuages par
+    voix, charge multipliée, phase et sync sans prise sur eux). Non
+    retenu pour la slice 20, qui reste une machine de la source
+    (ARBITRAGES.md, « Slice 20 »).

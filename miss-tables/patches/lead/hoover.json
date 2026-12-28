@@ -41,6 +41,11 @@
       "source": "lfo1",
       "dest": "op3.position",
       "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "op4.level",
+      "depth": 0.5
     }
   ]
 }

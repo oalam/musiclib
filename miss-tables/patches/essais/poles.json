@@ -8,5 +8,12 @@
     "filter1.type": "LP Ldr12", "filter1.cutoff": 250, "filter1.res": 0.75, "filter1.env": 0.4,
     "filter2.type": "LP 8 Pole", "filter2.cutoff": 250, "filter2.res": 0.3, "filter2.env": 0.4,
     "env1.decay": 0.5, "env1.sustain": 0.1
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

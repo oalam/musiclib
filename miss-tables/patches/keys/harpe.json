@@ -24,6 +24,11 @@
       "source": "velocity",
       "dest": "resonator.brightness",
       "depth": 0.25
+    },
+    {
+      "source": "pressure",
+      "dest": "resonator.brightness",
+      "depth": 0.35
     }
   ]
 }

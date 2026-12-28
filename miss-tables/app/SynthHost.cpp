@@ -22,6 +22,14 @@ SynthHost::SynthHost()
     virtualIn = juce::MidiInput::createNewDevice (virtualPortName, this);
     if (virtualIn != nullptr)
         virtualIn->start();
+    // Port de sortie du meme nom : les ecrans de la fenetre, pour la MK2 de mr-brain (slice 21.D).
+    virtualOut = juce::MidiOutput::createNewDevice (virtualPortName);
+}
+
+void SynthHost::sendScreenChunk (const host::screenlink::Message& chunk)
+{
+    if (virtualOut != nullptr)
+        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (chunk.data(), static_cast<int> (chunk.size())));
 }
 
 SynthHost::~SynthHost()
@@ -108,6 +116,8 @@ juce::String SynthHost::restore (const host::Session& saved, const juce::File& f
         state.parts[index (part)].level = from.level;
         state.parts[index (part)].pan = from.pan;
     }
+    state.gainDb = saved.gainDb;
+    outputGain.store (host::gainFactor (state.gainDb));
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
         for (int part = 0; part < numParts; ++part)
@@ -392,6 +402,13 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
 {
     const auto* data = message.getRawData();
     const int size = message.getRawDataSize();
+    // Commande de la MK2 (slice 21.A) : pour la fenetre, pas pour le moteur.
+    if (host::remote::Command command; size == 3 && host::remote::fromMidi (data[0], data[1], data[2], command))
+    {
+        const juce::SpinLock::ScopedLockType lock (pushLock);
+        commands.push (command); // pleine : la commande est perdue
+        return;
+    }
     host::Event event;
     if (size >= 1 && host::fromMidi (data[0], size > 1 ? data[1] : 0, size > 2 ? data[2] : 0, host::nowMs(), event))
     {
@@ -462,6 +479,15 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
     {
         std::fill_n (scratchL.begin(), frames, 0.0f);
         std::fill_n (scratchR.begin(), frames, 0.0f);
+    }
+
+    // Gain de sortie de l'hote (session.json, "gain") puis ecretage doux : la marge du
+    // moteur est rattrapee ici, un accord dense s'arrondit au lieu de depasser le plein niveau.
+    const float gain = outputGain.load();
+    for (int i = 0; i < frames; ++i)
+    {
+        scratchL[(size_t) i] = host::softClip (scratchL[(size_t) i] * gain);
+        scratchR[(size_t) i] = host::softClip (scratchR[(size_t) i] * gain);
     }
 
     for (int channel = 0; channel < numOutputs; ++channel)

@@ -41,6 +41,11 @@
       "source": "lfo2",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "pressure",
+      "dest": "op1.position",
+      "depth": 0.2
     }
   ]
 }

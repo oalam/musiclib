@@ -9,5 +9,12 @@
     "fx1.value": 0.5, "fx2.type": "DIST2", "fx2.value": 0.96,
     "fx.dist.filter": "PRE", "fx.dist.shape": "HP", "fx.dist.freq": 150,
     "fx3.type": "GAIN", "fx3.value": -0.2
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

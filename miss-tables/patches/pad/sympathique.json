@@ -21,5 +21,12 @@
     "resonator.mix": 0.25,
     "fx1.type": "REV",
     "fx1.value": 0.4
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.res",
+      "depth": 0.35
+    }
+  ]
 }

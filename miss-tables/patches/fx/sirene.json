@@ -25,6 +25,11 @@
       "source": "macro1",
       "dest": "lfo1.speed",
       "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.3
     }
   ]
 }

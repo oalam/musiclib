@@ -93,6 +93,11 @@
       "source": "velocity",
       "dest": "filter1.cutoff",
       "depth": 0.08
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
     }
   ],
   "matrices": [

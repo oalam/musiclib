@@ -83,6 +83,94 @@ namespace misstables::host
         add("MOD", {"MOD1", "MOD2", "MOD3", "MOD4"});
         add("FX", {"FX", "FX2", "FXDIST"});
         add("BUS", {"BUS"});
+        for (int z = 0; z < zoneCount; ++z)
+            zoneLast_[static_cast<std::size_t>(z)] = zoneFirst(z);
+    }
+
+    namespace
+    {
+        // Une zone : des modules qui se suivent dans la facade. `walk` : un
+        // appui repete parcourt les pages du module avant de passer au suivant.
+        struct ZoneEntry
+        {
+            std::string_view module;
+            bool walk;
+        };
+        struct Zone
+        {
+            std::string_view name;
+            std::array<ZoneEntry, 4> entries;
+            int count;
+        };
+        constexpr std::array<Zone, Facade::zoneCount> zones{{
+            {"OP", {{{"OP 1", false}, {"OP 2", false}, {"OP 3", false}, {"OP 4", false}}}, 4},
+            {"MATRIX", {{{"MATRIX", true}}}, 1},
+            {"SRC", {{{"SRC", false}, {"MIXER", false}}}, 2},
+            {"FILTER", {{{"FILTER", true}, {"RESO", false}}}, 2},
+            {"AMP", {{{"AMP", false}}}, 1},
+            {"ENV", {{{"ENV", true}}}, 1},
+            {"LFO", {{{"LFO", true}, {"STEPS", false}, {"MOD", false}}}, 3},
+            {"FX", {{{"FX", false}, {"BUS", false}}}, 2},
+        }};
+    }
+
+    std::string_view Facade::zoneName(int zone)
+    {
+        return zone >= 0 && zone < zoneCount ? zones[static_cast<std::size_t>(zone)].name : std::string_view{};
+    }
+
+    int Facade::moduleNamed(std::string_view name) const
+    {
+        for (int m = 0; m < moduleCount(); ++m)
+            if (modules_[static_cast<std::size_t>(m)].name == name)
+                return m;
+        return 0;
+    }
+
+    int Facade::zoneFirst(int zone) const
+    {
+        return moduleNamed(zones[static_cast<std::size_t>(zone)].entries[0].module);
+    }
+
+    int Facade::zone() const
+    {
+        const std::string_view name = modules_[static_cast<std::size_t>(module_)].name;
+        for (int z = 0; z < zoneCount; ++z)
+        {
+            const Zone& zone = zones[static_cast<std::size_t>(z)];
+            for (int e = 0; e < zone.count; ++e)
+                if (zone.entries[static_cast<std::size_t>(e)].module == name)
+                    return z;
+        }
+        return 0;
+    }
+
+    void Facade::pressZone(int zone)
+    {
+        if (zone < 0 || zone >= zoneCount)
+            return;
+        const Zone& z = zones[static_cast<std::size_t>(zone)];
+        if (this->zone() != zone)
+            module_ = zoneLast_[static_cast<std::size_t>(zone)];
+        else
+        {
+            int entry = 0;
+            while (z.entries[static_cast<std::size_t>(entry)].module != modules_[static_cast<std::size_t>(module_)].name)
+                ++entry;
+            Module& shown = modules_[static_cast<std::size_t>(module_)];
+            if (z.entries[static_cast<std::size_t>(entry)].walk && shown.shown + 1 < static_cast<int>(shown.pages.size()))
+                ++shown.shown;
+            else
+            {
+                const ZoneEntry& next = z.entries[static_cast<std::size_t>((entry + 1) % z.count)];
+                module_ = moduleNamed(next.module);
+                if (next.walk)
+                    modules_[static_cast<std::size_t>(module_)].shown = 0;
+            }
+        }
+        zoneLast_[static_cast<std::size_t>(zone)] = module_;
+        rest_.fill(0);
+        touched_ = -1;
     }
 
     const icon::Page& Facade::page() const
@@ -312,6 +400,22 @@ namespace misstables::host
                 out.push_back({id, next});
         }
         return out;
+    }
+
+    bool Facade::continuousAt(int encoder, const Patch& patch) const
+    {
+        if (encoder < 0 || encoder >= 8)
+            return false;
+        const int id = page().ids[static_cast<std::size_t>(encoder)];
+        if (id < 0 || id >= icon::allCount)
+            return false;
+        if (icon::isStepValue(id) || id == param::srcPitch || id == param::resoPitch)
+            return false;
+        if (param::isSourceCase(id))
+            if (const BlockInfo* model = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])); model != nullptr)
+                if (const CaseInfo* declared = caseAt(*model, id - param::srcCaseFirst); declared != nullptr && declared->steps > 1)
+                    return false;
+        return icon::infoOf(id).continuous;
     }
 
     std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt, bool option)

@@ -7,5 +7,12 @@
     "env1.decay": 0.3, "env1.sustain": 0.2, "amp.decay": 0.6,
     "amp.sustain": 0.5, "amp.release": 0.2, "fx1.type": "LOFI",
     "fx1.value": 0.35, "fx2.type": "KILL", "fx2.value": 0.3
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

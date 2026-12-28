@@ -7,7 +7,8 @@
   },
   "routes": [
     { "source": "env1", "dest": "op1.position", "depth": 0.7 },
-    { "source": "velocity", "dest": "route1.depth", "depth": 0.3 }
+    { "source": "velocity", "dest": "route1.depth", "depth": 0.3 },
+    { "source": "pressure", "dest": "op1.position", "depth": 0.2 }
   ],
   "matrices": [ { "out": [1.0, 0.0, 0.0, 0.0] } ]
 }

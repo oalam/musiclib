@@ -45,6 +45,33 @@ TEST_CASE("session : ecrite puis relue a l'identique", "[host][session]")
     }
 }
 
+TEST_CASE("session : gain de sortie, 12 dB sans la cle, borne de 0 a 24", "[host][session][gain]")
+{
+    REQUIRE(mh::Session{}.gainDb == 12.0f);
+    REQUIRE(mh::parseSession(R"({"parts": []})").gainDb == 12.0f);
+    REQUIRE(mh::parseSession(R"({"gain": 6.0})").gainDb == 6.0f); // sans "parts" : lu quand meme
+    REQUIRE(mh::parseSession(R"({"gain": 40})").gainDb == 24.0f);
+    REQUIRE(mh::parseSession(R"({"gain": -3})").gainDb == 0.0f);
+    REQUIRE(mh::parseSession(R"({"gain": "fort"})").gainDb == 12.0f);
+    mh::Session s;
+    s.gainDb = 18.0f;
+    REQUIRE(mh::parseSession(mh::sessionJson(s)).gainDb == 18.0f);
+    REQUIRE(std::abs(mh::gainFactor(12.0f) - 3.981f) < 0.001f);
+    REQUIRE(mh::gainFactor(0.0f) == 1.0f);
+}
+
+TEST_CASE("sortie de l'hote : ecretage doux, tel quel sous le genou, jamais au plein niveau", "[host][session][gain]")
+{
+    REQUIRE(mh::softClip(0.5f) == 0.5f);
+    REQUIRE(mh::softClip(-0.7f) == -0.7f);
+    REQUIRE(mh::softClip(0.8f) < 0.8f);
+    REQUIRE(mh::softClip(0.8f) > 0.78f); // continu au genou
+    REQUIRE(mh::softClip(10.0f) <= 1.0f);
+    REQUIRE(mh::softClip(1.0f) < 1.0f);
+    REQUIRE(mh::softClip(-4.0f) == -mh::softClip(4.0f));
+    REQUIRE(mh::softClip(0.9f) > mh::softClip(0.8f)); // croissant
+}
+
 TEST_CASE("session : texte mal forme, cles absentes, valeurs hors plage", "[host][session]")
 {
     REQUIRE(mh::parseSession("{ pas du json").parts[1].channel == 14);

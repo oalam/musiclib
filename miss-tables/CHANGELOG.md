@@ -20,6 +20,18 @@ entrée balise sa slice de SPEC.md entre crochets.
   dans un processus fils : le fichier est identique à l'octet à celui
   de `--note` (vérifié sur 1 200 rendus), à 59 à 115 notes par seconde
   sur un fil au lieu de 12. Le son du moteur ne change pas. [15.B]
+- `midi/` : quatre interprétations de piano à deux mains (MAESTRO v3,
+  CC BY-NC-SA 4.0), en version sèche et en version pédale cuite, sur le
+  canal 13, à jouer sur le port virtuel avec `mido-play`.
+  `tools/prepare_midi.py` les prépare depuis un fichier de MAESTRO. Le
+  moteur ne change pas. [hors slice]
+- Versions `-2mains.mid` des mêmes pièces : main droite sur le canal 13
+  (partie 1), main gauche sur le canal 14 (partie 2), pour jouer les deux
+  mains sur deux patchs. Le partage des mains est estimé par
+  `tools/prepare_midi.py`. [hors slice]
+- `tools/play_midi.py <fichier> [--vitesse 0.05..4] [--port nom]` : joue
+  un fichier MIDI sur le port virtuel en étirant le temps (0.5 = deux
+  fois plus lent), et coupe les notes tenues à l'arrêt. [hors slice]
 
 ### Modifié
 
@@ -98,13 +110,67 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
-## [0.67.1] - 2026-12-26
+## [0.71.1] - 2026-12-28
 
 ### Modifié
 
-- Manuel [16.E] : « Jouer le synthé sur le Mac » reprise sur la fenêtre
-  en panneau de la slice 16. Section « La fenêtre » réécrite par zones
-  (cadre d'état, afficheur des deux patchs, boutons, colonne `PARTS`,
+- Bibliothèque de patchs : 123 patchs de plus répondent à la pression
+  (aftertouch), par une route `pressure` ajoutée en fin de liste, soit
+  132 sur 179 avec les 9 qui en avaient une. Destination choisie par
+  famille puis retenue sur mesure, note tenue à pression 0 puis 1 :
+  cutoff du filtre 1 (45 patchs), niveau d'un opérateur (23), timbre
+  ou harmoniques de la source (18), position de table (10), brillance
+  du résonateur (10), dose du pli (8), résonance ou drive du filtre
+  (7), position de matrice (2). Crête la plus haute à pression pleine :
+  -8,4 dBFS avant le gain de sortie. Restent sans route : 29 patchs
+  déjà éteints 200 ms après la frappe (la pression n'arrive qu'après
+  120 ms), 18 où aucune destination essayée ne s'entend. Aucun réglage
+  (`params`) ne change : l'empreinte de la bibliothèque relevée par
+  `miss-match` reste la même. Jamais écouté.
+
+## [0.71.0] - 2026-12-28
+
+### Ajouté
+
+- Gain de sortie de l'app : clé `gain` de `session.json`, en dB, de 0 à
+  24, 12 sans la clé (facteur 3,98). Il rattrape la marge de sortie du
+  moteur (0,25, soit -12 dB), jugée trop basse à l'écoute : une note
+  seule sortait entre -19 et -28 dBFS en crête. Un écrêtage doux suit
+  le gain (tel quel jusqu'à 0,7, arrondi ensuite, jamais au plein
+  niveau). Le moteur et `miss-tables-render` ne changent pas : les
+  rendus de référence et les jeux de `miss-match` restent les mêmes.
+
+## [0.70.0] - 2026-12-28
+
+### Ajouté
+
+- Écrans rendus à `mr-brain` pour la MK2 [21.D] : l'app ouvre un port
+  MIDI de sortie virtuel `miss-tables`, du même nom que son port
+  d'entrée, et y envoie ses deux écrans de 256 x 64 en SysEx, par
+  tranches de 8 lignes (`7D 01 <écran> <tranche> <293 octets>`, le
+  format des écrans de `miss-track`). Tranches changées à 15 Hz, les 16
+  tranches redites chaque seconde. Tassage sans JUCE dans
+  `host/ScreenLink.h`. `mr-brain` les montre sur la MK2 (sa 34.D).
+
+## [0.69.0] - 2026-12-28
+
+### Ajouté
+
+- Commandes de la MK2 reçues par le port MIDI `miss-tables` [21.A] : des
+  CC sur le canal 16, envoyés par `mr-brain` (sa slice 34.C). CC 102, la
+  partie visée ; CC 103, la zone d'un bouton d'écran ; CC 104, la page
+  suivante ou précédente ; CC 16 à 23, les tours des 8 encodeurs en
+  relatif, en pas bruts, pris pour une case à crans ; CC 24 à 31, les
+  mêmes tours accélérés par `mr-brain`, pris pour une case continue ;
+  CC 32 à 39, le réglage fin, SHIFT tenu. La fenêtre suit, dans les deux
+  modes du clavier. Ces messages ne vont pas au moteur. Table dans
+  `SPEC.md`, « Commandes de la MK2 » ; décodage sans JUCE dans
+  `host/Remote.h`.
+- Huit zones dans la façade [21.A] (`Facade::pressZone`) : `OP`,
+  `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX`. Une zone retrouve
+  le module qu'elle montrait ; un appui répété passe à l'exemplaire ou
+  au module suivant.
+
 ## [0.68.0] - 2026-12-26
 
 ### Ajouté
@@ -132,6 +198,13 @@ entrée balise sa slice de SPEC.md entre crochets.
   `MatrixList::nearest`, mis en commun avec les pages [8.G]. Même
   résultat qu'avant.
 
+## [0.67.1] - 2026-12-26
+
+### Modifié
+
+- Manuel [16.E] : « Jouer le synthé sur le Mac » reprise sur la fenêtre
+  en panneau de la slice 16. Section « La fenêtre » réécrite par zones
+  (cadre d'état, afficheur des deux patchs, boutons, colonne `PARTS`,
   encodeurs dessinés, témoins `EDIT` / `PLAY`) ; sections nouvelles
   « Le schéma de la voix », « Le cadre `MATRIX` », « L'oscilloscope de
   sortie » ; trois captures (`manual/img/04-fenetre.png`,

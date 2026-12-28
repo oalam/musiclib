@@ -35,7 +35,11 @@ namespace misstables::host
         try
         {
             const auto root = nlohmann::json::parse(json, nullptr, false);
-            if (!root.is_object() || !root.contains("parts") || !root["parts"].is_array())
+            if (!root.is_object())
+                return session;
+            if (root.contains("gain") && root["gain"].is_number())
+                session.gainDb = std::clamp(root["gain"].get<float>(), 0.0f, maxGainDb);
+            if (!root.contains("parts") || !root["parts"].is_array())
                 return session;
             const auto& parts = root["parts"];
             for (std::size_t p = 0; p < session.parts.size() && p < parts.size(); ++p)
@@ -79,6 +83,7 @@ namespace misstables::host
         }
         nlohmann::ordered_json root;
         root["parts"] = std::move(parts);
+        root["gain"] = session.gainDb;
         return root.dump(2) + "\n";
     }
 

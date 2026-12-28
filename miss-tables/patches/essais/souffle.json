@@ -8,6 +8,13 @@
     "source.timbre": 0.7,
     "source.morph": 0.8
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "source.harmonics",
+      "depth": 0.2
+    }
+  ],
   "matrices": [
     {
       "out": [

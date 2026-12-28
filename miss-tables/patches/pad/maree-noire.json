@@ -1,0 +1,103 @@
+{
+  "name": "maree-noire",
+  "params": {
+    "op1.table": "sine",
+    "op1.pan": -0.3,
+    "op1.phase": "FREE",
+    "op2.table": "sine",
+    "op2.ratio": 2.0,
+    "op2.detune": 4,
+    "op2.level": 0.35,
+    "op3.table": "skewsine",
+    "op3.detune": -8,
+    "op3.pan": 0.3,
+    "op3.phase": "FREE",
+    "op4.table": "triangle",
+    "op4.ratio": 3.0,
+    "op4.detune": -6,
+    "op4.level": 0.3,
+    "voice.pitch": -12,
+    "lfo1.speed": 8,
+    "lfo1.mult": "BPM2",
+    "lfo1.shape": "triangle",
+    "lfo2.speed": 5,
+    "lfo2.mult": "BPM4",
+    "lfo2.phase": 0.25,
+    "lfo3.speed": 13,
+    "lfo3.mult": "BPM1",
+    "lfo3.phase": 0.5,
+    "filter1.type": "SVF LBH",
+    "filter1.cutoff": 700,
+    "filter1.res": 0.3,
+    "filter1.morph": 0.1,
+    "amp.attack": 1.5,
+    "amp.decay": 2.0,
+    "amp.sustain": 0.8,
+    "amp.release": 3.5,
+    "amp.level": 0.4,
+    "fx1.type": "FLNG",
+    "fx1.value": 0.2,
+    "fx2.type": "REV",
+    "fx2.value": 0.5
+  },
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.5
+        },
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.4
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.3,
+          "type": "ring"
+        }
+      ],
+      "out": [
+        1,
+        0,
+        0.8,
+        0
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "op2.level",
+      "depth": 0.35
+    },
+    {
+      "source": "lfo2",
+      "dest": "op4.level",
+      "depth": 0.3
+    },
+    {
+      "source": "lfo3",
+      "dest": "filter1.morph",
+      "depth": 0.25
+    },
+    {
+      "source": "lfo2",
+      "dest": "filter1.cutoff",
+      "depth": 0.15
+    },
+    {
+      "source": "lfo1",
+      "dest": "op3.detune",
+      "depth": 0.05
+    },
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.15
+    }
+  ]
+}

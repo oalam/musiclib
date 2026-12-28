@@ -4,7 +4,7 @@ Synthé à tables d'onde joué par `mr-brain`. Le cadrage est dans
 [SPEC.md](SPEC.md) (fait foi), le mode d'emploi dans [manual/](manual/_index.md),
 l'historique dans [CHANGELOG.md](CHANGELOG.md).
 
-État (v0.68.0) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
+État (v0.71.1) : slices 0 à 7 faites et écoutées ; slice 8 (fenêtre du
 Mac) faite, matrice comprise (8.G essayée le 2026-12-27) ; slices 9 (deux parties), 10
 (71 instruments) et 11 (LFO à pas) codées, à écouter et à essayer ;
 slice 13 (machines `SWARMER` et `FM DRUM`, 14 instruments) faite et
@@ -30,7 +30,8 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `app/` | app Mac (JUCE) : `SynthHost` (sortie audio, entrées MIDI, port virtuel `miss-tables`), `MainComponent` (fenêtre) |
 | `../libs/` | bibliothèques partagées avec `miss-track` ; servent ici `host/Queue.h` (file sans verrou), `host/StatusCell.h` (case d'état du fil audio vers la fenêtre), `fx/` (effets) et `screen/` (écran en mémoire et boîte à dessin des vignettes) |
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
-| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV (une phrase, ou une note seule avec `--note`) et export de la table des réglages (`--params`) ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) ; `cale_fmdrum.py`, calage d'un patch `FM DRUM` sur un sample de référence ; `akwf_tri.py`, tri de la banque akwf |
+| `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV (une phrase, ou une note seule avec `--note`) et export de la table des réglages (`--params`) ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) ; `cale_fmdrum.py`, calage d'un patch `FM DRUM` sur un sample de référence ; `akwf_tri.py`, tri de la banque akwf ; `prepare_midi.py`, préparation d'une interprétation de piano pour le jeu en direct ; `play_midi.py`, lecture d'un fichier MIDI sur le port virtuel, à vitesse réglable |
+| `midi/` | interprétations de piano à deux mains (MAESTRO v3), prêtes à jouer sur le port virtuel ; voir « Jouer une interprétation de piano » |
 | `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (71 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
@@ -233,6 +234,53 @@ chemins depuis le dossier de la liste. `cible` est un réglage
 `OP1` à `OP4`, `OP1ENV` à `OP4ENV`, `OP1MUT` à `OP4MUT`, `MATRIX`, `FILTER1`, `FILTER2`,
 `AMP`, `ENV1` à `ENV3`, `LFO1` à `LFO4`). Rejouer la liste réécrit les
 mêmes fichiers à l'octet près.
+
+## Jouer une interprétation de piano
+
+`midi/` contient quatre interprétations réelles, captées sur Disklavier
+(jeu de données MAESTRO v3, Piano-e-Competition, licence CC BY-NC-SA 4.0,
+usage non commercial) : timing et vélocités du pianiste, sans
+quantification. Chacune existe en deux versions sur le canal 13 (partie 1
+par défaut) : `-sec.mid`, les notes telles que tenues par les doigts, et
+`-pedale.mid`, où la pédale forte (CC 64, que le moteur ne lit pas) est
+cuite dans la durée des notes.
+
+| Fichier | Pièce | Durée | Notes | Polyphonie max (sec / pédale) |
+|---|---|---|---|---|
+| `scarlatti-k27` | Scarlatti, Sonate K. 27 en si mineur | 94 s | 978 | 7 / 8 |
+| `grieg-op38-7` | Grieg, Valse op. 38 n° 7 | 75 s | 405 | 5 / 8 |
+| `chopin-op10-4` | Chopin, Étude op. 10 n° 4 | 112 s | 2 183 | 9 / 16 |
+| `rachmaninov-op32-12` | Rachmaninov, Prélude op. 32 n° 12 | 127 s | 1 628 | 7 / 20 |
+
+La polyphonie ne compte que les notes tenues : les queues de relâchement
+et de résonateur prennent des voix en plus.
+
+**Deux mains sur deux patchs** : chaque fichier existe aussi en
+`-2mains.mid` (`-sec-2mains`, `-pedale-2mains`), main droite sur le canal
+13 (partie 1), main gauche sur le canal 14 (partie 2). MAESTRO ne note
+pas les mains : le partage est estimé par `tools/prepare_midi.py`
+(accords coupés au plus près de la position courante de chaque main,
+empan d'une neuvième au plus). Il est juste sur l'essentiel, pas note à
+note : un croisement de mains à l'intérieur d'un accord n'est pas vu. Les
+16 voix restent communes aux deux parties.
+
+| Fichier | Main gauche | Main droite |
+|---|---|---|
+| `scarlatti-k27` | 250 notes | 728 notes |
+| `grieg-op38-7` | 141 notes | 264 notes |
+| `chopin-op10-4` | 940 notes | 1 243 notes |
+| `rachmaninov-op32-12` | 577 notes | 1 051 notes |
+
+```bash
+# app lancée, patch chargé ; Ctrl-C arrête la lecture
+../scripts/.venv/bin/mido-play -o miss-tables midi/scarlatti-k27-pedale.mid
+# deux patchs : un sur la partie 1 (main droite), un sur la partie 2 (main gauche)
+../scripts/.venv/bin/mido-play -o miss-tables midi/scarlatti-k27-pedale-2mains.mid
+# plus lent : 0.7 = 70 % du tempo du pianiste, phrasé et vélocités gardés ; Ctrl-C coupe les notes tenues
+../scripts/.venv/bin/python tools/play_midi.py midi/scarlatti-k27-pedale-2mains.mid --vitesse 0.7
+# préparer une autre interprétation (fichier .midi de MAESTRO) : écrit <radical>-sec.mid, <radical>-pedale.mid et leurs versions -2mains
+../scripts/.venv/bin/python tools/prepare_midi.py chemin/vers/source.midi midi/<radical>
+```
 
 ## Écouter un patch
 

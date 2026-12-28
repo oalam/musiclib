@@ -9,7 +9,8 @@
   },
   "routes": [
     { "source": "lfo1", "dest": "op1.position", "depth": 0.45 },
-    { "source": "lfo2", "dest": "op2.position", "depth": -0.45 }
+    { "source": "lfo2", "dest": "op2.position", "depth": -0.45 },
+    { "source": "pressure", "dest": "op2.position", "depth": 0.4 }
   ],
   "matrices": [ { "out": [0.7, 0.7, 0.0, 0.0] } ]
 }

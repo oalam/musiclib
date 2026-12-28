@@ -7,7 +7,8 @@
     "lfo1.shape": "square", "lfo1.mode": "TRG", "lfo1.speed": 32, "lfo1.mult": "BPM64"
   },
   "routes": [
-    { "source": "lfo1", "dest": "amp.level", "depth": 0.4 }
+    { "source": "lfo1", "dest": "amp.level", "depth": 0.4 },
+    { "source": "pressure", "dest": "op3.level", "depth": 0.5 }
   ],
   "matrices": [ { "preset": "PARA" } ]
 }

@@ -495,21 +495,61 @@ void MainComponent::pollKeyboard()
             }
             continue;
         }
-        // Encodeur tourne = encodeur touche (slice 13.B) : sa valeur sous le dessin, son nom long au bandeau.
-        if (steps != 0)
-        {
-            touchTicks = 0;
-            if (facade.touch (i))
-                screensStale = true;
-        }
-        if (const auto change = facade.turn (i, steps, mods.isShiftDown() && ! alt, host.currentPatch(), alt, option))
-        {
-            // Geste MDL : changer de modele remet les cases aux defauts d'une machine.
-            const auto more = host::Facade::alongWith (*change, host.currentPatch());
-            host.setParam (change->id, change->value);
-            for (const auto& reset : more)
-                host.setParam (reset.id, reset.value);
+        turnEncoder (i, steps, mods.isShiftDown() && ! alt, alt, option);
+    }
+}
+
+void MainComponent::turnEncoder (int encoder, int steps, bool fine, bool alt, bool option)
+{
+    // Encodeur tourne = encodeur touche (slice 13.B) : sa valeur sous le dessin, son nom long au bandeau.
+    if (steps != 0)
+    {
+        touchTicks = 0;
+        if (facade.touch (encoder))
             screensStale = true;
+    }
+    if (const auto change = facade.turn (encoder, steps, fine, host.currentPatch(), alt, option))
+    {
+        // Geste MDL : changer de modele remet les cases aux defauts d'une machine.
+        const auto more = host::Facade::alongWith (*change, host.currentPatch());
+        host.setParam (change->id, change->value);
+        for (const auto& reset : more)
+            host.setParam (reset.id, reset.value);
+        screensStale = true;
+    }
+}
+
+void MainComponent::pollRemote()
+{
+    using Kind = host::remote::Command::Kind;
+    using Scale = host::remote::Command::Scale;
+    host::remote::Command command;
+    while (host.takeCommand (command))
+    {
+        switch (command.kind)
+        {
+            case Kind::part:
+                focusPart (command.index);
+                break;
+            case Kind::zone:
+                facade.pressZone (command.index);
+                pageChanged();
+                break;
+            case Kind::page:
+                facade.stepPage (command.steps);
+                pageChanged();
+                break;
+            case Kind::turn:
+                // Le patch regarde peut avoir change de pages depuis le dernier passage (STEPS, SRC).
+                if (facade.follow (host.currentPatch()))
+                    pageChanged();
+                // Trois echelles pour un meme geste : fin (SHIFT), sinon les pas
+                // acceleres pour une case continue, les pas bruts pour une case a crans.
+                if (command.scale == Scale::fine)
+                    turnEncoder (command.index, command.steps, true, false, false);
+                else if ((command.scale == Scale::fast) == facade.continuousAt (command.index, host.currentPatch()))
+                    turnEncoder (command.index, command.steps, false, false, false);
+                break;
         }
     }
 }
@@ -618,6 +658,7 @@ void MainComponent::timerCallback()
     if (auto* peer = getPeer(); peer != nullptr && peer->isFocused() && ! hasKeyboardFocus (true)
                                 && juce::Component::getCurrentlyModalComponent() == nullptr)
         grabKeyboardFocus();
+    pollRemote();
     pollKeyboard();
     host.collectTables();
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).
@@ -656,6 +697,29 @@ void MainComponent::timerCallback()
     }
     if (++ticks % 3 == 0)
         updateLabels();
+    // Ecrans vers mr-brain (slice 21.D) : les tranches changees a 15 Hz, tout une fois
+    // par seconde (mr-brain lance apres l'app, ou tranche perdue).
+    if (ticks % 2 == 0)
+        sendScreens (ticks % timerHz == 0);
+}
+
+void MainComponent::sendScreens (bool all)
+{
+    namespace link = host::screenlink;
+    for (int s = 0; s < link::screens; ++s)
+    {
+        const std::uint8_t* pixels = screens[(std::size_t) s].data();
+        auto& sent = sentScreens[(std::size_t) s];
+        for (int c = 0; c < link::chunks; ++c)
+        {
+            const auto from = pixels + c * link::chunkBytes;
+            const auto to = sent.begin() + c * link::chunkBytes;
+            if (! all && std::equal (from, from + link::chunkBytes, to))
+                continue;
+            std::copy (from, from + link::chunkBytes, to);
+            host.sendScreenChunk (link::pack (pixels, s, c));
+        }
+    }
 }
 
 void MainComponent::updateLabels()

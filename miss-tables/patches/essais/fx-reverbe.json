@@ -7,5 +7,12 @@
     "amp.decay": 0.3, "amp.sustain": 0.4, "amp.release": 0.15,
     "fx1.type": "REV", "fx1.value": 0.4
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ],
   "bus": { "reverb.time": 5.0, "lowcut": 100 }
 }

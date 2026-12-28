@@ -30,6 +30,11 @@
       "source": "lfo2",
       "dest": "op4.detune",
       "depth": 0.15
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.drive",
+      "depth": 0.5
     }
   ],
   "matrices": [

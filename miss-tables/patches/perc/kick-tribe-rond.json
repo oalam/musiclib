@@ -27,6 +27,11 @@
       "source": "env3",
       "dest": "voice.pitch",
       "depth": 0.08
+    },
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.5
     }
   ]
 }

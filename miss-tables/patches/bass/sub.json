@@ -16,5 +16,12 @@
     "amp.decay": 0.4,
     "amp.sustain": 0.8,
     "amp.release": 0.06
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.5
+    }
+  ]
 }

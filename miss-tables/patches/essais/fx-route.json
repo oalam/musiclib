@@ -12,6 +12,7 @@
   },
   "routes": [
     { "source": "macro1", "dest": "fx1.value", "depth": 0.3 },
-    { "source": "env1", "dest": "fx2.value", "depth": 0.3 }
+    { "source": "env1", "dest": "fx2.value", "depth": 0.3 },
+    { "source": "pressure", "dest": "filter1.drive", "depth": 0.5 }
   ]
 }

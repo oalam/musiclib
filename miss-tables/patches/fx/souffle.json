@@ -20,6 +20,11 @@
       "source": "lfo1",
       "dest": "source.timbre",
       "depth": 0.4
+    },
+    {
+      "source": "pressure",
+      "dest": "source.harmonics",
+      "depth": 0.2
     }
   ],
   "matrices": [

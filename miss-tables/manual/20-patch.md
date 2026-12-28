@@ -57,9 +57,9 @@ remonte d'un cran pour changer de famille.
 | `bass/` | `reese` (deux scies désaccordées), `sub` (sinus), `rolling` (basse courte qui roule), `growl-fm` (FM qui grogne), `wobble` (filtre balancé à la croche), `kickbass` (sinus à chute de hauteur, longue queue), `pulse` (largeur d'impulsion qui bouge), `offbeat` (donk FM court, pour le contretemps tribe), `rumble` (grave saturé puis coupé à 160 Hz), `hardtek` (scie et carré dans un `LP MS20` poussé) |
 | `acid/` | `diode-saw`, `diode-square` (les deux formes de la 303), `ms20-cri`, `core` (diode puis saturation dure), `pli` (sinus replié par l'enveloppe), `steiner` (passe-bande), `mental` (carré, diode très résonante, fuzz `STOMP`), `tordu` (`LP RWarp` et repli) |
 | `lead/` | `sync`, `hoover`, `cri-fm`, `voyelle`, `pwm`, `supersaw`, `stab-rave` (accord mineur sur une note), `laser` (chute de hauteur, Steiner qui suit la note) |
-| `pad/` | `verre`, `cordes`, `choeur`, `drone-anneau`, `balayage`, `sympathique`, `brume` (sombre, tables `formant` et `harmo`) |
-| `keys/` | `epiano-fm`, `cloche-fm`, `pluck-scie`, `orgue`, `marimba`, `harpe`, `clav`, `donk` (FM frappée) |
-| `perc/` | `kick-tribe`, `snare`, `hat-ferme`, `hat-ouvert`, `tom-fm`, `zap`, `bois`, `metal`, `clap`, `rim`, `conga`, et dix kicks (table ci-dessous) |
+| `pad/` | `verre`, `cordes`, `choeur`, `drone-anneau`, `balayage`, `sympathique`, `brume` (sombre, tables `formant` et `harmo`), et trois pads sombres qui bougent sur plusieurs mesures : `abysse` (tables `fold` et `harmo` une octave sous la note, passe-bas à 420 Hz), `maree-noire` (FM et anneau dont les modulateurs montent et descendent), `cendre` (`SWARMER` dans le résonateur `SYMPA`, `LOFI`) |
+| `keys/` | `epiano-fm`, `cloche-fm`, `pluck-scie`, `orgue`, `marimba`, `harpe`, `clav`, `donk` (FM frappée), `celesta` (deux paires FM, attaque de verre, à jouer dans l'aigu) |
+| `perc/` | `kick-tribe`, `snare`, `hat-ferme`, `hat-ouvert`, `tom-fm`, `zap`, `bois`, `metal`, `clap`, `rim`, `conga`, `tabla-dayan` (peau aiguë accordée, partiels 1, 2 et 3), `tabla-bayan` (grave dont la hauteur remonte après la frappe), `darbouka-doum` (coup grave), `darbouka-tek` (coup de bord, résonateur `MODAL`), et dix kicks (table ci-dessous) |
 | `fx/` | `montee`, `descente`, `impact`, `souffle`, `sirene`, `grains`, `drone-sombre`, `alarme` (deux notes alternées à la noire), `vortex` (bruit en passe-bande promené, flanger) |
 | machines | quatorze instruments sur `FM DRUM` et `SWARMER`, rangés dans les dossiers ci-dessus : `perc/fmd-*` (quatre kicks, tom, deux caisses, deux charlestons, cloche), `pad/nuee`, `pad/nuee-sombre`, `lead/nuee-scie`, `bass/nuee-basse` (table dans « Machines », « Les patchs des machines ») |
 | `exp/` | 10 instruments expérimentaux sur les tables de `tables/tiers/` et les listes de matrices ; ils ne se chargent pas sur une machine qui n'a pas ces banques |
@@ -90,7 +90,11 @@ claque, `amp.decay` pour la longueur, la case `DIST` pour la dureté.
 Repères de jeu : les basses et les acides sont en `MONO` ou `LEGATO` ;
 les basses sonnent une octave sous la note jouée (`voice.pitch` à -12) ;
 `montee` et `descente` durent 4 mesures (LFO en mode `ONE`) ; la molette
-ouvre `sync`, `voyelle`, `cri-fm` et `orgue`. Hors `exp/`, ces patchs
+ouvre `sync`, `voyelle`, `cri-fm` et `orgue` ; **la pression du doigt
+(aftertouch) agit sur 132 des 179 patchs** : le plus souvent elle ouvre
+le filtre ou éclaircit le timbre, sur quelques patchs elle monte le
+volume. Les sons courts (la plupart des percussions) n'en ont pas : ils
+sont éteints avant que la pression n'arrive. Hors `exp/`, ces patchs
 n'utilisent que les tables d'usine. Ils ont été écrits sans écoute, niveaux recalés sur
 mesure : à trier à l'oreille. Le second lot (24 patchs, dont les dix
 kicks) est dans le même cas.

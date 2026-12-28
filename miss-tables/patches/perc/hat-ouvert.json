@@ -9,6 +9,13 @@
     "source.timbre": 0.6,
     "source.morph": 0.7
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    }
+  ],
   "matrices": [
     {
       "out": [

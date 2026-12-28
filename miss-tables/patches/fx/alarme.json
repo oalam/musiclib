@@ -26,6 +26,11 @@
       "source": "lfo1",
       "dest": "voice.pitch",
       "depth": 0.052
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
     }
   ]
 }

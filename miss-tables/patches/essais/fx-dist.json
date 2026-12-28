@@ -8,5 +8,12 @@
     "amp.sustain": 0.5, "amp.release": 0.2, "fx1.type": "DIST",
     "fx1.value": 0.6, "fx2.type": "DIST2", "fx2.value": 0.54,
     "fx.dist.filter": "POST", "fx.dist.freq": 3000, "fx.dist.mix": 0.5
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

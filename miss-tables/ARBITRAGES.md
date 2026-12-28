@@ -6026,7 +6026,7 @@ confirmer) :
 | Part | Contenu | État |
 |---|---|---|
 | 15.C1 | cibles et têtes du palier a, modèle entraîné de zéro (candidat iv de V1), temps d'entraînement sur le Mac, évaluation au son | fait le 2026-12-26 |
-| 15.C2 | banc des pré-entraînés sur le palier a : encodeur de DAC, CLAP, 16 kHz + bandes (candidats i à iii) ; le banc tranche | à venir |
+| 15.C2 | banc des pré-entraînés sur le palier a : encodeur de DAC, CLAP, 16 kHz + bandes (candidats i à iii) ; le banc tranche | en cours : étape 1 gelés reprise le 2026-12-27 au soir, étape 2 affinage codée et lancée le 2026-12-28 |
 | 15.C3 | cibles des paliers b et c (matrice, blocs éteints, famille du son), entraînement de l'encodeur retenu, courbe de l'écart selon la taille du jeu (V6) | à venir |
 
 Fait, dans `match/` (80 tests verts, dont 12 avec le vrai moteur ; ruff et
@@ -6228,6 +6228,210 @@ Pour la 15.C2 : les candidats pré-entraînés lisent une forme d'onde
 `--son` (100 000 x 0,8 s x 48 000 x 2 octets = 7,7 Go avant
 compression, sur le disque externe) et les poids téléchargés hors du
 disque du Mac (14 Go libres).
+
+#### 15.C2 : banc des pré-entraînés (entamée le 2026-12-27 ; étape 1 « encodeurs gelés » miss-match v0.6.0, étape 2 « affinage » v0.7.0 codée le 2026-12-28, AST affiné 6,91 dB le 2026-12-28, CLAP sur 8 époques en cours, résultat à reporter)
+
+Exemple : `miss-match features /Volumes/xtreme/miss-match/jeux/a-son-g1
+--encodeur dac` passe le son des 100 000 exemples dans l'encodeur gelé
+de DAC et écrit ses jetons dans
+`/Volumes/xtreme/miss-match/traits/a-son-g1-dac/` ; `miss-match train
+.../a-son-g1 --nom a-gele-dac --traits .../a-son-g1-dac` entraîne le
+lecteur sur ces jetons ; `evaluate` et `predict` marchent comme avant.
+
+**Arbitré par l'utilisateur le 2026-12-27 :**
+
+- **Taille du banc : 100 000 exemples**, pour se comparer à
+  `a-zero-100k`.
+- **Méthode en deux étapes : gelé puis affiné.** Étape 1 : encodeur
+  gelé, ses sorties calculées une fois, seul le lecteur s'entraîne.
+  Étape 2 : affinage complet du ou des meilleurs, après mesure de la
+  cadence, et avec l'accord de l'utilisateur si cela dépasse une nuit.
+- **Candidat (iii) : AST** (16 kHz, BSD-3-Clause), complété par
+  l'énergie par bandes à 48 kHz.
+- **Poids sur le disque externe** (`/Volumes/xtreme/miss-match/poids/`,
+  2,1 Go) ; dépendances dans un groupe optionnel `banc` de
+  `pyproject.toml` (`transformers`, `torchaudio`), hors de
+  l'installation de base.
+
+Fait, dans `match/` (90 tests verts, dont 12 avec le vrai moteur ; ruff
+et mypy propres) :
+
+- **Jeu du banc** `a-son-g1` : 100 000 exemples du palier a écrits avec
+  le son, même graine que `a-g1`, en 228,2 s (100 000 / 228,2 = 438
+  exemples par seconde), 2 795,8 Mo une fois compressé. Contrôle : le
+  mel du lot 98 est identique à l'octet à celui de `a-g1`. Les exemples
+  tenus à part (lots 98 et 99) sont donc ceux de la première mesure de
+  `a-zero-100k` : 7,24 dB d'écart par bandes médian, 13,21 au hasard.
+- **`features.py`** : trois encodeurs gelés, lus par `transformers`.
+  Le niveau est retiré à l'entrée (crête ramenée à 1), comme pour le
+  mel.
+
+  | Nom | Poids publics | Poids | Lit | Jetons par exemple |
+  |---|---|---|---|---|
+  | `dac` | `descript/dac_44khz`, encodeur avant quantification | 22,3 M | 44,1 kHz, jusqu'à 22 kHz | 68 x 1 024 |
+  | `clap` | `laion/larger_clap_general`, encodeur audio | 67,8 M | 48 kHz, mel plafonné à 14 kHz | 64 x 1 024 |
+  | `ast-bandes` | `MIT/ast-finetuned-audioset-10-10-0.4593` | 86 M environ | 16 kHz, jusqu'à 8 kHz | 108 x 768, plus 1 jeton de bandes |
+
+- **`TokenTransformer`** (`model.py`) : le tronc du modèle de zéro
+  (6 couches de 256, 4 têtes, jeton de note et de tenue, moyenne des
+  jetons, mêmes sorties), où une normalisation et une couche linéaire
+  remplacent le découpage du mel en pavés. Les quatre candidats ont
+  donc le même lecteur : seule l'entrée change.
+- **`train --traits`**, `evaluate`, `predict` : les traits prennent la
+  place du mel ; la fiche du modèle note leur dossier. Pour un son de
+  référence, `predict` recharge l'encodeur.
+
+Posé en codant, à confirmer :
+
+1. **Le plafond du mel de CLAP est 14 kHz** (lu dans son extracteur :
+   50 Hz à 14 kHz, 64 bandes, 10 s). La veille l'avait laissé « non
+   trouvé ». CLAP ne voit donc pas la bande de 14 à 20 kHz.
+2. **Variante de CLAP : `larger_clap_general`** (sons de toute sorte),
+   plutôt que la variante musique : les exemples sont des percussions
+   isolées.
+3. **CLAP reçoit le son répété sur ses 10 s** (réglage par défaut de
+   son extracteur), pas complété par du silence.
+4. **AST ne lit que la première seconde** (96 trames de 10 ms) : ses
+   places sont gardées pour les 12 x 9 pavés de ce début, au lieu des
+   12 x 101 de ses 10,24 s. Sans cela, 1 212 jetons par exemple.
+5. **Le jeton de bandes** : les 16 bandes x 3 fenêtres de `bands.py`
+   (fenêtres longues), ramenées de 0 à 1, en tête d'un vecteur nul de
+   la largeur d'AST. Les bandes entrent dans le lecteur, pas « en
+   entrée des têtes » au sens strict de la proposition 2.
+6. **« Gelé » = même lecteur de 4,8 M de poids pour tous**, et non une
+   simple couche linéaire sur l'encodeur : c'est la comparaison la plus
+   juste avec le modèle de zéro.
+7. **Traits gardés sur 16 bits** sur le disque externe (DAC : 68 x
+   1 024 x 2 octets x 100 000 = 13,9 Go ; CLAP : 13,1 Go ; AST :
+   109 x 768 x 2 x 100 000 = 16,7 Go) et chargés en mémoire centrale
+   pour l'entraînement.
+
+Chaîne de l'étape 1 lancée le 2026-12-27 à 9 h 45
+(`/Volumes/xtreme/miss-match/journal/banc-gele.sh`, relevé dans
+`banc-gele.log`) : traits des trois encodeurs, puis `a-gele-dac`,
+`a-gele-clap`, `a-gele-ast-bandes` (20 époques chacun) et leur
+jugement sur 500 exemples. **Résultats du banc gelé à reporter ici.**
+
+Chaîne coupée le 2026-12-27 à 12 h 02 (batterie vide), pendant
+`a-gele-clap`, époque 14 sur 20. Reprise le 2026-12-27 à 23 h 38
+(`banc-gele-reprise.sh`, relevé dans `banc-gele-reprise.log`) : fin de
+`a-gele-clap` depuis `reprise.pt`, `a-gele-ast-bandes`, puis CLAP refait
+avec ses poids chargés. La première passe de CLAP avait lu un encodeur
+tiré au hasard : `ClapAudioModel` chargé seul ne retrouve pas ses poids
+dans le fichier, sans erreur ; `features.py` charge désormais `ClapModel`
+et en prend la moitié audio. Le modèle de cette première passe est gardé
+sous le nom `a-gele-clap-hasard`.
+
+Banc gelé fini le 2026-12-28 à 1 h 33. Relevé sur les 500 exemples tenus à part
+(hasard : 13,21 dB) :
+
+| Modèle | Écart par bandes médian (quartiles) | Multi-échelle | Enveloppe |
+|---|---|---|---|
+| `a-zero-100k` (repère, mel de zéro) | 7,24 dB | | |
+| `a-gele-dac` | 7,47 dB (5,40 à 10,54) | 10,72 dB | 0,946 |
+| `a-gele-clap-hasard` (encodeur tiré au hasard) | 8,06 dB (5,27 à 11,10) | 10,78 dB | 0,957 |
+| `a-gele-ast-bandes` | 7,01 dB (4,76 à 10,09) | 10,23 dB | 0,954 |
+| `a-gele-clap` | 6,81 dB (4,48 à 9,36) | 9,82 dB | 0,956 |
+
+Classement : CLAP, AST + bandes, DAC. CLAP gelé gagne 7,24 - 6,81 =
+0,43 dB sur le modèle de zéro à taille égale, AST 0,23 dB, DAC en perd
+0,23. Ce que le pré-entraînement de CLAP apporte, contre le même
+encodeur tiré au hasard : 8,06 - 6,81 = 1,25 dB. Pour repère, tripler le
+jeu du modèle de zéro (`a-zero-300k`) donne 6,31 dB.
+
+##### Étape 2 : affinage (codée le 2026-12-28, miss-match v0.7.0, lancée dans la nuit, résultats à reporter)
+
+Exemple : `miss-match features .../a-son-g1 --encodeur ast-bandes
+--entrees` garde ce que lit le réseau d'AST (96 trames de mel et la
+ligne de bandes, 97 x 128 valeurs par exemple) dans
+`traits/a-son-g1-ast-bandes-entrees/` ; `miss-match train .../a-son-g1
+--nom a-affine-ast-bandes --traits .../a-son-g1-ast-bandes-entrees
+--depart a-gele-ast-bandes --paquet 32` met AST devant le lecteur et
+entraîne les deux.
+
+**Arbitré par l'utilisateur le 2026-12-27 au soir :** affiner **les deux
+meilleurs** encodeurs du banc gelé, à la suite, **20 époques, sans
+plafond de durée** (accord donné pour dépasser la nuit).
+
+Fait, dans `match/` (91 tests verts, ruff et mypy propres) :
+
+- **Encodeurs en deux temps** (`features.Parts`) : `front`, le calcul
+  fixe (rééchantillonnage, mel, ligne de bandes), dont les sorties sont
+  gardées une fois sur 16 bits ; `body`, le réseau. L'encodeur gelé
+  enchaîne les deux. Contrôle sur le lot 0 : mêmes jetons que les traits
+  gelés du disque, à l'arrondi des 16 bits près (AST : écart 0,03 pour
+  une échelle de 18 ; DAC : 0,11 pour 15,9).
+- **`TunedTransformer`** (`model.py`) : le réseau de l'encodeur devant
+  le `TokenTransformer`. La fiche du modèle note le nom de l'encodeur ;
+  `evaluate` et `predict` le relisent.
+- **`train`** : deux pas d'apprentissage (lecteur 3e-4, encodeur 3e-5),
+  départ du lecteur gelé (`--depart`), poids et fiche écrits à chaque
+  époque (un entraînement long se juge en cours de route).
+- Essai réel de bout en bout sur AST : entrées des 100 000 exemples en
+  239 s (2,3 Go), une époque sur un lot, modèle relu et jugé.
+
+Cadence d'un pas d'entraînement du réseau seul, mesurée sur le Mac
+pendant que le banc gelé occupait aussi la carte graphique (donc par
+excès), et durée attendue des 20 époques sur 98 000 exemples :
+
+| Encodeur | Paquet | Cadence | Mémoire | 20 époques |
+|---|---|---|---|---|
+| `ast-bandes` | 32 | 80 exemples par seconde | 4,8 Go | 98 000 x 20 / 80 = 24 500 s, soit 6 h 50 |
+| `clap` | 32 | 18 exemples par seconde | 10,2 Go | 98 000 x 20 / 18 = 108 900 s, soit 30 h |
+| `dac` | 16 | 14 exemples par seconde | 16 Go | 98 000 x 20 / 14 = 140 000 s, soit 39 h |
+
+DAC à 32 par paquet demande 31 Go ; à 64 il a rempli la mémoire et le
+swap du Mac (28 Go) et ralenti le banc gelé en cours (époques d'AST à
+100 s au lieu de 64). Deux encodeurs affinés à la suite prennent donc
+de 37 h (AST et CLAP) à 69 h (CLAP et DAC), et non une nuit.
+
+Chaîne lancée le 2026-12-28 à 0 h 14
+(`/Volumes/xtreme/miss-match/journal/banc-affine.sh`, relevé dans
+`banc-affine.log`) : elle attend la fin du banc gelé, classe `dac`,
+`clap` et `ast-bandes` sur l'écart par bandes médian, puis affine les
+deux premiers, le plus rapide d'abord (`a-affine-<encodeur>`), et les
+juge sur 500 exemples. Retenus à 1 h 33 : `ast-bandes` puis `clap`,
+soit 37 h attendues.
+
+**AST affiné, fini le 2026-12-28 à 9 h 09** (`a-affine-ast-bandes`,
+90,3 M de poids, 20 époques en 27 262 s, soit 7 h 34, 1 361 s par
+époque : 98 000 / 1 361 = 72 exemples par seconde) : 6,91 dB d'écart par
+bandes médian (4,50 à 9,36), multi-échelle 9,69 dB, enveloppe 0,965.
+Gain sur AST gelé : 7,01 - 6,91 = 0,10 dB. Il reste derrière CLAP gelé
+(6,81 dB) et `a-zero-300k` (6,31 dB en 2 h 07).
+
+Le modèle sur-apprend dès l'époque 8 : la perte d'entraînement tombe de
+0,85 à 0,15 quand l'erreur à part ne bouge plus (0,1373 à l'époque 8,
+0,1377 à la 20), et les classes justes passent de 75,7 % (époque 4) à
+67,7 % (époque 20). Le modèle jugé est celui de l'époque 20, pas le
+meilleur de la série. Lecture : 86 M de poids affinés sur 98 000
+exemples apprennent le jeu par cœur ; c'est la taille du jeu qui
+limite.
+
+**Arbitré par l'utilisateur le 2026-12-28 au matin : CLAP affiné sur
+8 époques au lieu de 20.** `banc-affine.sh` arrêté à 9 h 22 pendant le
+calcul des entrées de CLAP ; `banc-affine-clap8.sh` relancé aussitôt
+(relevé dans `banc-affine-clap8.log`) : fin des entrées, `a-affine-clap-8`
+(paquet 32, départ `a-gele-clap`, descente du pas calée sur les
+8 époques), jugement sur 500 exemples. Durée attendue : 98 000 x 8 / 18
+= 43 600 s, soit 12 h. **Résultat à reporter ici.**
+
+Posé en codant, à confirmer :
+
+1. **Départ du lecteur gelé** (`a-gele-<encodeur>`) plutôt que d'un
+   lecteur tiré au hasard : l'encodeur ne reçoit pas, aux premiers pas,
+   le gradient d'un lecteur qui ne sait rien.
+2. **Pas de l'encodeur : 3e-5**, dix fois sous celui du lecteur ; même
+   montée (5 % des pas) et même descente en cosinus pour les deux.
+3. **Paquets plus petits qu'au banc gelé** (32, 32 et 16 contre 256),
+   imposés par la mémoire : les trois affinages ne sont pas à paquet
+   égal, ni entre eux ni avec le banc gelé.
+4. **Entrées gardées sur 16 bits** (AST 2,3 Go ; CLAP 1 001 x 64 x 2
+   x 100 000 = 12,8 Go ; DAC 35 280 x 2 x 100 000 = 7,1 Go), chargées en
+   mémoire centrale comme les traits.
+5. **Tout le réseau est affiné**, sans couche gelée ; les couches de
+   normalisation de CLAP suivent les exemples.
+6. **Classement sur l'écart par bandes médian** seul.
 
 
 ## Slice 16 : fenêtre du Mac en panneau, schéma de la voix et détail du module (cadrée et arbitrée le 2026-12-26, réalignée le même jour sur la slice 14 et la 8.H ; 16.A, 16.B et 16.C codées le 2026-12-26 ; 16.D recadrée et codée le même jour ; 16.E faite le même jour, slice close)
@@ -6697,7 +6901,510 @@ et panoramique des parties réglables dans la fenêtre.
   `MODULATION` en tient lieu), détail des routes en simple table, pas
   de vignettes dans le détail, oscilloscope sans niveau.
 
-## Slice 21 : le synthé séquencé par la DT2 et réglé depuis la MK2 (cadrée le 2026-12-28, arbitrages du jour repris, propositions 1 à 10 à confirmer, rien de codé)
+## Slice 17 : morphing entre les deux parties par transport du spectre (cadrée et arbitrée le 2026-12-27 : propositions 1 à 12 confirmées, rien de codé)
+
+Exemple : la partie 1 porte `perc/kick-tribe`, la partie 2
+`lead/cri-fm`, les deux jouent les mêmes notes. Un crossfader va de
+l'une à l'autre : à mi-course on n'entend pas les deux sons superposés
+mais un seul, dont les partiels ont glissé en fréquence de ceux du kick
+vers ceux du lead.
+
+D'où ça vient : l'idée d'un crossfader entre les patchs 1 et 2, à la
+manière des scènes A et B de `miss-track` (2026-12-27).
+
+### Arbitré par l'utilisateur le 2026-12-27
+
+- **Pas de fondu audio** entre les deux parties (le simple jeu sur
+  `part.level`) : écarté.
+- **Pas d'interpolation des réglages** d'un patch à l'autre : elle ne
+  morphe proprement que deux variantes d'un même patch, les réglages à
+  choix (table, modèle de source, type de filtre, type d'insert, routes)
+  ne glissant pas.
+- **Un morphing du son lui-même**, entre deux sources quelconques.
+- **Essai hors ligne écouté : « c'est pas mal, on peut cadrer ».**
+- **Propositions 1 à 12 confirmées** d'un bloc (« c'est ok pour la
+  17 »). La fenêtre préférée à l'écoute n'a pas été dite : le défaut
+  reste 2 048, comme proposé.
+
+### Principe
+
+L'algorithme est le transport optimal du spectre (Henderson et Solomon,
+« Audio Transport », DAFx 2019 ; référence citée de mémoire, à vérifier
+et à porter dans VEILLE.md avant de coder). Par fenêtre d'analyse :
+
+1. Spectre de chaque source, avec la fréquence exacte de chaque pic
+   (réassignation, par une seconde transformée sur la dérivée de la
+   fenêtre).
+2. Chaque spectre est découpé en masses : un pic et ses bandes voisines,
+   jusqu'aux creux de part et d'autre. Le poids d'une masse est sa part
+   de l'amplitude totale.
+3. Les masses de A sont appariées à celles de B dans l'ordre des
+   fréquences, poids contre poids (transport en une dimension : un
+   simple parcours des deux listes).
+4. Chaque paire est posée à la fréquence interpolée entre son pic de A
+   et son pic de B, selon la position du crossfader ; la part de A y
+   pèse (1 - position), celle de B (position).
+5. La phase de chaque bande d'arrivée avance à la fréquence interpolée,
+   d'une fenêtre à la suivante, pour que le son reste continu.
+6. Transformée inverse et recouvrement des fenêtres.
+
+Ce n'est pas un type d'opérateur : un opérateur tourne par voix, soit
+jusqu'à 16 analyses en parallèle, et la fenêtre impose une latence. Le
+bloc travaille sur la sortie des deux parties, une fois les voix mêlées.
+
+### Essai hors ligne du 2026-12-27
+
+Script Python jetable (version simplifiée de l'algorithme : pic par
+maximum local, décalage par bandes entières), sur des rendus de
+`miss-tables-render --os 2`, phrase habituelle de 7 s, les deux sources
+ramenées au même niveau efficace. Fichiers :
+`~/Desktop/miss-tables-patchs/morph/` (`balayage` de A à B sur 7 s,
+`milieu` à 0,5 ; `fondu` pour comparer, `transport` suivi de la taille
+de fenêtre).
+
+| Paire | Fenêtres | Mesuré à mi-course |
+|---|---|---|
+| `pad/cordes` vers `pad/verre` | 4 096, 2 048 | corrélation des spectres fondu / transport 0,45 ; crête 0,150 contre 0,154 au fondu |
+| `bass/rolling` vers `acid/core` | 4 096, 1 024 | corrélation 0,68 (4 096) et 0,66 (1 024) ; en 1 024, 559 pics contre 200 au fondu, crête du balayage 0,46 contre 0,22 |
+| `perc/kick-tribe` vers `lead/cri-fm` | 4 096, 2 048, 1 024 | crête 0,29 à 0,32 pour des sources à 0,15 et 0,16 avant mise à niveau |
+
+Latence qu'aurait le bloc en temps réel, à 48 kHz : 4 096 / 48 000 =
+85 ms, 2 048 / 48 000 = 43 ms, 1 024 / 48 000 = 21 ms. Largeur d'une
+bande : 48 000 / 4 096 = 12 Hz, 48 000 / 2 048 = 23 Hz, 48 000 / 1 024
+= 47 Hz.
+
+Retour d'écoute : « c'est pas mal ». La fenêtre préférée et la tenue de
+l'attaque du kick n'ont pas été dites.
+
+### Découpage
+
+| Sous-slice | Contenu | Ce qu'on peut vérifier à la fin |
+|---|---|---|
+| **17.A** | Moteur : classe `engine/Morph` sans JUCE (deux entrées stéréo, une sortie, position, taille de fenêtre), tests, banc ; `miss-tables-render --part2 <patch> --morph <position ou balayage>`, les deux parties sur les mêmes notes | les rendus des trois paires de l'essai, à écouter à côté de ceux du script ; la charge du bloc au banc du Mac |
+| **17.B** | Branchement dans `Synth` : mode `MORPH` en ou hors circuit, latence, envois au bus, niveau ; `session.json` ; les notes de la partie 1 jouées par les deux parties quand le mode est en circuit | mode hors circuit : rendus de référence identiques à l'octet ; mode en circuit : les deux patchs joués d'un seul canal, crossfader au clavier ou par CC |
+| **17.C** | App : commande de la position, bloc `MORPH` dans le schéma de la voix, repère à l'écran | essai dans la fenêtre |
+| **17.D** | Manuel : note dédiée (ce qu'on entend, la latence, les sons qui s'y prêtent) | |
+
+### Propositions (toutes confirmées le 2026-12-27)
+
+1. **Place dans le signal** : un bloc commun, entre les sorties `P` des
+   deux parties (après inserts, `GAIN`, niveau et panoramique) et la
+   somme avant le limiteur. En circuit, il remplace `P1 + P2` par sa
+   sortie. => ok
+2. **Un mode, pas un bloc toujours là.** Hors circuit, le moteur est
+   celui d'aujourd'hui, à l'octet près, sans latence. En circuit, la
+   latence est constante, butées comprises : en butée le son de la
+   partie passe seul mais retardé de la fenêtre, pour qu'il n'y ait pas
+   de saut dans le temps quand le crossfader quitte la butée.
+3. **Taille de fenêtre** : réglage à trois choix, 1 024, 2 048, 4 096 ;
+   2 048 par défaut (43 ms). À fixer sur ton écoute de l'essai. =>  2 048 est ok
+4. **Stéréo** : chaque côté morphé à part (gauche avec gauche, droite
+   avec droite), comme dans l'essai. Soit par pas : 2 sources x 2 côtés
+   x 2 transformées (fenêtre et sa dérivée) = 8 transformées directes,
+   plus 2 inverses. => ok
+5. **Pas d'analyse** : un quart de fenêtre (512 échantillons en 2 048),
+   comme dans l'essai. => ok
+6. **Transformée** : celle du moteur (`Wavetable.cpp`, 2 048 points),
+   généralisée aux trois tailles, plutôt qu'une bibliothèque de plus ;
+   une bibliothèque seulement si le banc la réclame. => ok
+7. **Mêmes notes pour les deux parties** : en mode `MORPH`, `host::Player`
+   envoie aux deux parties les notes du canal de la partie 1 ; le canal
+   de la partie 2 est ignoré. C'est un `LINK` réduit à ce mode, dans
+   l'hôte, sans attendre celui de `mr-brain`. Coût : 2 voix par note,
+   soit 16 / 2 = 8 notes. => ok
+8. **Envois au bus** : pris sur chaque partie avant le bloc, comme
+   aujourd'hui, mais pesés par la position : (1 - position) pour la
+   partie 1, (position) pour la partie 2. En butée on n'entend donc ni
+   le delay ni la réverbe de l'autre partie. Les queues ne sont pas
+   morphées. => ok
+9. **Niveau** : pas de mise à niveau automatique des deux parties (elle
+   se fait par `part.level`) ; la sortie du bloc suit l'amplitude
+   interpolée, et le limiteur de sortie tient les crêtes. Marge à
+   chiffrer en 17.A sur la paire kick / lead. => ok
+10. **Où vit le réglage** : dans la session (`session.json`) puis dans
+    le projet, pas dans le patch : `morph.on`, `morph.position` (0 à 1),
+    `morph.size`. => ok
+11. **Commande** : un CC sur le canal de la partie 1 pour la position
+    (numéro à choisir), et dans la fenêtre deux touches du clavier pour
+    la déplacer. Le contrôle physique sur la MK2 relève de `mr-brain`
+    et n'est pas dans cette slice. => ok
+12. **Critère de fin** : mode hors circuit, rendus de référence
+    identiques à l'octet ; mode en circuit, butée 0 = partie 1 seule et
+    butée 1 = partie 2 seule, retardées de la fenêtre ; pas de seuil de
+    charge avant la mesure, le banc du Mac donne le chiffre ; puis ton
+    écoute sur les trois paires de l'essai. => ok
+
+### Hors périmètre
+
+- Un morphing par voix ou un type d'opérateur.
+- La position comme destination de modulation (LFO, enveloppe).
+- Le morphing des queues de delay et de réverbe.
+- Le crossfader sur la MK2 et l'état de projet de `mr-brain`.
+- L'hôte du Pi 5 : la charge y sera mesurée quand il existera.
+
+### Limites connues
+
+- **Latence** de 21 à 85 ms selon la fenêtre : jouable sur une nappe ou
+  une transition, gênant sur une ligne serrée à 160 BPM (une double
+  croche y dure 60 / 160 / 4 = 94 ms).
+- **Attaques adoucies** : une fenêtre étale le transitoire sur sa
+  durée ; un kick perd de son claquant dès que le crossfader quitte la
+  butée. En butée le son passe retardé mais intact (proposition 2).
+- **Grave** : en 1 024 une bande fait 47 Hz, plus que l'écart entre deux
+  partiels d'une basse à 45 Hz ; l'essai y montre un spectre plus
+  chargé que le fondu.
+- **Accords** : l'appariement se fait dans l'ordre des fréquences ; sur
+  un accord, un partiel d'une note peut glisser vers celui d'une autre.
+  Non essayé.
+- L'essai est une version simplifiée ; une part de ses défauts peut
+  venir de là et non de la méthode.
+
+## Slice 18 : variante d'un patch capturée dans une macro (cadrée et arbitrée le 2026-12-27 : propositions 1 à 12 confirmées, rien de codé)
+
+Exemple : `bass/wobble` est chargé. On ouvre le filtre, on baisse
+`OP 2`, on pousse la position de la matrice, puis on fait le geste de
+capture sur la macro 1. Le patch revient à son état de départ et gagne
+trois routes : `macro1` vers `filter1.cutoff`, `op2.level` et
+`matrix.position`, chacune avec la profondeur qui mène de la valeur de
+départ à la valeur réglée. Macro 1 à 0 : le patch d'origine. Macro 1 à
+fond : la variante. Entre les deux : tout glisse ensemble.
+
+D'où ça vient : l'interpolation des réglages, écartée comme réponse au
+crossfader entre deux patchs (slice 17) parce qu'elle ne morphe que
+deux variantes d'un même patch ; proposée ici pour ce qu'elle sait
+faire.
+
+### Arbitré par l'utilisateur le 2026-12-27
+
+- **L'interpolation des réglages se propose en macro**, dans un seul
+  patch.
+- **Slice 18**, à part de la 17.
+- **Propositions 1 à 12 confirmées** d'un bloc (« ok pour les
+  propositions de la 18 »).
+
+### Principe
+
+Rien de neuf dans le moteur : une macro est déjà une source de route, et
+une route déplace un réglage continu de `profondeur x macro x plage`.
+La slice ajoute ce qui manque pour s'en servir :
+
+1. **La capture** : comparer l'état sauvé du patch (A) et l'état réglé
+   (B), et écrire une route par réglage continu qui a bougé, de
+   profondeur (B - A) / plage. Exemple : `filter1.cutoff` de 0,30 à
+   0,70 sur une plage de 0 à 1 donne (0,70 - 0,30) / 1 = 0,40.
+2. **La commande** : une page où tourner les 8 macros, et une commande
+   MIDI pour les jouer de l'extérieur.
+
+Le résultat est un patch ordinaire : les routes se lisent et se
+retouchent une à une dans le module `MOD` (8.H).
+
+### Lien avec les scènes
+
+`SPEC.md` prévoit des « scènes » dans le module `PERF` (fondu entre
+deux jeux de valeurs, réglages continus seulement, « à cadrer »). La
+capture en macro fait la même chose par les routes, sans mécanisme de
+plus. Proposition 12 : elle tient lieu de scènes.
+
+### Découpage
+
+| Sous-slice | Contenu | Ce qu'on peut vérifier à la fin |
+|---|---|---|
+| **18.A** | Capture hors de JUCE (`host/`) : deux états d'un patch et un rang de macro en entrée, les routes en sortie, ou un refus motivé ; tests ; outil en ligne de commande `miss-tables-macro <A.json> <B.json> --macro N <sortie.json>` | un patch écrit par l'outil depuis deux fichiers, rendu macro à 0 (identique à A à l'octet) et macro à 1 (à comparer au rendu de B) |
+| **18.B** | Fenêtre : page `PERF` (les 8 macros sur une page), geste de capture, geste d'effacement des routes d'une macro | essai dans la fenêtre sur `bass/wobble` |
+| **18.C** | Commande MIDI des 8 macros | une macro tournée depuis `mr-brain` ou un contrôleur |
+| **18.D** | Manuel : note des macros (capture, limites, exemples) ; `20-patch.md` mis à jour | |
+
+### Propositions (toutes confirmées le 2026-12-27)
+
+1. **A et B** : A est l'état sauvé du patch (celui que `Ctrl` + `Retour
+   arrière` rétablit), B l'état réglé dans la fenêtre. Après la capture,
+   les réglages reviennent à A et la macro est à 0 : on entend le son de
+   départ, la variante est dans la macro. => ok
+2. **Réglages pris** : tout réglage continu qui a bougé et qu'une route
+   peut viser. Un réglage en Hz compte en octaves, comme dans les
+   routes ; la profondeur est calculée dans cette unité.=> ok
+3. **Réglages refusés** : un réglage à choix qui a changé (table, type
+   de filtre, modèle de source, type d'insert) et une durée d'enveloppe
+   (une route n'y a pas d'effet) font refuser la capture, avec la liste
+   des réglages en cause. Pas de capture partielle silencieuse.=> ok
+4. **Routes libres** : la capture prend les routes libres dans l'ordre.
+   S'il en manque, elle est refusée avec le compte (« 11 réglages, 7
+   routes libres »). Plafond inchangé : 32 routes par patch.=> ok, plafond 4 parametres par macro
+5. **Réglage déjà routé depuis la même macro** : la profondeur de la
+   route existante est remplacée, pas de route en double. => ok
+6. **Macro déjà chargée** : une nouvelle capture sur une macro qui a
+   des routes les remplace toutes, après confirmation (`YES` / `NO`).=> ok
+7. **Effacer** : un geste retire toutes les routes d'une macro.=> ok
+8. **Bornes** : une valeur poussée hors de sa plage par plusieurs
+   routes est bornée, comme aujourd'hui ; rien de plus.=> ok
+9. **Page `PERF`** : une page, 8 cases, une macro par encodeur, valeur
+   de 0 à 127 à l'affichage. Sous chaque case, le nombre de routes de
+   la macro. Pas de nom de macro dans cette slice.=> ok
+10. **Gestes** dans la page `PERF` : capture et effacement sur la macro
+    de l'encodeur choisi ; touches à arrêter sur maquette de la page,
+    dans la famille de la 14.D (`YES`, `NO`, `Ctrl`).=> ok
+11. **Commande MIDI** : 8 CC à la suite sur le canal de la partie, en
+    attendant la table NRPN (question ouverte 26) ; numéros à choisir
+    avec la table de `mr-brain`.=> ok
+12. **Scènes** : la capture en macro tient lieu des « scènes de la
+    partie » ; la mention de `SPEC.md` et la question ouverte 4 sont
+    réécrites en ce sens quand la slice est codée. Les verrous restent
+    une question ouverte.=> ok
+
+### Hors périmètre
+
+- Les réglages à choix : ils ne glissent pas.
+- L'interpolation entre deux patchs de structure différente (c'est le
+  propos de la slice 17, par le son).
+- Les 8 encodeurs de la MK2 en mode jeu et l'état de `mr-brain`.
+- Plus de 32 routes par patch.
+- Les verrous de paramètres.
+
+### Limites connues
+
+- **Budget** : une variante de 10 réglages prend 10 des 32 routes ;
+  trois variantes de cette taille (30 routes) ne laissent que 2 routes
+  aux LFO et aux enveloppes.
+- **Trajet en ligne droite** : chaque réglage va de A à B à vitesse
+  constante ; pas de courbe par réglage.
+- **Durées d'enveloppe** : lues à la note, elles ne peuvent pas entrer
+  dans une variante.
+- **L'outil de la 18.A entre deux fichiers** ne marche qu'entre deux
+  patchs de même structure : mêmes tables, mêmes types, mêmes routes.
+
+## Slice 19 : une table d'onde tirée d'un sample (cadrée le 2026-12-27, propositions 1 à 10 à confirmer, rien de codé)
+
+Exemple : on donne à l'outil une note tenue de voix, 3 s. Il écrit
+`tables/perso/voix-la.wav`, une table de 256 cycles. Dans un patch,
+`op1.table` vaut `perso/voix-la` : `op1.position` à 0 donne le début de
+la note, à 1 la fin, et une enveloppe routée vers la position rejoue le
+son. L'opérateur passe par la matrice, les mutants et les filtres comme
+n'importe quelle table.
+
+D'où ça vient : les modes d'oscillateur de Serum 2 (VEILLE.md,
+section 8). Ce que la slice reprend est l'import d'un sample en table,
+pas le mode Spectral en direct.
+
+### Arbitré par l'utilisateur le 2026-12-27
+
+- **Spectral à l'import**, pas en direct : un outil, aucune charge en
+  jeu.
+- Multisample écarté ; le mode Sample n'est pas demandé.
+
+### Principe
+
+Le moteur lit déjà une table WAV dont la taille de cycle est écrite
+dans le fichier (bloc `clm `), jusqu'à 256 cycles de 2 048. La slice
+est donc un outil hors ligne qui écrit ce fichier ; le moteur ne
+change pas.
+
+Deux façons de découper le sample, reprises de Serum :
+
+1. **Par la hauteur** (`pitch`) : la hauteur est suivie le long du
+   sample ; à chaque instant retenu, une période est prélevée et
+   ramenée à 2 048 points par son spectre. Pour un son à hauteur
+   définie : voix tenue, basse, lead, corde.
+2. **Par tranches** (`fft`) : à chaque instant retenu, une tranche de
+   2 048 échantillons est analysée et son spectre devient un cycle.
+   Pour une boucle de batterie, de la parole, du bruit : on garde la
+   couleur du son, pas sa forme.
+
+Les instants retenus sont répartis à pas égal sur la durée, 256 au
+plus.
+
+### Découpage
+
+| Sous-slice | Contenu | Ce qu'on peut vérifier à la fin |
+|---|---|---|
+| **19.A** | Outil `tools/sample_table.py` : lecture du sample, suivi de hauteur, les deux découpes, écriture du WAV avec son bloc `clm ` ; tests sur des sons de synthèse dont la réponse est connue | une table écrite depuis un sample, chargée par `miss-tables-render` ; rendu d'un patch d'essai dont une enveloppe parcourt la position, à écouter à côté du sample |
+| **19.B** | Quelques tables tirées de ton pack, patchs d'essai, note du manuel (quand prendre `pitch` ou `fft`, ce qui se perd) | écoute dans l'app, à l'encodeur `TBL` |
+
+### Propositions (à confirmer)
+
+1. **Outil en Python**, dans `tools/`, comme `cale_fmdrum.py` :
+   `sample_table.py <sample.wav> <sortie.wav> [--mode pitch|fft]
+   [--cycles 256] [--debut s] [--fin s]`. Le moteur n'est pas touché.
+2. **Mode par défaut** : `pitch` si une hauteur stable est trouvée sur
+   la plus grande part du sample, sinon `fft` ; l'outil dit lequel il a
+   pris et pourquoi.
+3. **Nombre de cycles** : 256 par défaut (le plafond du moteur),
+   réglable de 1 à 256. Un sample de 3 s en 256 cycles donne un cycle
+   toutes les 3 000 / 256 = 12 ms.
+4. **Entrée** : WAV mono ou stéréo (les deux côtés sommés), toute
+   cadence ; `--debut` et `--fin` bornent la partie lue.
+5. **Phases en mode `pitch`** : chaque cycle est tourné pour que sa
+   fondamentale parte de la même phase que le précédent, afin que le
+   fondu entre cycles voisins ne creuse pas le son.
+6. **Phases en mode `fft`** : seules les amplitudes de la tranche sont
+   gardées ; les phases sont posées par l'outil (même jeu pour tous les
+   cycles). À régler à l'écoute en 19.A.
+7. **Niveau** : la table entière est ramenée à une crête commune, les
+   cycles gardent leurs écarts de niveau entre eux (l'attaque reste
+   plus forte que la queue).
+8. **Où vont les tables** : `tables/perso/` pour celles tirées de tes
+   samples, versionnées ; `tables/tiers/` (ignoré par git) pour celles
+   tirées de samples sous droit d'auteur.
+9. **Rejouer le son** : rien de neuf ; une enveloppe ou un LFO routé
+   vers `opN.position` parcourt la table. Un patch d'essai le montre.
+10. **Critère de fin** : sur une scie de synthèse à hauteur fixe, la
+    table rendue retombe sur la scie à un écart chiffré près ; sur un
+    balayage de filtre de synthèse, la position 0 à 1 refait le
+    balayage ; puis ton écoute sur trois samples du pack.
+
+### Hors périmètre
+
+- Le mode Spectral en direct de Serum : filtre spectral dessiné,
+  `Phase Lock`, `Transients`.
+- Le geste d'import dans la fenêtre (glisser un fichier).
+- La lecture d'un sample tel quel (mode Sample).
+- Plus de 256 cycles par table.
+
+### Limites connues
+
+- **Le bruit et les attaques se perdent** : un cycle ne porte que des
+  harmoniques. Un kick ou un charley deviennent une couleur, pas un
+  coup.
+- **Durée** : 256 cycles au plus ; un sample long est survolé, pas
+  rejoué finement.
+- **Hauteur** : la table joue à la note demandée, quelle que soit la
+  hauteur du sample ; un glissé de hauteur dans le sample disparaît en
+  mode `pitch`.
+- **Suivi de hauteur** : il se trompe sur un accord, un son très
+  bruité, une octave ambiguë ; l'outil le dit plutôt que d'écrire une
+  table fausse.
+
+## Slice 20 : machine granulaire dans la source (cadrée le 2026-12-27, propositions 1 à 14 à confirmer, rien de codé)
+
+Exemple : `source.model` = `GRANULAR`, `source.sample` =
+`perso/voix-la`. On tient une note : la machine lance des grains de
+80 ms pris autour d'une position du sample, 20 par seconde, chacun à la
+hauteur de la note. `SCAN` à l'arrêt : le son est gelé sur un instant
+de la voix. `SCAN` vers la droite : la tête avance et la voix se
+déroule, étirée, sans changer de hauteur.
+
+D'où ça vient : le mode Granular de Serum 2 (VEILLE.md, section 8). Le
+modèle `GRAIN` de Plaits porte un nom voisin mais ne lit pas de sample.
+
+### Arbitré par l'utilisateur le 2026-12-27
+
+- **Une machine granulaire**, après la table tirée d'un sample.
+- **Dans la source, pas dans les opérateurs.** Faire entrer la source
+  dans la matrice (ligne « source vers OP n ») ou créer un type
+  d'opérateur granulaire reste une question ouverte (`SPEC.md`,
+  question 43), hors de cette slice.
+
+### Principe
+
+1. **Un socle de samples**, neuf dans le moteur : un sample est lu
+   dans un fichier, hors du fil audio, et gardé en mémoire, comme une
+   table de fichier.
+2. **Une machine de plus dans la prise à machines** (slice 13.A) :
+   elle déclare ses cases, reçoit la note et la porte, et rend une
+   sortie par voix, qui passe par les filtres, l'ampli, le résonateur
+   et les inserts comme les autres sources.
+3. **Un grain** : un court extrait du sample, lu à la vitesse qui donne
+   la note, sous une fenêtre d'amplitude. La machine en fait naître à
+   cadence réglée, à partir de la position de la tête de lecture.
+
+### Découpage
+
+| Sous-slice | Contenu | Ce qu'on peut vérifier à la fin |
+|---|---|---|
+| **20.A** | Socle : banque de samples (lecture WAV, mise à 48 kHz, mono), `source.sample` dans le patch, chargement hors du fil audio, retrait, catalogue par dossier ; tests | un patch qui cite un sample se charge ; un sample introuvable le fait refuser |
+| **20.B** | Machine `GRANULAR` : grains, tête de lecture, fenêtres, hasards ; tests, banc (charge par voix selon le nombre de grains) ; rendus par `miss-tables-render` | rendus à écouter : gel, étirement, nuage ; la charge au banc du Mac |
+| **20.C** | Fenêtre : pages de la machine, choix du sample à l'encodeur, dessins des cases | essai dans la fenêtre |
+| **20.D** | Patchs de la bibliothèque et note du manuel | |
+
+### Propositions (à confirmer)
+
+1. **Nom** : `GRANULAR` pour `source.model` (`GRAIN` est pris par
+   Plaits).
+2. **Dossier des samples** : `miss-tables/samples/`, cités par leur nom
+   sans `.wav`, sous-dossiers compris ; `samples/tiers/` ignoré par git
+   pour ce qui est sous droit d'auteur. Même règle que `tables/`. Ton
+   pack n'est pas lu en place : on y copie ce qu'on veut jouer.
+3. **Format** : WAV PCM 16, 24, 32 bits ou flottant, mono ou stéréo
+   (côtés sommés), ramené à 48 kHz à la lecture. Durée plafonnée à
+   30 s : en mono flottant, 30 x 48 000 x 4 octets = 5,8 Mo par sample.
+4. **Banque** : 16 samples au plus à la fois (16 x 5,8 = 92 Mo au
+   pire). Un sample que le patch d'aucune partie ne cite plus quitte la
+   banque, comme une table de fichier.
+5. **Hauteur** : le sample joue à sa hauteur d'origine sur la note
+   écrite dans son fichier (bloc `smpl`), sinon sur la note 60 ; `TUNE`
+   (`source.pitch`) la décale, comme pour les autres machines.
+6. **Cases, page 1** (noms et plages à l'affichage 0 à 127 ou -64 à
+   63, à la manière des autres machines) :
+
+   | Enc. | Case | Rôle |
+   |---|---|---|
+   | A | `TUNE` | hauteur, comme `SWARMER` |
+   | B | `SMP` | choix du sample, comme `TBL` pour une table |
+   | C | `POS` | position de départ de la tête dans le sample |
+   | D | `SCAN` | vitesse de la tête, de -200 % à +200 % ; au centre, tête arrêtée |
+   | E | `DENS` | grains par seconde, de 1 à 200 |
+   | F | `LEN` | durée d'un grain, de 5 ms à 1 s |
+   | G | `WIN` | forme de la fenêtre : Hann, triangle, trapèze, chute, montée |
+   | H | `SKEW` | penche la fenêtre vers l'attaque ou vers la queue |
+
+7. **Cases, page 2**, les hasards par grain :
+
+   | Enc. | Case | Rôle |
+   |---|---|---|
+   | A | `R.POS` | hasard sur la position |
+   | B | `R.PIT` | hasard sur la hauteur |
+   | C | `R.LEN` | hasard sur la durée |
+   | D | `R.LVL` | hasard sur le niveau |
+   | E | `R.DIR` | part des grains lus à l'envers |
+   | F | `LOOP` | la tête reboucle en fin de sample, ou s'arrête |
+
+8. **Fenêtres** : cinq formes sur les dix de Serum (Hann, triangle,
+   trapèze, chute exponentielle, montée exponentielle) ; les autres se
+   distinguent peu à l'oreille.
+9. **Grains par voix** : plafond de 16 par voix, à revoir au banc
+   (16 voix x 16 grains = 256 grains au pire, le plafond de Serum). Un
+   grain en trop est sauté, comme dans Serum.
+10. **Départ** : pleine densité dès la frappe (le `Jump Start` de
+    Serum), sans réglage.
+11. **Tête de lecture** : une par voix, qui repart de `POS` à chaque
+    frappe ; une note liée en `LEGATO` ne la remet pas à `POS`.
+12. **Tirages** : un générateur par voix, à graine fixée à la frappe,
+    pour que deux rendus du même patch soient identiques à l'octet.
+13. **Modulation** : toutes les cases continues sont des destinations
+    de route, relues par bloc, comme pour les autres machines ; `POS`
+    modulée par un LFO ou une enveloppe déplace la tête.
+14. **Critère de fin** : source `OFF` ou autre machine, rendus de
+    référence identiques à l'octet ; `SCAN` à l'arrêt, `R.*` à 0 : un
+    son tenu stable ; `SCAN` à +100 %, grains longs : le sample
+    reconnaissable à sa vitesse d'origine ; la charge au banc du Mac,
+    sans seuil fixé avant la mesure ; puis ton écoute.
+
+### Hors périmètre
+
+- **Panoramique par grain** : la source entre au centre, en mono ; un
+  hasard de panoramique demanderait une source stéréo.
+- Densité et durée calées sur le tempo, `SCAN` qui suit la note.
+- Les modes de warp, l'unisson, les tranches du sample.
+- La source comme modulateur de la matrice et l'opérateur granulaire
+  (`SPEC.md`, question ouverte 43).
+- Une machine de lecture simple (mode Sample) : elle viendrait à peu
+  de frais sur le socle de la 20.A, mais n'est pas demandée.
+- L'enregistrement d'un sample depuis l'entrée audio.
+- L'hôte du Pi 5 : la charge et la mémoire y seront mesurées quand il
+  existera.
+
+### Limites connues
+
+- **Charge** : le guide de Serum prévient que le mode est gourmand ;
+  16 grains par voix sur 16 voix est un pire cas à mesurer, pas un
+  acquis.
+- **Mémoire** : 92 Mo au pire pour la banque, à comparer à ce que le
+  Pi 5 laisse.
+- **Mono** : un sample stéréo perd sa largeur.
+- **Patchs non portables** : un patch qui cite un sample de
+  `samples/tiers/` ne se charge pas sur une machine qui n'a pas le
+  fichier, comme les patchs `exp/` pour les tables.
+
+## Slice 21 : le synthé séquencé par la DT2 et réglé depuis la MK2 (cadrée le 2026-12-28, arbitrages du jour repris, propositions 1 à 10 à confirmer, 21.A codée)
 
 Exemple visé : la track 13 de la DT2 est une track MIDI sur le
 canal 13. Ses trigs jouent la partie 1, ses verrous de `VAL1` à `VAL8`
@@ -6782,7 +7489,7 @@ Cette slice dit ce que l'app doit recevoir et faire.
 | 21.A | commandes de la MK2 reçues par le port : partie, zone, page, encodeurs ; la fenêtre suit | |
 | 21.B | macros en CC et table courte des CC de base | slice 18 pour la page `PERF` |
 | 21.C | état par pattern : écriture, rappel au Program Change, calage sur la barre | sonde B de `mr-brain` |
-| 21.D | écrans rendus à `mr-brain` pour la MK2 : il faut une sortie, port virtuel ou autre lien, à cadrer | |
+| 21.D | écrans rendus à `mr-brain` pour la MK2, en SysEx sur un port de sortie virtuel (lien arbitré le 2026-12-28) | |
 
 **Questions** :
 
@@ -6793,6 +7500,76 @@ Cette slice dit ce que l'app doit recevoir et faire.
 - Ducking par le kick : principe 7 maintenu (hors périmètre). Sonde D
   de `mr-brain` passée le 2026-12-28 : le routage du compresseur de la
   DT2 accepte `IN L/R`, le ducking se fait donc dans la DT2.
+
+**État de la 21.A** (codée le 2026-12-28, v0.69.0, 380 tests verts,
+jamais essayée avec `mr-brain` ni la MK2). Demandée par l'utilisateur
+avant la confirmation des propositions 1 à 3, qu'elle suit. La table des
+CC et celle des zones sont dans `SPEC.md`, « Commandes de la MK2 ».
+Choix posés en codant, à confirmer à l'essai :
+
+1. **Numéros de CC** : 16 à 23, 24 à 31 et 32 à 39 pour les encodeurs
+   (point 2), 102 la partie, 103 la zone, 104 la page. Le CC 120
+   (« tout couper ») et le CC 123 restent hors de la table.
+2. **Trois échelles pour un tour d'encodeur** (arbitré par
+   l'utilisateur le 2026-12-28, en deux temps, avant tout essai) : pas
+   bruts sans accélération pour un réglage à choix (CC 16 à 23), pas
+   accélérés pour un réglage continu (CC 24 à 31), réglage fin SHIFT
+   tenu, sans accélération (CC 32 à 39). Des jeux de CC, pas un état
+   « SHIFT tenu » : un message perdu ne laisse pas l'app en réglage fin.
+3. **Relatif en complément à deux sur 7 bits**, 63 pas au plus par
+   message ; `mr-brain` découpe un geste plus rapide.
+4. **Accélération côté `mr-brain`, choix de l'échelle côté app.**
+   `mr-brain` mesure la vitesse du geste (celle de ses encodeurs de CC)
+   mais ne sait pas ce que règle la case ; l'app le sait
+   (`Facade::continuousAt`) mais ne mesure rien. Sans SHIFT, chaque
+   geste arrive donc deux fois et l'app en garde un. `TUNE`, `PIT`, les
+   pas de `STEPS` et les cases à crans d'une machine comptent comme des
+   choix.
+5. **Zone à mémoire** : reprendre une zone montre le module qu'elle
+   montrait, pas son premier. L'appui répété ne part du début qu'au
+   tour suivant.
+6. **Appui répété** : il parcourt les pages de `MATRIX`, `FILTER`,
+   `ENV` et `LFO` (leurs exemplaires), et saute de module en module
+   ailleurs. Les pages `OPnENV`, `OPnMUT`, `MOD2` à `MOD4`, `FX2`,
+   `FXDIST` et celles de `STEPS` ne s'atteignent que par le CC 104.
+7. **Zones 5 et 8 réduites** : `VOICE`, `PERF` et `PART` n'existent pas
+   encore. La zone 5 n'a que `AMP`, la zone 8 que `FX` et `BUS`.
+8. **`ALT` et `OPTION` hors de la table** : type d'un effet, source et
+   destination d'une route, type d'une case de matrice, table du
+   dossier voisin et gestes de page (défaut, état sauvé, hasard) restent
+   au clavier du Mac.
+9. **Partie 2 éteinte** : le CC 102 à 1 la vise quand même, comme la
+   touche 2 ; les encodeurs n'y règlent rien tant qu'elle n'a pas de
+   patch.
+10. **Le canal 16 n'est pas réservé en entier** : seuls les CC de la
+    table sont retirés du jeu. Mettre la partie 2 sur le canal 16 reste
+    possible, ses CC 16 à 31 et 102 à 104 seraient alors pris pour des
+    commandes.
+11. **Rien ne revient vers `mr-brain`** : la MK2 ne sait pas quelle
+    page l'app affiche (21.D, codée depuis).
+
+**État de la 21.D** (codée le 2026-12-28, v0.70.0, 382 tests verts,
+lien jamais essayé). Deux points arbitrés par l'utilisateur le
+2026-12-28 : le lien est du SysEx MIDI, et la MK2 montre les écrans de
+l'app en entier. Le format est dans `SPEC.md`, « Écrans rendus à
+`mr-brain` ». Choix posés en codant, à confirmer à l'essai :
+
+1. **Port de sortie du même nom que le port d'entrée** (`miss-tables`) :
+   un seul nom à configurer dans `mr-brain`. L'app le crée, `mr-brain`
+   l'ouvre ; l'app doit donc être lancée la première, comme pour les
+   notes.
+2. **Format de `miss-track`** (`7D 01`, tranches de 8 lignes) plutôt
+   qu'un format neuf : `mr-brain` a déjà le décodage. Le tassage est
+   recopié dans `host/ScreenLink.h`, pas mis en commun dans `libs/`.
+3. **Tranches changées à 15 Hz, tout chaque seconde.** Pas d'accusé de
+   réception : la redite tient lieu de reprise. Débit au repos, 16 x 299
+   = 4 784 octets par seconde ; à vérifier à l'essai quand une voix
+   sonne et que les valeurs jouées redessinent la page à chaque passage.
+4. **L'app envoie toujours**, sans savoir si `mr-brain` écoute ni quelle
+   track la MK2 a choisie : c'est `mr-brain` qui décide de montrer.
+5. **Rien de propre à la MK2 dans le dessin** : ce sont les écrans de la
+   fenêtre, bandeau `P1` / `P2` compris. Les encodeurs dessinés et le
+   schéma de la fenêtre ne partent pas.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 

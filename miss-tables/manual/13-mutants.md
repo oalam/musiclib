@@ -17,16 +17,16 @@ d'une demi-octave.
 "params": { "op1.table": "saw", "op1.proc1.type": "FORMANT", "op1.proc1.amount": 0.5 }
 ```
 
-| Type | Ce qu'on entend | `amount` | Patch d'écoute |
-|---|---|---|---|
-| `STRETCH` | le spectre s'étire (son plus creux et métallique, harmoniques écartés) ou se resserre (son plus dense dans le bas) ; la note ne bouge pas | de -1 (resserré) à 1 (étiré) | `etirement` |
-| `SMEAR` | les phases des harmoniques tournent, de plus en plus vers l'aigu : même timbre à l'arrêt, mouvement de balayage quand `amount` bouge | de -1 à 1 | `brouillage` |
-| `FORMANT` | la couleur du son monte ou descend comme une voyelle qui change, sans changer la note | de -1 (une octave plus bas) à 1 (une octave plus haut) | `decalage` |
-| `FOLD` | l'onde est amplifiée puis repliée sur elle-même : des harmoniques apparaissent et se déplacent quand `amount` bouge | positif : repli en triangle, mordant ; négatif : repli en sinus, plus rond | `pli` |
-| `PD` | la phase est tordue autour d'une cassure : un sinus penche vers la scie, toute table se déforme | de -1 à 1, sens de la pente | `cassure` |
-| `RESO` | la table est relue plusieurs fois par cycle sous une fenêtre : son de filtre résonant sans filtre, dont la hauteur suit `amount` | jusqu'à 16 relectures ; positif : fenêtre en dent de scie, négatif : en triangle | `resonance` |
-| `DRIVE` | saturation de l'opérateur seul : épaissit un son, durcit un modulateur | positif : douce (tanh) ; négatif : écrêtage dur | `grain` |
-| `OFF` | rien | | |
+| Type      | Ce qu'on entend                                                                                                                           | `amount`                                                                         | Patch d'écoute |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | -------------- |
+| `STRETCH` | le spectre s'étire (son plus creux et métallique, harmoniques écartés) ou se resserre (son plus dense dans le bas) ; la note ne bouge pas | de -1 (resserré) à 1 (étiré)                                                     | `etirement`    |
+| `SMEAR`   | les phases des harmoniques tournent, de plus en plus vers l'aigu : même timbre à l'arrêt, mouvement de balayage quand `amount` bouge      | de -1 à 1                                                                        | `brouillage`   |
+| `FORMANT` | la couleur du son monte ou descend comme une voyelle qui change, sans changer la note                                                     | de -1 (une octave plus bas) à 1 (une octave plus haut)                           | `decalage`     |
+| `FOLD`    | l'onde est amplifiée puis repliée sur elle-même : des harmoniques apparaissent et se déplacent quand `amount` bouge                       | positif : repli en triangle, mordant ; négatif : repli en sinus, plus rond       | `pli`          |
+| `PD`      | la phase est tordue autour d'une cassure : un sinus penche vers la scie, toute table se déforme                                           | de -1 à 1, sens de la pente                                                      | `cassure`      |
+| `RESO`    | la table est relue plusieurs fois par cycle sous une fenêtre : son de filtre résonant sans filtre, dont la hauteur suit `amount`          | jusqu'à 16 relectures ; positif : fenêtre en dent de scie, négatif : en triangle | `resonance`    |
+| `DRIVE`   | saturation de l'opérateur seul : épaissit un son, durcit un modulateur                                                                    | positif : douce (tanh) ; négatif : écrêtage dur                                  | `grain`        |
+| `OFF`     | rien                                                                                                                                      |                                                                                  |                |
 
 Les trois premiers travaillent sur le spectre du cycle ; les quatre
 derniers se calculent à chaque échantillon. Dans un opérateur, les

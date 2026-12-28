@@ -9,6 +9,13 @@
     "source.aux": 0.2,
     "source.pitch": 24
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    }
+  ],
   "matrices": [
     {
       "out": [

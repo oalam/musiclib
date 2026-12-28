@@ -490,6 +490,74 @@ PyTorch sur MPS : pas de `bfloat16` sur une partie des configurations
 à calculer sur le processeur), pas de mesure publiée trouvée pour
 l'affinage d'un transformeur audio. À mesurer en 15.C. **[extrait]**
 
+## 8. Veille du 2026-12-27 : oscillateurs de Serum 2 (slices 19 et 20)
+
+Source : « Serum 2 User Guide » (PDF de Xfer Records, 26,5 Mo, lu le
+2026-12-27, chapitres « Using Granular Synthesis », « Using Spectral
+Synthesis » et « Importing Multi-Cycle Waveforms »). **[extrait]** =
+lu dans le guide ; **[à nous]** = déduction.
+
+### Cinq modes par oscillateur
+
+Wavetable, Multisample (format SFZ), Sample, Granular, Spectral, sur
+trois oscillateurs. **[extrait]**
+
+### Granular
+
+- **`SCAN`** : vitesse de la tête de lecture dans le sample ; plage de
+  +/- 200 % (défaut), 400 % ou 800 % ; négatif = lecture à l'envers,
+  0 = tête arrêtée. Options : `Reverse`, `Key Track` (la vitesse suit
+  la note), calage sur le tempo. **[extrait]**
+- **`DENS`** : cadence de naissance des grains, au choix en Hz
+  (`Free`), en division du tempo (`BPM Sync`), ou en nombre de grains
+  tenus à la fois (`Grains`). `Jump Start` : pleine densité dès la
+  frappe, sinon elle monte. `Max Grains` : plafond de grains en même
+  temps ; un grain en trop est sauté. **[extrait]**
+- **`LENGTH`** : durée d'un grain, en temps (`Free`), en division du
+  tempo, ou en pourcentage de la période de densité. **[extrait]**
+- **Hasard par grain** : `OFFSET` (position), `DIR` (sens), `PITCH`,
+  et un hasard sur la longueur, le panoramique et le niveau.
+  **[extrait]**
+- **Fenêtre du grain** : `AMOUNT`, `SKEW`, `SHAPE` parmi Hann, Welch,
+  Gaussian, Blackman-Harris, Sinc, Tukey, Triangle, Trapezoid, ExpDec,
+  Exp Dec Rev. **[extrait]**
+- Boucle (début, fin, fondu par grain), unisson, modes de warp, `PAN`,
+  `LEVEL`. Le guide prévient que le mode est gourmand. **[extrait]**
+- Le plafond de 256 grains vient de la page produit, pas du guide.
+  **[extrait]**
+
+### Spectral
+
+- Analyse par FFT en direct ; taille de FFT et nombre de partiels non
+  donnés. **[extrait]**
+- **`SCAN`** comme en Granular. `Phase Lock` : phases recalées entre
+  blocs de FFT, pour les sons tenus. `Transients` : garde les
+  transitoires que la FFT étale, pour les percussions. **[extrait]**
+- **Filtre spectral** : `CUT`, courbe dessinée à la main, préréglage,
+  ou table d'onde servant de courbe ; `MIX`. **[extrait]**
+- Modes de warp, `PAN`, `LEVEL`. **[extrait]**
+
+### Import d'un sample en table d'onde
+
+Le menu « Switch to Wavetable » des modes Granular et Spectral renvoie
+aux options d'import de table : **[extrait]**
+
+| Option | Ce qu'elle fait | Pour quel son |
+|---|---|---|
+| `Constant framesize (Pitch Average)` | une hauteur moyenne pour tout le fichier, donc une taille de cycle fixe | note tenue à hauteur fixe ; « à essayer d'abord » |
+| `Dynamic Pitch - Follow` | carte de hauteur, un segment de taille variable par cycle | son complexe à hauteur qui bouge |
+| `Dynamic Pitch - Zero Snap` | carte de hauteur, calage sur les passages à zéro | son simple à hauteur qui bouge |
+| `Frequency Estimation` | fondamentale et harmoniques estimées, table alignée sur la note | lead, basse, voix tenue, corde pincée, FM |
+| `FFT 256 / 512 / 1024 / 2048` | import spectral par tranches de temps : « moyenne floue du contenu en fréquence » | boucle de batterie, parole, matière abstraite |
+
+### Conséquences **[à nous]**
+
+- Ce que la slice 19 appelle « spectral à l'import » est l'import en
+  table de Serum, pas son mode Spectral : le filtre spectral dessiné,
+  `Phase Lock` et `Transients` n'y sont pas.
+- Le moteur lit déjà une table WAV de 256 cycles de 2 048 avec sa
+  taille écrite (bloc `clm `) : un outil qui écrit ce fichier suffit.
+
 ## Sources
 
 - Vital, code : https://github.com/mtytel/vital
@@ -551,3 +619,5 @@ l'affinage d'un transformeur audio. À mesurer en 15.C. **[extrait]**
 - Stable Audio Open 1.0 : https://huggingface.co/stabilityai/stable-audio-open-1.0
 - AST : https://github.com/YuanGongND/ast
 - PyTorch sur Apple Silicon : https://huggingface.co/docs/transformers/main/perf_train_special
+- Serum 2 User Guide (Xfer Records, lu le 2026-12-27) : https://xferrecords.com/manual/serum-2
+- Serum 2, page produit : https://xferrecords.com/products/serum-2

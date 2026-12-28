@@ -9,6 +9,13 @@
     "source.morph": 0.5,
     "source.aux": 0.5
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "source.harmonics",
+      "depth": 0.2
+    }
+  ],
   "matrices": [
     {
       "out": [

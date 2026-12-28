@@ -52,6 +52,11 @@
       "source": "macro1",
       "dest": "route1.depth",
       "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "op1.position",
+      "depth": 0.4
     }
   ]
 }

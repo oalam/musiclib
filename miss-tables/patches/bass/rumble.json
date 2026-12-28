@@ -18,5 +18,12 @@
     "fx.dist.filter": "POST",
     "fx.dist.freq": 160,
     "fx.dist.res": 0.3
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.5
+    }
+  ]
 }

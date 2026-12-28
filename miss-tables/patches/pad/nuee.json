@@ -22,5 +22,12 @@
     "filter1.cutoff": 3200,
     "fx1.type": "REV",
     "fx1.value": 0.35
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

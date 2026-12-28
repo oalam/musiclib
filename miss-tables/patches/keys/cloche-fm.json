@@ -22,6 +22,11 @@
       "source": "velocity",
       "dest": "op2.level",
       "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.15
     }
   ],
   "matrices": [

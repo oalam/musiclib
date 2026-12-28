@@ -33,6 +33,11 @@
       "source": "env3",
       "dest": "op1.proc1.amount",
       "depth": 0.5
+    },
+    {
+      "source": "pressure",
+      "dest": "op1.proc1.amount",
+      "depth": 0.2
     }
   ]
 }

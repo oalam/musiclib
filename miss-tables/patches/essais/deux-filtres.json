@@ -12,6 +12,7 @@
   },
   "routes": [
     { "source": "lfo1", "dest": "filter2.cutoff", "depth": 0.15 },
-    { "source": "lfo1", "dest": "filter2.morph", "depth": 0.3 }
+    { "source": "lfo1", "dest": "filter2.morph", "depth": 0.3 },
+    { "source": "pressure", "dest": "filter1.cutoff", "depth": 0.3 }
   ]
 }

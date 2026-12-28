@@ -74,6 +74,11 @@
       "source": "lfo2",
       "dest": "op3.position",
       "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "matrix.position",
+      "depth": 0.143
     }
   ],
   "matrices": [

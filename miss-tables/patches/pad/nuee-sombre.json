@@ -24,5 +24,12 @@
     "fx1.value": 0.4,
     "fx2.type": "REV",
     "fx2.value": 0.45
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.15
+    }
+  ]
 }

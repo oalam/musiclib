@@ -27,6 +27,11 @@
       "source": "env2",
       "dest": "voice.pitch",
       "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
     }
   ]
 }

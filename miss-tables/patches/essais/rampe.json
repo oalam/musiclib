@@ -10,7 +10,8 @@
   },
   "routes": [
     { "source": "lfo1", "dest": "matrix.position", "depth": 0.07 },
-    { "source": "lfo2", "dest": "voice.pitch", "depth": 0.006 }
+    { "source": "lfo2", "dest": "voice.pitch", "depth": 0.006 },
+    { "source": "pressure", "dest": "op3.level", "depth": 0.3 }
   ],
   "matrices": [ { "preset": "PARA" }, { "preset": "STACK" } ]
 }

@@ -36,6 +36,11 @@
       "source": "lfo1",
       "dest": "filter1.cutoff",
       "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
     }
   ]
 }

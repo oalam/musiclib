@@ -8,5 +8,12 @@
     "fx1.type": "FILT", "fx1.value": 0.0, "fx2.type": "LFO",
     "fx2.value": 0.7, "fx3.type": "LFO2", "fx3.value": 0.44,
     "fx.filt.res": 0.5, "fx.lfo.wave": "TRI"
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

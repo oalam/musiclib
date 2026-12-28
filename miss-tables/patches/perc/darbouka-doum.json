@@ -1,0 +1,49 @@
+{
+  "name": "darbouka-doum",
+  "params": {
+    "op2.ratio": 1.47,
+    "op2.level": 0.45,
+    "op2.env.decay": 0.035,
+    "op2.env.sustain": 0.0,
+    "op3.ratio": 2.3,
+    "op3.level": 0.2,
+    "op3.env.decay": 0.06,
+    "op3.env.sustain": 0.0,
+    "op4.level": 0.0,
+    "voice.pitch": -12,
+    "env2.decay": 0.04,
+    "amp.attack": 0.0,
+    "amp.decay": 0.28,
+    "amp.sustain": 0.0,
+    "amp.release": 0.25,
+    "amp.level": 0.9,
+    "fx1.type": "DIST",
+    "fx1.value": 0.15,
+    "op1.env.release": 0.25,
+    "op3.env.release": 0.06
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.2
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.4
+        }
+      ],
+      "out": [
+        1.0,
+        0.0,
+        0.2,
+        0.0
+      ]
+    }
+  ]
+}

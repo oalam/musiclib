@@ -9,6 +9,7 @@
     "amp.decay": 0.3, "amp.sustain": 0.6, "amp.release": 0.08
   },
   "routes": [
-    { "source": "velocity", "dest": "filter1.cutoff", "depth": 0.1 }
+    { "source": "velocity", "dest": "filter1.cutoff", "depth": 0.1 },
+    { "source": "pressure", "dest": "filter1.cutoff", "depth": 0.1 }
   ]
 }

@@ -6,7 +6,8 @@
     "lfo1.mode": "TRG", "lfo1.speed": 37, "lfo1.mult": "FIX2K"
   },
   "routes": [
-    { "source": "lfo1", "dest": "op1.level", "depth": 0.5 }
+    { "source": "lfo1", "dest": "op1.level", "depth": 0.5 },
+    { "source": "pressure", "dest": "op2.level", "depth": 0.5 }
   ],
   "matrices": [ { "preset": "PARA" } ]
 }

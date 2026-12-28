@@ -7,5 +7,12 @@
     "amp.decay": 0.8, "amp.sustain": 0.7, "amp.release": 0.5,
     "fx1.type": "GATE", "fx1.value": 1.0, "fx2.type": "GATE2",
     "fx2.value": 0.9
-  }
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    }
+  ]
 }

@@ -46,6 +46,13 @@
     "source.model": "SNARE",
     "source.pitch": 5.25
   },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "resonator.brightness",
+      "depth": 0.2
+    }
+  ],
   "bus": {
     "delay.time": "1/4",
     "delay.feedback": 0.6703126,

@@ -24,6 +24,11 @@
       "source": "velocity",
       "dest": "filter1.cutoff",
       "depth": 0.15
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.3
     }
   ]
 }

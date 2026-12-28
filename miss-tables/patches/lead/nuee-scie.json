@@ -57,6 +57,11 @@
       "source": "lfo1",
       "dest": "source.det",
       "depth": 0.08
+    },
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
     }
   ]
 }

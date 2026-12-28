@@ -3,6 +3,8 @@
 #include "engine/Icons.h"
 #include "engine/Synth.h"
 #include "host/Player.h"
+#include "host/Remote.h"
+#include "host/ScreenLink.h"
 #include "host/Session.h"
 #include "host/StatusCell.h" // libs/host/
 
@@ -137,6 +139,15 @@ public:
     void handleNoteOn (juce::MidiKeyboardState*, int channel, int note, float velocity) override;
     void handleNoteOff (juce::MidiKeyboardState*, int channel, int note, float velocity) override;
 
+    /** Commandes de la MK2 arrivees par le port depuis le dernier appel
+        (ARBITRAGES.md, slice 21.A), dans l'ordre. Fil des messages : la
+        fenetre les applique a sa facade. Faux : plus rien a lire. */
+    bool takeCommand (host::remote::Command& command) noexcept { return commands.pop (command); }
+
+    /** Une tranche d'ecran vers mr-brain (slice 21.D), en SysEx sur le port
+        de sortie de l'app. Fil des messages. Sans port : rien. */
+    void sendScreenChunk (const host::screenlink::Message& chunk);
+
     static juce::File settingsFolder();
 
 private:
@@ -162,6 +173,7 @@ private:
     juce::AudioDeviceManager devices;
     juce::MidiKeyboardState keys;
     std::unique_ptr<juce::MidiInput> virtualIn;
+    std::unique_ptr<juce::MidiOutput> virtualOut; // ecrans vers mr-brain (slice 21.D), meme nom
 
     // Fil des messages seulement.
     std::array<PartState, numParts> parts;
@@ -180,6 +192,7 @@ private:
     std::unique_ptr<Synth> synth;
     juce::SpinLock pushLock; // plusieurs fils empilent (ports MIDI, fenetre) : un a la fois
     host::EventQueue queue;
+    ::host::SpscQueue<host::remote::Command, 256> commands; // des fils MIDI (sous pushLock) au fil des messages
 
     // Fil audio seulement.
     host::Player player;
@@ -190,6 +203,7 @@ private:
     std::atomic<int> liveFocus { 0 }; // partie dont le fil audio publie l'etat joue
     std::array<std::atomic<int>, numParts> voices {};
     std::atomic<float> loadMean { 0.0f }, loadPeak { 0.0f };
+    std::atomic<float> outputGain { host::gainFactor (host::defaultGainDb) }; // gain de sortie, lineaire
     ::host::StatusCell<Live> liveCell;
     ::host::StatusCell<ScopeFrame> scopeCell;
 };
