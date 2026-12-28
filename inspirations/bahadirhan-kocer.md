@@ -6,7 +6,7 @@ nom: Bahadırhan Koçer
 
 # Bahadırhan Koçer
 
-Sound designer, music producer, PhD scholar en Music Sciences (Ankara Müzik ve Güzel Sanatlar Üniversitesi ; antérieurement Istanbul Technical University). Producteur aussi sous le nom **Krymson**. Combine analyse technique implémentable et lecture philosophique du son électronique. Source du point d'entrée du projet → [[../technique/anatomie-kick]] + [[../philo/kick-comme-loi]].
+Sound designer, music producer, PhD scholar en Music Sciences (Ankara Müzik ve Güzel Sanatlar Üniversitesi ; antérieurement Istanbul Technical University). Producteur aussi sous le nom **Krymson**. Combine analyse technique implémentable et lecture philosophique du son électronique. Source du point d'entrée du projet → [[../technique/anatomie-kick]] + [[../inspirations/kick-comme-loi]].
 
 ## Hubs
 
@@ -23,7 +23,7 @@ Sound designer, music producer, PhD scholar en Music Sciences (Ankara Müzik ve 
 
 ## Vidéos
 
-- **[Understand the Kick Drum](https://www.youtube.com/watch?v=mTGI15msfrE)** — la vidéo-pivot du projet → [[../technique/anatomie-kick]] · [[../philo/kick-comme-loi]]
+- **[Understand the Kick Drum](https://www.youtube.com/watch?v=mTGI15msfrE)** — la vidéo-pivot du projet → [[../technique/anatomie-kick]] · [[../inspirations/kick-comme-loi]]
 - [Q&A Podcast — The Kick](https://www.youtube.com/watch?v=n4-hRykHXg8) — discussion plus profonde, prolonge la vidéo principale (à voir)
 - [Using Resonators in Live](https://www.youtube.com/watch?v=bbfI2fvCerc) — résonateurs Ableton, transposable en SuperCollider
 - [The Art of Noise: Introduction](https://www.youtube.com/watch?v=spvg_XEMUNs) — intro à son cours
@@ -42,7 +42,7 @@ Sound designer, music producer, PhD scholar en Music Sciences (Ankara Müzik ve 
 
 ## Articles Medium (à lire dans l'ordre)
 
-- **[The Ontology of The Kick (Q&A, 2025)](https://bahadirhankocer.medium.com/q-a-the-ontology-of-the-kick-in-electronic-music-69bffa03e480)** — prolonge directement [[../philo/kick-comme-loi]]
+- **[The Ontology of The Kick (Q&A, 2025)](https://bahadirhankocer.medium.com/q-a-the-ontology-of-the-kick-in-electronic-music-69bffa03e480)** — prolonge directement [[../inspirations/kick-comme-loi]]
 - "Techno Dancefloors: Hierarchy, Liminality, Stimulation" (2024)
 - "Neo-Modernism and Post-Modernism on Music Tech" (2024)
 - "Vaporwave: Nostalgia for an Unlived Past" (2024)
@@ -68,7 +68,7 @@ Hub : https://bahadirhankocer.medium.com
 
 ## À creuser ensuite
 
-- [ ] Lire **The Ontology of The Kick** (Medium) → enrichir [[../philo/kick-comme-loi]]
+- [ ] Lire **The Ontology of The Kick** (Medium) → enrichir [[../inspirations/kick-comme-loi]]
 - [ ] Voir **Q&A Podcast — The Kick** → idem
 - [ ] Voir **Using Resonators in Live** → transposer en SuperCollider, fiche dans `technique/`
 - [ ] Acheter / lire **Dub Techno** (livre) — directement pertinent pour les passages dub du set
