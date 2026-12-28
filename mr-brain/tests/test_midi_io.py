@@ -223,3 +223,16 @@ def test_router_doubles_bend_and_pressure_of_a_synth_track() -> None:
     out = midi_io.Dt2Out(both)
     midi_io.Router(out, out, (13, 14)).send(PitchBend(12, 500))  # play --synth : une fois
     assert len(both.sent) == 1
+
+
+def test_router_sends_remote_commands_to_the_synth_on_channel_16() -> None:
+    """34.C : une commande de la MK2 pour l'app ne part jamais vers la DT2."""
+    from mr_brain.remote import Remote
+
+    dt2, synth = FakePort(), FakePort()
+    router = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14))
+    router.send(Remote(103, 3))
+    assert dt2.sent == []
+    assert [str(m) for m in synth.sent] == ["control_change channel=15 control=103 value=3 time=0"]
+    midi_io.Router(midi_io.Dt2Out(dt2), None, (13, 14)).send(Remote(103, 3))  # sans port : perdue
+    assert dt2.sent == []

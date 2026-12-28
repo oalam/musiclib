@@ -68,6 +68,7 @@ class Faders:
         self.speed = 0.0  # vitesse de la dernière rotation, unités brutes / s (réglage des seuils)
         self._residue: dict[int, float] = {}  # encodeur → reste de rotation brute (pondérée)
         self._recent: dict[int, deque[tuple[int, int]]] = {}  # encodeur → (instant, rotation)
+        self._span_residue: dict[int, float] = {}  # encodeur → reste, en pas d'une course
         self.muted: dict[int, bool] = {}
         self._pattern_mutes: dict[int, dict[int, bool]] = {}  # mutes vus, par pattern quitté
 
@@ -108,6 +109,18 @@ class Faders:
         acc = self._residue.get(encoder, 0.0) + raw_delta * self._boost(encoder, raw_delta, now)
         steps = int(acc / self.raw_per_step)  # vers zéro, dans les deux sens
         self._residue[encoder] = acc - steps * self.raw_per_step
+        return steps
+
+    def span_steps(self, encoder: int, raw_delta: int, span: int, now: int | None = None) -> int:
+        """Rotation brute de l'encodeur 1-8 → pas d'une course de `span` pas pour toute la
+        plage, parcourue par le même geste que 0-127 d'un CC : `127 × raw_per_step` unités
+        au geste lent, moins au geste rapide (accélération). Le reste est gardé, à part de
+        celui des crans de CC."""
+        acc = self._span_residue.get(encoder, 0.0) + raw_delta * self._boost(
+            encoder, raw_delta, now
+        ) * span / (127 * self.raw_per_step)
+        steps = int(acc)  # vers zéro, dans les deux sens
+        self._span_residue[encoder] = acc - steps
         return steps
 
     def target(self, track: int, cc: int) -> int:

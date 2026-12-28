@@ -58,6 +58,7 @@ from mr_brain.aseq import Sequence
 from mr_brain.display import HEIGHT, WIDTH, new_image, text_image
 from mr_brain.layouts import FLAT_NAMES, degree_name, flat_note
 from mr_brain.phrase import BLOCK_BARS
+from mr_brain.remote import ZONES
 from mr_brain.repeat import DIVISIONS
 from mr_brain.voice import Vox
 
@@ -615,6 +616,21 @@ def _arp_faders(
         _centered(d, box, value, _fit(d, value, box[2] - box[0], (12, 10)), ink)
 
 
+def _zones(d: ImageDraw.ImageDraw, zone: int | None, screen: int) -> None:
+    """Track au synthé (34.C) : les 8 zones de miss-tables à la place des faders, une par
+    bouton d'écran, la dernière choisie en vidéo inverse. Les valeurs sont dans la
+    fenêtre de l'app : rien ne revient encore vers la MK2 (34.D)."""
+    small = _font(SMALL)
+    for i in range(COLS):
+        k = screen * COLS + i
+        x = i * COL
+        ink = 1
+        if k == zone:
+            d.rectangle((x, BAND + 1, x + COL - 2, HEIGHT - 1), fill=1)
+            ink = 0
+        _centered(d, (x, BAND + 1, x + COL - 2, HEIGHT - 1), ZONES[k], small, ink)
+
+
 def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> None:
     """Les 4 faders au-dessus des encodeurs de cet écran."""
     small = _font(SMALL)
@@ -627,6 +643,9 @@ def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> No
             _arp_faders(d, engine.arp_view(), touched, screen, engine.arp_marks(), blink_off)
         else:
             _arp_faders(d, engine.seq_view(), touched, screen)
+        return
+    if engine.synth_page:  # 34.C : les encodeurs règlent la page que montre l'app
+        _zones(d, engine.zone, screen)
         return
     page = engine.cfg.encoders.pages[engine.faders.page_index]
     views = engine.faders.view(engine.fader_track)

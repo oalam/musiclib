@@ -534,13 +534,16 @@ La pression d'un pad tenu module sa track : la MK2 la mesure en continu
   la pression la plus forte des pads tenus l'emporte.
 - **La frappe n'en envoie pas** : un pad compte `aftertouch.delay_ms`
   (120 ms) après sa note, et seulement au-dessus de `aftertouch.threshold`
-  (2350 sur 4095) ; `full_scale` (3000) donne 127, en ligne droite entre
+  (2350 sur 4095, baissé à 1800 le 2026-12-28, voir plus bas) ; `full_scale` (3000) donne 127, en ligne droite entre
   les deux. Seuils **réglés sur une mesure de la MK2 le 2026-11-11**
   (capture guidée sur le Pi, un seul joueur) : frappes de 54 à 80 ms,
   pics de 2553 à 3203 ; pad tenu sans forcer, médianes de 1340 à 2263,
   pointe 2334 ; pad enfoncé au maximum confortable, médianes de 2882 à
   3171, pointe 3213. La course utile est donc étroite : 3000 − 2350 =
-  650 unités pour 127 valeurs. Valeurs d'avant, choisies sans mesure :
+  650 unités pour 127 valeurs. **Le 2026-12-28, seuil baissé à 1800** sur
+  retour d'essai avec `miss-tables` (il fallait trop appuyer) : milieu
+  de la plage d'un pad tenu sans forcer, course utile de 3000 − 1800 =
+  1 200 unités ; un pad tenu fermement module donc déjà. Valeurs d'avant, choisies sans mesure :
   80 ms, 900, 3600 (un pad simplement tenu envoyait déjà de l'aftertouch
   et 127 n'était jamais atteint).
 - **Débit** : un message par canal au plus toutes les
@@ -2540,7 +2543,7 @@ time-resolution ».**
 10. Numéros et ordre des slices nouvelles, par rapport à la slice 27, au
     mode d'édition du synthé et à la table des NRPN.
 
-## Slice 34 : la DT2 séquence miss-tables par ses tracks 13 et 14, zones du synthé aux boutons d'écran (cadrée le 2026-12-28, sept points arbitrés, propositions 1 à 12 à confirmer, rien de codé)
+## Slice 34 : la DT2 séquence miss-tables par ses tracks 13 et 14, zones du synthé aux boutons d'écran (cadrée le 2026-12-28, sept points arbitrés, propositions 1 à 12 à confirmer, 34.A à 34.C codées)
 
 Exemple visé, sur le Mac : pattern B03 de la DT2, la track 13 est une
 track MIDI sur le canal 13. Ses trigs jouent la partie 1 de
@@ -2672,7 +2675,7 @@ la DT2 », plus bas). Ce qu'elles changent :
 | 34.A | relais des canaux 13 et 14 et des Program Change ; retrait des tracks 17 et 18 | sondes A et B |
 | 34.B | menu minimal des divisions, boutons d'écran libérés | |
 | 34.C | zones aux boutons d'écran, encodeurs vers la page affichée, fenêtre du Mac comme écran | 21.A de `miss-tables` |
-| 34.D | écrans du synthé sur la MK2 | 21.D de `miss-tables` |
+| 34.D | écrans du synthé sur la MK2 (codée le 2026-12-28, v0.72.0) | 21.D de `miss-tables` |
 
 **État de la 34.A** (codée le 2026-12-28 : relais en v0.69.0, retrait
 des tracks 17 et 18 en v0.70.0, 476 tests verts, jamais essayée avec
@@ -2700,6 +2703,66 @@ la MK2). Choix posés en codant :
 - Le relais passe par l'ordonnanceur, comme la clock : il sort au tour
   de boucle suivant.
 
+**État de la 34.C** (codée le 2026-12-28, v0.71.0, 493 tests verts,
+jamais essayée avec l'app ni la MK2 ; pendant : 21.A de `miss-tables`,
+v0.69.0). Elle suit les propositions 3 à 7. Le détail des gestes est
+dans `SPEC.md`, « Zones du synthé aux boutons d'écran ». Choix posés en
+codant, à confirmer à l'essai :
+
+- **Déclaration par banque, par track** (proposition 3) : clé `synth`
+  de la fiche de banque, liste de tracks (`[13]`, `[13, 14]`), et non un
+  oui / non pour les deux. Elle revient sur le choix de la 34.A (« pas
+  de déclaration ») pour les zones seulement : le relais, lui, ne lit
+  toujours pas le projet. La doctrine de `solaris` ne déclare rien :
+  rien ne change tant qu'une banque n'y est pas déclarée.
+- **`play --synth`** : les tracks 13 et 14 sont au synthé sans projet,
+  pour essayer les zones sans DT2 ni doctrine.
+- **Trois échelles pour un tour d'encodeur** (arbitré par
+  l'utilisateur le 2026-12-28, en deux temps, avant tout essai ; le
+  premier jet envoyait les pas bruts seuls).
+  - Réglage continu : la course et l'accélération d'un CC de la DT2
+    (`encoders.raw_per_step`, `encoders.accel`), toute la plage en
+    127 × 15 = 1 905 unités brutes au geste lent (1,86 tour), en
+    127 × 4 = 508 au geste rapide (0,50 tour). `Faders.span_steps`
+    convertit en pas de l'app (1 024 pour la plage).
+  - Réglage à choix : sans accélération, les unités brutes telles
+    quelles, 1 024 / 64 = 16 crans par tour.
+  - SHIFT tenu : réglage fin de l'app, unités brutes, sans
+    accélération, sans retour de la valeur au relâché (le « réglage
+    temporaire » de la slice 9 ne vaut que pour les CC de la DT2).
+  `mr-brain` ne sait pas ce que règle la case affichée : sans SHIFT, il
+  envoie chaque geste deux fois (CC 16 à 23 bruts, CC 24 à 31
+  accélérés) et l'app garde l'un des deux selon la case. Le trafic des
+  encodeurs double ; à surveiller à l'essai.
+- **La partie visée est dite à l'app** quand la track au synthé change
+  (SELECT, menu TRACK, banque reçue de la DT2) et redite à chaque bouton
+  d'écran, au cas où l'app a été relancée.
+- **Le menu perd ses boutons d'écran** sur une track au synthé : GAMME,
+  TRACK, QUANT, PHRASE et DIV restent à l'appui sur l'encodeur maître.
+- **PAD MODE n'est pas verrouillé** : il bascule encore vers le kit sur
+  une track au synthé (proposition 6 dit « les pads restent un
+  clavier » ; ici ils le restent si on ne touche pas PAD MODE).
+- **`ASEQ`** : la page du synthé prend la place des pages de CC dans le
+  tour de BROWSE, en un seul arrêt. Conséquence : en `ASEQ`, BROWSE ne
+  change pas de page dans la zone ; seul l'appui répété d'un bouton
+  d'écran y avance.
+- **SOLO verrouillé garde les encodeurs** pour les tracks de ses pads ;
+  les boutons d'écran y reviennent au menu.
+- **Les CC d'une track au synthé venus de la DT2 sont ignorés** par la
+  sélection et par les valeurs d'encodeur. Sans cela, chaque verrou de
+  CC joué par la track MIDI 13 choisissait la track 13 sur la MK2.
+  Contrepartie : la MK2 ne suit plus la DT2 quand on y passe sur une
+  track au synthé.
+- **Écran** : les 8 noms de zone à la place des faders, sans valeur ni
+  nom de page (remplacé par les écrans de l'app depuis la 34.D, sauf
+  repli). La zone
+  affichée est la dernière demandée depuis la MK2 ; un changement fait
+  au clavier du Mac ne s'y voit pas.
+- **Pas de journal** : les commandes vers l'app ne sont pas notées dans
+  le journal de session.
+- **Les encodeurs ne règlent pas encore les macros par la DT2** (constat
+  des sondes sur la proposition 5 de la slice 21) : cela attend la 21.B.
+
 **État de la 34.B** (codée le 2026-12-28, v0.68.0, 495 tests verts,
 jamais essayée sur la MK2). Demandée par l'utilisateur avant les
 propositions 8 à 10, qu'elle ne suit pas à la lettre. Choix posés en
@@ -2726,6 +2789,28 @@ codant, à confirmer à l'essai :
 - **Presets** : inchangés, un preset rappelé pose sa division.
 - Les boutons d'écran 6 à 8 sont libres ; REC tenu + boutons 1 à 4
   règle toujours la longueur de la boucle.
+
+**État de la 34.D** (codée le 2026-12-28, v0.72.0, 496 tests verts,
+jamais essayée avec l'app ni la MK2). Deux points arbitrés par
+l'utilisateur le 2026-12-28 : le lien est du SysEx MIDI, et les écrans
+de l'app prennent les deux écrans de la MK2 en entier. Choix posés en
+codant, à confirmer à l'essai :
+
+- **Quand** : tant que `Engine.synth_page` est vrai, soit une track au
+  synthé choisie, hors sélection de projet, SOLO verrouillé, config de
+  l'arpège et pages `SEQ`, `VOX`, `TIME` d'`ASEQ`.
+- **Ce qui disparaît pendant ce temps** : le bandeau de contexte, les
+  mutes, le mode, le message et l'alerte « no clock » de `mr-brain`.
+- **Repli sur les 8 noms de zone** : port de sortie de l'app absent au
+  lancement de `mr-brain` (il n'est pas cherché de nouveau ensuite), ou
+  plus de 3 s sans tranche (l'app redit tout chaque seconde).
+- **Même format que `mr-brain trackz`** : `synth_screens.py` reprend le
+  décodage de `trackz.py`. Les tranches sont rangées dans une image de
+  256 x 64 par écran, puis envoyées par le chemin ordinaire (une image
+  qui n'a pas changé n'est pas renvoyée à la MK2).
+- **Le nom du port** est `sim.synth_port`, le même pour l'entrée et la
+  sortie de l'app.
+- **La fenêtre de `play --sim`** montre les mêmes écrans.
 
 **Ce que la slice défait** : le code de la 33.B (`SYN 1`, `SYN 2`,
 coupure de partie, `S1` / `S2`) et la moitié du routeur de la 33.A

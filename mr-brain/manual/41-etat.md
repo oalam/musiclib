@@ -23,13 +23,17 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 33 | tracks 17 et 18 : retirées par la 34.A, la clock relayée reste | |
 | 34.A | relais des tracks MIDI 13 et 14 de la DT2 et des Program Change vers `miss-tables` ; `SYN 1` et `SYN 2` retirés | « Le synthé » |
 | 34.B | division au menu et à l'encodeur maître, boutons d'écran libérés | « Le clavier », « Quantize, swing, note repeat » |
+| 34.C | track au synthé : zones de `miss-tables` aux boutons d'écran, encodeurs vers la page affichée, BROWSE, clé `synth` des banques | « Le synthé », « Projets » |
+| 34.D | track au synthé : les deux écrans de la MK2 montrent ceux de l'app `miss-tables` | « Le synthé » |
 
 À essayer (codé, tests verts, pas encore validé sur la machine) : la
 boucle de gestes (22) ; le journal de session sur le Pi (25.A) ; la
 façade de miss-track avec l'app (28) ; tout le séquenceur `ASEQ` (30) ;
 la fenêtre et la clock interne à la main (32) ; le relais des tracks MIDI 13 et
 14 avec l'app miss-tables (34.A) ; l'aftertouch avec un preset de la DT2 qui
-l'assigne (10) ; la division à l'encodeur maître (34.B).
+l'assigne (10) ; la division à l'encodeur maître (34.B) ; les zones du
+synthé aux boutons d'écran avec l'app miss-tables (34.C) ; les écrans
+de l'app sur la MK2 (34.D).
 
 Pas encore là : menu des réglages sur la MK2, grille de pas `STEP`,
 mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,

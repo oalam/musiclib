@@ -42,6 +42,7 @@ from mr_brain.midi_io import MidiError, MidiPortNotFoundError
 from mr_brain.project import ProjectError
 from mr_brain.sim import SimError
 from mr_brain.surface import Mk2Surface, Surface
+from mr_brain.synth_screens import SynthScreens
 
 if TYPE_CHECKING:
     from mr_brain.midi_io import MidiIn
@@ -54,6 +55,7 @@ RAINBOW: list[tuple[int, int, int]] = [
 OFF = (0, 0, 0)
 SPLASH_SWEEP_NS = 600_000_000  # écran d'accueil : durée du balayage, puis image fixe
 FRAME_NS = 50_000_000  # écrans redessinés au plus toutes les 50 ms, envoyés s'ils changent
+SCREEN_REPEAT_NS = 1_000_000_000  # une image inchangée est redite à la MK2 chaque seconde
 
 
 def cmd_list() -> int:
@@ -253,6 +255,7 @@ def cmd_play(
         Dt2Out,
         Realtime,
         Router,
+        SysexIn,
         Wire,
         feed_engine,
         relay,
@@ -290,6 +293,7 @@ def cmd_play(
         return Selector(list_projects(), read_last(), read_sync(), free_gb())
 
     engine = Engine(cfg, clock, project, catalog)
+    engine.synth_direct = synth  # sans DT2, les tracks 13 et 14 sont au synthé (34.C)
     engine.arp_user = load_bank(cfg.arp)  # presets sauvés depuis la MK2, avant la session
     engine.armed = load_armed()  # projets dont la session s'enregistre (REC à la sélection)
     journal: Journal | None = None
@@ -335,6 +339,14 @@ def cmd_play(
         except MidiPortNotFoundError:  # le Pi, ou l'app fermée : on joue sans
             synth_out = None
             print(f"port {cfg.sim.synth_port!r} absent : rien ne sera relayé au synthé")
+    # 34.D : les écrans que l'app dessine, lus sur son port de sortie (même nom)
+    screens_in: SysexIn | None = None
+    synth_screens = SynthScreens()
+    if synth_out is not None:
+        try:
+            screens_in = SysexIn.open(cfg.sim.synth_port)
+        except MidiError:  # app d'avant la 21.D : les zones restent écrites par mr-brain
+            print(f"port d'entrée {cfg.sim.synth_port!r} absent : pas d'écrans du synthé")
     router = Router(out, synth_out, cfg.synth.channels)
     if randomize:  # après la session : elle ne doit pas reprendre la main
         print(f"--random : {engine.randomize()}")
@@ -367,6 +379,7 @@ def cmd_play(
     last = "-"
     message: tuple[str, int] | None = None  # dernier geste de contrôle, 2e ligne du bandeau gauche
     shown: list[bytes] = [b"", b""]  # dernière image envoyée par écran
+    shown_at = [0, 0]  # instant de cet envoi
     last_draw = 0
     splash_start = time.perf_counter_ns()
     splash_end = splash_start + round(cfg.play.splash_ms * 1e6)  # un appui le ferme avant
@@ -419,6 +432,9 @@ def cmd_play(
                     break
                 raise
             now = time.perf_counter_ns()
+            if screens_in is not None:
+                for data in screens_in.drain():
+                    synth_screens.feed(data, now)
             if inp is not None:
                 for ev in inp.drain():
                     feed_engine(engine, ev)
@@ -490,14 +506,19 @@ def cmd_play(
             if now < splash_end:  # accueil : le jeu tourne déjà dessous
                 progress = (now - splash_start) / SPLASH_SWEEP_NS
                 images = tuple(render.splash(s, version, progress) for s in (0, 1))
+            elif engine.synth_page and synth_screens.fresh(now):  # 34.D : ceux de l'app
+                images = (synth_screens.image(0), synth_screens.image(1))
             else:
                 left = render.left(engine, now, message, warn)  # cadre en clavier
                 images = (left, render.right(engine, now))
             for screen, img in enumerate(images):
                 frame = display.image_to_frame(img)
-                if frame != shown[screen]:
+                # image inchangée : redite chaque seconde, la MK2 ne la garde pas toujours
+                # (écrans du synthé, 34.D : une page au repos ne change jamais)
+                if frame != shown[screen] or now - shown_at[screen] > SCREEN_REPEAT_NS:
                     dev.show(screen, frame)
                     shown[screen] = frame
+                    shown_at[screen] = now
     finally:
         if name is not None:  # derniers réglages, même après Ctrl-C ou l'arrêt du service
             save_session(name, engine.snapshot())
@@ -521,6 +542,8 @@ def cmd_play(
                 synth_out.close()
             if inp is not None:
                 inp.close()
+            if screens_in is not None:
+                screens_in.close()
     sync("arrêt")  # le travail de cette séance part vers le Pi
     print(f"clock, écart d'arrivée des ticks à la prévision : {clock.prediction_error.summary()}")
     if sched is not None:

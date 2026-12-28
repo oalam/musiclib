@@ -47,6 +47,55 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.72.1] - 2026-12-28
+
+### Modifié
+
+- Seuil de l'aftertouch (`aftertouch.threshold`) baissé de 2350 à 1800
+  sur 4095, sur retour d'essai avec `miss-tables` : il fallait trop
+  appuyer. 1800 est le milieu de la plage d'un pad tenu sans forcer
+  (1340 à 2263, mesure du 2026-11-11) ; la course utile passe de 650 à
+  3000 - 1800 = 1 200 unités. Un pad tenu fermement module donc déjà.
+  `arp.pressure.from` reste à 2350.
+
+## [0.72.0] - 2026-12-28
+
+### Ajouté
+
+- [34.D] Écrans du synthé sur la MK2. Track au synthé choisie, les deux
+  écrans de la MK2 montrent ceux de l'app `miss-tables`, en entier : la
+  page, ses valeurs, le bandeau des parties. `mr-brain` les lit en SysEx
+  sur le port de sortie `miss-tables` de l'app (`synth_screens.py`,
+  `midi_io.SysexIn` ; format de `miss-tables/SPEC.md`, « Écrans rendus
+  à `mr-brain` »). Sans ce port, ou si l'app se tait plus de 3 s, la
+  MK2 revient aux 8 noms de zone.
+
+## [0.71.0] - 2026-12-28
+
+### Ajouté
+
+- [34.C] Zones du synthé aux boutons d'écran. Track 13 ou 14 choisie
+  dans une banque qui la déclare au synthé, les 8 boutons d'écran
+  choisissent une zone de `miss-tables` (`OP`, `MATRIX`, `SRC`,
+  `FILTER`, `AMP`, `ENV`, `LFO`, `FX`), les 8 encodeurs règlent la page
+  que l'app affiche (réglage continu : course et accélération des CC de
+  la DT2 ; réglage à choix : sans accélération ; SHIFT tenu : réglage
+  fin, sans accélération), BROWSE change de page
+  dans la zone. Les commandes partent en CC sur le canal 16 du port
+  `miss-tables`, jamais vers la DT2 (`remote.py`, table de
+  `miss-tables/SPEC.md`). La fenêtre de l'app sert d'écran ; la MK2
+  écrit les 8 zones à la place des faders.
+- [34.C] Projet : `synth: [13, 14]` dans la fiche d'une banque dit
+  quelles tracks y jouent `miss-tables`. Sans cette clé, les tracks 13
+  et 14 restent des tracks audio et rien ne change. `play --synth` les
+  met toujours au synthé.
+
+### Modifié
+
+- [34.C] Un CC reçu de la DT2 sur le canal d'une track au synthé (les
+  verrous de sa track MIDI) ne déplace plus la sélection de la MK2 et
+  n'est plus appris comme valeur d'encodeur.
+
 ## [0.70.0] - 2026-12-28
 
 ### Retiré

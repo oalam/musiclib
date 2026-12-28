@@ -85,6 +85,18 @@ def test_acceleration_is_symmetric_and_per_encoder() -> None:
     assert sum(g.steps(1, -16, i * 5 * MS) for i in range(20)) == -up
 
 
+def test_span_steps_follow_the_cc_travel_and_acceleration() -> None:
+    """Course de 1024 pas (synthé, 34.C) : parcourue par le geste d'un CC de 0 à 127."""
+    f = _accelerated()
+    travel = 127 * f.raw_per_step  # unités brutes au geste lent
+    # à un pas près : le reste est un flottant
+    assert sum(f.span_steps(1, 4, 1024) for _ in range(travel // 4)) in (1023, 1024)
+    assert sum(f.span_steps(2, -4, 1024) for _ in range(travel // 4)) in (-1024, -1023)
+    fast = sum(f.span_steps(3, 16, 1024, i * 5 * MS) for i in range(20))
+    assert fast > 2 * 20 * 16 * 1024 / travel  # geste rapide : plus loin
+    assert f.steps(1, f.raw_per_step) == 1  # le reste des crans de CC est à part
+
+
 def test_without_time_or_accel_the_travel_is_fixed() -> None:
     f = _accelerated()
     assert sum(f.steps(1, 16) for _ in range(20)) == 20

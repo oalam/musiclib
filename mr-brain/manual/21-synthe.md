@@ -75,11 +75,59 @@ la DT2 n'émet rien sur son canal, rien ne part au synthé.
   track revient au trig suivant. Le CC n'est émis que s'il change.
 - Un CC reçu par la DT2 sur un `VAL` assigné devient la valeur de la
   track : il ressort vers l'app et reste dans le pattern.
-- Les 8 encodeurs de la MK2 envoient encore les CC des pages de la DT2,
-  qui ne règlent rien sur une track MIDI. Les zones du synthé aux
-  boutons d'écran ne sont pas codées (SPEC.md, « Cibles non codées »).
-- L'app ne lit pas encore de CC : les macros commandées en MIDI et
+- L'app ne lit pas encore ces CC : les macros commandées en MIDI et
   l'état rappelé par pattern sont à venir dans `miss-tables`.
+
+## Régler le patch depuis la MK2
+
+Sur une track au synthé, la MK2 ne règle plus la DT2 : elle pilote la
+fenêtre de l'app. Les 8 boutons d'écran choisissent ce qu'on regarde,
+les 8 encodeurs tournent ce qui est affiché. Les deux écrans de la MK2
+recopient ceux de la fenêtre : la page, ses 8 cases et leurs valeurs,
+le nom du patch de chaque partie. On règle sans regarder le Mac.
+
+Pour cela l'app doit être lancée avant `mr-brain`. Si elle est fermée,
+les écrans de la MK2 écrivent seulement le nom des 8 zones.
+
+Exemple : SELECT + pad 13, bouton d'écran 4. La fenêtre affiche le
+filtre 1 de la partie 1. L'encodeur 1 tourne sa fréquence. Bouton 4
+encore : filtre 2. Encore : résonateur.
+
+**Déclarer la track.** Une track 13 ou 14 n'est « au synthé » que si la
+banque le dit, dans le front matter `mrbrain:` de la doctrine du set,
+puis `mr-brain convert` :
+
+```yaml
+    B-FLATIRON:
+      title: Flatiron
+      ...
+      synth: [13]        # ou [13, 14]
+```
+
+Sans la clé `synth`, la track reste une track audio : encodeurs en CC
+de la DT2, boutons d'écran au menu. `play --synth` (sans DT2) met
+toujours les deux tracks au synthé.
+
+| Geste | Effet dans l'app |
+|---|---|
+| SELECT + pad 13, ou 14 | partie 1, ou partie 2, visée |
+| bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` |
+| le même bouton encore | exemplaire ou module suivant de la zone (filtre 1, filtre 2, résonateur) |
+| encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : 1,86 tour pour toute la plage tourné lentement, un demi tour tourné vite, la même accélération que pour les CC de la DT2. Réglage à choix : 16 crans par tour, sans accélération |
+| SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu ; `TUNE` et `PIT` au centième |
+| BROWSE ◀ ▶ | page précédente, suivante (`OP1`, `OP1ENV`, `OP1MUT`) |
+
+- Le bouton d'écran de la zone choisie est allumé plein, son nom est en
+  vidéo inverse sous l'écran.
+- Le menu (GAMME, TRACK, QUANT, PHRASE, DIV) se choisit alors par
+  l'appui sur l'encodeur maître seulement.
+- En `ASEQ`, les pages `SEQ`, `VOX` et `TIME` gardent leurs encodeurs.
+  Un bouton d'écran passe à la page du synthé ; BROWSE revient à `SEQ`
+  ou à `VOX`.
+- SOLO verrouillé, PATTERN tenu en `ARPG` et la sélection de projet
+  gardent leurs gestes.
+- Ces commandes ne passent pas par la DT2 : elles vont droit au port
+  `miss-tables`, sur son canal 16. Rien n'est écrit dans le pattern.
 
 ## Pièges
 
@@ -89,6 +137,14 @@ la DT2 n'émet rien sur son canal, rien ne part au synthé.
   machine MIDI dans ce pattern : la machine se choisit par pattern.
 - **Les deux tracks jouent le même son.** Tant que la partie 2 n'a pas
   de patch, l'app joue tous les canaux sur la partie 1.
+- **Les boutons d'écran posent encore le focus du menu.** La banque en
+  cours ne déclare pas la track (`synth:`), ou la DT2 n'a pas encore
+  envoyé de Program Change : sans banque connue, la track est audio.
+  Choisir la banque par GROUP, ou attendre le premier changement de
+  pattern.
+- **L'écran de la MK2 montre `FILTER`, la fenêtre autre chose.** Rien ne
+  revient de l'app : un module choisi au clavier du Mac ne se voit pas
+  sur la MK2.
 - **Le kit sur la track 13.** PAD MODE revient au kit `MPC`, dont les
   pads visent d'autres tracks : pour le synthé, rester en clavier.
 - **Les boutons `ALL` et `AUTO WRITE`** ne choisissent plus rien : les

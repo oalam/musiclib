@@ -21,6 +21,8 @@ from mr_brain.engine import (
     PitchBend,
     ProgramChange,
 )
+from mr_brain.remote import CHANNEL as REMOTE_CHANNEL
+from mr_brain.remote import Remote
 
 InKind = Literal[
     "clock",
@@ -109,6 +111,10 @@ def to_mido(msg: Wire) -> Any:
         return mido.Message("pitchwheel", channel=msg.channel, pitch=msg.pitch)
     if isinstance(msg, Aftertouch):
         return mido.Message("aftertouch", channel=msg.channel, value=msg.value)
+    if isinstance(msg, Remote):  # commande de la MK2 vers l'app du synthé (34.C)
+        return mido.Message(
+            "control_change", channel=REMOTE_CHANNEL - 1, control=msg.control, value=msg.value
+        )
     assert isinstance(msg, ProgramChange)
     return mido.Message("program_change", channel=msg.channel, program=msg.program)
 
@@ -134,8 +140,9 @@ class Dt2Out:
 
 class Router:
     """Deux destinations. Le canal d'un message du moteur vaut track - 1 : il part vers
-    `dt2`, sur ce canal. Vont au synthé : le temps réel, ce que la DT2 émet et qu'on lui
-    recopie (`ToSynth`, 34.A), et le bend et la pression des tracks `channels`, en double.
+    `dt2`, sur ce canal. Vont au synthé : le temps réel, les commandes de la MK2 pour
+    l'app (`Remote`, 34.C), ce que la DT2 émet et qu'on lui recopie (`ToSynth`, 34.A), et
+    le bend et la pression des tracks `channels`, en double.
     Un port absent (`None`) : le message est perdu, sans erreur.
 
     `play --synth` passe le port du synthé aux deux places : les 16 tracks y jouent sur
@@ -149,7 +156,7 @@ class Router:
     def send(self, msg: Wire) -> None:
         if isinstance(msg, ToSynth):
             port, msg = self._synth, msg.msg
-        elif isinstance(msg, Realtime):
+        elif isinstance(msg, Realtime | Remote):  # Remote : commande pour l'app (34.C)
             port = self._synth
         else:
             port = self._dt2
@@ -233,6 +240,25 @@ class VirtualSysexIn:
 
     def close(self) -> None:
         self._port.close()
+
+
+class SysexIn(VirtualSysexIn):
+    """Port d'entrée d'une autre app, ouvert par son nom, dont seuls les SysEx comptent
+    (34.D : les écrans dessinés par miss-tables)."""
+
+    @classmethod
+    def open(cls, hint: str) -> SysexIn:
+        name = find_port(hint, input_names())
+        inbox: queue.SimpleQueue[tuple[int, ...]] = queue.SimpleQueue()
+
+        def callback(msg: Any) -> None:
+            if msg.type == "sysex":
+                inbox.put(tuple(msg.data))
+
+        try:
+            return cls(mido.open_input(name, callback=callback), inbox)
+        except OSError as exc:
+            raise MidiError(f"ouverture de {name!r} impossible : {exc}") from exc
 
 
 class Dt2In:

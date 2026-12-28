@@ -1,0 +1,33 @@
+from __future__ import annotations
+
+from mr_brain import remote
+from mr_brain.remote import Remote
+
+
+def test_table_matches_miss_tables() -> None:
+    """La table de `miss-tables/host/Remote.h`, recopiée à la main (21.A)."""
+    assert remote.CHANNEL == 16
+    assert (remote.CC_ENCODER, remote.CC_ENCODER_FAST, remote.CC_ENCODER_FINE) == (16, 24, 32)
+    assert remote.COURSE == 1024
+    assert (remote.CC_PART, remote.CC_ZONE, remote.CC_PAGE) == (102, 103, 104)
+    assert len(remote.ZONES) == 8
+
+
+def test_part_zone_and_page() -> None:
+    assert remote.part(1) == Remote(102, 1)
+    assert remote.zone(3) == Remote(103, 3)
+    assert remote.page(1) == Remote(104, 1)
+    assert remote.page(-1) == Remote(104, 127)
+
+
+def test_turn_is_relative_in_twos_complement() -> None:
+    assert remote.turn(1, 5) == [Remote(16, 5)]
+    assert remote.turn(8, -2) == [Remote(23, 126)]
+    assert remote.turn(3, 1, remote.CC_ENCODER_FINE) == [Remote(34, 1)]
+    assert remote.turn(1, 0) == []
+
+
+def test_turn_splits_a_fast_gesture() -> None:
+    """Au plus 63 pas par message : 64 vaudrait « rien » de l'autre côté."""
+    assert remote.turn(2, 130) == [Remote(17, 63), Remote(17, 63), Remote(17, 4)]
+    assert remote.turn(2, -64) == [Remote(17, 65), Remote(17, 127)]

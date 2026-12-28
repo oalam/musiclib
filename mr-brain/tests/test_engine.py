@@ -2660,3 +2660,145 @@ def test_rand_on_the_vox_page_draws_the_second_voice(cfg: Config) -> None:
     assert len(drawn) > 3 and eng.vox != before
     assert eng.seq == line and eng._seq_pending is None and eng.aseq  # la ligne ne bouge pas
     assert eng.last_control.startswith("VOX RAND ")
+
+
+# --- slice 34.C : zones du synthé aux boutons d'écran -------------------------
+
+PAD13, PAD14 = 0, 1  # index HID des pads 13 et 14 (rangée du haut)
+
+
+def synth_project(project: Project, tracks: list[int]) -> Project:
+    """Le projet du dépôt, la banque B déclarant `tracks` au synthé."""
+    banks = dict(project.banks)
+    banks["B-FLATIRON"] = banks["B-FLATIRON"].model_copy(update={"synth": tracks})
+    return project.model_copy(update={"banks": banks})
+
+
+def select(eng: Engine, pad: int, t: int = 0) -> list[Timed]:
+    btn(eng, "SELECT", True, t)
+    out = eng.handle(PadEvent(pad, True, 2500), t)
+    out += eng.handle(PadEvent(pad, False, 0), t)
+    eng.handle(ButtonEvent("SELECT", False), t)
+    return out
+
+
+def test_selecting_a_synth_track_tells_the_part(cfg: Config, project: Project) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg, None, synth_project(project, [13, 14]))
+    eng.bank = 1  # B
+    assert select(eng, PAD14) == [(0, Remote(102, 1))]  # partie 2
+    assert select(eng, PAD13) == [(0, Remote(102, 0))]
+    assert select(eng, PAD13) == []  # déjà dite
+    assert select(eng, PAD7) == []  # track audio : rien pour l'app
+
+
+def test_screen_buttons_choose_a_zone_on_a_synth_track(cfg: Config, project: Project) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg, None, synth_project(project, [13]))
+    eng.bank = 1
+    select(eng, PAD13)
+    menu = eng.menu
+    out = eng.handle(ButtonEvent("DISPLAY_4", True), MS)
+    assert out == [(MS, Remote(102, 0)), (MS, Remote(103, 3))]  # la partie redite, la zone
+    assert eng.zone == 3 and eng.menu == menu  # le menu ne bouge pas
+    assert eng.last_control == "SYN1 FILTER"
+    assert eng.leds().buttons["DISPLAY_4"] == LED_MAX
+    assert eng.handle(ButtonEvent("DISPLAY_4", True), 2 * MS)[-1] == (2 * MS, Remote(103, 3))
+
+
+def test_encoders_and_browse_go_to_the_synth_page(cfg: Config, project: Project) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg, None, synth_project(project, [13]))
+    eng.bank = 1
+    select(eng, PAD13)
+    # deux échelles, l'app choisit : pas bruts (case à crans), puis pas accélérés (case
+    # continue) ; geste lent : la course d'un CC, 5 × 1024 / (127 × 15) = 2,69, reste gardé
+    assert eng.handle(EncoderEvent(2, 5, 0), MS) == [(MS, Remote(17, 5)), (MS, Remote(25, 2))]
+    assert eng.handle(EncoderEvent(8, -3, 0), MS) == [(MS, Remote(23, 125)), (MS, Remote(31, 127))]
+    btn(eng, "SHIFT")  # réglage fin : pas bruts, sans accélération
+    assert eng.handle(EncoderEvent(1, 4, 0), MS) == [(MS, Remote(32, 4))]
+    btn(eng, "SHIFT", False)
+
+    # geste rapide : l'accélération des CC, la même rotation va plus loin
+    def steps(out: list[Timed]) -> int:
+        return sum(m.value for _, m in out if isinstance(m, Remote) and m.control >= 24)
+
+    raw = eng.handle(EncoderEvent(5, 16, 0), SECOND // 2)[0][1]
+
+    slow = steps(eng.handle(EncoderEvent(3, 16, 0), SECOND))
+    fast = sum(
+        steps(eng.handle(EncoderEvent(4, 16, 0), 2 * SECOND + i * 5 * MS)) for i in range(20)
+    )
+    assert fast > 2 * 20 * slow
+    # les pas bruts, eux, ne s'accélèrent pas
+    assert eng.handle(EncoderEvent(5, 16, 0), SECOND // 2 + 5 * MS)[0][1] == raw
+    page = eng.faders.page_index
+    assert eng.handle(ButtonEvent("BROWSE_RIGHT", True), MS) == [(MS, Remote(104, 1))]
+    assert eng.handle(ButtonEvent("BROWSE_LEFT", True), MS) == [(MS, Remote(104, 127))]
+    assert eng.faders.page_index == page  # les pages de CC de la DT2 n'y ont pas cours
+
+
+def test_undeclared_track_13_stays_a_dt2_track(cfg: Config, project: Project) -> None:
+    """Sans déclaration dans la banque : audio, rien ne change (proposition 3)."""
+    from mr_brain.engine import ControlChange
+
+    eng = Engine(cfg, None, synth_project(project, [13]))
+    eng.bank = 2  # C : pas de `synth`
+    assert select(eng, PAD13) == []
+    out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), MS)
+    assert out == [(MS, ControlChange(12, 54, 66))]
+    btn(eng, "DISPLAY_5")
+    assert eng.zone is None and eng.last_control == "DIV"
+    eng.bank = 1  # la DT2 passe en B, track 13 toujours choisie : la partie est dite
+    from mr_brain.remote import Remote
+
+    assert eng.tick(2 * MS) == [(2 * MS, Remote(102, 0))]
+    eng.bank = 1
+    select(eng, PAD14)  # non déclarée en B
+    assert eng.synth_part is None
+
+
+def test_play_synth_puts_tracks_13_and_14_on_the_synth(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    eng.synth_direct = True  # `play --synth` : pas de DT2, pas de projet
+    assert select(eng, PAD14) == [(0, Remote(102, 1))]
+    assert eng.handle(ButtonEvent("DISPLAY_1", True), MS)[-1] == (MS, Remote(103, 0))
+
+
+def test_cc_of_a_synth_midi_track_does_not_move_the_selection(
+    cfg: Config, project: Project
+) -> None:
+    """Les verrous de CC que la track MIDI 13 joue ne sont pas un bouton tourné sur la DT2."""
+    eng = Engine(cfg, None, synth_project(project, [13]))
+    eng.bank = 1
+    eng.on_control_change(12, 74, 90)
+    assert eng.track == 1
+    eng.on_control_change(6, 74, 90)  # track audio : la MK2 suit, comme avant
+    assert eng.track == 7
+
+
+def test_aseq_keeps_its_pages_and_the_synth_page_is_one_stop(cfg: Config, project: Project) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg, None, synth_project(project, [13]))
+    eng.bank = 1
+    select(eng, PAD13)
+    btn(eng, "NAVIGATE")
+    btn(eng, "NAVIGATE", False, SECOND)
+    assert eng.aseq and eng.seq_menu and not eng.synth_page
+    assert eng.handle(EncoderEvent(2, 5, 0), MS) == []  # la page SEQ garde ses encodeurs
+    out = eng.handle(ButtonEvent("DISPLAY_6", True), MS)  # une zone : la page du synthé
+    assert out[-1] == (MS, Remote(103, 5))
+    assert eng.synth_page
+    assert eng.handle(EncoderEvent(2, 5, 0), MS)[0] == (MS, Remote(17, 5))
+    assert eng.handle(ButtonEvent("BROWSE_RIGHT", True), MS) == []  # retour à SEQ
+    assert eng.seq_page and not eng.synth_page
+    btn(eng, "BROWSE_LEFT")  # SEQ, puis la page du synthé par la gauche
+    assert eng.synth_page
+    btn(eng, "BROWSE_LEFT")
+    assert eng.vox_page

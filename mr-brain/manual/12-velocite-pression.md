@@ -60,21 +60,23 @@ assignation, rien ne s'entend.
 
 | Pression (sur 4095) | Aftertouch envoyé |
 |---|---|
-| sous 2350 | 0 |
-| 2500 | 29 |
-| 2675 | 64 |
-| 2850 | 98 |
+| sous 1800 | 0 |
+| 2000 | 21 |
+| 2400 | 64 |
+| 2700 | 95 |
 | 3000 et plus | 127 |
 
-Le calcul : 127 × (pression − 2350) / (3000 − 2350). À 2675 :
-127 × 325 / 650 = 64.
+Le calcul : 127 × (pression − 1800) / (3000 − 1800). À 2400 :
+127 × 600 / 1200 = 64.
 
 - **La frappe n'en envoie pas.** Un pad n'envoie de pression que 120 ms
-  après sa note, et seulement au-dessus de 2350. Sans cela, le pic de la
+  après sa note, et seulement au-dessus de 1800. Sans cela, le pic de la
   frappe ouvrirait le filtre à chaque coup.
-- **Il faut appuyer franchement.** Un pad simplement tenu reste sous
-  2350 ; la course utile va de 2350 à 3000, soit 650 unités sur 4095.
-  C'est étroit : le geste est un appui net, pas une caresse.
+- **Un appui modéré suffit.** La course utile va de 1800 à 3000, soit
+  1 200 unités sur 4095. Un pad tenu sans forcer se mesure entre 1340
+  et 2263 : tenu légèrement il n'envoie rien, tenu un peu plus fermement
+  il module déjà. Le seuil valait 2350 jusqu'au 2026-12-28 ; il fallait
+  alors trop appuyer.
 - **En kit**, chaque pad module sa propre track. **Au clavier**, tous
   les pads jouent la même track : c'est la pression la plus forte des
   pads tenus qui compte.
@@ -116,6 +118,6 @@ tenant le change, relâcher la pression le rend.
 | `velocity.window_ms` | fenêtre après l'attaque où la pression maximale est prise | millisecondes | 2.0 |
 | `velocity.min`, `velocity.max` | bornes de la vélocité envoyée | 1 à 127 | 1, 127 |
 | `aftertouch.delay_ms` | délai après la note avant toute pression | millisecondes | 120 |
-| `aftertouch.threshold` | pression à partir de laquelle l'aftertouch part | 0 à 4095 | 2350 |
+| `aftertouch.threshold` | pression à partir de laquelle l'aftertouch part | 0 à 4095 | 1800 |
 | `aftertouch.full_scale` | pression qui donne 127 | 0 à 4095 | 3000 |
 | `aftertouch.interval_ms` | délai minimal entre deux messages d'une même track | millisecondes | 10 |

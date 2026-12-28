@@ -1,0 +1,67 @@
+"""Commandes de la MK2 vers l'app miss-tables (slice 34.C) : des CC sur le canal réservé
+du port du synthé, jamais vers la DT2.
+
+La table fait foi dans `miss-tables/SPEC.md` (« Commandes de la MK2 », slice 21.A) et
+dans `miss-tables/host/Remote.h` ; elle est recopiée ici à la main, les deux programmes
+ne partagent pas de code.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+CHANNEL = 16  # canal réservé du port, de 1 à 16, hors des canaux des parties
+CC_ENCODER = 16  # 16 à 23 : encodeurs 1 à 8, pas bruts en relatif (réglage à crans)
+CC_PART = 102  # 0 : partie 1, 1 : partie 2
+CC_ZONE = 103  # 0 à 7 : zone du bouton d'écran 1 à 8
+CC_PAGE = 104  # valeur relative : page suivante ou précédente
+MAX_STEPS = 63  # pas par message, dans un sens ou dans l'autre
+CC_ENCODER_FAST = 24  # 24 à 31 : les mêmes, pas accélérés (réglage continu)
+CC_ENCODER_FINE = 32  # 32 à 39 : les mêmes, SHIFT tenu, pas bruts (réglage fin)
+COURSE = 1024  # pas de l'app pour toute la plage d'un réglage continu (`Facade::course`)
+
+# Zones des 8 boutons d'écran, dans l'ordre du signal (slice 21 de miss-tables,
+# proposition 2). Les noms servent à l'écran de la MK2 ; l'app tient les siens.
+ZONES = ("OP", "MATRIX", "SRC", "FILTER", "AMP", "ENV", "LFO", "FX")
+
+
+@dataclass(frozen=True, slots=True)
+class Remote:
+    """Une commande : CC `control` de valeur `value` sur le canal réservé."""
+
+    control: int
+    value: int
+
+
+def relative(steps: int) -> int:
+    """Pas signés (de -63 à 63, hors 0) en complément à deux sur 7 bits : 1 à 63 vers la
+    droite, 65 à 127 vers la gauche."""
+    return steps & 0x7F
+
+
+def part(index: int) -> Remote:
+    """Partie visée : 0 ou 1."""
+    return Remote(CC_PART, index)
+
+
+def zone(index: int) -> Remote:
+    """Bouton d'écran `index` (0 à 7). La même zone renvoyée vaut un appui répété."""
+    return Remote(CC_ZONE, index)
+
+
+def page(step: int) -> Remote:
+    """Page suivante (`step` > 0) ou précédente de la zone affichée."""
+    return Remote(CC_PAGE, relative(1 if step > 0 else -1))
+
+
+def turn(encoder: int, steps: int, base: int = CC_ENCODER) -> list[Remote]:
+    """Encodeur 1 à 8 tourné de `steps` pas : un message par tranche de 63 pas. `base` :
+    l'échelle, `CC_ENCODER` (pas bruts, que l'app prend pour une case à crans),
+    `CC_ENCODER_FAST` (pas accélérés, pour une case continue) ou `CC_ENCODER_FINE`."""
+    control = base + encoder - 1
+    out: list[Remote] = []
+    while steps:
+        chunk = max(-MAX_STEPS, min(MAX_STEPS, steps))
+        out.append(Remote(control, relative(chunk)))
+        steps -= chunk
+    return out

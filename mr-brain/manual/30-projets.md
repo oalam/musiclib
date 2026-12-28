@@ -56,6 +56,7 @@ mrbrain:
 | `tonique` | note de la tonique : `F`, `A#` | oui |
 | `mode` | gamme de la banque | oui |
 | `phrase` | longueur de phrase en mesures, 32 ou 64 | non : `defaults.phrase` sinon |
+| `synth` | tracks de la banque qui jouent miss-tables : `[13]`, `[14]` ou `[13, 14]` (« Le synthé ») | non : aucune, les tracks 13 et 14 sont audio |
 
 - **La lettre de la banque est la première du nom** : `D-AVIRUS` est la
   banque D de la DT2, celle des patterns `D01` à `D16`.

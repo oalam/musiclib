@@ -45,11 +45,21 @@ class Bank(BaseModel):
     tonique: str
     mode: Mode
     phrase: Literal[32, 64] | None = None  # None : celle des `defaults`
+    # tracks de la DT2 qui jouent miss-tables dans cette banque (34.C) : 13, 14 ou les
+    # deux. None : aucune, les tracks 13 et 14 sont de l'audio
+    synth: list[int] | None = None
 
     @field_validator("tonique")
     @classmethod
     def _note(cls, v: str) -> str:
         return note_name(v)
+
+    @field_validator("synth")
+    @classmethod
+    def _tracks(cls, v: list[int] | None) -> list[int] | None:
+        if v is not None and (len(set(v)) != len(v) or not all(1 <= t <= 16 for t in v)):
+            raise ValueError("synth : tracks distinctes, de 1 à 16")
+        return v
 
     @property
     def tonic(self) -> int:

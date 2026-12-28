@@ -111,7 +111,7 @@ polyphonique.
 | service du Pi, retour arrière, extinction depuis la MK2 | | pression des doigts dans l'arpège (31) |
 | | | dessins animés d'`ASEQ` (30.H) |
 
-Tests : 476 verts à la v0.70.0, sans matériel.
+Tests : 496 verts à la v0.72.1, sans matériel.
 
 ## Matériel et réglages de la DT2 (en service)
 
@@ -239,6 +239,9 @@ mrbrain:
   Modes acceptés : `eolien`, `phrygien`, `dorien`, `mineur-harmonique`,
   `phrygien-dominant`, `penta-mineure`, `chromatique`. Une clé inconnue
   est refusée.
+- **Facultatif** : `phrase` (32 ou 64), `synth` (tracks de la banque
+  qui jouent `miss-tables`, `[13]`, `[14]` ou `[13, 14]` ; absent :
+  aucune, 34.C).
 - **Déduit, jamais saisi** : notes de la gamme, rôle de chaque note,
   couleurs des pads.
 - **`convert`** recoupe le front matter avec `keys` et `tempos` du JSON
@@ -426,8 +429,10 @@ joue la **track sélectionnée**, sur son canal.
   - `MPC` : chaque pad a le sien. Clavier : la pression la plus forte
     des pads tenus l'emporte.
   - La frappe n'en envoie pas : `aftertouch.delay_ms` (120 ms) après la
-    note, et seulement au-dessus de `threshold` (2350) ; `full_scale`
-    (3000) donne 127. Course utile : 3000 − 2350 = 650 unités.
+    note, et seulement au-dessus de `threshold` (1800, baissé de 2350 le
+    2026-12-28) ; `full_scale` (3000) donne 127. Course utile :
+    3000 − 1800 = 1 200 unités. Un pad tenu sans forcer (1340 à 2263)
+    peut donc déjà en envoyer.
   - Au plus un message par canal toutes les 10 ms, si la valeur change ;
     le retour à 0 part tout de suite.
 
@@ -733,6 +738,49 @@ le port `miss-tables` ouvert :
   quand même et l'écrit.
 - `play --random` pose la voix A sur la track 13 et B sur la 14.
 
+**Zones du synthé aux boutons d'écran (34.C, à essayer).** Exemple :
+banque B déclarée `synth: [13]`, SELECT + pad 13, bouton d'écran 4. La
+fenêtre de `miss-tables` passe sur la partie 1 et affiche le filtre 1 ;
+l'encodeur 1 règle sa première case.
+
+| Geste, track au synthé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
+|---|---|---|
+| choisir la track | partie visée : 13 = partie 1, 14 = partie 2 | CC 102 |
+| bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` ; appui répété : exemplaire ou module suivant | CC 102 puis CC 103 |
+| encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : même course et même accélération que les CC de la DT2 (`encoders`), toute la plage en 127 × 15 / 1024 = 1,86 tour au geste lent, 127 × 4 / 1024 = 0,50 tour au geste rapide. Réglage à choix : sans accélération, 16 crans par tour | le geste part deux fois, l'app choisit selon la case : CC 16 à 23, pas bruts ; CC 24 à 31, pas accélérés (1 024 pour toute la plage) |
+| SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu, centièmes de `TUNE`, `PIT` et des pas de `STEPS` | CC 32 à 39, pas bruts |
+| BROWSE ◀ ▶ | page précédente, suivante de la zone | CC 104 |
+
+- **Track au synthé** : la track 13 ou 14 (`synth.channels`) citée par
+  la clé `synth` de la banque courante du projet. Sans cette clé, ou
+  sans projet : track audio, encodeurs en CC de la DT2, boutons d'écran
+  au menu. `play --synth` : les deux tracks sont toujours au synthé.
+- Les commandes ne partent jamais vers la DT2. Sans le port
+  `miss-tables`, elles sont perdues.
+- La table des CC fait foi dans `miss-tables/SPEC.md`, « Commandes de la
+  MK2 » ; `remote.py` la recopie.
+- **Écran (34.D, à essayer)** : les deux écrans de la MK2 montrent ceux
+  de l'app en entier, la page et ses valeurs. L'app les envoie en SysEx
+  sur son port de sortie `miss-tables`, par tranches de 8 lignes
+  (`miss-tables/SPEC.md`, « Écrans rendus à `mr-brain` ») ; `mr-brain`
+  ouvre ce port au lancement. Les bandeaux de `mr-brain` (mode, mutes,
+  message, alerte de clock) ne sont pas dessinés pendant ce temps ; la
+  zone choisie se lit à la LED pleine de son bouton d'écran.
+- **Repli** : port absent au lancement, ou aucune tranche reçue depuis
+  3 s (app fermée) : la bande des faders écrit les 8 zones, la dernière
+  choisie en vidéo inverse.
+- **Menu** : sur une track au synthé, les boutons d'écran ne posent plus
+  le focus du menu ; l'appui sur l'encodeur maître le fait encore.
+- **Ce qui garde la main** : la sélection de projet, SOLO verrouillé,
+  PATTERN tenu en `ARPG`, REC + bouton d'écran (longueur de la boucle).
+- **`ASEQ`** : les pages `SEQ`, `VOX` et `TIME` gardent leurs encodeurs.
+  Un bouton d'écran passe à la page du synthé ; BROWSE y compte pour un
+  seul arrêt du tour `SEQ`, `VOX`, synthé, et ne change donc pas de page
+  dans la zone.
+- Un CC reçu de la DT2 sur le canal d'une track au synthé ne déplace pas
+  la sélection et n'est pas appris : ce sont les verrous de la track
+  MIDI, pas un bouton tourné.
+
 ### Fenêtre `--sim` et clock interne `--synth`
 
 - **`--sim`** : une fenêtre (`pygame-ce`) dessine les deux écrans
@@ -897,8 +945,9 @@ et les CC de ces deux canaux, les Program Change et la clock ; le
 synthé rappellera un état complet par pattern (slice 21 de
 `miss-tables`). Relais et retrait des tracks 17 et 18 : codés (34.A). Track 13 ou 14 choisie, les 8 boutons d'écran
 choisissent une zone du synthé, les encodeurs règlent la page, les pads
-restent un clavier. Les divisions ont quitté les boutons d'écran
-(34.B, codée). `mr-brain` et `miss-tables` restent deux
+restent un clavier (34.C, codée), les écrans de la MK2 montrent ceux
+de l'app (34.D, codée). Les divisions ont
+quitté les boutons d'écran (34.B, codée). `mr-brain` et `miss-tables` restent deux
 programmes reliés. Le synthé sort en stéréo vers l'entrée de la DT2.
 Le détail est proposé, à confirmer ; quatre sondes sur la DT2 avant de
 coder.
@@ -1031,7 +1080,7 @@ et une version mineure dans `pyproject.toml`.
 | 31 | pression des doigts dans l'arpège | à venir |
 | 32 | MK2 simulée, clock interne, sortie vers `miss-tables` | à essayer |
 | 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
-| 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0) et 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) à essayer ; 34.C et 34.D cadrées, propositions à confirmer |
+| 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
 
 ## Questions ouvertes
 

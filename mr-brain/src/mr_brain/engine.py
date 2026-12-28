@@ -64,7 +64,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from mr_brain import timing, voice
+from mr_brain import remote, timing, voice
 from mr_brain.arp import (
     BARS,
     BARS_TICKS,
@@ -159,6 +159,7 @@ from mr_brain.quantize import (
     nearest,
     swing_offset,
 )
+from mr_brain.remote import ZONES, Remote
 from mr_brain.repeat import DIVISION_TICKS, DIVISIONS, GATE
 from mr_brain.selection import Selector
 from mr_brain.session import FaderValue, Session
@@ -208,7 +209,7 @@ class Aftertouch:
     value: int  # 0-127
 
 
-MidiOut = NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch
+MidiOut = NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch | Remote
 MODIFIERS = ("MUTE", "SELECT")  # + pad : commande, pas de note
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
 RANDOM_VELOCITY = 100  # note tenue de `play --random`
@@ -440,6 +441,12 @@ class Engine:
         limits = {e.param: e.max for e in flat if e.max < 127}
         self.faders = Faders(pages, enc.mute_cc, enc.raw_per_step, accel, fixed, limits)
         self.track = 1  # track des encodeurs (SELECT + pad)
+        # slice 34.C : track choisie au synthé, les boutons d'écran choisissent une zone de
+        # miss-tables et les encodeurs règlent sa page, par des commandes sur son port
+        self.synth_direct = False  # `play --synth` : pas de DT2, tracks 13 et 14 au synthé
+        self.zone: int | None = None  # dernière zone choisie, pour l'écran et les LED
+        self._remote: list[Remote] = []  # commandes en attente, rendues par handle et tick
+        self._part_sent: int | None = None  # partie visée dite à l'app, None : aucune
         self.last_program: int | None = None  # dernier PC reçu
         self.bank: int | None = None  # banque courante, 0 = A : PC reçu ou GROUP seul
         self.last_control = ""  # dernier geste de contrôle, pour l'écran
@@ -798,6 +805,67 @@ class Engine:
     def handle(self, ev: Event, now: int) -> list[Timed]:
         out = self._handle(ev, now)
         self._journal_gesture()
+        return out + self._remote_out(now)
+
+    # --- zones du synthé (slice 34.C) ---------------------------------------------
+
+    def part_of(self, track: int) -> int | None:
+        """Partie de miss-tables que joue `track` (0 ou 1), None pour une track audio.
+        Au synthé : un canal de `synth.channels` que la banque courante déclare (`synth`
+        de sa fiche) ; sans déclaration, audio. `play --synth` : toujours au synthé."""
+        if track not in self.cfg.synth.channels:
+            return None
+        sheet = self.sheet
+        if not self.synth_direct and (sheet is None or track not in (sheet[1].synth or ())):
+            return None
+        return self.cfg.synth.channels.index(track)
+
+    @property
+    def synth_part(self) -> int | None:
+        """Partie visée par les boutons d'écran et les encodeurs, None hors du synthé :
+        track audio, sélection de projet ouverte ou perform verrouillé."""
+        if self.selector is not None or self._latched:
+            return None
+        return self.part_of(self.track)
+
+    @property
+    def synth_page(self) -> bool:
+        """Les encodeurs règlent la page de miss-tables : track au synthé, hors de la
+        config de l'arpège et des pages d'ASEQ."""
+        return self.synth_part is not None and not self.arp_menu and not self.seq_menu
+
+    def _zone(self, index: int, part: int) -> None:
+        """Bouton d'écran sur une track au synthé : sa zone dans l'app. La partie est
+        redite à chaque appui (l'app a pu être relancée). En ASEQ, quitte SEQ, VOX ou TIME
+        pour la page du synthé."""
+        self.zone = index
+        self.seq_page = self.vox_page = self.time_page = False
+        self._part_sent = part
+        self._remote += [remote.part(part), remote.zone(index)]
+        self.last_control = f"SYN{part + 1} {ZONES[index]}"
+
+    def _synth_turn(self, index: int, delta: int, part: int, now: int) -> list[Remote]:
+        """Encodeur 1-8 sur une track au synthé, vers la case de la page affichée par
+        l'app. `mr-brain` ne sait pas ce que la case règle : le geste part en deux
+        échelles et l'app choisit. Pas bruts pour une case à crans (sans accélération) ;
+        pas accélérés pour une case continue, à la course des CC de la DT2 (`encoders`).
+        SHIFT tenu : réglage fin, pas bruts, sans accélération."""
+        self.last_control = f"SYN{part + 1} ENC {index}"
+        if "SHIFT" in self._held_buttons:
+            return remote.turn(index, delta, remote.CC_ENCODER_FINE)
+        fast = self.faders.span_steps(index, delta, remote.COURSE, now)
+        return remote.turn(index, delta) + remote.turn(index, fast, remote.CC_ENCODER_FAST)
+
+    def _remote_out(self, now: int) -> list[Timed]:
+        """Commandes en attente, datées. La partie visée est dite à l'app dès qu'elle
+        change (track choisie sur la MK2, banque reçue de la DT2)."""
+        part = self.synth_part
+        if part != self._part_sent:
+            self._part_sent = part
+            if part is not None:
+                self._remote.insert(0, remote.part(part))
+        out: list[Timed] = [(now, m) for m in self._remote]
+        self._remote.clear()
         return out
 
     # --- `play --random` ----------------------------------------------------------
@@ -933,6 +1001,8 @@ class Engine:
         if self.seq_menu:
             self._seq_turn(index, delta, now)
             return []
+        if (part := self.synth_part) is not None:  # 34.C : la page affichée par l'app
+            return [(now, m) for m in self._synth_turn(index, delta, part, now)]
         if self.faders.page[index - 1][1] == PITCH_BEND and "SHIFT" not in self._held_buttons:
             self.last_control = "PB: hold SHIFT"
             return []
@@ -2296,6 +2366,8 @@ class Engine:
                     self.leds_dirty = True
                 self._j_mute(track, control, value, "dt2")
             return
+        if self.part_of(track) is not None:
+            return  # 34.C : CC d'une track MIDI au synthé (verrous du pattern), pas un bouton
         if auto and not self.cfg.midi.knobs_on_track_channel:
             track = self.track
         elif track != self.track:
@@ -2754,16 +2826,24 @@ class Engine:
             page = self.faders.page_index
             if self.aseq and self.time_page:  # depuis TIME : comme depuis SEQ
                 self.time_page, self.seq_page = False, True
+            part = self.synth_part
             if self.aseq and self.seq_page:
                 self.seq_page, self.vox_page = False, step > 0
             elif self.aseq and self.vox_page:
                 self.seq_page, self.vox_page = step < 0, False
+            elif part is not None and self.aseq:  # 34.C : la page du synthé, un seul arrêt
+                self.seq_page, self.vox_page = step > 0, step < 0
+            elif part is not None:  # 34.C : page de la zone affichée par l'app
+                self._remote.append(remote.page(step))
+                self.last_control = f"SYN{part + 1} page {'+' if step > 0 else '-'}"
+                self.leds_dirty = True
+                return
             else:
                 page = self.faders.cycle(step)  # en boucle
                 edge = 0 if step > 0 else self.faders.n_pages - 1
                 done = self.aseq and page == edge  # le tour fini : retour à SEQ ou à VOX
                 self.seq_page, self.vox_page = done and step > 0, done and step < 0
-            shown = f"{page + 1}/{self.faders.n_pages}"
+            shown = "SYN" if part is not None else f"{page + 1}/{self.faders.n_pages}"
             if self.aseq and (self.seq_page or self.vox_page):
                 shown = "SEQ" if self.seq_page else "VOX"
             self.last_control = f"page {shown}"
@@ -2805,6 +2885,8 @@ class Engine:
                     self._repeats.clear()
             else:
                 self.repeat_held = True
+        elif name.startswith("DISPLAY_") and (part := self.synth_part) is not None:
+            self._zone(int(name[-1]) - 1, part)  # 34.C : zone du synthé
         elif name.startswith("DISPLAY_"):  # plus de divisions aux boutons d'écran (34.B)
             self._focus_menu(int(name[-1]) - 1)
         elif name == "MASTER_PUSH":  # focus à l'entrée suivante, en boucle
@@ -2934,7 +3016,7 @@ class Engine:
         if self._bar_pending and not self._seq_live:
             self._seq_bar()  # la ligne s'est tue en attendant la mesure : tout de suite
         out += self._arp_tick(now, horizon, div)
-        return out + self._aftertouch(now)
+        return out + self._aftertouch(now) + self._remote_out(now)
 
     def _aftertouch(self, now: int) -> list[Timed]:
         """Pression des pads tenus → aftertouch de canal de leur track (slice 10).
@@ -3170,7 +3252,11 @@ class Engine:
         if self.keyboard:  # pleine du côté où l'on est décalé
             buttons["TRANSPORT_LEFT"] = LED_MAX if self.octave < 0 else low
             buttons["TRANSPORT_RIGHT"] = LED_MAX if self.octave > 0 else low
-        for i in range(len(MENU)):
-            buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.menu else low
+        if self.synth_part is not None:  # 34.C : les 8 zones du synthé, la choisie pleine
+            for i in range(len(ZONES)):
+                buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.zone else low
+        else:
+            for i in range(len(MENU)):
+                buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.menu else low
         self.leds_dirty = False
         return LedState(pads=pads, groups=groups, buttons=buttons)

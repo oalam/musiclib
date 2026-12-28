@@ -433,3 +433,15 @@ def test_accident_tag_on_the_right_screen(cfg: Config) -> None:
     box = render.FX_BOX
     assert shown.getpixel((box[0], box[1])) and shown.getpixel((box[2], box[3]))
     assert shown.tobytes() != plain.tobytes()
+
+
+def test_synth_track_shows_zones_instead_of_faders(cfg: Config) -> None:
+    """34.C : track au synthé, les 8 zones sous les écrans, la choisie en vidéo inverse."""
+    eng = Engine(cfg)
+    faders = render.left(eng, 0).tobytes()
+    eng.synth_direct = True
+    eng.track = 13
+    zones = render.left(eng, 0).tobytes()
+    assert zones != faders
+    eng.handle(ButtonEvent("DISPLAY_2", True), 0)
+    assert render.left(eng, 0).tobytes() != zones
