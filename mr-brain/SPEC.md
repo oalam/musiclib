@@ -1035,6 +1035,16 @@ programmes reliés. Le synthé sort en stéréo vers l'entrée de la DT2.
 Le détail est proposé, à confirmer ; quatre sondes sur la DT2 avant de
 coder.
 
+### Modes exclusifs, pads de la matrice (slice 36)
+
+Arbitré le 2026-12-28, rien n'est codé. Un seul mode à la fois : `MPC`
+(PAD MODE), `KEYS` (SHIFT + PAD MODE), `ARPG` (PATTERN), `ASEQ`
+(SHIFT + PATTERN), synthé (SCENE). SELECT, SOLO et MUTE ne valent que
+tenus ; le perform verrouillé disparaît. NAVIGATE n'est plus un bouton
+de mode ; l'échange des voix passe à SHIFT + flèche sous BROWSE, en
+`ASEQ`. En mode synthé, zone `MATRIX`, les 16 pads sont les cellules de
+la matrice ; ailleurs, le clavier de la partie visée.
+
 ### Dessin des écrans hors de la boucle de jeu (slice 29)
 
 Le dessin part dans un processus à part : la boucle lui passe un
@@ -1165,6 +1175,7 @@ et une version mineure dans `pyproject.toml`.
 | 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
 | 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
+| 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | cadrée le 2026-12-28, à coder |
 
 ## Questions ouvertes
 

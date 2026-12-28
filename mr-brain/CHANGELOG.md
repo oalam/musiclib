@@ -7,6 +7,12 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ### Modifié
 
+- Documentation : slice 36 cadrée le 2026-12-28 dans `ARBITRAGES.md`,
+  sans code : modes exclusifs (`MPC`, `KEYS`, `ARPG`, `ASEQ`, synthé),
+  SELECT, SOLO et MUTE temporaires, NAVIGATE sorti des modes, pads de
+  la matrice en mode synthé. Sept points arbitrés, cinq propositions à
+  confirmer. `SPEC.md` (cibles, phases) y renvoie.
+
 - Documentation : slice 35 cadrée le 2026-12-28 dans `ARBITRAGES.md`,
   sans code. SCENE ouvre un calque du synthé (verrouillé à l'appui bref,
   momentané bouton tenu) ; SHIFT + bouton d'écran puis encodeur maître

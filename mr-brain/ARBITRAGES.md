@@ -3044,6 +3044,73 @@ s'entend avec la scène `RISER` ; SHIFT relâché, le direct revient sans
 clic. Avec le verrou, SHIFT relâché ne change rien, SHIFT bref rend le
 direct. Sans les deux apps, `play` fonctionne comme avant.
 
+## Slice 36 : modes exclusifs, pads de la matrice en mode SCENE (cadrée le 2026-12-28, sept points arbitrés, rien de codé)
+
+Exemple visé : au lancement, `MPC`. PATTERN : `ARPG`. SHIFT + PATTERN :
+`ASEQ`. SCENE : le mode synthé, les écrans et les encodeurs sont à
+`miss-tables` ; bouton d'écran 2, zone `MATRIX` : les 16 pads sont les
+16 cellules de la matrice, pad 7 tenu + encodeur règle sa profondeur.
+PAD MODE : retour au kit. SOLO tenu + pads 1 et 3, un encodeur tourné :
+les deux tracks bougent ensemble ; SOLO relâché, tout est rendu.
+
+D'où ça vient : demande de l'utilisateur du 2026-12-28, après essai du
+calque SCENE et des modes empilés (`ARPG` sous `ASEQ`, calque par-dessus
+un mode, SOLO verrouillé).
+
+**Arbitré le 2026-12-28** (réponses de l'utilisateur) :
+
+- **Un seul mode à la fois**, on en sort en entrant dans un autre :
+
+  | Mode | Entrée |
+  |---|---|
+  | `MPC`, par défaut | PAD MODE |
+  | `KEYS` | SHIFT + PAD MODE |
+  | `ARPG` | PATTERN |
+  | `ASEQ` | SHIFT + PATTERN |
+  | synthé | SCENE |
+
+- **SELECT, SOLO et MUTE sont temporaires** : ils ne valent que tenus.
+- **SOLO temporaire** : SOLO tenu + pads forme le groupe, les encodeurs
+  le règlent tant que SOLO est tenu, tout est rendu au relâché. Le
+  perform verrouillé disparaît.
+- **NAVIGATE n'est plus un bouton de mode.** Il garde « tenu + pads =
+  changer les notes » en `ASEQ`.
+- **Échange des deux voix** : SHIFT + flèche sous BROWSE, en `ASEQ`
+  seulement. Hors `ASEQ`, SHIFT + flèche garde la sélection de projet
+  (transport arrêté) : depuis `ASEQ`, repasser d'abord par un autre
+  mode.
+- **PATTERN tenu** garde la config de l'arpège et les presets (PATTERN
+  tenu + encodeur, + pad ; PATTERN tenu puis SHIFT + pad = sauver).
+  SHIFT enfoncé le premier, puis PATTERN : `ASEQ`.
+- **Pads en mode SCENE** : dans la zone `MATRIX`, une cellule de la
+  matrice 4 x 4 par pad (ligne = opérateur source, colonne = cible) ;
+  dans les autres zones, clavier de la partie visée.
+
+**Propositions, à confirmer** :
+
+1. **Pads de la matrice** : pad tenu + encodeur = profondeur de la
+   cellule (0 à 127) ; pad bref = cellule coupée ou rendue, profondeur
+   gardée ; SHIFT + pad = type (`PHASE`, `SYNC`, `RING`) ; LED :
+   intensité selon la profondeur, couleur selon le type.
+2. **Côté app** : messages nouveaux vers `miss-tables` (cellule,
+   profondeur, type) et retour de l'état de la matrice pour les LED ;
+   sous-slice de `miss-tables` à cadrer. L'emplacement réglé reste le
+   plus proche de `POS`, comme les pages `MATRIXA` et `MATRIXB`.
+3. **Gardés sans changement** : SCENE tenu en momentané (le mode
+   d'avant revient au relâché), SHIFT + SCENE pour l'autre partie,
+   BROWSE tenu pour le patch, la transition `miss-track` sous SHIFT +
+   bouton d'écran.
+4. **Notes tenues** : `ARPG` et `ASEQ` partagent aujourd'hui leurs notes
+   et leur maintien ; à préciser ce que devient l'arpège qui tourne
+   quand on entre dans un autre mode (coupé, ou laissé en fond).
+5. **Découpage** à faire à l'ouverture de la slice : modes exclusifs et
+   boutons d'entrée ; SOLO temporaire ; échange des voix ; clavier en
+   mode SCENE ; pads de la matrice (avec `miss-tables`) ; manuel.
+
+Ce que la slice défait : le calque posé par-dessus un mode (35.A), le
+perform verrouillé (slice 9), l'entrée en `ASEQ` par NAVIGATE (30.A),
+la bascule `MPC` ↔ `KEYS` et `ARPG` ↔ clavier par appuis répétés.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**
