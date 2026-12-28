@@ -23,15 +23,18 @@ namespace misstables::host::remote
     inline constexpr int ccPart = 102;       // 0 : partie 1, 1 : partie 2
     inline constexpr int ccZone = 103;       // 0 a 7 : zone du bouton d'ecran 1 a 8
     inline constexpr int ccPage = 104;       // valeur relative : page suivante ou precedente
+    inline constexpr int ccBrowser = 105;    // 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermee (21.E)
+    inline constexpr int ccPatch = 106;      // valeur relative : patchs plus loin dans la famille, un par cran
+    inline constexpr int ccFamily = 107;     // valeur relative : famille suivante ou precedente
 
     struct Command
     {
-        enum class Kind { part, zone, page, turn };
+        enum class Kind { part, zone, page, turn, browser, patch, family };
         // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case.
         enum class Scale { raw, fast, fine };
         Kind kind = Kind::part;
-        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7
-        int steps = 0;     // page : +1 ou -1 ; turn : pas de la facade, signes
+        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7 ; browser : 1 ouverte, 0 fermee
+        int steps = 0;     // page, family : +1 ou -1 ; turn : pas de la facade, signes ; patch : crans, signes
         Scale scale = Scale::raw; // turn
     };
 
@@ -71,6 +74,21 @@ namespace misstables::host::remote
         if (cc == ccPage && relative(value) != 0)
         {
             out = {Command::Kind::page, 0, relative(value) > 0 ? 1 : -1, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccBrowser && (value == 0 || value == 127))
+        {
+            out = {Command::Kind::browser, value == 127 ? 1 : 0, 0, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccPatch && relative(value) != 0)
+        {
+            out = {Command::Kind::patch, 0, relative(value), Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccFamily && relative(value) != 0)
+        {
+            out = {Command::Kind::family, 0, relative(value) > 0 ? 1 : -1, Command::Scale::raw};
             return true;
         }
         return false;

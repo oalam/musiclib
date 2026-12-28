@@ -110,6 +110,23 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.72.0] - 2026-12-28
+
+### Ajouté
+
+- Choix du patch depuis la MK2 [21.E] : trois CC de plus sur le canal 16
+  du port `miss-tables`, envoyés par `mr-brain` (sa 34.E). CC 105 à 127,
+  BROWSE tenu : la liste des patchs de la famille prend l'écran gauche
+  (bandeau `P1 BASS 2/11`, patch courant en vidéo inverse, 6 lignes
+  autour de lui), la page reste à droite ; à 0, la liste se ferme.
+  CC 106, relatif : autant de patchs plus loin dans la famille, en
+  boucle, chargé à chaque cran (plusieurs crans dans un même message :
+  seul le dernier est chargé). CC 107, relatif : premier patch de la
+  famille suivante ou précédente, le dossier `essais` laissé de côté.
+  Le parcours au clavier du Mac ne change pas et garde `essais`.
+  Décodage dans `host/Remote.h`, liste et dessin sans JUCE dans
+  `host/PatchBrowser`. 388 tests verts, jamais essayé avec la MK2.
+
 ## [0.71.1] - 2026-12-28
 
 ### Modifié

@@ -9,6 +9,7 @@
 #include <memory>
 #include <vector>
 #include <filesystem>
+#include <string_view>
 
 namespace misstables
 {
@@ -69,7 +70,9 @@ private:
     void setEditing (bool shouldEdit);
     void load (const juce::File& file);
     void choosePatch();
-    void stepPatch (int direction, bool folder); // Ctrl + fleches : patch ou dossier voisin
+    // Ctrl + fleches : patch ou dossier voisin. Depuis la MK2 (slice 21.E) : `count` patchs
+    // plus loin, charge une seule fois ; `skip` : dossier laisse de cote.
+    void stepPatch (int direction, bool folder, int count = 1, std::string_view skip = {});
     void save();
     void openAudioSettings();
     void pollPartKeys();        // touches 1 et 2, lues par leur place sur le clavier
@@ -90,6 +93,7 @@ private:
     int touchTicks = 0;       // passages du timer depuis le dernier pas d'encodeur : la case touchee se relache apres 1 s
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
+    bool browsing = false;    // BROWSE tenu sur la MK2 : la liste des patchs sur l'ecran gauche (slice 21.E)
     std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent
     std::unique_ptr<juce::LookAndFeel> look; // habillage des boutons (slice 16.A)
     juce::TextButton audioButton { "AUDIO / MIDI" }, patchButton { "PATCH" }, reloadButton { "RELOAD" }, saveButton { "SAVE" };

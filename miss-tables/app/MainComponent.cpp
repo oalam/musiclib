@@ -396,16 +396,19 @@ void MainComponent::choosePatch()
                           });
 }
 
-void MainComponent::stepPatch (int direction, bool folder)
+void MainComponent::stepPatch (int direction, bool folder, int count, std::string_view skip)
 {
     // Les retouches non sauvees du patch quitte sont perdues, comme avec Reload.
     // Partie 2 encore eteinte : le voisin du patch de la partie 1 l'allume.
     const auto from = host.patchFile().existsAsFile() ? host.patchFile() : host.patchFile (0);
     const std::filesystem::path current (from.getFullPathName().toStdString());
-    const auto next = folder ? misstables::host::siblingFolder (current, direction)
-                             : misstables::host::siblingPatch (current, direction);
+    auto next = folder ? misstables::host::siblingFolder (current, direction, skip)
+                       : misstables::host::siblingPatch (current, direction);
     if (! next)
         return;
+    for (int i = 1; i < count && ! folder; ++i) // plusieurs crans d'un coup : seul le dernier est charge
+        if (const auto further = misstables::host::siblingPatch (*next, direction))
+            next = further;
     host.keyboard().allNotesOff (0); // une note tenue au clavier du Mac ne reste pas collee
     host.testNote (false);
     load (juce::File (next->string()));
@@ -550,6 +553,16 @@ void MainComponent::pollRemote()
                 else if ((command.scale == Scale::fast) == facade.continuousAt (command.index, host.currentPatch()))
                     turnEncoder (command.index, command.steps, false, false, false);
                 break;
+            case Kind::browser: // slice 21.E : BROWSE tenu, la liste des patchs a l'ecran
+                browsing = command.index != 0;
+                screensStale = true;
+                break;
+            case Kind::patch: // charge a chaque cran, pour entendre en parcourant
+                stepPatch (command.steps, false, std::abs (command.steps));
+                break;
+            case Kind::family: // les essais ne sont pas proposes depuis la MK2
+                stepPatch (command.steps, true, 1, "essais");
+                break;
         }
     }
 }
@@ -692,6 +705,13 @@ void MainComponent::timerCallback()
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, marks);
         else
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), nullptr, marks); // partie 2 eteinte : la page de depart
+        if (browsing) // slice 21.E : la liste prend l'ecran gauche, la page reste a droite
+        {
+            const auto shown = host.patchFile().existsAsFile() ? host.patchFile() : host.patchFile (0);
+            screens[0].clear();
+            misstables::host::drawPatchList (screens[0],
+                                             misstables::host::listPatches (shown.getFullPathName().toStdString()), part);
+        }
         repaint (screensBox);
         repaint (schemaBox); // le schema suit le patch et la page (slice 16.B)
     }

@@ -1086,6 +1086,9 @@ bouge.
 | 102 | partie visée | 0 = partie 1, 1 = partie 2 |
 | 103 | zone | 0 à 7, le bouton d'écran 1 à 8 ; la zone déjà affichée = appui répété |
 | 104 | page de la zone | relative : 1 = suivante, 127 = précédente |
+| 105 | liste des patchs de la partie visée, sur l'écran gauche (21.E) | 127 = ouverte (BROWSE tenu), 0 = fermée |
+| 106 | patch dans la famille (le dossier du patch chargé), en boucle, chargé à chaque cran (21.E) | relative, un pas par cran de l'encodeur maître |
+| 107 | famille de patchs : premier patch du dossier voisin, `essais` laissé de côté (21.E) | relative : 1 = suivante, 127 = précédente |
 
 - La table est tenue à la main ici, dans `host/Remote.h` et dans
   `mr-brain/src/mr_brain/remote.py`.
@@ -1369,6 +1372,7 @@ ARBITRAGES.md, sous le même nom.
 | 20 | machine granulaire `GRANULAR` dans la source : banque de samples, grains, tête de lecture, hasards | | cadrée le 2026-12-27, propositions à confirmer (ARBITRAGES.md, « Slice 20 ») |
 | 21 | le synthé séquencé par la DT2 et réglé depuis la MK2 : commandes de zone et d'encodeurs, macros et CC de base, état par pattern rappelé au Program Change, écrans rendus à `mr-brain` | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 21 »), propositions 1 à 10 à confirmer ; 21.B à 21.D à coder |
 | 21.A | commandes de la MK2 reçues par le port (CC du canal 16 : partie, zone, page, encodeurs), huit zones dans la façade, la fenêtre suit | 0.69.0 | codé le 2026-12-28 ; 380 tests verts ; jamais essayé avec `mr-brain` ni la MK2 (ARBITRAGES.md, « État de la 21.A ») |
+| 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 

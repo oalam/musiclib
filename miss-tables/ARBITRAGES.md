@@ -7490,6 +7490,62 @@ Cette slice dit ce que l'app doit recevoir et faire.
 | 21.B | macros en CC et table courte des CC de base | slice 18 pour la page `PERF` |
 | 21.C | état par pattern : écriture, rappel au Program Change, calage sur la barre | sonde B de `mr-brain` |
 | 21.D | écrans rendus à `mr-brain` pour la MK2, en SysEx sur un port de sortie virtuel (lien arbitré le 2026-12-28) | |
+| 21.E | choix du patch depuis la MK2 : liste par famille, chargement à chaque cran (cadrée et codée le 2026-12-28, v0.72.0) | geste codé dans `mr-brain` (34.E, v0.74.0) |
+
+**21.E, choix du patch depuis la MK2** (demandée et arbitrée le
+2026-12-28, codée le même jour, v0.72.0, 388 tests verts, jamais
+essayée avec la MK2). Exemple : BROWSE tenu sur la MK2,
+l'écran montre les patchs de `bass` ; un cran d'encodeur maître charge
+le suivant dans la partie visée ; la flèche droite passe à `exp`.
+
+Arbitré par l'utilisateur le 2026-12-28 : chargement à chaque cran ;
+flèches par famille ; dossier `essais` exclu.
+
+Vérifié le 2026-12-28 : l'app parcourt déjà les patchs au clavier du
+Mac (Ctrl + flèches, `host/PatchBrowser`, patch ou dossier voisin) ;
+elle n'avait ni commande MIDI ni écran de liste. La 21.E réemploie ce
+parcours.
+`patches/` compte 103 patchs hors `essais` (8 + 11 + 10 + 9 + 9 + 9 +
+12 + 35), en 8 dossiers.
+
+Propositions, à confirmer :
+
+1. **Messages** : CC 105, 106 et 107 du canal 16 (`SPEC.md`,
+   « Commandes de la MK2 »). `mr-brain` les envoie déjà.
+2. **Famille** = un dossier de `patches/`, dans l'ordre alphabétique,
+   sans `essais`. Patchs dans l'ordre alphabétique des fichiers.
+3. **En boucle** dans la famille comme d'une famille à l'autre.
+4. **Changer de famille** charge le premier patch de cette famille,
+   comme le parcours au clavier (révisé en codant : le « dernier patch
+   choisi » demandait une mémoire de plus, non codée).
+5. **Écran** : liste de la famille sur l'écran gauche, patch courant en
+   vidéo inverse, nom de la famille en bandeau ; l'écran droit garde la
+   page. Affichée tant que le CC 105 est à 127.
+6. **À l'ouverture**, la liste se place sur le patch de la partie visée
+   s'il vient de `patches/`.
+7. **Chargement** par le chemin de `loadPatch` existant, notes tenues
+   comprises ; coupure ou non du son à juger à l'écoute.
+
+**État de la 21.E** (codée le 2026-12-28). Propositions 1 à 3 et 5 à 7
+codées telles qu'écrites, la 4 révisée. Choix posés en codant, à
+confirmer à l'essai :
+
+- **La famille est le dossier du patch chargé**, où qu'il soit : un
+  patch pris dans `essais` au clavier se parcourt dans `essais` ; seules
+  les flèches de famille le laissent de côté.
+- **Le parcours au clavier du Mac garde `essais`.**
+- **Plusieurs crans dans un même message** : seul le dernier patch est
+  chargé.
+- **Liste** : 6 lignes sous le bandeau, patch courant au milieu quand
+  la liste dépasse ; noms en capitales, signes absents de la police en
+  espace.
+- **Partie 2 éteinte** : la liste part du patch de la partie 1 et le
+  voisin choisi l'allume, comme au clavier.
+- **Retouches non sauvées** du patch quitté : perdues, comme au
+  clavier.
+- Code : `host/Remote.h` (CC 105 à 107), `host/PatchBrowser`
+  (`listPatches`, `drawPatchList`, `siblingFolder` avec dossier
+  exclu), `MainComponent::pollRemote` et `stepPatch`.
 
 **Questions** :
 

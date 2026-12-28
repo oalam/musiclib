@@ -68,3 +68,27 @@ TEST_CASE("commandes de la MK2 : le reste suit son chemin de jeu", "[remote]")
     CHECK_FALSE(remote::fromMidi(cc16, 40, 1, c));   // hors table
     CHECK(c.index == 42);                            // out inchange
 }
+
+TEST_CASE("commandes de la MK2 : choix du patch", "[remote]")
+{
+    remote::Command c;
+    REQUIRE(remote::fromMidi(cc16, 105, 127, c)); // BROWSE tenu : la liste
+    CHECK(c.kind == remote::Command::Kind::browser);
+    CHECK(c.index == 1);
+    REQUIRE(remote::fromMidi(cc16, 105, 0, c));
+    CHECK(c.index == 0);
+    CHECK_FALSE(remote::fromMidi(cc16, 105, 64, c));
+
+    REQUIRE(remote::fromMidi(cc16, 106, 3, c)); // trois crans vers la droite
+    CHECK(c.kind == remote::Command::Kind::patch);
+    CHECK(c.steps == 3);
+    REQUIRE(remote::fromMidi(cc16, 106, 127, c));
+    CHECK(c.steps == -1);
+    CHECK_FALSE(remote::fromMidi(cc16, 106, 0, c));
+
+    REQUIRE(remote::fromMidi(cc16, 107, 127, c)); // famille precedente
+    CHECK(c.kind == remote::Command::Kind::family);
+    CHECK(c.steps == -1);
+    REQUIRE(remote::fromMidi(cc16, 107, 5, c));
+    CHECK(c.steps == 1);
+}
