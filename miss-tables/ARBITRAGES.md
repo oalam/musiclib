@@ -6026,7 +6026,7 @@ confirmer) :
 | Part | Contenu | État |
 |---|---|---|
 | 15.C1 | cibles et têtes du palier a, modèle entraîné de zéro (candidat iv de V1), temps d'entraînement sur le Mac, évaluation au son | fait le 2026-12-26 |
-| 15.C2 | banc des pré-entraînés sur le palier a : encodeur de DAC, CLAP, 16 kHz + bandes (candidats i à iii) ; le banc tranche | en cours : étape 1 gelés reprise le 2026-12-27 au soir, étape 2 affinage codée et lancée le 2026-12-28 |
+| 15.C2 | banc des pré-entraînés sur le palier a : encodeur de DAC, CLAP, 16 kHz + bandes (candidats i à iii) ; le banc tranche | calculs finis le 2026-12-28 : CLAP affiné 6,16 dB en tête ; banc à trancher |
 | 15.C3 | cibles des paliers b et c (matrice, blocs éteints, famille du son), entraînement de l'encodeur retenu, courbe de l'écart selon la taille du jeu (V6) | à venir |
 
 Fait, dans `match/` (80 tests verts, dont 12 avec le vrai moteur ; ruff et
@@ -6229,7 +6229,7 @@ Pour la 15.C2 : les candidats pré-entraînés lisent une forme d'onde
 compression, sur le disque externe) et les poids téléchargés hors du
 disque du Mac (14 Go libres).
 
-#### 15.C2 : banc des pré-entraînés (entamée le 2026-12-27 ; étape 1 « encodeurs gelés » miss-match v0.6.0, étape 2 « affinage » v0.7.0 codée le 2026-12-28, AST affiné 6,91 dB le 2026-12-28, CLAP sur 8 époques en cours, résultat à reporter)
+#### 15.C2 : banc des pré-entraînés (entamée le 2026-12-27 ; étape 1 « encodeurs gelés » miss-match v0.6.0, étape 2 « affinage » v0.7.0 codée le 2026-12-28, AST affiné 6,91 dB, CLAP affiné sur 8 époques 6,16 dB le 2026-12-28 ; banc à trancher)
 
 Exemple : `miss-match features /Volumes/xtreme/miss-match/jeux/a-son-g1
 --encodeur dac` passe le son des 100 000 exemples dans l'encodeur gelé
@@ -6414,7 +6414,39 @@ calcul des entrées de CLAP ; `banc-affine-clap8.sh` relancé aussitôt
 (relevé dans `banc-affine-clap8.log`) : fin des entrées, `a-affine-clap-8`
 (paquet 32, départ `a-gele-clap`, descente du pas calée sur les
 8 époques), jugement sur 500 exemples. Durée attendue : 98 000 x 8 / 18
-= 43 600 s, soit 12 h. **Résultat à reporter ici.**
+= 43 600 s, soit 12 h.
+
+**CLAP affiné, fini le 2026-12-28 à 15 h 25** (`a-affine-clap-8`,
+72,9 M de poids, 8 époques en 21 089 s, soit 5 h 51, 2 635 s par
+époque : 98 000 / 2 635 = 37 exemples par seconde, le double de la
+mesure prise pendant le banc gelé) : **6,16 dB d'écart par bandes
+médian** (3,91 à 9,15), multi-échelle 9,01 dB, enveloppe 0,968.
+
+Bilan du banc, sur 100 000 exemples du palier a et les mêmes 500
+exemples tenus à part (hasard : 13,21 dB) :
+
+| Modèle | Écart par bandes médian | Entraînement |
+|---|---|---|
+| `a-affine-clap-8` | 6,16 dB | 5 h 51 |
+| `a-gele-clap` | 6,81 dB | 20 min, plus 34 min de traits |
+| `a-affine-ast-bandes` | 6,91 dB | 7 h 34 |
+| `a-gele-ast-bandes` | 7,01 dB | 21 min, plus 15 min de traits |
+| `a-zero-100k` | 7,24 dB | 43 min |
+| `a-gele-dac` | 7,47 dB | 21 min, plus 36 min de traits |
+| `a-gele-clap-hasard` | 8,06 dB | témoin |
+
+CLAP affiné gagne 6,81 - 6,16 = 0,65 dB sur CLAP gelé et 7,24 - 6,16 =
+1,08 dB sur le modèle de zéro à taille égale. Il fait un peu mieux que
+`a-zero-300k` (6,31 dB en 2 h 07) avec trois fois moins d'exemples, et
+reste derrière `a-zero-1m` (5,13 dB en 7 h 00, mesuré contre un hasard
+de 12,55 dB sur d'autres exemples). L'erreur à part plafonne aux trois
+dernières époques (0,1326, 0,1325, 0,1326) et les classes justes reculent
+de 76,1 % (époque 4) à 75,1 % (époque 8) : 8 époques suffisent.
+
+**Le banc est à trancher par l'utilisateur** : CLAP affiné (le meilleur
+à taille égale, 73 M de poids, 5 h 51 pour 100 000 exemples, aveugle
+au-dessus de 14 kHz) ou le modèle de zéro sur un jeu plus gros (4,8 M
+de poids, 7 h pour un million).
 
 Posé en codant, à confirmer :
 
