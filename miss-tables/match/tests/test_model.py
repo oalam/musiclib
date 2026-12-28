@@ -5,10 +5,10 @@ from __future__ import annotations
 import pytest
 import torch
 
-from miss_match.model import MelTransformer, ModelError, ModelSpec
+from miss_match.model import MelTransformer, ModelError, ModelSpec, TokenTransformer, build_model
 
 
-def spec_of(**more: int) -> ModelSpec:
+def spec_of(**more: int | str) -> ModelSpec:
     base = {"bands": 32, "frames": 25, "dim": 16, "depth": 1, "heads": 2, "continuous": 5}
     return ModelSpec.model_validate({**base, "step_db": 0.5, "classes": [7, 2], **more})
 
@@ -34,3 +34,16 @@ def test_le_niveau_ne_compte_pas() -> None:
 def test_bandes_non_decoupables() -> None:
     with pytest.raises(ModelError):
         MelTransformer(spec_of(bands=30))
+
+
+def test_modele_sur_jetons() -> None:
+    spec = spec_of(kind="jetons", tokens=5, feature_dim=12)
+    model = build_model(spec).eval()
+    assert isinstance(model, TokenTransformer)
+    units, scores = model(torch.randn(3, 5, 12).half(), torch.tensor([33, 60, 72]), torch.rand(3))
+    assert units.shape == (3, spec.continuous) and len(scores) == len(spec.classes)
+    assert isinstance(build_model(spec_of()), MelTransformer)
+    with pytest.raises(ModelError):
+        build_model(spec_of(kind="jetons"))
+    with pytest.raises(ModelError):
+        build_model(spec_of(kind="inconnu"))

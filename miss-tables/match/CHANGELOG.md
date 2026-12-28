@@ -4,6 +4,56 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `pyproject.toml` : mineure par slice, patch pour un correctif. Chaque
 entrée balise sa slice de `miss-tables/ARBITRAGES.md` entre crochets.
 
+## [0.7.0] - 2026-12-28
+
+### Ajouté
+
+- Banc des encodeurs pré-entraînés, étape 2 : affinage. [15.C]
+  - `miss-match features <jeu> --encodeur <e> --entrees` : garde, sur
+    16 bits, ce que lit le réseau de l'encodeur (forme d'onde à
+    44,1 kHz pour DAC, mel pour CLAP et AST, plus la ligne de bandes)
+    dans `/Volumes/xtreme/miss-match/traits/<jeu>-<e>-entrees/`.
+  - `miss-match train --traits <ce dossier>` : le réseau de l'encodeur
+    est mis devant le lecteur et s'entraîne avec lui
+    (`TunedTransformer`). `--depart <modèle gelé>` reprend le lecteur
+    déjà entraîné sur les jetons gelés ; `--pas-encodeur` règle le pas
+    d'apprentissage de l'encodeur (3e-5, le lecteur garde 3e-4).
+    `evaluate` et `predict` lisent ces modèles.
+
+### Modifié
+
+- `miss_match.features` : chaque encodeur est en deux temps (`Parts` :
+  calcul fixe `front`, réseau `body`). L'encodeur gelé enchaîne les
+  deux, ses jetons ne changent pas.
+- `train` : un `reprise.pt` écrit avant l'ajout d'un réglage reste
+  repris (les réglages sont comparés une fois relus, plus au caractère).
+- `evaluate` prédit par paquets de la taille de l'entraînement.
+- `train` écrit `modele.pt` et `modele.json` à chaque époque, et non
+  plus à la fin seulement : un entraînement long se juge en cours de
+  route, le relevé de la fiche dit combien d'époques sont faites.
+
+## [0.6.0] - 2026-12-27
+
+### Ajouté
+
+- Banc des encodeurs pré-entraînés, étape 1 : encodeurs gelés. [15.C]
+  - `miss-match features <jeu> --encodeur {dac,clap,ast-bandes}` :
+    passe le son d'un jeu écrit avec `--son` dans un encodeur gelé et
+    garde ses jetons par lot, hors du dépôt
+    (`/Volumes/xtreme/miss-match/traits/`). Reprend où il s'est arrêté.
+  - `miss-match train --traits <dossier>` : entraîne le lecteur sur ces
+    jetons à la place du mel (`TokenTransformer`, même tronc que le
+    modèle de zéro). `evaluate` et `predict` lisent ces modèles.
+  - Groupe optionnel `banc` (`uv sync --extra banc`) : `transformers`
+    et `torchaudio`, demandés par `miss_match.features` seulement. Les
+    poids vont dans `/Volumes/xtreme/miss-match/poids/`.
+
+### Modifié
+
+- `miss_match.model` : tronc commun `Reader`, `build_model` choisit le
+  modèle d'après sa fiche. Les modèles déjà entraînés se relisent tels
+  quels.
+
 ## [0.5.0] - 2026-12-26
 
 ### Ajouté

@@ -12,21 +12,33 @@ from __future__ import annotations
 
 import json
 import tempfile
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 import numpy as np
+import numpy.typing as npt
 from pydantic import BaseModel
 
 from miss_match.bands import LONG, Window, from_attack
 from miss_match.dataset import RenderBatch, load_shard, read_spec
 from miss_match.draw import PatchJson
 from miss_match.engine import NoteJob, render_notes
+from miss_match.features import (
+    INPUT_STAGE,
+    Encoder,
+    FeatureError,
+    Parts,
+    load_encoder,
+    load_features,
+    load_parts,
+    prepare,
+    read_card,
+)
 from miss_match.gap import GapError, GapReport, measure, read_mono
 from miss_match.mel import log_mel
-from miss_match.model import MelTransformer
+from miss_match.model import Reader
 from miss_match.params import ParamTable
-from miss_match.train import ModelCard, predict, val_range
+from miss_match.train import ModelCard, pick_device, predict, val_range
 
 
 class EvaluateError(Exception):
@@ -81,7 +93,7 @@ def _stats(refs: Sequence[Path], gots: Sequence[Path], windows: list[Window]) ->
 
 
 def evaluate_sound(
-    model: MelTransformer,
+    model: Reader,
     card: ModelCard,
     table: ParamTable,
     dataset: Path,
@@ -107,10 +119,18 @@ def evaluate_sound(
     drawn = [patch for lot in lots for patch in lot.patches][:count]
     if len(drawn) < 2:
         raise EvaluateError("il faut au moins deux exemples tenus à part")
-    mel = np.concatenate([lot.mel for lot in lots])[: len(drawn)]
+    mel: npt.NDArray[np.uint8] | npt.NDArray[np.float16]
+    if card.config.features is not None:
+        try:
+            mel = load_features(Path(card.config.features), apart)[: len(drawn)]
+        except FeatureError as error:
+            raise EvaluateError(str(error)) from error
+    else:
+        mel = np.concatenate([lot.mel for lot in lots])[: len(drawn)]
     note = np.concatenate([lot.note for lot in lots])[: len(drawn)]
     held = np.concatenate([lot.held for lot in lots])[: len(drawn)]
-    guessed = predict(model, card, table, mel, note, held, [f"p{n}" for n in range(len(drawn))])
+    names = [f"p{n}" for n in range(len(drawn))]
+    guessed = predict(model, card, table, mel, note, held, names, batch=card.config.batch)
     kinds: dict[str, list[PatchJson]] = {
         "vrai": [example.patch for example in drawn],
         "predit": guessed,
@@ -144,7 +164,7 @@ def evaluate_sound(
 
 
 def match_reference(
-    model: MelTransformer,
+    model: Reader,
     card: ModelCard,
     table: ParamTable,
     reference: Path,
@@ -154,13 +174,26 @@ def match_reference(
     *,
     windows: list[Window] | None = None,
     render_batch: RenderBatch | None = None,
+    encoder: Callable[[str, str, int], Encoder] | None = None,
+    parts: Callable[[str, int], Parts] | None = None,
 ) -> GapReport:
     """Écrit dans `out` le patch tiré de `reference`, le rend à côté, rend son écart."""
     samples, rate = read_mono(reference)
     spec = card.dataset
     if rate != spec.mel.rate:
         raise EvaluateError(f"{reference} est à {rate} Hz, le modèle lit du {spec.mel.rate} Hz")
-    mel = log_mel(from_attack(samples), spec.mel, spec.frames)[None]
+    mel: npt.NDArray[np.uint8] | npt.NDArray[np.float16]
+    if card.config.features is not None:
+        # Modèle sur jetons : le son passe par l'encodeur de ses traits.
+        source = read_card(Path(card.config.features))
+        sound = prepare(from_attack(samples)[None], spec)
+        if source.stage == INPUT_STAGE:
+            # Modèle affiné : il porte son encodeur, seul le calcul d'entrée reste à faire.
+            mel = (parts or load_parts)(source.encoder, rate).front(sound).astype(np.float16)
+        else:
+            mel = (encoder or load_encoder)(source.encoder, pick_device(), rate)(sound)
+    else:
+        mel = log_mel(from_attack(samples), spec.mel, spec.frames)[None]
     patch = predict(
         model,
         card,

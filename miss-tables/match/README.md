@@ -15,7 +15,7 @@ section 7.
 |---|---|---|
 | 15.A | socle : rendu d'une note, table des réglages, mesure d'écart, tirage de patchs | codé le 2026-12-26 (v0.2.0), jamais écouté ; 11 choix à confirmer dans ARBITRAGES.md, « État de la 15.A » |
 | 15.B | jeu d'exemples : générateur rejouable, hors du dépôt | codé le 2026-12-26 (v0.3.0) ; trois jeux de 100 000 écrits dans `/Volumes/xtreme/miss-match/jeux/` (`a-g1`, `b-g1`, `c-g1`) ; 9 choix à confirmer dans ARBITRAGES.md, « État de la 15.B » |
-| 15.C | modèle : banc des encodeurs, têtes, entraînement | entamée le 2026-12-26 (v0.5.0) : cibles du palier `a`, modèle entraîné de zéro (`a-zero-100k` : 7,24 dB d'écart par bandes médian contre 13,21 au hasard, 43 min d'entraînement), évaluation au son ; entraînement sur 300 000 puis 1 000 000 fait dans la nuit du 2026-12-26 (`a-zero-300k` : 6,31 dB en 2 h 07 ; `a-zero-1m` : 5,13 dB en 7 h 00, contre 12,55 au hasard sur les mêmes exemples ; la courbe de taille ne plafonne pas) ; restent le banc des pré-entraînés (15.C2) et les paliers `b` et `c` (15.C3) ; choix à confirmer dans ARBITRAGES.md, « État de la 15.C » |
+| 15.C | modèle : banc des encodeurs, têtes, entraînement | entamée le 2026-12-26 (v0.5.0) : cibles du palier `a`, modèle entraîné de zéro (`a-zero-100k` : 7,24 dB d'écart par bandes médian contre 13,21 au hasard, 43 min d'entraînement), évaluation au son ; entraînement sur 300 000 puis 1 000 000 fait dans la nuit du 2026-12-26 (`a-zero-300k` : 6,31 dB en 2 h 07 ; `a-zero-1m` : 5,13 dB en 7 h 00, contre 12,55 au hasard sur les mêmes exemples ; la courbe de taille ne plafonne pas) ; banc des pré-entraînés (15.C2) entamé le 2026-12-27 (v0.6.0) : encodeurs gelés de DAC, CLAP et AST + bandes sur 100 000 exemples (écart par bandes médian : CLAP 6,81 dB, AST + bandes 7,01 dB, DAC 7,47 dB) ; affinage codé le 2026-12-28 (v0.7.0) : AST affiné 6,91 dB en 7 h 34, sur-apprentissage dès l'époque 8 ; CLAP affiné sur 8 époques en cours, résultat à reporter ; restent les paliers `b` et `c` (15.C3) ; choix à confirmer dans ARBITRAGES.md, « État de la 15.C » |
 | 15.D | outil : son de référence vers patch, retouche par la mesure | à venir |
 | 15.E | manuel | à venir |
 
@@ -32,6 +32,10 @@ uv run miss-match dataset --palier a --nombre 100000 --graine 1   # écrit ou co
 uv run miss-match train /Volumes/xtreme/miss-match/jeux/a-g1 --nom a-zero-100k --epoques 20   # entraîne, écrit ~/.cache/miss-tables/match/modeles/a-zero-100k/
 uv run miss-match evaluate a-zero-100k --nombre 500               # écart au son sur les exemples tenus à part
 uv run miss-match predict a-zero-100k "HH 909 5 sr2.wav" /tmp/hh5.json --note 33 --tenue 0.3   # patch tiré d'un son par le modèle seul
+uv run --extra banc miss-match features /Volumes/xtreme/miss-match/jeux/a-son-g1 --encodeur dac   # jetons d'un encodeur gelé, pour un jeu écrit avec --son
+uv run --extra banc miss-match train /Volumes/xtreme/miss-match/jeux/a-son-g1 --nom a-gele-dac --traits /Volumes/xtreme/miss-match/traits/a-son-g1-dac   # lecteur entraîné sur ces jetons
+uv run --extra banc miss-match features /Volumes/xtreme/miss-match/jeux/a-son-g1 --encodeur dac --entrees   # entrées du réseau de l'encodeur, pour l'affinage
+uv run --extra banc miss-match train /Volumes/xtreme/miss-match/jeux/a-son-g1 --nom a-affine-dac --traits /Volumes/xtreme/miss-match/traits/a-son-g1-dac-entrees --depart a-gele-dac --paquet 32   # encodeur et lecteur entraînés ensemble
 ```
 
 `draw` écrit un patch par fichier (`tirage-b-000003.json`), dit la note
@@ -113,7 +117,8 @@ exemple.
 | `mel.py` | mel d'un exemple, tel qu'il est gardé sur disque |
 | `dataset.py` | jeu d'exemples : fiche, lots, rejet des muets, reprise |
 | `targets.py` | cibles du modèle : patch vers valeurs de 0 à 1 et classes, et retour (palier a) |
-| `model.py` | transformeur sur mel, entraîné de zéro (PyTorch) |
+| `model.py` | transformeur sur mel, entraîné de zéro, le même sur les jetons d'un encodeur gelé, et l'encodeur affiné devant ce lecteur (PyTorch) |
+| `features.py` | encodeurs pré-entraînés (DAC, CLAP, AST + bandes) en deux temps : jetons de l'encodeur gelé ou entrées de son réseau, calculés une fois par jeu |
 | `train.py` | entraînement, fiche du modèle, relecture, prédiction |
 | `evaluate.py` | écart au son sur les exemples tenus à part, patch tiré d'un fichier |
 
@@ -126,6 +131,10 @@ uv sync --extra dev
 ```
 
 numpy, pydantic, soundfile et PyTorch sont installés (PyTorch : 400 Mo environ dans `.venv`).
+
+Le banc des encodeurs pré-entraînés (15.C2) demande en plus `uv sync --extra dev --extra banc`
+(`transformers`, `torchaudio`) ; leurs poids se téléchargent au premier appel dans
+`/Volumes/xtreme/miss-match/poids/` (2,1 Go).
 
 ## Vérifications
 

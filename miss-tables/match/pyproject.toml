@@ -1,6 +1,6 @@
 [project]
 name = "miss-match"
-version = "0.5.0"
+version = "0.7.0"
 description = "Un patch de miss-tables tiré d'un son de référence (outil Mac, slice 15)"
 requires-python = ">=3.12"
 dependencies = [
@@ -15,6 +15,11 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.5",
     "mypy>=1.10",
+]
+# Banc des encodeurs pré-entraînés (15.C2) : hors de l'installation de base.
+banc = [
+    "transformers>=4.45",
+    "torchaudio>=2.5",
 ]
 
 [project.scripts]
@@ -43,6 +48,11 @@ mypy_path = "src"
 [[tool.mypy.overrides]]
 module = "soundfile"
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["transformers", "transformers.*", "torchaudio", "torchaudio.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

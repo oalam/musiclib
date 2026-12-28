@@ -85,7 +85,9 @@ def test_reprise_apres_une_coupure(table: ParamTable, dataset: Path, tmp_path: P
     folder = tmp_path / "coupe"
     with pytest.raises(Cut):
         train(dataset, folder, config, table, device="cpu", on_epoch=stop)
-    assert (folder / "reprise.pt").exists() and not (folder / "modele.pt").exists()
+    assert (folder / "reprise.pt").exists()
+    # Le modèle se lit déjà, à l'époque faite : de quoi le juger en cours de route.
+    assert [log.epoch for log in load_model(folder, device="cpu")[1].logs] == [1]
     resumed = train(dataset, folder, config, table, device="cpu")
     assert not (folder / "reprise.pt").exists()
     assert [log.epoch for log in resumed.logs] == [1, 2]

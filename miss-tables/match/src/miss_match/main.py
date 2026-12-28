@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -29,11 +30,22 @@ from miss_match.engine import (
     render_note,
 )
 from miss_match.evaluate import EvaluateError, SoundStats, evaluate_sound, match_reference
+from miss_match.features import ENCODERS, FeatureError, extract
 from miss_match.gap import GapError, measure_files, read_mono
 from miss_match.mel import MelError
 from miss_match.model import ModelError
 from miss_match.targets import TargetError
-from miss_match.train import MODELS, EpochLog, TrainConfig, TrainError, load_model, train
+from miss_match.train import (
+    MODELS,
+    EpochLog,
+    TrainConfig,
+    TrainError,
+    load_model,
+    pick_device,
+    train,
+)
+
+FEATURES = Path("/Volumes/xtreme/miss-match/traits")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -77,6 +89,24 @@ def build_parser() -> argparse.ArgumentParser:
     fit.add_argument("--a-part", type=int, default=2, help="derniers lots tenus à part (2)")
     fit.add_argument("--paquet", type=int, default=256, help="exemples par pas (256)")
     fit.add_argument("--dossier", type=Path, help="dossier du modèle, à la place de --nom")
+    fit.add_argument("--traits", type=Path, help="dossier de traits lu à la place du mel")
+    fit.add_argument(
+        "--depart", type=Path, help="affinage : modèle gelé dont le lecteur sert de départ"
+    )
+    fit.add_argument(
+        "--pas-encodeur", type=float, default=3e-5, help="affinage : pas de l'encodeur (3e-5)"
+    )
+    traits = commands.add_parser(
+        "features", help="traits d'un encodeur pré-entraîné gelé, pour un jeu écrit avec --son"
+    )
+    traits.add_argument("jeu", type=Path, help="dossier du jeu d'exemples")
+    traits.add_argument("--encodeur", choices=list(ENCODERS), required=True)
+    traits.add_argument("--dossier", type=Path, help=f"dossier des traits ({FEATURES}/<jeu>-<e>)")
+    traits.add_argument(
+        "--entrees",
+        action="store_true",
+        help="garde les entrées du réseau, pour l'affinage (<jeu>-<e>-entrees)",
+    )
     judge = commands.add_parser("evaluate", help="écart au son d'un modèle, exemples tenus à part")
     judge.add_argument("modele", type=Path, help="dossier ou nom du modèle")
     judge.add_argument("--nombre", type=int, default=500)
@@ -187,7 +217,13 @@ def _model_folder(given: Path) -> Path:
 def _train(args: argparse.Namespace) -> None:
     folder: Path = args.dossier or MODELS / args.nom
     config = TrainConfig(
-        epochs=args.epoques, batch=args.paquet, val_shards=args.a_part, train_shards=args.lots
+        epochs=args.epoques,
+        batch=args.paquet,
+        val_shards=args.a_part,
+        train_shards=args.lots,
+        features=str(args.traits) if args.traits else None,
+        encoder_lr=args.pas_encodeur,
+        start=str(_model_folder(args.depart)) if args.depart else None,
     )
 
     def progress(log: EpochLog) -> None:
@@ -202,6 +238,30 @@ def _train(args: argparse.Namespace) -> None:
     print(
         f"{folder} : {card.weights} poids, {card.examples} exemples, {config.epochs} époques "
         f"en {card.seconds:.0f} s sur {card.device}, moteur {card.engine}"
+    )
+
+
+def _features(args: argparse.Namespace) -> None:
+    tail = "-entrees" if args.entrees else ""
+    folder: Path = args.dossier or FEATURES / f"{args.jeu.name}-{args.encodeur}{tail}"
+    started = time.perf_counter()
+
+    def progress(shard: int) -> None:
+        if (shard + 1) % 10 == 0:
+            print(f"  {shard + 1} lots, {time.perf_counter() - started:.0f} s", flush=True)
+
+    card = extract(
+        args.jeu,
+        folder,
+        args.encodeur,
+        device=pick_device(),
+        inputs=args.entrees,
+        on_shard=progress,
+    )
+    unit = "lignes" if args.entrees else "jetons"
+    print(
+        f"{folder} : {card.dataset.count} exemples, {card.tokens} {unit} de {card.dim} valeurs "
+        f"({card.encoder}), {time.perf_counter() - started:.0f} s"
     )
 
 
@@ -268,6 +328,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             _dataset(args)
         elif args.command == "train":
             _train(args)
+        elif args.command == "features":
+            _features(args)
         elif args.command == "evaluate":
             _evaluate(args)
         elif args.command == "predict":
@@ -283,6 +345,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         TrainError,
         ModelError,
         EvaluateError,
+        FeatureError,
     ) as error:
         print(f"miss-match : {error}", file=sys.stderr)
         return 1
