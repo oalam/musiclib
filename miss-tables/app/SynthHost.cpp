@@ -273,6 +273,13 @@ void SynthHost::setParam (int id, float value)
         pushFocused (host::Event::Kind::step, id - icon::stepFirst, value);
         return;
     }
+    if (icon::isLevel (id))
+    {
+        // Niveau du patch (slice 22.B) : hors de la table des parametres.
+        target.patch.levelDb = value;
+        pushFocused (host::Event::Kind::level, 0, value);
+        return;
+    }
     if (icon::isBus (id))
     {
         // Le bus est commun : les deux copies suivent, seule la partie visee

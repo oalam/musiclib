@@ -307,7 +307,8 @@ namespace misstables::host
         // derniere case, nombre de pas.
         bool spared(int id)
         {
-            if (id == param::srcModel || id == param::resoType || id == param::ampLevel || id == param::srcLevel || id == param::fxNoiseLevel)
+            if (id == param::srcModel || id == param::resoType || id == param::ampLevel || id == param::srcLevel || id == param::fxNoiseLevel || icon::isLevel(id)
+                || id == icon::busFirst + bus::drive) // niveaux et overdrive du bus : epargnes par le hasard
                 return true;
             if (isOpField(id, op::proc1Type) || isOpField(id, op::proc2Type) || isOpField(id, op::level))
                 return true;

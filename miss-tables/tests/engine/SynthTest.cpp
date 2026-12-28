@@ -722,3 +722,30 @@ TEST_CASE("un pas regle en jeu sonne comme le meme pas lu du patch", "[steps]")
     CHECK(testing::tone(c, 440.0, sampleRate, 1920) > 0.1f);
     CHECK(testing::tone(c, 880.0, sampleRate, 1920) < 0.01f);
 }
+
+TEST_CASE("le niveau du patch monte la sortie de la partie de ses dB")
+{
+    // ARBITRAGES.md, slice 22.B : +6 dB, la crete double (sous le limiteur).
+    const auto peakAt = [](float db)
+    {
+        Patch patch = defaultPatch();
+        patch.levelDb = db;
+        Synth synth;
+        synth.loadPatch(patch);
+        synth.noteOn(57, 0.5f);
+        float peak = 0.0f;
+        for (int block = 0; block < 100; ++block)
+        {
+            std::array<float, 64> l{}, r{};
+            synth.process(l.data(), r.data(), 64);
+            for (const float v : l)
+                peak = std::max(peak, std::abs(v));
+        }
+        return peak;
+    };
+    const float flat = peakAt(0.0f);
+    REQUIRE(flat > 0.0f);
+    REQUIRE(flat < 0.4f);
+    CHECK(peakAt(6.0f) == Catch::Approx(flat * std::pow(10.0f, 6.0f / 20.0f)).epsilon(0.01));
+    CHECK(peakAt(-12.0f) == Catch::Approx(flat * std::pow(10.0f, -12.0f / 20.0f)).epsilon(0.01));
+}

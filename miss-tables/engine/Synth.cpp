@@ -3,12 +3,17 @@
 #include "engine/TableBank.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace misstables
 {
     namespace
     {
         int validFactor(int f) { return f == 2 || f == 4 ? f : 1; }
+        // Niveau du patch (slice 22.B) : dB vers facteur ; glissement d'une
+        // dizaine de millisecondes a 48 kHz, pour qu'un cran d'encodeur ne claque pas.
+        float patchGainOf(float db) { return db == 0.0f ? 1.0f : std::pow(10.0f, db / 20.0f); }
+        constexpr float patchGainGlide = 0.002f;
     }
 
     Synth::Synth(int oversampling)
@@ -43,6 +48,7 @@ namespace misstables
         }
         target.patch = patch;
         target.on = true;
+        target.patchGain = target.patchGainNow = patchGainOf(patch.levelDb);
         if (part == 0 && patch.bus)
             busParams_ = *patch.bus;
     }
@@ -127,6 +133,15 @@ namespace misstables
     {
         if (valid(part))
             parts_[static_cast<std::size_t>(part)].pan = std::clamp(value, -1.0f, 1.0f);
+    }
+
+    void Synth::setPatchLevel(int part, float db)
+    {
+        if (!valid(part))
+            return;
+        auto& target = parts_[static_cast<std::size_t>(part)];
+        target.patch.levelDb = std::clamp(db, patchlevel::minDb, patchlevel::maxDb);
+        target.patchGain = patchGainOf(target.patch.levelDb);
     }
 
     void Synth::setBus(int id, float value)
@@ -356,6 +371,19 @@ namespace misstables
         const bool routed = modulateFx(part);
         target.fx.process(left, right, frames, params, target.delaySend.data(), target.reverbSend.data(), position_,
                           ticksPerSample, routed ? &target.fxShift : nullptr);
+        // Niveau du patch (slice 22.B) : a 0 dB et sans glissement en cours,
+        // rien n'est touche. Les envois suivent : le bus lit ce signal.
+        if (target.patchGain != 1.0f || target.patchGainNow != 1.0f)
+        {
+            for (int i = 0; i < frames; ++i)
+            {
+                target.patchGainNow += patchGainGlide * (target.patchGain - target.patchGainNow);
+                left[i] *= target.patchGainNow;
+                right[i] *= target.patchGainNow;
+            }
+            if (std::abs(target.patchGain - target.patchGainNow) < 1.0e-5f)
+                target.patchGainNow = target.patchGain;
+        }
         // Niveau et panoramique (balance) de la partie ; au neutre, rien n'est touche.
         if (target.level != 1.0f || target.pan != 0.0f)
         {

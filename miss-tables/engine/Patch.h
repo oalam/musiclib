@@ -48,7 +48,17 @@ namespace misstables
         std::optional<BusParams> bus;
         // Listes de pas des LFO, objet "steps" facultatif.
         std::array<StepList, numLfos> steps{};
+        // Niveau du patch (ARBITRAGES.md, slice 22.B), cle "level" a la
+        // racine, en dB, facultative. Hors de `params` : un reglage
+        // d'equilibre entre patchs, applique apres les inserts et GAIN.
+        float levelDb = 0.0f;
     };
+
+    namespace patchlevel
+    {
+        inline constexpr float minDb = -24.0f;
+        inline constexpr float maxDb = 12.0f;
+    }
 
     // Valeurs par defaut de la table, emplacement 1 = PARA.
     Patch defaultPatch();

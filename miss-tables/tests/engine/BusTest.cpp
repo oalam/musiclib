@@ -303,3 +303,51 @@ TEST_CASE("synth : les reglages du bus sont au moteur, un patch les pose par son
     REQUIRE_THROWS_AS(parsePatch(R"({"bus": {"reverb.time": 40}})"), PatchError);
     REQUIRE_THROWS_AS(parsePatch(R"({"bus": 3})"), PatchError);
 }
+
+TEST_CASE("bus : overdrive a zero, la sortie ne change pas d'un bit", "[bus]")
+{
+    // ARBITRAGES.md, slice 22.A, proposition 3.
+    FxBus fxBus;
+    fxBus.prepare(48000.0);
+    BusParams params = defaultBus();
+    REQUIRE(params[bus::drive] == 0.0f);
+    REQUIRE(findBusParam("drive") == bus::drive);
+    const std::array<float, 64> none{};
+    for (int block = 0; block < 20; ++block)
+    {
+        std::array<float, 64> l{}, r{};
+        for (std::size_t i = 0; i < l.size(); ++i)
+            l[i] = r[i] = 0.2f * std::sin(0.05f * static_cast<float>(block * 64 + static_cast<int>(i)));
+        const auto was = l;
+        fxBus.process(l.data(), r.data(), none.data(), none.data(), 64, params, 120.0);
+        REQUIRE(l == was);
+        REQUIRE(r == was);
+    }
+}
+
+TEST_CASE("bus : l'overdrive sature la somme et reste borne", "[bus]")
+{
+    FxBus fxBus;
+    fxBus.prepare(48000.0);
+    BusParams params = defaultBus();
+    params[bus::drive] = 0.8f;
+    const std::array<float, 64> none{};
+    float difference = 0.0f;
+    float peak = 0.0f;
+    for (int block = 0; block < 200; ++block)
+    {
+        std::array<float, 64> l{}, r{};
+        for (std::size_t i = 0; i < l.size(); ++i)
+            l[i] = r[i] = 0.2f * std::sin(0.05f * static_cast<float>(block * 64 + static_cast<int>(i)));
+        const auto was = l;
+        fxBus.process(l.data(), r.data(), none.data(), none.data(), 64, params, 120.0);
+        for (std::size_t i = 0; i < l.size(); ++i)
+        {
+            REQUIRE(std::isfinite(l[i]));
+            difference = std::max(difference, std::abs(l[i] - was[i]));
+            peak = std::max(peak, std::abs(l[i]));
+        }
+    }
+    REQUIRE(difference > 0.01f);
+    REQUIRE(peak < 1.0f);
+}

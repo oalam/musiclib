@@ -13,6 +13,7 @@ namespace misstables
             {"delay.rise", -12.0f, 12.0f, 0.0f, false}, // demi-tons par tour de la reinjection
             {"lowcut", 0.0f, 1000.0f, 0.0f, true},      // Hz, a l'entree du delay et de la reverbe ; 0 : hors circuit
             {"reverb.time", 0.3f, 12.0f, 3.0f, true},   // secondes pour -60 dB
+            {"drive", 0.0f, 1.0f, 0.0f, true},          // overdrive de la somme ; 0 : hors circuit
         };
         return table;
     }
@@ -41,6 +42,7 @@ namespace misstables
         reverbGlide_ = 1.0f - static_cast<float>(std::exp(-static_cast<double>(controlInterval) / (reverbGlideSeconds * rate)));
         delay_.prepare(rate);
         reverb_.prepare(rate, static_cast<double>(reverbSeconds_));
+        drive_.prepare(rate);
     }
 
     void FxBus::update(const BusParams& params, double tempo)
@@ -64,6 +66,12 @@ namespace misstables
                 if (hz > 0.0)
                     f.set(hz, 0.707, rate_);
             }
+        }
+
+        if (const float drive = std::clamp(params[bus::drive], 0.0f, 1.0f); drive != driveSet_)
+        {
+            driveSet_ = drive;
+            drive_.update(drive, fx::dist::ovdr, 1.0f, 0.0f);
         }
 
         const float seconds = std::clamp(params[bus::reverbTime], 0.3f, 12.0f);
@@ -126,7 +134,10 @@ namespace misstables
             if (!reverb_.on() && toReverb > 0.0f)
                 reverb_.start();
             if (!delayOn_ && !reverb_.on())
-                continue; // bus eteint : le signal sort intact
+            {
+                drive_.process(left[i], right[i]); // bus eteint : le signal sort intact, hors overdrive
+                continue;
+            }
             float wl = 0.0f;
             float wr = 0.0f;
             if (reverb_.on())
@@ -138,6 +149,7 @@ namespace misstables
             }
             left[i] += dl + wl;
             right[i] += dr + wr;
+            drive_.process(left[i], right[i]); // hors circuit a drive 0
         }
     }
 }

@@ -20,7 +20,7 @@ namespace
         return change.has_value();
     }
 
-    float value(const Patch& patch, int id) { return patch.params[static_cast<std::size_t>(id)]; }
+    float value(const Patch& patch, int id) { return icon::valueOf(patch, id); }
 
     void goTo(Facade& facade, std::string_view module)
     {
@@ -668,12 +668,17 @@ TEST_CASE("facade : gestes de page, defaut d'un reglage, page aux defauts, a l'e
     {
         for (const auto& change : changes)
         {
+            if (icon::isLevel(change.id)) // niveau du patch (slice 22.B), hors des params
+            {
+                patch.levelDb = change.value;
+                continue;
+            }
             REQUIRE(change.id < param::count);
             patch.params[static_cast<std::size_t>(change.id)] = change.value;
         }
     };
     Facade facade;
-    goTo(facade, "AMP"); // ATK DEC SUS REL / - - - LVL
+    goTo(facade, "AMP"); // ATK DEC SUS REL / - - VOL LVL
     const Patch saved = defaultPatch();
     Patch patch = saved;
     patch.params[param::ampAttack] = 0.5f;

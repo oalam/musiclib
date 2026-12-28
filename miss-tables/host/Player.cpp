@@ -71,6 +71,7 @@ namespace misstables::host
             case Event::Kind::start:       break; // idem
             case Event::Kind::param:       synth.setParam(part, e.note, e.velocity); break;
             case Event::Kind::bus:         synth.setBus(e.note, e.velocity); break;
+            case Event::Kind::level:       synth.setPatchLevel(part, e.velocity); break; // niveau du patch, en dB (slice 22.B)
             case Event::Kind::step:        synth.setStep(part, e.note, e.velocity); break;
             case Event::Kind::route:       synth.setRoute(part, e.note, static_cast<int>(e.velocity), e.extra); break;
             case Event::Kind::matrix:      synth.setMatrix(part, e.extra, e.note, e.velocity); break;

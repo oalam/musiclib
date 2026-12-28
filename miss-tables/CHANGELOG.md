@@ -110,6 +110,31 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.74.0] - 2026-12-28
+
+### Ajouté
+
+- [22.A] Overdrive du bus : réglage `bus.drive` (0 à 1, 0 par défaut),
+  case 4 `DRV` de la page `BUS`. La somme des parties, des échos et de
+  la réverbe passe par la saturation `OVDR` de `libs/fx` avant le
+  limiteur. À 0 le circuit est hors service : un rendu refait avec ce
+  binaire est identique, octet pour octet, à celui du binaire du
+  2026-12-26. Coût mesuré sur le Mac : 0,40 s contre 0,17 s pour rendre
+  58,2 s de son, soit (0,40 - 0,17) / 58,2 = 0,4 % du temps réel.
+- [22.B] Niveau du patch : clé `level` à la racine du patch, en dB, de
+  -24 à 12, hors de `params` (la table lue par miss-match ne change
+  pas). Appliqué après les inserts et `GAIN`, avant le niveau de la
+  partie ; il glisse en une dizaine de millisecondes. Case 7 `VOL` de la
+  page `AMP`. Mesuré sur une note : -21,1 dBFS à 0 dB, -15,1 à +6,
+  -33,1 à -12.
+- `DRV` et `VOL` sont épargnés par le tirage au hasard d'une page.
+
+### Constaté
+
+- Le delay du bus fonctionne (deux rendus comparés, 18 patchs à case
+  `DLY`). La page `BUS` seule ne fait rien entendre : il faut une case
+  `DLY` dans une partie. Détail dans ARBITRAGES.md, slice 22.
+
 ## [0.73.0] - 2026-12-28
 
 ### Ajouté

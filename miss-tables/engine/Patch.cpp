@@ -318,6 +318,13 @@ namespace misstables
                 patch.bus = parseBus(root.at("bus"));
             if (root.contains("steps"))
                 parseSteps(root.at("steps"), patch);
+            if (root.contains("level"))
+            {
+                const auto& level = root.at("level");
+                if (!level.is_number() || level.get<float>() < patchlevel::minDb || level.get<float>() > patchlevel::maxDb)
+                    throw PatchError("« level » attend un niveau en dB, de -24 a 12");
+                patch.levelDb = level.get<float>();
+            }
             if (root.contains("matrices"))
             {
                 const auto& list = root.at("matrices");
@@ -537,6 +544,9 @@ namespace misstables
                 else
                     slot = shortest(v);
             }
+            // Niveau du patch : ecrit quand il differe de ce que le texte donne.
+            if (edited.levelDb != base.levelDb)
+                root["level"] = shortest(edited.levelDb);
             // Reglages du bus : ceux qui different de ce que le texte donne
             // (ses valeurs, ou celles par defaut s'il n'a pas d'objet "bus").
             if (edited.bus)

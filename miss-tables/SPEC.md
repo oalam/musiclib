@@ -135,11 +135,12 @@ par voix (16 voix, réservoir commun aux deux parties)
 par partie
 
   somme des voix -> décimation (48 kHz) -> 8 cases d'insert -> GAIN
+                 -> niveau du patch (level)
                  -> niveau et panoramique de la partie -> P
 
 commun
 
-  P ----------------------------------------------> (+) -> limiteur -> sortie
+  P ----------------------------------------------> (+) -> overdrive (bus.drive) -> limiteur -> sortie
   P x envoi DLY -> coupe-bas -> delay -> D --------> (+)
   (P + D) x envoi REV -> coupe-bas -> réverbe -----> (+)
 ```
@@ -825,6 +826,12 @@ et le split sont des comportements de `mr-brain` : ils vivent dans son
 
 **Bibliothèque (en service)**, classée par rôle :
 
+| `drive` | overdrive de la somme (parties, échos, réverbe), type `OVDR`, avant le limiteur ; 0 = hors circuit, sortie inchangée | 0 à 1 | 0 |
+
+**Niveau du patch** (slice 22.B) : clé `level` à la racine du patch, en
+dB, de -24 à 12, 0 sans la clé. Hors de `params`. Il s'applique après
+les inserts et `GAIN`, avant le niveau de la partie ; les envois le
+suivent. Case `VOL` de la page `AMP`.
 | Dossier | Contenu |
 |---|---|
 | `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` | 71 instruments (10, 8, 8, 7, 8, 21, 9), sur tables d'usine seulement ; liste dans `manual/20-patch.md` |
@@ -1017,12 +1024,12 @@ pareil.
 | `OPn` | `TBL POS MRPH PHS` | `RAT DET PIT LVL` |
 | `OPnENV` | `ATK DEC SUS REL` | – – `PAN FLT2` |
 | `OPnMUT` | `MUT1 AMT1` – – | `MUT2 AMT2` – – |
-| `AMP` | `ATK DEC SUS REL` | – – – `LVL` |
+| `AMP` | `ATK DEC SUS REL` | – – `VOL` `LVL` |
 | `FILTERn` | `TYP CUT RES MRPH` | `DRV ENV KEY ROUT` |
 | `RESO` | `TYP PIT STRC BRT` | `DAMP POS` – `MIX` |
 | `FX2` | `FRES FFBK` – – | `NRES` – – `NLVL` |
 | `FXDIST` | `BIAS` – – `MIX` | `FLT SHP FREQ RES` |
-| `BUS` | `TIME FBK RISE` – | `REV LCUT` – – |
+| `BUS` | `TIME FBK RISE DRV` | `REV LCUT` – – |
 
 - **Cadre d'une page** (slices 13.B et 14.A), sur tous les modules : une
   colonne de points au bord droit de l'écran droit, un par page ou
@@ -1438,9 +1445,8 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     échantillon, la source tourne par tranches de 16.
 39. **Overdrive à la manière de la DT2** (idée du 2026-12-26) : un
     overdrive qui réchauffe le son, en insert et sur le mix final.
-    L'insert existe (`DIST`, type `OVDR`, slice 7.F). Manque l'étage
-    sur le mix final : où (après le bus, avant le limiteur ?), quels
-    réglages, par patch ou par projet.
+    L'insert existe (`DIST`, type `OVDR`, slice 7.F). L'étage sur le
+    mix final est fait (slice 22.A, `bus.drive`, v0.74.0).
 40. **Niveau global d'effet et page de configuration des envois**
     (idée du 2026-12-26, d'après la DT2) : un niveau global par effet
     d'envoi et une page de réglages communs. Aujourd'hui : page `BUS`

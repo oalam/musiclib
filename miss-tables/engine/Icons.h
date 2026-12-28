@@ -39,10 +39,15 @@ namespace misstables::icon
     // sortie de l'emplacement que la fenetre regle (MatrixList::nearest).
     // Hors de la table des parametres : l'hote les ecrit par setMatrix.
     inline constexpr int matrixFirst = stepFirst + lfo::stepIds;
-    inline constexpr int allCount = matrixFirst + mtx::pageIds;
+    // Niveau du patch (ARBITRAGES.md, slice 22.B), apres la matrice : un
+    // seul rang, Patch::levelDb, en dB. Hors de la table des parametres :
+    // l'hote l'ecrit par Synth::setPatchLevel.
+    inline constexpr int levelId = matrixFirst + mtx::pageIds;
+    inline constexpr int allCount = levelId + 1;
     constexpr bool isStep(int id) { return id >= stepFirst && id < matrixFirst; }
-    constexpr bool isMatrix(int id) { return id >= matrixFirst && id < allCount; }
-    constexpr bool isMatrixOut(int id) { return id >= matrixFirst + mtx::outFirst && id < allCount; }
+    constexpr bool isMatrix(int id) { return id >= matrixFirst && id < levelId; }
+    constexpr bool isMatrixOut(int id) { return id >= matrixFirst + mtx::outFirst && id < levelId; }
+    constexpr bool isLevel(int id) { return id == levelId; }
     // Vrai pour un pas (pas pour le nombre de pas).
     constexpr bool isStepValue(int id) { return isStep(id) && !lfo::isLength(id - stepFirst); }
     // Routes de modulation (ARBITRAGES.md, slice 8.H). Une case de route cite

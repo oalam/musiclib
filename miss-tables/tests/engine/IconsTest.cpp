@@ -691,7 +691,7 @@ TEST_CASE("dessin large : une seule courbe sur les cases du groupe, un nom sous 
     for (int c = 0; c < 4; ++c)
         REQUIRE(lit(ampLeft, c * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
     REQUIRE(lit(ampLeft, icon::caseWidth - 3, y0, 6, icon::height) > 0);
-    REQUIRE(lit(ampRight, 0, y0, 3 * icon::caseWidth, icon::height + 10) == 0);
+    REQUIRE(lit(ampRight, 0, y0, 2 * icon::caseWidth, icon::height + 10) == 0); // case 7 : VOL (slice 22.B)
     REQUIRE(lit(ampRight, 3 * icon::caseWidth, y0, icon::caseWidth, icon::height) > 0);
 }
 
@@ -1259,12 +1259,12 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     CHECK(names("OP1") == "TBL POS MRPH PHS / RAT DET PIT LVL ");
     CHECK(names("OP3ENV") == "ATK DEC SUS REL / - - PAN FLT2 ");
     CHECK(names("OP2MUT") == "MUT1 AMT1 - - / MUT2 AMT2 - - ");
-    CHECK(names("AMP") == "ATK DEC SUS REL / - - - LVL ");
+    CHECK(names("AMP") == "ATK DEC SUS REL / - - VOL LVL ");
     CHECK(names("RESO") == "TYP PIT STRC BRT / DAMP POS - MIX ");
     CHECK(names("FX2") == "FRES FFBK - - / NRES - - NLVL ");
     CHECK(names("FXDIST") == "BIAS - - MIX / FLT SHP FREQ RES ");
     CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
-    CHECK(names("BUS") == "TIME FBK RISE - / REV LCUT - - ");
+    CHECK(names("BUS") == "TIME FBK RISE DRV / REV LCUT - - ");
     // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
     for (const icon::Page& page : icon::pages())
         for (const icon::Page::Group& group : page.groups)
@@ -1485,8 +1485,8 @@ TEST_CASE("valeurs chiffrees : les 8 valeurs en gros a la place des dessins, le 
         REQUIRE(lit(left, c * icon::caseWidth + 3, y0 + icon::nameY, icon::width, Screen::glyphHeight) > 0);
     }
     REQUIRE_FALSE(same(left, drawnLeft));
-    // A droite : trois cases vides, puis LVL en chiffres, sans fader.
-    REQUIRE(lit(right, 0, y0, 3 * icon::caseWidth, icon::caseHeight) == 0);
+    // A droite : deux cases vides, VOL, puis LVL en chiffres, sans fader.
+    REQUIRE(lit(right, 0, y0, 2 * icon::caseWidth, icon::caseHeight) == 0);
     REQUIRE(lit(right, 3 * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
     REQUIRE(lit(right, 3 * icon::caseWidth + 3, y0, icon::width, icon::height) < lit(drawnRight, 3 * icon::caseWidth + 3, y0, icon::width, icon::height));
 }

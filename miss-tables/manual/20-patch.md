@@ -43,6 +43,11 @@ garde sa valeur par défaut.
   communs, écrits sans le préfixe `bus.`
   (`"bus": { "delay.time": "1/8", "reverb.time": 5 }`), voir « Bus :
   delay et réverbe ». Sans cet objet, le bus garde ses réglages.
+- `level` : nombre facultatif, le niveau du patch en dB, de -24 à 12
+  (`"level": 4`). Il sert à mettre deux patchs à égalité : il agit
+  après les effets d'insert et la case `GAIN`, donc sans changer ce qui
+  entre dans une saturation. Sans la clé : 0 dB. Dans la fenêtre, c'est
+  la case `VOL` de la page `AMP`.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
 

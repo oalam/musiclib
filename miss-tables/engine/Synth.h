@@ -77,6 +77,10 @@ namespace misstables
         // au bus. Hors du patch.
         void setLevel(int part, float value);
         void setPan(int part, float value);
+        // Niveau du patch d'une partie, en dB (Patch::levelDb, slice 22.B) :
+        // apres ses inserts et GAIN, avant le niveau de la partie. Il glisse
+        // vers sa cible ; a 0 dB le signal n'est pas touche.
+        void setPatchLevel(int part, float db);
         float level(int part) const { return valid(part) ? parts_[static_cast<std::size_t>(part)].level : 0.0f; }
         float pan(int part) const { return valid(part) ? parts_[static_cast<std::size_t>(part)].pan : 0.0f; }
 
@@ -186,6 +190,8 @@ namespace misstables
             std::array<float, efx::cases> fxShift{};
             float level = 1.0f;
             float pan = 0.0f;
+            float patchGain = 1.0f;       // niveau du patch, lineaire : la cible
+            float patchGainNow = 1.0f;    // ce qui s'applique, en route vers la cible
             std::array<float, blockSize> delaySend{};
             std::array<float, blockSize> reverbSend{};
             Scope scope;

@@ -23,14 +23,26 @@ Trajet :
 ```
 partie (après ses effets et GAIN) = P
 
-P ------------------------------------------------> (+) -> limiteur -> sortie
+P ------------------------------------------------> (+) -> overdrive -> limiteur -> sortie
 P x DLY -> coupe-bas -> delay -> échos D ---------> (+)
 (P + D) x REV -> coupe-bas -> réverbe ------------> (+)
 ```
 
 La page `BUS` des écrans. À gauche, le delay : ses échos (`TIME`,
-`FBK`, un seul dessin) et sa montée (`RISE`). À droite, la queue de la
-réverbe (`REV`) et le coupe-bas (`LCUT`), commun aux deux.
+`FBK`, un seul dessin) et sa montée (`RISE`), puis l'overdrive (`DRV`).
+À droite, la queue de la réverbe (`REV`) et le coupe-bas (`LCUT`),
+commun aux deux.
+
+La page `BUS` ne fait rien entendre à elle seule : `TIME`, `FBK` et
+`REV` règlent un delay et une réverbe dans lesquels rien n'entre tant
+qu'aucune case d'effet d'une partie n'est de type `DLY` ou `REV`
+(page `FX`, voir « Les deux envois »). Seul `DRV` agit sans envoi.
+
+**Overdrive du bus (`DRV`).** Une saturation douce posée sur tout ce
+qui sort : les deux parties, les échos et la queue de la réverbe. À 0
+elle est hors circuit et la sortie ne change pas. En montant, le son
+s'épaissit et se tasse ; le grave sous 250 Hz est moins poussé que le
+reste, pour rester net. La capture ci-dessous date d'avant `DRV`.
 
 ![Page BUS du patch fx-delay](img/18c-icone-page-bus.svg)
 
@@ -136,3 +148,4 @@ musicaux ou deviennent-ils aigres.
 | `bus.delay.rise` | demi-tons ajoutés à chaque tour de la réinjection | -12 à 12 | 0 |
 | `bus.lowcut` | coupe-bas à l'entrée du delay et de la réverbe, en Hz (0 : hors circuit) | 0 à 1000 | 0 |
 | `bus.reverb.time` | durée de la queue de la réverbe (-60 dB), en secondes | 0.3 à 12 | 3 |
+| `bus.drive` | overdrive de toute la sortie, avant le limiteur (0 : hors circuit) | 0 à 1 | 0 |

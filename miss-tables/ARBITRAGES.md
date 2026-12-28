@@ -7678,6 +7678,143 @@ l'app en entier. Le format est dans `SPEC.md`, « Écrans rendus à
    fenêtre, bandeau `P1` / `P2` compris. Les encodeurs dessinés et le
    schéma de la fenêtre ne partent pas.
 
+## Slice 22 : overdrive du bus et niveau du patch (cadrée et arbitrée le 2026-12-28 : propositions 1 à 12 confirmées ; codée, v0.74.0, jamais écoutée)
+
+Exemple visé : sur la page `BUS`, la case 4 `DRV` tournée à 40 réchauffe
+tout ce qui sort du synthé, les deux parties, les échos et la réverbe
+compris. `bass/sub` sonne plus bas que `lead/stab-rave` : son niveau de
+patch monté de 4 dB les met à égalité, sans prendre une case d'effet et
+sans toucher à ce qui entre dans sa saturation.
+
+Trois demandes de l'utilisateur du 2026-12-28 : le delay du bus semble
+ne pas fonctionner, ajouter un peu d'overdrive dans le bus, un niveau
+global du patch ou un gain final. Cette slice reprend les questions 39
+et 40 de `SPEC.md` (overdrive sur le mix final, niveau global).
+
+### Diagnostic du delay (2026-12-28, rien de corrigé)
+
+Mesuré avec `miss-tables-render` (binaire du 2026-12-26, `--note`,
+160 BPM) :
+
+- `lead/stab-rave` réduit à sa case `DLY`, envoi à 0 puis à 0,8 : avec
+  l'envoi, un écho toutes les 0,28 s (18 tics x 60 / (24 x 160) =
+  0,281 s, le cran `3/16`) et environ -6 dB par tour (`FBK` à 0,5).
+  Envoi à 0 : silence dès 0,3 s.
+- Les 18 patchs de `patches/` qui ont une case `DLY`, rendus tels quels
+  puis envoi à 0 : le retour existe dans les 18, de 7 dB (`fx/sirene`,
+  envoi 0,45) à 21 dB (`lead/stab-rave`, envoi 0,15) sous la crête du
+  son sec.
+
+Lu dans le code, sans défaut trouvé : `engine/Bus.cpp`,
+`libs/fx/Delay.cpp`, le tempo de `host/Player.cpp`, le rappel audio de
+`app/SynthHost.cpp`. Le delay du moteur fonctionne ; le chemin de l'app
+n'a pas été mesuré en jeu.
+
+**Réponse de l'utilisateur le 2026-12-28** : il réglait la page `BUS`
+seule. C'est l'explication 1 : pas de panne. Le manuel le dit désormais
+en tête de la page `BUS` (`18c-bus.md`).
+
+Trois explications possibles de ce que l'utilisateur a entendu,
+posées avant sa réponse :
+
+1. **Pas de case `DLY` dans le patch.** La page `BUS` ne règle que le
+   temps, la réinjection, `RISE` et le coupe-bas. Rien n'entre dans le
+   delay sans une case `DLY` dans une partie : 16 des 103 patchs hors
+   `essais/` en ont une (18 - 2 dans `essais/` ; liste par
+   `grep -rl '"DLY"' patches`).
+2. **Le type d'une case ne se choisit pas depuis la MK2** (slice 21,
+   proposition 8 : il reste au clavier du Mac). Depuis la MK2, on ne
+   peut donc pas ajouter de delay à un patch qui n'en a pas.
+3. **Envois bas** : de 0,15 à 0,45 dans les patchs livrés, soit un
+   premier écho de 7 à 21 dB sous le son, masqué sous une ligne dense.
+
+### Ce qui existe déjà
+
+| Réglage | Où | Portée | Limite |
+|---|---|---|---|
+| `amp.level` | patch, par voix | avant les filtres et les inserts | change ce qui entre dans `DIST` et le drive des filtres |
+| case `GAIN` | patch, une des 8 cases | partie, après les inserts, de -12 à +12 dB | prend une case |
+| `level`, `pan` de la partie | `session.json` | partie, après `GAIN` | pas dans le patch, pas dans la fenêtre |
+| `gain` | `session.json`, racine | sortie de l'app, de 0 à 24 dB (12 par défaut), puis écrêtage doux | pas dans le patch, pas dans la fenêtre, absent des rendus |
+| `DIST` type `OVDR` | patch, case d'insert | partie | pas sur le mix, ni sur les échos |
+
+Le « gain » du commit `ebe079d` est donc le gain de sortie de l'hôte :
+un gain final existe, réglable dans `session.json` seulement. Il manque
+un niveau porté par le patch.
+
+### Découpage
+
+| Sous-slice | Contenu |
+|---|---|
+| 22.A | overdrive du bus : `bus.drive`, case `DRV` de la page `BUS` |
+| 22.B | niveau du patch : clé `level` du patch, en dB |
+| 22.C | manuel (`18c-bus.md`, `20-patch.md`) et `SPEC.md` |
+
+### Propositions (toutes confirmées le 2026-12-28)
+
+Overdrive du bus (22.A) :
+
+1. **Place** : après la somme des parties, du delay et de la réverbe,
+   avant le limiteur. Les échos et la queue sont réchauffés avec le
+   reste.
+2. **Circuit** : `fx::Dist` de `libs/fx`, type `OVDR` fixe (grave moins
+   poussé sous 250 Hz, aigu adouci), mélange à 1. Pas de code de
+   saturation neuf.
+3. **Un seul réglage**, `bus.drive`, de 0 à 1, 0 par défaut. À 0 le
+   circuit est hors service et la sortie ne change pas d'un bit : les
+   rendus existants et les jeux de `miss-match` restent valables.
+4. **Case 4 de la page `BUS`**, libellé `DRV`, entre `RISE` et `REV`.
+5. **Rangé comme les autres réglages du bus** : objet `"bus"` du patch
+   en attendant le projet.
+6. **Niveau compensé par `Dist`** sur sa référence actuelle (0,1) ; à
+   revoir à l'écoute si le mix entier sort plus fort ou plus bas.
+7. **Coût** : la forme tourne à x4 sur deux canaux tant que `DRV`
+   n'est pas à 0, et retarde la sortie de 35 échantillons (0,73 ms).
+   À mesurer au banc avant de livrer.
+
+Niveau (22.B) :
+
+8. **Niveau du patch plutôt que gain final**, puisque le gain final
+   existe (`gain` de `session.json`).
+9. **Clé `level` à la racine du patch, en dB**, de -24 à +12, 0 par
+   défaut, hors de `params`. Raison : `miss-match` relève la table des
+   `params` ; y ajouter une entrée changerait la taille du vecteur des
+   modèles entraînés.
+10. **Appliqué à la place de `GAIN`** : après les inserts, avant le
+    niveau de la partie et les envois. Il ne change ni la saturation ni
+    le drive des filtres ; les envois suivent.
+11. **Réglage dans la fenêtre** : case libre de la page `BUS` ou de la
+    page `AMP`, à choisir. La page `BUS` est commune aux deux parties,
+    la page `AMP` est par partie : `AMP` convient mieux.
+12. **Pas de route vers ce niveau**, pas de macro : c'est un réglage
+    d'équilibre entre patchs, pas de jeu.
+
+### État de la slice 22 (codée le 2026-12-28, v0.74.0, 394 tests verts, jamais écoutée)
+
+Mesures dans `CHANGELOG.md`, 0.74.0. Choix posés en codant, à confirmer
+à l'essai :
+
+1. **`VOL`, case 7 de la page `AMP`**, à gauche de `LVL` (le Digitone
+   nomme `VOL` le volume de la page `AMP`). Valeur en dB, une décimale.
+2. **Le niveau glisse** vers sa cible en une dizaine de millisecondes ;
+   à 0 dB, sans glissement en cours, le signal n'est pas touché.
+3. **`DRV` et `VOL` épargnés par le hasard** d'une page ; la remise aux
+   défauts et le retour à l'état sauvé les reprennent comme les autres
+   cases.
+4. **`DRV` dessiné en barre de niveau**, sans pictogramme propre.
+5. **`DRV` suit les autres réglages du bus** : seul le patch de la
+   partie 1 le pose au chargement.
+6. **Capture de la page `BUS` du manuel non refaite** (`18c-bus.md`).
+
+### Hors périmètre
+
+- Choix du type de saturation du bus, filtre avant ou après.
+- Niveau global par effet d'envoi (question 40 de `SPEC.md`).
+- Gain de sortie de l'hôte réglable dans la fenêtre ou depuis la MK2.
+- Choix du type d'une case d'effet depuis la MK2 (explication 2 du
+  diagnostic), à cadrer dans la slice 21 si elle se confirme.
+- Remise à niveau des 103 patchs par la clé `level`.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

@@ -3,6 +3,7 @@
 #include "engine/Params.h"
 
 #include "fx/Delay.h"
+#include "fx/Dist.h"
 #include "fx/Reverb.h"
 #include "fx/Svf.h"
 
@@ -18,7 +19,7 @@ namespace misstables
 {
     namespace bus
     {
-        enum Param { delayTime, delayFeedback, delayRise, lowCut, reverbTime, count };
+        enum Param { delayTime, delayFeedback, delayRise, lowCut, reverbTime, drive, count };
 
         // bus.delay.time : crans en tics de clock MIDI (24 par noire), ceux du
         // menu FX de miss-track : 1/16, 1/8, 3/16, 1/4.
@@ -28,7 +29,7 @@ namespace misstables
     using BusParams = std::array<float, bus::count>;
 
     // Les reglages du bus, dans l'ordre de bus::Param ; noms sans « bus. »
-    // (delay.time, delay.feedback, delay.rise, lowcut, reverb.time).
+    // (delay.time, delay.feedback, delay.rise, lowcut, reverb.time, drive).
     const std::vector<ParamInfo>& busTable();
     BusParams defaultBus();
     // Indice d'un reglage par son nom, -1 s'il n'existe pas.
@@ -47,7 +48,10 @@ namespace misstables
         // left / right : la partie apres ses inserts et GAIN ; le retour du
         // delay et de la reverbe s'y ajoute. delaySend / reverbSend : niveau
         // des envois, par echantillon. Envois a zero et queues eteintes, le
-        // signal sort intact, echantillon par echantillon.
+        // signal sort intact, echantillon par echantillon. Overdrive du bus
+        // (ARBITRAGES.md, slice 22.A) : la somme, echos et reverbe compris,
+        // passe par la saturation OVDR quand bus.drive n'est pas a zero ; a
+        // zero elle est hors circuit et rien ne change.
         void process(float* left, float* right, const float* delaySend, const float* reverbSend, int frames,
                      const BusParams& params, double tempo);
 
@@ -62,6 +66,8 @@ namespace misstables
         float reverbGlide_ = 1.0f;
         fx::Delay delay_;
         fx::Reverb reverb_;
+        fx::Dist drive_; // overdrive de la somme, type OVDR, melange a 1
+        float driveSet_ = 0.0f;
         std::array<fx::Svf, 3> lowCut_; // entree du delay (gauche, droite), envoi a la reverbe
         double lowCutHz_ = 0.0;
         double length_ = 0.0;       // temps du delay, en echantillons

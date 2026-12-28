@@ -581,3 +581,20 @@ TEST_CASE("sauver : un patch sans liste de matrices ecrit sa matrice par defaut 
     CHECK(back.matrices.slots[0].state.depth == edited.matrices.slots[0].state.depth);
     CHECK(back.matrices.slots[0].state.out == edited.matrices.slots[0].state.out);
 }
+
+TEST_CASE("le niveau du patch se lit et se sauve a la racine, hors des params")
+{
+    // ARBITRAGES.md, slice 22.B.
+    CHECK(parsePatch(R"({ "name": "p" })").levelDb == 0.0f);
+    Patch patch = parsePatch(R"({ "name": "p", "level": -6 })");
+    CHECK(patch.levelDb == -6.0f);
+    CHECK_THROWS_AS(parsePatch(R"({ "level": 13 })"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({ "level": "fort" })"), PatchError);
+    // Non touche : le texte ne change pas ; touche : la cle suit.
+    Patch plain = parsePatch(R"({ "name": "p" })");
+    CHECK(updatePatchJson(R"({ "name": "p" })", plain).find("level") == std::string::npos);
+    plain.levelDb = 4.5f;
+    CHECK(parsePatch(updatePatchJson(R"({ "name": "p" })", plain)).levelDb == 4.5f);
+    patch.levelDb = 0.0f;
+    CHECK(parsePatch(updatePatchJson(R"({ "name": "p", "level": -6 })", patch)).levelDb == 0.0f);
+}

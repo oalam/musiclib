@@ -37,9 +37,15 @@ seul en 0,8 s :
 L'enveloppe occupe l'écran de gauche, un seul tracé pour ses quatre
 encodeurs, avec `ENV` entre deux traits dessous ; les noms `ATK`,
 `DEC`, `SUS`, `REL` et leurs durées reviennent dès qu'un des quatre
-encodeurs tourne. Sur l'écran de droite, trois cases vides puis `LVL`,
-un fader dans son cadre, en dernière case : c'est la place de tout
-niveau sur ces écrans.
+encodeurs tourne. Sur l'écran de droite, deux cases vides, `VOL`, puis
+`LVL`, un fader dans son cadre, en dernière case : c'est la place de
+tout niveau sur ces écrans.
+
+`VOL` est le niveau du patch, en dB, de -24 à +12 (clé `level` du
+patch). `LVL` règle chaque voix avant les filtres et les effets : le
+monter change aussi ce qui entre dans une saturation. `VOL` agit tout
+au bout de la partie, après les effets : il sert à mettre deux patchs à
+égalité sans toucher à leur son.
 
 Attaque en ligne droite, chute et relâchement en courbe qui ralentit.
 Pour une chute ou un relâchement réglé à `T` secondes :

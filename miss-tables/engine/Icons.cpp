@@ -1222,6 +1222,11 @@ namespace misstables::icon
             static const ParamInfo step{"steps.value", -lfo::stepSpan, lfo::stepSpan, 0.0f, false};
             return lfo::isLength(id - stepFirst) ? length : step;
         }
+        if (isLevel(id))
+        {
+            static const ParamInfo level{"level", patchlevel::minDb, patchlevel::maxDb, 0.0f, true};
+            return level;
+        }
         return isBus(id) ? busTable()[static_cast<std::size_t>(id - busFirst)] : paramTable()[static_cast<std::size_t>(id)];
     }
 
@@ -1231,6 +1236,8 @@ namespace misstables::icon
             return matrixOf(patch, id - matrixFirst);
         if (isStep(id))
             return stepOf(patch, id - stepFirst);
+        if (isLevel(id))
+            return patch.levelDb;
         if (isBus(id))
             return patch.bus ? (*patch.bus)[static_cast<std::size_t>(id - busFirst)] : busTable()[static_cast<std::size_t>(id - busFirst)].def;
         return patch.params[static_cast<std::size_t>(id)];
@@ -1248,12 +1255,18 @@ namespace misstables::icon
             return Kind::none;
         if (isStep(id))
             return isStepValue(id) ? Kind::step : Kind::none;
+        if (isLevel(id))
+            return Kind::level;
         if (fxCaseOf(id) >= 0)
             return Kind::effect;
         if (id == param::srcModel || id == param::resoType)
             return Kind::model;
         if (isBus(id))
+        {
+            if (id - busFirst == bus::drive)
+                return Kind::level;
             return id - busFirst == bus::delayTime || id - busFirst == bus::delayFeedback || id - busFirst == bus::reverbTime ? Kind::effect : Kind::none;
+        }
         if (id == param::fxFiltRes || id == param::fxNoiseLevel || id == param::fxNoiseRes || id == param::fxDistMix || id == param::fxDistRes || id == param::fxFlngFeedback)
             return Kind::level;
         if (id == param::fxDistBias)
@@ -1835,6 +1848,8 @@ namespace misstables::icon
             const float v = valueOf(patch, id);
             return shown(number(v == std::round(v) ? "%+.0f" : "%+.2f", static_cast<double>(v)));
         }
+        if (isLevel(id)) // niveau du patch, en dB
+            return shown(number("%+.1f", static_cast<double>(valueOf(patch, id))));
         const Target t = targetOf(id);
         const float v = value(patch, id);
         const ParamInfo& info = infoOf(id);
@@ -2049,9 +2064,11 @@ namespace misstables::icon
             const std::string lfoName = "LFO" + std::to_string(lfo::lfoOfStep(sub) + 1);
             return lfo::isLength(sub) ? lfoName + " STEPS" : lfoName + " STEP " + std::to_string(lfo::indexOfStep(sub) + 1);
         }
+        if (isLevel(id))
+            return "PATCH VOLUME";
         if (isBus(id))
         {
-            constexpr std::array<std::string_view, bus::count> titles{"DELAY TIME", "DELAY FEEDBACK", "DELAY RISE", "BUS LOW CUT", "REVERB TIME"};
+            constexpr std::array<std::string_view, bus::count> titles{"DELAY TIME", "DELAY FEEDBACK", "DELAY RISE", "BUS LOW CUT", "REVERB TIME", "BUS OVERDRIVE"};
             return std::string(titles[static_cast<std::size_t>(id - busFirst)]);
         }
         if (const int c = fxCaseOf(id); c >= 0)
@@ -2289,7 +2306,7 @@ namespace misstables::icon
             }
             // L'enveloppe sur l'ecran de gauche, ou son trace tient en entier ;
             // le niveau en derniere case (slice 14.B).
-            t.push_back({"AMP", {param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, -1, param::ampLevel}, {"ATK", "DEC", "SUS", "REL", "", "", "", "LVL"}, {{0, 4, "ENV"}}});
+            t.push_back({"AMP", {param::ampAttack, param::ampDecay, param::ampSustain, param::ampRelease, -1, -1, levelId, param::ampLevel}, {"ATK", "DEC", "SUS", "REL", "", "", "VOL", "LVL"}, {{0, 4, "ENV"}}});
             for (int e = 0; e < numEnvs; ++e)
             {
                 const auto of = [e](env::Param p) { return param::ofEnv(e, p); };
@@ -2336,8 +2353,8 @@ namespace misstables::icon
             t.push_back({"FXDIST", {param::fxDistBias, -1, -1, param::fxDistMix, param::fxDistFilter, param::fxDistShape, param::fxDistFreq, param::fxDistRes},
                          {"BIAS", "", "", "MIX", "FLT", "SHP", "FREQ", "RES"}, {{6, 2}}});
             // Le delay a gauche ; a droite la reverbe et le coupe-bas, commun aux deux.
-            t.push_back({"BUS", {busFirst + bus::delayTime, busFirst + bus::delayFeedback, busFirst + bus::delayRise, -1, busFirst + bus::reverbTime, busFirst + bus::lowCut, -1, -1},
-                         {"TIME", "FBK", "RISE", "", "REV", "LCUT", "", ""}, {{0, 2}}});
+            t.push_back({"BUS", {busFirst + bus::delayTime, busFirst + bus::delayFeedback, busFirst + bus::delayRise, busFirst + bus::drive, busFirst + bus::reverbTime, busFirst + bus::lowCut, -1, -1},
+                         {"TIME", "FBK", "RISE", "DRV", "REV", "LCUT", "", ""}, {{0, 2}}});
             return t;
         }();
         return table;
