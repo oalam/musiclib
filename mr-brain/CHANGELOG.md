@@ -7,6 +7,13 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ### Modifié
 
+- Documentation : slice 35 cadrée le 2026-12-28 dans `ARBITRAGES.md`,
+  sans code. SCENE ouvre un calque du synthé (verrouillé à l'appui bref,
+  momentané bouton tenu) ; SHIFT + bouton d'écran puis encodeur maître
+  joue une transition `miss-track`, rendue aussitôt au relâché de SHIFT,
+  avec un verrou. Trois points arbitrés, propositions 1 à 16 à
+  confirmer. `SPEC.md` (cibles, phases, boutons promis) y renvoie.
+
 - Documentation : deux idées consignées le 2026-12-26 dans
   `ARBITRAGES.md` (« Idées consignées le 2026-12-26 »), sans numéro de
   slice ni code : verrous par pas vers `miss-tables` (tracks 17 et 18),

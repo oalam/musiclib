@@ -926,9 +926,11 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SHIFT + ERASE tenus 2 s | extinction du Pi | en service |
 | STEP, SCENE, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE | non affectés, LED éteintes | |
 
-Boutons promis par les cibles : STEP (grille de pas), SCENE proposé
-pour ACID V, SAMPLING proposé pour le départ d'effet, SHIFT + appui sur
-l'encodeur maître pour le menu des réglages. Les gestes propres à
+Boutons promis par les cibles : STEP (grille de pas), SCENE pour le
+calque du synthé (slice 35 ; ACID V prendra un autre bouton), SHIFT +
+bouton d'écran pour la transition `miss-track` (slice 35), SAMPLING
+proposé pour le départ d'effet, SHIFT + appui sur l'encodeur maître pour
+le menu des réglages. Les gestes propres à
 `ASEQ` sont dans SEQUENCEUR.md.
 
 ## Cibles non codées
@@ -951,6 +953,16 @@ quitté les boutons d'écran (34.B, codée). `mr-brain` et `miss-tables` restent
 programmes reliés. Le synthé sort en stéréo vers l'entrée de la DT2.
 Le détail est proposé, à confirmer ; quatre sondes sur la DT2 avant de
 coder.
+
+### Calque du synthé et transition `miss-track` (slice 35)
+
+Arbitré le 2026-12-28, rien n'est codé. SCENE ouvre un calque du
+synthé : boutons d'écran, encodeurs, BROWSE et écrans passent à
+`miss-tables`, pads et track sélectionnée ne bougent pas ; appui bref =
+verrou, bouton tenu = le temps de l'appui. SHIFT tenu + bouton d'écran
+pose une scène de `miss-track`, l'encodeur maître fait le fondu, SHIFT
+relâché rend le direct aussitôt ; un verrou libère les mains. Le détail
+des gestes est proposé, à confirmer.
 
 ### Dessin des écrans hors de la boucle de jeu (slice 29)
 
@@ -1081,6 +1093,7 @@ et une version mineure dans `pyproject.toml`.
 | 32 | MK2 simulée, clock interne, sortie vers `miss-tables` | à essayer |
 | 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
 | 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
+| 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | cadrée le 2026-12-28, trois points arbitrés, propositions à confirmer, à coder |
 
 ## Questions ouvertes
 

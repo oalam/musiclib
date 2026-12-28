@@ -2817,6 +2817,141 @@ coupure de partie, `S1` / `S2`) et la moitié du routeur de la 33.A
 (canaux 16 et 17 vers `synth.channels`) ; la clock relayée reste. La
 slice 33 n'a jamais été essayée avec l'app.
 
+## Slice 35 : calque du synthé au bouton SCENE, transition miss-track sous SHIFT (cadrée le 2026-12-28, trois points arbitrés, propositions 1 à 16 à confirmer, à coder)
+
+Exemple visé, calque : banque D, la track 3 est sélectionnée, les pads
+jouent le kit. Un appui bref sur SCENE : sa LED s'allume, les boutons
+d'écran deviennent les 8 zones de `miss-tables`, les encodeurs règlent
+la page affichée, les écrans montrent ceux de l'app. Les pads jouent
+toujours le kit, la track 3 reste sélectionnée. Un second appui bref :
+tout revient. SCENE tenu, encodeur 2 tourné, SCENE relâché : une
+retouche, et la MK2 est rendue aussitôt.
+
+Exemple visé, transition : fin de la banque B. SHIFT tenu, bouton
+d'écran 3 : la scène `RISER` de `miss-track` est posée, rien ne
+s'entend. SHIFT toujours tenu, l'encodeur maître vers la droite : le
+premier cran capture les dernières mesures, la boucle traitée prend la
+place du direct. SHIFT relâché : le direct revient d'un coup. Avec un
+appui sur l'encodeur maître avant de relâcher SHIFT, la transition
+reste en place, les deux mains sont libres pour changer de pattern sur
+la DT2 ; un SHIFT bref y met fin.
+
+D'où ça vient : demande de l'utilisateur du 2026-12-28. Le synthé ne
+s'atteint que par SELECT + pad 13 ou 14, sur une banque qui déclare
+`synth`, et les pads partent avec les encodeurs. `miss-track` ne se
+commande à la MK2 que `mr-brain play` arrêté.
+
+**Arbitré le 2026-12-28** (réponses de l'utilisateur) :
+
+- **SCENE ouvre un calque du synthé, verrouillé à l'appui bref,
+  momentané tant que le bouton est tenu.** Le raccourci simple vers la
+  track 13 est écarté.
+- **La transition `miss-track` est un geste momentané sous SHIFT**
+  (SHIFT + bouton d'écran, puis encodeur maître), **avec un verrou**
+  pour libérer les mains.
+- **Au relâché de SHIFT, le retour au direct est immédiat**, ni calé sur
+  la barre de mesure, ni en rampe.
+
+**Ce qui existe** (vérifié dans le code et les specs le 2026-12-28) :
+
+- SCENE n'a aucun rôle (`SPEC.md`, « Affectation des contrôles »). Il
+  était proposé pour ACID V (slice 23), sans confirmation.
+- La partie visée par les boutons d'écran et les encodeurs vient de la
+  track sélectionnée et de la clé `synth` de la banque
+  (`engine.synth_part`, 34.C).
+- SHIFT + bouton d'écran et SHIFT + encodeur maître tourné n'ont pas de
+  rôle dans `play`. SHIFT + appui sur l'encodeur maître est promis au
+  menu des réglages (slice 24, non codée).
+- Dans `miss-track`, les 8 boutons d'écran posent un type de scène en B,
+  l'encodeur maître est le fondu, quitter la butée A capture, le retour
+  en butée A relâche la boucle (`miss-track/SPEC.md`, « Slice 13 »,
+  « Capture et boucle »).
+- L'app `miss-track` lit la MK2 en direct quand elle est libre, et
+  n'écoute le port `mr-brain trackz` que sinon. Ce port n'est créé que
+  par `mr-brain trackz`, qui n'émet pas les CC 56 à 63 des boutons
+  d'écran (13.E de `miss-track`, à coder).
+- Le fondu part en CC 24 relatif : `mr-brain` ne connaît pas sa
+  position.
+
+**Propositions, à confirmer.** Calque du synthé :
+
+1. **Ce que le calque prend** : les 8 boutons d'écran (zones), les
+   encodeurs 1 à 8 et SHIFT + encodeur (réglage fin), BROWSE (page de
+   la zone), les deux écrans. Mêmes messages que la 34.C.
+2. **Ce qu'il laisse** : les pads, la track sélectionnée, le mode, les
+   mutes, l'encodeur maître, GROUP.
+3. **Bref ou tenu** : relâché en moins de 300 ms sans autre geste, SCENE
+   bascule le calque. Tenu avec un geste du calque (bouton d'écran,
+   encodeur, BROWSE), le calque vaut le temps de l'appui et s'éteint au
+   relâché, même s'il était éteint avant.
+4. **Partie** : partie 1 au premier allumage, la dernière choisie
+   ensuite. SHIFT + SCENE passe à l'autre partie, calque allumé.
+5. **LED de SCENE** : pleine calque allumé, éteinte sinon. La partie se
+   lit sur l'écran de l'app.
+6. **Banque sans clé `synth`** : le calque s'ouvre quand même, pour
+   préparer un son avant la banque suivante.
+7. **Avec une track au synthé sélectionnée** (34.C) : rien ne change
+   calque éteint. Calque allumé, c'est la partie du calque qui compte.
+8. **Ce qui garde la main** : la sélection de projet, SOLO verrouillé,
+   PATTERN tenu, REC + bouton d'écran, comme en 34.C. En `ASEQ`, le
+   calque allumé prend les encodeurs aux pages `SEQ`, `VOX` et `TIME` ;
+   l'éteindre les rend.
+9. **ACID V** (slice 23) quitte SCENE. Bouton à choisir à son cadrage
+   parmi ALL, AUTO WRITE et CONTROL.
+
+Transition `miss-track` :
+
+10. **Port** : `play` crée le port virtuel `mr-brain trackz`, même nom,
+    même table, canal 1. L'app l'écoute puisque la MK2 est prise ;
+    `mr-brain` se lance avant elle. Sur le Pi, le port n'a pas
+    d'auditeur : le geste est sans effet.
+11. **Armement** : SHIFT tenu + bouton d'écran n. Le bouton part tel
+    quel (CC 56 à 63, 127 à l'appui, 0 au relâché) : l'app pose la
+    scène du type n, et son reclic passe à la banque suivante. Un autre
+    bouton d'écran, SHIFT toujours tenu, change de scène.
+12. **Transition armée** : l'encodeur maître part en CC 24 (fondu), les
+    encodeurs 1 à 8 en CC 16 à 23 (effets de la scène), les écrans
+    montrent ceux de l'app. SHIFT lui-même (CC 26) n'est pas relayé.
+    SHIFT + GROUP, SHIFT + PLAY et SHIFT + pad gardent leur rôle. Sans
+    bouton d'écran appuyé, SHIFT garde tous ses rôles actuels.
+13. **Retour** : SHIFT relâché, `mr-brain` envoie un message nouveau,
+    « retour en A » (CC 31, proposé dans la table de
+    `miss-track/SPEC.md`). L'app ramène le fondu en butée A d'un coup
+    et relâche la boucle. Écrans et encodeurs reviennent à `mr-brain`.
+14. **Verrou** : transition armée, un appui sur l'encodeur maître. SHIFT
+    relâché ne sort plus ; l'encodeur maître reste le fondu, les
+    encodeurs les effets, les boutons d'écran posent les scènes sans
+    SHIFT. Un SHIFT bref envoie le retour en A et sort. Cet appui
+    emprunte, dans ce seul contexte, le geste SHIFT + appui de
+    l'encodeur maître de la slice 24.
+15. **LED** : transition armée ou verrouillée, le bouton d'écran de la
+    scène posée en plein, les 7 autres faibles.
+16. **Boucle de gestes et calque** : les gestes de la transition ne
+    s'enregistrent pas dans la boucle. SHIFT + bouton d'écran arme la
+    transition même calque du synthé allumé ; le calque revient à la
+    sortie.
+
+**Découpage** :
+
+| Sous-slice | Contenu | Préalable |
+|---|---|---|
+| 35.A | calque du synthé au bouton SCENE, bref et tenu, choix de la partie | |
+| 35.B | port `mr-brain trackz` dans `play`, armement, fondu, effets, écrans de l'app, retour au relâché | message « retour en A » et réception des CC 56 à 63 par le port dans `miss-track` |
+| 35.C | verrou à l'appui de l'encodeur maître, sortie au SHIFT bref | 35.B |
+| 35.D | manuel : « Le synthé », « Façade de miss-track », « Aide-mémoire » | |
+
+**À vérifier avant la 35.B** : l'app, MK2 prise par `play`, écoute bien
+le port et y renvoie ses écrans ; elle lit les CC 56 à 63 venus du
+port.
+
+Critère de fin : `play` lancé, app `miss-tables` ouverte, SCENE bref
+ouvre le calque pendant que les pads jouent le kit, SCENE tenu +
+encodeur règle puis rend la MK2. App `miss-track` ouverte après
+`mr-brain`, SHIFT + bouton d'écran 3 puis encodeur maître : la boucle
+s'entend avec la scène `RISER` ; SHIFT relâché, le direct revient sans
+clic. Avec le verrou, SHIFT relâché ne change rien, SHIFT bref rend le
+direct. Sans les deux apps, `play` fonctionne comme avant.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**
