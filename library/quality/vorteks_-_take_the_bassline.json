@@ -862,103 +862,101 @@
     "method": "onset_fold_16_per_band"
   },
   "harmony": {
-    "analyzed_at": "2026-10-06",
+    "analyzed_at": "2026-10-29",
     "source": "mix",
     "scale": {
-      "root": 7,
-      "root_name": "G",
+      "root": 6,
+      "root_name": "F#",
       "scale": "PENTATONIC MAJOR",
-      "label": "G pentatonique majeure",
+      "label": "F# pentatonique majeure",
       "notes": [
-        "G",
-        "A",
-        "B",
-        "D",
-        "E"
+        "F#",
+        "G#",
+        "A#",
+        "C#",
+        "D#"
       ],
-      "score": 0.546,
-      "margin": 0.006,
+      "score": 0.577,
+      "margin": 0.013,
       "uncertain": true,
       "candidates": [
         {
-          "root": 2,
-          "root_name": "D",
+          "root": 1,
+          "root_name": "C#",
           "scale": "BLUES",
-          "label": "D blues",
+          "label": "C# blues",
           "notes": [
-            "D",
-            "F",
+            "C#",
+            "E",
+            "F#",
             "G",
             "G#",
-            "A",
-            "C"
+            "B"
           ],
-          "score": 0.54
-        },
-        {
-          "root": 7,
-          "root_name": "G",
-          "scale": "PHRYGIAN",
-          "label": "G phrygien",
-          "notes": [
-            "G",
-            "G#",
-            "A#",
-            "C",
-            "D",
-            "D#",
-            "F"
-          ],
-          "score": 0.519
+          "score": 0.563
         },
         {
           "root": 8,
           "root_name": "G#",
-          "scale": "LYDIAN",
-          "label": "G# lydien",
+          "scale": "PENTATONIC MINOR",
+          "label": "G# pentatonique mineure",
           "notes": [
             "G#",
+            "B",
+            "C#",
+            "D#",
+            "F#"
+          ],
+          "score": 0.556
+        },
+        {
+          "root": 7,
+          "root_name": "G",
+          "scale": "HARMONIC MINOR",
+          "label": "G mineur harmonique",
+          "notes": [
+            "G",
+            "A",
             "A#",
             "C",
             "D",
             "D#",
-            "F",
-            "G"
+            "F#"
           ],
           "score": 0.502
         },
         {
           "root": 7,
           "root_name": "G",
-          "scale": "LOCRIAN",
-          "label": "G locrien",
+          "scale": "MELODIC MINOR",
+          "label": "G mineur mélodique",
           "notes": [
             "G",
-            "G#",
+            "A",
             "A#",
             "C",
-            "C#",
-            "D#",
-            "F"
+            "D",
+            "E",
+            "F#"
           ],
-          "score": 0.494
+          "score": 0.498
         }
       ]
     },
     "chords": [
       {
         "bar": 0,
-        "start_s": 0.779,
-        "end_s": 2.272,
+        "start_s": 0.043,
+        "end_s": 1.525,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.0
+        "confidence": 0.584
       },
       {
         "bar": 1,
-        "start_s": 2.272,
-        "end_s": 3.776,
+        "start_s": 1.525,
+        "end_s": 3.019,
         "label": "N",
         "root": null,
         "quality": null,
@@ -966,8 +964,8 @@
       },
       {
         "bar": 2,
-        "start_s": 3.776,
-        "end_s": 5.269,
+        "start_s": 3.019,
+        "end_s": 4.523,
         "label": "N",
         "root": null,
         "quality": null,
@@ -975,8 +973,8 @@
       },
       {
         "bar": 3,
-        "start_s": 5.269,
-        "end_s": 6.688,
+        "start_s": 4.523,
+        "end_s": 6.037,
         "label": "N",
         "root": null,
         "quality": null,
@@ -984,8 +982,8 @@
       },
       {
         "bar": 4,
-        "start_s": 6.688,
-        "end_s": 8.267,
+        "start_s": 6.037,
+        "end_s": 7.552,
         "label": "N",
         "root": null,
         "quality": null,
@@ -993,8 +991,8 @@
       },
       {
         "bar": 5,
-        "start_s": 8.267,
-        "end_s": 9.664,
+        "start_s": 7.552,
+        "end_s": 9.077,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1002,8 +1000,8 @@
       },
       {
         "bar": 6,
-        "start_s": 9.664,
-        "end_s": 11.275,
+        "start_s": 9.077,
+        "end_s": 10.528,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1011,8 +1009,8 @@
       },
       {
         "bar": 7,
-        "start_s": 11.275,
-        "end_s": 12.779,
+        "start_s": 10.528,
+        "end_s": 12.043,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1020,8 +1018,8 @@
       },
       {
         "bar": 8,
-        "start_s": 12.779,
-        "end_s": 14.272,
+        "start_s": 12.043,
+        "end_s": 13.6,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1029,8 +1027,8 @@
       },
       {
         "bar": 9,
-        "start_s": 14.272,
-        "end_s": 15.691,
+        "start_s": 13.6,
+        "end_s": 15.136,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1038,8 +1036,8 @@
       },
       {
         "bar": 10,
-        "start_s": 15.691,
-        "end_s": 17.269,
+        "start_s": 15.136,
+        "end_s": 16.597,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1047,8 +1045,8 @@
       },
       {
         "bar": 11,
-        "start_s": 17.269,
-        "end_s": 18.773,
+        "start_s": 16.597,
+        "end_s": 18.048,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1056,8 +1054,8 @@
       },
       {
         "bar": 12,
-        "start_s": 18.773,
-        "end_s": 20.267,
+        "start_s": 18.048,
+        "end_s": 19.584,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1065,8 +1063,8 @@
       },
       {
         "bar": 13,
-        "start_s": 20.267,
-        "end_s": 21.685,
+        "start_s": 19.584,
+        "end_s": 21.12,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1074,8 +1072,8 @@
       },
       {
         "bar": 14,
-        "start_s": 21.685,
-        "end_s": 23.275,
+        "start_s": 21.12,
+        "end_s": 22.635,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1083,35 +1081,35 @@
       },
       {
         "bar": 15,
-        "start_s": 23.275,
-        "end_s": 24.768,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.573
+        "start_s": 22.635,
+        "end_s": 24.064,
+        "label": "F#sus2",
+        "root": 6,
+        "quality": "sus2",
+        "confidence": 0.67
       },
       {
         "bar": 16,
-        "start_s": 24.768,
-        "end_s": 26.272,
+        "start_s": 24.064,
+        "end_s": 25.579,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.545
+        "confidence": 0.538
       },
       {
         "bar": 17,
-        "start_s": 26.272,
-        "end_s": 27.765,
+        "start_s": 25.579,
+        "end_s": 27.083,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.0
+        "confidence": 0.585
       },
       {
         "bar": 18,
-        "start_s": 27.765,
-        "end_s": 29.269,
+        "start_s": 27.083,
+        "end_s": 28.587,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1119,314 +1117,314 @@
       },
       {
         "bar": 19,
-        "start_s": 29.269,
-        "end_s": 30.773,
+        "start_s": 28.587,
+        "end_s": 30.091,
         "label": "G5",
         "root": 7,
         "quality": "5",
-        "confidence": 0.702
+        "confidence": 0.672
       },
       {
         "bar": 20,
-        "start_s": 30.773,
-        "end_s": 32.267,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.576
+        "start_s": 30.091,
+        "end_s": 31.584,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.676
       },
       {
         "bar": 21,
-        "start_s": 32.267,
-        "end_s": 33.771,
-        "label": "Esus2",
-        "root": 4,
-        "quality": "sus2",
-        "confidence": 0.628
+        "start_s": 31.584,
+        "end_s": 33.067,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.56
       },
       {
         "bar": 22,
-        "start_s": 33.771,
-        "end_s": 35.264,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.0
+        "start_s": 33.067,
+        "end_s": 34.528,
+        "label": "B",
+        "root": 11,
+        "quality": "maj",
+        "confidence": 0.617
       },
       {
         "bar": 23,
-        "start_s": 35.264,
-        "end_s": 36.768,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.72
-      },
-      {
-        "bar": 24,
-        "start_s": 36.768,
-        "end_s": 38.272,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.677
-      },
-      {
-        "bar": 25,
-        "start_s": 38.272,
-        "end_s": 39.765,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.696
-      },
-      {
-        "bar": 26,
-        "start_s": 39.765,
-        "end_s": 41.269,
+        "start_s": 34.528,
+        "end_s": 36.032,
         "label": "N",
         "root": null,
         "quality": null,
         "confidence": 0.0
       },
       {
+        "bar": 24,
+        "start_s": 36.032,
+        "end_s": 37.6,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.682
+      },
+      {
+        "bar": 25,
+        "start_s": 37.6,
+        "end_s": 39.093,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.7
+      },
+      {
+        "bar": 26,
+        "start_s": 39.093,
+        "end_s": 40.544,
+        "label": "Dsus2",
+        "root": 2,
+        "quality": "sus2",
+        "confidence": 0.611
+      },
+      {
         "bar": 27,
-        "start_s": 41.269,
-        "end_s": 42.763,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.629
-      },
-      {
-        "bar": 28,
-        "start_s": 42.763,
-        "end_s": 44.267,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.635
-      },
-      {
-        "bar": 29,
-        "start_s": 44.267,
-        "end_s": 45.771,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.634
-      },
-      {
-        "bar": 30,
-        "start_s": 45.771,
-        "end_s": 47.275,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.634
-      },
-      {
-        "bar": 31,
-        "start_s": 47.275,
-        "end_s": 48.768,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.637
-      },
-      {
-        "bar": 32,
-        "start_s": 48.768,
-        "end_s": 50.272,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.633
-      },
-      {
-        "bar": 33,
-        "start_s": 50.272,
-        "end_s": 51.765,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.638
-      },
-      {
-        "bar": 34,
-        "start_s": 51.765,
-        "end_s": 53.269,
+        "start_s": 40.544,
+        "end_s": 42.037,
         "label": "Gsus2",
         "root": 7,
         "quality": "sus2",
-        "confidence": 0.612
+        "confidence": 0.614
       },
       {
-        "bar": 35,
-        "start_s": 53.269,
-        "end_s": 54.763,
-        "label": "Gm",
+        "bar": 28,
+        "start_s": 42.037,
+        "end_s": 43.573,
+        "label": "Gsus2",
         "root": 7,
-        "quality": "min",
-        "confidence": 0.639
+        "quality": "sus2",
+        "confidence": 0.631
       },
       {
-        "bar": 36,
-        "start_s": 54.763,
-        "end_s": 56.267,
-        "label": "Gm",
+        "bar": 29,
+        "start_s": 43.573,
+        "end_s": 45.077,
+        "label": "Gsus2",
         "root": 7,
-        "quality": "min",
-        "confidence": 0.636
+        "quality": "sus2",
+        "confidence": 0.629
       },
       {
-        "bar": 37,
-        "start_s": 56.267,
-        "end_s": 57.771,
+        "bar": 30,
+        "start_s": 45.077,
+        "end_s": 46.581,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.629
+      },
+      {
+        "bar": 31,
+        "start_s": 46.581,
+        "end_s": 48.075,
         "label": "Gm",
         "root": 7,
         "quality": "min",
         "confidence": 0.633
       },
       {
-        "bar": 38,
-        "start_s": 57.771,
-        "end_s": 59.275,
+        "bar": 32,
+        "start_s": 48.075,
+        "end_s": 49.568,
         "label": "Gm",
         "root": 7,
         "quality": "min",
+        "confidence": 0.626
+      },
+      {
+        "bar": 33,
+        "start_s": 49.568,
+        "end_s": 51.072,
+        "label": "G",
+        "root": 7,
+        "quality": "maj",
+        "confidence": 0.633
+      },
+      {
+        "bar": 34,
+        "start_s": 51.072,
+        "end_s": 52.555,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.63
+      },
+      {
+        "bar": 35,
+        "start_s": 52.555,
+        "end_s": 54.08,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.652
+      },
+      {
+        "bar": 36,
+        "start_s": 54.08,
+        "end_s": 55.573,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.633
+      },
+      {
+        "bar": 37,
+        "start_s": 55.573,
+        "end_s": 57.077,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.629
+      },
+      {
+        "bar": 38,
+        "start_s": 57.077,
+        "end_s": 58.571,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
         "confidence": 0.632
       },
       {
         "bar": 39,
-        "start_s": 59.275,
-        "end_s": 60.768,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.591
-      },
-      {
-        "bar": 40,
-        "start_s": 60.768,
-        "end_s": 62.272,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.59
-      },
-      {
-        "bar": 41,
-        "start_s": 62.272,
-        "end_s": 63.765,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.588
-      },
-      {
-        "bar": 42,
-        "start_s": 63.765,
-        "end_s": 65.269,
+        "start_s": 58.571,
+        "end_s": 60.032,
         "label": "Gsus2",
         "root": 7,
         "quality": "sus2",
-        "confidence": 0.607
+        "confidence": 0.615
+      },
+      {
+        "bar": 40,
+        "start_s": 60.032,
+        "end_s": 61.557,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.643
+      },
+      {
+        "bar": 41,
+        "start_s": 61.557,
+        "end_s": 63.061,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.644
+      },
+      {
+        "bar": 42,
+        "start_s": 63.061,
+        "end_s": 64.576,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.645
       },
       {
         "bar": 43,
-        "start_s": 65.269,
-        "end_s": 66.773,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.628
-      },
-      {
-        "bar": 44,
-        "start_s": 66.773,
-        "end_s": 68.267,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.632
-      },
-      {
-        "bar": 45,
-        "start_s": 68.267,
-        "end_s": 69.771,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.637
-      },
-      {
-        "bar": 46,
-        "start_s": 69.771,
-        "end_s": 71.275,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
-        "confidence": 0.636
-      },
-      {
-        "bar": 47,
-        "start_s": 71.275,
-        "end_s": 72.768,
-        "label": "Gm",
-        "root": 7,
-        "quality": "min",
+        "start_s": 64.576,
+        "end_s": 66.069,
+        "label": "C#dim",
+        "root": 1,
+        "quality": "dim",
         "confidence": 0.613
       },
       {
-        "bar": 48,
-        "start_s": 72.768,
-        "end_s": 74.272,
-        "label": "Gm",
+        "bar": 44,
+        "start_s": 66.069,
+        "end_s": 67.573,
+        "label": "Gsus2",
         "root": 7,
-        "quality": "min",
+        "quality": "sus2",
         "confidence": 0.63
       },
       {
-        "bar": 49,
-        "start_s": 74.272,
-        "end_s": 75.765,
-        "label": "Gm",
+        "bar": 45,
+        "start_s": 67.573,
+        "end_s": 69.067,
+        "label": "Gsus2",
         "root": 7,
-        "quality": "min",
-        "confidence": 0.634
+        "quality": "sus2",
+        "confidence": 0.63
       },
       {
-        "bar": 50,
-        "start_s": 75.765,
-        "end_s": 77.269,
-        "label": "Gm",
+        "bar": 46,
+        "start_s": 69.067,
+        "end_s": 70.571,
+        "label": "Gsus2",
         "root": 7,
-        "quality": "min",
+        "quality": "sus2",
         "confidence": 0.632
       },
       {
-        "bar": 51,
-        "start_s": 77.269,
-        "end_s": 78.773,
+        "bar": 47,
+        "start_s": 70.571,
+        "end_s": 72.043,
         "label": "Gm",
         "root": 7,
         "quality": "min",
-        "confidence": 0.608
+        "confidence": 0.614
+      },
+      {
+        "bar": 48,
+        "start_s": 72.043,
+        "end_s": 73.568,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.628
+      },
+      {
+        "bar": 49,
+        "start_s": 73.568,
+        "end_s": 75.072,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.627
+      },
+      {
+        "bar": 50,
+        "start_s": 75.072,
+        "end_s": 76.576,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.629
+      },
+      {
+        "bar": 51,
+        "start_s": 76.576,
+        "end_s": 78.059,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.637
       },
       {
         "bar": 52,
-        "start_s": 78.773,
-        "end_s": 80.267,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.0
+        "start_s": 78.059,
+        "end_s": 79.509,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.638
       },
       {
         "bar": 53,
-        "start_s": 80.267,
-        "end_s": 81.771,
+        "start_s": 79.509,
+        "end_s": 81.003,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1434,8 +1432,8 @@
       },
       {
         "bar": 54,
-        "start_s": 81.771,
-        "end_s": 83.275,
+        "start_s": 81.003,
+        "end_s": 82.507,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1443,44 +1441,44 @@
       },
       {
         "bar": 55,
-        "start_s": 83.275,
-        "end_s": 84.768,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.674
-      },
-      {
-        "bar": 56,
-        "start_s": 84.768,
-        "end_s": 86.272,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.594
-      },
-      {
-        "bar": 57,
-        "start_s": 86.272,
-        "end_s": 87.776,
-        "label": "Esus2",
-        "root": 4,
-        "quality": "sus2",
-        "confidence": 0.625
-      },
-      {
-        "bar": 58,
-        "start_s": 87.776,
-        "end_s": 89.269,
+        "start_s": 82.507,
+        "end_s": 84.043,
         "label": "N",
         "root": null,
         "quality": null,
         "confidence": 0.0
       },
       {
+        "bar": 56,
+        "start_s": 84.043,
+        "end_s": 85.579,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.685
+      },
+      {
+        "bar": 57,
+        "start_s": 85.579,
+        "end_s": 87.072,
+        "label": "Esus2",
+        "root": 4,
+        "quality": "sus2",
+        "confidence": 0.627
+      },
+      {
+        "bar": 58,
+        "start_s": 87.072,
+        "end_s": 88.576,
+        "label": "D#m",
+        "root": 3,
+        "quality": "min",
+        "confidence": 0.616
+      },
+      {
         "bar": 59,
-        "start_s": 89.269,
-        "end_s": 90.773,
+        "start_s": 88.576,
+        "end_s": 90.048,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1488,8 +1486,8 @@
       },
       {
         "bar": 60,
-        "start_s": 90.773,
-        "end_s": 92.267,
+        "start_s": 90.048,
+        "end_s": 91.584,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1497,8 +1495,8 @@
       },
       {
         "bar": 61,
-        "start_s": 92.267,
-        "end_s": 93.771,
+        "start_s": 91.584,
+        "end_s": 93.056,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1506,404 +1504,404 @@
       },
       {
         "bar": 62,
-        "start_s": 93.771,
-        "end_s": 95.264,
+        "start_s": 93.056,
+        "end_s": 94.56,
         "label": "Gsus2",
         "root": 7,
         "quality": "sus2",
-        "confidence": 0.664
+        "confidence": 0.695
       },
       {
         "bar": 63,
-        "start_s": 95.264,
-        "end_s": 96.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.673
-      },
-      {
-        "bar": 64,
-        "start_s": 96.768,
-        "end_s": 98.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.683
-      },
-      {
-        "bar": 65,
-        "start_s": 98.272,
-        "end_s": 99.765,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.683
-      },
-      {
-        "bar": 66,
-        "start_s": 99.765,
-        "end_s": 101.269,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.694
-      },
-      {
-        "bar": 67,
-        "start_s": 101.269,
-        "end_s": 102.773,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.674
-      },
-      {
-        "bar": 68,
-        "start_s": 102.773,
-        "end_s": 104.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.679
-      },
-      {
-        "bar": 69,
-        "start_s": 104.267,
-        "end_s": 105.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.682
-      },
-      {
-        "bar": 70,
-        "start_s": 105.771,
-        "end_s": 107.275,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.69
-      },
-      {
-        "bar": 71,
-        "start_s": 107.275,
-        "end_s": 108.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.679
-      },
-      {
-        "bar": 72,
-        "start_s": 108.768,
-        "end_s": 110.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.68
-      },
-      {
-        "bar": 73,
-        "start_s": 110.272,
-        "end_s": 111.765,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.68
-      },
-      {
-        "bar": 74,
-        "start_s": 111.765,
-        "end_s": 113.269,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.682
-      },
-      {
-        "bar": 75,
-        "start_s": 113.269,
-        "end_s": 114.773,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.692
-      },
-      {
-        "bar": 76,
-        "start_s": 114.773,
-        "end_s": 116.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.676
-      },
-      {
-        "bar": 77,
-        "start_s": 116.267,
-        "end_s": 117.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.638
-      },
-      {
-        "bar": 78,
-        "start_s": 117.771,
-        "end_s": 119.264,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.603
-      },
-      {
-        "bar": 79,
-        "start_s": 119.264,
-        "end_s": 120.779,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.627
-      },
-      {
-        "bar": 80,
-        "start_s": 120.779,
-        "end_s": 122.283,
+        "start_s": 94.56,
+        "end_s": 96.032,
         "label": "N",
         "root": null,
         "quality": null,
         "confidence": 0.587
       },
       {
-        "bar": 81,
-        "start_s": 122.283,
-        "end_s": 123.776,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.637
-      },
-      {
-        "bar": 82,
-        "start_s": 123.776,
-        "end_s": 125.28,
+        "bar": 64,
+        "start_s": 96.032,
+        "end_s": 97.547,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.0
+        "confidence": 0.597
       },
       {
-        "bar": 83,
-        "start_s": 125.28,
-        "end_s": 126.784,
+        "bar": 65,
+        "start_s": 97.547,
+        "end_s": 99.072,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.598
+      },
+      {
+        "bar": 66,
+        "start_s": 99.072,
+        "end_s": 100.544,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.6
+      },
+      {
+        "bar": 67,
+        "start_s": 100.544,
+        "end_s": 102.048,
         "label": "Gsus2",
         "root": 7,
         "quality": "sus2",
         "confidence": 0.642
       },
       {
-        "bar": 84,
-        "start_s": 126.784,
-        "end_s": 128.203,
-        "label": "D#",
-        "root": 3,
-        "quality": "maj",
-        "confidence": 0.612
-      },
-      {
-        "bar": 85,
-        "start_s": 128.203,
-        "end_s": 129.771,
-        "label": "D#",
-        "root": 3,
-        "quality": "maj",
-        "confidence": 0.621
-      },
-      {
-        "bar": 86,
-        "start_s": 129.771,
-        "end_s": 131.285,
+        "bar": 68,
+        "start_s": 102.048,
+        "end_s": 103.573,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.0
+        "confidence": 0.594
       },
       {
-        "bar": 87,
-        "start_s": 131.285,
-        "end_s": 132.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.612
-      },
-      {
-        "bar": 88,
-        "start_s": 132.768,
-        "end_s": 134.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.619
-      },
-      {
-        "bar": 89,
-        "start_s": 134.272,
-        "end_s": 135.765,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.64
-      },
-      {
-        "bar": 90,
-        "start_s": 135.765,
-        "end_s": 137.269,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.607
-      },
-      {
-        "bar": 91,
-        "start_s": 137.269,
-        "end_s": 138.773,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.65
-      },
-      {
-        "bar": 92,
-        "start_s": 138.773,
-        "end_s": 140.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.612
-      },
-      {
-        "bar": 93,
-        "start_s": 140.267,
-        "end_s": 141.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.646
-      },
-      {
-        "bar": 94,
-        "start_s": 141.771,
-        "end_s": 143.275,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.602
-      },
-      {
-        "bar": 95,
-        "start_s": 143.275,
-        "end_s": 144.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.622
-      },
-      {
-        "bar": 96,
-        "start_s": 144.768,
-        "end_s": 146.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.625
-      },
-      {
-        "bar": 97,
-        "start_s": 146.272,
-        "end_s": 147.776,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.649
-      },
-      {
-        "bar": 98,
-        "start_s": 147.776,
-        "end_s": 149.269,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.607
-      },
-      {
-        "bar": 99,
-        "start_s": 149.269,
-        "end_s": 150.773,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.628
-      },
-      {
-        "bar": 100,
-        "start_s": 150.773,
-        "end_s": 152.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.63
-      },
-      {
-        "bar": 101,
-        "start_s": 152.267,
-        "end_s": 153.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.647
-      },
-      {
-        "bar": 102,
-        "start_s": 153.771,
-        "end_s": 155.275,
+        "bar": 69,
+        "start_s": 103.573,
+        "end_s": 105.045,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.583
+        "confidence": 0.598
       },
       {
-        "bar": 103,
-        "start_s": 155.275,
-        "end_s": 156.768,
+        "bar": 70,
+        "start_s": 105.045,
+        "end_s": 106.56,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.583
+        "confidence": 0.593
       },
       {
-        "bar": 104,
-        "start_s": 156.768,
-        "end_s": 158.272,
+        "bar": 71,
+        "start_s": 106.56,
+        "end_s": 108.085,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.644
+      },
+      {
+        "bar": 72,
+        "start_s": 108.085,
+        "end_s": 109.589,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.592
+      },
+      {
+        "bar": 73,
+        "start_s": 109.589,
+        "end_s": 111.072,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.596
+      },
+      {
+        "bar": 74,
+        "start_s": 111.072,
+        "end_s": 112.544,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.597
+      },
+      {
+        "bar": 75,
+        "start_s": 112.544,
+        "end_s": 114.048,
         "label": "Gsus2",
         "root": 7,
         "quality": "sus2",
         "confidence": 0.611
       },
       {
-        "bar": 105,
-        "start_s": 158.272,
-        "end_s": 159.776,
-        "label": "Csus2",
-        "root": 0,
+        "bar": 76,
+        "start_s": 114.048,
+        "end_s": 115.552,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.593
+      },
+      {
+        "bar": 77,
+        "start_s": 115.552,
+        "end_s": 117.045,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.594
+      },
+      {
+        "bar": 78,
+        "start_s": 117.045,
+        "end_s": 118.56,
+        "label": "Gm",
+        "root": 7,
+        "quality": "min",
+        "confidence": 0.62
+      },
+      {
+        "bar": 79,
+        "start_s": 118.56,
+        "end_s": 120.043,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.595
+      },
+      {
+        "bar": 80,
+        "start_s": 120.043,
+        "end_s": 121.515,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.595
+      },
+      {
+        "bar": 81,
+        "start_s": 121.515,
+        "end_s": 123.019,
+        "label": "G#sus2",
+        "root": 8,
         "quality": "sus2",
-        "confidence": 0.675
+        "confidence": 0.616
+      },
+      {
+        "bar": 82,
+        "start_s": 123.019,
+        "end_s": 124.523,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.589
+      },
+      {
+        "bar": 83,
+        "start_s": 124.523,
+        "end_s": 126.027,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.0
+      },
+      {
+        "bar": 84,
+        "start_s": 126.027,
+        "end_s": 127.541,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.599
+      },
+      {
+        "bar": 85,
+        "start_s": 127.541,
+        "end_s": 129.024,
+        "label": "G#sus2",
+        "root": 8,
+        "quality": "sus2",
+        "confidence": 0.684
+      },
+      {
+        "bar": 86,
+        "start_s": 129.024,
+        "end_s": 130.485,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.605
+      },
+      {
+        "bar": 87,
+        "start_s": 130.485,
+        "end_s": 132.021,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.0
+      },
+      {
+        "bar": 88,
+        "start_s": 132.021,
+        "end_s": 133.547,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.574
+      },
+      {
+        "bar": 89,
+        "start_s": 133.547,
+        "end_s": 135.029,
+        "label": "D#",
+        "root": 3,
+        "quality": "maj",
+        "confidence": 0.624
+      },
+      {
+        "bar": 90,
+        "start_s": 135.029,
+        "end_s": 136.544,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.574
+      },
+      {
+        "bar": 91,
+        "start_s": 136.544,
+        "end_s": 138.027,
+        "label": "G#sus2",
+        "root": 8,
+        "quality": "sus2",
+        "confidence": 0.671
+      },
+      {
+        "bar": 92,
+        "start_s": 138.027,
+        "end_s": 139.541,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.574
+      },
+      {
+        "bar": 93,
+        "start_s": 139.541,
+        "end_s": 141.024,
+        "label": "Gm",
+        "root": 7,
+        "quality": "min",
+        "confidence": 0.614
+      },
+      {
+        "bar": 94,
+        "start_s": 141.024,
+        "end_s": 142.549,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.573
+      },
+      {
+        "bar": 95,
+        "start_s": 142.549,
+        "end_s": 144.043,
+        "label": "Gdim",
+        "root": 7,
+        "quality": "dim",
+        "confidence": 0.666
+      },
+      {
+        "bar": 96,
+        "start_s": 144.043,
+        "end_s": 145.547,
+        "label": "F#sus2",
+        "root": 6,
+        "quality": "sus2",
+        "confidence": 0.605
+      },
+      {
+        "bar": 97,
+        "start_s": 145.547,
+        "end_s": 147.029,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.577
+      },
+      {
+        "bar": 98,
+        "start_s": 147.029,
+        "end_s": 148.544,
+        "label": "F#sus2",
+        "root": 6,
+        "quality": "sus2",
+        "confidence": 0.611
+      },
+      {
+        "bar": 99,
+        "start_s": 148.544,
+        "end_s": 150.027,
+        "label": "D#",
+        "root": 3,
+        "quality": "maj",
+        "confidence": 0.627
+      },
+      {
+        "bar": 100,
+        "start_s": 150.027,
+        "end_s": 151.552,
+        "label": "F#sus2",
+        "root": 6,
+        "quality": "sus2",
+        "confidence": 0.613
+      },
+      {
+        "bar": 101,
+        "start_s": 151.552,
+        "end_s": 153.024,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.571
+      },
+      {
+        "bar": 102,
+        "start_s": 153.024,
+        "end_s": 154.539,
+        "label": "F#sus2",
+        "root": 6,
+        "quality": "sus2",
+        "confidence": 0.612
+      },
+      {
+        "bar": 103,
+        "start_s": 154.539,
+        "end_s": 156.064,
+        "label": "Gdim",
+        "root": 7,
+        "quality": "dim",
+        "confidence": 0.68
+      },
+      {
+        "bar": 104,
+        "start_s": 156.064,
+        "end_s": 157.547,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.566
+      },
+      {
+        "bar": 105,
+        "start_s": 157.547,
+        "end_s": 159.051,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.587
       },
       {
         "bar": 106,
-        "start_s": 159.776,
-        "end_s": 161.269,
+        "start_s": 159.051,
+        "end_s": 160.555,
         "label": "N",
         "root": null,
         "quality": null,
@@ -1911,479 +1909,489 @@
       },
       {
         "bar": 107,
-        "start_s": 161.269,
-        "end_s": 162.773,
-        "label": "Gsus2",
-        "root": 7,
+        "start_s": 160.555,
+        "end_s": 162.059,
+        "label": "Csus2",
+        "root": 0,
         "quality": "sus2",
-        "confidence": 0.74
+        "confidence": 0.731
       },
       {
         "bar": 108,
-        "start_s": 162.773,
-        "end_s": 164.267,
-        "label": "Gsus2",
-        "root": 7,
+        "start_s": 162.059,
+        "end_s": 163.552,
+        "label": "F#sus2",
+        "root": 6,
         "quality": "sus2",
-        "confidence": 0.73
+        "confidence": 0.631
       },
       {
         "bar": 109,
-        "start_s": 164.267,
-        "end_s": 165.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.682
-      },
-      {
-        "bar": 110,
-        "start_s": 165.771,
-        "end_s": 167.264,
-        "label": "Esus2",
-        "root": 4,
-        "quality": "sus2",
-        "confidence": 0.644
-      },
-      {
-        "bar": 111,
-        "start_s": 167.264,
-        "end_s": 168.768,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.626
-      },
-      {
-        "bar": 112,
-        "start_s": 168.768,
-        "end_s": 170.272,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.601
-      },
-      {
-        "bar": 113,
-        "start_s": 170.272,
-        "end_s": 171.765,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.625
-      },
-      {
-        "bar": 114,
-        "start_s": 171.765,
-        "end_s": 173.269,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.637
-      },
-      {
-        "bar": 115,
-        "start_s": 173.269,
-        "end_s": 174.773,
-        "label": "G5",
-        "root": 7,
-        "quality": "5",
-        "confidence": 0.666
-      },
-      {
-        "bar": 116,
-        "start_s": 174.773,
-        "end_s": 176.267,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.539
-      },
-      {
-        "bar": 117,
-        "start_s": 176.267,
-        "end_s": 177.771,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.585
-      },
-      {
-        "bar": 118,
-        "start_s": 177.771,
-        "end_s": 179.275,
-        "label": "N",
-        "root": null,
-        "quality": null,
-        "confidence": 0.0
-      },
-      {
-        "bar": 119,
-        "start_s": 179.275,
-        "end_s": 180.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.65
-      },
-      {
-        "bar": 120,
-        "start_s": 180.768,
-        "end_s": 182.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.658
-      },
-      {
-        "bar": 121,
-        "start_s": 182.272,
-        "end_s": 183.765,
-        "label": "Gdim",
-        "root": 7,
-        "quality": "dim",
-        "confidence": 0.649
-      },
-      {
-        "bar": 122,
-        "start_s": 183.765,
-        "end_s": 185.269,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.657
-      },
-      {
-        "bar": 123,
-        "start_s": 185.269,
-        "end_s": 186.773,
-        "label": "Fsus2",
-        "root": 5,
-        "quality": "sus2",
-        "confidence": 0.659
-      },
-      {
-        "bar": 124,
-        "start_s": 186.773,
-        "end_s": 188.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.657
-      },
-      {
-        "bar": 125,
-        "start_s": 188.267,
-        "end_s": 189.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.642
-      },
-      {
-        "bar": 126,
-        "start_s": 189.771,
-        "end_s": 191.275,
-        "label": "Gsus2",
-        "root": 7,
+        "start_s": 163.552,
+        "end_s": 165.056,
+        "label": "F#sus2",
+        "root": 6,
         "quality": "sus2",
         "confidence": 0.641
       },
       {
-        "bar": 127,
-        "start_s": 191.275,
-        "end_s": 192.768,
-        "label": "A#dim",
-        "root": 10,
-        "quality": "dim",
-        "confidence": 0.603
-      },
-      {
-        "bar": 128,
-        "start_s": 192.768,
-        "end_s": 194.272,
-        "label": "A#dim",
-        "root": 10,
-        "quality": "dim",
-        "confidence": 0.602
-      },
-      {
-        "bar": 129,
-        "start_s": 194.272,
-        "end_s": 195.765,
+        "bar": 110,
+        "start_s": 165.056,
+        "end_s": 166.571,
         "label": "N",
         "root": null,
         "quality": null,
-        "confidence": 0.599
+        "confidence": 0.578
+      },
+      {
+        "bar": 111,
+        "start_s": 166.571,
+        "end_s": 168.032,
+        "label": "Fsus2",
+        "root": 5,
+        "quality": "sus2",
+        "confidence": 0.623
+      },
+      {
+        "bar": 112,
+        "start_s": 168.032,
+        "end_s": 169.621,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.627
+      },
+      {
+        "bar": 113,
+        "start_s": 169.621,
+        "end_s": 171.157,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.596
+      },
+      {
+        "bar": 114,
+        "start_s": 171.157,
+        "end_s": 172.629,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.639
+      },
+      {
+        "bar": 115,
+        "start_s": 172.629,
+        "end_s": 174.027,
+        "label": "G5",
+        "root": 7,
+        "quality": "5",
+        "confidence": 0.646
+      },
+      {
+        "bar": 116,
+        "start_s": 174.027,
+        "end_s": 175.488,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.542
+      },
+      {
+        "bar": 117,
+        "start_s": 175.488,
+        "end_s": 176.981,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.576
+      },
+      {
+        "bar": 118,
+        "start_s": 176.981,
+        "end_s": 178.517,
+        "label": "D#m",
+        "root": 3,
+        "quality": "min",
+        "confidence": 0.617
+      },
+      {
+        "bar": 119,
+        "start_s": 178.517,
+        "end_s": 180.032,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.579
+      },
+      {
+        "bar": 120,
+        "start_s": 180.032,
+        "end_s": 181.568,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.637
+      },
+      {
+        "bar": 121,
+        "start_s": 181.568,
+        "end_s": 183.083,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.623
+      },
+      {
+        "bar": 122,
+        "start_s": 183.083,
+        "end_s": 184.576,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.633
+      },
+      {
+        "bar": 123,
+        "start_s": 184.576,
+        "end_s": 186.08,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.593
+      },
+      {
+        "bar": 124,
+        "start_s": 186.08,
+        "end_s": 187.573,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.632
+      },
+      {
+        "bar": 125,
+        "start_s": 187.573,
+        "end_s": 189.077,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.626
+      },
+      {
+        "bar": 126,
+        "start_s": 189.077,
+        "end_s": 190.581,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.625
+      },
+      {
+        "bar": 127,
+        "start_s": 190.581,
+        "end_s": 192.085,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.584
+      },
+      {
+        "bar": 128,
+        "start_s": 192.085,
+        "end_s": 193.579,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.58
+      },
+      {
+        "bar": 129,
+        "start_s": 193.579,
+        "end_s": 195.083,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.575
       },
       {
         "bar": 130,
-        "start_s": 195.765,
-        "end_s": 197.269,
-        "label": "A#dim",
-        "root": 10,
-        "quality": "dim",
-        "confidence": 0.605
+        "start_s": 195.083,
+        "end_s": 196.576,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.575
       },
       {
         "bar": 131,
-        "start_s": 197.269,
-        "end_s": 198.773,
+        "start_s": 196.576,
+        "end_s": 198.08,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.575
+      },
+      {
+        "bar": 132,
+        "start_s": 198.08,
+        "end_s": 199.573,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.607
+      },
+      {
+        "bar": 133,
+        "start_s": 199.573,
+        "end_s": 201.067,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.635
+      },
+      {
+        "bar": 134,
+        "start_s": 201.067,
+        "end_s": 202.571,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.625
+      },
+      {
+        "bar": 135,
+        "start_s": 202.571,
+        "end_s": 204.032,
+        "label": "Fsus2",
+        "root": 5,
+        "quality": "sus2",
+        "confidence": 0.626
+      },
+      {
+        "bar": 136,
+        "start_s": 204.032,
+        "end_s": 205.547,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.593
+      },
+      {
+        "bar": 137,
+        "start_s": 205.547,
+        "end_s": 207.072,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.598
+      },
+      {
+        "bar": 138,
+        "start_s": 207.072,
+        "end_s": 208.555,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.598
+      },
+      {
+        "bar": 139,
+        "start_s": 208.555,
+        "end_s": 210.08,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.605
+      },
+      {
+        "bar": 140,
+        "start_s": 210.08,
+        "end_s": 211.584,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.615
+      },
+      {
+        "bar": 141,
+        "start_s": 211.584,
+        "end_s": 213.088,
+        "label": "F#sus2",
+        "root": 6,
+        "quality": "sus2",
+        "confidence": 0.6
+      },
+      {
+        "bar": 142,
+        "start_s": 213.088,
+        "end_s": 214.571,
+        "label": "Gsus2",
+        "root": 7,
+        "quality": "sus2",
+        "confidence": 0.605
+      },
+      {
+        "bar": 143,
+        "start_s": 214.571,
+        "end_s": 216.043,
+        "label": "Edim",
+        "root": 4,
+        "quality": "dim",
+        "confidence": 0.629
+      },
+      {
+        "bar": 144,
+        "start_s": 216.043,
+        "end_s": 217.547,
         "label": "N",
         "root": null,
         "quality": null,
         "confidence": 0.597
       },
       {
-        "bar": 132,
-        "start_s": 198.773,
-        "end_s": 200.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.656
-      },
-      {
-        "bar": 133,
-        "start_s": 200.267,
-        "end_s": 201.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.655
-      },
-      {
-        "bar": 134,
-        "start_s": 201.771,
-        "end_s": 203.264,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.637
-      },
-      {
-        "bar": 135,
-        "start_s": 203.264,
-        "end_s": 204.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.665
-      },
-      {
-        "bar": 136,
-        "start_s": 204.768,
-        "end_s": 206.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.683
-      },
-      {
-        "bar": 137,
-        "start_s": 206.272,
-        "end_s": 207.765,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.683
-      },
-      {
-        "bar": 138,
-        "start_s": 207.765,
-        "end_s": 209.269,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.684
-      },
-      {
-        "bar": 139,
-        "start_s": 209.269,
-        "end_s": 210.773,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.676
-      },
-      {
-        "bar": 140,
-        "start_s": 210.773,
-        "end_s": 212.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.68
-      },
-      {
-        "bar": 141,
-        "start_s": 212.267,
-        "end_s": 213.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.682
-      },
-      {
-        "bar": 142,
-        "start_s": 213.771,
-        "end_s": 215.275,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.63
-      },
-      {
-        "bar": 143,
-        "start_s": 215.275,
-        "end_s": 216.768,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.669
-      },
-      {
-        "bar": 144,
-        "start_s": 216.768,
-        "end_s": 218.272,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.683
-      },
-      {
         "bar": 145,
-        "start_s": 218.272,
-        "end_s": 219.765,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.68
+        "start_s": 217.547,
+        "end_s": 219.083,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.595
       },
       {
         "bar": 146,
-        "start_s": 219.765,
-        "end_s": 221.269,
-        "label": "Gsus2",
-        "root": 7,
+        "start_s": 219.083,
+        "end_s": 220.587,
+        "label": "F#sus2",
+        "root": 6,
         "quality": "sus2",
-        "confidence": 0.685
+        "confidence": 0.6
       },
       {
         "bar": 147,
-        "start_s": 221.269,
-        "end_s": 222.773,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.68
+        "start_s": 220.587,
+        "end_s": 222.08,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.599
       },
       {
         "bar": 148,
-        "start_s": 222.773,
-        "end_s": 224.267,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.68
+        "start_s": 222.08,
+        "end_s": 223.584,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.597
       },
       {
         "bar": 149,
-        "start_s": 224.267,
-        "end_s": 225.771,
-        "label": "Gsus2",
-        "root": 7,
-        "quality": "sus2",
-        "confidence": 0.682
+        "start_s": 223.584,
+        "end_s": 225.088,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.599
       },
       {
         "bar": 150,
-        "start_s": 225.771,
-        "end_s": 227.275,
+        "start_s": 225.088,
+        "end_s": 226.581,
+        "label": "N",
+        "root": null,
+        "quality": null,
+        "confidence": 0.593
+      },
+      {
+        "bar": 151,
+        "start_s": 226.581,
+        "end_s": 228.043,
         "label": "Gsus2",
         "root": 7,
         "quality": "sus2",
-        "confidence": 0.681
+        "confidence": 0.649
       }
     ],
     "progression": [
       {
         "label": "intro",
-        "start_s": 0.0,
-        "end_s": 22.9,
-        "chords": []
+        "start_s": 0.04,
+        "end_s": 36.03,
+        "chords": [
+          "F#sus2",
+          "G5",
+          "B"
+        ]
       },
       {
-        "label": "main",
-        "start_s": 22.9,
-        "end_s": 36.39,
+        "label": "peak",
+        "start_s": 36.03,
+        "end_s": 78.06,
+        "chords": [
+          "G5",
+          "Dsus2",
+          "Gsus2",
+          "Gm",
+          "G",
+          "Gsus2",
+          "C#dim",
+          "Gsus2"
+        ]
+      },
+      {
+        "label": "breakdown",
+        "start_s": 78.06,
+        "end_s": 90.05,
         "chords": [
           "G5",
           "Esus2",
-          "G5"
-        ]
-      },
-      {
-        "label": "build",
-        "start_s": 36.39,
-        "end_s": 52.9,
-        "chords": [
-          "G5",
-          "Gsus2",
-          "Gm",
-          "Gsus2"
-        ]
-      },
-      {
-        "label": "main",
-        "start_s": 52.9,
-        "end_s": 89.27,
-        "chords": [
-          "Gm",
-          "Gsus2",
-          "Gm",
-          "G5",
-          "Esus2"
+          "D#m"
         ]
       },
       {
         "label": "breakdown",
-        "start_s": 89.27,
-        "end_s": 96.39,
+        "start_s": 90.05,
+        "end_s": 96.03,
         "chords": [
           "Gsus2"
         ]
       },
       {
-        "label": "build",
-        "start_s": 96.39,
-        "end_s": 123.78,
-        "chords": [
-          "Gsus2"
-        ]
-      },
-      {
-        "label": "breakdown",
-        "start_s": 123.78,
-        "end_s": 132.39,
+        "label": "peak",
+        "start_s": 96.03,
+        "end_s": 174.03,
         "chords": [
           "Gsus2",
+          "Gm",
+          "G#sus2",
+          "G5",
           "D#",
-          "Gsus2"
+          "G#sus2",
+          "Gm",
+          "Gdim"
         ]
       },
       {
-        "label": "main",
-        "start_s": 132.39,
-        "end_s": 233.93,
+        "label": "breakdown",
+        "start_s": 174.03,
+        "end_s": 180.03,
+        "chords": [
+          "D#m"
+        ]
+      },
+      {
+        "label": "peak",
+        "start_s": 180.03,
+        "end_s": 228.04,
         "chords": [
           "Gsus2",
-          "Csus2",
+          "Fsus2",
           "Gsus2",
-          "Esus2",
-          "G5",
+          "F#sus2",
           "Gsus2",
-          "Gdim",
+          "Edim",
+          "F#sus2",
           "Gsus2"
         ]
       }

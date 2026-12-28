@@ -1,0 +1,8485 @@
+{
+  "slug": "subway_shamans_-_gargantua",
+  "artist": "Subway Shamans",
+  "title": "Gargantua",
+  "bpm": 152.0,
+  "time_signature": "4/4",
+  "steps_per_bar": 16,
+  "from_stems": true,
+  "phrase_bars": 8,
+  "bar_times_s": [
+    55.467,
+    57.078,
+    58.668,
+    60.264,
+    61.872,
+    63.533,
+    65.135,
+    66.725,
+    68.328,
+    69.921,
+    71.523,
+    73.134,
+    74.728,
+    76.327,
+    77.929,
+    79.523,
+    81.125,
+    82.724,
+    84.326,
+    85.931,
+    87.522,
+    89.124,
+    90.726,
+    92.328,
+    93.928,
+    95.521,
+    97.123,
+    98.725,
+    100.325,
+    101.927,
+    103.529,
+    105.123,
+    106.733,
+    108.327,
+    109.926,
+    111.531,
+    113.131,
+    114.733,
+    116.326,
+    117.928,
+    119.528,
+    121.13,
+    122.723,
+    124.325,
+    125.925,
+    127.527,
+    129.12,
+    130.731,
+    132.325,
+    133.927,
+    135.526,
+    137.131,
+    138.722,
+    140.324,
+    141.926,
+    143.528,
+    145.081,
+    146.683,
+    148.283,
+    149.879,
+    151.478,
+    153.08,
+    154.683,
+    156.282,
+    157.89,
+    159.492,
+    161.094,
+    162.679,
+    164.301,
+    165.924,
+    167.523,
+    169.128,
+    170.728,
+    172.321,
+    173.923,
+    175.525,
+    177.125,
+    178.727,
+    180.329,
+    181.931,
+    183.478,
+    185.069,
+    186.717,
+    188.328,
+    189.922,
+    191.524,
+    193.123,
+    194.728,
+    196.328,
+    197.93,
+    199.523,
+    201.125,
+    202.728,
+    204.327,
+    205.929,
+    207.531,
+    209.125,
+    210.724,
+    212.326,
+    213.928,
+    215.522,
+    217.124,
+    218.726,
+    220.337,
+    221.928,
+    223.521,
+    225.123,
+    226.728,
+    228.325,
+    229.927,
+    231.529,
+    233.123,
+    234.725,
+    236.324,
+    237.929,
+    239.531,
+    241.122,
+    242.733,
+    244.326,
+    245.928,
+    247.528,
+    249.133,
+    250.723,
+    252.325,
+    253.928,
+    255.53,
+    257.12,
+    258.705,
+    260.301,
+    261.924,
+    263.52,
+    265.128,
+    266.722,
+    268.324,
+    269.926,
+    271.528,
+    273.131,
+    274.73,
+    276.323,
+    277.925,
+    279.528,
+    281.127,
+    282.72,
+    284.323,
+    285.925,
+    287.524,
+    289.129,
+    290.731,
+    292.331,
+    293.921,
+    295.526,
+    297.125,
+    298.728,
+    300.315,
+    301.923,
+    303.525,
+    305.128,
+    306.724,
+    308.329,
+    309.923,
+    311.525,
+    313.124,
+    314.726,
+    316.328,
+    317.922,
+    319.533,
+    321.126,
+    322.728,
+    324.319,
+    325.927,
+    327.523,
+    329.125,
+    330.728,
+    332.33,
+    333.929,
+    335.514,
+    337.023,
+    338.614,
+    340.146,
+    341.679,
+    343.22,
+    344.787,
+    346.378,
+    347.922,
+    349.513,
+    351.1,
+    352.708,
+    354.252,
+    355.84,
+    357.419,
+    359.007,
+    360.6,
+    362.188,
+    363.813,
+    365.407,
+    366.994,
+    368.608,
+    370.19,
+    371.789,
+    373.371,
+    374.95,
+    376.561,
+    378.146,
+    379.678,
+    381.211,
+    382.787,
+    384.334,
+    385.875,
+    387.431,
+    389.042,
+    390.664,
+    392.269,
+    393.874,
+    395.488,
+    397.087,
+    398.692,
+    400.292,
+    401.914,
+    403.545,
+    405.133,
+    406.724,
+    408.329,
+    409.928,
+    411.521,
+    413.124,
+    414.726,
+    416.328,
+    417.927,
+    419.529,
+    421.132,
+    422.725,
+    424.324,
+    425.871,
+    427.474,
+    429.076,
+    430.666,
+    432.268,
+    433.871,
+    435.47,
+    437.084,
+    438.724,
+    440.297,
+    441.87,
+    443.527,
+    445.121,
+    446.723,
+    448.325,
+    449.924,
+    451.527,
+    453.129,
+    454.722,
+    456.324,
+    457.924,
+    459.526,
+    461.119,
+    462.719,
+    464.324,
+    465.926,
+    467.525,
+    469.127,
+    470.729,
+    472.323,
+    473.925,
+    475.516,
+    477.127,
+    478.72,
+    480.322,
+    481.924,
+    483.527,
+    485.126,
+    486.728,
+    488.33,
+    489.924,
+    491.535,
+    493.125,
+    494.727,
+    496.321,
+    497.914,
+    499.525,
+    501.124,
+    502.698,
+    504.253,
+    505.829,
+    507.408,
+    508.987,
+    510.589,
+    512.212,
+    513.829,
+    515.408,
+    516.975,
+    518.565,
+    520.133,
+    521.735,
+    523.314,
+    524.913,
+    526.518,
+    528.129,
+    529.728,
+    531.313,
+    532.915,
+    534.483,
+    536.038,
+    537.609,
+    539.164
+  ],
+  "patterns": [
+    {
+      "slot": 1,
+      "label": "intro",
+      "start_s": 55.47,
+      "end_s": 66.73,
+      "bars": 4,
+      "steps": 64,
+      "repeats": 1.8,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 0.14,
+          "trigs": [
+            {
+              "step": 32,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 75,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 82,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 0.14,
+          "trigs": [
+            {
+              "step": 5,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 120,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 3,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 11,
+              "velocity": 98,
+              "note": null
+            },
+            {
+              "step": 15,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 85,
+              "note": null
+            },
+            {
+              "step": 19,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 23,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 27,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 38,
+              "velocity": 96,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": true,
+          "level": 0.86,
+          "trigs": [
+            {
+              "step": 8,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 30,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 31,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 35,
+              "velocity": 80,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 43,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 104,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": true,
+          "level": 0.14,
+          "trigs": [
+            {
+              "step": 40,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": true,
+          "level": 0.14,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 11,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 23,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": true,
+          "level": 0.43,
+          "trigs": [
+            {
+              "step": 4,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 38,
+              "velocity": 106,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 0.57,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 2,
+              "velocity": 116,
+              "note": 28
+            },
+            {
+              "step": 6,
+              "velocity": 121,
+              "note": 28
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 9,
+              "velocity": 88,
+              "note": 28
+            },
+            {
+              "step": 10,
+              "velocity": 50,
+              "note": 28
+            },
+            {
+              "step": 11,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 13,
+              "velocity": 97,
+              "note": 28
+            },
+            {
+              "step": 14,
+              "velocity": 90,
+              "note": 28
+            },
+            {
+              "step": 17,
+              "velocity": 82,
+              "note": 28
+            },
+            {
+              "step": 18,
+              "velocity": 44,
+              "note": 28
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 21,
+              "velocity": 71,
+              "note": 28
+            },
+            {
+              "step": 22,
+              "velocity": 72,
+              "note": 28
+            },
+            {
+              "step": 26,
+              "velocity": 73,
+              "note": 28
+            },
+            {
+              "step": 27,
+              "velocity": 44,
+              "note": 28
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 48,
+              "velocity": 61,
+              "note": 28
+            },
+            {
+              "step": 50,
+              "velocity": 87,
+              "note": 28
+            },
+            {
+              "step": 52,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 54,
+              "velocity": 69,
+              "note": 28
+            },
+            {
+              "step": 56,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 57,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 58,
+              "velocity": 127,
+              "note": 28
+            },
+            {
+              "step": 62,
+              "velocity": 75,
+              "note": 28
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 28,
+              "velocity": 127,
+              "note": 64
+            },
+            {
+              "step": 29,
+              "velocity": 127,
+              "note": 64
+            },
+            {
+              "step": 30,
+              "velocity": 127,
+              "note": 64
+            },
+            {
+              "step": 31,
+              "velocity": 117,
+              "note": 64
+            },
+            {
+              "step": 32,
+              "velocity": 127,
+              "note": 68
+            },
+            {
+              "step": 33,
+              "velocity": 91,
+              "note": 71
+            },
+            {
+              "step": 61,
+              "velocity": 85,
+              "note": 64
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": true,
+          "level": 0.0,
+          "trigs": [
+            {
+              "step": 48,
+              "velocity": 69,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 2,
+      "label": "main",
+      "start_s": 66.73,
+      "end_s": 98.73,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 2.5,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 67,
+              "velocity": 52,
+              "note": null
+            },
+            {
+              "step": 68,
+              "velocity": 101,
+              "note": null
+            },
+            {
+              "step": 72,
+              "velocity": 109,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 79,
+              "velocity": 63,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 83,
+              "velocity": 59,
+              "note": null
+            },
+            {
+              "step": 84,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 92,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 115,
+              "note": null
+            },
+            {
+              "step": 100,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 116,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 122,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 123,
+              "velocity": 73,
+              "note": null
+            },
+            {
+              "step": 124,
+              "velocity": 86,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 57,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 65,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 69,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 73,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 77,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 81,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 85,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 89,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 93,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 97,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 101,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 105,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 109,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 113,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 117,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 121,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 125,
+              "velocity": 123,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 84,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 103,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 126,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": false,
+          "level": 1.0,
+          "trigs": []
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": false,
+          "level": 0.05,
+          "trigs": []
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 4,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 8,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 11,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 16,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 23,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 27,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 28,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 31,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 36,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 48,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 51,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 55,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 56,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 59,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 63,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 64,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 67,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 68,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 71,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 72,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 75,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 76,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 79,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 80,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 83,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 84,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 87,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 88,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 91,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 92,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 95,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 96,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 99,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 100,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 103,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 104,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 107,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 108,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 111,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 112,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 115,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 116,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 119,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 120,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 123,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 127,
+              "velocity": 40,
+              "note": 27
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": false,
+          "level": 0.2,
+          "trigs": []
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.05,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": true,
+          "level": 0.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 3,
+      "label": "main",
+      "start_s": 98.73,
+      "end_s": 105.12,
+      "bars": 4,
+      "steps": 64,
+      "repeats": 1.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 39,
+              "velocity": 55,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 53,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 115,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 124,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 52,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 104,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": false,
+          "level": 1.0,
+          "trigs": []
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.25,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 60,
+              "velocity": 110,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 48,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 89,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 4,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 8,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 11,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 23,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 27,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 28,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 31,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 36,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 41,
+              "note": 28
+            },
+            {
+              "step": 48,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 51,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 52,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 63,
+              "velocity": 40,
+              "note": 27
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": true,
+          "level": 0.75,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 52,
+              "note": 70
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 69,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": true,
+          "level": 0.5,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 121,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 4,
+      "label": "main",
+      "start_s": 105.12,
+      "end_s": 117.93,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 1.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 43,
+              "velocity": 53,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 101,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 58,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 59,
+              "velocity": 67,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 89,
+              "note": null
+            },
+            {
+              "step": 63,
+              "velocity": 65,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 68,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 72,
+              "velocity": 100,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 101,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 84,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 92,
+              "velocity": 100,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 100,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 116,
+              "velocity": 109,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 122,
+              "velocity": 67,
+              "note": null
+            },
+            {
+              "step": 123,
+              "velocity": 73,
+              "note": null
+            },
+            {
+              "step": 124,
+              "velocity": 81,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 57,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 65,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 69,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 73,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 77,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 81,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 85,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 89,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 93,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 97,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 101,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 105,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 109,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 113,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 117,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 121,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 125,
+              "velocity": 119,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 10,
+              "velocity": 73,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 73,
+              "note": null
+            },
+            {
+              "step": 22,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 26,
+              "velocity": 76,
+              "note": null
+            },
+            {
+              "step": 30,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 38,
+              "velocity": 74,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 74,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 46,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 69,
+              "note": null
+            },
+            {
+              "step": 54,
+              "velocity": 69,
+              "note": null
+            },
+            {
+              "step": 62,
+              "velocity": 79,
+              "note": null
+            },
+            {
+              "step": 66,
+              "velocity": 85,
+              "note": null
+            },
+            {
+              "step": 74,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 82,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 90,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 94,
+              "velocity": 75,
+              "note": null
+            },
+            {
+              "step": 98,
+              "velocity": 74,
+              "note": null
+            },
+            {
+              "step": 102,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 106,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 110,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 118,
+              "velocity": 77,
+              "note": null
+            },
+            {
+              "step": 126,
+              "velocity": 90,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 18,
+              "velocity": 71,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 68,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 68,
+              "note": null
+            },
+            {
+              "step": 114,
+              "velocity": 68,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 26,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 77,
+              "note": null
+            },
+            {
+              "step": 46,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 62,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 74,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 78,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 90,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 77,
+              "note": null
+            },
+            {
+              "step": 106,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 110,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 122,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 126,
+              "velocity": 98,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 41,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 10,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 18,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 22,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 30,
+              "velocity": 101,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 34,
+              "velocity": 79,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 38,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 100,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 76,
+              "note": null
+            },
+            {
+              "step": 54,
+              "velocity": 87,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 101,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 66,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 70,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 72,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 82,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 86,
+              "velocity": 74,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 98,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 100,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 102,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 114,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 118,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 103,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 8,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 16,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 23,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 31,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 36,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 51,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 52,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 55,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 56,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 58,
+              "velocity": 53,
+              "note": 40
+            },
+            {
+              "step": 63,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 64,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 67,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 68,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 71,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 72,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 75,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 76,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 79,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 80,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 83,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 84,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 87,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 88,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 95,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 96,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 99,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 100,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 103,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 104,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 107,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 111,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 112,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 114,
+              "velocity": 42,
+              "note": 28
+            },
+            {
+              "step": 119,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 127,
+              "velocity": 40,
+              "note": 27
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": false,
+          "level": 0.12,
+          "trigs": []
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": false,
+          "level": 0.12,
+          "trigs": []
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 5,
+      "label": "peak",
+      "start_s": 117.93,
+      "end_s": 143.53,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 2.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 31,
+              "velocity": 58,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 34,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 109,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 58,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 59,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 68,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 72,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 84,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 92,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 100,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 109,
+              "velocity": 53,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 115,
+              "velocity": 59,
+              "note": null
+            },
+            {
+              "step": 116,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 119,
+              "velocity": 63,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 121,
+              "velocity": 74,
+              "note": null
+            },
+            {
+              "step": 122,
+              "velocity": 80,
+              "note": null
+            },
+            {
+              "step": 123,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 124,
+              "velocity": 76,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 57,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 65,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 69,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 73,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 77,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 81,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 85,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 89,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 93,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 97,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 101,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 105,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 113,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 117,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 125,
+              "velocity": 123,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 6,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 10,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 14,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 18,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 22,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 26,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 30,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 34,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 38,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 46,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 50,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 54,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 62,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 70,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 74,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 78,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 89,
+              "note": null
+            },
+            {
+              "step": 86,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 80,
+              "note": null
+            },
+            {
+              "step": 90,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 94,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 98,
+              "velocity": 85,
+              "note": null
+            },
+            {
+              "step": 102,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 106,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 110,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 114,
+              "velocity": 80,
+              "note": null
+            },
+            {
+              "step": 118,
+              "velocity": 114,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 66,
+              "velocity": 88,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 14,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 26,
+              "velocity": 89,
+              "note": null
+            },
+            {
+              "step": 30,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 46,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 58,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 62,
+              "velocity": 77,
+              "note": null
+            },
+            {
+              "step": 74,
+              "velocity": 87,
+              "note": null
+            },
+            {
+              "step": 78,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 90,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 94,
+              "velocity": 87,
+              "note": null
+            },
+            {
+              "step": 106,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 110,
+              "velocity": 82,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 109,
+              "velocity": 80,
+              "note": null
+            },
+            {
+              "step": 119,
+              "velocity": 80,
+              "note": null
+            },
+            {
+              "step": 125,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 2,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 6,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 10,
+              "velocity": 87,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 89,
+              "note": null
+            },
+            {
+              "step": 18,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 22,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 34,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 38,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 89,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 50,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 54,
+              "velocity": 98,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 85,
+              "note": null
+            },
+            {
+              "step": 66,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 68,
+              "velocity": 74,
+              "note": null
+            },
+            {
+              "step": 70,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 72,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 82,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 86,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 87,
+              "note": null
+            },
+            {
+              "step": 98,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 102,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 77,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 75,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 114,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 116,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 118,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 122,
+              "velocity": 94,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 4,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 8,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 11,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 14,
+              "velocity": 114,
+              "note": 28
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 16,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 23,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 31,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 36,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 48,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 51,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 52,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 55,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 56,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 63,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 64,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 67,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 68,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 71,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 72,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 75,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 76,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 79,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 80,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 83,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 84,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 87,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 88,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 95,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 96,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 99,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 100,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 103,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 104,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 107,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 108,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 111,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 112,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 115,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 116,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 119,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 120,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 127,
+              "velocity": 40,
+              "note": 27
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": true,
+          "level": 0.88,
+          "trigs": [
+            {
+              "step": 5,
+              "velocity": 98,
+              "note": 68
+            },
+            {
+              "step": 15,
+              "velocity": 104,
+              "note": 65
+            },
+            {
+              "step": 19,
+              "velocity": 109,
+              "note": 64
+            },
+            {
+              "step": 21,
+              "velocity": 127,
+              "note": 65
+            },
+            {
+              "step": 25,
+              "velocity": 108,
+              "note": 69
+            },
+            {
+              "step": 34,
+              "velocity": 86,
+              "note": 64
+            },
+            {
+              "step": 37,
+              "velocity": 111,
+              "note": 64
+            },
+            {
+              "step": 41,
+              "velocity": 99,
+              "note": 65
+            },
+            {
+              "step": 43,
+              "velocity": 127,
+              "note": 68
+            },
+            {
+              "step": 46,
+              "velocity": 127,
+              "note": 64
+            },
+            {
+              "step": 51,
+              "velocity": 102,
+              "note": 69
+            },
+            {
+              "step": 52,
+              "velocity": 87,
+              "note": 69
+            },
+            {
+              "step": 63,
+              "velocity": 91,
+              "note": 69
+            },
+            {
+              "step": 69,
+              "velocity": 127,
+              "note": 68
+            },
+            {
+              "step": 71,
+              "velocity": 84,
+              "note": 69
+            },
+            {
+              "step": 77,
+              "velocity": 85,
+              "note": 64
+            },
+            {
+              "step": 79,
+              "velocity": 90,
+              "note": 65
+            },
+            {
+              "step": 85,
+              "velocity": 127,
+              "note": 65
+            },
+            {
+              "step": 101,
+              "velocity": 96,
+              "note": 65
+            },
+            {
+              "step": 105,
+              "velocity": 125,
+              "note": 63
+            },
+            {
+              "step": 112,
+              "velocity": 87,
+              "note": 65
+            },
+            {
+              "step": 114,
+              "velocity": 127,
+              "note": 68
+            },
+            {
+              "step": 117,
+              "velocity": 92,
+              "note": 68
+            },
+            {
+              "step": 121,
+              "velocity": 127,
+              "note": 64
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 0.88,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.06,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": true,
+          "level": 0.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 6,
+      "label": "main",
+      "start_s": 143.53,
+      "end_s": 181.93,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 3.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 115,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 57,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 76,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 65,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 69,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 73,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 98,
+              "note": null
+            },
+            {
+              "step": 77,
+              "velocity": 110,
+              "note": null
+            },
+            {
+              "step": 81,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 84,
+              "velocity": 120,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 92,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 115,
+              "note": null
+            },
+            {
+              "step": 100,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 101,
+              "note": null
+            },
+            {
+              "step": 115,
+              "velocity": 77,
+              "note": null
+            },
+            {
+              "step": 117,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 82,
+              "note": null
+            },
+            {
+              "step": 122,
+              "velocity": 63,
+              "note": null
+            },
+            {
+              "step": 124,
+              "velocity": 87,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 85,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 89,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 93,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 97,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 101,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 105,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 109,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 113,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 121,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 123,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 125,
+              "velocity": 126,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": false,
+          "level": 1.0,
+          "trigs": []
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": false,
+          "level": 1.0,
+          "trigs": []
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.04,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.04,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": false,
+          "level": 0.21,
+          "trigs": []
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 4,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 16,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 19,
+              "velocity": 43,
+              "note": 27
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 28,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 29,
+              "velocity": 59,
+              "note": 27
+            },
+            {
+              "step": 31,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 36,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 47,
+              "note": 27
+            },
+            {
+              "step": 48,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 52,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 55,
+              "velocity": 44,
+              "note": 27
+            },
+            {
+              "step": 57,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 60,
+              "velocity": 59,
+              "note": 28
+            },
+            {
+              "step": 61,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 63,
+              "velocity": 89,
+              "note": 27
+            },
+            {
+              "step": 64,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 72,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 76,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 77,
+              "velocity": 41,
+              "note": 27
+            },
+            {
+              "step": 80,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 83,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 84,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 88,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 91,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 92,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 96,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 99,
+              "velocity": 43,
+              "note": 27
+            },
+            {
+              "step": 100,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 103,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 104,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 107,
+              "velocity": 41,
+              "note": 28
+            },
+            {
+              "step": 108,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 111,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 112,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 115,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 116,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 127,
+              "velocity": 58,
+              "note": 27
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": true,
+          "level": 0.71,
+          "trigs": [
+            {
+              "step": 8,
+              "velocity": 93,
+              "note": 64
+            },
+            {
+              "step": 19,
+              "velocity": 86,
+              "note": 64
+            },
+            {
+              "step": 22,
+              "velocity": 101,
+              "note": 64
+            },
+            {
+              "step": 27,
+              "velocity": 93,
+              "note": 65
+            },
+            {
+              "step": 29,
+              "velocity": 96,
+              "note": 68
+            },
+            {
+              "step": 30,
+              "velocity": 111,
+              "note": 68
+            },
+            {
+              "step": 31,
+              "velocity": 92,
+              "note": 65
+            },
+            {
+              "step": 87,
+              "velocity": 122,
+              "note": 64
+            },
+            {
+              "step": 95,
+              "velocity": 127,
+              "note": 71
+            },
+            {
+              "step": 98,
+              "velocity": 102,
+              "note": 63
+            },
+            {
+              "step": 102,
+              "velocity": 127,
+              "note": 64
+            },
+            {
+              "step": 103,
+              "velocity": 127,
+              "note": 71
+            },
+            {
+              "step": 105,
+              "velocity": 127,
+              "note": 63
+            },
+            {
+              "step": 107,
+              "velocity": 127,
+              "note": 71
+            },
+            {
+              "step": 111,
+              "velocity": 127,
+              "note": 66
+            },
+            {
+              "step": 112,
+              "velocity": 127,
+              "note": 65
+            },
+            {
+              "step": 114,
+              "velocity": 112,
+              "note": 63
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 0.71,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 7,
+      "label": "peak",
+      "start_s": 252.33,
+      "end_s": 258.71,
+      "bars": 4,
+      "steps": 64,
+      "repeats": 1.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 10,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 109,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 115,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 57,
+              "velocity": 76,
+              "note": null
+            },
+            {
+              "step": 58,
+              "velocity": 71,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 73,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 11,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 27,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 119,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 59,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 117,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 18,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 34,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 120,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 26,
+              "velocity": 92,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": true,
+          "level": 0.75,
+          "trigs": [
+            {
+              "step": 2,
+              "velocity": 81,
+              "note": null
+            },
+            {
+              "step": 10,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 18,
+              "velocity": 120,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.75,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 8,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 14,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 26,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 34,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": null
+            },
+            {
+              "step": 42,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 7,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 8,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 12,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 16,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 20,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 21,
+              "velocity": 107,
+              "note": 40
+            },
+            {
+              "step": 24,
+              "velocity": 40,
+              "note": 39
+            },
+            {
+              "step": 25,
+              "velocity": 127,
+              "note": 40
+            },
+            {
+              "step": 28,
+              "velocity": 51,
+              "note": 40
+            },
+            {
+              "step": 31,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 32,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 36,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 44,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 47,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 52,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 55,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 59,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 60,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 63,
+              "velocity": 53,
+              "note": 28
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 2,
+              "velocity": 127,
+              "note": 68
+            },
+            {
+              "step": 3,
+              "velocity": 100,
+              "note": 71
+            },
+            {
+              "step": 18,
+              "velocity": 127,
+              "note": 65
+            },
+            {
+              "step": 19,
+              "velocity": 100,
+              "note": 65
+            },
+            {
+              "step": 34,
+              "velocity": 127,
+              "note": 71
+            },
+            {
+              "step": 35,
+              "velocity": 100,
+              "note": 65
+            },
+            {
+              "step": 50,
+              "velocity": 127,
+              "note": 63
+            },
+            {
+              "step": 51,
+              "velocity": 100,
+              "note": 63
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 7,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 100,
+              "note": null
+            },
+            {
+              "step": 18,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 30,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 39,
+              "velocity": 94,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 86,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 46,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 47,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 50,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 8,
+      "label": "breakdown",
+      "start_s": 258.71,
+      "end_s": 265.13,
+      "bars": 4,
+      "steps": 64,
+      "repeats": 1.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 60,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 13,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": false,
+          "level": 0.25,
+          "trigs": []
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": false,
+          "level": 0.25,
+          "trigs": []
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.25,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.25,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": false,
+          "level": 0.25,
+          "trigs": []
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 121,
+              "note": 28
+            },
+            {
+              "step": 45,
+              "velocity": 50,
+              "note": 31
+            },
+            {
+              "step": 61,
+              "velocity": 90,
+              "note": 28
+            },
+            {
+              "step": 63,
+              "velocity": 40,
+              "note": 28
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": true,
+          "level": 0.0,
+          "trigs": [
+            {
+              "step": 48,
+              "velocity": 69,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 9,
+      "label": "main",
+      "start_s": 265.13,
+      "end_s": 277.93,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 1.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 109,
+              "note": null
+            },
+            {
+              "step": 3,
+              "velocity": 73,
+              "note": null
+            },
+            {
+              "step": 4,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 8,
+              "velocity": 95,
+              "note": null
+            },
+            {
+              "step": 10,
+              "velocity": 71,
+              "note": null
+            },
+            {
+              "step": 12,
+              "velocity": 104,
+              "note": null
+            },
+            {
+              "step": 16,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 19,
+              "velocity": 61,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 23,
+              "velocity": 65,
+              "note": null
+            },
+            {
+              "step": 24,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 28,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 31,
+              "velocity": 65,
+              "note": null
+            },
+            {
+              "step": 32,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 40,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 44,
+              "velocity": 113,
+              "note": null
+            },
+            {
+              "step": 47,
+              "velocity": 60,
+              "note": null
+            },
+            {
+              "step": 48,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 52,
+              "velocity": 98,
+              "note": null
+            },
+            {
+              "step": 54,
+              "velocity": 105,
+              "note": null
+            },
+            {
+              "step": 56,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 58,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 60,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 62,
+              "velocity": 64,
+              "note": null
+            },
+            {
+              "step": 64,
+              "velocity": 96,
+              "note": null
+            },
+            {
+              "step": 68,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 72,
+              "velocity": 92,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 90,
+              "note": null
+            },
+            {
+              "step": 84,
+              "velocity": 103,
+              "note": null
+            },
+            {
+              "step": 88,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 90,
+              "velocity": 83,
+              "note": null
+            },
+            {
+              "step": 92,
+              "velocity": 91,
+              "note": null
+            },
+            {
+              "step": 96,
+              "velocity": 93,
+              "note": null
+            },
+            {
+              "step": 100,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 102,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 112,
+              "velocity": 87,
+              "note": null
+            },
+            {
+              "step": 115,
+              "velocity": 60,
+              "note": null
+            },
+            {
+              "step": 118,
+              "velocity": 90,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 1,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 5,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 9,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 13,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 25,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 41,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 45,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 49,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 53,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 55,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 57,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 59,
+              "velocity": 108,
+              "note": null
+            },
+            {
+              "step": 61,
+              "velocity": 116,
+              "note": null
+            },
+            {
+              "step": 65,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 69,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 73,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 77,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 81,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 85,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 89,
+              "velocity": 121,
+              "note": null
+            },
+            {
+              "step": 93,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 97,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 101,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 105,
+              "velocity": 126,
+              "note": null
+            },
+            {
+              "step": 109,
+              "velocity": 125,
+              "note": null
+            },
+            {
+              "step": 113,
+              "velocity": 123,
+              "note": null
+            },
+            {
+              "step": 117,
+              "velocity": 124,
+              "note": null
+            },
+            {
+              "step": 119,
+              "velocity": 114,
+              "note": null
+            },
+            {
+              "step": 121,
+              "velocity": 112,
+              "note": null
+            },
+            {
+              "step": 123,
+              "velocity": 117,
+              "note": null
+            },
+            {
+              "step": 125,
+              "velocity": 116,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 26,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 86,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 99,
+              "velocity": 122,
+              "note": null
+            },
+            {
+              "step": 117,
+              "velocity": 123,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 66,
+              "velocity": 78,
+              "note": null
+            },
+            {
+              "step": 70,
+              "velocity": 93,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": false,
+          "level": 0.12,
+          "trigs": []
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 3,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 6,
+              "velocity": 53,
+              "note": 28
+            },
+            {
+              "step": 11,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 15,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 19,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 22,
+              "velocity": 77,
+              "note": 28
+            },
+            {
+              "step": 23,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 27,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 30,
+              "velocity": 127,
+              "note": 28
+            },
+            {
+              "step": 34,
+              "velocity": 110,
+              "note": 27
+            },
+            {
+              "step": 35,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 38,
+              "velocity": 127,
+              "note": 28
+            },
+            {
+              "step": 39,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 40,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 42,
+              "velocity": 127,
+              "note": 28
+            },
+            {
+              "step": 43,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 45,
+              "velocity": 82,
+              "note": 28
+            },
+            {
+              "step": 47,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 50,
+              "velocity": 88,
+              "note": 28
+            },
+            {
+              "step": 53,
+              "velocity": 118,
+              "note": 29
+            },
+            {
+              "step": 54,
+              "velocity": 40,
+              "note": 29
+            },
+            {
+              "step": 58,
+              "velocity": 74,
+              "note": 29
+            },
+            {
+              "step": 62,
+              "velocity": 77,
+              "note": 28
+            },
+            {
+              "step": 63,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 65,
+              "velocity": 59,
+              "note": 28
+            },
+            {
+              "step": 67,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 71,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 74,
+              "velocity": 126,
+              "note": 28
+            },
+            {
+              "step": 78,
+              "velocity": 86,
+              "note": 40
+            },
+            {
+              "step": 79,
+              "velocity": 40,
+              "note": 40
+            },
+            {
+              "step": 82,
+              "velocity": 122,
+              "note": 40
+            },
+            {
+              "step": 87,
+              "velocity": 41,
+              "note": 27
+            },
+            {
+              "step": 91,
+              "velocity": 40,
+              "note": 31
+            },
+            {
+              "step": 95,
+              "velocity": 40,
+              "note": 27
+            },
+            {
+              "step": 99,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 103,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 107,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 111,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 115,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 118,
+              "velocity": 40,
+              "note": 29
+            },
+            {
+              "step": 121,
+              "velocity": 68,
+              "note": 28
+            },
+            {
+              "step": 127,
+              "velocity": 40,
+              "note": 28
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": false,
+          "level": 0.12,
+          "trigs": []
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": false,
+          "level": 0.12,
+          "trigs": []
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.12,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": true,
+          "level": 0.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 10,
+      "label": "breakdown",
+      "start_s": 335.51,
+      "end_s": 354.25,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 1.5,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.08,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.08,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": false,
+          "level": 0.08,
+          "trigs": []
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 3,
+              "velocity": 95,
+              "note": 28
+            },
+            {
+              "step": 33,
+              "velocity": 73,
+              "note": 34
+            },
+            {
+              "step": 122,
+              "velocity": 40,
+              "note": 29
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": false,
+          "level": 0.08,
+          "trigs": []
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 0.25,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 63,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": true,
+          "level": 0.5,
+          "trigs": [
+            {
+              "step": 16,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 17,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 20,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 21,
+              "velocity": 118,
+              "note": null
+            },
+            {
+              "step": 29,
+              "velocity": 98,
+              "note": null
+            },
+            {
+              "step": 33,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 36,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 37,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 73,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 76,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 79,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 80,
+              "velocity": 99,
+              "note": null
+            },
+            {
+              "step": 94,
+              "velocity": 127,
+              "note": null
+            },
+            {
+              "step": 95,
+              "velocity": 111,
+              "note": null
+            },
+            {
+              "step": 99,
+              "velocity": 106,
+              "note": null
+            },
+            {
+              "step": 103,
+              "velocity": 84,
+              "note": null
+            },
+            {
+              "step": 104,
+              "velocity": 97,
+              "note": null
+            },
+            {
+              "step": 108,
+              "velocity": 98,
+              "note": null
+            },
+            {
+              "step": 111,
+              "velocity": 95,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    },
+    {
+      "slot": 11,
+      "label": "breakdown",
+      "start_s": 354.25,
+      "end_s": 405.13,
+      "bars": 8,
+      "steps": 128,
+      "repeats": 4.0,
+      "tracks": [
+        {
+          "index": 1,
+          "role": "Kick",
+          "source": "drums 30-120 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 2,
+          "role": "Rumble",
+          "source": "drums 30-90 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 3,
+          "role": "Clap / snare",
+          "source": "drums 300-3000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 4,
+          "role": "Perc",
+          "source": "drums 120-1500 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 5,
+          "role": "Id1",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 6,
+          "role": "Hat ferme",
+          "source": "drums 7000-16000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 7,
+          "role": "Hat ouvert",
+          "source": "drums 5000-12000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 8,
+          "role": "Ride",
+          "source": "drums 3000-6000 Hz",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 9,
+          "role": "Basse",
+          "source": "bass 40-400 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 2,
+              "velocity": 40,
+              "note": 28
+            },
+            {
+              "step": 98,
+              "velocity": 57,
+              "note": 34
+            }
+          ]
+        },
+        {
+          "index": 10,
+          "role": "Lead",
+          "source": "other 300-4000 Hz",
+          "active": true,
+          "level": 0.94,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": 71
+            }
+          ]
+        },
+        {
+          "index": 11,
+          "role": "Atmo",
+          "source": "other 100-8000 Hz",
+          "active": true,
+          "level": 1.0,
+          "trigs": [
+            {
+              "step": 0,
+              "velocity": 40,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 12,
+          "role": "Vocal",
+          "source": "vocals 200-5000 Hz",
+          "active": false,
+          "level": 0.09,
+          "trigs": []
+        },
+        {
+          "index": 13,
+          "role": "Id2",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 14,
+          "role": "Id3",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        },
+        {
+          "index": 15,
+          "role": "FX",
+          "source": "structure (heuristique)",
+          "active": true,
+          "level": 0.0,
+          "trigs": [
+            {
+              "step": 112,
+              "velocity": 69,
+              "note": null
+            },
+            {
+              "step": 116,
+              "velocity": 88,
+              "note": null
+            },
+            {
+              "step": 120,
+              "velocity": 107,
+              "note": null
+            },
+            {
+              "step": 124,
+              "velocity": 127,
+              "note": null
+            }
+          ]
+        },
+        {
+          "index": 16,
+          "role": "Reserve",
+          "source": "",
+          "active": false,
+          "level": 0.0,
+          "trigs": []
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "index": 0,
+      "label": "intro",
+      "bar": 0,
+      "bars": 7,
+      "start_s": 55.47,
+      "end_s": 66.73,
+      "pattern_slot": 1,
+      "active": [
+        3,
+        4,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 1,
+      "label": "main",
+      "bar": 7,
+      "bars": 20,
+      "start_s": 66.73,
+      "end_s": 98.73,
+      "pattern_slot": 2,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        9
+      ]
+    },
+    {
+      "index": 2,
+      "label": "main",
+      "bar": 27,
+      "bars": 4,
+      "start_s": 98.73,
+      "end_s": 105.12,
+      "pattern_slot": 3,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "index": 3,
+      "label": "main",
+      "bar": 31,
+      "bars": 8,
+      "start_s": 105.12,
+      "end_s": 117.93,
+      "pattern_slot": 4,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "index": 4,
+      "label": "peak",
+      "bar": 39,
+      "bars": 16,
+      "start_s": 117.93,
+      "end_s": 143.53,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 5,
+      "label": "main",
+      "bar": 55,
+      "bars": 24,
+      "start_s": 143.53,
+      "end_s": 181.93,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 6,
+      "label": "peak",
+      "bar": 79,
+      "bars": 44,
+      "start_s": 181.93,
+      "end_s": 252.33,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 7,
+      "label": "peak",
+      "bar": 123,
+      "bars": 4,
+      "start_s": 252.33,
+      "end_s": 258.71,
+      "pattern_slot": 7,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        12
+      ]
+    },
+    {
+      "index": 8,
+      "label": "breakdown",
+      "bar": 127,
+      "bars": 4,
+      "start_s": 258.71,
+      "end_s": 265.13,
+      "pattern_slot": 8,
+      "active": [
+        9
+      ]
+    },
+    {
+      "index": 9,
+      "label": "main",
+      "bar": 131,
+      "bars": 8,
+      "start_s": 265.13,
+      "end_s": 277.93,
+      "pattern_slot": 9,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        9
+      ]
+    },
+    {
+      "index": 10,
+      "label": "peak",
+      "bar": 139,
+      "bars": 36,
+      "start_s": 277.93,
+      "end_s": 335.51,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 11,
+      "label": "breakdown",
+      "bar": 175,
+      "bars": 12,
+      "start_s": 335.51,
+      "end_s": 354.25,
+      "pattern_slot": 10,
+      "active": [
+        9,
+        12
+      ]
+    },
+    {
+      "index": 12,
+      "label": "breakdown",
+      "bar": 187,
+      "bars": 32,
+      "start_s": 354.25,
+      "end_s": 405.13,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 13,
+      "label": "peak",
+      "bar": 219,
+      "bars": 36,
+      "start_s": 405.13,
+      "end_s": 462.72,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 14,
+      "label": "main",
+      "bar": 255,
+      "bars": 24,
+      "start_s": 462.72,
+      "end_s": 501.12,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "index": 15,
+      "label": "outro",
+      "bar": 279,
+      "bars": 24,
+      "start_s": 501.12,
+      "end_s": 539.16,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11
+      ]
+    }
+  ],
+  "mutes": [
+    {
+      "start_s": 55.47,
+      "bar": 0,
+      "pattern_slot": 1,
+      "active": [
+        3,
+        4,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 66.73,
+      "bar": 7,
+      "pattern_slot": 2,
+      "active": [
+        1,
+        2,
+        3,
+        9,
+        15
+      ]
+    },
+    {
+      "start_s": 79.52,
+      "bar": 15,
+      "pattern_slot": 2,
+      "active": [
+        1,
+        2,
+        3,
+        9,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 92.33,
+      "bar": 23,
+      "pattern_slot": 2,
+      "active": [
+        1,
+        2,
+        3,
+        9,
+        15
+      ]
+    },
+    {
+      "start_s": 98.73,
+      "bar": 27,
+      "pattern_slot": 3,
+      "active": [
+        1,
+        2,
+        3,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    {
+      "start_s": 105.12,
+      "bar": 31,
+      "pattern_slot": 4,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9
+      ]
+    },
+    {
+      "start_s": 117.93,
+      "bar": 39,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 130.73,
+      "bar": 47,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 143.53,
+      "bar": 55,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "start_s": 156.28,
+      "bar": 63,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "start_s": 169.13,
+      "bar": 71,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "start_s": 181.93,
+      "bar": 79,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 194.73,
+      "bar": 87,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 207.53,
+      "bar": 95,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 220.34,
+      "bar": 103,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 233.12,
+      "bar": 111,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 245.93,
+      "bar": 119,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 252.33,
+      "bar": 123,
+      "pattern_slot": 7,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        8,
+        9,
+        12
+      ]
+    },
+    {
+      "start_s": 258.71,
+      "bar": 127,
+      "pattern_slot": 8,
+      "active": [
+        9,
+        15
+      ]
+    },
+    {
+      "start_s": 265.13,
+      "bar": 131,
+      "pattern_slot": 9,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        9,
+        15
+      ]
+    },
+    {
+      "start_s": 277.93,
+      "bar": 139,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 290.73,
+      "bar": 147,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 303.53,
+      "bar": 155,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 316.33,
+      "bar": 163,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 329.13,
+      "bar": 171,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 335.51,
+      "bar": 175,
+      "pattern_slot": 10,
+      "active": [
+        9,
+        12
+      ]
+    },
+    {
+      "start_s": 347.92,
+      "bar": 183,
+      "pattern_slot": 10,
+      "active": [
+        9,
+        11,
+        12
+      ]
+    },
+    {
+      "start_s": 354.25,
+      "bar": 187,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 366.99,
+      "bar": 195,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 379.68,
+      "bar": 203,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 392.27,
+      "bar": 211,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 405.13,
+      "bar": 219,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 417.93,
+      "bar": 227,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 430.67,
+      "bar": 235,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 443.53,
+      "bar": 243,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 456.32,
+      "bar": 251,
+      "pattern_slot": 5,
+      "active": [
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 462.72,
+      "bar": 255,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "start_s": 475.52,
+      "bar": 263,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "start_s": 488.33,
+      "bar": 271,
+      "pattern_slot": 6,
+      "active": [
+        1,
+        2,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "start_s": 501.12,
+      "bar": 279,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 513.83,
+      "bar": 287,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    },
+    {
+      "start_s": 526.52,
+      "bar": 295,
+      "pattern_slot": 11,
+      "active": [
+        9,
+        10,
+        11,
+        15
+      ]
+    }
+  ],
+  "generated_at": "2026-11-06T13:02:50+00:00",
+  "method": "stem_band_fold_v2",
+  "chain": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    5,
+    7,
+    8,
+    9,
+    5,
+    10,
+    11,
+    5,
+    6,
+    11
+  ]
+}
