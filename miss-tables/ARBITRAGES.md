@@ -7653,6 +7653,25 @@ l'app en entier. Le format est dans `SPEC.md`, « Écrans rendus à
    réception : la redite tient lieu de reprise. Débit au repos, 16 x 299
    = 4 784 octets par seconde ; à vérifier à l'essai quand une voix
    sonne et que les valeurs jouées redessinent la page à chaque passage.
+   **Essai du 2026-12-28, révisé** : l'écran de la MK2 décrochait en
+   réglant les filtres. Mesuré sur le port de l'app, par deux écoutes
+   indépendantes de `mr-brain` : 16 tranches par seconde au repos sans
+   perte ; 26 à 50 par seconde quand la page bouge, puis aucune tranche
+   pendant 12 à 38 s (trois silences en 3 minutes), l'app tournant et
+   envoyant toujours. La perte est entre l'envoi et les auditeurs ; sa
+   cause n'est pas établie (hypothèse : le débit). Correctif v0.72.2 :
+   plafond de 20 tranches par seconde, changées d'abord, les autres
+   redites à tour de rôle (`screenlink::Pacer`). À remesurer avec l'app
+   relancée ; si les silences restent, le débit n'est pas la cause.
+   **Remesuré le 2026-12-28, app relancée** : 18 à 20 tranches par
+   seconde, aucun silence en 120 s, l'écran ne décroche plus d'après
+   l'utilisateur, mais il traîne. Plafond remonté à 30 (v0.72.3), à
+   l'essai. Piste si 30 décroche ou traîne encore : n'envoyer que les
+   colonnes changées d'une tranche et plafonner en octets.
+   **Suite du 2026-12-28** : à 30, aucun silence en 120 s (27 à 29
+   tranches par seconde), mais l'écran traîne encore beaucoup. Bandes
+   partielles codées (v0.73.0, message `7D 03`, plafond de 9 000 octets
+   par seconde, `mr-brain` v0.83.0 pour les lire) ; à essayer.
 4. **L'app envoie toujours**, sans savoir si `mr-brain` écoute ni quelle
    track la MK2 a choisie : c'est `mr-brain` qui décide de montrer.
 5. **Rien de propre à la MK2 dans le dessin** : ce sont les écrans de la

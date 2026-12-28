@@ -110,6 +110,38 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.73.0] - 2026-12-28
+
+### Ajouté
+
+- [21.D] Bandes partielles vers `mr-brain` : message `7D 03 <écran>
+  <tranche> <col> <count>`, les seules colonnes d'octets changées d'une
+  tranche (82 octets pour une case de 8 colonnes, au lieu de 299). Le
+  plafond se compte en octets : 9 000 par seconde, le débit tenu sans
+  silence à l'essai. Au repos, une tranche entière redite à tour de
+  rôle, 16 par seconde. Demande `mr-brain` v0.83.0 ou plus.
+
+## [0.72.3] - 2026-12-28
+
+### Modifié
+
+- [21.D] Plafond des écrans vers `mr-brain` remonté de 20 à 30 tranches
+  par seconde : à 20 l'écran de la MK2 ne décrochait plus mais traînait.
+  À l'essai, 30 est dans la zone non mesurée.
+
+## [0.72.2] - 2026-12-28
+
+### Corrigé
+
+- [21.D] Écrans vers `mr-brain` à débit plafonné : 20 tranches par
+  seconde au plus, les tranches changées d'abord, les autres redites à
+  tour de rôle (`screenlink::Pacer`, `host/ScreenLink.h`). Avant, une
+  page qui bouge (filtre réglé, voix qui sonne) envoyait 26 à 50
+  tranches par seconde, puis plus rien n'arrivait aux auditeurs du port
+  pendant 12 à 38 s : l'écran de la MK2 revenait à celui de `mr-brain`.
+  La cause de la perte n'est pas établie ; à remesurer avec l'app
+  relancée.
+
 ## [0.72.1] - 2026-12-28
 
 ### Corrigé

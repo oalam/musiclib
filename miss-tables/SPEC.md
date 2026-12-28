@@ -1146,11 +1146,23 @@ track au synthé est choisie (sa 34.D).
   256 octets de la tranche sont tassés par groupes de 7, chacun précédé
   d'un octet qui porte leurs bits de poids fort : 256 + 37 = 293. C'est
   le format des écrans de `miss-track` (`host/ScreenLink.h`).
-- **Cadence** : les tranches qui ont changé, deux fois moins souvent
-  que le dessin (15 Hz) ; les 16 tranches une fois par seconde, pour un
-  `mr-brain` lancé après l'app. Un message fait 4 + 293 + 2 = 299
-  octets : 16 x 299 = 4 784 octets par seconde au repos, 15 fois plus
-  (71 760) si tout change à chaque envoi.
+- **Bande partielle** (v0.73.0) : `7D 03 <écran> <tranche> <col>
+  <count> <octets de 7 bits>`, les colonnes d'octets `col` à
+  `col + count - 1` (0 à 31) des 8 lignes de la tranche, ligne après
+  ligne, tassées comme une tranche. Une case de 8 colonnes fait
+  6 + 64 + 10 + 2 = 82 octets au lieu de 299.
+- **Cadence** : 9 000 octets par seconde au plus (`maxBytesPerSecond`),
+  F0 et F7 compris. Les bandes qui ont changé passent d'abord, à tour
+  de rôle, réduites aux colonnes changées (la tranche entière si elles
+  le sont presque toutes). Sans rien de changé, une tranche entière est
+  redite à tour de rôle, 16 par seconde : les deux écrans en une
+  seconde, pour un `mr-brain` lancé après l'app.
+- **Pourquoi un plafond** (mesures du 2026-12-28 sur le port de l'app) :
+  sans lui, une page qui bouge envoyait 26 à 91 tranches par seconde,
+  puis plus rien n'arrivait aux auditeurs pendant 12 à 38 s. 30 tranches
+  par seconde en continu (8 970 octets) : aucun silence en 120 s, mais
+  l'écran de la MK2 traînait, d'où les bandes partielles. La cause de la
+  perte au-delà n'est pas établie.
 - L'app envoie toujours, qu'on l'écoute ou non, et ce qu'elle affiche :
   la partie visée, la page, les valeurs jouées.
 

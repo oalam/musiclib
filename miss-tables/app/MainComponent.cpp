@@ -717,29 +717,15 @@ void MainComponent::timerCallback()
     }
     if (++ticks % 3 == 0)
         updateLabels();
-    // Ecrans vers mr-brain (slice 21.D) : les tranches changees a 15 Hz, tout une fois
-    // par seconde (mr-brain lance apres l'app, ou tranche perdue).
-    if (ticks % 2 == 0)
-        sendScreens (ticks % timerHz == 0);
+    // Ecrans vers mr-brain (slice 21.D) : a debit plafonne, les tranches changees
+    // d'abord, les autres redites a tour de role (host/ScreenLink.h, Pacer).
+    sendScreens();
 }
 
-void MainComponent::sendScreens (bool all)
+void MainComponent::sendScreens()
 {
-    namespace link = host::screenlink;
-    for (int s = 0; s < link::screens; ++s)
-    {
-        const std::uint8_t* pixels = screens[(std::size_t) s].data();
-        auto& sent = sentScreens[(std::size_t) s];
-        for (int c = 0; c < link::chunks; ++c)
-        {
-            const auto from = pixels + c * link::chunkBytes;
-            const auto to = sent.begin() + c * link::chunkBytes;
-            if (! all && std::equal (from, from + link::chunkBytes, to))
-                continue;
-            std::copy (from, from + link::chunkBytes, to);
-            host.sendScreenChunk (link::pack (pixels, s, c));
-        }
-    }
+    screenPacer.step ({ screens[0].data(), screens[1].data() }, timerHz,
+                      [this] (const std::uint8_t* data, int size) { host.sendScreenChunk (data, size); });
 }
 
 void MainComponent::updateLabels()

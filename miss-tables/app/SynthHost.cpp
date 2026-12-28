@@ -26,10 +26,10 @@ SynthHost::SynthHost()
     virtualOut = juce::MidiOutput::createNewDevice (virtualPortName);
 }
 
-void SynthHost::sendScreenChunk (const host::screenlink::Message& chunk)
+void SynthHost::sendScreenChunk (const std::uint8_t* data, int size)
 {
     if (virtualOut != nullptr)
-        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (chunk.data(), static_cast<int> (chunk.size())));
+        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (data, size));
 }
 
 SynthHost::~SynthHost()

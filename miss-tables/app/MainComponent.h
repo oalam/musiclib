@@ -64,7 +64,7 @@ private:
     void updateLabels();
     void pollKeyboard();
     void pollRemote();          // commandes de la MK2 recues par le port (slice 21.A)
-    void sendScreens (bool all); // ecrans vers mr-brain : les tranches changees, ou toutes (slice 21.D)
+    void sendScreens(); // ecrans vers mr-brain, a debit plafonne (slice 21.D)
     // Un encodeur tourne de `steps` pas bruts, au clavier du Mac ou depuis la MK2.
     void turnEncoder (int encoder, int steps, bool fine, bool alt, bool option);
     void setEditing (bool shouldEdit);
@@ -105,7 +105,7 @@ private:
     int peakAge = 0;
     int ticks = 0;
     // Derniers ecrans envoyes a mr-brain, pour n'envoyer que les tranches changees.
-    std::array<std::array<std::uint8_t, host::screenlink::frameBytes>, 2> sentScreens {};
+    host::screenlink::Pacer screenPacer;
 };
 
 } // namespace misstables

@@ -146,7 +146,7 @@ public:
 
     /** Une tranche d'ecran vers mr-brain (slice 21.D), en SysEx sur le port
         de sortie de l'app. Fil des messages. Sans port : rien. */
-    void sendScreenChunk (const host::screenlink::Message& chunk);
+    void sendScreenChunk (const std::uint8_t* data, int size);
 
     static juce::File settingsFolder();
 
