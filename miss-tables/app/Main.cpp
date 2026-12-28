@@ -1,4 +1,5 @@
 #include "app/MainComponent.h"
+#include "app/StayAwake.h"
 
 namespace
 {
@@ -29,6 +30,7 @@ public:
     // Ligne de commande : le chemin d'un patch JSON, ou rien.
     void initialise (const juce::String& commandLine) override
     {
+        misstables::app::stayAwake(); // pas de veille de l'app en arriere-plan (ecrans vers mr-brain)
         window = std::make_unique<MainWindow> (getApplicationName(), commandLine.trim().unquoted());
     }
     void shutdown() override { window.reset(); }

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.72.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.72.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -168,6 +168,7 @@ if(MISSTABLES_BUILD_APP)
     target_sources(MissTables PRIVATE
         app/Main.cpp
         app/MainComponent.cpp
+        app/StayAwake.mm
         app/SynthHost.cpp)
     target_include_directories(MissTables PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_definitions(MissTables PRIVATE

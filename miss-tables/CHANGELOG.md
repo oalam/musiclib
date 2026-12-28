@@ -110,6 +110,18 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.72.1] - 2026-12-28
+
+### Corrigé
+
+- Écrans envoyés à `mr-brain` [21.D] : la fenêtre en arrière-plan, macOS
+  mettait l'app en veille (App Nap) et son minuteur s'arrêtait plusieurs
+  secondes ; 13,7 s sans une tranche mesurées le 2026-12-28, iTerm2 au
+  premier plan. Passé 3 s, `mr-brain` reprenait ses propres écrans sur
+  la MK2. L'app demande maintenant à rester éveillée tant qu'elle tourne
+  (`app/StayAwake.mm`, `NSProcessInfo beginActivityWithOptions`). Bâtie,
+  pas encore remesurée après relance de l'app.
+
 ## [0.72.0] - 2026-12-28
 
 ### Ajouté
