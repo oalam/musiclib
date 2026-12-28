@@ -250,4 +250,22 @@ namespace misstables::icon
     // A a D, droit : E a H) ecrit « NOM LONG=valeur » a la place du nom du
     // patch ou de la partie, et la valeur prend la place du nom sous le dessin.
     void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr, const Marks& marks = {});
+
+    // Page PERF (ARBITRAGES.md, slice 23) : les macros 1 a 4 des deux
+    // parties, ecran gauche pour la partie 1, droit pour la partie 2. Hors
+    // des pages d'un patch : elle ne depend pas de la partie visee.
+    namespace perf
+    {
+        inline constexpr int macros = 4; // par partie : une par encodeur
+        // Role par rang des patchs livres (SPEC.md, « Macros des patchs livres »).
+        inline constexpr std::array<std::string_view, macros> names{"TON", "BITE", "MOVE", "SPACE"};
+        // Ligne du haut : la zone de chaque bouton d'ecran de la MK2.
+        inline constexpr std::array<std::string_view, 8> zones{"OP", "MTRX", "SRC", "FILT", "AMP", "ENV", "LFO", "FX"};
+    }
+    // Vrai si une route du patch part de la macro (0 a 7).
+    bool macroRouted(const Patch& patch, int macro);
+    // Par ecran : les zones des 4 boutons en haut, « P1 NOM », puis 4 cases
+    // (barre, nom, valeur de 0 a 127). Macro sans route : case vide. Partie
+    // nulle (eteinte) : ecran vide sous la ligne des zones.
+    void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second);
 }

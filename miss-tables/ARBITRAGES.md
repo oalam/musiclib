@@ -7815,6 +7815,99 @@ Mesures dans `CHANGELOG.md`, 0.74.0. Choix posés en codant, à confirmer
   diagnostic), à cadrer dans la slice 21 si elle se confirme.
 - Remise à niveau des 103 patchs par la clé `level`.
 
+## Slice 23 : page des macros des deux parties (cadrée et arbitrée le 2026-12-28 : propositions 1 à 9 confirmées ; 23.A et 23.B codées, v0.75.0, jamais essayée)
+
+Exemple visé : la MK2 entre en mode SCENE, ses écrans montrent la page
+`PERF`. L'encodeur 1 ouvre le filtre de `acid/core` en partie 1
+(macro 1, « ton »), l'encodeur 8 pousse la réverbe de `lead/stab-rave`
+en partie 2 (macro 4, « espace »), sans changer de partie.
+
+Demande de l'utilisateur du 2026-12-28 : une page de macros très
+accessible, la première du mode SCENE, avec les macros des deux voies.
+Les gestes de la MK2 sont dans `mr-brain/ARBITRAGES.md`, « Slice 37 ».
+
+### Ce qui existe
+
+- Les macros sont des paramètres du patch (`macro1` à `macro8`, de 0 à
+  1), sources des routes. Les 103 patchs livrés portent les macros 1 à
+  4, au même rôle par rang (ton, mordant, mouvement, espace ; `SPEC.md`,
+  « Macros des patchs livrés »).
+- Aucune page ne les montre, aucune commande MIDI ne les règle.
+- Les pages de la façade ne règlent que la partie visée.
+
+### Arbitré par l'utilisateur le 2026-12-28
+
+- **4 + 4** : encodeurs 1 à 4, macros 1 à 4 de la partie 1 ; encodeurs
+  5 à 8, macros 1 à 4 de la partie 2. Les macros 5 à 8 ne sont pas sur
+  cette page.
+- **Page d'arrivée du mode SCENE** : les 8 boutons d'écran gardent
+  leurs 8 zones.
+
+### Découpage
+
+| Sous-slice | Contenu |
+|---|---|
+| 23.A | page `PERF` à deux parties dans la façade et la fenêtre |
+| 23.B | commande de la MK2 (CC 108) et écrans rendus à `mr-brain` |
+| 23.C | manuel et `SPEC.md` |
+
+### Propositions (toutes confirmées le 2026-12-28)
+
+1. **Une page `PERF`, hors des zones** : elle ne dépend pas de la
+   partie visée. Écran gauche, bandeau `P1` et le nom du patch de la
+   partie 1, cases `M1` à `M4` ; écran droit, `P2` et son patch, cases
+   `M1` à `M4`.
+2. **Nom des cases** : `TON`, `BITE`, `MOVE`, `SPACE` sous chaque
+   barre, d'après le rôle par rang des patchs livrés. Un patch qui ne
+   suit pas la convention (`bass/wobble`, `fx/sirene`) garde ces noms :
+   pas de nom de macro dans le patch pour l'instant.
+3. **Dessin** : une barre de niveau par macro, valeur de 0 à 127.
+4. **Partie 2 éteinte** : écran droit vide, encodeurs 5 à 8 sans effet.
+5. **Macro sans route** dans le patch : case dessinée vide, l'encodeur
+   ne règle rien (comme une route libre de la page `MOD`).
+6. **Commande** : CC 108 du canal 16, valeur 127 = afficher `PERF`.
+   Un CC de zone (103) ou de page (104) la quitte. Les CC d'encodeur
+   (16 à 39) règlent les macros tant qu'elle est affichée.
+7. **Dans la fenêtre du Mac** : touche `P` pour l'afficher, sans module
+   au schéma.
+8. **La valeur d'une macro reste un paramètre du patch** : elle est
+   sauvée avec lui, et un changement de patch la reprend du fichier. Un
+   patch livré repart donc à 0.
+9. **Gestes de page** (défaut, état sauvé, hasard) : défaut et état
+   sauvé agissent sur les 8 cases ; pas de hasard sur `PERF`.
+
+### État de la slice 23 (23.A et 23.B codées le 2026-12-28, v0.75.0, 396 tests verts, jamais essayée)
+
+Demande de l'utilisateur en confirmant : la ligne du haut des écrans a
+la place de nommer les boutons d'écran. Fait sur `PERF` : `OP MTRX SRC
+FILT` à gauche, `AMP ENV LFO FX` à droite, une zone par bouton. Choix
+posés en codant, à confirmer à l'essai :
+
+1. **Les zones ne sont nommées que sur `PERF`.** Les autres pages
+   gardent leur bandeau (module à gauche, parties à droite) ; les y
+   nommer aussi est à cadrer si l'essai le demande.
+2. **Le bandeau `P1` / `P2` descend d'une ligne** sur `PERF`, sous un
+   trait : « P1 NOM » à gauche de chaque écran, sans vidéo inverse.
+3. **Pas d'un encodeur** : 1 / 127 par pas reçu, accéléré ou fin ; les
+   pas bruts (CC 16 à 23) sont ignorés sur `PERF`.
+4. **L'état « `PERF` affichée » est tenu par la fenêtre**, pas par la
+   façade : pas de module `PERF` au schéma, pas de valeurs jouées sur
+   la page.
+5. **Gestes de page** (proposition 9) non codés : défaut et état sauvé
+   n'agissent pas sur `PERF`.
+6. **Liste des patchs (BROWSE tenu)** : elle prend l'écran gauche
+   par-dessus `PERF`, comme sur les autres pages.
+
+Reste 23.C : le manuel des macros (`19-modulation.md`, en cours de
+modification par une autre session le 2026-12-28) ; `04-app-mac.md` et
+la table des CC de `SPEC.md` sont à jour.
+
+### Hors périmètre
+
+- Macros 5 à 8 sur la MK2, nom de macro porté par le patch.
+- Macros bougées par les verrous `VAL1` à `VAL8` de la DT2 (21.B).
+- Valeur des macros gardée par pattern ou par projet (21.C).
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

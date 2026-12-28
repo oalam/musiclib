@@ -79,6 +79,16 @@ public:
 
     /** Le patch de la partie visee, reglages faits en jeu compris : ce que lisent les dessins. */
     const Patch& currentPatch() const noexcept { return parts[index (focus)].patch; }
+    /** Le patch d'une partie, visee ou non (page PERF, slice 23). */
+    const Patch& patchOf (int part) const noexcept { return parts[index (part)].patch; }
+    /** Comme setParam, pour une partie nommee : la partie visee ne change pas. */
+    void setParamOf (int part, int id, float value)
+    {
+        const int was = focus;
+        focus = part;
+        setParam (id, value);
+        focus = was;
+    }
     /** L'etat sauve de la partie visee (ARBITRAGES.md, slice 14.D) : le patch
         tel que lu sur le disque, ou tel qu'ecrit par la derniere sauvegarde ;
         le patch de depart tant qu'aucun fichier n'est charge. */

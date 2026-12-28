@@ -92,3 +92,14 @@ TEST_CASE("commandes de la MK2 : choix du patch", "[remote]")
     REQUIRE(remote::fromMidi(cc16, 107, 5, c));
     CHECK(c.steps == 1);
 }
+
+TEST_CASE("remote : le CC 108 a 127 affiche la page PERF", "[remote]")
+{
+    // ARBITRAGES.md, slice 23, proposition 6.
+    const std::uint8_t cc16 = 0xb0 | (remote::channel - 1);
+    remote::Command c;
+    REQUIRE(remote::fromMidi(cc16, remote::ccPerf, 127, c));
+    CHECK(c.kind == remote::Command::Kind::perf);
+    CHECK_FALSE(remote::fromMidi(cc16, remote::ccPerf, 0, c));
+    CHECK_FALSE(remote::fromMidi(0xb0, remote::ccPerf, 127, c)); // autre canal
+}

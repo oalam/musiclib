@@ -1133,6 +1133,7 @@ Zones (`host/Facade`, `pressZone`) :
 | 8 | `FX` | `FX`, puis `BUS` |
 
 - Une zone quittée puis reprise retrouve le module qu'elle montrait, à
+| 108 | page `PERF` : macros 1 à 4 de la partie 1 (encodeurs 1 à 4) et de la partie 2 (encodeurs 5 à 8) ; un CC 103 ou 104 la quitte (slice 23) | 127 |
   sa page.
 - `OP`, `SRC`, `MIXER`, `RESO`, `STEPS`, `MOD`, `FX` et `BUS` gardent
   leurs pages pour le CC 104 (les flèches verticales du clavier).

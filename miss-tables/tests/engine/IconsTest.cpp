@@ -1490,3 +1490,39 @@ TEST_CASE("valeurs chiffrees : les 8 valeurs en gros a la place des dessins, le 
     REQUIRE(lit(right, 3 * icon::caseWidth + 3, y0, icon::width, icon::height) > 0);
     REQUIRE(lit(right, 3 * icon::caseWidth + 3, y0, icon::width, icon::height) < lit(drawnRight, 3 * icon::caseWidth + 3, y0, icon::width, icon::height));
 }
+
+TEST_CASE("page PERF : les macros des deux parties, une case par macro routee", "[icons][perf]")
+{
+    // ARBITRAGES.md, slice 23.
+    Patch first = defaultPatch();
+    first.name = "un";
+    setRoute(first, 0, source::macro1, param::ofFilter(0, flt::cutoff));
+    setRoute(first, 1, source::macro4, param::ofFilter(0, flt::res));
+    first.params[param::ofMacro(0)] = 0.5f;
+    CHECK(icon::macroRouted(first, 0));
+    CHECK_FALSE(icon::macroRouted(first, 1));
+    CHECK(icon::macroRouted(first, 3));
+
+    Screen left(Screen::maxWidth), right(Screen::maxWidth);
+    icon::drawPerf(left, right, &first, nullptr);
+    const int under = 12; // sous la ligne des zones
+    // Ligne du haut : une zone par bouton d'ecran, sur les deux ecrans.
+    for (int c = 0; c < 4; ++c)
+    {
+        CHECK(lit(left, c * icon::caseWidth, 0, icon::caseWidth, 9) > 0);
+        CHECK(lit(right, c * icon::caseWidth, 0, icon::caseWidth, 9) > 0);
+    }
+    // Partie 1 : macros 1 et 4 dessinees, 2 et 3 sans route, donc vides.
+    CHECK(lit(left, 0, 24, icon::caseWidth, 40) > 0);
+    CHECK(lit(left, icon::caseWidth, 24, 2 * icon::caseWidth, 40) == 0);
+    CHECK(lit(left, 3 * icon::caseWidth, 24, icon::caseWidth, 40) > 0);
+    // Partie 2 eteinte : rien sous la ligne des zones.
+    CHECK(lit(right, 0, under, Screen::maxWidth, Screen::height - under) == 0);
+
+    // La barre suit la valeur.
+    Screen more(Screen::maxWidth), other(Screen::maxWidth);
+    first.params[param::ofMacro(0)] = 1.0f;
+    icon::drawPerf(more, other, &first, &first);
+    CHECK(lit(more, 0, 24, icon::caseWidth, 9) > lit(left, 0, 24, icon::caseWidth, 9));
+    CHECK(lit(other, 0, under, Screen::maxWidth, Screen::height - under) > 0);
+}

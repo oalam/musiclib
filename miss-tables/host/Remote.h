@@ -26,10 +26,11 @@ namespace misstables::host::remote
     inline constexpr int ccBrowser = 105;    // 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermee (21.E)
     inline constexpr int ccPatch = 106;      // valeur relative : patchs plus loin dans la famille, un par cran
     inline constexpr int ccFamily = 107;     // valeur relative : famille suivante ou precedente
+    inline constexpr int ccPerf = 108;       // 127 : page PERF, les macros des deux parties (slice 23)
 
     struct Command
     {
-        enum class Kind { part, zone, page, turn, browser, patch, family };
+        enum class Kind { part, zone, page, turn, browser, patch, family, perf };
         // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case.
         enum class Scale { raw, fast, fine };
         Kind kind = Kind::part;
@@ -89,6 +90,11 @@ namespace misstables::host::remote
         if (cc == ccFamily && relative(value) != 0)
         {
             out = {Command::Kind::family, 0, relative(value) > 0 ? 1 : -1, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccPerf && value == 127)
+        {
+            out = {Command::Kind::perf, 0, 0, Command::Scale::raw};
             return true;
         }
         return false;

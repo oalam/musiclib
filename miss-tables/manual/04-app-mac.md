@@ -257,6 +257,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `Ctrl` + `Maj` + `Retour arrière` | en `EDIT` : les 8 cases de la page à leurs défauts |
 | `Ctrl` + `Entrée` | en `EDIT` : tirage au hasard des cases de la page, nouveau à chaque appui. Épargnés : `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case (`LVL`, `NLVL`), le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT` : les 8 valeurs chiffrées à la place des dessins |
+| `P` | page `PERF` : les macros 1 à 4 des deux parties, partie 1 sur l'écran gauche (encodeurs 1 à 4), partie 2 sur le droit (encodeurs 5 à 8) ; `P` de nouveau ou une flèche la quitte. La ligne du haut nomme la zone de chaque bouton d'écran de la MK2 ; une macro que le patch ne route nulle part reste vide |
 | `Cmd` + `S` | sauver |
 
 Les touches sont celles d'un clavier AZERTY ; sur un autre clavier, ce

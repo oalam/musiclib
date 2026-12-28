@@ -2493,6 +2493,50 @@ namespace misstables::icon
         return page;
     }
 
+    bool macroRouted(const Patch& patch, int macro)
+    {
+        for (const Route& route : patch.routes)
+            if (route.source == source::macro1 + macro)
+                return true;
+        return false;
+    }
+
+    void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second)
+    {
+        using screen::Screen;
+        constexpr int zoneY = 1, lineY = 10, nameY = 13, barY = 24, barH = 9, labelY = 37, valueY = 48;
+        const auto centred = [](Screen& s, int column, int y, std::string_view text)
+        {
+            s.text(column * caseWidth + (caseWidth - Screen::textWidth(text)) / 2, y, text);
+        };
+        const std::array<Screen*, 2> screens{&left, &right};
+        const std::array<const Patch*, 2> patches{first, second};
+        for (std::size_t which = 0; which < 2; ++which)
+        {
+            Screen& s = *screens[which];
+            for (int c = 0; c < perf::macros; ++c)
+                centred(s, c, zoneY, perf::zones[which * 4 + static_cast<std::size_t>(c)]);
+            s.fill(0, lineY, Screen::maxWidth, 1);
+            const Patch* patch = patches[which];
+            if (patch == nullptr)
+                continue;
+            s.text(3, nameY, shown((which == 0 ? "P1 " : "P2 ") + patch->name, 30));
+            for (int c = 0; c < perf::macros; ++c)
+            {
+                if (!macroRouted(*patch, c))
+                    continue;
+                const float v = std::clamp(patch->params[static_cast<std::size_t>(param::ofMacro(c))], 0.0f, 1.0f);
+                const int x = c * caseWidth + 4;
+                const int w = caseWidth - 8;
+                s.fill(x, barY, w, barH);
+                s.fill(x + 1, barY + 1, w - 2, barH - 2, false);
+                s.fill(x + 2, barY + 2, static_cast<int>(std::lround(v * static_cast<float>(w - 4))), barH - 4);
+                centred(s, c, labelY, perf::names[static_cast<std::size_t>(c)]);
+                centred(s, c, valueY, std::to_string(static_cast<int>(std::lround(v * 127.0f))));
+            }
+        }
+    }
+
     void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live, const Marks& marks)
     {
         if (live != nullptr && !live->sounding)

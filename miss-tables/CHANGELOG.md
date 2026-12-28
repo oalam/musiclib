@@ -110,6 +110,21 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
+## [0.75.0] - 2026-12-28
+
+### Ajouté
+
+- [23.A] Page `PERF` : les macros 1 à 4 des deux parties sur une seule
+  page, écran gauche pour la partie 1, écran droit pour la partie 2.
+  Encodeurs 1 à 4 : partie 1 ; 5 à 8 : partie 2, sans changer de partie
+  visée. Cases `TON`, `BITE`, `MOVE`, `SPACE`, barre et valeur de 0 à
+  127 ; une macro sans route dans le patch reste vide. Touche `P` dans
+  la fenêtre ; les flèches la quittent.
+- [23.A] Ligne du haut de la page `PERF` : le nom de la zone de chaque
+  bouton d'écran de la MK2 (`OP MTRX SRC FILT`, `AMP ENV LFO FX`).
+- [23.B] Commande de la MK2 : CC 108 du canal 16, valeur 127, affiche
+  `PERF` ; un CC de zone (103) ou de page (104) la quitte.
+
 ## [0.74.0] - 2026-12-28
 
 ### Ajouté

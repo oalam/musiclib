@@ -93,6 +93,8 @@ private:
     int touchTicks = 0;       // passages du timer depuis le dernier pas d'encodeur : la case touchee se relache apres 1 s
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
+    bool perfPage = false;    // page PERF affichee : macros des deux parties (slice 23)
+    void turnPerf (int encoder, int steps);
     bool browsing = false;    // BROWSE tenu sur la MK2 : la liste des patchs sur l'ecran gauche (slice 21.E)
     std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent
     std::unique_ptr<juce::LookAndFeel> look; // habillage des boutons (slice 16.A)

@@ -502,8 +502,26 @@ void MainComponent::pollKeyboard()
     }
 }
 
+void MainComponent::turnPerf (int encoder, int steps)
+{
+    // Encodeurs 1 a 4 : macros 1 a 4 de la partie 1 ; 5 a 8 : celles de la partie 2.
+    const int part = encoder / icon::perf::macros;
+    const int macro = encoder % icon::perf::macros;
+    if (encoder < 0 || part >= numParts || ! host.partOn (part) || ! icon::macroRouted (host.patchOf (part), macro))
+        return;
+    const int id = param::ofMacro (macro);
+    const float now = host.patchOf (part).params[(size_t) id];
+    host.setParamOf (part, id, juce::jlimit (0.0f, 1.0f, now + (float) steps / 127.0f));
+    screensStale = true;
+}
+
 void MainComponent::turnEncoder (int encoder, int steps, bool fine, bool alt, bool option)
 {
+    if (perfPage) // clavier du Mac sur la page PERF : memes encodeurs
+    {
+        turnPerf (encoder, steps);
+        return;
+    }
     // Encodeur tourne = encodeur touche (slice 13.B) : sa valeur sous le dessin, son nom long au bandeau.
     if (steps != 0)
     {
@@ -535,14 +553,27 @@ void MainComponent::pollRemote()
                 focusPart (command.index);
                 break;
             case Kind::zone:
+                perfPage = false;
                 facade.pressZone (command.index);
                 pageChanged();
                 break;
             case Kind::page:
+                perfPage = false;
                 facade.stepPage (command.steps);
                 pageChanged();
                 break;
+            case Kind::perf: // slice 23 : la page des macros des deux parties
+                perfPage = true;
+                screensStale = true;
+                break;
             case Kind::turn:
+                if (perfPage)
+                {
+                    // Une macro est continue : les pas acceleres, ou les pas fins sous SHIFT.
+                    if (command.scale != Scale::raw)
+                        turnPerf (command.index, command.steps);
+                    break;
+                }
                 // Le patch regarde peut avoir change de pages depuis le dernier passage (STEPS, SRC).
                 if (facade.follow (host.currentPatch()))
                     pageChanged();
@@ -592,6 +623,13 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         setEditing (! editing);
         return true;
     }
+    // Page PERF (slice 23) : P l'affiche ou la quitte.
+    if ((code == 'p' || code == 'P') && ! key.getModifiers().isAnyModifierKeyDown())
+    {
+        perfPage = ! perfPage;
+        screensStale = true;
+        return true;
+    }
     // Gestes de page (slice 14.D), Ctrl pour touche de groupe, en EDIT :
     // Ctrl + Retour arriere, la page a l'etat sauve ; avec Maj, aux defauts ;
     // Ctrl + Entree, tirage au hasard, nouveau a chaque appui.
@@ -617,12 +655,14 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
     // Fleches laterales : module ; verticales : page (inversees le 2026-12-26).
     if (horizontal)
     {
+        perfPage = false; // les fleches quittent la page PERF
         facade.stepModule (code == juce::KeyPress::rightKey ? 1 : -1);
         pageChanged();
         return true;
     }
     if (vertical)
     {
+        perfPage = false; // les fleches quittent la page PERF
         facade.stepPage (code == juce::KeyPress::downKey ? 1 : -1);
         pageChanged();
         return true;
@@ -701,7 +741,9 @@ void MainComponent::timerCallback()
         for (int which = 0; which < numParts; ++which)
             marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
                                                               : (which == part ? std::string ("OFF") : std::string());
-        if (host.partOn (part))
+        if (perfPage)
+            icon::drawPerf (screens[0], screens[1], &host.patchOf (0), host.partOn (1) ? &host.patchOf (1) : nullptr);
+        else if (host.partOn (part))
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, marks);
         else
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), nullptr, marks); // partie 2 eteinte : la page de depart
