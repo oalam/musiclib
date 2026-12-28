@@ -2846,7 +2846,7 @@ coupure de partie, `S1` / `S2`) et la moitié du routeur de la 33.A
 (canaux 16 et 17 vers `synth.channels`) ; la clock relayée reste. La
 slice 33 n'a jamais été essayée avec l'app.
 
-## Slice 35 : calque du synthé au bouton SCENE, transition miss-track sous SHIFT (cadrée le 2026-12-28, trois points arbitrés, propositions 1 à 16 à confirmer, 35.A codée)
+## Slice 35 : calque du synthé au bouton SCENE, transition miss-track sous SHIFT (cadrée le 2026-12-28, trois points arbitrés, propositions 1 à 16 à confirmer, 35.A à 35.D codées)
 
 Exemple visé, calque : banque D, la track 3 est sélectionnée, les pads
 jouent le kit. Un appui bref sur SCENE : sa LED s'allume, les boutons
@@ -2977,7 +2977,12 @@ confirmer :
 
 - **Le calque vaut dès l'appui de SCENE**, sans attendre 300 ms : un
   appui bref qui l'éteint le montre donc encore le temps de l'appui.
-- **SCENE tenu plus de 300 ms sans geste** : rien ne change.
+- **SCENE tenu plus de 300 ms sans geste** : rien ne change. Révisé le
+  2026-12-28 (v0.77.2), après essai de l'utilisateur : il fallait
+  plusieurs appuis pour ouvrir le calque. La limite de durée est
+  retirée, SCENE relâché sans geste bascule toujours. Cause probable,
+  non mesurée : le dessin des écrans de l'app à l'appui retarde la
+  lecture du relâché.
 - **SHIFT + SCENE, calque éteint** : sans effet.
 - **Pad de pas tenu en `ASEQ`** : ses encodeurs règlent le pas, même
   calque allumé.
@@ -2993,9 +2998,43 @@ confirmer :
   en tiennent compte, `render` et `main` les lisent sans changement de
   fond.
 
-**À vérifier avant la 35.B** : l'app, MK2 prise par `play`, écoute bien
-le port et y renvoie ses écrans ; elle lit les CC 56 à 63 venus du
-port.
+**Arbitré le 2026-12-28, après la 35.A** (demande de l'utilisateur) :
+le mode synthé qui venait avec la sélection de la track 13 ou 14 (34.C)
+est retiré (v0.77.0). Le calque de SCENE est le seul accès aux zones,
+aux encodeurs vers l'app, à BROWSE et aux écrans du synthé. La
+proposition 7 tombe. Choix posés en codant : `play --synth` suit la
+même règle ; la clé `synth` des banques reste lue, pour ne pas
+apprendre les CC des tracks MIDI.
+
+**Vérifié dans le code de `miss-track` le 2026-12-28, avant la 35.B** :
+l'app cherche le port `mr-brain trackz` à intervalles réguliers
+(`AudioHost::timerCallback`), relaie au moteur les CC du canal 1 tant
+qu'elle ne tient pas la MK2 en direct, et renvoie ses écrans au port
+du même nom (`Mk2Display`), tout redit périodiquement. Le moteur lit
+les CC 56 à 63. Jamais rejoué sur la machine.
+
+**État des 35.B et 35.C** (codées le 2026-12-28, v0.75.0 et v0.76.0,
+512 tests verts, jamais essayées avec l'app ; port virtuel créé et
+envoi vérifiés sur le Mac sans MK2). Propositions 10 à 16 codées
+telles qu'écrites. Côté app : `miss-track` v0.46.0 (CC 31). Choix
+posés en codant, à confirmer :
+
+- **Le retour en A part comme un bouton** : CC 31 à 127 puis à 0.
+- **Un bouton de scène encore tenu à la sortie** est relâché pour
+  l'app avant le retour en A.
+- **SHIFT bref du verrou** : moins de 300 ms, et aucun autre geste
+  entre l'appui et le relâché (un pad tenu qui presse l'annule).
+- **Verrouillée, l'appui sur l'encodeur maître ne fait rien** ; le
+  focus du menu attend la sortie.
+- **Écrans de repli** : sans tranche de l'app depuis 3 s, les écrans
+  de `mr-brain` restent, avec `TRKZ <type>` au dernier geste.
+- **`--dry-run`** : pas de port. Sur le Pi le port est créé, sans
+  auditeur.
+- **La transition passe devant le calque du synthé** et le rend à la
+  sortie.
+- Code : `transit.py` (table, `Transit`), `engine.transit`,
+  `_transit_scene`, `_transit_exit`, `Router` (port `trackz`),
+  `main` (port virtuel, écrans).
 
 Critère de fin : `play` lancé, app `miss-tables` ouverte, SCENE bref
 ouvre le calque pendant que les pads jouent le kit, SCENE tenu +

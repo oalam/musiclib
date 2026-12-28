@@ -54,6 +54,67 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.77.2] - 2026-12-28
+
+### Corrigé
+
+- Calque du synthé [35.A] : il fallait plusieurs appuis sur SCENE pour
+  l'ouvrir. La limite de 300 ms de l'appui bref est retirée : SCENE
+  relâché sans geste du calque bascule toujours, quelle que soit la
+  durée de l'appui. Cause probable, non mesurée : le calque s'affiche
+  dès l'appui, et le dessin des deux écrans de l'app retarde la lecture
+  du relâché au-delà de 300 ms.
+
+## [0.77.1] - 2026-12-28
+
+### Corrigé
+
+- NAVIGATE plantait (`KeyError: 17` au calcul des LED) quand la session
+  gardée portait une seconde voix sur la track 17 ou 18, retirées par la
+  34.A [34.A]. À la relecture de la session, la voix A revient sur la
+  track 13 et la voix B s'éteint. Le fichier `session-solaris.json` du
+  dépôt était dans ce cas.
+
+## [0.77.0] - 2026-12-28
+
+### Retiré
+
+- Choisir la track 13 ou 14 n'ouvre plus le synthé [34.C], à la demande
+  de l'utilisateur : zones aux boutons d'écran, encodeurs vers l'app,
+  BROWSE et écrans ne viennent plus que du calque du bouton SCENE
+  [35.A]. Ces deux tracks se règlent comme les autres (CC de la DT2,
+  menu aux boutons d'écran), banque déclarée `synth` ou non, `play
+  --synth` compris. La clé `synth` des banques reste lue : les CC que
+  la DT2 émet sur ces tracks MIDI ne sont pas appris. L'arrêt « page du
+  synthé » du tour de BROWSE en `ASEQ` disparaît avec. 510 tests verts.
+
+## [0.76.0] - 2026-12-28
+
+### Ajouté
+
+- Verrou de la transition `miss-track` [35.C] : transition armée, un
+  appui sur l'encodeur maître la verrouille. SHIFT relâché ne sort
+  plus ; l'encodeur maître reste le fondu, les encodeurs les effets,
+  les boutons d'écran posent les scènes sans SHIFT. Un SHIFT bref
+  (moins de 300 ms, sans autre geste) envoie le retour en A et sort.
+  512 tests verts, jamais essayé.
+
+## [0.75.0] - 2026-12-28
+
+### Ajouté
+
+- Transition `miss-track` depuis `play` [35.B]. `play` crée le port
+  virtuel `mr-brain trackz` (sortie pour les gestes, entrée pour les
+  écrans), sauf en `--dry-run`. SHIFT tenu + bouton d'écran n : la
+  scène du type n est posée dans l'app (CC 56 à 63, appui et relâché
+  relayés) et la transition est armée. Tant que SHIFT reste tenu :
+  encodeur maître = fondu (CC 24), encodeurs 1 à 8 = effets (CC 16 à
+  23), écrans de l'app `miss-track` sur la MK2, LED du bouton de la
+  scène pleine. SHIFT relâché : retour en A (CC 31) et sortie. Sans
+  bouton d'écran, SHIFT garde ses rôles ; REC + bouton d'écran garde
+  la longueur de la boucle. Table dans `transit.py`, que `trackz.py`
+  reprend. Côté app : `miss-track` v0.46.0.
+
 ## [0.74.0] - 2026-12-28
 
 ### Ajouté

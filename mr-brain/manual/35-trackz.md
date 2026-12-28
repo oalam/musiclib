@@ -106,6 +106,41 @@ encodeurs et l'effacement, mais **pas le choix des scènes ni des
 banques**. Pour ces gestes, il faut la lecture directe de la MK2 par
 l'app, mr-brain arrêté.
 
+## La transition sans quitter le jeu
+
+Depuis la v0.75.0, `mr-brain play` sait jouer une transition de
+miss-track lui-même, sans passer par la façade : la MK2 reste au jeu,
+et un geste sous SHIFT l'emprunte le temps de la transition. `play`
+crée pour cela le même port `mr-brain trackz` ; l'app, qui ne trouve
+pas la MK2 libre, l'écoute. À essayer : jamais joué sur la machine.
+
+Exemple : fin de la banque B. SHIFT tenu, bouton d'écran 3 : la scène
+`RISER` est posée, rien ne s'entend encore. SHIFT toujours tenu,
+encodeur maître vers la droite : le premier cran capture les dernières
+mesures, la boucle traitée prend la place du direct. SHIFT relâché : le
+direct revient d'un coup.
+
+| Geste | Effet |
+|---|---|
+| SHIFT tenu + bouton d'écran 1 à 8 | pose la scène `FILTER`, `SPACE`, `RISER`, `ROLL`, `CHOP`, `CRUSH`, `FREEZE`, `LOOPER` |
+| SHIFT tenu + encodeur maître | fondu entre le direct et la boucle |
+| SHIFT tenu + encodeur 1 à 8 | effets de la scène |
+| SHIFT relâché | retour immédiat au direct, la MK2 est rendue |
+| appui sur l'encodeur maître, SHIFT encore tenu | **verrou** : on peut lâcher SHIFT, la transition reste |
+| SHIFT bref, transition verrouillée | retour au direct, sortie |
+
+- Le verrou sert à changer de pattern sur la DT2 pendant que la boucle
+  tient : les deux mains sont libres. Verrouillée, les boutons d'écran
+  posent les scènes sans SHIFT et l'encodeur maître reste le fondu.
+- Pendant la transition, les écrans sont ceux de miss-track. Si l'app
+  est fermée, ceux de mr-brain restent et écrivent `TRKZ RISER`.
+- SHIFT sans bouton d'écran garde tous ses gestes. REC + bouton d'écran
+  règle toujours la longueur de la boucle de gestes.
+- Rien ne part vers la DT2. Sur le Pi, l'app n'est pas là : le geste
+  est sans effet.
+- Le reclic de miss-track marche : le même bouton d'écran une seconde
+  fois passe à la banque de scènes suivante.
+
 ## Pièges
 
 - **Deux programmes sur la même MK2 se gênent.** L'app ouverte avant

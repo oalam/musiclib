@@ -135,6 +135,17 @@ Pages de la track :
 | SHIFT + REC | coupe sans vider ; de nouveau, ou REC : relance | `OFF`, `LOOP` |
 | ERASE bref, hors `ASEQ` | vide la boucle | |
 
+## Transition miss-track *
+
+| Geste | Effet |
+|---|---|
+| SHIFT tenu + bouton d'écran 1 à 8 | pose la scène, arme la transition |
+| SHIFT tenu + encodeur maître | fondu ; le premier cran capture |
+| SHIFT tenu + encodeur 1 à 8 | effets de la scène |
+| SHIFT relâché | retour immédiat au direct |
+| appui sur l'encodeur maître, SHIFT tenu | verrou, mains libres |
+| SHIFT bref, verrouillée | retour au direct, sortie |
+
 ## Projet, session, machine
 
 | Geste | Effet | Note |

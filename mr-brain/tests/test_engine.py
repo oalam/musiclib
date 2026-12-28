@@ -2622,6 +2622,22 @@ def test_session_saved_on_a_synth_track_comes_back_on_track_1(cfg: Config) -> No
     assert eng.track == 1
 
 
+def test_session_with_a_voice_on_track_17_does_not_crash_navigate(cfg: Config) -> None:
+    """Session d'avant la 34.A : seconde voix sur les tracks 17 et 18. NAVIGATE plantait
+    en cherchant la couleur de LED de la track 17."""
+    for old in ({"vox_track": 14, "vox_lead": 17}, {"vox_track": 18, "vox_lead": 17}):
+        eng = Engine(cfg)
+        eng.restore(Session.model_validate(old))
+        assert eng.vox_lead == 13 and eng.vox_track in (14, None)
+        btn(eng, "NAVIGATE")
+        eng.leds()
+        btn(eng, "NAVIGATE", False, SECOND)
+        assert eng.aseq
+    eng = Engine(cfg)
+    eng.restore(Session.model_validate({"vox_track": 17, "vox_lead": 5}))
+    assert eng.vox_track is None and eng.vox_lead == 5
+
+
 # --- `play --random` : deux voix au hasard dès le lancement ----------------------------
 
 
@@ -2682,15 +2698,18 @@ def select(eng: Engine, pad: int, t: int = 0) -> list[Timed]:
     return out
 
 
-def test_selecting_a_synth_track_tells_the_part(cfg: Config, project: Project) -> None:
-    from mr_brain.remote import Remote
+def test_selecting_a_synth_track_no_longer_opens_the_synth(cfg: Config, project: Project) -> None:
+    """Retiré le 2026-12-28 : seul le calque de SCENE ouvre le synthé (35.A)."""
+    from mr_brain.engine import ControlChange
 
     eng = Engine(cfg, None, synth_project(project, [13, 14]))
     eng.bank = 1  # B
-    assert select(eng, PAD14) == [(0, Remote(102, 1))]  # partie 2
-    assert select(eng, PAD13) == [(0, Remote(102, 0))]
-    assert select(eng, PAD13) == []  # déjà dite
-    assert select(eng, PAD7) == []  # track audio : rien pour l'app
+    assert select(eng, PAD14) == [] and eng.synth_part is None
+    assert select(eng, PAD13) == [] and eng.synth_part is None
+    out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), MS)  # encodeurs en CC de la DT2
+    assert isinstance(out[0][1], ControlChange) and out[0][1].channel == 12
+    btn(eng, "DISPLAY_5")  # boutons d'écran au menu
+    assert eng.zone is None and eng.last_control == "DIV"
 
 
 def test_screen_buttons_choose_a_zone_on_a_synth_track(cfg: Config, project: Project) -> None:
@@ -2698,7 +2717,7 @@ def test_screen_buttons_choose_a_zone_on_a_synth_track(cfg: Config, project: Pro
 
     eng = Engine(cfg, None, synth_project(project, [13]))
     eng.bank = 1
-    select(eng, PAD13)
+    scene_tap(eng, -SECOND)  # calque du synthé, partie 1
     menu = eng.menu
     out = eng.handle(ButtonEvent("DISPLAY_4", True), MS)
     assert out == [(MS, Remote(102, 0)), (MS, Remote(103, 3))]  # la partie redite, la zone
@@ -2713,7 +2732,7 @@ def test_encoders_and_browse_go_to_the_synth_page(cfg: Config, project: Project)
 
     eng = Engine(cfg, None, synth_project(project, [13]))
     eng.bank = 1
-    select(eng, PAD13)
+    scene_tap(eng, -SECOND)  # calque du synthé, partie 1
     # deux échelles, l'app choisit : pas bruts (case à crans), puis pas accélérés (case
     # continue) ; geste lent : la course d'un CC, 5 × 1024 / (127 × 15) = 2,69, reste gardé
     assert eng.handle(EncoderEvent(2, 5, 0), MS) == [(MS, Remote(17, 5)), (MS, Remote(25, 2))]
@@ -2741,33 +2760,26 @@ def test_encoders_and_browse_go_to_the_synth_page(cfg: Config, project: Project)
     assert eng.faders.page_index == page  # les pages de CC de la DT2 n'y ont pas cours
 
 
-def test_undeclared_track_13_stays_a_dt2_track(cfg: Config, project: Project) -> None:
-    """Sans déclaration dans la banque : audio, rien ne change (proposition 3)."""
+def test_track_13_stays_a_dt2_track_whatever_the_bank(cfg: Config, project: Project) -> None:
     from mr_brain.engine import ControlChange
 
     eng = Engine(cfg, None, synth_project(project, [13]))
-    eng.bank = 2  # C : pas de `synth`
-    assert select(eng, PAD13) == []
-    out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), MS)
-    assert out == [(MS, ControlChange(12, 54, 66))]
-    btn(eng, "DISPLAY_5")
-    assert eng.zone is None and eng.last_control == "DIV"
-    eng.bank = 1  # la DT2 passe en B, track 13 toujours choisie : la partie est dite
-    from mr_brain.remote import Remote
-
-    assert eng.tick(2 * MS) == [(2 * MS, Remote(102, 0))]
-    eng.bank = 1
-    select(eng, PAD14)  # non déclarée en B
-    assert eng.synth_part is None
+    for bank in (1, 2):  # B la déclare au synthé, C non : même comportement
+        eng.bank = bank
+        assert select(eng, PAD13) == []
+        out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), MS)
+        assert isinstance(out[0][1], ControlChange) and out[0][1].channel == 12
+        assert eng.tick(2 * MS) == []
 
 
-def test_play_synth_puts_tracks_13_and_14_on_the_synth(cfg: Config) -> None:
+def test_play_synth_also_needs_the_layer(cfg: Config) -> None:
     from mr_brain.remote import Remote
 
     eng = Engine(cfg)
     eng.synth_direct = True  # `play --synth` : pas de DT2, pas de projet
-    assert select(eng, PAD14) == [(0, Remote(102, 1))]
-    assert eng.handle(ButtonEvent("DISPLAY_1", True), MS)[-1] == (MS, Remote(103, 0))
+    assert select(eng, PAD14) == [] and eng.synth_part is None
+    scene_tap(eng)
+    assert eng.handle(ButtonEvent("DISPLAY_1", True), SECOND)[-1] == (SECOND, Remote(103, 0))
 
 
 def test_cc_of_a_synth_midi_track_does_not_move_the_selection(
@@ -2780,28 +2792,6 @@ def test_cc_of_a_synth_midi_track_does_not_move_the_selection(
     assert eng.track == 1
     eng.on_control_change(6, 74, 90)  # track audio : la MK2 suit, comme avant
     assert eng.track == 7
-
-
-def test_aseq_keeps_its_pages_and_the_synth_page_is_one_stop(cfg: Config, project: Project) -> None:
-    from mr_brain.remote import Remote
-
-    eng = Engine(cfg, None, synth_project(project, [13]))
-    eng.bank = 1
-    select(eng, PAD13)
-    btn(eng, "NAVIGATE")
-    btn(eng, "NAVIGATE", False, SECOND)
-    assert eng.aseq and eng.seq_menu and not eng.synth_page
-    assert eng.handle(EncoderEvent(2, 5, 0), MS) == []  # la page SEQ garde ses encodeurs
-    out = eng.handle(ButtonEvent("DISPLAY_6", True), MS)  # une zone : la page du synthé
-    assert out[-1] == (MS, Remote(103, 5))
-    assert eng.synth_page
-    assert eng.handle(EncoderEvent(2, 5, 0), MS)[0] == (MS, Remote(17, 5))
-    assert eng.handle(ButtonEvent("BROWSE_RIGHT", True), MS) == []  # retour à SEQ
-    assert eng.seq_page and not eng.synth_page
-    btn(eng, "BROWSE_LEFT")  # SEQ, puis la page du synthé par la gauche
-    assert eng.synth_page
-    btn(eng, "BROWSE_LEFT")
-    assert eng.vox_page
 
 
 # --- slice 35.A : calque du synthé au bouton SCENE ----------------------------
@@ -2843,10 +2833,9 @@ def test_scene_held_is_momentary_and_gives_the_mk2_back(cfg: Config) -> None:
     assert not eng.overlay and eng.synth_part is None
     out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), SECOND)  # retour aux CC de la DT2
     assert isinstance(out[0][1], ControlChange)
-    btn(eng, "SCENE", True, 2 * SECOND)  # tenu longtemps sans geste : rien ne bascule
+    btn(eng, "SCENE", True, 2 * SECOND)  # appui long sans geste : bascule quand même
     btn(eng, "SCENE", False, 3 * SECOND)
-    assert not eng.overlay
-    scene_tap(eng, 4 * SECOND)  # verrouillé : un geste SCENE tenu le laisse allumé
+    assert eng.overlay  # verrouillé : un geste SCENE tenu le laisse allumé
     btn(eng, "SCENE", True, 5 * SECOND)
     eng.handle(ButtonEvent("DISPLAY_2", True), 5 * SECOND)
     btn(eng, "SCENE", False, 5 * SECOND + 50 * MS)
@@ -2871,17 +2860,6 @@ def test_shift_scene_swaps_the_part_of_the_layer(cfg: Config) -> None:
     scene_tap(eng, 3 * SECOND)
     scene_tap(eng, 4 * SECOND)  # rallumé : la dernière partie choisie
     assert eng.synth_part == 1
-
-
-def test_layer_wins_over_the_selected_synth_track(cfg: Config, project: Project) -> None:
-    eng = Engine(cfg, None, synth_project(project, [13, 14]))
-    eng.bank = 1
-    select(eng, PAD14)
-    assert eng.synth_part == 1
-    scene_tap(eng, SECOND)
-    assert eng.synth_part == 0  # la partie du calque
-    scene_tap(eng, 2 * SECOND)
-    assert eng.synth_part == 1  # calque éteint : la track sélectionnée, comme en 34.C
 
 
 def test_layer_takes_the_encoders_from_the_aseq_pages(cfg: Config) -> None:
@@ -2920,11 +2898,10 @@ def test_browse_held_opens_the_patch_list_and_the_master_scrolls(cfg: Config) ->
     from mr_brain.remote import Remote
 
     eng = Engine(cfg)
-    eng.synth_direct = True
-    select(eng, PAD14)
+    scene_tap(eng, -SECOND)  # calque du synthé, partie 1
     menu = eng.menu
     out = eng.handle(ButtonEvent("BROWSE", True), MS)
-    assert out == [(MS, Remote(102, 1)), (MS, Remote(105, 127))]  # la partie redite, la liste
+    assert out == [(MS, Remote(102, 0)), (MS, Remote(105, 127))]  # la partie redite, la liste
     assert eng.browsing and eng.leds().buttons["BROWSE"] == LED_MAX
     assert eng.handle(EncoderEvent(0, 2, 0), 2 * MS) == [(2 * MS, Remote(106, 2))]
     assert eng.handle(EncoderEvent(0, -1, 0), 3 * MS) == [(3 * MS, Remote(106, 127))]
@@ -2952,3 +2929,95 @@ def test_browse_needs_the_synth_and_works_under_the_layer(cfg: Config) -> None:
     eng.handle(ButtonEvent("BROWSE", False), SECOND + 50 * MS)
     btn(eng, "SCENE", False, SECOND + 100 * MS)
     assert not eng.overlay  # le choix du patch compte pour un geste du calque
+
+
+# --- slices 35.B et 35.C : transition miss-track sous SHIFT -------------------
+
+
+def test_shift_screen_button_arms_the_transition_and_shift_release_goes_home(cfg: Config) -> None:
+    from mr_brain.transit import Transit
+
+    eng = Engine(cfg)
+    select(eng, PAD7)
+    menu = eng.menu
+    btn(eng, "SHIFT")
+    assert not eng.transit  # SHIFT seul garde ses rôles
+    out = eng.handle(ButtonEvent("DISPLAY_3", True), MS)
+    assert out == [(MS, Transit(58, 127))]  # la scène RISER est posée
+    assert eng.transit and eng.last_control == "TRKZ RISER" and eng.menu == menu
+    assert eng.leds().buttons["DISPLAY_3"] == LED_MAX
+    assert eng.handle(ButtonEvent("DISPLAY_3", False), 2 * MS) == [(2 * MS, Transit(58, 0))]
+    assert eng.handle(EncoderEvent(0, 2, 0), 3 * MS) == [(3 * MS, Transit(24, 66))]  # le fondu
+    assert eng.handle(EncoderEvent(4, -3, 0), 4 * MS) == [(4 * MS, Transit(19, 61))]  # un effet
+    out = eng.handle(ButtonEvent("SHIFT", False), 5 * MS)
+    assert out == [(5 * MS, Transit(31, 127)), (5 * MS, Transit(31, 0))]  # retour en A
+    assert not eng.transit and eng.last_control == "TRKZ OFF"
+    assert eng.handle(EncoderEvent(0, 1, 0), 6 * MS) == []  # l'encodeur maître rend le menu
+
+
+def test_a_scene_button_still_held_is_released_at_exit(cfg: Config) -> None:
+    from mr_brain.transit import Transit
+
+    eng = Engine(cfg)
+    btn(eng, "SHIFT")
+    eng.handle(ButtonEvent("DISPLAY_1", True), MS)
+    out = eng.handle(ButtonEvent("SHIFT", False), 2 * MS)
+    assert out[0] == (2 * MS, Transit(56, 0)) and out[1] == (2 * MS, Transit(31, 127))
+    assert eng.handle(ButtonEvent("DISPLAY_1", False), 3 * MS) == []  # déjà dit à l'app
+
+
+def test_master_push_locks_the_transition_and_a_shift_tap_leaves(cfg: Config) -> None:
+    from mr_brain.transit import Transit
+
+    eng = Engine(cfg)
+    menu = eng.menu
+    btn(eng, "SHIFT")
+    eng.handle(ButtonEvent("DISPLAY_2", True), MS)
+    eng.handle(ButtonEvent("DISPLAY_2", False), MS)
+    assert eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS) == []
+    eng.handle(ButtonEvent("MASTER_PUSH", False), 2 * MS)
+    assert eng.transit_locked and eng.last_control == "TRKZ LOCK" and eng.menu == menu
+    assert eng.handle(ButtonEvent("SHIFT", False), 3 * MS) == []  # SHIFT relâché ne sort plus
+    assert eng.transit
+    # mains libres : fondu, effets et scènes sans SHIFT
+    assert eng.handle(EncoderEvent(0, 1, 0), SECOND) == [(SECOND, Transit(24, 65))]
+    assert eng.handle(ButtonEvent("DISPLAY_5", True), SECOND) == [(SECOND, Transit(60, 127))]
+    eng.handle(ButtonEvent("DISPLAY_5", False), SECOND)
+    # SHIFT tenu avec un autre geste : pas une sortie
+    btn(eng, "SHIFT", True, 2 * SECOND)
+    eng.handle(EncoderEvent(1, 4, 0), 2 * SECOND + 50 * MS)
+    assert eng.handle(ButtonEvent("SHIFT", False), 2 * SECOND + 100 * MS) == []
+    assert eng.transit
+    # SHIFT tenu longtemps, seul : pas une sortie non plus
+    btn(eng, "SHIFT", True, 3 * SECOND)
+    assert eng.handle(ButtonEvent("SHIFT", False), 4 * SECOND) == []
+    assert eng.transit
+    btn(eng, "SHIFT", True, 5 * SECOND)  # SHIFT bref : retour en A
+    out = eng.handle(ButtonEvent("SHIFT", False), 5 * SECOND + 100 * MS)
+    assert out == [
+        (5 * SECOND + 100 * MS, Transit(31, 127)),
+        (5 * SECOND + 100 * MS, Transit(31, 0)),
+    ]
+    assert not eng.transit
+
+
+def test_transition_takes_over_the_synth_layer_and_gives_it_back(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+    from mr_brain.transit import Transit
+
+    eng = Engine(cfg)
+    scene_tap(eng)  # calque du synthé allumé
+    btn(eng, "SHIFT", True, SECOND)
+    assert eng.handle(ButtonEvent("DISPLAY_4", True), SECOND) == [(SECOND, Transit(59, 127))]
+    assert eng.handle(EncoderEvent(2, 5, 0), SECOND) == [(SECOND, Transit(17, 69))]
+    eng.handle(ButtonEvent("SHIFT", False), 2 * SECOND)
+    assert eng.overlay
+    assert eng.handle(EncoderEvent(2, 5, 0), 3 * SECOND)[0] == (3 * SECOND, Remote(17, 5))
+
+
+def test_rec_and_screen_button_keeps_the_loop_length_under_shift(cfg: Config) -> None:
+    eng = Engine(cfg)
+    btn(eng, "REC")
+    btn(eng, "SHIFT")
+    assert eng.handle(ButtonEvent("DISPLAY_2", True), MS) == []
+    assert not eng.transit

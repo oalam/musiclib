@@ -436,11 +436,12 @@ def test_accident_tag_on_the_right_screen(cfg: Config) -> None:
 
 
 def test_synth_track_shows_zones_instead_of_faders(cfg: Config) -> None:
-    """34.C : track au synthé, les 8 zones sous les écrans, la choisie en vidéo inverse."""
+    """34.C, 35.A : calque du synthé, les 8 zones sous les écrans, la choisie en vidéo inverse."""
     eng = Engine(cfg)
-    faders = render.left(eng, 0).tobytes()
     eng.synth_direct = True
-    eng.track = 13
+    eng.track = 13  # la track 13 seule n'ouvre plus le synthé : les faders restent
+    faders = render.left(eng, 0).tobytes()
+    eng.overlay = True
     zones = render.left(eng, 0).tobytes()
     assert zones != faders
     eng.handle(ButtonEvent("DISPLAY_2", True), 0)

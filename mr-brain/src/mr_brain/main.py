@@ -244,6 +244,7 @@ def cmd_play(
 ) -> int:
     """`sim` : fenêtre à la place de la MK2. `synth` : clock interne à `bpm` et sortie
     vers le port de l'app miss-tables, à la place de la DT2 (slice 32)."""
+    from mr_brain import transit
     from mr_brain.boot import in_service, mark_ready, poweroff, read_sync
     from mr_brain.config import load_config
     from mr_brain.engine import Engine, Timed
@@ -256,6 +257,8 @@ def cmd_play(
         Realtime,
         Router,
         SysexIn,
+        VirtualOut,
+        VirtualSysexIn,
         Wire,
         feed_engine,
         relay,
@@ -347,7 +350,18 @@ def cmd_play(
             screens_in = SysexIn.open(cfg.sim.synth_port)
         except MidiError:  # app d'avant la 21.D : les zones restent écrites par mr-brain
             print(f"port d'entrée {cfg.sim.synth_port!r} absent : pas d'écrans du synthé")
-    router = Router(out, synth_out, cfg.synth.channels)
+    # 35.B : port virtuel pour l'app miss-track, qui l'écoute quand `play` tient la MK2 ;
+    # ses écrans en reviennent par le port d'entrée du même nom
+    trackz_out: Dt2Out | None = None
+    trackz_in: VirtualSysexIn | None = None
+    track_screens = SynthScreens()
+    if not dry_run:
+        try:
+            trackz_out = VirtualOut.open(transit.PORT_NAME)
+            trackz_in = VirtualSysexIn.open(transit.PORT_NAME)
+        except MidiError as exc:  # pas de port virtuel sur ce système : on joue sans
+            print(f"port {transit.PORT_NAME!r} non créé ({exc}) : pas de transition miss-track")
+    router = Router(out, synth_out, cfg.synth.channels, trackz_out)
     if randomize:  # après la session : elle ne doit pas reprendre la main
         print(f"--random : {engine.randomize()}")
     sched: Scheduler[Wire] | None = Scheduler(router.send) if out is not None else None
@@ -435,6 +449,9 @@ def cmd_play(
             if screens_in is not None:
                 for data in screens_in.drain():
                     synth_screens.feed(data, now)
+            if trackz_in is not None:
+                for data in trackz_in.drain():
+                    track_screens.feed(data, now)
             if inp is not None:
                 for ev in inp.drain():
                     feed_engine(engine, ev)
@@ -506,6 +523,8 @@ def cmd_play(
             if now < splash_end:  # accueil : le jeu tourne déjà dessous
                 progress = (now - splash_start) / SPLASH_SWEEP_NS
                 images = tuple(render.splash(s, version, progress) for s in (0, 1))
+            elif engine.transit and track_screens.fresh(now):  # 35.B : ceux de miss-track
+                images = (track_screens.image(0), track_screens.image(1))
             elif engine.synth_page and synth_screens.fresh(now):  # 34.D : ceux de l'app
                 images = (synth_screens.image(0), synth_screens.image(1))
             else:
@@ -544,6 +563,10 @@ def cmd_play(
                 inp.close()
             if screens_in is not None:
                 screens_in.close()
+            if trackz_out is not None:
+                trackz_out.close()
+            if trackz_in is not None:
+                trackz_in.close()
     sync("arrêt")  # le travail de cette séance part vers le Pi
     print(f"clock, écart d'arrivée des ticks à la prévision : {clock.prediction_error.summary()}")
     if sched is not None:

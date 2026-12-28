@@ -23,6 +23,8 @@ from mr_brain.engine import (
 )
 from mr_brain.remote import CHANNEL as REMOTE_CHANNEL
 from mr_brain.remote import Remote
+from mr_brain.transit import CHANNEL as TRANSIT_CHANNEL
+from mr_brain.transit import Transit
 
 InKind = Literal[
     "clock",
@@ -115,6 +117,10 @@ def to_mido(msg: Wire) -> Any:
         return mido.Message(
             "control_change", channel=REMOTE_CHANNEL - 1, control=msg.control, value=msg.value
         )
+    if isinstance(msg, Transit):  # commande de la MK2 vers l'app miss-track (35.B)
+        return mido.Message(
+            "control_change", channel=TRANSIT_CHANNEL, control=msg.control, value=msg.value
+        )
     assert isinstance(msg, ProgramChange)
     return mido.Message("program_change", channel=msg.channel, program=msg.program)
 
@@ -148,9 +154,16 @@ class Router:
     `play --synth` passe le port du synthé aux deux places : les 16 tracks y jouent sur
     leur canal, comme en slice 32."""
 
-    def __init__(self, dt2: Dt2Out | None, synth: Dt2Out | None, channels: tuple[int, int]) -> None:
+    def __init__(
+        self,
+        dt2: Dt2Out | None,
+        synth: Dt2Out | None,
+        channels: tuple[int, int],
+        trackz: Dt2Out | None = None,
+    ) -> None:
         self._dt2 = dt2
         self._synth = synth
+        self._trackz = trackz  # port virtuel `mr-brain trackz`, pour l'app miss-track (35.B)
         self._channels = channels  # de 1 à 16, comme dans la config
 
     def send(self, msg: Wire) -> None:
@@ -158,6 +171,8 @@ class Router:
             port, msg = self._synth, msg.msg
         elif isinstance(msg, Realtime | Remote):  # Remote : commande pour l'app (34.C)
             port = self._synth
+        elif isinstance(msg, Transit):  # 35.B : transition, vers l'app miss-track
+            port = self._trackz
         else:
             port = self._dt2
             # 34.A : bend et pression joués sur une track du synthé. La DT2 ne les renvoie

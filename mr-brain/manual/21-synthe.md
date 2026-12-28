@@ -80,87 +80,64 @@ la DT2 n'émet rien sur son canal, rien ne part au synthé.
 
 ## Régler le patch depuis la MK2
 
-Sur une track au synthé, la MK2 ne règle plus la DT2 : elle pilote la
-fenêtre de l'app. Les 8 boutons d'écran choisissent ce qu'on regarde,
-les 8 encodeurs tournent ce qui est affiché. Les deux écrans de la MK2
-recopient ceux de la fenêtre : la page, ses 8 cases et leurs valeurs,
-le nom du patch de chaque partie. On règle sans regarder le Mac.
+La DT2 joue souvent le synthé toute seule, par son pattern, pendant que
+les mains sont sur le kit. Le bouton SCENE pose un **calque** du synthé
+sur la MK2 : les 8 boutons d'écran choisissent ce qu'on regarde dans la
+fenêtre de l'app, les 8 encodeurs tournent ce qui est affiché, et les
+deux écrans de la MK2 recopient ceux de la fenêtre (la page, ses
+8 cases et leurs valeurs, le nom du patch de chaque partie). Les pads,
+la track sélectionnée, le mode et les mutes ne bougent pas. On règle
+sans regarder le Mac et sans quitter ce qu'on joue.
+
+Le calque est le seul accès : choisir la track 13 ou 14 ne l'ouvre pas.
+Ces deux tracks se règlent comme les autres, en CC de la DT2.
 
 Pour cela l'app doit être lancée avant `mr-brain`. Si elle est fermée,
 les écrans de la MK2 écrivent seulement le nom des 8 zones.
 
-Exemple : SELECT + pad 13, bouton d'écran 4. La fenêtre affiche le
-filtre 1 de la partie 1. L'encodeur 1 tourne sa fréquence. Bouton 4
-encore : filtre 2. Encore : résonateur.
+Exemple : track 3 sélectionnée, les pads jouent le kit. SCENE, bref :
+sa LED s'allume, les écrans montrent l'app. Bouton d'écran 4 : le
+filtre 1 de la partie 1. Encodeur 1 : sa fréquence s'ouvre pendant que
+le kit joue. Bouton 4 encore : filtre 2. SCENE, bref : la MK2 est
+rendue. Pour une seule retouche : SCENE tenu, encodeur 1 tourné, SCENE
+relâché.
 
-**Déclarer la track.** Une track 13 ou 14 n'est « au synthé » que si la
-banque le dit, dans le front matter `mrbrain:` de la doctrine du set,
-puis `mr-brain convert` :
+| Geste | Effet |
+|---|---|
+| SCENE, appuyé puis relâché sans rien d'autre | allume le calque, ou l'éteint |
+| SCENE tenu + bouton d'écran, encodeur ou BROWSE | calque le temps de l'appui ; au relâché il revient à ce qu'il était |
+| SHIFT + SCENE, calque allumé | passe à l'autre partie |
 
-```yaml
-    B-FLATIRON:
-      title: Flatiron
-      ...
-      synth: [13]        # ou [13, 14]
-```
-
-Sans la clé `synth`, la track reste une track audio : encodeurs en CC
-de la DT2, boutons d'écran au menu. `play --synth` (sans DT2) met
-toujours les deux tracks au synthé.
+Calque allumé :
 
 | Geste | Effet dans l'app |
 |---|---|
-| SELECT + pad 13, ou 14 | partie 1, ou partie 2, visée |
 | bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` |
 | le même bouton encore | exemplaire ou module suivant de la zone (filtre 1, filtre 2, résonateur) |
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : 1,86 tour pour toute la plage tourné lentement, un demi tour tourné vite, la même accélération que pour les CC de la DT2. Réglage à choix : 16 crans par tour, sans accélération |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu ; `TUNE` et `PIT` au centième |
 | BROWSE ◀ ▶ | page précédente, suivante (`OP1`, `OP1ENV`, `OP1MUT`) |
 
+- Le calque vise la partie 1 la première fois, puis la dernière
+  choisie. La partie se lit sur l'écran de l'app.
 - Le bouton d'écran de la zone choisie est allumé plein, son nom est en
   vidéo inverse sous l'écran.
 - Le menu (GAMME, TRACK, QUANT, PHRASE, DIV) se choisit alors par
   l'appui sur l'encodeur maître seulement.
-- En `ASEQ`, les pages `SEQ`, `VOX` et `TIME` gardent leurs encodeurs.
-  Un bouton d'écran passe à la page du synthé ; BROWSE revient à `SEQ`
-  ou à `VOX`.
+- En `ASEQ`, le calque prend les encodeurs et BROWSE aux pages `SEQ`,
+  `VOX` et `TIME`, qui reviennent telles quelles calque éteint. Un pad
+  de pas tenu garde ses encodeurs.
 - SOLO verrouillé, PATTERN tenu en `ARPG` et la sélection de projet
   gardent leurs gestes.
 - Ces commandes ne passent pas par la DT2 : elles vont droit au port
   `miss-tables`, sur son canal 16. Rien n'est écrit dans le pattern.
-
-### Le calque : régler le synthé sans quitter sa track
-
-Choisir la track 13 emmène tout avec elle : les pads deviennent le
-clavier du synthé, et il faut que la banque la déclare. Or la DT2 joue
-souvent le synthé toute seule, par son pattern, pendant que les mains
-sont sur le kit. Le bouton SCENE sert à ça : il pose un **calque** du
-synthé sur la MK2. Les boutons d'écran, les encodeurs, BROWSE et les
-écrans passent à l'app ; les pads, la track sélectionnée, le mode et
-les mutes ne bougent pas.
-
-Exemple : track 3 sélectionnée, les pads jouent le kit. SCENE, bref :
-sa LED s'allume, les écrans montrent l'app. Bouton d'écran 4,
-encodeur 1 : le filtre de la partie 1 s'ouvre pendant que le kit joue.
-SCENE, bref : la MK2 est rendue. Pour une seule retouche : SCENE tenu,
-encodeur 1 tourné, SCENE relâché.
-
-| Geste | Effet |
-|---|---|
-| SCENE, bref (moins de 300 ms, rien d'autre) | allume le calque, ou l'éteint |
-| SCENE tenu + bouton d'écran, encodeur ou BROWSE | calque le temps de l'appui ; au relâché il revient à ce qu'il était |
-| SHIFT + SCENE, calque allumé | passe à l'autre partie |
-
-- Le calque vise la partie 1 la première fois, puis la dernière
-  choisie. La partie se lit sur l'écran de l'app.
-- Il s'ouvre même sur une banque sans clé `synth` : on prépare un son
-  avant la banque suivante.
-- Calque allumé sur une track au synthé, c'est la partie du calque qui
-  compte, pas celle de la track.
-- En `ASEQ`, le calque prend les encodeurs et BROWSE aux pages `SEQ`,
-  `VOX` et `TIME`, qui reviennent telles quelles calque éteint. Un pad
-  de pas tenu garde ses encodeurs.
 - Le calque s'éteint à l'arrêt de `mr-brain`.
+
+**La clé `synth` d'une banque.** Dans le front matter `mrbrain:` de la
+doctrine du set, `synth: [13]` (ou `[13, 14]`) dit que la track est une
+track MIDI dans cette banque. Elle n'ouvre plus rien sur la MK2 ; elle
+sert à ne pas prendre les verrous de CC de cette track pour un bouton
+tourné sur la DT2.
 
 ### Choisir un patch
 
@@ -169,8 +146,7 @@ Changer de patch se fait aussi depuis la MK2, avec le bouton BROWSE
 gauche montre les patchs
 d'une famille (un dossier de `patches/` : `acid`, `bass`, `pad`…),
 l'encodeur maître passe de l'un à l'autre et chaque patch est chargé au
-passage, pour l'entendre. Il vaut pour la partie visée : celle de la
-track au synthé, ou celle du calque.
+passage, pour l'entendre. Il vaut pour la partie visée par le calque.
 
 | Geste | Effet |
 |---|---|
@@ -183,7 +159,7 @@ track au synthé, ou celle du calque.
 - La liste tourne en boucle. Les retouches non sauvées du patch
   quitté sont perdues.
 - Les flèches ne font rien si BROWSE n'est pas tenu.
-- Hors du synthé (track audio, calque éteint), BROWSE ne fait rien et
+- Calque éteint, BROWSE ne fait rien et
   l'écran écrit `BROWSE: no synth`.
 - Ne pas confondre avec BROWSE ◀ ▶, les deux flèches qui changent de
   page.

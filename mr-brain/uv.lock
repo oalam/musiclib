@@ -263,7 +263,7 @@ wheels = [
 
 [[package]]
 name = "mr-brain"
-version = "0.74.0"
+version = "0.77.2"
 source = { editable = "." }
 dependencies = [
     { name = "hidapi" },

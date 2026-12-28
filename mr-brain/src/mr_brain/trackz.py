@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence, Set
 from dataclasses import dataclass
 
-from mr_brain import display
+from mr_brain import display, transit
 from mr_brain.engine import ControlChange
 from mr_brain.hid_mk2 import (
     GROUPS,
@@ -30,11 +30,11 @@ from mr_brain.hid_mk2 import (
     pad_label,
 )
 
-PORT_NAME = "mr-brain trackz"
-CHANNEL = 0  # canal 1
+PORT_NAME = transit.PORT_NAME
+CHANNEL = transit.CHANNEL  # canal 1 ; la table commune avec `play` est dans transit.py
 
-CC_ENCODER_FIRST = 16  # encodeurs 1 à 8 : CC 16 à 23, en pas bruts (1024 par tour)
-CC_MASTER = 24  # encodeur maître, en crans (16 par tour)
+CC_ENCODER_FIRST = transit.CC_ENCODER_FIRST  # encodeurs 1 à 8 : CC 16 à 23, en pas bruts
+CC_MASTER = transit.CC_MASTER  # encodeur maître, en crans (16 par tour)
 BUTTON_CC: dict[str, int] = {
     "MASTER_PUSH": 25,
     "SHIFT": 26,

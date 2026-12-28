@@ -109,10 +109,9 @@ polyphonique.
 | arpégiateur `ARPG` : motifs, accords, progressions, renversements, 16 presets | relais des tracks MIDI 13 et 14 vers `miss-tables` (34.A) | grille de pas, mode `STEP` (27) |
 | projets, sélection, session, synchro Mac / Pi | séquenceur `ASEQ` (30.A à 30.G, 30.I) | dessin des écrans hors de la boucle (29) |
 | service du Pi, retour arrière, extinction depuis la MK2 | | pression des doigts dans l'arpège (31) |
-| | calque du synthé au bouton SCENE (35.A), choix du patch à BROWSE (34.E) | dessins animés d'`ASEQ` (30.H) |
-| | | transition `miss-track` sous SHIFT (35.B, 35.C) |
+| | calque du synthé au bouton SCENE (35.A), choix du patch à BROWSE (34.E), transition `miss-track` sous SHIFT (35.B, 35.C) | dessins animés d'`ASEQ` (30.H) |
 
-Tests : 505 verts à la v0.74.0, sans matériel.
+Tests : 511 verts à la v0.77.2, sans matériel.
 
 ## Matériel et réglages de la DT2 (en service)
 
@@ -739,23 +738,27 @@ le port `miss-tables` ouvert :
   quand même et l'écrit.
 - `play --random` pose la voix A sur la track 13 et B sur la 14.
 
-**Zones du synthé aux boutons d'écran (34.C, à essayer).** Exemple :
-banque B déclarée `synth: [13]`, SELECT + pad 13, bouton d'écran 4. La
-fenêtre de `miss-tables` passe sur la partie 1 et affiche le filtre 1 ;
-l'encodeur 1 règle sa première case.
+**Zones du synthé aux boutons d'écran (34.C, à essayer).** Elles ne
+s'ouvrent que par le calque du bouton SCENE (35.A, plus bas) : depuis
+la v0.77.0, choisir la track 13 ou 14 n'y mène plus (retiré à la
+demande de l'utilisateur le 2026-12-28). Exemple : SCENE bref, bouton
+d'écran 4. La fenêtre de `miss-tables` passe sur la partie 1 et affiche
+le filtre 1 ; l'encodeur 1 règle sa première case.
 
-| Geste, track au synthé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
+| Geste, calque du synthé allumé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
 |---|---|---|
-| choisir la track | partie visée : 13 = partie 1, 14 = partie 2 | CC 102 |
+| ouvrir le calque, changer de partie | partie visée | CC 102 |
 | bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` ; appui répété : exemplaire ou module suivant | CC 102 puis CC 103 |
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : même course et même accélération que les CC de la DT2 (`encoders`), toute la plage en 127 × 15 / 1024 = 1,86 tour au geste lent, 127 × 4 / 1024 = 0,50 tour au geste rapide. Réglage à choix : sans accélération, 16 crans par tour | le geste part deux fois, l'app choisit selon la case : CC 16 à 23, pas bruts ; CC 24 à 31, pas accélérés (1 024 pour toute la plage) |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu, centièmes de `TUNE`, `PIT` et des pas de `STEPS` | CC 32 à 39, pas bruts |
 | BROWSE ◀ ▶ | page précédente, suivante de la zone | CC 104 |
 
-- **Track au synthé** : la track 13 ou 14 (`synth.channels`) citée par
-  la clé `synth` de la banque courante du projet. Sans cette clé, ou
-  sans projet : track audio, encodeurs en CC de la DT2, boutons d'écran
-  au menu. `play --synth` : les deux tracks sont toujours au synthé.
+- **Tracks 13 et 14 sélectionnées** : comme les autres, encodeurs en CC
+  de la DT2, boutons d'écran au menu, que la banque les déclare ou non,
+  `play --synth` compris.
+- **Clé `synth` d'une banque** : elle ne sert plus qu'à dire que la
+  track est une track MIDI (ses CC reçus de la DT2 ne sont pas appris,
+  dernière puce).
 - Les commandes ne partent jamais vers la DT2. Sans le port
   `miss-tables`, elles sont perdues.
 - La table des CC fait foi dans `miss-tables/SPEC.md`, « Commandes de la
@@ -770,15 +773,11 @@ l'encodeur 1 règle sa première case.
 - **Repli** : port absent au lancement, ou aucune tranche reçue depuis
   3 s (app fermée) : la bande des faders écrit les 8 zones, la dernière
   choisie en vidéo inverse.
-- **Menu** : sur une track au synthé, les boutons d'écran ne posent plus
-  le focus du menu ; l'appui sur l'encodeur maître le fait encore.
+- **Menu** : calque allumé, les boutons d'écran ne posent plus le focus
+  du menu ; l'appui sur l'encodeur maître le fait encore.
 - **Ce qui garde la main** : la sélection de projet, SOLO verrouillé,
   PATTERN tenu en `ARPG`, REC + bouton d'écran (longueur de la boucle).
-- **`ASEQ`** : les pages `SEQ`, `VOX` et `TIME` gardent leurs encodeurs.
-  Un bouton d'écran passe à la page du synthé ; BROWSE y compte pour un
-  seul arrêt du tour `SEQ`, `VOX`, synthé, et ne change donc pas de page
-  dans la zone.
-- Un CC reçu de la DT2 sur le canal d'une track au synthé ne déplace pas
+- Un CC reçu de la DT2 sur le canal d'une track déclarée `synth` ne déplace pas
   la sélection et n'est pas appris : ce sont les verrous de la track
   MIDI, pas un bouton tourné.
 
@@ -789,13 +788,13 @@ d'écran, les encodeurs, BROWSE et les écrans passent à la partie 1 de
 
 | Geste | Effet |
 |---|---|
-| SCENE bref (moins de 300 ms, sans autre geste) | verrouille le calque, ou l'éteint |
+| SCENE appuyé puis relâché, sans autre geste, quelle que soit la durée | verrouille le calque, ou l'éteint |
 | SCENE tenu + bouton d'écran, encodeur ou BROWSE | le calque vaut le temps de l'appui, puis revient à son état d'avant |
 | SHIFT + SCENE, calque verrouillé | l'autre partie ; la dernière choisie est gardée |
 
 - **Ce que le calque prend** : les gestes de la table des zones
   ci-dessus, avec les mêmes messages. La partie visée est celle du
-  calque, pas celle de la track sélectionnée.
+  calque ; la track sélectionnée n'y change rien.
 - **Ce qu'il laisse** : pads, track sélectionnée, mode, mutes, GROUP,
   encodeur maître.
 - **Sans clé `synth` dans la banque, ou sans projet** : le calque
@@ -815,7 +814,7 @@ v0.72.0).** Exemple : calque allumé sur la partie 1, BROWSE tenu,
 l'encodeur maître d'un cran à droite : le patch suivant de la famille
 est chargé.
 
-| Geste, track au synthé ou calque | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
+| Geste, calque du synthé allumé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
 |---|---|---|
 | BROWSE tenu | la liste des patchs de la famille s'affiche, pour la partie visée | CC 102, puis CC 105 à 127 |
 | BROWSE tenu + encodeur maître | patch précédent ou suivant, chargé à chaque cran | CC 106, relatif, un pas par cran |
@@ -906,6 +905,38 @@ passe pas par la synchro Mac / Pi.
 - `--show` : chaque message envoyé s'affiche dans la console.
 - La commande de la boîte matérielle depuis le Pi est reportée.
 
+### Transition depuis `play` (35.B et 35.C, à essayer)
+
+Exemple : `mr-brain play` lancé, puis l'app `miss-track`. SHIFT tenu,
+bouton d'écran 3 : la scène `RISER` est posée. Encodeur maître vers la
+droite : la boucle capturée prend la place du direct. SHIFT relâché :
+le direct revient d'un coup.
+
+| Geste | Effet | Message (canal 1 du port `mr-brain trackz`) |
+|---|---|---|
+| SHIFT tenu + bouton d'écran 1 à 8 | pose la scène `FILTER`, `SPACE`, `RISER`, `ROLL`, `CHOP`, `CRUSH`, `FREEZE`, `LOOPER` ; arme la transition | CC 56 à 63, 127 à l'appui, 0 au relâché |
+| encodeur maître, transition armée | fondu ; le premier cran capture | CC 24, relatif autour de 64 |
+| encodeur 1 à 8, transition armée | case d'effet de la scène | CC 16 à 23, relatif, pas bruts |
+| SHIFT relâché | retour en A, la boucle est relâchée, la MK2 est rendue | CC 31 |
+| appui sur l'encodeur maître, transition armée | verrou : SHIFT relâché ne sort plus, les boutons d'écran posent les scènes sans SHIFT | aucun |
+| SHIFT bref (moins de 300 ms, seul), transition verrouillée | retour en A et sortie | CC 31 |
+
+- `play` crée le port (sortie et entrée), sauf en `--dry-run`. L'app
+  `miss-track` l'ouvre quand elle ne tient pas la MK2, et le cherche de
+  nouveau régulièrement : elle peut être lancée après.
+- **Écrans** : ceux de l'app, reçus en SysEx, tant que la transition
+  dure et que l'app en envoie ; sinon ceux de `mr-brain`, avec
+  `TRKZ RISER`, `TRKZ LOCK`, `TRKZ OFF` au dernier geste.
+- **LED** : les 8 boutons d'écran faibles, celui de la dernière scène
+  posée plein.
+- **Ce qui garde son rôle** : SHIFT seul et ses gestes (SHIFT + GROUP,
+  SHIFT + PLAY, SHIFT + pad), REC + bouton d'écran, la sélection de
+  projet. Le calque du synthé revient à la sortie.
+- SHIFT n'est pas relayé à l'app. Rien ne part vers la DT2.
+- Sur le Pi, le port n'a pas d'auditeur : le geste est sans effet.
+- La table fait foi dans `miss-track/SPEC.md` ; `transit.py` la
+  recopie, `trackz.py` la reprend.
+
 ## Écrans et LED (en service)
 
 Deux écrans de 256 × 64, monochromes. Textes en anglais, sans accent
@@ -959,6 +990,7 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SHIFT + PLAY | phrase à 1 à la barre suivante | en service |
 | 8 encodeurs | CC de la page ; config sous PATTERN tenu ; pages `SEQ`, `VOX`, `TIME` en `ASEQ` | en service |
 | SHIFT + encodeur | réglage temporaire ; PB | en service |
+| SHIFT + bouton d'écran | transition `miss-track` : scène, puis encodeur maître = fondu ; appui sur l'encodeur maître = verrou | à essayer |
 | BROWSE ◀ ▶ | page d'encodeurs, en boucle | en service |
 | SHIFT + BROWSE | sélection de projet, transport arrêté | en service |
 | Flèches de transport ◀ ▶ | octave du clavier | en service |
@@ -974,11 +1006,10 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | ERASE | bref : vide la boucle (hors `ASEQ`) | à essayer |
 | SHIFT + ERASE tenus 2 s | extinction du Pi | en service |
 | SCENE | bref : calque du synthé ; tenu : calque le temps de l'appui ; SHIFT + SCENE : l'autre partie | à essayer |
-| BROWSE tenu | sur le synthé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille | à essayer |
+| BROWSE tenu | calque du synthé allumé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille | à essayer |
 | STEP, SAMPLING, CONTROL, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE, ENTER | non affectés, LED éteintes | |
 
-Boutons promis par les cibles : STEP (grille de pas), SHIFT +
-bouton d'écran pour la transition `miss-track` (slice 35), SAMPLING
+Boutons promis par les cibles : STEP (grille de pas), SAMPLING
 proposé pour le départ d'effet, SHIFT + appui sur l'encodeur maître pour
 le menu des réglages. Les gestes propres à
 `ASEQ` sont dans SEQUENCEUR.md.
@@ -1003,15 +1034,6 @@ quitté les boutons d'écran (34.B, codée). `mr-brain` et `miss-tables` restent
 programmes reliés. Le synthé sort en stéréo vers l'entrée de la DT2.
 Le détail est proposé, à confirmer ; quatre sondes sur la DT2 avant de
 coder.
-
-### Transition `miss-track` sous SHIFT (slice 35)
-
-Arbitré le 2026-12-28. Le calque du synthé au bouton SCENE est codé
-(35.A, plus haut) ; ACID V prendra un autre bouton. La transition
-n'est pas codée : SHIFT tenu + bouton d'écran
-pose une scène de `miss-track`, l'encodeur maître fait le fondu, SHIFT
-relâché rend le direct aussitôt ; un verrou libère les mains. Le détail
-des gestes est proposé, à confirmer.
 
 ### Dessin des écrans hors de la boucle de jeu (slice 29)
 
@@ -1142,7 +1164,7 @@ et une version mineure dans `pyproject.toml`.
 | 32 | MK2 simulée, clock interne, sortie vers `miss-tables` | à essayer |
 | 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
 | 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
-| 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (calque, v0.73.0) à essayer ; 35.B à 35.D à venir, propositions à confirmer |
+| 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
 
 ## Questions ouvertes
 

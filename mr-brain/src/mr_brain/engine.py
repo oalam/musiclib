@@ -64,7 +64,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal
 
-from mr_brain import remote, timing, voice
+from mr_brain import remote, timing, transit, voice
 from mr_brain.arp import (
     BARS,
     BARS_TICKS,
@@ -164,6 +164,7 @@ from mr_brain.repeat import DIVISION_TICKS, DIVISIONS, GATE
 from mr_brain.selection import Selector
 from mr_brain.session import FaderValue, Session
 from mr_brain.timing import Accident
+from mr_brain.transit import Transit
 from mr_brain.voice import Vox
 
 NOTE_OFF_MIN_NS = 5_000_000  # note off au moins 5 ms après sa note on
@@ -209,7 +210,9 @@ class Aftertouch:
     value: int  # 0-127
 
 
-MidiOut = NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch | Remote
+MidiOut = (
+    NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch | Remote | Transit
+)
 MODIFIERS = ("MUTE", "SELECT")  # + pad : commande, pas de note
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
 RANDOM_VELOCITY = 100  # note tenue de `play --random`
@@ -217,7 +220,7 @@ SEQ_ACCENT = 0.5  # LED d'un pas accentué : blanc à mi-force, le pas lu reste 
 SEQ_HISTORY = 16  # lignes remplacées par RAND que PREV peut rendre
 KEY_MIN, KEY_MAX = -5, 6  # `KEY` : demi-tons depuis la tonalité de la bank, au plus près
 SEQ_TAP_NS = 300_000_000  # ASEQ : pad relâché avant, sans encodeur tourné : pas basculé
-SCENE_TAP_NS = 300_000_000  # SCENE relâché avant, sans geste du calque : bascule (35.A)
+SHIFT_TAP_NS = 300_000_000  # transition verrouillée : SHIFT bref, sans autre geste, en sort (35.C)
 ARP_TAP_NS = 300_000_000  # PATTERN relâché avant : appui bref (sortie d'ARPG), sinon config
 POWEROFF_HOLD_NS = 2_000_000_000  # SHIFT + ERASE tenus : extinction du Pi
 # mutes de la DT2, 1 = muté, 0 = ouvert ; `encoders.mute_cc` choisit celui que joue la MK2
@@ -446,7 +449,14 @@ class Engine:
         # miss-tables et les encodeurs règlent sa page, par des commandes sur son port
         self.synth_direct = False  # `play --synth` : pas de DT2, tracks 13 et 14 au synthé
         self.zone: int | None = None  # dernière zone choisie, pour l'écran et les LED
-        self._remote: list[Remote] = []  # commandes en attente, rendues par handle et tick
+        # commandes en attente pour les apps, rendues par handle et tick
+        self._remote: list[Remote | Transit] = []
+        # 35.B, 35.C : transition miss-track. Armée : SHIFT tenu après un bouton d'écran.
+        self.transit_armed = False
+        self.transit_locked = False  # verrou : SHIFT relâché ne sort plus
+        self.transit_scene: int | None = None  # dernier bouton de scène, pour les LED
+        self._transit_down: set[str] = set()  # boutons d'écran tenus, relayés à l'app
+        self._shift_tap: int | None = None  # verrou : date de l'appui de SHIFT, None s'il a servi
         self._part_sent: int | None = None  # partie visée dite à l'app, None : aucune
         self.browsing = False  # 34.E : BROWSE tenu, liste des patchs ouverte dans l'app
         self.overlay = False  # 35.A : calque du synthé verrouillé par SCENE
@@ -812,6 +822,37 @@ class Engine:
         self._journal_gesture()
         return out + self._remote_out(now)
 
+    # --- transition miss-track (slices 35.B et 35.C) ------------------------------
+
+    @property
+    def transit(self) -> bool:
+        """Transition en cours : encodeur maître = fondu, encodeurs = effets de la scène,
+        écrans de l'app `miss-track`. Armée tant que SHIFT est tenu, ou verrouillée."""
+        return self.transit_armed or self.transit_locked
+
+    def _transit_scene(self, index: int, name: str) -> None:
+        """Bouton d'écran sous SHIFT (ou transition verrouillée) : la scène de son type
+        est posée dans l'app. Le premier arme la transition."""
+        if not self.transit_locked:
+            self.transit_armed = True
+        self.transit_scene = index
+        self._transit_down.add(name)
+        self._remote.append(transit.scene(index, True))
+        self.last_control = f"TRKZ {transit.SCENES[index]}"
+        self.leds_dirty = True
+
+    def _transit_exit(self) -> None:
+        """Retour au direct, d'un coup : boutons de scène relâchés, fondu en butée A."""
+        for name in sorted(self._transit_down):
+            self._remote.append(transit.scene(int(name[-1]) - 1, False))
+        self._transit_down.clear()
+        self._remote += transit.home()
+        self.transit_armed = self.transit_locked = False
+        self.transit_scene = None
+        self._shift_tap = None
+        self.last_control = "TRKZ OFF"
+        self.leds_dirty = True
+
     # --- zones du synthé (slice 34.C) ---------------------------------------------
 
     def part_of(self, track: int) -> int | None:
@@ -828,12 +869,12 @@ class Engine:
     @property
     def synth_part(self) -> int | None:
         """Partie visée par les boutons d'écran et les encodeurs, None hors du synthé :
-        track audio, sélection de projet ouverte ou perform verrouillé."""
+        calque éteint, sélection de projet ouverte ou perform verrouillé."""
         if self.selector is not None or self._latched:
             return None
-        if self.overlay_on:  # 35.A : la partie du calque, quelle que soit la track
-            return self.overlay_part
-        return self.part_of(self.track)
+        # 35.A : la partie du calque, quelle que soit la track. Choisir la track 13 ou 14
+        # n'ouvre plus le synthé (retiré le 2026-12-28) : seul SCENE le fait.
+        return self.overlay_part if self.overlay_on else None
 
     @property
     def overlay_on(self) -> bool:
@@ -849,7 +890,7 @@ class Engine:
         SEQ, VOX et TIME, sauf pad de pas tenu."""
         if self.synth_part is None or self.arp_menu:
             return False
-        return not self.seq_menu or (self.overlay_on and not self._seq_down)
+        return not self.seq_menu or not self._seq_down
 
     def _scene_gesture(self) -> None:
         """Geste du calque fait SCENE tenu : l'appui n'est plus un appui bref."""
@@ -867,22 +908,21 @@ class Engine:
         self._scene_down = (now, False)
 
     def _scene_released(self, now: int) -> None:
-        """Relâché avant 300 ms sans geste du calque : bascule du verrou. Sinon le calque
-        revient à son état d'avant l'appui."""
+        """Relâché sans geste du calque : bascule du verrou, quelle que soit la durée de
+        l'appui (le dessin des écrans de l'app retarde la lecture du relâché : une limite
+        de 300 ms faisait manquer des appuis). Après un geste : le calque revient à son
+        état d'avant l'appui."""
         down, self._scene_down = self._scene_down, None
-        if down is not None and not down[1] and now - down[0] < SCENE_TAP_NS:
+        if down is not None and not down[1]:
             self.overlay = not self.overlay
             self.last_control = f"SYN{self.overlay_part + 1} LAYER" if self.overlay else "LAYER OFF"
         self.leds_dirty = True
 
     def _zone(self, index: int, part: int) -> None:
-        """Bouton d'écran sur une track au synthé : sa zone dans l'app. La partie est
-        redite à chaque appui (l'app a pu être relancée). En ASEQ, quitte SEQ, VOX ou TIME
-        pour la page du synthé."""
+        """Bouton d'écran sous le calque du synthé : sa zone dans l'app. La partie est
+        redite à chaque appui (l'app a pu être relancée). Les pages d'ASEQ ne bougent pas."""
         self.zone = index
         self._scene_gesture()
-        if not self.overlay_on:  # le calque ne touche pas aux pages d'ASEQ
-            self.seq_page = self.vox_page = self.time_page = False
         self._part_sent = part
         self._remote += [remote.part(part), remote.zone(index)]
         self.last_control = f"SYN{part + 1} {ZONES[index]}"
@@ -940,6 +980,8 @@ class Engine:
         )
 
     def _handle(self, ev: Event, now: int) -> list[Timed]:
+        if not (isinstance(ev, ButtonEvent) and ev.name == "SHIFT"):
+            self._shift_tap = None  # un autre geste : SHIFT n'est plus un appui bref
         if isinstance(ev, ButtonEvent):
             self._button(ev, now)
             if ev.name == "SHIFT" and not ev.pressed:
@@ -949,6 +991,9 @@ class Engine:
             if ev.index == 0:
                 if self.selector is not None:
                     self.selector.scroll(ev.delta)
+                elif self.transit:  # 35.B : le fondu entre le direct et la boucle
+                    self._remote += transit.fader(ev.delta)
+                    self.last_control = "TRKZ fade " + ("+" if ev.delta > 0 else "-")
                 elif self.browsing:  # 34.E : un patch par cran, chargé par l'app
                     self._remote += remote.patch(ev.delta)
                     self.last_control = "SYN patch " + ("+" if ev.delta > 0 else "-")
@@ -1042,6 +1087,10 @@ class Engine:
         track active de la DT2 (p-locks en LIVE REC). En perform : sur les tracks des pads
         du groupe SOLO. PB seulement SHIFT tenu, au centre au relâché de SHIFT.
         PATTERN tenu en ARPG : réglages de l'arpège, rien n'est envoyé."""
+        if self.transit:  # 35.B : la case d'effet de la scène, rien vers la DT2
+            self._remote += transit.effect(index, delta)
+            self.last_control = f"TRKZ FX {index}"
+            return []
         if self.arp_menu:
             self._arp_turn(index, delta, now)
             return []
@@ -2580,6 +2629,10 @@ class Engine:
         if session.vox is not None:
             self.vox = session.vox.model_copy(deep=True)
         self.vox_track, self.vox_lead = session.vox_track, session.vox_lead
+        if self.vox_lead > 16:  # 17, 18 : session d'avant la 34.A, la voix A revient en 13
+            self.vox_lead = 13
+        if self.vox_track is not None and self.vox_track > 16:  # la voix B s'éteint
+            self.vox_track = None
         if self.vox_track == self.vox_lead:
             self.vox_track = None
         if abs(session.octave) <= MAX_OCTAVE:
@@ -2782,6 +2835,15 @@ class Engine:
                 self._pattern_released(now)
             if name == "SCENE":
                 self._scene_released(now)
+            if name in self._transit_down:  # 35.B : bouton de scène relâché, relayé à l'app
+                self._transit_down.discard(name)
+                self._remote.append(transit.scene(int(name[-1]) - 1, False))
+            if name == "SHIFT" and self.transit_armed:  # 35.B : retour immédiat au direct
+                self._transit_exit()
+            elif name == "SHIFT" and self.transit_locked:  # 35.C : SHIFT bref en sort
+                tap, self._shift_tap = self._shift_tap, None
+                if tap is not None and now - tap < SHIFT_TAP_NS:
+                    self._transit_exit()
             if name == "BROWSE" and self.browsing:  # 34.E : la liste se ferme, le patch reste
                 self.browsing = False
                 self._remote.append(remote.browser(False))
@@ -2833,6 +2895,8 @@ class Engine:
             self._erase_alone = False  # ni séquence à plat, ni boucle vidée au relâché
             self._harmony_reset()
             return
+        if name == "SHIFT" and self.transit_locked:
+            self._shift_tap = now
         if name in ("SHIFT", "ERASE"):  # ERASE seul vide la boucle, au relâché
             self._erase_alone = name == "ERASE" and not shift
             self._seq_erase_used = False
@@ -2880,6 +2944,17 @@ class Engine:
             self._rec_used = True
             self._loop_length(int(name[-1]) - 1)
             return
+        # 35.B : SHIFT + bouton d'écran pose une scène de miss-track et arme la transition ;
+        # verrouillée (35.C), les boutons d'écran la posent sans SHIFT
+        if name.startswith("DISPLAY_") and self.selector is None and (shift or self.transit_locked):
+            self._transit_scene(int(name[-1]) - 1, name)
+            return
+        if name == "MASTER_PUSH" and self.transit:  # 35.C : verrou, les mains sont libres
+            if self.transit_armed:
+                self.transit_armed, self.transit_locked = False, True
+                self.last_control = "TRKZ LOCK"
+                self.leds_dirty = True
+            return
         if shift and name == "PLAY":
             self._recalibrate(1)
             return
@@ -2901,7 +2976,7 @@ class Engine:
             # ASEQ : SEQ, VOX, puis les pages de la track, en boucle dans les deux sens
             page = self.faders.page_index
             part = self.synth_part
-            if part is not None and self.overlay_on:  # 35.A : la page de la zone, même en ASEQ
+            if part is not None:  # 35.A : calque du synthé, la page de la zone, même en ASEQ
                 self._scene_gesture()
                 self._remote.append(remote.page(step))
                 self.last_control = f"SYN{part + 1} page {'+' if step > 0 else '-'}"
@@ -2913,19 +2988,12 @@ class Engine:
                 self.seq_page, self.vox_page = False, step > 0
             elif self.aseq and self.vox_page:
                 self.seq_page, self.vox_page = step < 0, False
-            elif part is not None and self.aseq:  # 34.C : la page du synthé, un seul arrêt
-                self.seq_page, self.vox_page = step > 0, step < 0
-            elif part is not None:  # 34.C : page de la zone affichée par l'app
-                self._remote.append(remote.page(step))
-                self.last_control = f"SYN{part + 1} page {'+' if step > 0 else '-'}"
-                self.leds_dirty = True
-                return
             else:
                 page = self.faders.cycle(step)  # en boucle
                 edge = 0 if step > 0 else self.faders.n_pages - 1
                 done = self.aseq and page == edge  # le tour fini : retour à SEQ ou à VOX
                 self.seq_page, self.vox_page = done and step > 0, done and step < 0
-            shown = "SYN" if part is not None else f"{page + 1}/{self.faders.n_pages}"
+            shown = f"{page + 1}/{self.faders.n_pages}"
             if self.aseq and (self.seq_page or self.vox_page):
                 shown = "SEQ" if self.seq_page else "VOX"
             self.last_control = f"page {shown}"
@@ -3339,7 +3407,10 @@ class Engine:
         if self.keyboard:  # pleine du côté où l'on est décalé
             buttons["TRANSPORT_LEFT"] = LED_MAX if self.octave < 0 else low
             buttons["TRANSPORT_RIGHT"] = LED_MAX if self.octave > 0 else low
-        if self.synth_part is not None:  # 34.C : les 8 zones du synthé, la choisie pleine
+        if self.transit:  # 35.B : les 8 types de scène, la dernière posée pleine
+            for i in range(len(transit.SCENES)):
+                buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.transit_scene else low
+        elif self.synth_part is not None:  # 34.C : les 8 zones du synthé, la choisie pleine
             for i in range(len(ZONES)):
                 buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.zone else low
         else:
