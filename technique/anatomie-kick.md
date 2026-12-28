@@ -7,7 +7,7 @@ source_auteur: "Bahadırhan Koçer — sound designer, producer, PhD Music Scien
 
 # Anatomie du kick
 
-Notes prises sur la vidéo de **Bahadırhan Koçer**. Le découpage suit le sien : trois couches structurelles (sub, thump, click), chacune avec une réponse physiologique distincte, et une recette de construction de A à Z. Le volet politique/philosophique est tiré au clair dans [[../philo/kick-comme-loi]].
+Notes prises sur la vidéo de **Bahadırhan Koçer**. Le découpage suit le sien : trois couches structurelles (sub, thump, click), chacune avec une réponse physiologique distincte, et une recette de construction de A à Z. Le volet politique/philosophique est tiré au clair dans [[../inspirations/kick-comme-loi]].
 
 > "Erase the idea of a drum. The kick exists as a convergence point — a precise collision where energy, matter, and perception align into a single, powerful event."
 
@@ -154,7 +154,7 @@ Les facteurs `× 4` pour le pitch envelope correspondent aux +24 st de Koçer (2
 
 ## Liens
 
-- [[../philo/kick-comme-loi]] — la lecture politique/poétique du kick chez Koçer
+- [[../inspirations/kick-comme-loi]] — la lecture politique/poétique du kick chez Koçer
 - [[../technique/sound-system-free-party]] — pourquoi le mono sous 150 Hz n'est pas une option
 - [[../technique/tidalcycles-bases]]
 

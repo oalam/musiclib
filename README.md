@@ -6,23 +6,20 @@ Vault Obsidian d'apprentissage et de documentation.
 
 ## Structure du vault
 
-- `journal/` — entrées chronologiques datées (flux brut, voir [[journal/2026-05-10|dernière entrée]])
 - `technique/` — apprentissage Tidal, synthèse, mix, sound system
 - `digitakt/` — live sur Digitakt II : [[digitakt/doctrine|doctrine]] (grille des 16 tracks, banks, mutes, transitions)
 - `sets/` — brouillons de set, structures, captations
 - `inspirations/` — sets de référence, artistes, morceaux, ambiances qui nourrissent
 - `refs/` — docs techniques, papers, talks, articles
-- `fiction/` — fragments narratifs liés au projet
-- `philo/` — notes de réflexion : live coding, free party, communs temporaires
 
 ## État actuel
 
 - [ ] Installer TidalCycles → [[technique/installation-macos]]
-- [x] Anatomie du kick (vidéo Koçer) → [[technique/anatomie-kick]] + [[philo/kick-comme-loi]]
-- [ ] Sound design du grave sur Mac (kick, rumble, kickbass, basse ; Reaper, Vital, Kick 3, Trash Lite) → [[digitakt/kb/tutos/maison-sounddesign-grave-reaper]] (KB tutos, lot 4 « Sound design préparatoire », hub + six chapitres), à rejouer dans Reaper
+- [x] Anatomie du kick (vidéo Koçer) → [[technique/anatomie-kick]] + [[inspirations/kick-comme-loi]]
+- [ ] Sound design du grave sur Mac (kick, rumble, kickbass, basse ; Ableton Live 12 Intro, Overbridge, Vital, Kick 3, Trash Lite) → [[digitakt/kb/tutos/4-sounddesign/01-maison-sounddesign-grave-live]] (KB tutos, lot 4 « Sound design préparatoire », hub Live + six chapitres encore Reaper, à transposer), à rejouer dans Live
 - [x] **Ressources rassemblées** → [[inspirations/bahadirhan-kocer]], [[inspirations/penseurs-praticiens]], [[inspirations/sets]], [[refs/free-tek-sources]], [[refs/live-coding-ressources]]
 - [x] **Patches Tidal par genre** → [[technique/patches/_index]] (DnB, tribe, dubstep)
-- [ ] Lire **The Ontology of The Kick** (Medium, Koçer) → enrichir [[philo/kick-comme-loi]]
+- [ ] Lire **The Ontology of The Kick** (Medium, Koçer) → enrichir [[inspirations/kick-comme-loi]]
 - [ ] Premier patch qui sonne dans un sub (lancer un des fichiers de `technique/patches/`)
 - [ ] Première session libre, 30 min de jeu en continu
 - [ ] Capter un brouillon de structure de set → `sets/`
