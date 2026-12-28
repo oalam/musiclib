@@ -102,6 +102,19 @@ def test_play_passes_the_encoder_travel_to_try(monkeypatch: pytest.MonkeyPatch) 
         cli.main(["play", "--raw-per-step", "0"])
 
 
+def test_play_passes_the_dt2_port_to_use(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[object] = []
+
+    def cmd_play(dry_run: bool, project_path: Path | None, **rest: object) -> int:
+        seen.append(rest["port"])
+        return 0
+
+    monkeypatch.setattr(cli, "cmd_play", cmd_play)
+    assert cli.main(["play", "--port", "Maschine Controller MK2"]) == 0
+    assert cli.main(["play"]) == 0
+    assert seen == ["Maschine Controller MK2", None]
+
+
 def test_version_comes_from_the_repository(tmp_path: Path) -> None:
     pyproject = tmp_path / "pyproject.toml"
     pyproject.write_text('[project]\nversion = "9.8.7"\n', encoding="utf-8")

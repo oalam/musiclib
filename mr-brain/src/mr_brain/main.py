@@ -241,9 +241,13 @@ def cmd_play(
     synth: bool = False,
     randomize: bool = False,
     bpm: float | None = None,
+    port: str | None = None,
 ) -> int:
     """`sim` : fenêtre à la place de la MK2. `synth` : clock interne à `bpm` et sortie
-    vers le port de l'app miss-tables, à la place de la DT2 (slice 32)."""
+    vers le port de l'app miss-tables, à la place de la DT2 (slice 32). `port` : nom du
+    port MIDI de la DT2, à la place de `midi.port_hint`. `synth` et `port` ensemble : la
+    DT2 reste (sa clock, le kit, les CC), les notes des parties du synthé partent droit
+    vers l'app sans passer par elle."""
     from mr_brain import transit
     from mr_brain.boot import in_service, mark_ready, poweroff, read_sync
     from mr_brain.config import load_config
@@ -271,6 +275,9 @@ def cmd_play(
     from mr_brain.state_sync import SshRemote, SyncError, sync_state
 
     cfg = load_config()
+    if port is not None:  # DT2 sur un autre port (prise DIN de la MK2), config intacte
+        cfg = cfg.model_copy(update={"midi": cfg.midi.model_copy(update={"port_hint": port})})
+        print(f"port de la DT2 : {port!r}")
     if raw_per_step is not None:  # essai d'une course fixe, sans toucher à la config
         encoders = cfg.encoders.model_copy(update={"raw_per_step": raw_per_step, "accel": None})
         cfg = cfg.model_copy(update={"encoders": encoders})
@@ -325,11 +332,13 @@ def cmd_play(
     if project is None:  # démarrage : sélection, le dernier joué présélectionné
         engine.open_selection()
     last_save = 0
-    internal = InternalClock(cfg.sim.bpm if bpm is None else bpm) if synth else None
+    direct = synth and port is not None  # DT2 présente, synthé joué sans passer par elle
+    alone = synth and not direct  # le synthé à la place de la DT2
+    internal = InternalClock(cfg.sim.bpm if bpm is None else bpm) if alone else None
     out: Dt2Out | None  # DT2 ; avec --synth, le synthé à sa place
     synth_out: Dt2Out | None  # relais de la DT2 : clock, tracks MIDI 13 et 14, PC (34.A)
     inp: Dt2In | None
-    if synth:  # le synthé à la place de la DT2 : rien à lire, la clock est fabriquée ici
+    if alone:  # le synthé à la place de la DT2 : rien à lire, la clock est fabriquée ici
         out, inp = Dt2Out.open(cfg.sim.synth_port), None
         synth_out = out
     elif dry_run:
@@ -340,6 +349,8 @@ def cmd_play(
         try:
             synth_out = Dt2Out.open(cfg.sim.synth_port)
         except MidiPortNotFoundError:  # le Pi, ou l'app fermée : on joue sans
+            if direct:  # demandé par --synth : sans l'app, rien à jouer en direct
+                raise
             synth_out = None
             print(f"port {cfg.sim.synth_port!r} absent : rien ne sera relayé au synthé")
     # 34.D : les écrans que l'app dessine, lus sur son port de sortie (même nom)
@@ -361,7 +372,7 @@ def cmd_play(
             trackz_in = VirtualSysexIn.open(transit.PORT_NAME)
         except MidiError as exc:  # pas de port virtuel sur ce système : on joue sans
             print(f"port {transit.PORT_NAME!r} non créé ({exc}) : pas de transition miss-track")
-    router = Router(out, synth_out, cfg.synth.channels, trackz_out)
+    router = Router(out, synth_out, cfg.synth.channels, trackz_out, direct=direct)
     if randomize:  # après la session : elle ne doit pas reprendre la main
         print(f"--random : {engine.randomize()}")
     sched: Scheduler[Wire] | None = Scheduler(router.send) if out is not None else None
@@ -420,12 +431,14 @@ def cmd_play(
                 print(f"{last}   {engine.last_decision}")
                 engine.last_decision = ""
 
-    target = f"synthé ({cfg.sim.synth_port})" if synth else "essai sans DT2" if dry_run else "DT2"
-    if not synth and synth_out is not None:
+    target = f"synthé ({cfg.sim.synth_port})" if alone else "essai sans DT2" if dry_run else "DT2"
+    if direct:
+        target += f" + synthé ({cfg.sim.synth_port}) en direct sur les canaux des parties"
+    elif not synth and synth_out is not None:
         target += f" + synthé ({cfg.sim.synth_port}) par les tracks MIDI 13 et 14"
     print(
         f"play : {target}{' ; MK2 simulée' if sim else ''} ; pads en MPC ; "
-        "PAD MODE = MPC / clavier ; GROUP = banque ; SHIFT + BROWSE = projet ; "
+        "PAD MODE = clavier, SHIFT + PAD MODE = MPC ; GROUP = banque ; SHIFT + BROWSE = projet ; "
         "SHIFT + PLAY / GROUP n = recalage de la phrase ; Ctrl-C"
     )
     stop = _Stop()
@@ -721,10 +734,17 @@ def main(argv: list[str] | None = None) -> int:
     pp.add_argument(
         "--synth",
         action="store_true",
-        help="slice 32 : sans DT2, clock interne et notes vers le port de l'app miss-tables",
+        help="slice 32 : sans DT2, clock interne et notes vers le port de l'app miss-tables ; "
+        "avec --port : DT2 gardée, les notes des parties du synthé vont droit à l'app",
     )
     pp.add_argument(
         "--bpm", type=float, default=None, help="tempo de la clock interne (sim.bpm sinon)"
+    )
+    pp.add_argument(
+        "--port",
+        default=None,
+        help="port MIDI de la DT2 (sous-chaîne de son nom), à la place de midi.port_hint : "
+        "'Maschine Controller MK2' pour la DT2 branchée aux prises DIN de la MK2",
     )
     pp.add_argument(
         "--random",
@@ -775,6 +795,7 @@ def main(argv: list[str] | None = None) -> int:
                 synth=args.synth,
                 randomize=args.random,
                 bpm=args.bpm,
+                port=args.port,
             )
         if args.cmd == "convert":
             from mr_brain.convert import write_project

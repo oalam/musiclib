@@ -203,6 +203,14 @@ def test_router_sends_relayed_messages_to_the_synth_only() -> None:
     ]
     midi_io.Router(midi_io.Dt2Out(dt2), None, (13, 14)).send(midi_io.ToSynth(NoteOn(12, 60, 1)))
     assert dt2.sent == []  # sans le port du synthé : perdu, sans erreur
+    # `play --synth --port` : les notes d'une partie vont droit au synthé, le kit à la DT2
+    direct = midi_io.Router(midi_io.Dt2Out(dt2), midi_io.Dt2Out(synth), (13, 14), direct=True)
+    n = len(synth.sent)
+    direct.send(NoteOn(12, 60, 100))
+    direct.send(NoteOff(12, 60))
+    direct.send(NoteOn(0, 60, 100))
+    assert len(synth.sent) == n + 2
+    assert [str(m) for m in dt2.sent] == ["note_on channel=0 note=60 velocity=100 time=0"]
 
 
 def test_router_doubles_bend_and_pressure_of_a_synth_track() -> None:

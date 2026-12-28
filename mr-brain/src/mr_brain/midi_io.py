@@ -152,7 +152,8 @@ class Router:
     Un port absent (`None`) : le message est perdu, sans erreur.
 
     `play --synth` passe le port du synthé aux deux places : les 16 tracks y jouent sur
-    leur canal, comme en slice 32."""
+    leur canal, comme en slice 32. `direct` (`play --synth --port`) : les notes des
+    tracks `channels` vont au synthé seul, sans passer par la DT2."""
 
     def __init__(
         self,
@@ -160,7 +161,9 @@ class Router:
         synth: Dt2Out | None,
         channels: tuple[int, int],
         trackz: Dt2Out | None = None,
+        direct: bool = False,
     ) -> None:
+        self._direct = direct
         self._dt2 = dt2
         self._synth = synth
         self._trackz = trackz  # port virtuel `mr-brain trackz`, pour l'app miss-track (35.B)
@@ -173,6 +176,10 @@ class Router:
             port = self._synth
         elif isinstance(msg, Transit):  # 35.B : transition, vers l'app miss-track
             port = self._trackz
+        elif (
+            self._direct and isinstance(msg, NoteOn | NoteOff) and msg.channel + 1 in self._channels
+        ):
+            port = self._synth  # jouée en direct : la DT2 ne la voit pas
         else:
             port = self._dt2
             # 34.A : bend et pression joués sur une track du synthé. La DT2 ne les renvoie
