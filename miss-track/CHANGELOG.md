@@ -4,14 +4,15 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Chaque slice
 de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure. La version
 est aussi celle de `CMakeLists.txt`.
 
-## [Non publié]
+## [0.46.0] - 2026-12-28
 
-### Modifié
+### Ajouté
 
-- Documentation : message « retour en A » (CC 31) proposé le 2026-12-28
-  dans la table des messages MIDI de `SPEC.md`, pour la transition
-  jouée depuis `mr-brain play` (slice 35 de `mr-brain/ARBITRAGES.md`).
-  Non codé, à confirmer.
+- Message « retour en A » : CC 31 du canal 1, à l'appui (127). Le fondu
+  revient en butée A d'un coup et la boucle est relâchée, par le chemin
+  du fader (niveaux lissés). Envoyé par `mr-brain play` au relâché de
+  SHIFT (slice 35 de `mr-brain`). `engine/Messages.h` (`cc::home`),
+  `Engine::control`. 269 tests verts, jamais écouté.
 
 ## [0.45.6] - 2026-12-25
 

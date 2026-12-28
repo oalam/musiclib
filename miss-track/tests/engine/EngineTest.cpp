@@ -239,6 +239,21 @@ TEST_CASE ("le fader qui quitte A capture de lui-meme", "[engine]")
     REQUIRE (rig.source() == 2 * bar); // mesures 2 et 3, figees a la barre 4
 }
 
+TEST_CASE ("retour en A : le fondu revient en butee A d'un coup et relache la boucle", "[engine]")
+{
+    Rig rig;
+    rig.runTo (4 * bar + 20000);
+    rig.master (5);
+    REQUIRE (rig.engine.status().loop);
+    rig.engine.control (cc::home, 0); // un relachement ne fait rien
+    REQUIRE (rig.engine.status().loop);
+    rig.engine.control (cc::home, 127);
+    REQUIRE_FALSE (rig.engine.status().loop);
+    REQUIRE (rig.engine.status().fader == 0);
+    rig.engine.control (cc::home, 127); // deja en A : sans effet
+    REQUIRE (rig.engine.status().fader == 0);
+}
+
 TEST_CASE ("une boucle figee par CAPTURE en A n'est pas recapturee a la sortie de A", "[engine]")
 {
     Rig rig;

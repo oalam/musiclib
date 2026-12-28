@@ -166,6 +166,10 @@ void Engine::control (int controller, int value) noexcept
             if (value >= cc::pressed)
                 pressCapture();
             break;
+        case cc::home: // SHIFT relache dans `mr-brain play` : butee A, la boucle est relachee
+            if (value >= cc::pressed)
+                moveFader (-faderSteps);
+            break;
         case cc::clear:
             if (value >= cc::pressed)
             {

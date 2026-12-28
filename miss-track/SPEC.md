@@ -1173,7 +1173,7 @@ soit déjà celle de la boîte.
 | GROUP A à H | banque A à H, à l'appui ; la banque reste, la scène en place laisse la place à celle du même bouton dans cette banque (slice 13) | CC 48 à 55 |
 | Boutons 1 à 8 au-dessus des écrans | bouton de scène : pose la scène de son type dans la banque courante en B et tient B ; reclic au relâchement = banque suivante (slice 13) | CC 56 à 63 |
 | ERASE | CLEAR, avec A ou B tenu et un encodeur tourné (slice 4) ; A ou B tenu, appuyé puis relâché seul : l'emplacement est libéré ; tenu + appui de l'encodeur maître : valeurs courantes au neutre et emplacements A et B vides, la banque de scènes n'est pas touchée | CC 30 |
-| SHIFT relâché, depuis `mr-brain play` (proposition du 2026-12-28, non codée : slice 35 de `mr-brain/ARBITRAGES.md`) | retour en A : le fondu revient en butée A d'un coup, la boucle est relâchée | CC 31 |
+| SHIFT relâché, depuis `mr-brain play` (slice 35 de `mr-brain/ARBITRAGES.md` ; codé le 2026-12-28, v0.46.0, jamais écouté) | retour en A : le fondu revient en butée A d'un coup, la boucle est relâchée | CC 31 |
 
 - **Relatif** : la valeur porte le déplacement depuis le message
   précédent, 64 + n pour n pas vers la droite, 64 − n vers la gauche.
