@@ -3,21 +3,24 @@
   // historique des filtres, et en dernier la recherche en ligne pour ajouter
   // un morceau absent), tri par date d'ajout / alpha / BPM / key / energy.
   // Tags = genre + energy + mood (sans le « ? » d'inference) + colonne tags ;
-  // plusieurs tags se combinent en ET.
+  // plusieurs tags se combinent en ET. Etoile = morceau de reference
+  // (colonne `ref` de library.md), filtrable par la case « réf ».
   import type { TrackSummary } from './api'
   import { loadHistory, pushHistory } from './history'
 
-  let { tracks, selected, onselect, ononline }: {
+  let { tracks, selected, onselect, ononline, onref }: {
     tracks: TrackSummary[]
     selected: string | null
     onselect: (slug: string) => void
+    /** Bascule du bookmark « morceau de reference ». */
+    onref: (slug: string, ref: boolean) => void
     /** Recherche YouTube / SoundCloud pre-remplie (ajout d'un morceau). */
     ononline: (query: string) => void
   } = $props()
 
   type Sort = 'alpha' | 'date' | 'bpm' | 'key' | 'energy'
   /** `bpmMin` / `bpmMax` : plage de BPM inclusive, null = pas de borne (7.K2). */
-  interface Filter { q: string; tags: string[]; sort: Sort; bank: boolean; stems: boolean; bpmMin: number | null; bpmMax: number | null }
+  interface Filter { q: string; tags: string[]; sort: Sort; bpmDesc: boolean; bank: boolean; stems: boolean; ref: boolean; bpmMin: number | null; bpmMax: number | null }
   type Recall = { q: string; tags: string[] }
   type Sug = { kind: 'tag'; value: string; count: number } | { kind: 'history'; value: Recall } | { kind: 'online'; value: string }
 
@@ -27,7 +30,7 @@
 
   let saved: Partial<Filter> = {}
   try { saved = JSON.parse(localStorage.getItem(FILTER_KEY) ?? '{}') } catch { /* stockage indisponible */ }
-  let f = $state<Filter>({ q: '', tags: [], sort: 'alpha', bank: false, stems: false, bpmMin: null, bpmMax: null, ...saved })
+  let f = $state<Filter>({ q: '', tags: [], sort: 'alpha', bpmDesc: false, bank: false, stems: false, ref: false, bpmMin: null, bpmMax: null, ...saved })
   $effect(() => {
     const snap = JSON.stringify(f)
     try { localStorage.setItem(FILTER_KEY, snap) } catch { /* stockage indisponible */ }
@@ -64,6 +67,7 @@
         && f.tags.every(x => ts.includes(x))
         && (!f.bank || t.has_bank)
         && (!f.stems || t.has_stems)
+        && (!f.ref || t.ref)
         && (f.bpmMin === null || bpm >= f.bpmMin)
         && (f.bpmMax === null || bpm <= f.bpmMax)
     })
@@ -71,7 +75,12 @@
     const by: Record<Sort, (a: TrackSummary, b: TrackSummary) => number> = {
       alpha,
       date: (a, b) => (b.added ?? '').localeCompare(a.added ?? '') || alpha(a, b),
-      bpm: (a, b) => (parseFloat(a.bpm) || 0) - (parseFloat(b.bpm) || 0),
+      // sans BPM toujours en fin de liste, quel que soit le sens
+      bpm: (a, b) => {
+        const x = parseFloat(a.bpm), y = parseFloat(b.bpm)
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return Number(!Number.isFinite(x)) - Number(!Number.isFinite(y)) || alpha(a, b)
+        return (f.bpmDesc ? y - x : x - y) || alpha(a, b)
+      },
       key: (a, b) => a.key.localeCompare(b.key),
       energy: (a, b) => ENERGY.indexOf(b.energy) - ENERGY.indexOf(a.energy),
     }
@@ -184,14 +193,16 @@
       <div class="seg small" role="group" aria-label="Tri">
         <button aria-pressed={f.sort === 'date'} onclick={() => (f.sort = 'date')} title="Derniers ajoutés en tête">Date</button>
         <button aria-pressed={f.sort === 'alpha'} onclick={() => (f.sort = 'alpha')} title="Artiste puis titre">A→Z</button>
+        <button aria-pressed={f.sort === 'bpm'} onclick={() => { if (f.sort === 'bpm') f.bpmDesc = !f.bpmDesc; else f.sort = 'bpm' }}
+          title={f.sort === 'bpm' ? 'Inverser le sens du tri par BPM' : 'Tri par BPM'}>BPM {f.bpmDesc ? '↓' : '↑'}</button>
       </div>
-      <select class="small" value={f.sort === 'date' || f.sort === 'alpha' ? '' : f.sort} aria-label="Autre tri"
+      <select class="small" value={f.sort === 'key' || f.sort === 'energy' ? f.sort : ''} aria-label="Autre tri"
         onchange={ev => { const v = (ev.target as HTMLSelectElement).value as Sort | ''; if (v) f.sort = v }}>
         <option value="" disabled>trier par…</option>
-        <option value="bpm">BPM</option>
         <option value="key">Key</option>
         <option value="energy">Energy</option>
       </select>
+      <label class="small" title="Seulement les morceaux de référence"><input type="checkbox" bind:checked={f.ref} /> <span class="star on" aria-hidden="true">★</span> réf</label>
       <label class="small"><input type="checkbox" bind:checked={f.stems} /> stems</label>
       <label class="small"><input type="checkbox" bind:checked={f.bank} /> bank</label>
       <span class="bpm small" class:on={bpmActive} title="Plage de BPM inclusive ; vide = pas de borne">
@@ -208,8 +219,10 @@
   </div>
   <ul class="tracks">
     {#each filtered as t (t.slug)}
-      <li>
-        <button class:sel={t.slug === selected} onclick={() => pick(t.slug)} disabled={!t.has_audio}>
+      <li class="item">
+        <button class="ref" class:on={t.ref} aria-pressed={t.ref} onclick={() => onref(t.slug, !t.ref)}
+          title={t.ref ? 'Retirer des morceaux de référence' : 'Marquer comme morceau de référence'}>{t.ref ? '★' : '☆'}</button>
+        <button class="pick" class:sel={t.slug === selected} onclick={() => pick(t.slug)} disabled={!t.has_audio}>
           <span class="title">{t.artist} — {t.title}</span>
           <span class="meta mono">
             {t.bpm ? Math.round(parseFloat(t.bpm)) : '?'} · {t.key || '?'}
@@ -246,7 +259,8 @@
   .seg { display: inline-flex; }
   .seg button { border-radius: 0; padding: 2px 8px; }
   .seg button:first-child { border-radius: 4px 0 0 4px; }
-  .seg button:last-child { border-radius: 0 4px 4px 0; margin-left: -1px; }
+  .seg button + button { margin-left: -1px; }
+  .seg button:last-child { border-radius: 0 4px 4px 0; }
   .seg button[aria-pressed='true'] { border-color: var(--accent); color: var(--accent); position: relative; }
   .bpm { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); }
   .bpm.on { color: var(--accent); }
@@ -254,12 +268,21 @@
   .bpm input::-webkit-outer-spin-button, .bpm input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .count { margin-left: auto; font-size: 12px; }
   .tracks { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
-  .tracks li button {
+  .tracks li.item { position: relative; }
+  .tracks li button.ref {
+    position: absolute; top: 4px; right: 6px; z-index: 1; width: auto;
+    border: 0; background: none; padding: 0 4px; font-size: 15px; line-height: 1.2; color: var(--muted); opacity: 0.45;
+  }
+  .tracks li.item:hover button.ref { opacity: 1; }
+  .tracks li button.ref.on { color: var(--accent); opacity: 1; }
+  .star.on { color: var(--accent); }
+  .tracks li button.pick { padding-right: 28px; }
+  .tracks li button.pick, .tracks li button.online-btn {
     width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--border);
     border-radius: 0; background: transparent; padding: 6px 10px;
     display: flex; flex-direction: column; gap: 1px;
   }
-  .tracks li button:hover { background: var(--panel-2); }
+  .tracks li button.pick:hover { background: var(--panel-2); }
   .tracks li button.sel { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--accent); }
   .tracks li.none { padding: 10px; }
   .tracks li button.online-btn { color: var(--accent); border: 1px dashed var(--accent); border-radius: 4px; }

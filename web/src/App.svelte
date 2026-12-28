@@ -22,6 +22,7 @@
   let currentTime = $state(0)
   let playing = $state(false)
   let listError = $state('')
+  let refError = $state('')
   let player: Player | undefined = $state()
   let kbPanel: KbPanel | undefined = $state()
   let kbPage: KbPanel | undefined = $state()
@@ -37,6 +38,20 @@
     tracks = await api.tracks()
     if (!showList) toggleList()
     await select(slug)
+  }
+
+  // bookmark « morceau de reference » : bascule optimiste, annulee si l'API refuse
+  async function setRef(slug: string, ref: boolean) {
+    const patch = (v: boolean) => (tracks = tracks.map(t => (t.slug === slug ? { ...t, ref: v } : t)))
+    patch(ref)
+    refError = ''
+    try {
+      const t = await api.setRef(slug, ref)
+      patch(t.ref)
+    } catch (e) {
+      patch(!ref)
+      refError = `Bookmark non enregistré : ${String(e)}`
+    }
   }
 
   // derniere proposition du filtre : recherche en ligne sous la liste
@@ -103,6 +118,11 @@
   function stepTrack(delta: number) {
     const slug = trackList?.neighbor(delta)
     if (slug) select(slug, playing)
+  }
+
+  /** Clic dans la liste : si un morceau joue, le nouveau enchaine en lecture. */
+  function pickTrack(slug: string) {
+    select(slug, playing)
   }
 
   function onkey(e: KeyboardEvent) {
@@ -231,7 +251,8 @@
 <div class="layout" class:full={!showList} class:off={view !== 'tracks'}>
   <aside class:off={!showList}>
     {#if listError}<p class="err">API injoignable : {listError}. Lance <code>python scripts/api.py</code>.</p>{/if}
-    <TrackList bind:this={trackList} {tracks} {selected} onselect={select} ononline={online} />
+    {#if refError}<p class="err">{refError}</p>{/if}
+    <TrackList bind:this={trackList} {tracks} {selected} onselect={pickTrack} ononline={online} onref={setRef} />
     <GrabPanel bind:this={grabPanel} onadded={added} />
   </aside>
   <main>

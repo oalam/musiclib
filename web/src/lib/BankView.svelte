@@ -661,18 +661,15 @@
 </section>
 
 <style>
-  /* empile par defaut ; deux colonnes quand la place le permet (liste des morceaux
-     repliee ou grand ecran) : DT2 figee a gauche, a la hauteur de l'ecran, le reste a droite */
+  /* une seule colonne : lecteur, chaine, envoi et vue d'ensemble en haut,
+     facade DT2 tout en bas (order, le balisage garde la facade en premier) */
   .bank { padding: 12px 16px; container-type: inline-size; }
   .cols { display: flex; flex-direction: column; align-items: center; }
   .col-dt, .col-rest { width: 100%; max-width: 900px; box-sizing: border-box; }
+  .col-rest { order: 1; }
+  .col-dt { order: 2; margin-top: 18px; }
   .col-rest > * { max-width: 100%; }
-  @container (min-width: 1150px) {
-    .cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-    .col-dt { position: sticky; top: 0; max-width: calc((100vh - 260px) * 834 / 682); justify-self: end; }
-    .col-rest { max-width: none; }
-    .col-rest .deck { margin-top: 0; }
-  }
+  .col-rest .deck { margin-top: 0; }
   .deck { margin-top: 14px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); padding: 0 12px 12px; }
   .deck .chain { margin-top: 10px; }
   .deck :global(.player) { border-bottom: 0; background: none; padding: 12px 0 0; }

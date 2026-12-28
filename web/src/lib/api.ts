@@ -16,6 +16,8 @@ export interface TrackSummary {
   added: string
   /** Tags manuels de library.md, separes par des virgules. */
   tags: string
+  /** Morceau de reference (bookmark, colonne `ref` de library.md). */
+  ref: boolean
   has_audio: boolean
   has_stems: boolean
   has_bank: boolean
@@ -549,6 +551,9 @@ export const api = {
   generateBank: (slug: string) =>
     fetch(`/api/tracks/${enc(slug)}/bank`, { method: 'POST' }).then(r => json<Bank>(r)),
   audioUrl: (slug: string) => `/api/tracks/${enc(slug)}/audio`,
+  setRef: (slug: string, ref: boolean) =>
+    fetch(`/api/tracks/${enc(slug)}/ref`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref }) })
+      .then(r => json<TrackSummary>(r)),
   kbSearch: (q: string) => fetch(`/api/kb/search?q=${enc(q)}`).then(r => json<KbHit[]>(r)),
   kbNote: (path: string) => fetch(`/api/kb/note?path=${enc(path)}`).then(r => json<KbNote>(r)),
   kbToc: () => fetch('/api/kb/toc').then(r => json<KbLot[]>(r)),
