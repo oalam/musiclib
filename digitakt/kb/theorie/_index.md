@@ -1,6 +1,6 @@
 ---
 tags: [digitakt, kb, theorie, kt, index]
-updated: 2026-10-27
+updated: 2026-12-14
 spec: "7.M"
 ---
 
@@ -8,8 +8,8 @@ spec: "7.M"
 
 Notes de transmission (KT) sur la **construction rythmique et harmonique**
 d'un morceau (19 arbitrées le 2026-10-15, plus KT20 hats et KT21 basses
-ajoutées le soir même au lot 1, KT23 kickbass le 2026-10-26 et KT24
-percussions le 2026-10-27), style par style, pour enrichir le vocabulaire de musicien par
+ajoutées le soir même au lot 1, KT23 kickbass le 2026-10-26, KT24
+percussions le 2026-10-27 et KT25 contrepoint le 2026-12-14), style par style, pour enrichir le vocabulaire de musicien par
 la pratique. Source : [[../../veille-theorie]] (veille du 2026-10-15) ;
 décisions : [[../../../SPEC]] « Décisions 7.M ». Les fiches de [[../_index]]
 disent *comment* faire le geste sur la machine ; une KT dit *pourquoi* et
@@ -36,7 +36,7 @@ exercices joués). Sections, dans cet ordre :
 Convention : 16 pas = 1 mesure 4/4 en doubles croches ; `x` trig, `.` vide,
 `X` accent.
 
-## Les 23 KT (Dataview)
+## Les 24 KT (Dataview)
 
 ```dataview
 TABLE WITHOUT ID ordre AS "#", file.link AS "KT", lot AS "Lot", styles AS "Styles", statut AS "Statut"
@@ -74,6 +74,7 @@ du champ `ordre`. Le numéro de KT (KT5, KT23…) reste celui du champ
 | 8 | Accords, voicings, rythme harmonique | [[04-kt-accords-voicings]] | min7 / min9 / sus / quintes nues, voicing ouvert, accords monophoniques, Camelot | doctrine §11 | draft |
 | 9 | Phrasage et tension | [[05-kt-phrasage-tension]] | 4 / 8 / 16 / 32, build / breakdown / drop, soustraction, call and response, turnaround | doctrine §6, [[../fiches/4-set-live/03-mutes]], [[../fiches/4-set-live/02-patterns-chaines]] | draft |
 | 23 | Kickbass contre kick + basse | [[06-kt-kickbass-contre-kick-basse]] | qui tient le sub : kickbass (Neurotribe, Six ou Sept), kick-sub (Floxytek), kick + rumble (Kodaman), kick + basse (Tekotak) mesurés par `kt_kick_profile` ; une architecture à la fois, ce que chacune permet, changement par le break | KT5, KT10, KT11, KT21, [[../fiches/3-sons-transitions/11-kick-mental-vst]], [[../fiches/3-sons-transitions/09-rumble-grave]] | draft |
+| 25 | Contrepoint | [[07-kt-contrepoint]] | appel et réponse contre superposition, contre-voix, canon, mouvement contraire, consonances parfaites et imparfaites, six règles de Fux à garder et trois à laisser, exemple en la# phrygien, motif échangé | KT9, KT7, [[../fiches/3-sons-transitions/08-fill-conditions]], [[../fiches/2-patterns/07-polymetrie]] | draft |
 
 ### Lot 3 — Styles cœur du live
 

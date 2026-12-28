@@ -1,6 +1,6 @@
 ---
 tags: [digitakt, kb, tutos, index]
-updated: 2026-12-02
+updated: 2026-12-04
 ---
 
 # KB tutos — sessions vidéo décortiquées
@@ -111,7 +111,10 @@ au lieu de lister des tricks isolés. Sections, dans cet ordre :
    pas), *À lire à l'image* quand le geste n'est pas commenté, *Chez nous*
    (renvoi aux fiches machine et à la doctrine ; pour une vidéo sur une
    autre machine, la rubrique s'appelle *Sur la DT2* et dit si le geste se
-   transpose)
+   transpose ; quand la cible est une track MIDI vers un synthé logiciel,
+   elle s'appelle *Sur la DT2 + plug-in*, le montage et la table des CC
+   sont posés une fois avant le plan, et le plan gagne une colonne
+   *Transposition*)
 5. **Antisèche** : toutes les commandes regroupées par thème, sans le récit
 6. **Passages écartés** : les plages sautées, avec leurs horodatages
 7. **À essayer (15 min)**
@@ -160,6 +163,7 @@ Source : <https://www.elektronauts.com/t/digitakt-ii-tips-tricks/212556>
 | 1 | [[01-maison-rumble-dans-le-kick]] | rumble dans la queue sèche du kick (track 1), sans resample | 4 | draft |
 | 2 | [[02-maison-progression-par-phrases]] | pattern main écrit pour 4 tours, partition de mutes sur 3 cycles, changement de pattern à une seule différence | 3 | draft |
 | 3 | [[03-maison-groove-tribe-battement]] | groove tribe à 143 démonté : kick glissant qui tient le sub (kick-sub), stab à la tierce mineure en contretemps, charley accentué, battement à ~12 Hz entre les deux queues ; sons isolés et vérification Reaper | 6 | draft |
+| 4 | [[04-maison-rolling-bass-relais-kick]] | rolling bass à l'unisson du kick à 164 (sample de *Kivaat*, ChôKô et Captain Pastek) : kick sur G1 éteint à 200 ms, basse sur la même note, relais par SideKick et phase calée dans Sonic LINK, trois petits coups par ShaperBox ou dans Vital | 5 | draft (rien d'essayé) |
 
 L'ex-recette maison 3 (le grave fabriqué sur le Mac) est devenue le lot 4 ;
 le numéro 3 est repris le 2026-11-02 par le groove tribe à 143 BPM, tiré
@@ -217,3 +221,5 @@ arbitrée par Tom le 2026-12-02).
 | 3 | [[03-ezbot-techno-dt2-seul]] | EZBot (Matthew) | DT2 | 2:13:03 | 12 | draft (rien d'essayé) |
 | 4 | [[04-ezbot-dt2-synthe-patches]] | EZBot (Matthew) | DT2 | 2:14:12 | 16 | draft (rien d'essayé) |
 | 5 | [[05-ezbot-workflow-semi-improv]] | EZBot (Matthew) | DT2 + Digitone II | 1:50:43 | 12 | draft (rien d'essayé) |
+| 6 | [[06-ezbot-dncrystal-dt2-seule]] | EZBot et DNcrystal | DT2 | 1:51:46 | 11 | draft (rien d'essayé) |
+| 7 | [[07-ezbot-syntakt-techno-vers-plugins]] | EZBot (Matthew) | Syntakt, transposé DT2 + Serum 2 / Vital | 2:35:13 | 11 | draft (rien d'essayé) |

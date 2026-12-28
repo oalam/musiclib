@@ -138,9 +138,10 @@ Colonnes dans l'ordre canonique (`FIELD_ORDER`) :
 **Convention `?` final** : suffixe ajouté aux champs auto-inférés
 incertains (mood, parfois tags). Sans `?` = mesurable ou édité humain.
 
-**PRESERVED_FIELDS** : `energy`, `mood`, `tags`, `notes` ne sont jamais
+**PRESERVED_FIELDS** : `energy`, `mood`, `tags`, `notes`, `ref` ne sont jamais
 écrasés par les outils (même sous `--force`). Les autres champs sont
-régénérables.
+régénérables. `ref` vaut « x » pour un morceau de référence (bookmark posé
+depuis le front ou à la main), vide sinon.
 
 ---
 
@@ -408,12 +409,12 @@ mutes, FX de transition, principes d'arc).
 | 7.C | Front POC : FastAPI (`scripts/api.py`) + Svelte/Vite + wavesurfer.js (`web/`) : lib, lecteur, vue bank synchronisée ; natif Mac : révisé le 2026-12-06, JUCE et non Tauri, projet séparé [[mr-soundz/SPEC]] | fait (POC web) |
 | 7.B2 | Premier temps de la mesure + structure déduite des patterns + réutilisation de slots (cf. plan ci-dessous) | fait (premier temps à valider à l'oreille) |
 | 7.D | Base de connaissance `digitakt/kb/*.md` + recherche plein texte dans le front | fait : recherche + panneau, 25 fiches en 5 lots (statut draft, à tester sur la machine) |
-| 7.E | Enregistrement assisté (requalifié) : script mido qui rejoue les `.mid` de bank track par track sur l'AUTO CHANNEL pendant un `[RECORD]`, plus pré-réglage des sons par CC / NRPN (cf. [[digitakt/kb/cc-nrpn]]) | en cours : envoi d'une track depuis le front fait (`dt2_midi.py`, à valider sur la machine) ; sortie du lecteur vers la DT2 pour l'échantillonner faite (à valider sur la machine) ; pré-réglage CC / NRPN à venir |
+| 7.E | Enregistrement assisté (requalifié) : script mido qui rejoue les `.mid` de bank track par track sur l'AUTO CHANNEL pendant un `[RECORD]`, plus pré-réglage des sons par CC / NRPN (cf. [[digitakt/kb/fiches/5-midi/01-cc-nrpn]]) | en cours : envoi d'une track depuis le front fait (`dt2_midi.py`, à valider sur la machine) ; sortie du lecteur vers la DT2 pour l'échantillonner faite (à valider sur la machine) ; pré-réglage CC / NRPN à venir |
 | 7.F | KB intégrée au front : bandeau d'accès, sommaire par lot, liens vers le manuel PDF (table § → page tirée du sommaire du PDF, `/api/manual#page=N`) | fait |
 | 7.G | Façade DT2 complète et interactive (potards, touches de page, transport…) reliée aux fiches et au manuel ; base du pilotage MIDI | fait (ordre des knobs à vérifier sur la machine) |
 | 7.H | Analyse harmonique : gamme (noms du KEYBOARD SETUP de la DT2) et accords par mesure, `harmony.py`, sidecar + note de bank + front | fait |
 | 7.I | Ajout d'un morceau depuis le front : recherche → choix du candidat → job d'acquisition + analyse | fait |
-| 7.J | Bibliothèque de samples DT2 : classement famille / code des packs de `<MEDIA>/Samples` (7.J1, `samples.py`), pré-filtre qualité et écoute garder / écarter dans le front (7.J2), export renommé vers `<MEDIA>/Live/samples/` pour Transfer (7.J3), vue par kit (7.J5), recherche multi-facettes et tags inférés (7.J6), tonalité des one-shots tonals (7.J7), arbre du +Drive par type / code / sous-catégorie et plafond par dossier (7.J8) | fait (7.J1 à 7.J8) ; reste l'écoute elle-même, l'export se rejoue après |
+| 7.J | Bibliothèque de samples DT2 : classement famille / code des packs de `<MEDIA>/Samples` (7.J1, `samples.py`), pré-filtre qualité et écoute garder / écarter dans le front (7.J2), export renommé vers `<MEDIA>/Live/samples/` pour Transfer (7.J3), vue par kit (7.J5), recherche multi-facettes et tags inférés (7.J6), tonalité des one-shots tonals (7.J7), arbre du +Drive par type / code / sous-catégorie et plafond par dossier (7.J8), export préparé selon [[digitakt/doctrine-samples]] : arbre numéroté et plan d'action `PLAN.md` (7.J9a), 48 kHz / 16 bits, niveau sur la ligne inclinée, coupure sous 20 Hz (7.J9b), sauvegarde datée (7.J9c) | fait (7.J1 à 7.J8, 7.J9a le 2026-11-11) ; 7.J9b et 7.J9c à faire ; reste l'écoute elle-même, l'export se rejoue après |
 | 7.K | Coquille du front : barre générale avec télécommande (morceau ou sample : précédent, lecture / pause, boucle, suivant), panneau latéral minimisable à icônes (Morceaux, Samples, Knowledge), filtre des morceaux par tags multiples, tri date / alpha, historique et recherche en ligne dans les propositions | fait (à valider à l'usage) |
 | 7.K2 | Lecture par phrases : bandes des tours de pattern et des phrases sous la forme d'onde (positions sur `bar_times_s`, repli tempo moyen) avec indicateur live pattern / tour / phrase / mesure, clic sur un maillon de la chaîne = boucle sur toute la section (tous ses tours), filtre BPM min / max de la liste | fait le 2026-10-26 (`Player.svelte`, `BankView.svelte`, `TrackList.svelte` ; à valider dans le navigateur) |
 | 7.B3 | Variations par tour dans la bank : détecter les différences entre tours d'une même section (fill de dernière mesure, ride un tour sur deux, kick coupé) et les sortir en conditions `A:B` / `NOT A:B` dans la note et le MIDI au lieu de les lisser dans la grille repliée ; prolonge la doctrine §2 « un pattern main est écrit pour 4 tours » (2026-10-26) | à venir |
@@ -434,7 +435,8 @@ mutes, FX de transition, principes d'arc).
    martial) est rangé dans KT10 tribe. KT22 (astuces Elektronauts)
    déplacée en kb/tutos le 2026-10-23 ; KT23 kickbass contre kick + basse
    (lot 2) ajoutée le 2026-10-26, KT24 percussions (lot 1, tracks 3-4-5,
-   miroir de KT20 et KT21) le 2026-10-27 : 23 KT au total.
+   miroir de KT20 et KT21) le 2026-10-27, KT25 contrepoint (lot 2) le
+   2026-12-14 : 24 KT au total.
 3. Ordre de rédaction : socle KT1-KT9 d'abord, puis styles cœur, puis
    connexes. Un lot par session.
 4. Ancrage : avant chaque KT, passe `rhythm_signature` (sidecars
@@ -494,7 +496,7 @@ mutes, FX de transition, principes d'arc).
   plus haut : des sections identiques à l'oreille plafonnent vers 0,3-0,45).
 - Drop (impact FX) = retour du kick après une section sans kick, au lieu du
   saut de RMS du sidecar.
-- **À vérifier sur la machine** (fiche `kb/midi-config`) : le manuel ne
+- **À vérifier sur la machine** (fiche `kb/fiches/2-patterns/02-midi-config`) : le manuel ne
   garantit pas l'enregistrement simultané des 16 canaux d'un `.mid` ; la
   voie documentée est l'AUTO CHANNEL vers la track active (une track à la
   fois). Si confirmé, `write_pattern_midi` pourrait sortir un `.mid` par
@@ -844,6 +846,145 @@ révisés par 7.J8) :
     (Révisé par 7.K : treeview, et dossiers masqués sous filtre.)
   - Aucun projet DT2 n'existe encore : le déplacement sur le +Drive est
     sans effet.
+
+**Décisions 7.J9 — export préparé pour la DT2 (arbitrées le 2026-11-10)** :
+- Source : [[digitakt/doctrine-samples]], d'après la vidéo Synthackers
+  « Digitakt II Course: Comprehensive Guide to Sample Management ». La
+  doctrine fait foi. Elle porte la table des dossiers numérotés, et le code
+  la reprend dans une seule constante.
+- Exemple : `<MEDIA>/Samples/Hodge/…/driver.wav` (44,1 kHz / 24 bits)
+  devient `<MEDIA>/Live/samples/01 KICK/HARD/BD F Hodge driver.wav`, en
+  48 kHz / 16 bits, au niveau cible des BD.
+- **Périmètre** : lib (`samples.py --export`, bouton « Exporter… ») et
+  lives (`POST /api/lives/{live}/export`). Les deux passent par
+  `samples.sync`, qui porte toute la chaîne. Le nommage
+  (`<CODE> [BPM|note] <desc> <pack>`) ne change pas.
+- **Arbre de l'export de la lib** :
+  `<MEDIA>/Live/samples/<NN NOM>/[<SOUS>/]<nom>.wav`, avec 20 dossiers
+  numérotés dans l'ordre de la grille ([[digitakt/doctrine]] §1), de
+  `01 KICK` (BD) à `20 SAMPLE`. Les branches DRUMS / TONAL / LOOPS / FX /
+  VX disparaissent de l'export. Les sous-catégories de 7.J8 restent (règles,
+  seuils, tranches de tempo, plafonds). SAMPLE reste rangé par code :
+  `20 SAMPLE/<CODE>/`.
+- **Continuité** : l'identité interne d'un dossier reste
+  `<BRANCHE>/<CODE>/<SOUS>`. Manifeste, overrides, `FOLDER_CAPS`, front et
+  branches des lives sont inchangés. Seul le chemin d'arrivée de l'export
+  est traduit (`export_plan`). Les lives gardent leur arbre à plat
+  (`<live>/<BANQUE>/`, `0-KIT`).
+- **Format** : chaque fichier est réécrit en 48 kHz, PCM 16 bits, stéréo
+  conservée. Le rééchantillonnage passe par soxr_hq (comme le varispeed).
+  Un dither TPDF est appliqué avant la quantification quand la source a plus
+  de 16 bits ou passe par un traitement. Le varispeed des lives se fait
+  dans la même passe : lecture, varispeed et passage à 48 kHz, gain,
+  dither, écriture.
+- **Niveaux** (révisé le 2026-11-11, d'après la vidéo) : chaque fichier
+  est mis **sur la ligne**. Le spectre lissé du son est incliné de
+  +4,5 dB/oct, et le gain est réglé pour que son maximum touche une ligne
+  commune, avec un décalage par code. Ce décalage vaut 0 dB par défaut ; HH,
+  OH et CY sont au-dessus, PD en dessous (valeurs à l'oreille). La ligne
+  est étalonnée pour qu'un kick de référence ait sa crête à -6 dBFS.
+  - **Plafond de crête à -6 dBFS** pour tous les fichiers.
+  - Pas de limiteur, pas de compression.
+  - Même règle à la main dans Live avec Pro-Q 4 pour les sons fabriqués
+    ([[digitakt/kb/tutos/4-sounddesign/09-maison-premaster-samples]]).
+  - Fichier muet ou mesure impossible : copié sans gain, signalé.
+- **Coupure sous 20 Hz** pour tout fichier ; **pas d'EQ par famille ni de
+  compression** à l'export (doctrine). Ce traitement se
+  fait dans Live ou à la Phase 8, avant l'entrée dans la lib.
+- **Index** : un fichier exporté n'a plus la taille de sa source ; seul
+  l'index fait foi (comme pour les fichiers transposés aujourd'hui).
+  `ExportItem` porte une **empreinte de la chaîne** : format, cible du
+  code, plafond, décalage. Une cible modifiée réécrit les fichiers de ce
+  code au prochain export. Les fichiers déjà sur le disque sans entrée
+  d'index restent en conflit, jamais écrasés.
+- **Sauvegarde datée** : l'export ne supprime plus rien. Un fichier remplacé
+  ou retiré est **déplacé** dans `<MEDIA>/Live/_backup/<AAAA-MM-JJ>/`, au
+  même chemin relatif à `<MEDIA>/Live` (`samples/…`, `00-live/<live>/…`).
+  Un nom déjà pris le même jour passe par `unique_name`. `_backup/` est
+  hors de `samples/` et des lives, pour ne jamais partir sur le +Drive par
+  Transfer. La purge des sauvegardes se fait à la main. Le dry-run liste
+  ce qui serait sauvegardé. Avant un gros transfert, sauvegarder aussi le
+  +Drive avec Transfer dans un dossier daté (manuel, doctrine).
+- **Premier export après 7.J9** : tous les chemins de la lib changent.
+  L'ancien arbre (DRUMS/…) part entier dans `_backup/<date>/samples/`, et le
+  nouvel arbre est écrit en totalité (environ 1 215 fichiers). Sur le
+  +Drive, l'ancien arbre se retire à part, dans Transfer.
+- **Kicks sans sous-catégorie** (arbitré le 2026-11-11, 01 KICK seulement) :
+  un BD dont le chemin ne donne aucun mot de `SUB_RULES` est rangé par
+  mesure de l'audio (`kick_sub`).
+  - Règle : queue au-dessus de -30 dB pendant au moins 0,7 s -> SUB ;
+    sinon crête / RMS des 150 premières ms à 6,5 dB ou moins -> HARD ;
+    sinon CLEAN.
+  - Calibrée sur les 510 kicks étiquetés par leur nom : rappel moyen
+    d'environ 63 %. On corrige à l'écoute avec `M`, qui pose un override.
+  - Plus aucun kick à la racine de `01 KICK`. Les autres codes gardent la
+    règle de 7.J8.
+- **Percussions sans sous-catégorie** (arbitré le 2026-11-11) : un PC sans
+  mot reconnu va dans `MISC` (`FALLBACK_SUBS`) au lieu de la racine. Une
+  sous-catégorie PC de moins de 4 fichiers y part aussi, au lieu de
+  remonter à la racine.
+- **Boucles de percussions** (arbitré le 2026-11-11) : nouvelles familles
+  reconnues par les mots du nom, dans l'ordre de priorité :
+  - FILL (fill) ;
+  - ELEC (buchla, modular, feedback, gaspiel, glitch, synth) ;
+  - WOOD (block, clave, wood) ;
+  - METAL (bell, cowbell, agogo, metal ; « TempleBell » est du métal) ;
+  - SKIN, puis TOPS ;
+  - SHAKER, élargi à maraca, guiro, shell, bean.
+
+  Sans mot reconnu, la boucle est rangée par mesure de l'audio
+  (`perc_loop_sub`, 8 premières secondes) : grave dominant (au moins 50 %
+  sous 400 Hz) -> SKIN ; presque tout au-dessus de 4 kHz (au moins 80 %)
+  -> SHAKER si très dynamique (35 dB ou plus), sinon TOPS ; au moins 25 %
+  d'aigu -> TOPS ; sinon MISC (boucle mélangée). Calibrée sur 598 boucles
+  étiquetées : rappel de 98 % pour SKIN, 63 % pour SHAKER, 57 % pour TOPS.
+  Plus aucune boucle à la racine de `12 PERC LOOP`.
+- **Caisses claires** (arbitré le 2026-11-11) : sous-catégories RIM (rim,
+  stick), HARD (distort, drive, hard…), LONG (rev, verb, room, long), CLEAN
+  (clean, tight). Sans mot reconnu, la caisse est rangée par mesure
+  (`snare_sub`, même mesure que les kicks via `tail_crest`) : queue d'au
+  moins 0,45 s -> LONG ; crête de 9 dB ou moins -> HARD ; sinon CLEAN. Les
+  seuils sont fixés par quantiles du catalogue, faute d'étiquettes, et
+  restent à vérifier à l'écoute. Plus aucune caisse claire à la racine de
+  `04 SNARE`.
+- **Boucles de batterie par « feel »** (arbitré le 2026-11-11 ; remplace
+  les tranches de tempo de 7.J8 pour DL, BR les garde). Le tempo reste en
+  tête du nom et trie le dossier. Ordre de décision :
+  1. FILL si le nom contient « fill ».
+  2. Le genre écrit dans le chemin : BROKEN (jungle, dnb, breakbeat, amen),
+     HALF (dubstep, halftime), HARD (hardcore, gabber, indus, tekno), FOUR
+     (techno, house, tribe, 909).
+  3. Sinon la famille (`FEEL_OF_FAMILY`).
+  4. Sinon la mesure (`groove_feel`), au tempo du nom ou au tempo mesuré.
+     Elle s'appuie sur la signature de groove (6.D), repliée sur la grille
+     du tempo : kick sur les 4 temps -> FOUR ; caisse claire sur le 3 ->
+     HALF ; sur le 2 et le 4 -> BROKEN. Calibrée sur 446 boucles de genre
+     connu : rappel d'environ 60 %.
+  5. Sinon MISC.
+
+  Les fills de DL et de PL sont regroupés à l'export dans
+  `11 DRUM LOOP/FILL` (`FILL_EXPORT`).
+- **Plan d'action avant les traitements** (arbitré le 2026-11-11) :
+  `samples.py --plan` et `POST /api/samples/plan` écrivent seulement
+  `<MEDIA>/Live/samples/PLAN.md`, sans toucher aucun WAV.
+  - Contenu : bilan (à écrire, inchangés, à retirer, conflits, absents,
+    fichiers à convertir), traitements communs prévus, puis une table par
+    dossier numéroté. Chaque ligne donne le fichier, la source, le format
+    lu dans l'en-tête, les conversions propres au fichier et l'état.
+  - `--export` copie, puis réécrit `PLAN.md` avec le bilan du dernier
+    export. Le plan est réécrit à chaque fois et ne s'édite pas.
+  - `PLAN.md` n'est pas dans l'index : il n'est jamais retiré par l'export.
+    Il se trouve à la racine de `samples/`, donc on l'exclut du glisser vers
+    le +Drive dans Transfer.
+- **Découpage** :
+  - 7.J9a (fait le 2026-11-11) : arbre numéroté (`EXPORT_FOLDERS`,
+    `export_folder`, `export_plan`) et plan d'action (`action_plan`,
+    `write_action_plan`, `--plan`, `POST /api/samples/plan`). L'export
+    reste une copie.
+  - 7.J9b : traitements dans `sync` (format, coupure sous 20 Hz, ligne,
+    plafond), empreinte de la chaîne dans l'index, gain mesuré dans le plan.
+  - 7.J9c : sauvegarde datée au lieu de la suppression.
+  - Tests miroir, README et CHANGELOG à chaque tranche.
 
 **Décisions 7.K — coquille du front (arbitrées et faites le 2026-10-09)** :
 - Barre générale : télécommande du deck en focus (Morceau / Sample,

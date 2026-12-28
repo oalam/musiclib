@@ -8,6 +8,12 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
 
 ### Modifié
 
+- Projets renommés le 2026-12-10 : `mk-brain/` devient `mr-brain/` et
+  `mr-trackz/` devient `miss-track/`, code, docs et wikilinks compris
+  (détail dans le CHANGELOG de chacun). Dans le vault : l'onglet du guide
+  dans le panneau KB du front, `scripts/kb.py`, et la clé de front matter
+  `mrbrain:` de `digitakt/doctrine-dt2-solaris.md`.
+
 - [7.C] App native : la piste Tauri est remplacée par un projet C++ / JUCE
   séparé, `mr-soundz/` (lecteur natif de samples et de morceaux, moteur
   écrit comme plugin audio). Cadrage dans `mr-soundz/SPEC.md` ; suivi dans
@@ -36,6 +42,14 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
 
 ### Ajouté
 
+- Projet `miss-track/` cadré : boîte de transition autonome entre la DT2 et
+  la sono (capture du mix, boucle calée sur la clock MIDI, scènes au
+  crossfader, direct en voie analogique). Cadrage dans `miss-track/SPEC.md`,
+  statut draft, rien de codé.
+- [7.M] Tutos lot 3, recette maison 4 : rolling bass à l'unisson du kick
+  à 164 BPM, relais kick → basse sur la même note (Kick 3, Vital,
+  SideKick, ShaperBox), depuis l'analyse d'un sample de *Kivaat*
+  (`3-recettes-maison/04-maison-rolling-bass-relais-kick.md`), draft.
 - [7.H] Doctrine §11 : table « quelle note viser pour le sub » (Do1 à
   La1, fréquences vérifiées, rendu sur le kick et le sub donné comme
   repère d'usage non sourcé).
@@ -75,6 +89,24 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   live de 1 h 50, 12 sections : mutes globaux contre mutes de pattern,
   file de mutes, kits jumeaux, track 16 de sidechain, track 15 de fill,
   état d'entrée d'un pattern). Draft, rien d'essayé.
+- [7.M] Tutos lot 6, sixième fiche
+  [[digitakt/kb/tutos/6-formats-longs/06-ezbot-dncrystal-dt2-seule]]
+  (EZBot et DNcrystal, live sur une DT2 seule, entretien de 1 h 51 dont
+  34 min retenues en 11 sections : kill switch en fill, peigne verrouillé
+  par trig, breaks découpés à la main et accordés au pitch, projets
+  verrouillés, ordre des démutes dans le nom du pattern). Draft, rien
+  d'essayé.
+- [7.M] Tutos lot 6, septième fiche
+  [[digitakt/kb/tutos/6-formats-longs/07-ezbot-syntakt-techno-vers-plugins]]
+  (EZBot, live Syntakt de 2 h 35 dont 68 min retenues en 11 sections,
+  transposé à une track MIDI de la DT2 qui pilote Serum 2 ou Vital :
+  polymètre de 7 pas avec `RESET` = INF, timbre verrouillé par CC,
+  polyrythme sans retrig par `SPEED` 3/4X, accords par `NOT2`-`NOT4`,
+  pompage par LFO sur un CC ; table de CC proposée). Variante « cible
+  plug-in » du format ajoutée à l'index. Draft, réglages des plug-ins
+  écrits de mémoire ; deux pièges du premier essai consignés (MIDI Learn
+  de Serum 2 qui n'accroche pas, boucle MIDI qui déclenche une track
+  audio).
 - [7.M] Tutos lot 5 « Préparation kick » : hub
   [[digitakt/kb/tutos/5-prepa-kick/01-maison-prepa-kick]] (kick de base en track 1, couche
   d'automation de 4 mesures en track 2, exemple à 160 BPM ; quatre kicks
@@ -272,6 +304,13 @@ renvoient aux phases de [[SPEC]]. Pas de `pyproject.toml` : la version vit ici.
   barres SK6812, soft takeover, ~115 €) et [[station-ecoute-odroid]]
   (Odroid XU4 « chamos », MPD sur U-SABRE en mono, ympd, iptables,
   AirPlay et DietPi à venir).
+- [7.M] KT25 [[07-kt-contrepoint]] (lot 2, draft) : contrepoint contre appel
+  et réponse, six règles de Fux à garder et trois à laisser dans le terrain
+  tribe / acid, exemple de huit notes en la# phrygien (10 contre 14),
+  treize exercices DT2 (canon décalé, 16 contre 12, motif échangé,
+  contre-voix à la main, puis complément rythmique, hoquet par `NEI`,
+  miroir, rapide contre lent, pédale, hauteur contre filtre, toms,
+  entrées échelonnées, improvisation) ; index de la théorie et SPEC à 24 KT.
 - [7.M] KT24 [[07-kt-percussions]] : la voix du milieu (tracks 3, 4, 5), bande
   mid de la passe `rhythm_signature` par style (tribe, acid, tekno :
   `X..X` par temps, le temps puis le « a »), trois rôles plutôt que trois
