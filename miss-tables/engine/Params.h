@@ -266,6 +266,9 @@ namespace misstables
         inline constexpr int fxFlngMix = fxCombMax + 10;
         inline constexpr int fxLfoReach = fxCombMax + 11;
         inline constexpr int count = fxLfoReach + 1;
+        // Reglage de page d'un effet (ARBITRAGES.md, slice 26) : tout fx.* hors
+        // des 8 cases. Sauver ne l'ecrit que s'il s'ecarte de son defaut.
+        constexpr bool isFxSetting(int id) { return (id >= fxFiltRes && id <= fxLfoWave) || (id >= fxCombNote && id <= fxLfoReach); }
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

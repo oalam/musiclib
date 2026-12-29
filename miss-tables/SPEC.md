@@ -949,12 +949,15 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
 | `Ctrl` + `Retour arrière` | en `EDIT`, la page revient à l'état sauvé (le patch tel que lu ou écrit dans son fichier) ; avec `Maj`, la page aux défauts |
 | `Ctrl` + `Entrée` | en `EDIT`, tirage au hasard des cases de la page, nouveau à chaque appui ; épargne `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case et le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT`, les 8 valeurs chiffrées à la place des dessins |
+| `X` | menu des réglages des effets (slice 26.B), à la place de SHIFT + `FX` : la page du premier effet réglable de la chaîne ; flèches haut, bas : l'effet suivant, puis `BUS` ; `X` de nouveau : retour aux 8 cases |
 | `Cmd` + `S` | écrit le patch dans son fichier |
 
 - **Modules et pages**, dans l'ordre : `OP 1` à `OP 4` (`OPn`, `OPnENV`,
   `OPnMUT`), `SRC`, `MATRIX`, `MIXER`, `FILTER` (`FILTER1`, `FILTER2`),
   `RESO`, `AMP`, `ENV` (1 à 3), `LFO` (1 à 4), `STEPS`, `MOD` (`MOD1` à
-  `MOD4`), `FX` (`FX`, `FX2`, `FXDIST`), `BUS`. `PERF`, `VOICE` et
+  `MOD4`), `FX` (les 8 cases), `FXSET` (le menu des réglages des effets, slice
+  26.B : une page `FX.<effet>` par effet posé dans une case, dans
+  l'ordre des cases, puis `BUS`). `PERF`, `VOICE` et
   `PART` se règlent dans le fichier JSON.
 - **Course d'un encodeur** : touche tenue, toute la plage en 4 s
   environ ; en octaves pour une fréquence, au cube pour une durée
@@ -1019,7 +1022,7 @@ pareil.
 - **Choix courts** (slice 14.C) : une pilule d'interrupteur pour deux
   états oui / non (`PHS` d'un opérateur : bouton à droite sur `RESET`, à
   gauche sur `FREE`) ; sinon le mot de la valeur sur une pilule (`MRPH`
-  d'un opérateur, `FLT` et `SHP` de `FXDIST`, `ROUT` des filtres).
+  d'un opérateur, `FLT` et `SHP` de `FX.DIST`, `ROUT` des filtres).
 - **Titre de groupe** (slice 14.C) : sous le tracé d'une enveloppe,
   `ENV` entre deux traits à la place des quatre noms ; ils reviennent
   tant qu'un encodeur du groupe tourne.
@@ -1034,8 +1037,7 @@ pareil.
 | `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR, poignées carrées aux cassures |
 | `FILTERn` | `CUT` `RES` `MRPH` | courbe de réponse par famille de type |
 | `LFOn` | `SHP` `PHS` | la forme sur un cycle, entre deux accolades, depuis la phase de départ ; les autres cases reprennent la page LFO des Elektron (cadran à deux sens `SPD`, cadres `MULT`, `FADE`, `MODE`) |
-| `BUS` | `TIME` `FBK` | les échos |
-| `FXDIST` | `FREQ` `RES` | courbe du filtre de la saturation |
+| `FX.DIST` | `FREQ` `RES` | courbe du filtre de la saturation |
 
 - **Un écran = un objet** (slice 14.B) : les cases 1 à 4, sur l'écran
   gauche, règlent un objet, les cases 5 à 8 un autre ; un réglage commun
@@ -1050,9 +1052,38 @@ pareil.
 | `AMP` | `ATK DEC SUS REL` | – – `VOL` `LVL` |
 | `FILTERn` | `TYP CUT RES MRPH` | `DRV ENV KEY ROUT` |
 | `RESO` | `TYP PIT STRC BRT` | `DAMP POS` – `MIX` |
-| `FX2` | `FRES FFBK` – – | `NRES` – – `NLVL` |
-| `FXDIST` | `BIAS` – – `MIX` | `FLT SHP FREQ RES` |
-| `BUS` | `TIME FBK RISE DRV` | `REV LCUT` – – |
+| `FX.FILT` | `RES` – – – | – – – – |
+| `FX.COMB` | `NOTE FMAX` – – | – – – – |
+| `FX.NOISE` | `TYP RES LOW HIGH` | `RISE` – – `LVL` |
+| `FX.DIST` | `TYP BIAS` – `MIX` | `FLT SHP FREQ RES` |
+| `FX.GATE` | `DIV OPEN EDGE` – | – – – – |
+| `FX.DROP` | `MAX EDGE` – – | – – – – |
+| `FX.FLNG` | `RATE FBK LONG SHRT` | `FHPF` – – `MIX` |
+| `FX.LFO` | `RATE WAVE RCH` – | – – – – |
+| `FX.DLY` | `TIME` – – `FDBK` (les places de la page des Elektron ; `X`, `WID`, `HPF`, `LPF`, `REV`, `VOL` en 26.E) | – – – – |
+| `FX.REV` | – `DEC` – – (`PRE`, `FREQ`, `GAIN`, `HPF`, `LPF`, `VOL` en 26.F) | – – – – |
+| `FX.CHOR` | – `SPD` – – (`DEP`, `HPF`, `WID`, `DEL`, `REV`, `VOL` en 26.G) | – – – – |
+| `BUS` | `RISE DRV LCUT` – (`LCUT` y reste jusqu'aux `HPF` du delay et de la réverbe, 26.E et 26.F) | – – – – |
+
+- **Menu des réglages des effets** (slice 26.B ; ARBITRAGES.md,
+  « Slice 26 », « Pages de réglages ») : le module `FX` ne garde que ses
+  8 cases. Les pages `FX.<effet>` et `BUS` forment un menu à part, qui
+  suit la chaîne du patch : une page par effet posé dans une case, dans
+  l'ordre des cases ; `KILL`, `LOFI` et `GAIN`, qui n'ont qu'un niveau,
+  sont sautés ; un effet posé deux fois ne compte qu'à sa première
+  case ; `BUS` est toujours la dernière. Une chaîne vide : `BUS` seule.
+- **Vignettes des pages de réglages** : les anciens seconds gardent
+  leur vignette (`NOTE` la réglette, `TYP` de `NOISE` le nuage, `TYP` de
+  `DIST` la courbe, `SPD` l'onde) ; les autres cases prennent un
+  pictogramme du vocabulaire du Digitone : losanges pour une
+  réinjection (`FDBK`, `FBK`, `FMAX`), bosse qui se déplace pour une
+  fréquence (`LOW`, `HIGH`, `FHPF`), bosse qui s'élargit (`RES`,
+  `OPEN`), curseur entre deux bornes (`MIX`), fader (`RISE`, `RCH`),
+  pente (`EDGE`), nuage (`MAX`), cadran (`LONG`, `SHRT`), cadre ouvert
+  pour un cran calé sur la clock (`DIV`, `RATE`), pilule pour `WAVE`.
+- **Valeurs** : `NOTE` s'écrit à l'anglaise (`F2`, `A#2`) et avance d'un
+  demi-ton par cran ; Hz, ms et dB gardent leur unité ; le reste de 0 à
+  127.
 
 - **Cadre d'une page** (slices 13.B et 14.A), sur tous les modules : une
   colonne de points au bord droit de l'écran droit, un par page ou
@@ -1160,12 +1191,16 @@ Zones (`host/Facade`, `pressZone`) :
 | 5 | `AMP` | rien : une seule page |
 | 6 | `ENV` | enveloppe suivante, 1 à 3 |
 | 7 | `LFO` | LFO 1 à 4, puis `STEPS`, puis `MOD` |
-| 8 | `FX` | `FX`, puis `BUS` |
+| 8 | `FX` | `FX`, puis le menu des réglages des effets (`FXSET`) ; de là, retour aux 8 cases |
 
+- Zone `FX` (slice 26.B) : depuis une autre zone, le bouton montre
+  toujours les 8 cases. L'appui répété qui ouvre le menu des réglages
+  tient lieu de SHIFT + bouton d'écran 8 tant que `mr-brain` n'envoie
+  pas cette commande (à cadrer de son côté) ; il sera retiré alors.
 - Une zone quittée puis reprise retrouve le module qu'elle montrait, à
 | 108 | page `PERF` : macros 1 à 4 de la partie 1 (encodeurs 1 à 4) et de la partie 2 (encodeurs 5 à 8) ; un CC 103 ou 104 la quitte (slice 23) | 127 |
   sa page.
-- `OP`, `SRC`, `MIXER`, `RESO`, `STEPS`, `MOD`, `FX` et `BUS` gardent
+- `OP`, `SRC`, `MIXER`, `RESO`, `STEPS`, `MOD`, `FX` et `FXSET` gardent
   leurs pages pour le CC 104 (les flèches verticales du clavier).
 - `VOICE`, `PERF` et `PART` du cadrage n'ont pas de module : elles
   entreront dans les zones 5 et 8 quand ils existeront.
@@ -1425,7 +1460,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
-| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; restent 26.B à 26.G |
+| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; restent 26.C à 26.G |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
@@ -1483,8 +1518,8 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     mix final est fait (slice 22.A, `bus.drive`, v0.74.0).
 40. **Niveau global d'effet et page de configuration des envois**
     (idée du 2026-12-26, d'après la DT2) : un niveau global par effet
-    d'envoi et une page de réglages communs. Aujourd'hui : page `BUS`
-    (`TIME`, `FBK`, `RISE`, `LCUT`, `REV`), envois par les cases `DLY`
+    d'envoi et une page de réglages communs. Aujourd'hui : pages `FX.DLY`,
+    `FX.REV` et `BUS` du menu des réglages (slice 26.B), envois par les cases `DLY`
     et `REV` de chaque partie. À cadrer avec la question 34.
 41. **Macros** (constat du 2026-12-26) : seules les sources `macro1` à
     `macro8` existent dans les routes (slice 3.A). Pas de page `PERF`

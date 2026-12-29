@@ -614,6 +614,14 @@ namespace misstables
                     root["params"][name] = shortest(v);
                     continue;
                 }
+                // Reglage de page d'un effet (slice 26.B) : ecrit au plus
+                // court. Revenu a son defaut, sa ligne quitte le fichier.
+                if (param::isFxSetting(id) && v == table[i].def)
+                {
+                    if (root.contains("params"))
+                        root["params"].erase(table[i].name);
+                    continue;
+                }
                 if (v == base.params[i])
                     continue;
                 if (id >= param::routeFirst && id < param::routeFirst + numRoutes)
@@ -648,9 +656,18 @@ namespace misstables
                 for (std::size_t b = 0; b < reference.size(); ++b)
                 {
                     const float v = (*edited.bus)[b];
+                    const auto& info = busTable()[b];
+                    // Au plus court (slice 26.B) : un reglage au defaut n'est
+                    // pas ecrit, sa ligne est retiree. L'objet "bus" reste,
+                    // meme vide : c'est lui qui dit que le patch regle le bus.
+                    if (v == info.def)
+                    {
+                        if (root.contains("bus"))
+                            root["bus"].erase(info.name);
+                        continue;
+                    }
                     if (v == reference[b])
                         continue;
-                    const auto& info = busTable()[b];
                     const auto index = static_cast<std::size_t>(v);
                     auto& slot = root["bus"][info.name];
                     if (index < info.values.size())

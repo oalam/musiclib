@@ -664,3 +664,43 @@ TEST_CASE("ancien patch : le reglage ecrit sous son nouveau nom l'emporte, la pr
     CHECK(parsePatch("{}").params[param::fxGateDiv] == 1.0f);
     CHECK_THROWS_AS(parsePatch(R"({ "params": { "fx.dist.type": "INCONNU" } })"), PatchError);
 }
+
+TEST_CASE("sauver ecrit un reglage de page d'effet au plus court", "[patch][fx]")
+{
+    // Slice 26.B : un reglage de page n'est ecrit que s'il s'ecarte de son
+    // defaut ; revenu au defaut, sa ligne quitte le fichier. L'exemple du
+    // cadrage : un peigne sur la# 2 ecrit "fx.comb.note": 10, sur fa 2 rien.
+    const std::string text = R"({
+        "name": "peigne",
+        "params": { "fx3.type": "COMB", "fx3.value": 0.6, "fx.comb.note": 10, "fx.dist.type": "DIODE", "fx.filt.res": 0.2 },
+        "bus": { "delay.feedback": 0.7, "reverb.time": 5 }
+    })";
+    Patch edited = parsePatch(text);
+    const auto set = [&edited](int id, float v) { edited.params[static_cast<std::size_t>(id)] = v; };
+    set(param::fxCombNote, 5.0f);  // retour a fa 2, le defaut
+    set(param::fxGateOpen, 0.5f);  // s'ecarte du defaut
+    set(param::fxDistType, static_cast<float>(fx::dist::tube)); // un reglage a crans revient au defaut
+    (*edited.bus)[bus::delayFeedback] = 0.5f; // le defaut du bus
+    (*edited.bus)[bus::drive] = 0.25f;
+
+    const std::string out = updatePatchJson(text, edited);
+    CHECK(out.find("fx.comb.note") == std::string::npos);
+    CHECK(out.find("fx.dist.type") == std::string::npos);
+    CHECK(out.find("fx.filt.res") == std::string::npos); // ecrit a son defaut dans le fichier : retire aussi
+    CHECK(out.find("\"fx.gate.open\": 0.5") != std::string::npos);
+    CHECK(out.find("\"fx3.value\": 0.6") != std::string::npos); // une case n'est pas un reglage de page
+    CHECK(out.find("delay.feedback") == std::string::npos);
+    CHECK(out.find("\"reverb.time\": 5") != std::string::npos);
+    CHECK(out.find("\"drive\": 0.25") != std::string::npos);
+    const Patch back = parsePatch(out);
+    CHECK(back.params == edited.params);
+    REQUIRE(back.bus.has_value());
+    CHECK(*back.bus == *edited.bus);
+
+    // Le bus revenu tout entier a ses defauts : l'objet reste, vide, et le patch regle toujours le bus.
+    (*edited.bus)[bus::reverbTime] = defaultBus()[bus::reverbTime];
+    (*edited.bus)[bus::drive] = defaultBus()[bus::drive];
+    const Patch emptied = parsePatch(updatePatchJson(text, edited));
+    REQUIRE(emptied.bus.has_value());
+    CHECK(*emptied.bus == defaultBus());
+}

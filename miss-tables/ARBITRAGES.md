@@ -7941,7 +7941,7 @@ CONTROL (sans rôle jusque-là), choisi sur sa place, à gauche des
    au clavier du Mac. Un effet posé depuis la MK2 n'est donc gardé que
    si le patch est sauvé au Mac.
 
-## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; rien de codé)
+## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A et 26.B codées le 2026-12-29)
 
 Exemple visé : page `FX`, CONTROL tenu, l'encodeur 3 pose `COMB` dans la
 case 3. CONTROL relâché, l'encodeur monte de 0 à 60 : le peigne sonne
@@ -8185,6 +8185,56 @@ telles quelles ») là où un pictogramme Elektron existe.
   sont inchangées, les 7 réglages n'ont pas encore de case à l'écran),
   `manual/20-patch.md` (26.D), `miss-track` non reconstruit après la
   retouche de `libs/fx`.
+
+### État de la 26.B (2026-12-29, codée, 414 tests verts, jamais essayée dans l'app)
+
+- **Fait** : le module `FX` ne garde que ses 8 cases ; module `FXSET`,
+  le menu des réglages, dont les pages suivent la chaîne du patch
+  (`icon::effectPages`, `Facade::follow`) : une page par effet posé
+  dans une case, dans l'ordre des cases, `KILL` / `LOFI` / `GAIN`
+  sautés, un effet posé deux fois compté à sa première case, `BUS` en
+  dernier. Onze pages `FX.<effet>` aux places de la table ci-dessus.
+  Sauver écrit les réglages de page et le bus au plus court. Code :
+  `engine/Icons`, `host/Facade`, `engine/Patch.cpp`
+  (`param::isFxSetting`), `app/MainComponent.cpp`.
+- **Vignettes** : seconds repris (`NOTE`, `TYP` de `NOISE` et de
+  `DIST`, `SPD`) ; ailleurs le vocabulaire relevé sur le Digitone II
+  (DIGITONE.md) : `feedback` pour `FDBK` / `FBK` / `FMAX`, `peak` pour
+  `LOW` / `HIGH` / `FHPF`, `width` pour `RES` / `OPEN`, `mix` pour
+  `MIX`, `fader` pour `RISE` / `RCH`, `decay` pour `EDGE`, `density`
+  pour `MAX`, `dial` pour `LONG` / `SHRT`, cadre d'un nombre pour
+  `DIV` / `RATE`, pilule pour `WAVE`. Les pages SEND FX des Elektron
+  n'ont pas été relevées image par image : `TIME` garde le dessin des
+  échos, `DEC` la queue de la réverbe.
+- **Posé en codant, sans confirmation** :
+  1. Clavier du Mac (proposition 7) : touche `X`, qui ouvre le menu et,
+     de nouveau, revient aux 8 cases.
+  2. MK2 : `mr-brain` n'envoie pas encore SHIFT + bouton d'écran 8
+     (proposition 6). En attendant, l'appui répété du bouton 8 passe
+     des 8 cases au menu, puis y revient ; depuis une autre zone, le
+     bouton montre toujours les 8 cases. Aucun CC ajouté à
+     `host/Remote.h` : la commande reste à cadrer côté `mr-brain`.
+  3. `LCUT` reste sur la page `BUS` (`RISE DRV LCUT`) tant que delay et
+     réverbe n'ont pas chacun leur `HPF` (26.E, 26.F) : un seul réglage
+     ne peut pas tenir honnêtement les deux cases.
+  4. `FX.DLY`, `FX.REV`, `FX.CHOR` ne portent que les réglages qui
+     existent, à leur place finale (`TIME` – – `FDBK` ; – `DEC` ;
+     – `SPD`). `TIME` et `FDBK` ne sont plus voisines : plus de dessin
+     large des échos.
+  5. `NOTE` du peigne : un demi-ton par cran à l'encodeur (le réglage
+     reste continu pour les routes), écrit `F2`, `A#2`.
+  6. `EDGE` est la même case sur `FX.GATE` et `FX.DROP` (un seul
+     réglage, `fx.gate.edge`).
+  7. Hasard de page : `TYP` de `NOISE` et de `DIST` épargnés, comme
+     les autres choix de type.
+  8. Au plus court : une ligne écrite à son défaut dans le fichier est
+     retirée à la sauvegarde, même si le réglage n'a pas été touché ;
+     l'objet `"bus"` reste, même vide (c'est lui qui dit que le patch
+     règle le bus).
+- **Non fait** : `manual/18b-effets.md` et `18c-bus.md` décrivent
+  encore `FX2`, `FXDIST` et l'ancienne page `BUS` (26.D) ; leurs images
+  ne sont pas refaites (`icones.txt` cite déjà `FX.DIST`) ; version non bumpée, comme la 26.A
+  (entrées sous « Non publié »).
 
 **Découpage proposé :**
 

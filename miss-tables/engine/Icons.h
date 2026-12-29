@@ -200,6 +200,16 @@ namespace misstables::icon
     std::vector<Page> buildSourcePages(const BlockInfo* model);
     // Les memes pour le modele de rang model de sourceTable(), construites une fois.
     const std::vector<const Page*>& sourcePages(int model);
+    // Pages de reglages des effets (ARBITRAGES.md, slice 26.B), dans pages() :
+    // FX.FILT, FX.COMB, FX.NOISE, FX.DIST, FX.GATE, FX.DROP, FX.FLNG, FX.LFO,
+    // FX.DLY, FX.REV, FX.CHOR. effectPage : la page d'un type d'effet
+    // (efx::Type), nullptr pour OFF et pour KILL, LOFI et GAIN, qui n'ont
+    // qu'un niveau.
+    const Page* effectPage(int type);
+    // Le menu des reglages d'un patch : la page de chaque effet pose dans une
+    // case, dans l'ordre des cases (un effet pose deux fois : sa premiere
+    // case ; un effet sans page est saute), puis la page BUS, toujours la.
+    std::vector<const Page*> effectPages(const Patch& patch);
     // Pages de pas (slice 11.B), hors de pages() : 8 pas du LFO `lfo` (0 a 3)
     // par page, `index` de 0 a stepPagesPerLfo - 1. Bandeau « STEP1 9-16 »,
     // le rang du pas pour nom de case. Une case au-dela du nombre de pas du

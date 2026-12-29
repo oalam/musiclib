@@ -59,6 +59,12 @@ namespace misstables::icon
         // ecrite et reglee comme TUNE sur le Digitone (slices 13.C et 14.A).
         bool isTune(int id) { return id == param::srcPitch || id == param::resoPitch; }
 
+        // Reglage d'effet a crans cales sur la clock (slice 26.B) : sa valeur
+        // dans le cadre ouvert du Digitone, comme un rapport.
+        bool isFramed(int id) { return id == param::fxGateDiv || id == param::fxFlngRate || id == param::fxLfoRate; }
+        // Ancien second repris sur la page de son effet avec sa vignette (slice 26, proposition 11).
+        bool isSecond(int id) { return id == param::fxCombNote || id == param::fxNoiseType || id == param::fxDistType || id == param::fxChorRate; }
+
         // Case d'effet (0 a 7) dont id est la valeur, -1 sinon.
         int fxCaseOf(int id)
         {
@@ -784,11 +790,36 @@ namespace misstables::icon
             }
         }
 
+        // Un ancien second sur la page de son effet (slice 26.B) : sa
+        // vignette d'avant, celle de miss-track. DIST : la courbe de la
+        // forme a la dose de sa case, a mi-course si aucune case ne la porte.
+        void drawSecond(const Pen& pen, const Patch& patch, int id)
+        {
+            namespace fi = screen::fxicon;
+            if (id == param::fxCombNote)
+                fi::comb2(pen, rank(patch, id, fx::comb::notes));
+            else if (id == param::fxNoiseType)
+                fi::noise2(pen, rank(patch, id, fx::noise::types));
+            else if (id == param::fxChorRate)
+                fi::chor2(pen, normalized(id, patch));
+            else if (id == param::fxDistType)
+            {
+                float dose = 0.5f;
+                for (int c = 0; c < efx::cases; ++c)
+                    if (static_cast<int>(value(patch, param::ofFx(c, efx::type))) == efx::dist)
+                    {
+                        dose = value(patch, param::ofFx(c, efx::value));
+                        break;
+                    }
+                drawDist(pen, rank(patch, id, fx::dist::types), dose, value(patch, param::fxDistBias));
+            }
+        }
+
         // Un reglage du bus : les echos du delay, la queue de la reverbe.
         void drawBus(const Pen& pen, const Patch& patch, int b)
         {
             namespace fi = screen::fxicon;
-            if (b == bus::delayTime || b == bus::delayFeedback)
+            if (b == bus::delayTime)
                 fi::echoes(pen, 1.0f, value(patch, busFirst + bus::delayFeedback), echoStep(patch, pen.w), false);
             else if (b == bus::reverbTime)
                 fi::rev(pen, 0.25f + 0.75f * normalized(busFirst + b, patch));
@@ -1241,16 +1272,23 @@ namespace misstables::icon
             return Kind::model;
         if (isBus(id))
         {
-            if (id - busFirst == bus::drive)
+            if (id - busFirst == bus::drive || id - busFirst == bus::delayFeedback) // FDBK : les losanges du Digitone (slice 26.B)
                 return Kind::level;
-            return id - busFirst == bus::delayTime || id - busFirst == bus::delayFeedback || id - busFirst == bus::reverbTime ? Kind::effect : Kind::none;
+            return id - busFirst == bus::delayTime || id - busFirst == bus::reverbTime ? Kind::effect : Kind::none;
         }
         if (id == param::fxFiltRes || id == param::fxNoiseLevel || id == param::fxNoiseRes || id == param::fxDistMix || id == param::fxDistRes || id == param::fxFlngFeedback)
             return Kind::level;
         if (id == param::fxDistBias)
             return Kind::pan;
-        if (id == param::fxDistFilter || id == param::fxDistShape || id == param::filterRouting)
+        if (id == param::fxDistFilter || id == param::fxDistShape || id == param::filterRouting || id == param::fxLfoWave)
             return Kind::choice;
+        // Pages de reglages des effets (slice 26.B) : les anciens seconds
+        // gardent leur vignette, les autres prennent un pictogramme du
+        // vocabulaire du Digitone (settingSign) ou le cadre d'un nombre.
+        if (isSecond(id))
+            return Kind::effect;
+        if (isFramed(id) || (id >= param::fxCombMax && id <= param::fxLfoReach))
+            return Kind::level;
         // Source : pas de dessin par modele, ses 32 cases en barres (slices 8.E.3 et 13.B).
         if (id == param::resoStructure)
             return Kind::shape;
@@ -1371,6 +1409,33 @@ namespace misstables::icon
             pen.screen.text(pen.x0 + (W - Screen::textWidth(text, scale)) / 2, pen.y0 + top, text, scale);
             if (!letter.empty())
                 pen.screen.text(pen.x0 + (W - Screen::textWidth(letter)) / 2, pen.y0, letter);
+        }
+
+        // Pictogramme d'un reglage de page d'effet (slice 26.B), dans le
+        // vocabulaire releve sur le Digitone II : une reinjection en losanges,
+        // une frequence en bosse qui se deplace, une part en curseur...
+        // Faux : le reglage n'en a pas.
+        bool settingSign(int id, Sign& sign)
+        {
+            if (id == busFirst + bus::delayFeedback || id == param::fxCombMax || id == param::fxFlngFeedback)
+                sign = Sign::feedback;
+            else if (id == param::fxFiltRes || id == param::fxNoiseRes || id == param::fxGateOpen)
+                sign = Sign::width;
+            else if (id == param::fxNoiseLow || id == param::fxNoiseHigh || id == param::fxFlngHpf)
+                sign = Sign::peak;
+            else if (id == param::fxDistMix || id == param::fxFlngMix)
+                sign = Sign::mix;
+            else if (id == param::fxNoiseRise || id == param::fxLfoReach)
+                sign = Sign::fader;
+            else if (id == param::fxGateEdge)
+                sign = Sign::decay;
+            else if (id == param::fxDropMax)
+                sign = Sign::density;
+            else if (id == param::fxFlngLong || id == param::fxFlngShort)
+                sign = Sign::dial;
+            else
+                return false;
+            return true;
         }
 
         // Les pictogrammes des cases de la source. v de 0 a 1.
@@ -1767,12 +1832,28 @@ namespace misstables::icon
                     drawSign(pen, Sign::noise, std::clamp(normalized(id, patch), 0.0f, 1.0f));
                     break;
                 }
+                if (isFramed(id)) // division ou duree calee sur la clock : la valeur dans le cadre
+                {
+                    drawNumber(pen, shown(choice(id, patch)));
+                    break;
+                }
+                if (Sign sign{}; settingSign(id, sign))
+                {
+                    // Une frequence se place en octaves, comme sa course a l'encodeur.
+                    const ParamInfo& info = infoOf(id);
+                    const float at = info.octaves ? std::log(std::max(value(patch, id), info.min) / info.min) / std::log(info.max / info.min)
+                                                  : normalized(id, patch);
+                    drawSign(pen, sign, std::clamp(at, 0.0f, 1.0f));
+                    break;
+                }
                 drawLevel(pen, normalized(id, patch));
                 break;
             case Kind::pan: drawPan(pen, normalized(id, patch)); break;
             case Kind::effect:
                 if (isBus(id))
                     drawBus(pen, patch, id - busFirst);
+                else if (isSecond(id))
+                    drawSecond(pen, patch, id);
                 else
                     drawEffect(pen, patch, fxCaseOf(id));
                 break;
@@ -1849,8 +1930,24 @@ namespace misstables::icon
                 default: return {};
             }
         }
-        if (id == param::fxDistFreq)
+        if (id == param::fxDistFreq || id == param::fxNoiseLow || id == param::fxNoiseHigh || id == param::fxFlngHpf)
             return shown(hertz(v));
+        // Pages de reglages des effets (slice 26.B) : l'unite reelle quand elle parle.
+        if (id == param::fxCombNote)
+        {
+            // De do 2 a do 5, a l'anglaise comme le reste de l'ecran : F2, A#2.
+            constexpr std::array<std::string_view, 12> notes{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
+            const int note = rank(patch, id, fx::comb::notes);
+            return std::string(notes[static_cast<std::size_t>(note % 12)]) + std::to_string(2 + note / 12);
+        }
+        if (id == param::fxChorRate)
+            return shown(number("%.2fHZ", static_cast<double>(v)));
+        if (id == param::fxNoiseRise)
+            return shown(number("%.0fDB", static_cast<double>(v)));
+        if (id == param::fxGateEdge || id == param::fxFlngLong || id == param::fxFlngShort)
+            return shown(number("%.1fMS", static_cast<double>(v)));
+        if (isFramed(id)) // le cadre porte deja la valeur
+            return {};
         if (isTune(id)) // demi-tons a deux decimales, comme TUNE sur le Digitone
             return shown(number("%+.2f", static_cast<double>(v)));
         // Case d'une machine : sa valeur sur la plage affichee (slice 13.B).
@@ -2322,14 +2419,34 @@ namespace misstables::icon
             t.push_back({"FX", {param::ofFx(0, efx::value), param::ofFx(1, efx::value), param::ofFx(2, efx::value), param::ofFx(3, efx::value),
                                 param::ofFx(4, efx::value), param::ofFx(5, efx::value), param::ofFx(6, efx::value), param::ofFx(7, efx::value)},
                          {"FX1", "FX2", "FX3", "FX4", "FX5", "FX6", "FX7", "FX8"}});
-            // Filtre et flanger a gauche, le bruit a droite, son niveau en derniere case.
-            t.push_back({"FX2", {param::fxFiltRes, param::fxFlngFeedback, -1, -1, param::fxNoiseRes, -1, -1, param::fxNoiseLevel}, {"FRES", "FFBK", "", "", "NRES", "", "", "NLVL"}});
+            // Pages de reglages des effets (ARBITRAGES.md, slice 26, « Pages de
+            // reglages ») : une page par effet, hors du module FX, ouvertes
+            // par le menu des reglages (effectPages). Delay, reverbe et
+            // chorus : chaque reglage a la place que lui donne la page des
+            // Elektron ; les cases qui manquent viennent en 26.E a 26.G.
+            const auto fxPage = [&t](std::string module, std::array<int, 8> ids, std::array<std::string_view, 8> names, std::vector<Page::Group> groups = {})
+            {
+                t.push_back({std::move(module), ids, names, std::move(groups)});
+            };
+            fxPage("FX.FILT", {param::fxFiltRes, -1, -1, -1, -1, -1, -1, -1}, {"RES", "", "", "", "", "", "", ""});
+            fxPage("FX.COMB", {param::fxCombNote, param::fxCombMax, -1, -1, -1, -1, -1, -1}, {"NOTE", "FMAX", "", "", "", "", "", ""});
+            fxPage("FX.NOISE", {param::fxNoiseType, param::fxNoiseRes, param::fxNoiseLow, param::fxNoiseHigh, param::fxNoiseRise, -1, -1, param::fxNoiseLevel},
+                   {"TYP", "RES", "LOW", "HIGH", "RISE", "", "", "LVL"});
             // La distorsion a gauche, son filtre a droite.
-            t.push_back({"FXDIST", {param::fxDistBias, -1, -1, param::fxDistMix, param::fxDistFilter, param::fxDistShape, param::fxDistFreq, param::fxDistRes},
-                         {"BIAS", "", "", "MIX", "FLT", "SHP", "FREQ", "RES"}, {{6, 2}}});
-            // Le delay a gauche ; a droite la reverbe et le coupe-bas, commun aux deux.
-            t.push_back({"BUS", {busFirst + bus::delayTime, busFirst + bus::delayFeedback, busFirst + bus::delayRise, busFirst + bus::drive, busFirst + bus::reverbTime, busFirst + bus::lowCut, -1, -1},
-                         {"TIME", "FBK", "RISE", "DRV", "REV", "LCUT", "", ""}, {{0, 2}}});
+            fxPage("FX.DIST", {param::fxDistType, param::fxDistBias, -1, param::fxDistMix, param::fxDistFilter, param::fxDistShape, param::fxDistFreq, param::fxDistRes},
+                   {"TYP", "BIAS", "", "MIX", "FLT", "SHP", "FREQ", "RES"}, {{6, 2}});
+            fxPage("FX.GATE", {param::fxGateDiv, param::fxGateOpen, param::fxGateEdge, -1, -1, -1, -1, -1}, {"DIV", "OPEN", "EDGE", "", "", "", "", ""});
+            fxPage("FX.DROP", {param::fxDropMax, param::fxGateEdge, -1, -1, -1, -1, -1, -1}, {"MAX", "EDGE", "", "", "", "", "", ""});
+            fxPage("FX.FLNG", {param::fxFlngRate, param::fxFlngFeedback, param::fxFlngLong, param::fxFlngShort, param::fxFlngHpf, -1, -1, param::fxFlngMix},
+                   {"RATE", "FBK", "LONG", "SHRT", "FHPF", "", "", "MIX"});
+            fxPage("FX.LFO", {param::fxLfoRate, param::fxLfoWave, param::fxLfoReach, -1, -1, -1, -1, -1}, {"RATE", "WAVE", "RCH", "", "", "", "", ""});
+            fxPage("FX.DLY", {busFirst + bus::delayTime, -1, -1, busFirst + bus::delayFeedback, -1, -1, -1, -1}, {"TIME", "", "", "FDBK", "", "", "", ""});
+            fxPage("FX.REV", {-1, busFirst + bus::reverbTime, -1, -1, -1, -1, -1, -1}, {"", "DEC", "", "", "", "", "", ""});
+            fxPage("FX.CHOR", {-1, param::fxChorRate, -1, -1, -1, -1, -1, -1}, {"", "SPD", "", "", "", "", "", ""});
+            // Le bus, derniere page du menu des reglages : la montee du delay
+            // et l'overdrive. Le coupe-bas y reste tant que delay et reverbe
+            // n'ont pas chacun leur HPF (26.E, 26.F).
+            fxPage("BUS", {busFirst + bus::delayRise, busFirst + bus::drive, busFirst + bus::lowCut, -1, -1, -1, -1, -1}, {"RISE", "DRV", "LCUT", "", "", "", "", ""});
             return t;
         }();
         return table;
@@ -2431,6 +2548,43 @@ namespace misstables::icon
             if (page.module == module || (page.module.rfind("MOD", 0) == 0 && page.module.substr(0, page.module.find(' ')) == module))
                 return &page;
         return nullptr;
+    }
+
+    const Page* effectPage(int type)
+    {
+        switch (type)
+        {
+            case efx::filt: return findPage("FX.FILT");
+            case efx::comb: return findPage("FX.COMB");
+            case efx::chor: return findPage("FX.CHOR");
+            case efx::noise: return findPage("FX.NOISE");
+            case efx::dly: return findPage("FX.DLY");
+            case efx::rev: return findPage("FX.REV");
+            case efx::dist: return findPage("FX.DIST");
+            case efx::gate: return findPage("FX.GATE");
+            case efx::drop: return findPage("FX.DROP");
+            case efx::flng: return findPage("FX.FLNG");
+            case efx::lfo: return findPage("FX.LFO");
+            default: return nullptr; // OFF, et KILL, LOFI, GAIN : un niveau, rien d'autre a regler
+        }
+    }
+
+    std::vector<const Page*> effectPages(const Patch& patch)
+    {
+        std::vector<const Page*> out;
+        std::array<bool, efx::typeCount> seen{};
+        for (int c = 0; c < efx::cases; ++c)
+        {
+            // Comme le moteur (engine/Effects.cpp) : un effet pose deux fois ne compte qu'a sa premiere case.
+            const int type = std::clamp(static_cast<int>(valueOf(patch, param::ofFx(c, efx::type))), 0, efx::typeCount - 1);
+            if (seen[static_cast<std::size_t>(type)])
+                continue;
+            seen[static_cast<std::size_t>(type)] = true;
+            if (const Page* page = effectPage(type))
+                out.push_back(page);
+        }
+        out.push_back(findPage("BUS"));
+        return out;
     }
 
     const Page& stepPage(int lfo, int index)

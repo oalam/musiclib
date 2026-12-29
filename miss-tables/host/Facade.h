@@ -32,7 +32,8 @@ namespace misstables::host
         Facade();
 
         // Modules dans l'ordre du signal puis de la modulation : OP 1 a OP 4,
-        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, STEPS, MOD, FX, BUS. SRC et RESO
+        // SRC, MATRIX, MIXER, FILTER, RESO, AMP, ENV, LFO, STEPS, MOD, FX, FXSET (le menu
+        // des reglages des effets, slice 26.B, que la page BUS termine). SRC et RESO
         // n'ont pas de pad sur la MK2 (SPEC.md, repartition des 16 pads) : leur
         // place y reste a choisir.
         int moduleCount() const { return static_cast<int>(modules_.size()); }
@@ -49,7 +50,7 @@ namespace misstables::host
         // Zones des boutons d'ecran de la MK2 (ARBITRAGES.md, « Slice 21 »,
         // 21.A), dans l'ordre du signal : OP (OP 1 a OP 4), MATRIX, SRC (SRC,
         // MIXER), FILTER (FILTER, RESO), AMP, ENV, LFO (LFO, STEPS, MOD), FX
-        // (FX, BUS). VOICE, PERF et PART du cadrage n'ont pas encore de module.
+        // (FX, FXSET). VOICE, PERF et PART du cadrage n'ont pas encore de module.
         static constexpr int zoneCount = 8;
         static std::string_view zoneName(int zone);
         // Zone du module affiche, de 0 a 7.
@@ -58,9 +59,24 @@ namespace misstables::host
         // la zone montrait la derniere fois (le premier au depart), a la page
         // qu'il avait. Appui repete : l'exemplaire suivant de MATRIX, FILTER,
         // ENV et LFO (leurs pages), puis le module suivant de la zone, en
-        // boucle ; OP, SRC, MIXER, RESO, AMP, STEPS, MOD, FX et BUS gardent leur page, que
+        // boucle ; OP, SRC, MIXER, RESO, AMP, STEPS, MOD, FX et FXSET gardent leur page, que
         // stepPage parcourt. Hors de 0 a 7 : rien.
+        // Zone FX (slice 26.B) : depuis une autre zone, toujours les 8 cases ;
+        // depuis le menu des reglages, retour aux 8 cases. Tant que mr-brain
+        // n'envoie pas SHIFT + bouton d'ecran 8 (a cadrer de son cote),
+        // l'appui repete sur les 8 cases ouvre le menu des reglages.
         void pressZone(int zone);
+
+        // Menu des reglages des effets (ARBITRAGES.md, slice 26, « Pages de
+        // reglages ») : SHIFT + bouton FX. openFxPages affiche la page du
+        // premier effet reglable de la chaine ; stepPage passe au suivant,
+        // dans l'ordre des cases, puis a la page BUS, en boucle. Un effet
+        // sans page (KILL, LOFI, GAIN) est saute. closeFxPages (bouton FX
+        // seul) : retour aux 8 cases ; rien hors du menu. Les pages suivent
+        // le patch par follow.
+        void openFxPages();
+        void closeFxPages();
+        bool fxPagesOpen() const { return module_ == fxSet_; }
 
         // Module STEPS (SPEC.md, slice 11.B) : ses pages suivent le patch,
         // 8 pas par page, pour chaque LFO en forme step, autant de pages que
@@ -71,6 +87,9 @@ namespace misstables::host
         // modele du patch (icon::sourcePages). Quand elles changent, la
         // facade reste sur la page commune si elle y etait (geste MDL) ;
         // sinon a la page de meme rang, ou la derniere avant.
+        // Module FXSET (slice 26.B) : ses pages suivent la chaine d'effets du
+        // patch (icon::effectPages). La page montree reste si son effet est
+        // encore dans la chaine ; sinon celle de meme rang, ou la derniere.
         bool follow(const Patch& patch);
 
         // Cadre de la page (ARBITRAGES.md, slice 13.B, points 2 et 3) : les
@@ -198,6 +217,8 @@ namespace misstables::host
         int steps_ = 0; // rang du module STEPS
         int source_ = 0; // rang du module SRC
         int mod_ = 0; // rang du module MOD
+        int fx_ = 0; // rang du module FX, les 8 cases
+        int fxSet_ = 0; // rang du module FXSET, le menu des reglages des effets
         std::array<int, zoneCount> zoneLast_{}; // module montre par chaque zone a sa derniere visite
         int moduleNamed(std::string_view name) const; // rang d'un module, 0 s'il manque
         int zoneFirst(int zone) const;                // rang du premier module d'une zone

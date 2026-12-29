@@ -31,7 +31,7 @@
 # 18b Effets
 18b-icone-page-fx.svg       ../../patches/essais/fx-dist.json   page:FX
 18b-icone-page-fx-souffle.svg ../../patches/essais/fx-souffle.json page:FX
-18b-icone-page-dist.svg     ../../patches/essais/fx-dist.json   page:FXDIST
+18b-icone-page-dist.svg     ../../patches/essais/fx-dist.json   page:FX.DIST
 
 # 18c Bus
 18c-icone-page-bus.svg      ../../patches/essais/fx-delay.json  page:BUS

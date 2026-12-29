@@ -119,10 +119,12 @@ Exemple, la capture du haut (`bass/wobble`, page `FILTER1`) :
 Le bloc allumé suit l'ordre des modules de la façade, qui n'est pas
 toujours celui du dessin : de `FILTER` la flèche droite passe à `RESO`,
 puis revient à `AMP`, descend dans la rangée `MODULATION` (`ENV`, `LFO`,
-`STEPS`, `MOD`) et remonte à `FX`, puis `BUS`. Les flèches haut et bas
+`STEPS`, `MOD`) et remonte à `FX`, puis au menu des réglages des
+effets, dont `BUS` est la dernière page. Les flèches haut et bas
 allument l'exemplaire exact : `FILTER 2`, `ENV 3`, `LFO 2`. Les pages
-d'un même module (`OP1`, `OP1ENV`, `OP1MUT` ; `MOD1` à `MOD4` ; `FX`,
-`FX2`, `FXDIST`) gardent le même bloc allumé.
+d'un même module (`OP1`, `OP1ENV`, `OP1MUT` ; `MOD1` à `MOD4` ; `FX` et les pages
+`FX.DIST`, `FX.DLY`... du menu des réglages) gardent le même bloc
+allumé ; la page `BUS` allume le bloc `BUS`.
 
 Ce que le schéma ne montre pas :
 
@@ -239,7 +241,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 
 | Touche | Rôle |
 |---|---|
-| Flèches gauche, droite | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `MOD`, `FX`, `BUS` ; le bloc du module s'allume dans le schéma |
+| Flèches gauche, droite | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `MOD`, `FX`, puis le menu des réglages des effets ; le bloc du module s'allume dans le schéma |
 | Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `MATRIX`, `MATRIXA`, `MATRIXB` et `MATRIXOUT`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `MOD1` à `MOD4`, `FX`, `FX2` et `FXDIST`) |
 | `Alt` + flèches gauche, droite | patch précédent, suivant du dossier du patch courant, par ordre alphabétique, en boucle. Les retouches non sauvées sont perdues |
 | `Alt` + flèches haut, bas | premier patch du dossier précédent, suivant (`acid/`, `bass/`, `exp/`...). `Ctrl` fait de même si macOS ne garde pas `Ctrl` + flèches pour Mission Control |
@@ -257,6 +259,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `Ctrl` + `Maj` + `Retour arrière` | en `EDIT` : les 8 cases de la page à leurs défauts |
 | `Ctrl` + `Entrée` | en `EDIT` : tirage au hasard des cases de la page, nouveau à chaque appui. Épargnés : `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case (`LVL`, `NLVL`), le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT` : les 8 valeurs chiffrées à la place des dessins |
+| `X` | menu des réglages des effets, à la place de SHIFT + `FX` de la boîte : la page du premier effet réglable de la chaîne (`FX.DIST`, `FX.COMB`...). Flèches haut, bas : l'effet suivant dans l'ordre des cases, puis la page `BUS` (`RISE`, `DRV`, `LCUT`). `KILL`, `LOFI` et `GAIN` n'ont pas de page. `X` de nouveau : retour aux 8 cases. Dans les deux modes |
 | `P` | page `PERF` : les macros 1 à 4 des deux parties, partie 1 sur l'écran gauche (encodeurs 1 à 4), partie 2 sur le droit (encodeurs 5 à 8) ; `P` de nouveau ou une flèche la quitte. La ligne du haut nomme la zone de chaque bouton d'écran de la MK2 ; une macro que le patch ne route nulle part reste vide |
 | `Cmd` + `S` | sauver |
 
@@ -327,13 +330,14 @@ Les 8 boutons d'écran sont 8 zones, dans l'ordre du signal :
 | 5 | `AMP` | rien : une seule page |
 | 6 | `ENV` | enveloppe suivante, 1 à 3 |
 | 7 | `LFO` | LFO 1 à 4, puis `STEPS`, puis `MOD` |
-| 8 | `FX` | `FX`, puis `BUS` |
+| 8 | `FX` | les 8 cases, puis le menu des réglages des effets ; de là, retour aux 8 cases |
 
 - **Une zone se souvient.** Quitter `LFO` sur le LFO 3 puis y revenir
   montre le LFO 3, pas le LFO 1.
 - **Les flèches BROWSE** changent de page dans le module affiché, comme
   les flèches haut et bas du clavier : `OP1`, `OP1ENV`, `OP1MUT` ; les
-  4 pages de `MOD` ; `FX`, `FX2`, `FXDIST`.
+  4 pages de `MOD` ; dans le menu des réglages des effets, une page
+  par effet de la chaîne (`FX.DIST`, `FX.DLY`...), puis `BUS`.
 - **Un réglage continu accélère**, comme les CC de la DT2 : tourné
   lentement, un encodeur de la MK2 parcourt sa plage en 1,86 tour ;
   tourné vite, en un demi tour.
@@ -438,7 +442,7 @@ partie 2 sont perdus, sans demander.
 - **Les 16 voix.** Une partie qui joue beaucoup de notes en prend à
   l'autre, mais lui en laisse toujours 4 (voir « Comprendre le moteur »,
   « Deux parties »).
-- **Le bus delay / réverbe.** La page `BUS` montre les mêmes réglages
+- **Le bus delay / réverbe.** Les pages `FX.DLY`, `FX.REV` et `BUS` montrent les mêmes réglages
   dans les deux parties. Charger un patch dans la partie 2 ne les change
   jamais, même s'il porte un objet `"bus"` : charger la réponse ne doit
   pas changer l'écho de la ligne. Un réglage du bus touché à la main
@@ -506,7 +510,7 @@ Ce qui ne bouge pas : un réglage modulé par un LFO à 20 Hz ou plus
 et le schéma de la voix, qui lit toujours le patch. L'oscilloscope,
 lui, trace le son tel qu'il sort de la voix, modulations comprises.
 
-Les réglages de la page `BUS` sont ceux du delay et de la réverbe
+Les réglages des pages `FX.DLY`, `FX.REV` et `BUS` sont ceux du delay et de la réverbe
 communs : ils ne s'écrivent dans le patch (objet `"bus"`) que si on les
 a touchés.
 

@@ -81,8 +81,12 @@ namespace misstables::host
         modules_.push_back({"STEPS", {&icon::noStepPage()}, 0});
         mod_ = moduleCount();
         add("MOD", {"MOD1", "MOD2", "MOD3", "MOD4"});
-        add("FX", {"FX", "FX2", "FXDIST"});
-        add("BUS", {"BUS"});
+        fx_ = moduleCount();
+        add("FX", {"FX"});
+        // Menu des reglages des effets (slice 26.B) : ses pages suivent la
+        // chaine du patch (follow) ; sans patch, la page BUS seule.
+        fxSet_ = moduleCount();
+        modules_.push_back({"FXSET", {icon::findPage("BUS")}, 0});
         for (int z = 0; z < zoneCount; ++z)
             zoneLast_[static_cast<std::size_t>(z)] = zoneFirst(z);
     }
@@ -110,7 +114,7 @@ namespace misstables::host
             {"AMP", {{{"AMP", false}}}, 1},
             {"ENV", {{{"ENV", true}}}, 1},
             {"LFO", {{{"LFO", true}, {"STEPS", false}, {"MOD", false}}}, 3},
-            {"FX", {{{"FX", false}, {"BUS", false}}}, 2},
+            {"FX", {{{"FX", false}, {"FXSET", false}}}, 2},
         }};
     }
 
@@ -168,7 +172,25 @@ namespace misstables::host
                     modules_[static_cast<std::size_t>(module_)].shown = 0;
             }
         }
-        zoneLast_[static_cast<std::size_t>(zone)] = module_;
+        // Le bouton FX revient toujours aux 8 cases depuis une autre zone.
+        zoneLast_[static_cast<std::size_t>(zone)] = module_ == fxSet_ ? fx_ : module_;
+        rest_.fill(0);
+        touched_ = -1;
+    }
+
+    void Facade::openFxPages()
+    {
+        module_ = fxSet_;
+        modules_[static_cast<std::size_t>(fxSet_)].shown = 0;
+        rest_.fill(0);
+        touched_ = -1;
+    }
+
+    void Facade::closeFxPages()
+    {
+        if (module_ != fxSet_)
+            return;
+        module_ = fx_;
         rest_.fill(0);
         touched_ = -1;
     }
@@ -254,7 +276,8 @@ namespace misstables::host
         if (pages.empty())
             pages.push_back(&icon::noStepPage());
         const bool steps = replacePages(steps_, std::move(pages), false);
-        return source || steps;
+        const bool effects = replacePages(fxSet_, icon::effectPages(patch), false);
+        return source || steps || effects;
     }
 
     std::vector<Facade::Change> Facade::alongWith(const Change& change, const Patch& patch)
@@ -307,6 +330,8 @@ namespace misstables::host
         // derniere case, nombre de pas.
         bool spared(int id)
         {
+            if (id == param::fxNoiseType || id == param::fxDistType) // TYP d'un effet : un choix de type
+                return true;
             if (id == param::srcModel || id == param::resoType || id == param::ampLevel || id == param::srcLevel || id == param::fxNoiseLevel || icon::isLevel(id)
                 || id == icon::busFirst + bus::drive) // niveaux et overdrive du bus : epargnes par le hasard
                 return true;
@@ -393,7 +418,7 @@ namespace misstables::host
                 next = caseValue(static_cast<int>(whole(0.0f, static_cast<float>(stepped->steps - 1))), stepped->steps);
             else if (isOpField(id, op::table))
                 next = whole(0.0f, static_cast<float>(factoryTableCount() - 1));
-            else if (icon::isStepValue(id) || id == param::srcPitch || id == param::resoPitch || !info.continuous)
+            else if (icon::isStepValue(id) || id == param::srcPitch || id == param::resoPitch || id == param::fxCombNote || !info.continuous)
                 next = whole(info.min, info.max);
             else
                 next = std::clamp(static_cast<float>(fromCourse(info, curveOf(info), draw())), info.min, info.max);
@@ -410,7 +435,7 @@ namespace misstables::host
         const int id = page().ids[static_cast<std::size_t>(encoder)];
         if (id < 0 || id >= icon::allCount)
             return false;
-        if (icon::isStepValue(id) || id == param::srcPitch || id == param::resoPitch)
+        if (icon::isStepValue(id) || id == param::srcPitch || id == param::resoPitch || id == param::fxCombNote)
             return false;
         if (param::isSourceCase(id))
             if (const BlockInfo* model = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)])); model != nullptr)
@@ -562,7 +587,7 @@ namespace misstables::host
                 return std::nullopt;
             next = caseValue(std::clamp(caseStep(now, stepped->steps) + notches, 0, stepped->steps - 1), stepped->steps);
         }
-        else if (!info.continuous)
+        else if (!info.continuous || id == param::fxCombNote) // la note du peigne : continue pour une route, un demi-ton par cran a l'encodeur
         {
             int& rest = rest_[e];
             if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne

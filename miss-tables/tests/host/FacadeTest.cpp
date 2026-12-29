@@ -49,15 +49,16 @@ TEST_CASE("facade : les modules dans l'ordre des pads, chacun garde sa page", "[
     CHECK(facade.page().module == "OP2");
     facade.stepModule(-1); // OP 1 montre encore la page qu'il avait
     CHECK(facade.page().module == "OP1ENV");
-    facade.stepModule(-1); // en boucle : le dernier module
-    CHECK(facade.moduleName() == "BUS");
+    facade.stepModule(-1); // en boucle : le dernier module, le menu des reglages des effets
+    CHECK(facade.moduleName() == "FXSET");
+    CHECK(facade.page().module == "BUS");
     facade.stepModule(-4);
     CHECK(facade.moduleName() == "LFO");
     CHECK(facade.page().module == "LFO1");
     facade.stepPage(-1);
     CHECK(facade.page().module == "LFO4");
 
-    const char* order[] = {"LFO", "STEPS", "MOD", "FX", "BUS", "OP 1", "OP 2", "OP 3", "OP 4", "SRC", "MATRIX", "MIXER", "FILTER", "RESO", "AMP", "ENV"};
+    const char* order[] = {"LFO", "STEPS", "MOD", "FX", "FXSET", "OP 1", "OP 2", "OP 3", "OP 4", "SRC", "MATRIX", "MIXER", "FILTER", "RESO", "AMP", "ENV"};
     for (const char* name : order)
     {
         CHECK(facade.moduleName() == name);
@@ -184,17 +185,24 @@ TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Ctrl ; reg
     CHECK_FALSE(facade.turn(1, 8, false, patch, true).has_value());
 
     // Bus : rangs au-dela de la table des parametres, valeurs par defaut sans objet "bus".
-    goTo(facade, "BUS");
-    REQUIRE(facade.page().ids[1] == icon::busFirst + bus::delayFeedback);
-    const auto change = facade.turn(1, 8, false, patch);
+    // Slice 26.B : la reinjection sur la page FX.DLY, a sa place des Elektron ; la montee sur la page BUS.
+    patch.params[static_cast<std::size_t>(typeId)] = static_cast<float>(efx::dly);
+    facade.follow(patch);
+    facade.openFxPages();
+    REQUIRE(facade.page().module == "FX.DLY");
+    REQUIRE(facade.page().ids[3] == icon::busFirst + bus::delayFeedback);
+    const auto change = facade.turn(3, 8, false, patch);
     REQUIRE(change.has_value());
     CHECK(change->id == icon::busFirst + bus::delayFeedback);
     CHECK(change->value == Approx(0.5 + 0.95 * 8.0 / 1024.0));
+    facade.stepPage(1);
+    REQUIRE(facade.page().module == "BUS");
+    REQUIRE(facade.page().ids[0] == icon::busFirst + bus::delayRise);
     patch.bus = defaultBus();
     (*patch.bus)[bus::delayRise] = 11.0f;
     for (int i = 0; i < 7; ++i) // 56 pas : pas encore un cran
-        CHECK_FALSE(facade.turn(2, 8, false, patch).has_value());
-    const auto rise = facade.turn(2, 64, false, patch);
+        CHECK_FALSE(facade.turn(0, 8, false, patch).has_value());
+    const auto rise = facade.turn(0, 64, false, patch);
     REQUIRE(rise.has_value());
     CHECK(rise->value == 12.0f); // borne
 }
@@ -957,11 +965,97 @@ TEST_CASE("facade : huit zones, l'appui repete passe a l'exemplaire ou au module
     facade.stepModule(2); // FX
     CHECK(facade.zone() == 7);
     facade.pressZone(7);
-    CHECK(facade.moduleName() == "BUS");
+    CHECK(facade.moduleName() == "FXSET");
 
     facade.pressZone(8); // hors des huit zones : rien
     facade.pressZone(-1);
-    CHECK(facade.moduleName() == "BUS");
+    CHECK(facade.moduleName() == "FXSET");
+}
+
+TEST_CASE("facade : le menu des reglages suit la chaine d'effets, la page BUS en dernier", "[facade][fx]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    const auto put = [&patch](int c, efx::Type type) { patch.params[static_cast<std::size_t>(param::ofFx(c, efx::type))] = static_cast<float>(type); };
+    const auto walk = [&facade]
+    {
+        std::string all;
+        const int count = facade.marks().pages;
+        for (int i = 0; i < count; ++i)
+        {
+            all += facade.page().module + " ";
+            facade.stepPage(1);
+        }
+        return all;
+    };
+
+    // Chaine vide : la page BUS seule.
+    facade.follow(patch);
+    facade.openFxPages();
+    CHECK(facade.fxPagesOpen());
+    CHECK(facade.zone() == 7);
+    CHECK(walk() == "BUS ");
+
+    // Ordre des cases ; KILL, LOFI et GAIN n'ont pas de page ; un effet pose deux fois ne compte qu'une fois.
+    put(0, efx::dist);
+    put(1, efx::kill);
+    put(2, efx::comb);
+    put(3, efx::lofi);
+    put(4, efx::dist);
+    put(5, efx::gain);
+    put(7, efx::dly);
+    CHECK_FALSE(facade.follow(patch)); // la page BUS reste a l'ecran, devenue la derniere
+    CHECK(facade.page().module == "BUS");
+    CHECK(facade.marks().current == 3);
+    facade.openFxPages();
+    CHECK(walk() == "FX.DIST FX.COMB FX.DLY BUS ");
+
+    // La page montree reste quand la chaine change autour d'elle.
+    facade.stepPage(1);
+    REQUIRE(facade.page().module == "FX.COMB");
+    put(0, efx::off);
+    put(1, efx::flng);
+    CHECK_FALSE(facade.follow(patch)); // FX.FLNG FX.COMB FX.DIST FX.DLY BUS : FX.COMB reste a l'ecran
+    CHECK(facade.page().module == "FX.COMB");
+    put(2, efx::off); // son effet quitte la chaine : la page de meme rang
+    CHECK(facade.follow(patch));
+    CHECK(facade.page().module == "FX.DIST");
+
+    // Bouton FX seul : retour aux 8 cases ; depuis une autre zone aussi.
+    facade.closeFxPages();
+    CHECK(facade.page().module == "FX");
+    CHECK_FALSE(facade.fxPagesOpen());
+    facade.closeFxPages(); // hors du menu : rien
+    CHECK(facade.page().module == "FX");
+    facade.openFxPages();
+    CHECK(facade.page().module == "FX.FLNG"); // toujours le premier effet reglable
+    facade.pressZone(7);
+    CHECK(facade.page().module == "FX");
+    facade.openFxPages();
+    facade.pressZone(4);
+    facade.pressZone(7);
+    CHECK(facade.page().module == "FX");
+    facade.stepPage(1); // le module FX n'a plus que ses 8 cases
+    CHECK(facade.page().module == "FX");
+}
+
+TEST_CASE("facade : la note du peigne avance d'un demi-ton par cran", "[facade][fx]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    patch.params[static_cast<std::size_t>(param::ofFx(2, efx::type))] = static_cast<float>(efx::comb);
+    facade.follow(patch);
+    facade.openFxPages();
+    REQUIRE(facade.page().module == "FX.COMB");
+    REQUIRE(facade.page().ids[0] == param::fxCombNote);
+    CHECK_FALSE(facade.continuousAt(0, patch));
+    CHECK(facade.continuousAt(1, patch)); // FMAX
+    CHECK_FALSE(facade.turn(0, Facade::notch - 1, false, patch));
+    const auto change = facade.turn(0, 1 + 4 * Facade::notch, false, patch);
+    REQUIRE(change);
+    CHECK(change->value == 10.0f); // de fa 2 (5) a la# 2 : l'exemple du cadrage
+    patch.params[static_cast<std::size_t>(param::fxCombNote)] = 36.0f;
+    CHECK_FALSE(facade.turn(0, Facade::notch, false, patch)); // borne a do 5
 }
 
 TEST_CASE("facade : changer de zone relache l'encodeur touche", "[facade][zones]")

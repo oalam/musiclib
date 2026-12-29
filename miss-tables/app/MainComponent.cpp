@@ -634,6 +634,21 @@ bool MainComponent::keyPressed (const juce::KeyPress& key)
         screensStale = true;
         return true;
     }
+    // Menu des reglages des effets (slice 26.B) : X tient lieu de SHIFT + FX.
+    // Il ouvre la page du premier effet reglable de la chaine ; les fleches
+    // verticales passent au suivant ; X de nouveau : retour aux 8 cases.
+    if ((code == 'x' || code == 'X') && ! key.getModifiers().isAnyModifierKeyDown())
+    {
+        perfPage = false;
+        // Les pages du menu suivent la chaine du patch regarde.
+        facade.follow (host.currentPatch());
+        if (facade.fxPagesOpen())
+            facade.closeFxPages();
+        else
+            facade.openFxPages();
+        pageChanged();
+        return true;
+    }
     // Gestes de page (slice 14.D), Ctrl pour touche de groupe, en EDIT :
     // Ctrl + Retour arriere, la page a l'etat sauve ; avec Maj, aux defauts ;
     // Ctrl + Entree, tirage au hasard, nouveau a chaque appui.
@@ -783,9 +798,9 @@ void MainComponent::updateLabels()
     if (auto* window = getTopLevelComponent(); window != nullptr && window != this)
         window->setName (host.modified (0) || host.modified (1) ? "miss-tables *" : "miss-tables");
     keysLabel.setText (editing ? "1 2: part   A Z E R T Y U I up / Q S D F G H J K down (Shift: fine)   Ctrl: FX / MATRIX type, TUNE octave, MOD source   Alt: MOD dest (Ctrl+Alt: module)\n"
-                                 "Space: note   Tab: play   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save"
+                                 "Space: note   Tab: play   left/right: module   up/down: page   X: FX settings   Alt+arrows: patch, folder   Cmd+S: save"
                                : "1 2: part (Shift+2: part 2 off)   notes on A W S E D F T G Y H U J K\n"
-                                 "Tab: edit   left/right: module   up/down: page   Alt+arrows: patch, folder   Cmd+S: save",
+                                 "Tab: edit   left/right: module   up/down: page   X: FX settings   Alt+arrows: patch, folder   Cmd+S: save",
                        juce::dontSendNotification);
     audioLabel.setText ("AUDIO  " + host.audioSummary() + (host.rateOk() ? "" : "  -- NOT 48 kHz: out of tune"),
                         juce::dontSendNotification);

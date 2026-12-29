@@ -34,11 +34,36 @@ entrée balise sa slice de SPEC.md entre crochets.
   `fx.flng.long`, `fx.flng.short`, `fx.flng.hpf`, `fx.flng.mix`,
   `fx.lfo.reach`. Non-régression : les 215 patchs sortent identiques à
   l'octet. Pas encore de case à l'écran (26.B).
+- [26.B] Le module `FX` ne garde que ses 8 cases. Les pages `FX2` et
+  `FXDIST` disparaissent, la page `BUS` est réduite à `RISE`, `DRV` et
+  `LCUT` (ce dernier jusqu'aux `HPF` du delay et de la réverbe, 26.E et
+  26.F) ; `TIME` et `FDBK` passent sur `FX.DLY`, la durée de la réverbe
+  sur `FX.REV` (`DEC`). Bouton d'écran 8 de la MK2 : les 8 cases, puis
+  le menu des réglages par appui répété, en attendant SHIFT + bouton 8
+  côté `mr-brain` ; depuis une autre zone, toujours les 8 cases.
+- [26.B] Sauver écrit un réglage de page d'effet et un réglage du bus
+  au plus court : au défaut, la ligne n'est pas écrite, et elle est
+  retirée du fichier si elle y était. L'objet `"bus"` reste, même vide.
 - [26.A] Retiré avec les cases de second : la case `LFO` ne peut plus
   moduler un second (elle ne vise que le niveau de la case d'avant).
 
 ### Ajouté
 
+- [26.B] Menu des réglages des effets : une page par effet posé dans
+  une case, dans l'ordre des cases, puis `BUS`. Onze pages, `FX.FILT`,
+  `FX.COMB`, `FX.NOISE`, `FX.DIST`, `FX.GATE`, `FX.DROP`, `FX.FLNG`,
+  `FX.LFO`, `FX.DLY`, `FX.REV`, `FX.CHOR` : les 7 anciens seconds et
+  les 12 constantes ouvertes en 26.A ont leur case, `fx.lfo.wave`
+  aussi, qui n'en avait pas. `KILL`, `LOFI` et `GAIN` sont sautés.
+  Clavier du Mac : `X` ouvre le menu et revient aux 8 cases, flèches
+  haut et bas d'un effet au suivant. Façade : `openFxPages`,
+  `closeFxPages`, module `FXSET` suivi par `follow`.
+- [26.B] Vignettes des pages de réglages : celles des seconds reprises
+  (`NOTE`, `TYP`, `SPD`), pictogrammes du Digitone pour le reste
+  (losanges d'une réinjection, bosse d'une fréquence, curseur d'un
+  `MIX`, cadre ouvert pour `DIV` et `RATE`...). `NOTE` du peigne en nom
+  de note (`F2`, `A#2`), un demi-ton par cran. 414 tests verts ; jamais
+  essayée dans l'app.
 - [27.A] `miss-tables-bench morph` : coût d'un calcul de cycle
   (`Wavetable::morph`) seul, par niveau et par traitement de spectre,
   puis nombre de cycles calculés par bloc et coût de l'un d'eux dans

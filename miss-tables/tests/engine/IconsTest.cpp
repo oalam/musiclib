@@ -5,6 +5,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <string>
 
@@ -351,7 +352,11 @@ TEST_CASE("pages : 8 cases par module, reglages valides, bandeau et noms ecrits"
         Screen right(Screen::maxWidth);
         icon::drawPage(left, right, page, patch);
         REQUIRE(lit(left, 0, 0, 80, 12) > 0);                       // nom du module
-        REQUIRE(lit(left, 0, 18, icon::caseWidth, 46) > 0);         // premiere case
+        // Premiere case pleine (une page peut laisser vide sa case 1).
+        int first = 0;
+        while (first < 7 && page.ids[static_cast<std::size_t>(first)] < 0)
+            ++first;
+        REQUIRE(lit(first < 4 ? left : right, (first % 4) * icon::caseWidth, 18, icon::caseWidth, 46) > 0);
         REQUIRE(lit(left, 0, 12, Screen::maxWidth, 5) == 0);        // rien entre le bandeau et les cases
     }
 }
@@ -654,8 +659,8 @@ TEST_CASE("groupes : cases voisines, sur un seul ecran, memes reglages d'un bout
     REQUIRE(icon::findPage("AMP")->groups.size() == 1);
     REQUIRE(icon::findPage("LFO2")->groups.size() == 1); // SHP PHS ; SPD et MULT ont chacun leur dessin
     REQUIRE(icon::findPage("OP3")->groups.size() == 2);  // TBL POS, RAT DET
-    REQUIRE(icon::findPage("BUS")->groups.size() == 1);
-    REQUIRE(icon::findPage("FXDIST")->groups.size() == 1);
+    REQUIRE(icon::findPage("BUS")->groups.empty()); // slice 26.B : TIME et FDBK ont quitte la page, chacun son dessin sur FX.DLY
+    REQUIRE(icon::findPage("FX.DIST")->groups.size() == 1);
 }
 
 TEST_CASE("dessin large : une seule courbe sur les cases du groupe, un nom sous chaque encodeur", "[icons][wide]")
@@ -1260,10 +1265,21 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     CHECK(names("OP2MUT") == "MUT1 AMT1 - - / MUT2 AMT2 - - ");
     CHECK(names("AMP") == "ATK DEC SUS REL / - - VOL LVL ");
     CHECK(names("RESO") == "TYP PIT STRC BRT / DAMP POS - MIX ");
-    CHECK(names("FX2") == "FRES FFBK - - / NRES - - NLVL ");
-    CHECK(names("FXDIST") == "BIAS - - MIX / FLT SHP FREQ RES ");
+    // Pages de reglages des effets (slice 26.B), le tableau du cadrage ligne par ligne.
+    CHECK(names("FX.FILT") == "RES - - - / - - - - ");
+    CHECK(names("FX.COMB") == "NOTE FMAX - - / - - - - ");
+    CHECK(names("FX.NOISE") == "TYP RES LOW HIGH / RISE - - LVL ");
+    CHECK(names("FX.DIST") == "TYP BIAS - MIX / FLT SHP FREQ RES ");
+    CHECK(names("FX.GATE") == "DIV OPEN EDGE - / - - - - ");
+    CHECK(names("FX.DROP") == "MAX EDGE - - / - - - - ");
+    CHECK(names("FX.FLNG") == "RATE FBK LONG SHRT / FHPF - - MIX ");
+    CHECK(names("FX.LFO") == "RATE WAVE RCH - / - - - - ");
+    // Delay, reverbe, chorus : les reglages qui existent, a leur place des Elektron (le reste en 26.E a 26.G).
+    CHECK(names("FX.DLY") == "TIME - - FDBK / - - - - ");
+    CHECK(names("FX.REV") == "- DEC - - / - - - - ");
+    CHECK(names("FX.CHOR") == "- SPD - - / - - - - ");
     CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
-    CHECK(names("BUS") == "TIME FBK RISE DRV / REV LCUT - - ");
+    CHECK(names("BUS") == "RISE DRV LCUT - / - - - - ");
     // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
     for (const icon::Page& page : icon::pages())
         for (const icon::Page::Group& group : page.groups)
@@ -1524,4 +1540,87 @@ TEST_CASE("page PERF : les macros des deux parties, une case par macro routee", 
     icon::drawPerf(more, other, &first, &first);
     CHECK(lit(more, 0, 24, icon::caseWidth, 9) > lit(left, 0, 24, icon::caseWidth, 9));
     CHECK(lit(other, 0, under, Screen::maxWidth, Screen::height - under) > 0);
+}
+
+TEST_CASE("pages de reglages : chaque reglage d'effet hors case a sa case, chaque effet reglable sa page", "[icons][fx]")
+{
+    // Tout fx.* hors des 8 cases est sur une page FX.* (slice 26.B).
+    for (int id = 0; id < param::count; ++id)
+    {
+        if (!param::isFxSetting(id))
+            continue;
+        INFO(paramTable()[static_cast<std::size_t>(id)].name);
+        bool found = false;
+        for (const icon::Page& page : icon::pages())
+            if (page.module.rfind("FX.", 0) == 0)
+                found = found || std::find(page.ids.begin(), page.ids.end(), id) != page.ids.end();
+        CHECK(found);
+    }
+    for (int type = efx::off; type < efx::typeCount; ++type)
+    {
+        const bool none = type == efx::off || type == efx::kill || type == efx::lofi || type == efx::gain;
+        CHECK((icon::effectPage(type) == nullptr) == none);
+    }
+    // Le menu d'un patch : l'ordre des cases, puis BUS.
+    Patch patch = defaultPatch();
+    CHECK(icon::effectPages(patch).size() == 1);
+    set(patch, param::ofFx(1, efx::type)) = static_cast<float>(efx::rev);
+    set(patch, param::ofFx(5, efx::type)) = static_cast<float>(efx::gate);
+    set(patch, param::ofFx(6, efx::type)) = static_cast<float>(efx::kill);
+    const auto menu = icon::effectPages(patch);
+    REQUIRE(menu.size() == 3);
+    CHECK(menu[0]->module == "FX.REV");
+    CHECK(menu[1]->module == "FX.GATE");
+    CHECK(menu[2]->module == "BUS");
+}
+
+TEST_CASE("pages de reglages : pictogrammes du Digitone et valeurs en clair", "[icons][fx]")
+{
+    Patch patch = defaultPatch();
+    // Chaque case pleine d'une page de reglages se dessine, et son dessin suit la valeur.
+    for (const icon::Page& page : icon::pages())
+    {
+        if (page.module.rfind("FX.", 0) != 0)
+            continue;
+        for (const int id : page.ids)
+        {
+            if (id < 0 || id == param::fxDistFreq) // FREQ n'a de dessin qu'en large, avec RES
+                continue;
+            INFO(page.module << " " << icon::infoOf(id).name);
+            const ParamInfo& info = icon::infoOf(id);
+            Patch low = patch, high = patch;
+            low.bus = defaultBus();
+            high.bus = defaultBus();
+            const auto put = [id](Patch& p, float v) {
+                if (icon::isBus(id))
+                    (*p.bus)[static_cast<std::size_t>(id - icon::busFirst)] = v;
+                else
+                    p.params[static_cast<std::size_t>(id)] = v;
+            };
+            put(low, info.min);
+            put(high, info.max);
+            Screen a, b;
+            icon::draw(a, X, Y, id, low);
+            icon::draw(b, X, Y, id, high);
+            CHECK(inZone(a) > 0);
+            bool differs = false;
+            for (int j = 0; j < icon::height && !differs; ++j)
+                for (int i = 0; i < icon::width && !differs; ++i)
+                    differs = at(a, i, j) != at(b, i, j);
+            CHECK(differs);
+        }
+    }
+    // L'unite reelle quand elle parle ; un cran cale sur la clock dans son cadre, sans valeur a cote.
+    set(patch, param::fxCombNote) = 10.0f;
+    CHECK(icon::valueText(param::fxCombNote, patch) == "A#2");
+    CHECK(icon::valueText(param::fxNoiseLow, patch) == "200");
+    CHECK(icon::valueText(param::fxNoiseHigh, patch) == "12.0K");
+    CHECK(icon::valueText(param::fxNoiseRise, patch) == "18DB");
+    CHECK(icon::valueText(param::fxGateEdge, patch) == "1.5MS");
+    CHECK(icon::valueText(param::fxChorRate, patch) == "0.60HZ");
+    CHECK(icon::label(param::fxGateDiv, patch).empty());
+    CHECK(icon::valueText(param::fxGateDiv, patch) == "3/16");
+    CHECK(icon::valueText(param::fxLfoReach, patch) == "64"); // 0,5 de 0 a 127
+    CHECK(icon::kindOf(param::fxDistType) == icon::Kind::effect);
+    CHECK(icon::kindOf(icon::busFirst + bus::delayFeedback) == icon::Kind::level);
 }
