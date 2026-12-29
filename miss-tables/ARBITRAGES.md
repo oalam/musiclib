@@ -8230,6 +8230,85 @@ opérations dans un commit.
   sort sur la sortie audio courante du Mac, sans passer par la DT2. Le
   câblage vers les entrées de la DT2 se règle plus tard.
 
+### Banc sur le Pi 3B et architecture de la boîte (mesuré le 2026-12-29)
+
+Question de l'utilisateur : des Daisy synchronisées en parallèle
+porteraient-elles les patchs en x4 qui ne passent pas ? Le banc a
+tourné sur le Pi 3B pour répondre par une mesure. Rien n'est arbitré
+ici : la décision 3 (Pi 5, pas de Daisy pour `miss-tables`) tient.
+
+- **Conditions** : `miss-tables-bench 1` et `miss-tables-bench parts 1`
+  (1 s par situation, bloc de 64 à 48 kHz, 1 333,3 µs), un seul fil.
+  Pi 3 Model B Rev 1.2 (`mk-brain`), noyau 6.18.60 en 64 bits,
+  g++ 14.2, `Release` sans option propre au Cortex-A53, arbre de la
+  v0.78.0 copié dans `~/bench/mt` (hors de `~/musiclib`). 53 °C,
+  `throttled=0x0`. Service `mk-brain` en état `activating` pendant le
+  banc, laissé tel quel. Référence : le même banc sur le Mac M4 Pro le
+  même jour, binaire du 2026-12-28 à 23 h 28 (écart de version
+  possible avec l'arbre copié).
+- **Rapport Pi 3 / Mac, un coeur** : médiane 28,7 en x1, 27,5 en x2,
+  26,7 en x4 ; de 14,0 à 36,4 selon le code. Les filtres de
+  sst-filters passent le mieux (`F Ldr24` 14,0, `F 3-Ler BP` 16,5,
+  `FOLD + RESO` 16,6), les traitements de spectre et les routes à
+  l'échantillon le moins bien (`SPEC balaye` 36,4, `2 trait.` 34,1,
+  `8 r. ech.` 33,2, `3 LFO audio` 33,1, `Resonateur` 33,1).
+- **Mesures, 16 voix, moyenne par bloc** :
+
+  | Situation | Mac | Pi 3 | Part du bloc sur le Pi 3 | Rapport |
+  |---|---|---|---|---|
+  | `STACK FB` x1 | 26,7 µs | 773,7 µs | 58,0 % | 29 |
+  | `STACK FB` x2 | 53,8 µs | 1 444,3 µs | 108,3 % | 27 |
+  | `STACK FB` x4 | 105,2 µs | 2 762,6 µs | 207,2 % | 26 |
+  | `F Ldr24` x4 | 434,6 µs | 6 083,2 µs | 456,3 % | 14 |
+  | `Ldr24 + SVF` x4 | 441,1 µs | 6 225,2 µs | 466,9 % | 14 |
+  | `R. SYMPA` x4 | 271,1 µs | 7 225,5 µs | 541,9 % | 27 |
+  | `Resonateur` x4 | 285,7 µs | 9 449,5 µs | 708,7 % | 33 |
+  | `SPEC balaye` x4 | 315,1 µs | 11 475,5 µs | 860,7 % | 36 |
+  | `2 trait.` x1 | 106,4 µs | 3 630,1 µs | 272,3 % | 34 |
+  | `2 trait.` x2 | 219,7 µs | 7 463,5 µs | 559,8 % | 34 |
+  | `2 trait.` x4 (le plus lourd) | 425,1 µs | 14 485,1 µs | 1 086,4 % | 34 |
+  | `STACK FB` x4, 1 voix | 10,2 µs | 272,3 µs | 20,4 % | 27 |
+
+- **Situations au-dessus de 100 % d'un coeur du Pi 3** : 19 sur 63 en
+  x1, 61 sur 63 en x2, 62 sur 63 en x4 (seule la voix unique passe).
+- **Le coût suit le suréchantillonnage** (`parts`, 16 + 0) : 773,7 µs
+  en x1, 1 448,9 en x2, 2 784,8 en x4. Deux parties, 8 + 8 avec
+  `Ldr24 + SVF` : 1 221,1 µs en x1 (91,6 %), 2 383,9 en x2, 4 623,0 en
+  x4.
+- **Pic des situations `FX`** : pire bloc de 10,6 à 10,8 ms sur le Pi
+  pour une moyenne de 2,8 à 3,0 ms en x4 (`FX plein`, `FX + bus`,
+  `FX DIST`, `FX clock`, et `64 c. SPEC`) ; le Mac le montre aussi en
+  x2 (167 à 175 µs contre 55 à 64). Cause non cherchée. Si le pic
+  tombe au chargement d'un patch, il ferait un trou : à regarder avant
+  l'hôte du Pi 5.
+
+**Ce que la mesure dit.**
+
+- **Daisy en parallèle : écartée par la mesure.** Une voix du cas le
+  plus lourd en x4 coûte 14 485,1 / 16 = 905 µs sur un coeur du Pi 3,
+  soit 68 % du bloc. Un Cortex-M7 à 480 MHz sans NEON est plus lent
+  qu'un coeur de Pi 3 (estimation, non mesurée) : une seule voix
+  lourde en x4 ne tiendrait pas sur une carte. S'y ajoutent le noeud
+  de mixage (effets de partie et bus ont besoin de la somme), une
+  horloge audio partagée entre les cartes, l'état commun à diffuser
+  (LFO de partie, macros, scènes, allocation des voix) et une
+  troisième cible à porter.
+- **Pi 3 comme boîte : non.** Sur 3 coeurs, le x4 simple ferait
+  207,2 / 3 = 69 % par coeur, et rien de lourd ne passe.
+- **Pi 5 : estimé, pas mesuré.** En le supposant 4,5 fois plus rapide
+  que le Pi 3 par coeur (hypothèse de mémoire) :
+  - `STACK FB` x4 : 2 762,6 / 4,5 = 614 µs, soit 46 % d'un coeur ;
+  - `2 trait.` x4 : 14 485,1 / 4,5 = 3 219 µs, soit 241 % d'un coeur
+    et 241 / 3 = 80 % par coeur sur 3 coeurs, trop juste ;
+  - `2 trait.` x2 : 7 463,5 / 4,5 = 1 658 µs, soit 124 % d'un coeur et
+    41 % par coeur sur 3 coeurs.
+- **Piste, non cadrée, non arbitrée** : calculer les voix sur 3 coeurs
+  du Pi 5 (fils par partie ou par groupes de voix, le quatrième coeur
+  à `mr-brain` et au système), avec un plafond pour le cas le plus
+  lourd (moins de voix, ou repli en x2). Le moteur n'est pas découpé
+  par voix dans un bloc aujourd'hui. À refaire sur le Pi 5 dès qu'il
+  est là, avant de fixer un seuil de charge.
+
 ## Phases
 
 Découpage des slices 0 et 1 arbitré le 2026-12-23.
