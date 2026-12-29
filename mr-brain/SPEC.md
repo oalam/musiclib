@@ -1231,6 +1231,7 @@ et une version mineure dans `pyproject.toml`.
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
+| 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | cadrée et arbitrée le 2026-12-29, rien de codé (ARBITRAGES.md, « Slice 39 ») |
 
 ## Questions ouvertes
 

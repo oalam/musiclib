@@ -2571,7 +2571,8 @@ le relais MIDI.
   DT2 garde les notes et les verrous.
 - **Les Program Change vont jusqu'à `miss-tables`**, qui rappelle un
   état complet par pattern (patchs des deux parties, valeurs des macros,
-  réglages du bus).
+  réglages du bus). **Remplacé le 2026-12-29** : `mr-brain` mémorise les
+  patchs par pattern, le bus reste dans les patchs (slice 39).
 - **Audio** : le synthé sort un mixage stéréo vers l'entrée de la DT2.
   L'idée « partie 1 à gauche, partie 2 à droite » est abandonnée.
 - **Les divisions quittent les boutons d'écran** pour un réglage global,
@@ -3251,6 +3252,135 @@ au-dessus de BROWSE : main gauche tenue, main droite sur l'encodeur).
 5. **Hors du mode synthé** : CONTROL reste sans effet.
 6. **Hors périmètre** : sauver le patch depuis la MK2. L'effet posé
    n'est gardé que par `Cmd` + `S` au Mac.
+
+## Slice 39 : patchs du synthé par pattern de la DT2 (cadrée et arbitrée le 2026-12-29 : propositions 1 à 12 confirmées, questions 1 à 4 tranchées ; rien de codé)
+
+Exemple visé : la DT2 joue A11, la partie 1 de `miss-tables` sonne avec
+`bass/sub`. Elle passe à A12 : à la barre du changement, `mr-brain`
+fait charger `pad/brume` dans la partie 1 (track 13) et `lead/corne`
+dans la partie 2 (track 14). Elle passe à A13, qui n'a pas d'entrée :
+`pad/brume` et `lead/corne` restent.
+
+Le pendant côté synthé est la slice 28 de `miss-tables`
+(`miss-tables/ARBITRAGES.md`) : règle du bus entre les deux parties,
+chargement d'un patch par son nom, retour du nom du patch en place.
+
+**Arbitré par l'utilisateur le 2026-12-29** :
+
+- **`mr-brain` mémorise les patterns** : « mr-brain est vraiment la
+  zone où je programme et exécute le live, il a déjà les infos du maître
+  DT2 et il connaît les banks et patterns ». Le fichier de patterns côté
+  `miss-tables` est écarté. Cela remplace « les Program Change vont
+  jusqu'à `miss-tables`, qui rappelle un état complet par pattern »
+  (slice 34, arbitrage du 2026-12-28).
+- **Le bus n'est pas un objet de pattern** : il reste dans les patchs
+  (règle de choix entre les deux parties : slice 28 de `miss-tables`).
+- **Pattern sans entrée dans la table** : les patchs en place sont
+  gardés.
+- **Instant du changement** : « comme la DT2 ».
+
+**Ce qui existe** (vérifié dans le code le 2026-12-29) :
+
+- `Engine.on_program_change` reçoit le Program Change (canal 16, numéro
+  = banque x 16 + pattern - 1), environ 11 tops avant la barre (sonde B
+  du 2026-12-28), et cale déjà la remise du compteur de phrases sur la
+  barre suivante (`phrase.reset_next_bar`). Transport arrêté : tout de
+  suite.
+- Le Program Change est relayé tel quel à l'app, qui n'en fait rien.
+- Le choix du patch depuis la MK2 est relatif (BROWSE tenu + encodeur
+  maître, CC 105 à 107, slice 34.E) : `mr-brain` ne sait pas quel patch
+  est chargé, et aucun message ne demande un patch par son nom.
+- L'app charge un patch sur son fil d'interface (lecture du JSON, puis
+  échange sous verrou, `SynthHost::loadPatch`). Changer le patch d'une
+  partie coupe ses notes et elles seules.
+- `projects/<set>.yaml` est généré par `convert`, jamais édité à la
+  main ; la session (`state/session-<set>.json`) porte des réglages
+  appris, pas un programme de set.
+
+**Propositions, confirmées par l'utilisateur le 2026-12-29** (« geste
+explicite pour la table, le reste comme proposé ») :
+
+1. **Table** : une entrée par pattern, nommée comme à l'écran (`A12`),
+   qui donne un patch par track : `A12: {13: pad/brume, 14: lead/corne}`.
+   Le nom est le chemin sous `miss-tables/patches/`, sans `.json`.
+2. **Entrée partielle** : une entrée peut ne nommer qu'une track ;
+   l'autre partie garde son patch (prolonge « pattern sans entrée : on
+   garde »).
+3. **Hub** : un fichier par set, `mr-brain/projects/<set>.patterns.yaml`,
+   versionné, écrit par le geste de la MK2 et lisible à la main. Ni le
+   `projects/<set>.yaml` généré, ni la session. Question 1.
+4. **Envoi** : un message par partie, qui nomme le patch (SysEx du port
+   du synthé, format dans la slice 28 de `miss-tables`). Pas un numéro :
+   la liste des patchs est alphabétique, un patch ajouté décalerait les
+   suivants.
+5. **Instant, ma lecture de « comme la DT2 »** : au Program Change reçu,
+   `mr-brain` lit l'entrée et envoie « prépare » (l'app lit le fichier
+   hors du son) ; à la barre où la DT2 change, celle où le compteur de
+   phrases repart, il envoie « applique ». Avance disponible : 11 tops,
+   soit 11 / 48 = 0,23 s à 120 BPM et 11 / 68 = 0,16 s à 170 BPM
+   (170 x 24 / 60 = 68 tops par seconde). Transport arrêté : les deux
+   messages à la suite. Question 2.
+6. **Patch déjà en place** : rien n'est envoyé, les notes ne sont pas
+   coupées. `mr-brain` le sait par le retour de l'app (proposition 8).
+7. **Second Program Change avant la barre** : le dernier l'emporte, le
+   patch préparé pour le premier est abandonné.
+8. **Retour de l'app** : elle dit à `mr-brain` le nom du patch de chaque
+   partie (slice 28). Sans ce retour, le geste de rangement ne peut pas
+   savoir ce qui sonne.
+9. **Ranger** : en mode synthé, BROWSE tenu + appui sur l'encodeur
+   maître range les patchs des deux parties pour le pattern en cours,
+   message `A12 SAVED`. Rien n'est écrit sans ce geste : parcourir les
+   patchs en jeu ne touche pas la table. Question 1.
+10. **Effacer** : BROWSE tenu + ERASE retire l'entrée du pattern en
+    cours.
+11. **Patch retouché non sauvé, ou hors de `patches/`** : la table ne
+    garde qu'un nom de fichier. Retouché : le nom est rangé, message
+    `PATCH NOT SAVED`. Hors de `patches/` : refus, la table n'est pas
+    écrite.
+12. **Sans DT2** (`play --synth` seul) : pas de Program Change, donc pas
+    de rappel. La table n'est lue qu'avec une DT2.
+
+**Ce qui ne change pas** : le relais (34.A), Program Change compris ;
+la déclaration `synth` par banque (34.C), qui dit toujours quelles
+tracks ouvrent les zones ; une entrée pour une track non déclarée est
+envoyée quand même. Les valeurs des macros restent dans le pattern de
+la DT2 (verrous et valeurs de `VAL1` à `VAL8`, réémises au premier trig
+après un changement de pattern, sonde C).
+
+**Hors périmètre** : bus par pattern ; niveau et panoramique des parties
+par pattern ; volume des entrées L/R de la DT2, posé par pattern dans la
+DT2 (cause établie de la perte du son du synthé au changement de
+pattern, 2026-12-28) ; éteindre la partie 2 depuis une entrée.
+
+**Questions, tranchées le 2026-12-29** : 1, le geste explicite, rien
+d'écrit sans lui ; 2, la barre du changement relevée par `mr-brain` ;
+3, on laisse faire, à réentendre à l'essai ; 4, l'appui sur l'encodeur
+maître sous BROWSE tenu.
+
+1. **Qui écrit la table ?** Proposé : le geste explicite de la
+   proposition 9, dans un fichier lisible à la main. Autres voies :
+   mémoire automatique à chaque patch choisi à BROWSE (plus court, mais
+   parcourir en jeu réécrit le set) ; saisie dans le front matter
+   `mrbrain:` de la doctrine, sans geste (un seul hub avec les fiches
+   de banque, mais rien ne se programme depuis la MK2).
+2. **Instant** : la barre du changement, relevée par `mr-brain`
+   (proposition 5), est-elle bien « comme la DT2 » ? Le réglage de
+   changement de pattern de la DT2 n'a pas été relu sur la machine ;
+   les quatre relevés de la sonde B donnent tous 11 tops d'avance.
+3. **Queues** : les notes de la partie sont coupées à la barre, les
+   échos et la réverbe du bus continuent. Si les réglages du bus
+   changent au même instant (slice 28), la queue en cours change de
+   couleur. Laisser faire, ou à entendre avant de trancher ?
+4. **Bouton du geste** : l'appui sur l'encodeur maître sous BROWSE tenu
+   est-il le bon, ou un bouton mieux placé (autocollants) ?
+
+**Découpage proposé** :
+
+| Tranche | Contenu | Dépend de |
+|---|---|---|
+| 39.A | table (modèle Pydantic, lecture, écriture rejouable), rappel au Program Change calé sur la barre, « prépare » puis « applique » | 28.B de `miss-tables` |
+| 39.B | retour du nom des patchs, rien d'envoyé si le patch est en place, gestes ranger et effacer | 28.C de `miss-tables` |
+| 39.C | manuel et `SPEC.md` | essai sur la DT2 |
 
 ## Modes : live et design
 

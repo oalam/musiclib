@@ -1574,3 +1574,4 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     voix, charge multipliée, phase et sync sans prise sur eux). Non
     retenu pour la slice 20, qui reste une machine de la source
     (ARBITRAGES.md, « Slice 20 »).
+| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 »), rien de codé |
