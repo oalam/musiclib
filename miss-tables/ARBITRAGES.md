@@ -8830,7 +8830,7 @@ Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
 d'un même effet, de nouveaux effets, le compresseur des Elektron, les
 effets de boucle de `miss-track`.
 
-## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B, 27.C et 27.D codées et mesurées le 2026-12-29 sur la branche `slice-27b`, 27.D après écoute)
+## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B, 27.C et 27.D codées et mesurées le 2026-12-29 sur la branche `slice-27b`, 27.D après écoute ; ramenée sur `master` le 2026-12-29)
 
 Exemple visé : le patch du banc `2 trait.` (16 voix, 4 opérateurs sur
 `saw`, `STRETCH` puis `SMEAR` modulés par un LFO) en x4. Aujourd'hui
@@ -9310,6 +9310,18 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
   faits avant la 27.D ne correspondent plus au moteur pour les tirages
   à cycle calculé ; à refaire ou à assumer avant le prochain
   entraînement. Non tranché.
+
+### Retour sur `master` (2026-12-29)
+
+- La branche `slice-27b` est ramenée sur `master` par un commit de
+  fusion (`33d0f68`), repéré par le tag annoté
+  `miss-tables-slice-27-fusion`. Un seul conflit, la table des slices
+  de `SPEC.md`. 442 tests verts après fusion.
+- **Pour annuler les 27.B à 27.D d'un coup** (gros changement de
+  moteur) : `git revert -m 1 miss-tables-slice-27-fusion`. La 27.A,
+  déjà sur `master`, n'est pas annulée par ce revert.
+- Version non bumpée : les entrées `[27.A]` à `[27.D]` restent dans le
+  bloc « Non publié » du CHANGELOG, avec celles des slices 24 et 28.
 
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
 morphing spectral, il allonge le fondu), les routes à l'échantillon et les
