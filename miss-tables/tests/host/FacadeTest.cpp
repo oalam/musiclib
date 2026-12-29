@@ -99,13 +99,13 @@ TEST_CASE("facade : une frequence se regle en octaves, une duree d'enveloppe fin
     Patch patch = defaultPatch();
     goTo(facade, "FILTER");
     const int cutoff = param::ofFilter(0, flt::cutoff);
-    REQUIRE(facade.page().ids[1] == cutoff);
+    REQUIRE(facade.page().ids[0] == cutoff);
     patch.params[static_cast<std::size_t>(cutoff)] = 20000.0f;
     for (int i = 0; i < 64; ++i) // la moitie de la course : le milieu en octaves, 632 Hz
-        turn(facade, patch, 1, -8);
+        turn(facade, patch, 0, -8);
     CHECK(value(patch, cutoff) == Approx(632.46).epsilon(0.01));
     for (int i = 0; i < 80; ++i)
-        turn(facade, patch, 1, -8);
+        turn(facade, patch, 0, -8);
     CHECK(value(patch, cutoff) == 20.0f);
 
     goTo(facade, "AMP");
@@ -590,7 +590,7 @@ TEST_CASE("facade : l'exemple du cadrage, le LFO 2 ouvre le filtre 1 par la rout
     CHECK(route.dest == param::ofFilter(0, flt::cutoff));
     CHECK(!turnRoute(facade, patch, 2, -Facade::notch, false, true)); // borne au premier reglage
     CHECK(turnRoute(facade, patch, 2, 100 * Facade::notch, false, true));
-    CHECK(route.dest == param::ofFilter(0, flt::key)); // borne au dernier
+    CHECK(route.dest == param::filterWidth); // borne au dernier : la largeur du pied / largeur (slice 24)
 
     // Sans touche : la profondeur, de -1 a 1 sur la course ; Maj : 8 fois plus fin.
     CHECK(turnRoute(facade, patch, 2, Facade::course / 4, false, false));
@@ -919,10 +919,13 @@ TEST_CASE("facade : huit zones, l'appui repete passe a l'exemplaire ou au module
     facade.pressZone(0); // en boucle
     CHECK(facade.page().module == "OP1ENV");
 
-    // FILTER : filtre 1, filtre 2, resonateur, puis retour au filtre 1.
+    // FILTER : filtre 1 et sa page 2 (pied / largeur, slice 24), filtre 2,
+    // resonateur, puis retour au filtre 1.
     facade.pressZone(3);
     CHECK(facade.zone() == 3);
     CHECK(facade.page().module == "FILTER1");
+    facade.pressZone(3);
+    CHECK(facade.page().module == "FILTER1B");
     facade.pressZone(3);
     CHECK(facade.page().module == "FILTER2");
     facade.pressZone(3);

@@ -517,11 +517,13 @@ TEST_CASE("destinations : les reglages continus par module, sans les durees d'en
         offered += groups[g].ids.size();
     }
     // Tout reglage continu est propose, sauf les durees : 3 par operateur, par
-    // enveloppe libre et pour l'ampli, soit 3 x (4 + 3 + 1) = 24.
+    // enveloppe libre et pour l'ampli, soit 3 x (4 + 3 + 1) = 24,
+    // plus le retard de l'enveloppe 1 (env1.delay, slice 24.D) : 25.
     std::size_t continuous = 0;
     for (const auto& info : table)
         continuous += info.continuous ? 1 : 0;
-    CHECK(offered == continuous - 24);
+    CHECK(offered == continuous - 25);
+    CHECK(destGroupOf(param::env1Delay) == destGroupOf(param::ofEnv(0, env::sustain))); // non propose, mais de son module
     // 13 reglages continus par operateur, moins 3 durees.
     CHECK(groups[0].ids.size() == 10);
     CHECK(destGroupOf(param::ofFilter(1, flt::cutoff)) == 7);
@@ -529,6 +531,9 @@ TEST_CASE("destinations : les reglages continus par module, sans les durees d'en
     CHECK(destGroupOf(param::ofRoute(5)) == destGroupOf(param::ofRoute(31)));
     CHECK(destGroupOf(param::ampAttack) == destGroupOf(param::ampLevel)); // non propose, mais de son module
     CHECK(destGroupOf(param::filterRouting) == -1);
+    // Le pied / largeur de la voix se regle en page 2 de FILTER1 (slice 24).
+    CHECK(destGroupOf(param::filterBase) == destGroupOf(param::ofFilter(0, flt::cutoff)));
+    CHECK(destGroupOf(param::filterWidth) == destGroupOf(param::ofFilter(0, flt::cutoff)));
     CHECK(destGroupOf(-1) == -1);
     CHECK(destGroupOf(param::count) == -1);
 }

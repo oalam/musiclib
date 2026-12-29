@@ -124,6 +124,7 @@ namespace misstables
             typeCount
         };
         enum Routing { series, parallel };
+        enum BwRouting { bwPre, bwPost }; // filter.bw (slice 24.D)
 
         inline constexpr float minHz = 20.0f;
         inline constexpr float maxHz = 20000.0f;
@@ -243,9 +244,19 @@ namespace misstables
         inline constexpr int fxFlngFeedback = fxDistBias + 1;
         // Forme du LFO de case (SPEC.md, slice 7.E).
         inline constexpr int fxLfoWave = fxFlngFeedback + 1;
+        // Filtre pied / largeur de la voix, avant les filtres a types
+        // (ARBITRAGES.md, slice 24). En fin de table : les indices des autres
+        // reglages ne bougent pas.
+        inline constexpr int filterBase = fxLfoWave + 1;
+        inline constexpr int filterWidth = filterBase + 1;
+        // Slice 24.D, a la suite : retard et reprise de l'enveloppe 1 (celle des
+        // filtres), pied / largeur avant ou apres les filtres a types.
+        inline constexpr int env1Delay = filterWidth + 1;
+        inline constexpr int env1Reset = env1Delay + 1;
+        inline constexpr int filterBw = env1Delay + 2;
         // Slice 26.A, a la suite : les reglages qui etaient des seconds poses
         // dans une case (COMB2, CHOR2, NOISE2, DIST2, GATE2, FLNG2, LFO2).
-        inline constexpr int fxCombNote = fxLfoWave + 1;
+        inline constexpr int fxCombNote = filterBw + 1;
         inline constexpr int fxChorRate = fxCombNote + 1;
         inline constexpr int fxNoiseType = fxCombNote + 2;
         inline constexpr int fxDistType = fxCombNote + 3;

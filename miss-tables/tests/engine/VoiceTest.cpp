@@ -403,3 +403,86 @@ TEST_CASE("un traitement par echantillon s'entend, se module sans clic et laisse
     }
     CHECK(testing::tone(plain, 110.0, sampleRate, 4800) > 0.3f);
 }
+
+// --- Slice 24.D : retard et reprise de l'enveloppe 1, pied / largeur en POST --
+
+namespace
+{
+    float env1Level(const Voice& v)
+    {
+        Live live;
+        v.live(live);
+        return live.envs[0].level;
+    }
+
+    void advance(Voice& v, const Patch& p, int blocks)
+    {
+        std::vector<float> l(static_cast<std::size_t>(blockSize)), r(l.size());
+        for (int b = 0; b < blocks; ++b)
+            v.process(l.data(), r.data(), blockSize, p, Controls{});
+    }
+}
+
+TEST_CASE("env1.delay : l'enveloppe 1 attend avant son attaque, les autres non")
+{
+    Patch p = testing::singleSine();
+    const auto at = [](int id) { return static_cast<std::size_t>(id); };
+    p.params[at(param::env1Delay)] = 0.1f; // 4 800 echantillons
+    p.params[at(param::ofEnv(0, env::attack))] = 0.01f;
+    p.params[at(param::ofEnv(1, env::attack))] = 0.01f;
+    p.params[at(param::ofEnv(0, env::sustain))] = 1.0f; // tenue pleine : le niveau lu ne retombe pas
+    p.params[at(param::ofEnv(1, env::sustain))] = 1.0f;
+    Voice v;
+    v.start(69, 1.0f, p, sampleRate, 1);
+    advance(v, p, 4000 / blockSize);
+    Live live;
+    v.live(live);
+    CHECK(live.envs[0].level == 0.0f);
+    CHECK(live.envs[1].level > 0.9f);
+    advance(v, p, 2000 / blockSize);
+    CHECK(env1Level(v) > 0.9f);
+}
+
+TEST_CASE("env1.reset : ON repart de zero sur une voix qui sonne, OFF continue")
+{
+    const auto restart = [](float reset) {
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::env1Reset)] = reset;
+        p.params[static_cast<std::size_t>(param::ofEnv(0, env::attack))] = 1.0f; // une seconde de montee
+        Voice v;
+        v.start(69, 1.0f, p, sampleRate, 1);
+        advance(v, p, 24000 / blockSize); // a mi-montee
+        const float before = env1Level(v);
+        v.start(72, 1.0f, p, sampleRate, 2); // la voix sonne encore
+        advance(v, p, 1);
+        return std::pair{before, env1Level(v)};
+    };
+    const auto off = restart(0.0f);
+    CHECK(off.first == Approx(0.5f).margin(0.02));
+    CHECK(off.second > off.first); // continue d'ou elle etait
+    const auto on = restart(1.0f);
+    CHECK(on.first == Approx(0.5f).margin(0.02));
+    CHECK(on.second < 0.01f); // repartie de zero
+}
+
+TEST_CASE("filter.bw : en POST le pied / largeur retire ce que la saturation du filtre ajoute, en PRE non")
+{
+    const auto third = [](float bw) {
+        Synth synth;
+        Patch p = testing::singleSine();
+        const auto at = [](int id) { return static_cast<std::size_t>(id); };
+        p.params[at(param::ofFilter(0, flt::type))] = static_cast<float>(flt::ldr24);
+        p.params[at(param::ofFilter(0, flt::drive))] = 1.0f;
+        p.params[at(param::filterWidth)] = 0.3f; // bande de 20 a 160 Hz
+        p.params[at(param::filterBw)] = bw;
+        synth.loadPatch(p);
+        synth.noteOn(45, 1.0f); // la 110 Hz
+        const auto x = testing::run(synth, 200);
+        return std::pair{testing::tone(x, 110.0, sampleRate, 4800), testing::tone(x, 330.0, sampleRate, 4800)};
+    };
+    const auto pre = third(0.0f), post = third(1.0f);
+    CHECK(pre.first > 0.01f);
+    CHECK(post.first > 0.01f);  // les voix se melangent aussi en POST
+    CHECK(pre.second > 0.001f); // l'harmonique 3 nee de la saturation, apres le pied / largeur
+    CHECK(post.second < 0.5f * pre.second);
+}

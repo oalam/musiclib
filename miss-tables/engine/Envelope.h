@@ -19,12 +19,20 @@ namespace misstables
             sustain_ = sustain;
         }
 
-        void gate(bool on) { stage_ = on ? Stage::attack : (stage_ == Stage::idle ? Stage::idle : Stage::release); }
+        // delay : echantillons d'attente avant l'attaque (env1.delay, slice
+        // 24.D) ; l'enveloppe reste ou elle est pendant ce temps. Un
+        // relachement pendant l'attente part de cette valeur, sans attaque.
+        void gate(bool on, int delay = 0)
+        {
+            stage_ = on ? Stage::attack : (stage_ == Stage::idle ? Stage::idle : Stage::release);
+            wait_ = on ? std::max(delay, 0) : 0;
+        }
 
         void reset()
         {
             stage_ = Stage::idle;
             value_ = 0.0f;
+            wait_ = 0;
         }
 
         float next()
@@ -32,6 +40,11 @@ namespace misstables
             switch (stage_)
             {
                 case Stage::attack:
+                    if (wait_ > 0)
+                    {
+                        --wait_;
+                        break;
+                    }
                     value_ += attackStep_;
                     if (value_ >= 1.0f)
                     {
@@ -66,6 +79,7 @@ namespace misstables
         }
 
         Stage stage_ = Stage::idle;
+        int wait_ = 0;
         float value_ = 0.0f;
         float attackStep_ = 1.0f;
         float decayCoef_ = 0.0f;

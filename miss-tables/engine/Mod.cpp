@@ -29,6 +29,9 @@ namespace misstables
         int groupOfName(std::string_view name)
         {
             std::string_view head = name.substr(0, name.find('.'));
+            // Le pied / largeur de la voix se regle en page 2 de FILTER1 (slice 24).
+            if (name == "filter.base" || name == "filter.width")
+                head = "filter1";
             for (const std::string_view whole : {std::string_view("route"), std::string_view("fx"), std::string_view("macro")})
                 if (head.substr(0, whole.size()) == whole)
                     head = whole;
@@ -56,7 +59,7 @@ namespace misstables
             {
                 const ParamInfo& info = table[i];
                 const int at = groupOfName(info.name);
-                if (at < 0 || !info.continuous || endsWith(info.name, ".attack") || endsWith(info.name, ".decay") || endsWith(info.name, ".release"))
+                if (at < 0 || !info.continuous || endsWith(info.name, ".attack") || endsWith(info.name, ".decay") || endsWith(info.name, ".release") || endsWith(info.name, ".delay"))
                     continue;
                 g[static_cast<std::size_t>(at)].ids.push_back(static_cast<int>(i));
             }

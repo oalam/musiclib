@@ -246,6 +246,32 @@ Une macro pour assombrir tout le son (cutoff et FM ensemble) :
 ]
 ```
 
+### Les quatre macros des patchs livrés
+
+Chaque patch de `patches/` (hors `essais/`) arrive avec quatre macros
+déjà câblées, pour avoir sous la main les gestes qui servent en live
+sans ouvrir une page d'édition. Le principe : **la macro à 0 laisse le
+patch tel qu'il est écrit**, et la tourner déplace le son d'une
+distance qui s'entend (chaque macro a été mesurée par rendu, macro à 0
+puis à 1). Le rôle d'un rang est le même partout, le réglage visé
+change avec le patch. La macro 1 va du côté où il reste de la place :
+elle ouvre un son sombre, elle referme un son déjà ouvert comme
+`lead/supersaw`.
+
+| Macro | Geste | Exemple dans `acid/core` | Exemple dans `pad/brume` | Exemple dans `perc/kick-tribe-rond` |
+|---|---|---|---|---|
+| 1 | ton | coupure +2,5 octaves | coupure +2,5 octaves | un partiel à l'octave, avant la saturation |
+| 2 | mordant | résonance et drive du filtre | résonance | drive de `DIST` |
+| 3 | mouvement | enveloppe du filtre plus creusée | les deux routes du LFO vers les positions de table plus profondes | chute de hauteur plus ample |
+| 4 | espace ou geste de famille | saturation | réverbe et chorus | montée de +12 demi-tons |
+
+- Tant que les macros n'ont ni page ni commande MIDI, on les essaie en
+  écrivant leur valeur dans le patch (`"macro3": 1.0`) ou depuis le
+  module `MOD` de la fenêtre.
+- `bass/wobble` et `fx/sirene` gardent leur macro 1 d'origine, à 0,5.
+- La convention entière et le tableau par famille : SPEC.md,
+  « Macros des patchs livrés ».
+
 | But | Routes |
 |---|---|
 | brillance à la force | `velocity` vers `op2.level` (0.5 à 0.8), niveau à 0 dans le patch |
@@ -381,6 +407,8 @@ Exemple : donner 12 pas au LFO 2 et monter le deuxième d'une quinte.
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
 | `envN.attack`, `.decay`, `.sustain`, `.release` (N de 1 à 3) | enveloppes libres | comme ci-dessus | 0.001, 0.2, 0, 0.05 |
+| `env1.delay` | retard de l'enveloppe 1 avant son attaque, en secondes (case `DEL` de la page 2 du filtre 1, note « Filtres ») | 0 à 10 | 0 |
+| `env1.reset` | reprise de l'enveloppe 1 sur une voix qui sonne (case `RSET`, note « Filtres ») | `OFF`, `ON` | `OFF` |
 | `lfoN.speed` (N de 1 à 4) | vitesse du LFO, multipliée par `mult` | -64 à 63 | 32 |
 | `lfoN.mult` | multiplicateur, calé (`BPM`) ou fixe (`FIX`) | `BPM1` à `BPM2K`, `FIX1` à `FIX2K` | `BPM16` |
 | `lfoN.shape` | forme | `sine`, `triangle`, `ramp`, `saw`, `square`, `random`, `step` | `sine` |

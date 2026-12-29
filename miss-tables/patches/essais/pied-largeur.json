@@ -1,0 +1,13 @@
+{
+  "name": "pied-largeur",
+  "params": {
+    "op1.table": "saw", "op2.table": "saw", "op2.detune": 9.0,
+    "op3.level": 0.0, "op4.level": 0.0,
+    "filter.base": 0.2, "filter.width": 0.25,
+    "amp.attack": 0.05, "amp.decay": 0.6, "amp.sustain": 0.8, "amp.release": 0.4,
+    "lfo1.speed": 16, "lfo1.mult": "BPM4"
+  },
+  "routes": [
+    { "source": "lfo1", "dest": "filter.base", "depth": 0.25 }
+  ]
+}

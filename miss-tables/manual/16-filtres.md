@@ -21,8 +21,8 @@ par une route.
 ## Chemin du signal
 
 ```
-OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
-                                   +--> FILTRE 2 --+
+OP 1 à 4 --> niveau, panoramique --> pied / largeur --+--> FILTRE 1 --+--> ampli --> sortie
+source ----------------------------^                  +--> FILTRE 2 --+
 ```
 
 - Les filtres sont en stéréo : le panoramique de chaque opérateur est
@@ -32,6 +32,10 @@ OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
 - **Sur `PAR`** : chaque opérateur se partage entre les deux filtres par
   `opN.filter2` (0 = tout au filtre 1, 1 = tout au filtre 2), et les deux
   sorties s'additionnent. Exemple : `patches/essais/deux-filtres.json`.
+- **Le pied / largeur** (`filter.base`, `filter.width`) passe avant les
+  deux filtres, en `SER` comme en `PAR` : voir « Pied / largeur » plus
+  bas. Neutre par défaut, il n'est alors pas calculé. `filter.bw` sur
+  `POST` le déplace après les deux filtres et l'ampli de la voix.
 - Un filtre sur `OFF` (défaut) laisse passer le signal tel quel : un
   patch qui ne cite aucun filtre sonne comme s'il n'y avait pas de filtre.
 
@@ -39,15 +43,19 @@ OP 1 à 4 --> niveau, panoramique --+--> FILTRE 1 --+--> ampli --> sortie
 
 ![Page du filtre 1 du patch filtre](img/16-icone-page-filtre.svg)
 
-`CUT`, `RES` et `MRPH` partagent une seule courbe de réponse, dessinée
-sur leurs trois cases : les graves à gauche, les aigus à droite, de
-20 Hz à 20 kHz. `TYP` en garde une petite, la forme du type choisi,
-qui ne bouge pas avec les réglages. L'écran de droite porte ce qui
-pousse le filtre : `DRV` dessine la courbe de transfert de la
-saturation, de plus en plus coudée ; `ENV` une silhouette d'enveloppe,
-vers le haut ou vers le bas selon le signe ; `KEY` une pente posée sur
-un clavier. `ROUT`, commun aux deux filtres, écrit `SER` ou `PAR` sur
-une pilule, en dernière case. La coupure
+L'écran de gauche reprend la rangée des Elektron : coupure, résonance,
+type, enveloppe. `CUT` et `RES` partagent une seule courbe de réponse,
+dessinée sur leurs deux cases : les graves à gauche, les aigus à
+droite, de 20 Hz à 20 kHz. `TYP`, à leur droite, en garde une petite,
+la forme du type choisi, qui ne bouge pas avec les réglages ; `ENV`
+ferme la rangée. `MRPH` a sa case à elle, en tête de l'écran de
+droite, suivie de `DRV`, qui dessine la courbe de transfert de la
+saturation, de plus en plus coudée. `ENV` montre une silhouette
+d'enveloppe, vers le haut ou vers le bas selon le signe. `ROUT`,
+commun aux deux filtres, écrit `SER` ou `PAR` sur une pilule, en
+dernière case. Sur la page 1 du filtre 1 la case 7 est vide : `KEY`
+(une pente posée sur un clavier) est sur sa page 2, décrite plus bas.
+Le filtre 2 n'a qu'une page et garde `KEY` en case 7. La coupure
 déplace la courbe, le type en change la forme et la pente. C'est une
 courbe **dessinée par famille de type** (passe-bas, passe-bande,
 passe-haut, notch, peigne, voyelle), pas la réponse mesurée de chaque
@@ -56,6 +64,126 @@ type : deux passe-bas de même pente ont la même vignette.
 ![Vignette de filter1.res à 0,9](img/16-icone-resonance.svg)
 
 La résonance lève une bosse à la coupure.
+
+## Pied / largeur : la page 2 du filtre 1
+
+Le pied / largeur est un second filtre, plus simple, placé devant les
+deux autres. Il ne garde qu'une bande du son : `BASE` dit où la bande
+commence (le pied), `WDTH` dit jusqu'où elle monte (la largeur). On
+peut le voir comme une fenêtre qu'on déplace sur le spectre : monter
+`BASE` retire le grave, descendre `WDTH` retire l'aigu, et les deux
+ensemble ne laissent qu'une tranche, que `BASE` promène alors du grave
+à l'aigu. Il n'a ni résonance ni caractère : il sert à dégager de la
+place (retirer le grave d'une nappe sous une basse, l'aigu d'une basse
+sous un charley) pendant que le filtre à types fait le son. C'est le
+filtre base-width des Elektron, à la même place dans la chaîne.
+
+Exemple : `patches/essais/pied-largeur.json` joue deux scies sans
+filtre à types, dans une bande de 2,5 octaves (`filter.width` à 0.25)
+dont le pied part de 80 Hz (`filter.base` à 0.2). Le LFO 1 promène le
+pied par une route : la tranche monte et descend.
+
+```bash
+~/.cache/miss-tables/build/miss-tables-render patches/essais/pied-largeur.json ~/Desktop/pied-largeur.wav --os 2
+```
+
+![Page 2 du filtre 1 du patch pied-largeur](img/16-icone-page-filtre-2.svg)
+
+On y arrive par les flèches de page depuis `FILTER1`, ou par un second
+appui sur le bouton d'écran `FILTER` (qui parcourt `FILTER1`, sa
+page 2, `FILTER2`, puis le résonateur). C'est, case pour case, la
+page 2 du filtre du Digitone II :
+
+| Case | Nom | Réglage | Sur le Digitone II |
+|---|---|---|---|
+| 1 | `DEL` | `env1.delay`, retard de l'enveloppe du filtre | `DEL` |
+| 4 | `KEY` | `filter1.key`, suivi de clavier du filtre 1 | `KEY.T` |
+| 5 | `BASE` | `filter.base`, pied de la bande | `BASE` |
+| 6 | `WDTH` | `filter.width`, largeur de la bande | `WDTH` |
+| 7 | `BWRT` | `filter.bw`, pied / largeur avant (`PRE`) ou après (`POST`) les filtres | `BW.RT` |
+| 8 | `RSET` | `env1.reset`, reprise de l'enveloppe du filtre | `RSET` |
+
+Les cases 2 et 3 sont vides, comme sur le Digitone II.
+
+**`DEL`, le retard.** L'enveloppe du filtre est l'enveloppe libre 1
+(`env1`), celle que `filterN.env` branche sur les coupures. `DEL` la
+fait attendre avant son attaque : la note sonne tout de suite, le
+coup de filtre arrive après. De 0 à 10 secondes, avec la course des
+autres durées (fine en bas, large en haut). Le dessin montre une
+courbe à plat qui finit par monter ; le plat s'allonge avec la valeur.
+
+- Le retard vaut pour tout ce que `env1` pilote : les deux coupures,
+  l'accent, et les routes dont `env1` est la source. Les enveloppes 2
+  et 3, celle de l'ampli et celles des opérateurs n'attendent pas.
+- Une note relâchée pendant le retard passe au relâchement sans avoir
+  attaqué : le coup de filtre n'a pas lieu.
+- Le retard est lu au début de la note ; ce n'est pas une destination
+  de route, comme les autres durées.
+
+**`RSET`, la reprise.** Il décide de ce que fait l'enveloppe du filtre
+quand une note reprend une voix qui sonne encore.
+
+| `RSET` | À la note |
+|---|---|
+| `OFF` (défaut) | l'enveloppe remonte d'où elle était : pas de saut, les notes liées s'enchaînent |
+| `ON` | elle repart de zéro : chaque note a son coup de filtre entier |
+
+- **Il ne s'entend qu'en `MONO` ou sur une voix volée.** En `POLY`
+  avec des voix libres, une note neuve part toujours de zéro : les
+  deux positions sonnent pareil. En `LEGATO`, une note liée ne relance
+  aucune enveloppe, `RSET ON` compris.
+- Le défaut est `OFF`, à l'inverse du Digitone II (`ON`) : c'est le
+  comportement qu'avaient les patchs avant ce réglage.
+- Sur `ON`, la coupure saute d'un coup à la note : sur un filtre très
+  résonant, on peut entendre un clic. Il n'est pas lissé.
+
+**`BWRT`, la place du pied / largeur.** Sur `PRE` (défaut) la bande
+est taillée avant les filtres à types : la résonance et le `drive` du
+filtre travaillent sur ce qui reste, et peuvent rajouter du son hors
+de la bande. Sur `POST` elle est taillée après les deux filtres et
+l'ampli de la voix, avant le résonateur : elle rabote aussi ce que le
+filtre a ajouté (un sifflement de résonance, les harmoniques du
+`drive`). En `PAR`, `POST` travaille sur la somme des deux filtres.
+La case écrit `PRE FLTR` ou `POST FLTR`.
+
+`BASE` et `WDTH` partagent un seul dessin, un trapèze : son bord gauche
+est le pied, son bord droit le haut de la bande. Il se resserre en pic
+quand `WDTH` tombe.
+
+| `BASE` | `WDTH` | Ce qu'on entend |
+|---|---|---|
+| 0 | 127 | rien : état neutre, le bloc est sauté |
+| 0 | moins de 127 | un passe-bas, que `WDTH` ferme |
+| plus de 0 | 127 | un passe-haut, que `BASE` monte |
+| au choix | 0 | un passe-bande étroit, que `BASE` déplace |
+
+Repères chiffrés :
+
+- **Pied** : 20 Hz x 1000^`base`. `base` 0 = 20 Hz, 0.25 = 112 Hz,
+  0.5 = 632 Hz, 0.75 = 3,6 kHz, 1 = 18 kHz (plafond).
+- **Haut de bande** : `width` x 10 octaves au-dessus du pied, plafonné
+  à 20 kHz. `width` 0.1 = une octave, 0.3 = trois octaves.
+- **Pente** : 12 dB par octave de chaque côté, sans résonance. La pente
+  du base-width des Elektron n'est pas publiée dans le manuel du
+  Digitone II ; celle-ci est celle de la machine `FM DRUM`, dont le
+  filtre du bruit utilise le même bloc.
+- **En stéréo, un par voix.** En `PAR`, il passe avant le partage : la
+  bande vaut pour ce qui va au filtre 1 comme pour ce qui va au
+  filtre 2. La source le traverse comme les opérateurs.
+- **Modulation** : `filter.base` et `filter.width` sont des
+  destinations de route, rangées avec celles de `FILTER1`. Une route
+  de profondeur 0.1 déplace le pied d'un dixième de sa course, soit
+  une octave. Les routes sont lues une fois par bloc.
+- **Coût**, mesuré au banc sur le Mac (16 voix, `LP Fat24`, bloc de
+  1 333 µs) : 8 µs de plus par bloc en x1, 19 µs en x2, 37 µs en x4
+  (de 33 à 42, de 63 à 82, de 126 à 163 µs). `POST` ne coûte pas plus
+  que `PRE` (41, 79 et 156 µs).
+- **À l'état neutre** (`base` 0, `width` 1) rien n'est calculé : un
+  patch qui ne cite pas ces deux réglages sonne exactement comme avant.
+  Dès qu'on s'en écarte, un passe-haut à 20 Hz et un passe-bas à
+  20 kHz entrent en circuit, inaudibles.
+
+Jamais écouté : écrit et vérifié par la mesure seulement.
 
 ## Réglages communs
 
@@ -182,8 +310,9 @@ clic est possible.
 | `voyelles` | `Vowel`, voyelle promenée par un LFO |
 | `acide` | `LP Diode24` |
 | `peigne` | `Comb +` qui suit la note |
+| `pied-largeur` | bande de 2,5 octaves dont le LFO 1 promène le pied, sans filtre à types |
 
-Écoutés et jugés bons : `filtre` et `deux-filtres`. Les six autres ont
+Jamais écouté : `pied-largeur`. Écoutés et jugés bons : `filtre` et `deux-filtres`. Les six autres ont
 été écoutés par l'utilisateur (dit le 2026-12-25), sans retour détaillé. Sans patch d'écoute : les 3-Ler, `LP Ldr24`,
 `HP MS20`, `SVF LNH`, `LP 1 Pole`, les warps, `S&H`, `AP`.
 
@@ -201,4 +330,9 @@ clic est possible.
 | `filterN.morph` | types `SVF` : 0 passe-bas, 0.5 passe-bande (`LBH`) ou notch (`LNH`), 1 passe-haut. Type `Vowel` : voyelle, de A (0) à U (1) en passant par E, I, O | 0 à 1 | 0 |
 | `filterN.env` | ouverture par l'enveloppe 1 (`env1`), sans route ; 1 = toute la plage, négatif = ferme | -1 à 1 | 0 |
 | `filterN.key` | suivi de clavier, sans route ; 1 = le cutoff monte d'un demi-ton par demi-ton, autour du do 4 | -2 à 2 | 0 |
+| `filter.base` | pied du filtre pied / largeur, avant les deux filtres : 20 Hz x 1000^base | 0 à 1 | 0 |
+| `filter.width` | largeur du pied / largeur : haut de bande `width` x 10 octaves au-dessus du pied | 0 à 1 | 1 |
+| `filter.bw` | place du pied / largeur : `PRE` avant les deux filtres, `POST` après eux et l'ampli de la voix | `PRE`, `POST` | `PRE` |
+| `env1.delay` | retard de l'enveloppe 1 (celle des filtres) avant son attaque, en secondes, lu à la note | 0 à 10 | 0 |
+| `env1.reset` | `ON` : l'enveloppe 1 repart de zéro quand une note reprend une voix qui sonne ; `OFF` : elle remonte d'où elle est | `OFF`, `ON` | `OFF` |
 | `filter.routing` | `SER` : tout passe dans le filtre 1 puis le filtre 2. `PAR` : chaque opérateur se partage entre les deux par `opN.filter2` | `SER`, `PAR` | `SER` |

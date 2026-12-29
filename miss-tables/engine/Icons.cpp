@@ -1284,6 +1284,12 @@ namespace misstables::icon
                 return Kind::level;
             return id - busFirst == bus::delayTime || id - busFirst == bus::reverbTime ? Kind::effect : Kind::none;
         }
+        if (id == param::filterBase || id == param::filterWidth) // case seule ; en page, le dessin large de la bande
+            return Kind::level;
+        if (id == param::env1Delay) // dessin propre (drawDelay)
+            return Kind::level;
+        if (id == param::env1Reset || id == param::filterBw)
+            return Kind::choice;
         if (id == param::fxFiltRes || id == param::fxNoiseLevel || id == param::fxNoiseRes || id == param::fxDistMix || id == param::fxDistRes || id == param::fxFlngFeedback)
             return Kind::level;
         if (id == param::fxDistBias)
@@ -1700,8 +1706,17 @@ namespace misstables::icon
         {
             if (const Target t = targetOf(id); t.group == Target::op && t.field == op::phase)
                 return drawSign(pen, Sign::toggle, value(patch, id) < 0.5f ? 1.0f : 0.0f);
-            if (id == busFirst + bus::delayPing) // X du delay : la pilule, bouton a droite sur ON
+            if (id == param::env1Reset || id == busFirst + bus::delayPing) // RSET du Digitone, X du delay : la pilule, bouton a droite sur ON
                 return drawSign(pen, Sign::toggle, value(patch, id) < 0.5f ? 0.0f : 1.0f);
+            if (id == param::filterBw) // BW.RT du Digitone : le mot sur deux lignes, PRE FLTR ou POST FLTR
+            {
+                const std::string where = shown(choice(id, patch));
+                const std::string_view what = "FLTR";
+                const int top = H / 2 - Screen::glyphHeight - 1;
+                pen.screen.text(pen.x0 + (W - Screen::textWidth(where)) / 2, pen.y0 + top, where);
+                pen.screen.text(pen.x0 + (W - Screen::textWidth(what)) / 2, pen.y0 + top + Screen::glyphHeight + 2, what);
+                return;
+            }
             const std::string word = shown(choice(id, patch));
             constexpr int tall = 13, top = H / 2 - tall / 2;
             const int wide = std::max(26, Screen::textWidth(word) + 12), left = (W - wide) / 2;
@@ -1769,6 +1784,13 @@ namespace misstables::icon
         const bool wide = w > W;
         if (wide && (id == param::fxDistFreq || id == param::fxDistRes))
             return drawDistFilter(pen, patch);
+        if (id == param::env1Delay) // DEL (slice 24.D) : la courbe reste a plat, puis l'attaque part
+        {
+            const float wait = 0.75f * std::cbrt(std::clamp(value(patch, id) / infoOf(id).max, 0.0f, 1.0f));
+            return pen.curve([wait](float x) { return 0.06f + 0.85f * std::clamp((x - wait) / 0.2f, 0.0f, 1.0f); });
+        }
+        if (wide && id == param::filterBase) // pied / largeur de la voix (slice 24) : le trapeze de FM DRUM
+            return drawBand(pen, std::clamp(value(patch, param::filterBase), 0.0f, 1.0f), std::clamp(value(patch, param::filterWidth), 0.0f, 1.0f));
         if (wide && param::isSourceCase(id)) // deux cases d'une machine, groupees par buildSourcePages
         {
             const std::string_view first = blockLabel(id, static_cast<int>(value(patch, param::srcModel)));
@@ -2418,11 +2440,27 @@ namespace misstables::icon
             t.push_back({"MIXER", {param::ofOp(0, op::pan), param::ofOp(1, op::pan), param::ofOp(2, op::pan), param::ofOp(3, op::pan),
                                    param::ofOp(0, op::toFilter2), param::ofOp(1, op::toFilter2), param::ofOp(2, op::toFilter2), param::ofOp(3, op::toFilter2)},
                          {"PAN1", "PAN2", "PAN3", "PAN4", "F2 1", "F2 2", "F2 3", "F2 4"}});
+            // Rangee des Elektron (FREQ RESO TYPE ENV) : coupure, resonance, type, enveloppe.
             for (int f = 0; f < numFilters; ++f)
             {
                 const auto of = [f](flt::Param p) { return param::ofFilter(f, p); };
-                t.push_back({"FILTER" + std::to_string(f + 1), {of(flt::type), of(flt::cutoff), of(flt::res), of(flt::morph), of(flt::drive), of(flt::env), of(flt::key), param::filterRouting},
-                             {"TYP", "CUT", "RES", "MRPH", "DRV", "ENV", "KEY", "ROUT"}, {{1, 3}}});
+                if (f == 0)
+                {
+                    // FILTER1 a deux pages (ARBITRAGES.md, slice 24), aux places de
+                    // la page 2 du filtre du Digitone II (DEL - - KEY.T / BASE WDTH
+                    // BW.RT RSET) : le suivi de clavier en case 4, le pied /
+                    // largeur de la voix en cases 5 et 6 sous un seul dessin, le
+                    // routage des deux filtres a la place de BW.RT.
+                    // Slice 24.D : la page 2 case pour case (DEL, KEY, BASE, WDTH,
+                    // BWRT, RSET) ; ROUT revient en case 8 de la page 1.
+                    t.push_back({"FILTER1", {of(flt::cutoff), of(flt::res), of(flt::type), of(flt::env), of(flt::morph), of(flt::drive), -1, param::filterRouting},
+                                 {"CUT", "RES", "TYP", "ENV", "MRPH", "DRV", "", "ROUT"}, {{0, 2}}});
+                    t.push_back({"FILTER1B", {param::env1Delay, -1, -1, of(flt::key), param::filterBase, param::filterWidth, param::filterBw, param::env1Reset},
+                                 {"DEL", "", "", "KEY", "BASE", "WDTH", "BWRT", "RSET"}, {{4, 2}}});
+                    continue;
+                }
+                t.push_back({"FILTER" + std::to_string(f + 1), {of(flt::cutoff), of(flt::res), of(flt::type), of(flt::env), of(flt::morph), of(flt::drive), of(flt::key), param::filterRouting},
+                             {"CUT", "RES", "TYP", "ENV", "MRPH", "DRV", "KEY", "ROUT"}, {{0, 2}}});
             }
             // L'enveloppe sur l'ecran de gauche, ou son trace tient en entier ;
             // le niveau en derniere case (slice 14.B).

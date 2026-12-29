@@ -20,6 +20,11 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Patch `lead/hoover` : la queue métallique après la note venait de la
+  réverbe du bus, que le patch ne réglait pas (salle par défaut de 3 s,
+  entrée non filtrée). Il porte un objet `"bus"` : `reverb.time` 1.5,
+  `reverb.freq` 2000, `reverb.lpf` 2500. Le son direct est inchangé, la
+  queue est plus courte et plus sombre. Jamais écouté.
 - [28.A] Le bus commun est choisi entre les deux parties à chaque patch
   chargé : un seul patch porte un objet `"bus"` qui s'écarte des
   défauts, le bus prend le sien ; les deux, celui de la partie 1 ;
@@ -171,6 +176,48 @@ entrée balise sa slice de SPEC.md entre crochets.
   `Synth::morphCount` et `Voice::morphCount` comptent les cycles
   calculés. Le son ne change pas ; 406 tests verts. Mesure du Mac dans
   ARBITRAGES.md, « Slice 27 », avec celle du Pi 3.
+- [hors slice] 21 patchs de plus dans la bibliothèque, chacun avec ses
+  quatre macros au même rôle par rang (1 ton, 2 mordant, 3 mouvement,
+  4 espace ou geste de la famille). `bass/` : `neuro`, `808`,
+  `sub-clic`, `corde-basse`, `peigne-basse`. `acid/` : `voyelle-acide`,
+  `fm-acide`, `sync-acide`, `peigne-acide`, `double`. `perc/` :
+  `kick-dnb`, `snare-dnb`, `ride`, `shaker`, `cloche-vache`, `udu`, et
+  quatre percussions orientales, `riq`, `bendir`, `sagattes`,
+  `darbouka-slap`. `lead/` : `flute`. Tables d'usine seulement, écrits
+  sans écoute. Niveaux calés sur les patchs voisins (crête de -12,7 à
+  -21 dB sur le rendu de référence). Macros mesurées par rendu comme
+  en 0.73.1 (écart de spectre macro à 0 / à 1, cible 5 dB) : 84 macros,
+  aucune sans effet, 41 sous la cible, les plus faibles étant
+  `kick-dnb` 3 (1,0 dB), `bendir` 3 (2,2 dB) et `sagattes` 3 (2,2 dB,
+  un battement que la mesure voit mal). Les routes vers `amp.attack`, `amp.decay` et `amp.release`
+  n'ont aucun effet (écart mesuré 0,0 dB) : aucune macro ne s'en sert.
+  Le moteur ne change pas.
+- [hors slice] Second lot, 13 patchs avec leurs quatre macros.
+  `lead/` : `sifflet`, `corne`, `stab-dub`, `puce`. `pad/` : `solina`,
+  `givre`. `keys/` : `kalimba`, `vibra`, `orgue-rave`, `koto`. `fx/` :
+  `radio`, `robot`, `inverse`. Tables d'usine seulement, écrits sans
+  écoute, crêtes de -8,8 à -20 dB sur le rendu de référence. Même
+  mesure des macros : 52 macros, aucune sans effet, 15 sous la cible
+  de 5 dB, les plus faibles étant `sifflet` 3 (1,0 dB, un vibrato sur
+  un sinus, que la mesure voit mal), `pad/solina` 4 (2,0 dB) et
+  `keys/koto` 2 (2,4 dB). La bibliothèque compte 127 instruments hors
+  `exp/` et `essais/`. Le moteur ne change pas.
+- [hors slice] `lead/flute`, retour d'écoute (« on ne sent pas le
+  souffle ») : le bruit était 19 dB sous le ton (-44,4 contre -25,5 dB)
+  et le passe-bas à 1 kHz lui coupait l'aigu. Souffle remonté à 11 dB
+  sous le ton, bande du bruit deux octaves au-dessus de la note, filtre
+  ouvert à 4 kHz : la part d'énergie au-dessus de 3 kHz passe de -41,4
+  à -19,8 dB. Bouffée à l'attaque, turbulence (LFO aléatoire à 20 Hz
+  sur le niveau du bruit), souffle qui suit la vélocité. La macro 1
+  assombrit au lieu d'ouvrir. Second retour (« un peu trop de noise ») :
+  niveau du bruit de 0,7 à 0,4, la macro 2 le remonte.
+  Troisième retour (« souffle très prononcé dans les graves ») : mesuré
+  à -11,2 dB sous le son au do 3 contre -20,4 au do 6 ; niveau du bruit
+  à 0,25 avec suivi de clavier (route `key` à 1), soit -15,3 dB au
+  do 3 et -17,9 au do 6.
+- [hors slice] `keys/balafon`, avec ses quatre macros : lame de bois
+  courte dans le résonateur `MODAL`, grésillement de la calebasse par
+  une saturation `ASYM`. Écrit sans écoute. 128 instruments.
 - `miss-tables-render --note <midi> [--dur s] [--vel 0..1] [--tail s]` :
   rendu d'une note seule à la place de la phrase, pour les exemples de
   miss-match. `miss-tables-render --params` : la table des réglages en
@@ -284,6 +331,78 @@ entrée balise sa slice de SPEC.md entre crochets.
   `TUNE` et `PIT`, la source d'une route de la matrice. Sans effet sur
   la page `PERF`. Demande mr-brain v0.87.0.
 
+## [0.77.0] - 2026-12-28
+
+### Ajouté
+
+- [24.D1] `env1.delay` (case `DEL`) : l'enveloppe 1, celle des
+  filtres, attend de 0 à 10 s avant son attaque. Vaut pour tout ce
+  qu'elle pilote ; lu à la note, pas une destination de route.
+- [24.D2] `env1.reset` (case `RSET`) : sur `ON`, l'enveloppe 1 repart
+  de zéro quand une note reprend une voix qui sonne (`MONO`, voix
+  volée). `OFF` par défaut, le comportement d'avant.
+- [24.D3] `filter.bw` (case `BWRT`) : pied / largeur avant (`PRE`,
+  défaut) ou après (`POST`) les filtres à types et l'ampli de la
+  voix. Au banc, `POST` ne coûte pas plus que `PRE` (41 contre 42 µs
+  par bloc en x1, 16 voix).
+- [24.D3] Banc : situations `BW PRE` et `BW POST`.
+- [24.D4] Manuel : `DEL`, `RSET` et `BWRT` dans `16-filtres.md`,
+  fiche « Réglages » de `19-modulation.md`.
+
+### Modifié
+
+- [24.D4] Page `FILTER1B` : `DEL` – – `KEY` / `BASE WDTH BWRT RSET`,
+  case pour case la page 2 du filtre du Digitone II. `ROUT` revient en
+  case 8 de la page 1 de `FILTER1`.
+- [24.D] La table lue par `miss-tables-render --params` a trois lignes
+  de plus, en fin de table. Les patchs existants rendent des fichiers
+  identiques à l'octet. Jamais écouté.
+
+## [0.76.0] - 2026-12-28
+
+### Ajouté
+
+- [24.A] Filtre pied / largeur par voix, avant les deux filtres à
+  types : `filter.base` (pied, 20 Hz x 1000^base) et `filter.width`
+  (haut de bande `width` x 10 octaves au-dessus), 12 dB par octave de
+  chaque côté, sans résonance. Neutre par défaut (`base` 0, `width`
+  1) : le bloc est alors sauté, les 200 patchs de `patches/` rendent
+  des fichiers identiques à l'octet. La source le traverse ; en `PAR`
+  il passe avant le partage. Les deux réglages sont des destinations
+  de route du module `FILTER1`. Le bloc (`engine/BaseWidth.h`) est
+  celui du bruit de `FM DRUM`, sorti de `FmDrum.cpp` sans changement
+  de son. Jamais écouté.
+- [24.B] Page 2 de `FILTER1` (`FILTER1B`), aux places de la page 2 du
+  filtre du Digitone II : – – – `KEY` / `BASE WDTH ROUT` –, `BASE` et
+  `WDTH` sous un seul trapèze. Jamais essayée dans la fenêtre.
+- [24.A] Patch d'essai `patches/essais/pied-largeur.json`.
+- [24.C] Manuel : section « Pied / largeur : la page 2 du filtre 1 »
+  de `16-filtres.md`, image `16-icone-page-filtre-2.svg`.
+
+### Modifié
+
+- [24.B] Page 1 de `FILTER1` : `KEY` et `ROUT` passent en page 2, les
+  cases 7 et 8 sont vides. `FILTER2` garde ses huit cases. Le bouton
+  d'écran `FILTER` passe par la page 2 (`FILTER1`, `FILTER1B`,
+  `FILTER2`, `RESO`).
+- [24.A] La table lue par `miss-tables-render --params` a deux lignes
+  de plus, en fin de table ; les indices des autres réglages ne
+  bougent pas.
+- [24.C] Images `18-icone-page-ampli.svg`, `18c-icone-page-bus.svg` et
+  `19-icone-page-mod.svg` rejouées par `manual/icones.sh` : elles
+  n'avaient pas suivi des changements antérieurs à cette slice.
+
+## [0.75.1] - 2026-12-28
+
+### Modifié
+
+- [14.B] Page `FILTERn` dans l'ordre des Elektron : `CUT RES TYP ENV` /
+  `MRPH DRV KEY ROUT` au lieu de `TYP CUT RES MRPH` / `DRV ENV KEY
+  ROUT`. La courbe de réponse large tient sur `CUT` et `RES` ; `MRPH`
+  reprend sa case à elle, sur l'écran de droite. Les patchs et le son
+  ne changent pas ; depuis la MK2, l'encodeur 1 règle maintenant la
+  coupure, le 3 le type, le 4 l'enveloppe.
+
 ## [0.75.0] - 2026-12-28
 
 ### Ajouté
@@ -323,6 +442,37 @@ entrée balise sa slice de SPEC.md entre crochets.
 - Le delay du bus fonctionne (deux rendus comparés, 18 patchs à case
   `DLY`). La page `BUS` seule ne fait rien entendre : il faut une case
   `DLY` dans une partie. Détail dans ARBITRAGES.md, slice 22.
+
+## [0.73.1] - 2026-12-28
+
+### Ajouté
+
+- [hors slice] Quatre macros de jeu dans chacun des 103 patchs de
+  `patches/` (hors `essais/`) : 548 routes ajoutées depuis `macro1` à
+  `macro4`, rien d'autre. Macro à 0 : le patch sonne comme avant ; les
+  `params` ne changent pas. Même rôle par rang dans tous les patchs :
+  1 ton, 2 mordant, 3 mouvement, 4 espace (ou le geste de la famille
+  quand le patch n'a pas d'envoi). Convention dans SPEC.md,
+  « Modulation », « Macros des patchs livrés ». `bass/wobble` et
+  `fx/sirene` gardent leur macro 1 d'origine (profondeur du wobble,
+  vitesse de la sirène, à 0,5 au départ). Chaque macro est mesurée par
+  rendu : écart de spectre entre macro à 0 et macro à 1 (bandes mel,
+  moyenne des 30 % de trames les plus touchées), cible 5 dB, écart de
+  niveau tenu entre -6 et +7 dB. Les macros trop discrètes du premier
+  jet (retour d'écoute sur `keys/celesta`) ont été reprises d'après
+  cette mesure ; une cinquantaine restent sous la cible. Dans
+  32 patchs déjà ouverts, la macro 1 assombrit au lieu d'ouvrir.
+  `keys/celesta`, second retour d'écoute : la macro 3 n'est plus un
+  désaccord mais un LFO câblé à profondeur 0 qu'elle ouvre (timbre et
+  panoramique croisé des deux porteurs, un cycle par temps). Même
+  recette, sur accord, dans `keys/cloche-fm`, `keys/epiano-fm`,
+  `keys/donk`, `lead/laser` et `perc/rim`.
+
+### Constaté
+
+- Une route vers `fx.dist.freq` ou `fx.dist.bias` ne change pas le
+  rendu, alors que SPEC.md annonce « tout paramètre continu » en
+  destination. Noté dans SPEC.md, non corrigé.
 
 ## [0.73.0] - 2026-12-28
 

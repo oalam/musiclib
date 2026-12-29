@@ -32,7 +32,7 @@ manual/40-moteur.md, « Comprendre le moteur ».
 | `bench/` | `miss-tables-bench`, banc de charge hors ligne |
 | `tools/` | `miss-tables-render`, rendu d'un patch dans un fichier WAV (une phrase, ou une note seule avec `--note`) et export de la table des réglages (`--params`) ; `miss-tables-icons`, export SVG des vignettes pour le manuel (`manual/icones.sh`) ; `cale_fmdrum.py`, calage d'un patch `FM DRUM` sur un sample de référence ; `akwf_tri.py`, tri de la banque akwf ; `prepare_midi.py`, préparation d'une interprétation de piano pour le jeu en direct ; `play_midi.py`, lecture d'un fichier MIDI sur le port virtuel, à vitesse réglable |
 | `midi/` | interprétations de piano à deux mains (MAESTRO v3), prêtes à jouer sur le port virtuel ; voir « Jouer une interprétation de piano » |
-| `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (71 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
+| `patches/` | un fichier JSON par patch, rangés par rôle : `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` (128 instruments), `exp/` (10 instruments expérimentaux sur les tables de `tables/tiers/`), `essais/` (74 patchs d'essai des slices) |
 | `tables/` | tables d'onde en fichiers WAV (cycles de 2 048 échantillons, ou de la taille que le fichier écrit) ; `tables/tiers/` est ignoré par git |
 | `tests/` | tests Catch2, en miroir de `engine/` et de `host/` |
 

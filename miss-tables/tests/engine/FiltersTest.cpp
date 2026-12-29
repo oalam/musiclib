@@ -500,3 +500,85 @@ TEST_CASE("libelles d'un filtre : cutoff, res et morph selon le type, rien pour 
     CHECK(blockLabel(param::ofFilter(0, flt::drive), flt::ldr24).empty());
     CHECK(blockLabel(param::ofFilter(0, flt::cutoff), flt::off).empty());
 }
+
+// Filtre pied / largeur de la voix (ARBITRAGES.md, slice 24).
+namespace
+{
+    // Niveau d'une note du patch d'usine, pied / largeur regle.
+    float bandLevel(int note, float base, float width, bool parallel = false, float share = 0.0f)
+    {
+        Synth synth;
+        Patch p = defaultPatch();
+        p.params[at(param::filterBase)] = base;
+        p.params[at(param::filterWidth)] = width;
+        p.params[at(param::filterRouting)] = static_cast<float>(parallel ? flt::parallel : flt::series);
+        for (int o = 0; o < numOps; ++o)
+            p.params[at(param::ofOp(o, op::toFilter2))] = share;
+        synth.loadPatch(p);
+        synth.noteOn(note, 1.0f);
+        std::vector<float> l(static_cast<std::size_t>(60 * block));
+        std::vector<float> r(l.size());
+        for (int b = 0; b < 60; ++b)
+            synth.process(l.data() + b * block, r.data() + b * block, block);
+        return rms(l, 30 * block);
+    }
+}
+
+TEST_CASE("pied / largeur : neutre par defaut, le pied retire le grave, la largeur retire l'aigu")
+{
+    const auto& table = paramTable();
+    CHECK(table[at(param::filterBase)].name == "filter.base");
+    CHECK(table[at(param::filterWidth)].name == "filter.width");
+    CHECK(table[at(param::filterBase)].def == 0.0f);
+    CHECK(table[at(param::filterWidth)].def == 1.0f);
+    CHECK(BaseWidth::neutral(0.0f, 1.0f));
+    CHECK(!BaseWidth::neutral(0.01f, 1.0f));
+    CHECK(!BaseWidth::neutral(0.0f, 0.99f));
+    CHECK(BaseWidth::baseHz(0.0f) == Approx(20.0f));
+    CHECK(BaseWidth::baseHz(0.5f) == Approx(632.46f).epsilon(0.001));
+    CHECK(BaseWidth::topHz(20.0f, 0.3f) == Approx(160.0f));
+    CHECK(BaseWidth::topHz(18000.0f, 1.0f) == 20000.0f);
+
+    // La 110 Hz (note 45) sous un pied a 632 Hz : 12 dB par octave, 2,5 octaves plus bas.
+    const float grave = bandLevel(45, 0.0f, 1.0f);
+    CHECK(grave > 0.01f);
+    CHECK(bandLevel(45, 0.5f, 1.0f) < 0.1f * grave);
+    // La 3 520 Hz (note 105) : un pied a 632 Hz la laisse, une bande de 20 a 160 Hz la retire.
+    const float aigu = bandLevel(105, 0.0f, 1.0f);
+    CHECK(aigu > 0.01f);
+    CHECK(bandLevel(105, 0.5f, 1.0f) > 0.8f * aigu);
+    CHECK(bandLevel(105, 0.0f, 0.3f) < 0.05f * aigu);
+    // Bande etroite : la largeur a 0 ne laisse que les environs du pied.
+    CHECK(bandLevel(45, 0.5f, 0.0f) < 0.1f * grave);
+}
+
+TEST_CASE("pied / largeur : avant le partage, sur l'entree du filtre 1 comme sur celle du filtre 2")
+{
+    const float open = bandLevel(45, 0.0f, 1.0f, true, 0.5f);
+    CHECK(open > 0.01f);
+    const float serial = bandLevel(45, 0.5f, 1.0f, false, 0.5f);
+    const float parallel = bandLevel(45, 0.5f, 1.0f, true, 0.5f);
+    CHECK(parallel < 0.1f * open);
+    CHECK(parallel == Approx(serial).epsilon(0.01));
+    CHECK(bandLevel(45, 0.5f, 1.0f, true, 1.0f) == Approx(serial).epsilon(0.01)); // tout au filtre 2 : filtre aussi
+}
+
+TEST_CASE("pied / largeur : une macro resserre la bande par une route")
+{
+    const auto play = [](float macro) {
+        Synth synth;
+        Patch p = parsePatch(R"({ "name": "bande",
+            "routes": [ { "source": "macro1", "dest": "filter.width", "depth": -1.0 } ] })");
+        p.params[at(param::ofMacro(0))] = macro;
+        synth.loadPatch(p);
+        synth.noteOn(105, 1.0f);
+        std::vector<float> l(static_cast<std::size_t>(60 * block));
+        std::vector<float> r(l.size());
+        for (int b = 0; b < 60; ++b)
+            synth.process(l.data() + b * block, r.data() + b * block, block);
+        return rms(l, 30 * block);
+    };
+    const float open = play(0.0f);
+    CHECK(open > 0.01f);
+    CHECK(play(0.7f) < 0.05f * open); // largeur a 0,3 : haut de bande a 160 Hz
+}

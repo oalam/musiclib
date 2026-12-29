@@ -19,6 +19,7 @@
 
 # 16 Filtres
 16-icone-page-filtre.svg    ../../patches/essais/filtre.json  page:FILTER1
+16-icone-page-filtre-2.svg  ../../patches/essais/pied-largeur.json  page:FILTER1B
 16-icone-resonance.svg      ../../patches/essais/filtre.json  filter1.res  filter1.res=0.9
 
 # 18 Ampli

@@ -670,19 +670,18 @@ TEST_CASE("dessin large : une seule courbe sur les cases du groupe, un nom sous 
     set(patch, param::ofFilter(0, flt::cutoff)) = 632.0f; // milieu de la course
     Screen left(Screen::maxWidth), right(Screen::maxWidth);
     icon::drawPage(left, right, *icon::findPage("FILTER1"), patch);
-    // CUT, RES et MRPH (cases 2 a 4) : la courbe traverse les limites des cases.
+    // CUT et RES (cases 1 et 2, ordre des Elektron) : la courbe traverse la
+    // limite des deux cases.
     const int y0 = 18;
-    REQUIRE(lit(left, 2 * icon::caseWidth - 3, y0, 6, icon::height) > 0);
-    REQUIRE(lit(left, 3 * icon::caseWidth - 3, y0, 6, icon::height) > 0);
+    REQUIRE(lit(left, icon::caseWidth - 3, y0, 6, icon::height) > 0);
     // Un passe-bas : plat a gauche du groupe, eteint tout a droite en haut.
-    REQUIRE(lit(left, icon::caseWidth + 3, y0, 20, icon::height / 2) > 0);
-    REQUIRE(lit(left, 4 * icon::caseWidth - 23, y0, 20, icon::height / 3) == 0);
+    REQUIRE(lit(left, 3, y0, 20, icon::height / 2) > 0);
+    REQUIRE(lit(left, 2 * icon::caseWidth - 23, y0, 20, icon::height / 3) == 0);
     // Les deux noms, chacun sous son encodeur.
+    REQUIRE(lit(left, 3, y0 + icon::nameY, 20, 7) > 0);
     REQUIRE(lit(left, icon::caseWidth + 3, y0 + icon::nameY, 20, 7) > 0);
-    REQUIRE(lit(left, 2 * icon::caseWidth + 3, y0 + icon::nameY, 20, 7) > 0);
-    REQUIRE(lit(left, 3 * icon::caseWidth + 3, y0 + icon::nameY, 20, 7) > 0);
-    // TYP, a gauche du groupe, garde sa case : rien entre elle et le groupe.
-    REQUIRE(lit(left, icon::caseWidth - 3, y0, 6, icon::height) == 0);
+    // TYP, a droite du groupe, garde sa case : rien entre le groupe et elle.
+    REQUIRE(lit(left, 2 * icon::caseWidth - 3, y0, 6, icon::height) == 0);
     // DRV, ENV, KEY ne redessinent plus la courbe : barre et noeuds papillon.
     REQUIRE(icon::kindOf(param::ofFilter(0, flt::drive)) == icon::Kind::shape);
     REQUIRE(icon::kindOf(param::ofFilter(0, flt::env)) == icon::Kind::shape);
@@ -1278,7 +1277,12 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     CHECK(names("FX.DLY") == "TIME X WID FDBK / HPF LPF REV VOL "); // slice 26.E : la page delay des Elektron
     CHECK(names("FX.REV") == "PRE DEC FREQ GAIN / HPF LPF - VOL "); // slice 26.F : la page reverbe des Elektron
     CHECK(names("FX.CHOR") == "DEP SPD HPF WID / DEL REV - VOL "); // slice 26.G : la page chorus des Elektron
-    CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
+    // FILTER1 en deux pages (slice 24) : la page 2 aux places du Digitone II
+    // (DEL - - KEY.T / BASE WDTH BW.RT RSET), FILTER2 garde ses huit cases.
+    // Slice 24.D : la page 2 case pour case, ROUT revenu en case 8 de la page 1.
+    CHECK(names("FILTER1") == "CUT RES TYP ENV / MRPH DRV - ROUT ");
+    CHECK(names("FILTER1B") == "DEL - - KEY / BASE WDTH BWRT RSET ");
+    CHECK(names("FILTER2") == "CUT RES TYP ENV / MRPH DRV KEY ROUT ");
     CHECK(names("BUS") == "RISE DRV - - / - - - - "); // slice 26.F : le coupe-bas commun est parti aux HPF du delay et de la reverbe
     // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
     for (const icon::Page& page : icon::pages())
@@ -1540,6 +1544,61 @@ TEST_CASE("page PERF : les macros des deux parties, une case par macro routee", 
     icon::drawPerf(more, other, &first, &first);
     CHECK(lit(more, 0, 24, icon::caseWidth, 9) > lit(left, 0, 24, icon::caseWidth, 9));
     CHECK(lit(other, 0, under, Screen::maxWidth, Screen::height - under) > 0);
+}
+
+// --- Slice 24 : page 2 de FILTER1, pied / largeur ---------------------------
+
+TEST_CASE("FILTER1B : BASE et WDTH sous un seul dessin, le trapeze suit les deux reglages", "[icons][wide]")
+{
+    const icon::Page* page = icon::findPage("FILTER1B");
+    REQUIRE(page != nullptr);
+    REQUIRE(page->groups.size() == 1);
+    CHECK(page->groups[0].first == 4);
+    CHECK(page->groups[0].count == 2);
+    CHECK(page->ids[4] == param::filterBase);
+    CHECK(page->ids[5] == param::filterWidth);
+    CHECK(icon::longName(param::filterBase, "BASE", defaultPatch()) == "FILTER BASE");
+    CHECK(icon::valueText(param::filterWidth, defaultPatch()) == "127");
+
+    const auto drawn = [page](float base, float width)
+    {
+        Patch patch = defaultPatch();
+        set(patch, param::filterBase) = base;
+        set(patch, param::filterWidth) = width;
+        Screen left(Screen::maxWidth), right(Screen::maxWidth);
+        icon::drawPage(left, right, *page, patch);
+        return right;
+    };
+    const Screen open = drawn(0.0f, 1.0f), raised = drawn(0.5f, 1.0f), narrow = drawn(0.5f, 0.1f);
+    REQUIRE(!same(open, raised));
+    REQUIRE(!same(raised, narrow));
+    // Le dessin traverse la limite des cases 5 et 6 (ecran de droite, cases 1 et 2).
+    const int y0 = 18;
+    CHECK(lit(open, icon::caseWidth - 3, y0, 6, icon::height) > 0);
+}
+
+TEST_CASE("FILTER1B : DEL, BWRT et RSET ont leur dessin, qui suit la valeur", "[icons]")
+{
+    const icon::Page* page = icon::findPage("FILTER1B");
+    REQUIRE(page != nullptr);
+    CHECK(page->ids[0] == param::env1Delay);
+    CHECK(page->ids[6] == param::filterBw);
+    CHECK(page->ids[7] == param::env1Reset);
+    CHECK(icon::kindOf(param::env1Reset) == icon::Kind::choice);
+    CHECK(icon::kindOf(param::filterBw) == icon::Kind::choice);
+    CHECK(icon::valueText(param::filterBw, defaultPatch()) == "PRE");
+    CHECK(icon::valueText(param::env1Reset, defaultPatch()) == "OFF");
+    for (const int id : {static_cast<int>(param::env1Delay), static_cast<int>(param::filterBw), static_cast<int>(param::env1Reset)})
+    {
+        INFO(paramTable()[static_cast<std::size_t>(id)].name);
+        Patch low = defaultPatch(), high = defaultPatch();
+        set(high, id) = paramTable()[static_cast<std::size_t>(id)].max;
+        Screen a(icon::width), b(icon::width);
+        icon::draw(a, 0, 0, id, low);
+        icon::draw(b, 0, 0, id, high);
+        CHECK(lit(a, 0, 0, icon::width, icon::height) > 0);
+        CHECK(!same(a, b));
+    }
 }
 
 TEST_CASE("pages de reglages : chaque reglage d'effet hors case a sa case, chaque effet reglable sa page", "[icons][fx]")

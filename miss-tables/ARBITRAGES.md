@@ -5692,28 +5692,28 @@ La proposition 7 est révisée par le point V6 de la veille, plus bas.
    une note ; son mouvement lent (vibrato, balayage) n'est pas
    reproduit d'abord. *(confirmé le 2026-12-26)*
 5. **Tables d'usine seulement** dans les patchs produits, comme la
-   bibliothèque (slice 10) : un patch reste lisible partout.
+   bibliothèque (slice 10) : un patch reste lisible partout. OK
 6. **Entrée** : un fichier d'une seule note, 4 s au plus, mono ou
    stéréo. La hauteur est détectée et sert de note jouée ; un accord
-   ou une boucle ne sont pas pris.
+   ou une boucle ne sont pas pris. OK
 7. **Taille du jeu d'exemples** : à fixer sur banc. Ordre de grandeur :
    le calage a rendu 240 phrases de 7 s en 6,3 s sur 8 fils, soit
    240 / 6,3 = 38 rendus par seconde ; une note de 1,5 s devrait aller
    environ 4 fois plus vite (7 / 1,5 = 4,7), soit quelque 150 notes par
    seconde ; 100 000 exemples = 100 000 / 150 = 11 minutes environ.
-   Estimation, à mesurer en 15.B.
+   Estimation, à mesurer en 15.B. OK
 8. **Entraînement sur le Mac d'abord** ; une machine distante
    seulement si le banc de la 15.C le demande. Poids du modèle et jeu
-   d'exemples hors du dépôt (`~/.cache/miss-tables/`).
+   d'exemples hors du dépôt (`~/.cache/miss-tables/`). OK
 9. **Critère de réussite** : palier (a), faire au moins aussi bien que
    `cale_fmdrum.py` sur les deux `HH 909` (2,19 et 1,92 dB) ; paliers
    (b) et (c), un écart médian sur des exemples tenus à part, chiffré
    après le premier banc, puis l'écoute de l'utilisateur sur des sons
-   de son pack.
+   de son pack. OK
 10. **Quand le moteur change** (nouvelle machine, plage modifiée) : le
     jeu d'exemples et l'affinage sont à refaire. L'outil note la
     version de miss-tables qui a rendu ses exemples et refuse d'écrire
-    un patch pour une autre version sans le dire.
+    un patch pour une autre version sans le dire. OK
 
 ### Limites connues
 
@@ -7911,6 +7911,307 @@ la table des CC de `SPEC.md` sont à jour.
 - Macros 5 à 8 sur la MK2, nom de macro porté par le patch.
 - Macros bougées par les verrous `VAL1` à `VAL8` de la DT2 (21.B).
 - Valeur des macros gardée par pattern ou par projet (21.C).
+
+## Slice 24 : filtre pied / largeur en deuxième page du filtre (cadrée le 2026-12-28, propositions confirmées, 24.A à 24.C codées le 2026-12-28 en v0.76.0, 24.D en v0.77.0, jamais écoutée)
+
+Exemple visé : `pad/nuee` joue, page `FILTER1`. La flèche de page mène à
+la page 2 ; l'encodeur 1 (`BASE`) monte et retire le grave de la nappe,
+l'encodeur 2 (`WDTH`) descend et il ne reste qu'une bande étroite, qui
+se déplace quand on tourne `BASE`. Le filtre à types de la page 1 (ici
+un passe-bas) continue de travailler derrière.
+
+Demande de l'utilisateur du 2026-12-28, après le réalignement de la
+page `FILTERn` sur la rangée des Elektron (`CUT RES TYP ENV`, v0.75.1) :
+« dans Elektron il y a une deuxième page de filtre qui fait un filtre de
+bande ».
+
+### Ce qui existe
+
+- **Sur le Digitone II** (`DIGITONE.md`) : la chaîne d'une track est
+  `machine SYN -> overdrive -> filtre base-width -> machine FLTR ->
+  ampli`. Le pied / largeur est commun à toutes les machines et placé
+  avant le filtre à types. Son dessin : un trapèze dans un cadre, étalé
+  sur les deux cases `BASE WDTH`. Le reste de la page 2 n'est pas
+  relevé dans `DIGITONE.md`.
+- **Dans la voix de miss-tables** : deux filtres à types (`FILTER1`,
+  `FILTER2`, en série ou en parallèle), aucun pied / largeur.
+- **Dans la machine `FM DRUM`** (`engine/blocks/FmDrum.cpp`) : un pied /
+  largeur sur le bruit et le transitoire, fait d'un passe-haut à `BASE`
+  (20 Hz x 1000^base, plafonné à 18 kHz) puis d'un passe-bas `WDTH`
+  x 10 octaves plus haut (plafonné à 20 kHz). `WDTH` étroit : un pic ;
+  `BASE` à 0 : un passe-bas.
+- **Pages** : le bouton d'écran 4 fait défiler `FILTER1`, `FILTER2`, le
+  résonateur. Une page de filtre n'a qu'une page.
+
+### Propositions, à confirmer
+
+1. **Un pied / largeur par voix**, en stéréo, placé avant les filtres à
+   types, comme sur le Digitone. Autre choix écarté dans cette
+   proposition : un par filtre (deux blocs, deux pages 2). OK
+2. **En parallèle** (`filter.routing` = `PAR`) : il passe avant le
+   partage, donc sur ce qui va au filtre 1 comme sur ce qui va au
+   filtre 2. La source (`SRC`) le traverse comme les opérateurs. OK
+3. **Deux réglages** : `filter.base` et `filter.width`, de 0 à 1,
+   affichés de 0 à 127. Mêmes courbes que dans `FM DRUM` : pied à
+   20 Hz x 1000^base, haut de bande `width` x 10 octaves au-dessus.
+   Pente : 12 dB par octave de chaque côté, sans résonance. OK
+4. **Neutre par défaut** : `base` à 0 et `width` à 1. Dans cet état le
+   bloc est sauté (pas de calcul, pas de déphasage) : les patchs
+   existants sonnent à l'identique, à l'octet. OK
+5. **Code** : la paire passe-haut / passe-bas de `FmDrum.cpp` sort dans
+   un bloc partagé, que la voix et `FM DRUM` appellent tous deux. Le
+   son de `FM DRUM` ne change pas. OK
+6. **Page** : une page 2 de `FILTER1`, atteinte par les flèches de page.
+   `BASE` et `WDTH` en cases 1 et 2, sous un seul dessin large (le
+   trapèze dans son cadre). La page 2 n'existe que sur `FILTER1` : le
+   bloc est unique. OK
+7. **`KEY` et `ROUT` migrent en page 2** (cases 7 et 8), si le relevé
+   de la page 2 des Elektron le confirme. La page 1 deviendrait
+   `CUT RES TYP ENV` / `MRPH DRV` et deux cases libres. À défaut de
+   relevé : `KEY` et `ROUT` restent en page 1, la page 2 ne porte que
+   `BASE WDTH`. OK 
+8. **Modulation** : `filter.base` et `filter.width` sont des
+   destinations de route comme les autres réglages continus. Une
+   macro peut donc resserrer la bande. OK
+9. **Depuis la MK2** : rien à coder dans `mr-brain`, les flèches de
+   page et les encodeurs relatifs de la 21.A suffisent. OK
+10. **miss-match** : deux réglages de plus dans la table. L'empreinte
+    des `params` relevée par `miss-match` ne change pas tant qu'aucun
+    patch ne les cite ; la table lue par `--params` change, à signaler
+    avant de rebâtir `miss-tables-render` pendant un entraînement. OK
+
+### Relevé du 2026-12-28 (manuel du Digitone II, OS 1.12, section 11.6 « FLTR PAGE 2 »)
+
+- **Cases de la page 2**, lues sur la capture d'écran du manuel :
+  `DEL` – – `KEY.T` en haut, `BASE WDTH BW.RT RSET` en bas. `BASE` et
+  `WDTH` sont en cases 5 et 6, sous un seul trapèze.
+- **`DEL`** : retard avant l'attaque de l'enveloppe du filtre.
+  **`KEY.T`** : suivi de clavier de la coupure. **`BW.RT`** : le
+  base-width avant (`PRE`) ou après (`POST`) le filtre à types.
+  **`RSET`** : l'enveloppe du filtre repart de zéro à chaque note
+  (`ON`) ou continue (`OFF`). `DEL`, `KEY.T` et `RSET` ne touchent que
+  le filtre de la page 1.
+- **Le base-width** : « un passe-haut et un passe-bas en tandem ».
+  `BASE` à 0 : passe-bas ; `WDTH` à 127 : passe-haut ; `WDTH` à 0 :
+  passe-bande ; `BASE` 0 et `WDTH` 127 : sans effet.
+- **Pente** : non publiée dans ce manuel.
+- **Pas de routage série / parallèle** sur le Digitone II (un seul
+  filtre à types par voix) : `ROUT` n'y a pas d'équivalent exact.
+
+### Arbitré par l'utilisateur le 2026-12-28
+
+- Les propositions 1 à 10 sont confirmées (« OK » posé sur chacune,
+  puis « ok pour la slice 24 »).
+- **Places de la page 2** : question posée après le relevé, qui
+  contredit les cases des propositions 6 (`BASE WDTH` en cases 1 et 2)
+  et 7 (`KEY ROUT` en cases 7 et 8). Réponse : « comme elektron sans
+  vide si possible ». Codé : – – – `KEY` / `BASE WDTH ROUT` –, chaque
+  case à la place de son équivalent du Digitone (`ROUT` à la place de
+  `BW.RT`, l'autre routage). La page 1 de `FILTER1` devient
+  `CUT RES TYP ENV` / `MRPH DRV` – –.
+- **« Sans vide » : pas fait, à cadrer.** Remplir les cases 1 et 8
+  comme sur le Digitone demande `DEL` et `RSET`, deux fonctions de
+  l'enveloppe 1 que le moteur n'a pas ; `BW.RT` (pied / largeur après
+  les filtres) n'existe pas non plus. Aucune des trois n'était dans
+  le cadrage : rien de codé, sous-slice 24.D à cadrer si l'utilisateur
+  les veut. Les cases 2 et 3 sont vides sur le Digitone aussi.
+
+### État de la slice (2026-12-28, v0.76.0)
+
+- **24.A, moteur.** `engine/BaseWidth.h` porte la paire passe-haut /
+  passe-bas sortie de `FmDrum.cpp`. `filter.base` et `filter.width`
+  sont ajoutés en fin de table (les indices des autres réglages ne
+  bougent pas). `Voice::shapeBand`, appelée par `Synth::renderPart`
+  après la source et avant la banque de filtres, travaille sur les
+  entrées de filtre de la voix ; en série, l'entrée 2 est versée dans
+  l'entrée 1 pour ne filtrer qu'une fois. L'état repart de zéro à une
+  note neuve et à la sortie de l'état neutre.
+- **Vérifié** : les 200 patchs de `patches/` rendus avant et après par
+  `miss-tables-render`, 200 fichiers identiques à l'octet (`cmp`) ;
+  les patchs à `FM DRUM` en font partie. Trois tests de moteur (le
+  pied retire le grave, la largeur l'aigu, série et parallèle au même
+  niveau, une macro resserre la bande par une route).
+- **24.B, page.** `FILTER1B` dans le module `FILTER`, entre `FILTER1`
+  et `FILTER2`. Le dessin large est le trapèze de `FM DRUM`
+  (`drawBand`). Le nom n'a pas d'espace pour rester citable dans
+  `manual/img/icones.txt`.
+- **Conséquence non cadrée** : le bouton d'écran `FILTER` parcourt les
+  pages du module, il passe donc par `FILTER1B` (quatre appuis pour un
+  tour au lieu de trois).
+- **Conséquence sur un test** : la dernière destination de `FILTER1`
+  dans le choix d'une route est `filter.width`, plus `filter1.key`.
+- **24.C, documents.** Manuel (`16-filtres.md`, image de la page 2),
+  `SPEC.md` (« Filtres », table des pages).
+- **Non fait** : aucune écoute, aucun essai dans la fenêtre ni depuis
+  la MK2. Les routes vers `base` et `width` avancent par bloc
+  (1,3 ms) : un balayage rapide peut faire des marches, à juger à
+  l'oreille.
+- **miss-match** (proposition 10) : la table lue par `--params` a deux
+  lignes de plus, et `miss-tables-render` a été rebâti le 2026-12-28
+  (aucun entraînement ne tournait).
+
+### 24.D : `DEL`, `RSET` et `BW.RT`, la page 2 sans case vide (cadrée le 2026-12-28, propositions D1 à D12 confirmées, codée le 2026-12-28, v0.77.0, jamais écoutée)
+
+Exemple visé : `acid/core` joue en `MONO`, page `FILTER1B`. La page
+est celle du Digitone II : `DEL` – – `KEY` / `BASE WDTH BWRT RSET`.
+L'encodeur 1 (`DEL`) monte : le coup de filtre de chaque note arrive
+en retard sur l'attaque du son. `RSET` passe sur `ON` : dans une ligne
+liée, l'enveloppe du filtre repart de zéro à chaque note au lieu de
+continuer d'où elle était. `BWRT` passe sur `POST` : la bande du pied
+/ largeur se taille après le filtre résonant, elle rabote son
+sifflement au lieu de le nourrir.
+
+Demande : réponse de l'utilisateur « comme elektron sans vide si
+possible » (2026-12-28), puis « oui » à la proposition de cadrer.
+
+#### Ce qui existe
+
+- **L'enveloppe du filtre est l'enveloppe libre 1** (`env1`) : elle
+  ouvre les deux coupures par `filterN.env`, sans route, et reste une
+  source de route comme les deux autres. `Adsr` (`engine/Envelope.h`)
+  n'a pas de retard : attaque, chute, tenue, relâchement.
+- **Reprise à la note** (`Voice::start`) : une voix libre part de zéro.
+  Une voix qui sonne encore (`MONO` sans silence entre deux notes, voix
+  volée) garde ses enveloppes où elles sont et remonte de là, pour ne
+  pas cliquer. C'est le `RSET OFF` du Digitone, sans choix aujourd'hui.
+  En `LEGATO`, une note liée ne relance aucune enveloppe.
+- **Pied / largeur** : avant les filtres à types, sur les entrées de
+  filtre de la voix (`Voice::shapeBand`). La banque de filtres sait
+  déjà rendre chaque voix à part (`split`, pour le résonateur).
+- **Page `FILTER1B`** : – – – `KEY` / `BASE WDTH ROUT` –. `ROUT` occupe
+  la place de `BW.RT`.
+
+#### Propositions, confirmées par l'utilisateur le 2026-12-28 (« ok je confirme »)
+
+D1. **`DEL` : `env1.delay`**, en secondes, de 0 à 10 comme les autres
+    durées d'enveloppe et avec la même courbe d'encodeur. Défaut 0.
+    Pendant le retard l'enveloppe reste où elle est (zéro pour une voix
+    libre), puis l'attaque part. Une note relâchée pendant le retard
+    passe au relâchement sans avoir attaqué. Autre choix écarté dans
+    cette proposition : une plage courte (0 à 2 s), plus fine à
+    l'encodeur mais différente des autres durées.
+D2. **Le retard vaut pour tout ce que `env1` pilote** : les deux
+    coupures, l'accent, et les routes dont `env1` est la source. Sur le
+    Digitone il ne touche que le filtre de la page 1 ; ici l'enveloppe
+    est partagée, la séparer demanderait une quatrième enveloppe.
+D3. **`env1` seule** reçoit un retard. Autre choix écarté dans cette
+    proposition : `envN.delay` sur les trois enveloppes libres, avec
+    une case sur les pages `ENV1` à `ENV3` (elles ont quatre cases
+    vides).
+D4. **`RSET` : `env1.reset`**, `OFF` ou `ON`. `OFF` (défaut) : le
+    comportement d'aujourd'hui, l'enveloppe remonte d'où elle est quand
+    la note reprend une voix qui sonne. `ON` : elle repart de zéro à
+    chaque note. Le défaut du Digitone est `ON` ; il est `OFF` ici pour
+    que les patchs existants sonnent à l'identique.
+D5. **Portée de `RSET`** : il ne change quelque chose que lorsqu'une
+    note reprend une voix qui sonne (`MONO`, voix volée). En `POLY`
+    avec des voix libres, les deux positions sonnent pareil. En
+    `LEGATO`, une note liée ne relance toujours rien, `RSET ON`
+    compris. Le saut de coupure que fait `ON` peut cliquer sur un
+    filtre résonant : c'est l'effet attendu, celui du Digitone, pas
+    lissé.
+D6. **`BW.RT` : `filter.bw`**, `PRE` (défaut, l'état d'aujourd'hui) ou
+    `POST`. En `POST` le pied / largeur passe après les deux filtres à
+    types et l'ampli de la voix, avant le résonateur. En `PAR` il
+    travaille alors sur la somme des deux filtres.
+D7. **Coût de `POST`** : la banque rend chaque voix à part (le chemin
+    `split` du résonateur) au lieu de sommer par groupes de 4. Mesure
+    au banc à faire en codant ; `PRE` et l'état neutre ne coûtent rien
+    de plus qu'aujourd'hui.
+D8. **Table** : les trois réglages en fin de table, les indices des
+    autres ne bougent pas. `env1.reset` et `filter.bw` sont à choix,
+    donc ni dans les scènes ni destinations de route. `env1.delay` est
+    une durée lue à la note : pas une destination, comme `attack`,
+    `decay` et `release`.
+D9. **Page `FILTER1B`** : `DEL` – – `KEY` / `BASE WDTH BWRT RSET`,
+    case pour case la page du Digitone II. `BWRT` sans point : un nom
+    de case tient en 4 signes.
+D10. **`ROUT` revient en page 1 de `FILTER1`, case 8**, où il était
+    avant la 24.B et où `FILTER2` le garde. Page 1 : `CUT RES TYP ENV`
+    / `MRPH DRV` – `ROUT`. Autre choix écarté dans cette proposition :
+    `ROUT` en case 2 ou 3 de la page 2, vides sur le Digitone.
+D11. **Dessins**, ceux de la capture du manuel : `DEL`, un cadre où
+    la courbe reste à plat puis monte, le plat s'allonge avec la
+    valeur ; `BWRT`, le mot sur deux lignes (`PRE FLTR`, `POST FLTR`) ;
+    `RSET`, la pilule d'interrupteur déjà dessinée pour `PHS`.
+D12. **Hors `miss-tables`** : rien à coder dans `mr-brain`. La table
+    lue par `miss-match` (`--params`) gagne trois lignes, à signaler
+    avant de rebâtir `miss-tables-render` pendant un entraînement.
+
+Cases qui restent vides après la 24.D : 2 et 3 de la page 2 (vides
+sur le Digitone aussi), 7 de la page 1.
+
+#### Découpage proposé
+
+| Sous-slice | Contenu | Vérification |
+|---|---|---|
+| 24.D1 | `env1.delay` : étape de retard dans `Adsr`, lue à la note | rendus des patchs existants identiques à l'octet ; test : le pic de coupure recule de la durée réglée ; relâchement pendant le retard |
+| 24.D2 | `env1.reset` | rendus identiques ; test en `MONO` : `ON` repart de zéro, `OFF` continue |
+| 24.D3 | `filter.bw` : pied / largeur après les filtres en `POST` | rendus identiques ; test : en `POST` le sifflement d'un filtre résonant hors bande est retiré, en `PRE` il reste ; coût au banc |
+| 24.D4 | page `FILTER1B` complète, `ROUT` en page 1, trois dessins ; manuel et `SPEC.md` | tests de page ; image du manuel rejouée ; essai dans la fenêtre |
+
+#### État de la 24.D (2026-12-28, v0.77.0)
+
+- **24.D1** : `Adsr::gate` prend un nombre d'échantillons d'attente ;
+  `Voice::start` le donne à l'enveloppe 1 seule (`env1.delay` x
+  fréquence). Pendant l'attente, l'étape lue par les curseurs
+  d'enveloppe est déjà « montée ».
+- **24.D2** : `Voice::start` remet l'enveloppe 1 à zéro quand
+  `env1.reset` est sur `ON`, même sur une voix qui sonne.
+- **24.D3** : en `POST`, `Synth::renderPart` demande à la banque le
+  rendu voix par voix (`split`), `Voice::shapeBandOut` filtre la sortie
+  de la voix, puis les voix sont mélangées (ou confiées au résonateur).
+  Si aucune voix n'a de bande à tailler, le chemin habituel est gardé.
+  Passer de `PRE` à `POST` pendant une note garde l'état du filtre :
+  un à-coup est possible, non mesuré.
+- **Mesure du banc sur le Mac** (D7 ; 16 voix, `STACK FB` dans un
+  `LP Fat24`, moyenne par bloc de 1 333 µs, 1 s par situation) : sans
+  pied / largeur 33, 63 et 126 µs en x1, x2, x4 ; `PRE` 42, 82 et
+  163 µs ; `POST` 41, 79 et 156 µs. Le pied / largeur coûte donc
+  42 - 33 = 9 µs, 82 - 63 = 19 µs et 163 - 126 = 37 µs ; `POST` n'est
+  pas plus cher que `PRE`. Deux situations ajoutées au banc (`BW PRE`,
+  `BW POST`).
+- **24.D4** : page `FILTER1B` complète, `ROUT` en case 8 de la page 1,
+  trois dessins (`DEL` : plat puis montée ; `BWRT` : `PRE FLTR` /
+  `POST FLTR` sur deux lignes ; `RSET` : pilule d'interrupteur).
+- **Vérifié** : 405 tests verts ; les patchs de `patches/` rendus
+  avant la slice et après la 24.D sont identiques à l'octet (200
+  fichiers ; `lead/flute`, modifié entre-temps par une autre session,
+  recomparé sur le même fichier). Cinq tests ajoutés : retard dans
+  `Adsr`, retard sur l'enveloppe 1 seule, reprise `ON` / `OFF`, `POST`
+  retire l'harmonique 3 née du `drive`, dessins des trois cases.
+- **Non fait** : aucune écoute, aucun essai dans la fenêtre ni depuis
+  la MK2 ; le clic de `RSET ON` et l'à-coup `PRE` / `POST` restent à
+  juger à l'oreille.
+
+#### Hors périmètre de la 24.D
+
+- Retard et reprise sur l'enveloppe d'ampli et sur celles des
+  opérateurs.
+- Une enveloppe réservée au filtre, distincte de `env1`.
+- Lissage du saut de `RSET ON`.
+
+### À relever avant de coder (fait, voir le relevé ci-dessus)
+
+- Le contenu exact de la page 2 du filtre sur le Digitone II et la
+  Digitakt II (cases autres que `BASE` et `WDTH`), dans le manuel
+  Elektron ; il tranche la proposition 7.
+- La pente réelle du pied / largeur des Elektron, si elle est publiée.
+
+### Découpage proposé
+
+| Sous-slice | Contenu | Vérification |
+|---|---|---|
+| 24.A | bloc partagé pied / largeur sorti de `FmDrum.cpp` ; `filter.base` et `filter.width` dans la table ; le bloc dans la voix, sauté à l'état neutre | rendus des patchs existants identiques à l'octet ; un rendu `essais/` où la bande se resserre ; tests de `FM DRUM` inchangés |
+| 24.B | page 2 de `FILTER1` : cases, dessin large du trapèze, flèches de page | test de la page ; essai dans la fenêtre |
+| 24.C | manuel (`16-filtres.md`, image de la page), `SPEC.md` (« Filtres », table des pages) | |
+
+### Hors périmètre
+
+- Overdrive par voix avant le filtre (le maillon d'avant sur le
+  Digitone) : `filterN.drive` et la case `DIST` en tiennent lieu.
+- Résonance ou pente au choix sur le pied / largeur.
+- Un pied / largeur par filtre.
 
 ## Slice 25 : `Ctrl` + encodeur depuis la MK2 (bouton arbitré le 2026-12-28, codée le 2026-12-28, v0.78.0, 405 tests verts, jamais essayée)
 

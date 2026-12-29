@@ -359,13 +359,40 @@ namespace misstables
         // Source de chaque voix, ajoutee a l'entree de son filtre 1.
         if (static_cast<int>(params[param::srcModel]) != src::off)
             target.sources.process(buses_, n, factor_);
+        // Pied / largeur de chaque voix (slice 24), avant les filtres a types :
+        // la source le traverse comme les operateurs.
+        // filter.bw sur POST (slice 24.D) : il passe apres eux, sur la sortie
+        // de chaque voix rendue a part ; sans voix a filtrer, chemin habituel.
+        const bool parallel = params[param::filterRouting] > 0.5f;
+        bool post = false;
+        if (params[param::filterBw] > 0.5f)
+            for (std::size_t v = 0; v < numVoices; ++v)
+                post = post || (buses_[v].active && !voices_[v].bandNeutral());
+        if (!post)
+            for (std::size_t v = 0; v < numVoices; ++v)
+                if (buses_[v].active)
+                    voices_[v].shapeBand(buses_[v], n, parallel);
         const std::array<int, numFilters> types{static_cast<int>(params[param::ofFilter(0, flt::type)]),
                                                 static_cast<int>(params[param::ofFilter(1, flt::type)])};
         // Resonateur en service : la banque rend chaque voix a part, le
         // resonateur de la voix la melange a sa version resonnee.
         const bool resonant = static_cast<int>(params[param::resoType]) != reso::off;
-        target.filters.process(buses_, types, params[param::filterRouting] > 0.5f, rate_, n, bufferLeft_.data(),
-                               bufferRight_.data(), resonant);
+        target.filters.process(buses_, types, parallel, rate_, n, bufferLeft_.data(),
+                               bufferRight_.data(), resonant || post);
+        if (post)
+            for (std::size_t v = 0; v < numVoices; ++v)
+            {
+                if (!buses_[v].active)
+                    continue;
+                voices_[v].shapeBandOut(buses_[v], n);
+                if (!resonant) // sans resonateur, c'est ici que les voix se melangent
+                    for (int s = 0; s < n; ++s)
+                    {
+                        const auto i = static_cast<std::size_t>(s);
+                        bufferLeft_[i] += buses_[v].outLeft[i];
+                        bufferRight_[i] += buses_[v].outRight[i];
+                    }
+            }
         target.resonators.process(buses_, static_cast<int>(params[param::resoType]), rate_, n, bufferLeft_.data(),
                                   bufferRight_.data());
 

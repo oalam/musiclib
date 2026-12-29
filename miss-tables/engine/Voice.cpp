@@ -72,13 +72,16 @@ namespace misstables
         for (int e = 0; e < numEnvs; ++e)
         {
             auto& env = envs_[static_cast<std::size_t>(e)];
-            if (!running)
+            // env1.reset sur ON (slice 24.D) : l'enveloppe 1 repart de zero meme
+            // quand la note reprend une voix qui sonne.
+            if (!running || (e == 0 && params[param::env1Reset] > 0.5f))
                 env.reset();
             // L'accent raccourcit la chute de l'enveloppe 1, celle des filtres.
             const float cut = e == 0 ? 1.0f - accent::decayCut * accent_ : 1.0f;
             env.set(params[param::ofEnv(e, env::attack)], params[param::ofEnv(e, env::decay)] * cut,
                     params[param::ofEnv(e, env::sustain)], params[param::ofEnv(e, env::release)], rate);
-            env.gate(true);
+            // env1.delay (slice 24.D) : l'attaque de l'enveloppe 1 attend.
+            env.gate(true, e == 0 ? static_cast<int>(static_cast<double>(params[param::env1Delay]) * rate) : 0);
         }
         for (int l = 0; l < numLfos; ++l)
         {
@@ -409,6 +412,67 @@ namespace misstables
             s.drive = params[param::ofFilter(f, flt::drive)];
             s.morph = params[param::ofFilter(f, flt::morph)];
         }
+        bandBase_ = params[param::filterBase];
+        bandWidth_ = params[param::filterWidth];
+    }
+
+    bool Voice::bandNeutral() const { return BaseWidth::neutral(bandBase_, bandWidth_); }
+
+    void Voice::shapeBandOut(VoiceBus& bus, int n)
+    {
+        if (bandNeutral())
+        {
+            bandIdle_ = true;
+            return;
+        }
+        n = std::min(n, VoiceBus::size);
+        const bool clear = bandIdle_ || (bus.fresh && !bus.restart);
+        bandIdle_ = false;
+        for (std::size_t side = 0; side < 2; ++side)
+        {
+            band_[1][side].reset(); // la seconde paire ne sert qu'en PRE et en parallele
+            BaseWidth& band = band_[0][side];
+            if (clear)
+                band.reset();
+            band.set(bandBase_, bandWidth_, rate_);
+            float* const x = side == 0 ? bus.outLeft.data() : bus.outRight.data();
+            for (int s = 0; s < n; ++s)
+                x[s] = band.process(x[s]);
+        }
+    }
+
+    void Voice::shapeBand(VoiceBus& bus, int n, bool parallel)
+    {
+        if (BaseWidth::neutral(bandBase_, bandWidth_)) // etat neutre : rien n'est calcule
+        {
+            bandIdle_ = true;
+            return;
+        }
+        n = std::min(n, VoiceBus::size);
+        const bool clear = bandIdle_ || (bus.fresh && !bus.restart);
+        bandIdle_ = false;
+        const int inputs = parallel ? numFilters : 1;
+        if (!parallel) // en serie les deux entrees vont au meme filtre : une seule passe
+            for (int s = 0; s < n; ++s)
+            {
+                const auto i = static_cast<std::size_t>(s);
+                bus.left[0][i] += bus.left[1][i];
+                bus.right[0][i] += bus.right[1][i];
+                bus.left[1][i] = bus.right[1][i] = 0.0f;
+            }
+        for (std::size_t f = 0; f < numFilters; ++f)
+            for (std::size_t side = 0; side < 2; ++side)
+            {
+                BaseWidth& band = band_[f][side];
+                if (clear || static_cast<int>(f) >= inputs)
+                    band.reset();
+                if (static_cast<int>(f) >= inputs)
+                    continue;
+                band.set(bandBase_, bandWidth_, rate_);
+                float* const x = side == 0 ? bus.left[f].data() : bus.right[f].data();
+                for (int s = 0; s < n; ++s)
+                    x[s] = band.process(x[s]);
+            }
     }
 
     void Voice::process(VoiceBus& bus, int n, const Patch& patch, const Controls& controls)

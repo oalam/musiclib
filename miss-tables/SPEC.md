@@ -93,7 +93,7 @@ virtuel nommé `miss-tables`.
 | moteur complet : 16 voix, 4 opérateurs, matrice, mutants, source, 2 filtres, résonateur, modulation, 2 parties, effets et bus | hôte du Pi 5 |
 | app Mac : jeu en MIDI, deux écrans de la MK2 dessinés, réglage et sauvegarde au clavier de l'ordinateur | mode d'édition dans `mr-brain`, affichage sur la MK2 |
 | outils hors ligne : rendu, banc, export des vignettes vers le manuel | `LINK`, split, « LIVE REC du Pi » |
-| bibliothèque de 71 instruments et dossier d'essais | scènes, NRPN et SysEx, unisson, matrice lue à la note, `BEND` |
+| bibliothèque de 128 instruments et dossier d'essais | scènes, NRPN et SysEx, unisson, matrice lue à la note, `BEND` |
 
 ## Format audio et cadences (en service)
 
@@ -420,6 +420,28 @@ les autres.
 | `filterN.env` | profondeur de l'enveloppe libre 1 sur la coupure ; 1 = 10 octaves | -1 à 1 | 0 |
 | `filterN.key` | suivi de clavier, centré sur le do 4 ; 1 = la coupure suit la note | -2 à 2 | 0 |
 | `filter.routing` | `SER` : filtre 1 puis filtre 2 ; `PAR` : côte à côte | `SER`, `PAR` | `SER` |
+| `filter.base` | pied du filtre pied / largeur : 20 Hz x 1000^base, plafonné à 18 kHz | 0 à 1 | 0 |
+| `filter.width` | largeur : haut de bande `width` x 10 octaves au-dessus du pied, plafonné à 20 kHz | 0 à 1 | 1 |
+
+**Pied / largeur (slice 24, v0.76.0).** Un par voix, en stéréo, avant
+les deux filtres à types et après l'ajout de la source : un passe-haut
+au pied puis un passe-bas en haut de bande, 12 dB par octave de chaque
+côté, sans résonance. C'est le bloc `engine/BaseWidth.h`, que la
+machine `FM DRUM` appelle aussi pour son bruit. En `PAR`, il passe
+avant le partage, sur les deux entrées. À l'état neutre (`base` 0,
+`width` 1, les défauts) il est sauté : aucun calcul, rendus identiques
+à l'octet. Les deux réglages sont des destinations de route, rangées
+dans le module `FILTER1`, lues une fois par bloc. Ils sont en fin de
+table : les indices des autres réglages n'ont pas bougé.
+
+**Page 2 du filtre du Digitone II (slice 24.D, v0.77.0).** Trois
+réglages, à la suite en fin de table :
+
+| Réglage | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `env1.delay` | secondes d'attente avant l'attaque de l'enveloppe 1, lues à la note ; vaut pour tout ce que `env1` pilote ; pas une destination de route | 0 à 10 | 0 |
+| `env1.reset` | `ON` : l'enveloppe 1 repart de zéro quand la note reprend une voix qui sonne (`MONO`, voix volée) ; `OFF` : elle remonte d'où elle est. Sans effet sur une note liée en `LEGATO` | `OFF`, `ON` | `OFF` |
+| `filter.bw` | `PRE` : pied / largeur avant les filtres à types ; `POST` : après eux et l'ampli de la voix, avant le résonateur (la banque rend alors chaque voix à part) | `PRE`, `POST` | `PRE` |
 
 LFO, vélocité et le reste passent par les routes. En série, les deux
 entrées passent ensemble dans le filtre 1 ; en parallèle, `opN.filter2`
@@ -608,6 +630,58 @@ dans les routes, sans destinations à elle. Cible : en mode jeu, les
 8 encodeurs de la MK2 sont les 8 macros du patch de la track choisie.
 Elles n'ont pas encore de commande MIDI (table NRPN).
 
+**Macros des patchs livrés** (v0.73.1, réglées à la mesure, un seul
+retour d'écoute). Exemple :
+dans `acid/core`, la macro 1 ouvre le filtre de 2,5 octaves, la 2 pousse
+la résonance et le drive du filtre, la 3 creuse l'enveloppe du filtre,
+la 4 pousse la saturation. Les 138 patchs de `patches/` hors `essais/`
+portent les macros 1 à 4 ; les macros 5 à 8 restent libres.
+
+- **Macro à 0 = le patch tel qu'il est écrit** : seules des routes ont
+  été écrites, aucun `params`.
+- **Une macro doit s'entendre.** Chaque macro est mesurée par rendu,
+  macro à 0 puis à 1 : écart de spectre visé 5 dB, niveau tenu entre
+  -6 et +7 dB. Une cinquantaine restent sous la cible (gestes brefs
+  que la mesure sur une note voit mal : enveloppe du filtre des acid,
+  chute de hauteur des kicks).
+- **La macro 1 va du côté où il y a de la place** : elle ouvre un son
+  sombre, elle assombrit un son déjà ouvert (32 patchs, dont
+  `lead/supersaw`, `pad/nuee`, `keys/epiano-fm`).
+- **Même rôle par rang**, pour que le geste soit le même d'un patch à
+  l'autre :
+
+| Macro | Rôle | Ce qu'elle vise, selon le patch |
+|---|---|---|
+| 1 | ton : plus ouvert, ou plus sombre si le patch est déjà ouvert | coupure du filtre 1 (0,1 = une octave) ; sans filtre : niveau du modulateur FM, position de table, `source.timbre`, brillance du résonateur, un partiel à l'octave (kicks à opérateurs), `TLEV` ou `BASE` (FM DRUM) |
+| 2 | mordant : plus de résonance, de grain | résonance et drive du filtre, niveau ou hauteur d'un modulateur (`keys/celesta` : modulateur une octave plus haut), repli (`FOLD`), valeur de `DIST`, `LOFI` ou `NOISE` |
+| 3 | mouvement | profondeur des routes de LFO du patch (`routeN.depth`), vitesse du LFO, désaccord, enveloppe du filtre (acid, stabs), balayage de hauteur (kicks, toms) |
+| 4 | espace | envois `REV` et `DLY`, chorus ou flanger ; patch sans envoi : le geste de la famille (tableau suivant) |
+
+| Famille sans envoi | Macro 4 |
+|---|---|
+| `acid`, basses | saturation (`DIST` ou drive du filtre), ou enveloppe du filtre si la 3 est prise par un LFO |
+| kicks et percussions à opérateurs | montée de hauteur, +12 demi-tons |
+| FM DRUM, `KICK`, `HAT`, résonateur seul | queue plus longue (`DEC`, `NDEC`, `DECAY`, `damping`) |
+
+- **Deux exceptions** : `bass/wobble` et `fx/sirene` avaient déjà une
+  macro 1 à 0,5 (profondeur du wobble, vitesse de la sirène). Elle est
+  gardée. Dans `wobble`, 2 = mordant, 3 = vitesse du wobble,
+  4 = ouverture ; dans `sirene`, 2 = second oscillateur,
+  3 = profondeur du balayage, 4 = delay.
+- **Patch sans LFO** : la macro 3 peut ouvrir un LFO câblé à
+  profondeur 0. `keys/celesta` : `lfo1` (un cycle par temps) vers
+  `op2.level`, `op1.pan` et `op3.pan`, trois routes à 0 que la macro 3
+  monte ; le timbre ondule et les deux porteurs se croisent en stéréo.
+  Même recette dans `keys/cloche-fm`, `keys/epiano-fm` (les deux
+  porteurs panoramiqués du même côté : deux porteurs de même hauteur
+  qui se croisent ne déplacent rien), `keys/donk`, `lead/laser`
+  (coupure et vibrato) et `perc/rim` (chaque frappe prend le LFO où il
+  en est).
+- 4 destinations au plus par macro ; le patch le plus chargé a
+  16 routes sur 32.
+- Une durée d'enveloppe ne se route pas (lue à la note) : la queue
+  d'un kick à opérateurs n'est pas à portée d'une macro.
+
 ## Tables d'onde (en service)
 
 Un cycle fait 2 048 échantillons ; une table en garde de 1 à 256, avec le
@@ -771,7 +845,10 @@ Autres réglages hors case, dans le patch : `fx.filt.res` (0,2),
 molettes sont lues telles quelles ; LFO, enveloppes, vélocité, pression
 et suivi de clavier sont lus sur la dernière voix déclenchée (ses valeurs
 sont tenues quand elle est finie). La case `LFO`, elle, ne dépend pas
-des notes : son origine est le Start de la clock.
+des notes : son origine est le Start de la clock. Constat du
+2026-12-28 : une route vers `fx.dist.freq` ou `fx.dist.bias` ne change
+pas le rendu (réglages lus hors des routes) ; à corriger ou à écrire
+dans la règle des destinations.
 
 **Saturation `DIST`.** Elle tourne toujours à x4 (192 kHz), quel que
 soit le suréchantillonnage des voix, et retarde la partie de
@@ -847,6 +924,12 @@ quand l'envoi est à 0 et que sa crête passe sous -100 dBFS.
 | `chorus.reverb` | envoi des voix à la réverbe | 0 à 1 | 0 |
 | `chorus.volume` | niveau des voix | 0 à 1 | 0,5 |
 | `lowcut` (ancien, lu seulement) | coupe-bas commun d'avant la slice 26.F : posé sur `delay.hpf` et `reverb.hpf`, sauf celui que le patch cite ; jamais écrit | 0 à 1 000 | |
+| `drive` | overdrive de la somme (parties, échos, réverbe), type `OVDR`, avant le limiteur ; 0 = hors circuit, sortie inchangée | 0 à 1 | 0 |
+
+**Niveau du patch** (slice 22.B) : clé `level` à la racine du patch, en
+dB, de -24 à 12, 0 sans la clé. Hors de `params`. Il s'applique après
+les inserts et `GAIN`, avant le niveau de la partie ; les envois le
+suivent. Case `VOL` de la page `AMP`.
 
 **Quel patch règle le bus** (slice 28.A). Exemple : partie 1 sur
 `bass/sub`, sans objet `"bus"`, partie 2 sur un patch à delay : le bus
@@ -900,15 +983,9 @@ et le split sont des comportements de `mr-brain` : ils vivent dans son
 
 **Bibliothèque (en service)**, classée par rôle :
 
-| `drive` | overdrive de la somme (parties, échos, réverbe), type `OVDR`, avant le limiteur ; 0 = hors circuit, sortie inchangée | 0 à 1 | 0 |
-
-**Niveau du patch** (slice 22.B) : clé `level` à la racine du patch, en
-dB, de -24 à 12, 0 sans la clé. Hors de `params`. Il s'applique après
-les inserts et `GAIN`, avant le niveau de la partie ; les envois le
-suivent. Case `VOL` de la page `AMP`.
 | Dossier | Contenu |
 |---|---|
-| `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` | 71 instruments (10, 8, 8, 7, 8, 21, 9), sur tables d'usine seulement ; liste dans `manual/20-patch.md` |
+| `bass/`, `acid/`, `lead/`, `pad/`, `keys/`, `perc/`, `fx/` | 128 instruments (16, 13, 14, 14, 14, 45, 12), sur tables d'usine seulement ; liste dans `manual/20-patch.md` |
 | `exp/` | 10 instruments expérimentaux sur les tables de `tables/tiers/` ; ne se chargent pas sur une machine qui n'a pas les banques |
 | `essais/` | 74 patchs d'essai des slices, qui servent aussi de rendus de référence |
 
@@ -1004,7 +1081,7 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
 | `Cmd` + `S` | écrit le patch dans son fichier |
 
 - **Modules et pages**, dans l'ordre : `OP 1` à `OP 4` (`OPn`, `OPnENV`,
-  `OPnMUT`), `SRC`, `MATRIX`, `MIXER`, `FILTER` (`FILTER1`, `FILTER2`),
+  `OPnMUT`), `SRC`, `MATRIX`, `MIXER`, `FILTER` (`FILTER1`, `FILTER1B`, `FILTER2`),
   `RESO`, `AMP`, `ENV` (1 à 3), `LFO` (1 à 4), `STEPS`, `MOD` (`MOD1` à
   `MOD4`), `FX` (les 8 cases), `FXSET` (le menu des réglages des effets, slice
   26.B : une page `FX.<effet>` par effet posé dans une case, dans
@@ -1086,7 +1163,7 @@ pareil.
 | `OPn` | `TBL` `POS` ; `RAT` `DET` `PIT` | la forme d'onde réellement lue ; la forme répétée selon le ratio |
 | `OPnMUT` | `MUT1` `AMT1` ; `MUT2` `AMT2` | la forme après le mutant 1 seul ; la forme, les deux mutants appliqués |
 | `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR, poignées carrées aux cassures |
-| `FILTERn` | `CUT` `RES` `MRPH` | courbe de réponse par famille de type |
+| `FILTERn` | `CUT` `RES` | courbe de réponse par famille de type |
 | `LFOn` | `SHP` `PHS` | la forme sur un cycle, entre deux accolades, depuis la phase de départ ; les autres cases reprennent la page LFO des Elektron (cadran à deux sens `SPD`, cadres `MULT`, `FADE`, `MODE`) |
 | `FX.DIST` | `FREQ` `RES` | courbe du filtre de la saturation |
 
@@ -1101,7 +1178,9 @@ pareil.
 | `OPnENV` | `ATK DEC SUS REL` | – – `PAN FLT2` |
 | `OPnMUT` | `MUT1 AMT1` – – | `MUT2 AMT2` – – |
 | `AMP` | `ATK DEC SUS REL` | – – `VOL` `LVL` |
-| `FILTERn` | `TYP CUT RES MRPH` | `DRV ENV KEY ROUT` |
+| `FILTER1` | `CUT RES TYP ENV` (la rangée des Elektron : `FREQ RESO TYPE ENV`) | `MRPH DRV` – `ROUT` |
+| `FILTER1B` (page 2 de `FILTER1`, slices 24 et 24.D) | `DEL` – – `KEY` | `BASE WDTH BWRT RSET` (case pour case la page 2 du filtre du Digitone II : `DEL` – – `KEY.T` / `BASE WDTH BW.RT RSET`) |
+| `FILTER2` | `CUT RES TYP ENV` | `MRPH DRV KEY ROUT` |
 | `RESO` | `TYP PIT STRC BRT` | `DAMP POS` – `MIX` |
 | `FX.FILT` | `RES` – – – | – – – – |
 | `FX.COMB` | `NOTE FMAX` – – | – – – – |
@@ -1202,6 +1281,7 @@ bouge.
 | 105 | liste des patchs de la partie visée, sur l'écran gauche (21.E) | 127 = ouverte (BROWSE tenu), 0 = fermée |
 | 106 | patch dans la famille (le dossier du patch chargé), en boucle, chargé à chaque cran (21.E) | relative, un pas par cran de l'encodeur maître |
 | 107 | famille de patchs : premier patch du dossier voisin, `essais` laissé de côté (21.E) | relative : 1 = suivante, 127 = précédente |
+| 108 | page `PERF` : macros 1 à 4 de la partie 1 (encodeurs 1 à 4) et de la partie 2 (encodeurs 5 à 8) ; un CC 103 ou 104 la quitte (slice 23) | 127 |
 
 - La table est tenue à la main ici, dans `host/Remote.h` et dans
   `mr-brain/src/mr_brain/remote.py`.
@@ -1249,7 +1329,6 @@ Zones (`host/Facade`, `pressZone`) :
   tient lieu de SHIFT + bouton d'écran 8 tant que `mr-brain` n'envoie
   pas cette commande (à cadrer de son côté) ; il sera retiré alors.
 - Une zone quittée puis reprise retrouve le module qu'elle montrait, à
-| 108 | page `PERF` : macros 1 à 4 de la partie 1 (encodeurs 1 à 4) et de la partie 2 (encodeurs 5 à 8) ; un CC 103 ou 104 la quitte (slice 23) | 127 |
   sa page.
 - `OP`, `SRC`, `MIXER`, `RESO`, `STEPS`, `MOD`, `FX` et `FXSET` gardent
   leurs pages pour le CC 104 (les flèches verticales du clavier).
@@ -1565,6 +1644,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.A | commandes de la MK2 reçues par le port (CC du canal 16 : partie, zone, page, encodeurs), huit zones dans la façade, la fenêtre suit | 0.69.0 | codé le 2026-12-28 ; 380 tests verts ; jamais essayé avec `mr-brain` ni la MK2 (ARBITRAGES.md, « État de la 21.A ») |
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
+| 24 | filtre pied / largeur (`BASE`, `WDTH`) avant les filtres à types, en page 2 de `FILTER1`, à la manière du base-width des Elektron | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 24 »), propositions 1 à 10 confirmées, places de la page 2 arbitrées sur le relevé du manuel du Digitone II ; **24.A à 24.C codées le 2026-12-28** (v0.76.0, 400 tests, 200 rendus de patchs identiques à l'octet), jamais écoutée ni essayée dans la fenêtre ; **24.D (`DEL`, `RSET`, `BW.RT`) cadrée, confirmée et codée le 2026-12-28** (v0.77.0, 405 tests, rendus identiques à l'octet), jamais écoutée ni essayée dans la fenêtre |
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
 | 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; 26.C codée le 2026-12-29 (une route déplace un réglage de page continu, 416 tests verts, jamais écoutée) ; 26.D : les 40 patchs migrés le 2026-12-29 (`miss-tables-render --migrate`, rendu identique à l'octet), manuel repris le même jour ; 26.E codée le 2026-12-29 (page delay des Elektron, 8 cases ; les échos ne vont plus à la réverbe que par `delay.reverb`, 15 patchs changent de son) ; 26.F codée le 2026-12-29 (page réverbe des Elektron, 7 cases ; `lowcut` remplacé par `delay.hpf` et `reverb.hpf`, 11 patchs migrés, 6 changent de son, 427 tests verts, jamais écoutée) ; 26.G codée le 2026-12-29 (chorus en envoi commun dans le bus, page chorus des Elektron, 7 cases ; les 24 patchs à `CHOR` changent de son, 434 tests verts, jamais écoutée) ; reste SHIFT + bouton 8 côté `mr-brain` |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |

@@ -2,6 +2,7 @@
 
 #include "engine/Config.h"
 #include "engine/Envelope.h"
+#include "engine/BaseWidth.h"
 #include "engine/Filters.h"
 #include "engine/Live.h"
 #include "engine/Matrix.h"
@@ -55,6 +56,17 @@ namespace misstables
         // de filtre, le gain de son ampli et les reglages de ses filtres.
         // n <= VoiceBus::size.
         void process(VoiceBus& bus, int n, const Patch& patch, const Controls& controls);
+
+        // Filtre pied / largeur (slice 24), sur les entrees de filtre de bus,
+        // apres l'ajout de la source et avant les filtres a types. Sans effet
+        // ni calcul a l'etat neutre (filter.base a 0, filter.width a 1). En
+        // serie (parallel faux) l'entree 2 est versee dans l'entree 1.
+        void shapeBand(VoiceBus& bus, int n, bool parallel);
+        // Le meme filtre en POST (filter.bw, slice 24.D) : sur la sortie de la
+        // voix rendue a part par la banque (outLeft, outRight), apres les
+        // filtres a types et l'ampli.
+        void shapeBandOut(VoiceBus& bus, int n);
+        bool bandNeutral() const; // pied / largeur a l'etat neutre : rien a calculer
 
         // Les memes, sans filtres : les deux entrees, multipliees par l'ampli,
         // s'ajoutent a left et right. Pour les essais ; alloue, hors temps reel.
@@ -194,6 +206,12 @@ namespace misstables
         float accent_ = 0.0f;     // accent.amount si la note est accentuee, sinon 0
         float accentGain_ = 1.0f;
         std::array<VoiceBus::Setting, numFilters> filters_{};
+        // Pied / largeur (slice 24) : un filtre par entree et par cote,
+        // [entree][cote] ; en serie seule l'entree 0 sert.
+        std::array<std::array<BaseWidth, 2>, numFilters> band_{};
+        float bandBase_ = 0.0f;
+        float bandWidth_ = 1.0f;
+        bool bandIdle_ = true; // saute au bloc precedent : l'etat repart de zero a la reprise
         VoiceBus::Resonance resonance_{};
         VoiceBus::Source source_{};
         bool fresh_ = false;

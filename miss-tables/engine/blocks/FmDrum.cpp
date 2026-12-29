@@ -5,6 +5,7 @@
 // TUNE (source.pitch) en page 1 encodeur A, puis 29 cases. Pas d'enveloppe
 // de sortie propre : la machine passe par l'ampli de la voix.
 
+#include "engine/BaseWidth.h"
 #include "engine/Processor.h"
 #include "engine/Source.h"
 #include "engine/Wavetable.h"
@@ -191,9 +192,8 @@ namespace misstables
                 bodyEnv_ = noiseEnv_ = 0.0f;
                 bodyHold_ = noiseHold_ = 0;
                 transientAt_ = transientSize;
-                hp_.reset();
-                lp_.reset();
-                baseHz_ = topHz_ = -1.0f;
+                band_.reset();
+                band_.forget();
             }
 
             void render(const Frame& frame, float* out, float* aux, int n) override
@@ -251,15 +251,7 @@ namespace misstables
 
                 // Filtre du bruit et du transitoire : un passe-haut au pied,
                 // un passe-bas WDTH octaves plus haut.
-                const float baseHz = std::min(20.0f * std::pow(1000.0f, c[base]), 18000.0f);
-                const float top = std::min(baseHz * std::exp2(10.0f * c[wdth]), 20000.0f);
-                if (baseHz != baseHz_ || top != topHz_)
-                {
-                    hp_.set(static_cast<double>(baseHz), 0.707, static_cast<double>(rate));
-                    lp_.set(static_cast<double>(top), 0.707, static_cast<double>(rate));
-                    baseHz_ = baseHz;
-                    topHz_ = top;
-                }
+                band_.set(c[base], c[wdth], static_cast<double>(rate));
 
                 for (int s = 0; s < n; ++s)
                 {
@@ -310,7 +302,7 @@ namespace misstables
                         const float t0 = transients_[static_cast<std::size_t>(first)][at];
                         layer += transientLevel * (t0 + (transients_[static_cast<std::size_t>(first + 1)][at] - t0) * blend);
                     }
-                    x += lp_.lowPass(hp_.highPass(layer));
+                    x += band_.process(layer);
 
                     out[s] = x;
                     aux[s] = x;
@@ -359,8 +351,7 @@ namespace misstables
             const Wavetable& shapes_;
             const std::array<std::array<float, transientSize>, numTransients>& transients_;
             float (*fold_)(float, float);
-            fx::Svf hp_, lp_;
-            float baseHz_ = -1.0f, topHz_ = -1.0f;
+            BaseWidth band_; // le pied / largeur partage avec la voix (engine/BaseWidth.h)
             float phaseA_ = 0.0f, phaseB_ = 0.0f, phaseC_ = 0.0f;
             std::array<float, 2> lastA_{}, lastB_{};
             float sweep_ = 0.0f, envA_ = 0.0f, envB_ = 0.0f;

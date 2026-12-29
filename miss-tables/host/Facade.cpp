@@ -22,7 +22,7 @@ namespace misstables::host
         {
             if (info.octaves)
                 return Curve::octaves;
-            if (info.min == 0.0f && (endsWith(info.name, ".attack") || endsWith(info.name, ".decay") || endsWith(info.name, ".release")))
+            if (info.min == 0.0f && (endsWith(info.name, ".attack") || endsWith(info.name, ".decay") || endsWith(info.name, ".release") || endsWith(info.name, ".delay")))
                 return Curve::time;
             return Curve::linear;
         }
@@ -72,7 +72,7 @@ namespace misstables::host
         add("SRC", {"SRC"});
         add("MATRIX", {"MATRIX", "MATRIXA", "MATRIXB", "MATRIXOUT"});
         add("MIXER", {"MIXER"});
-        add("FILTER", {"FILTER1", "FILTER2"});
+        add("FILTER", {"FILTER1", "FILTER1B", "FILTER2"});
         add("RESO", {"RESO"});
         add("AMP", {"AMP"});
         add("ENV", {"ENV1", "ENV2", "ENV3"});

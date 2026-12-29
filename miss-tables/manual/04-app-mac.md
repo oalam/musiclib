@@ -242,7 +242,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | Touche | Rôle |
 |---|---|
 | Flèches gauche, droite | module précédent, suivant : `OP 1` à `OP 4`, `SRC`, `MATRIX`, `MIXER`, `FILTER`, `RESO`, `AMP`, `ENV`, `LFO`, `STEPS`, `MOD`, `FX`, puis le menu des réglages des effets ; le bloc du module s'allume dans le schéma |
-| Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `MATRIX`, `MATRIXA`, `MATRIXB` et `MATRIXOUT`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `MOD1` à `MOD4`, `FX`, `FX2` et `FXDIST`) |
+| Flèches haut, bas | page ou exemplaire du module (`OP1`, `OP1ENV` et `OP1MUT`, `FILTER1`, sa page 2 `FILTER1B` et `FILTER2`, `ENV1` à `ENV3`, `LFO1` à `LFO4`, `MATRIX`, `MATRIXA`, `MATRIXB` et `MATRIXOUT`, pages de 8 pas des LFO en forme `step` dans `STEPS`, `MOD1` à `MOD4`, `FX`, `FX2` et `FXDIST`) |
 | `Alt` + flèches gauche, droite | patch précédent, suivant du dossier du patch courant, par ordre alphabétique, en boucle. Les retouches non sauvées sont perdues |
 | `Alt` + flèches haut, bas | premier patch du dossier précédent, suivant (`acid/`, `bass/`, `exp/`...). `Ctrl` fait de même si macOS ne garde pas `Ctrl` + flèches pour Mission Control |
 | `1`, `2` | partie visée : pages, clavier dessiné, changement de patch, `RELOAD`, sauvegarde, schéma et oscilloscope la suivent. Dans les deux modes |

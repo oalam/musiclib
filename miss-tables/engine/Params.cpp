@@ -217,6 +217,18 @@ namespace misstables
                          {fx::lfo::waveNames.begin(), fx::lfo::waveNames.end()}});
         }
 
+        // Filtre pied / largeur de la voix (ARBITRAGES.md, slice 24) : neutre
+        // par defaut (pied a 0, largeur a 1), le bloc est alors saute.
+        void declareBaseWidth(std::vector<ParamInfo>& t)
+        {
+            t.push_back({"filter.base", 0.0f, 1.0f, 0.0f, true});  // pied : 20 Hz x 1000^base
+            t.push_back({"filter.width", 0.0f, 1.0f, 1.0f, true}); // haut de bande : width x 10 octaves au-dessus
+            // Slice 24.D : la page 2 du filtre du Digitone II (DEL, RSET, BW.RT).
+            t.push_back({"env1.delay", 0.0f, 10.0f, 0.0f, true});  // secondes avant l'attaque, lues a la note
+            t.push_back({"env1.reset", 0.0f, 1.0f, 0.0f, false, {"OFF", "ON"}});  // ON : repart de zero meme sur une voix qui sonne
+            t.push_back({"filter.bw", 0.0f, 1.0f, 0.0f, false, {"PRE", "POST"}}); // pied / largeur avant ou apres les filtres a types
+        }
+
         // Nom long d'un reglage (ARBITRAGES.md, slice 14.A, point 4) : l'objet
         // puis le reglage, 24 signes au plus. Vide pour une case de la source.
         std::string titleOf(std::string_view name)
@@ -226,7 +238,8 @@ namespace misstables
             static constexpr Pair whole[]{
                 {"matrix.position", "Matrix Position"}, {"voice.pitch", "Voice Pitch"}, {"voice.mode", "Voice Mode"},
                 {"voice.glide", "Glide Time"}, {"accent.threshold", "Accent Threshold"}, {"accent.amount", "Accent Amount"},
-                {"filter.routing", "Filter Routing"}, {"source.model", "Source Model"}, {"source.pitch", "Source Pitch"},
+                {"filter.routing", "Filter Routing"}, {"filter.base", "Filter Base"}, {"filter.width", "Filter Width"},
+                {"env1.delay", "Filter Env Delay"}, {"env1.reset", "Filter Env Reset"}, {"filter.bw", "BW Routing"}, {"source.model", "Source Model"}, {"source.pitch", "Source Pitch"},
                 {"source.level", "Source Level"}, {"fx.filt.res", "FX Filter Resonance"}, {"fx.noise.level", "FX Noise Level"},
                 {"fx.noise.res", "FX Noise Resonance"}, {"fx.dist.mix", "Dist Mix"}, {"fx.dist.filter", "Dist Filter"},
                 {"fx.dist.freq", "Dist Filter Frequency"}, {"fx.dist.res", "Dist Filter Resonance"}, {"fx.dist.shape", "Dist Filter Shape"},
@@ -299,6 +312,7 @@ namespace misstables
             declareResonator(t);
             declareSource(t);
             declareEffects(t);
+            declareBaseWidth(t);
             declareEffectSettings(t);
             for (ParamInfo& info : t)
                 info.title = titleOf(info.name);
