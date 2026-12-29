@@ -8,6 +8,9 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : idées consignées le 2026-12-29 dans `ARBITRAGES.md`
+  (gain dans chaque page d'effet, à la dernière case), sans code.
+
 - Patch `lead/hoover` : la queue métallique après la note venait de la
   réverbe du bus, que le patch ne réglait pas (salle par défaut de 3 s,
   entrée non filtrée). Il porte un objet `"bus"` : `reverb.time` 1.5,

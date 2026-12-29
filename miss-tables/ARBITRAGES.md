@@ -9502,6 +9502,21 @@ place rendu à `mr-brain` ». Écarts à la proposition 7, à confirmer :
 - `mr-brain` ignore déjà ce message tant que sa 39.B n'est pas codée
   (`synth_screens.feed` le rejette comme « pas une tranche »).
 
+## Idées consignées le 2026-12-29 (essai avec la MK2 et la DT2, à cadrer)
+
+Notes de l'utilisateur, telles quelles ; la lecture qui suit est à
+confirmer. Aucun numéro de slice n'est attribué.
+
+- « il faut un gain dans chaque fx (tout à droite tout le temps pour la
+  mémoire) » : une case de gain dans chaque page `FX.<effet>`, toujours
+  à la dernière place à droite, pour la retrouver sans regarder.
+- « dble click sur SCENE peut amener aux FX » : geste de la MK2, noté
+  dans `mr-brain/ARBITRAGES.md` (essai du 2026-12-29).
+
+Fait le même jour côté `mr-brain` (v0.89.1), sans changement de l'app :
+sur la page PERF, `mr-brain` incruste le pattern de la DT2, `SAVED` ou
+`UNSAVED`, la partie visée et un témoin de notes.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```
