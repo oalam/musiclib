@@ -5,7 +5,11 @@
 #include <cmath>
 #include <cstdint>
 #include <numbers>
+#include <stdexcept>
+#include <string>
 #include <utility>
+
+#include <pffft.h>
 
 namespace misstables
 {
@@ -248,26 +252,39 @@ namespace misstables
 
     namespace
     {
-        constexpr int fftBits = 11; // 2 048 points
+        // Transformees inverses reelles de pffft (slice 27.B), une par taille
+        // de cycle calcule : 64, 128 ... 2 048 points.
+        constexpr int smallestBits = 6;
+        constexpr int largestBits = 11;
 
         struct MorphTables
         {
-            std::array<std::complex<float>, Wavetable::size / 2> twiddle; // e^(+i 2 pi j / 2048)
-            std::array<std::uint16_t, Wavetable::size> reversed;          // indices aux bits retournes
+            std::array<PFFFT_Setup*, largestBits - smallestBits + 1> setups{};
             MorphTables()
             {
-                for (std::size_t j = 0; j < twiddle.size(); ++j)
+                for (int bits = smallestBits; bits <= largestBits; ++bits)
                 {
-                    const double a = 2.0 * std::numbers::pi * static_cast<double>(j) / Wavetable::size;
-                    twiddle[j] = {static_cast<float>(std::cos(a)), static_cast<float>(std::sin(a))};
+                    PFFFT_Setup* setup = pffft_new_setup(1 << bits, PFFFT_REAL);
+                    if (setup == nullptr)
+                        throw TransformError("pffft refuse la taille " + std::to_string(1 << bits));
+                    setups[static_cast<std::size_t>(bits - smallestBits)] = setup;
                 }
-                for (std::size_t i = 0; i < reversed.size(); ++i)
-                {
-                    std::size_t r = 0;
-                    for (int b = 0; b < fftBits; ++b)
-                        r |= ((i >> b) & 1u) << (fftBits - 1 - b);
-                    reversed[i] = static_cast<std::uint16_t>(r);
-                }
+            }
+            ~MorphTables()
+            {
+                for (PFFFT_Setup* setup : setups)
+                    pffft_destroy_setup(setup);
+            }
+            MorphTables(const MorphTables&) = delete;
+            MorphTables& operator=(const MorphTables&) = delete;
+
+            // n : puissance de 2 de 64 a 2 048 (Wavetable::morphSize).
+            const PFFFT_Setup* setup(int n) const
+            {
+                int bits = smallestBits;
+                while ((1 << bits) < n)
+                    ++bits;
+                return setups[static_cast<std::size_t>(bits - smallestBits)];
             }
         };
 
@@ -280,7 +297,17 @@ namespace misstables
 
     void Wavetable::prepareMorph() { morphTables(); }
 
-    MorphWork::MorphWork() : fft(Wavetable::size), values(6 * (Wavetable::size / 2), 0.0f) {}
+    MorphWork::MorphWork()
+        : transform(static_cast<std::size_t>(parts * Wavetable::size) + alignment / sizeof(float), 0.0f), values(6 * (Wavetable::size / 2), 0.0f)
+    {
+    }
+
+    float* MorphWork::part(int index)
+    {
+        const auto address = reinterpret_cast<std::uintptr_t>(transform.data());
+        const std::uintptr_t skip = (alignment - address % alignment) % alignment;
+        return transform.data() + skip / sizeof(float) + static_cast<std::size_t>(index * Wavetable::size);
+    }
 
     namespace
     {
@@ -305,9 +332,6 @@ namespace misstables
     {
         const auto& tables = morphTables();
         const int n = morphSize(level);
-        int shift = 0; // 2 048 / n = 2^shift
-        while ((n << shift) < size)
-            ++shift;
         const int harmonics = std::min(harmonicsAt(level), n / 2 - 1);
         const bool staged = options.anyStage();
         // Un traitement peut lire plus haut que la bande gardee : en remontant
@@ -384,33 +408,20 @@ namespace misstables
                 if (options.stages[s].type != proc::off && applyStage(options.stages[s], now, other, needed[s + 1], needed[s]))
                     std::swap(now, other);
 
-        std::complex<float>* a = work.fft.data();
-        std::fill(a, a + n, std::complex<float>{});
+        // Transformee inverse reelle : le cycle est reel, donc la moitie du
+        // spectre suffit. Ordre de pffft : partie reelle et imaginaire de
+        // chaque harmonique a la suite ; les deux premieres cases tiennent le
+        // continu et la demi-cadence, vides ici.
+        float* spectrum = work.part(0);
+        float* cycle = work.part(1);
+        std::fill(spectrum, spectrum + n, 0.0f);
         for (int k = 1; k <= harmonics; ++k)
         {
-            // Places aux indices retournes : la transformee part de la.
-            const float re = now.m[k] * now.re[k];
-            const float im = now.m[k] * now.im[k];
-            a[tables.reversed[static_cast<std::size_t>(k)] >> shift] = {re, im};
-            a[tables.reversed[static_cast<std::size_t>(n - k)] >> shift] = {re, -im};
+            spectrum[2 * k] = now.m[k] * now.re[k];
+            spectrum[2 * k + 1] = now.m[k] * now.im[k];
         }
-        for (int len = 2; len <= n; len <<= 1)
-        {
-            const int halfLen = len / 2;
-            const int stride = size / len;
-            for (int i = 0; i < n; i += len)
-                for (int j = 0; j < halfLen; ++j)
-                {
-                    const auto w = tables.twiddle[static_cast<std::size_t>(j * stride)];
-                    const auto u = a[i + j];
-                    const auto& x = a[i + j + halfLen];
-                    const std::complex<float> y(x.real() * w.real() - x.imag() * w.imag(), x.real() * w.imag() + x.imag() * w.real());
-                    a[i + j] = u + y;
-                    a[i + j + halfLen] = u - y;
-                }
-        }
-        for (int i = 0; i < n; ++i)
-            out[i] = a[i].real();
+        pffft_transform_ordered(tables.setup(n), spectrum, cycle, work.part(2), PFFFT_BACKWARD);
+        std::copy(cycle, cycle + n, out);
         out[n] = out[0];
     }
 

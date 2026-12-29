@@ -8161,7 +8161,7 @@ Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
 d'un même effet, de nouveaux effets, le compresseur des Elektron, les
 effets de boucle de `miss-track`.
 
-## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3)
+## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B codée le 2026-12-29 sur la branche `slice-27b`)
 
 Exemple visé : le patch du banc `2 trait.` (16 voix, 4 opérateurs sur
 `saw`, `STRETCH` puis `SMEAR` modulés par un LFO) en x4. Aujourd'hui
@@ -8397,6 +8397,80 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
   `2 trait.` en x4, comme sur le Mac.
 - **La 27.A est close.** Question 5 : le Pi 3 a tenu cette mesure,
   après une chute de cause inconnue pendant le cadrage.
+
+### État de la 27.B (codée le 2026-12-29 sur la branche `slice-27b`, 398 tests verts)
+
+- **Où** : faite dans une copie de travail à part
+  (`~/.cache/miss-tables/worktrees/slice-27b`, branche `slice-27b`,
+  construction dans `~/.cache/miss-tables/build-27b`), à la demande de
+  l'utilisateur, parce qu'une autre session modifie l'arbre principal.
+  Pas encore ramenée sur `master`.
+- **Fait** : pffft copiée telle quelle dans `third_party/pffft/`
+  (commit 67a4a6a du dépôt d'origine, licence FFTPACK de l'UCAR, de
+  type BSD, lue dans l'en-tête : redistribution libre, mentions à
+  garder) ; cible `miss-tables-pffft` ; dans `Wavetable::morph`, la
+  transformée complexe écrite à la main laisse la place à une
+  transformée inverse réelle de pffft, une préparée par taille (64 à
+  2 048 points) ; `MorphWork` tient trois tranches alignées à 64
+  octets (spectre, cycle, travail) ; exception `TransformError`.
+- **Tests** : le test du cycle rendu passe par les 11 niveaux, donc par
+  les 6 tailles de transformée (4 niveaux avant) ; un test de
+  l'alignement de `MorphWork`, copie comprise.
+- **Coût d'un calcul de cycle sur le Mac**, avant puis après :
+
+  | Niveau | Points | Sans traitement | `STRETCH` | `SMEAR` | `FORMANT` | `STRETCH` + `SMEAR` |
+  |---|---|---|---|---|---|---|
+  | 0 | 2 048 | 7,55 puis 2,16 µs | 12,23 puis 6,78 | 9,35 puis 3,81 | 9,49 puis 4,29 | 14,22 puis 8,65 |
+  | 1 | 2 048 | 6,64 puis 1,56 µs | 9,06 puis 3,73 | 7,69 puis 2,45 | 7,91 puis 2,64 | 9,99 puis 4,74 |
+  | 2 | 1 024 | 3,23 puis 0,75 µs | 4,34 puis 1,91 | 3,59 puis 1,20 | 3,72 puis 1,30 | 4,75 puis 2,35 |
+  | 3 | 512 | 1,47 puis 0,38 µs | 2,07 puis 0,98 | 1,70 puis 0,60 | 1,75 puis 0,71 | 2,28 puis 1,16 |
+  | 4 | 256 | 0,67 puis 0,19 µs | 0,97 puis 0,49 | 0,79 puis 0,31 | 0,80 puis 0,33 | 1,08 puis 0,58 |
+  | 5 | 128 | 0,31 puis 0,12 µs | 0,47 puis 0,29 | 0,36 puis 0,18 | 0,40 puis 0,20 | 0,50 puis 0,33 |
+
+- **Critère de vitesse tenu** : le fondu coûte (2,16 - 1,56) / 511 =
+  1,2 ns par harmonique, soit 0,6 µs au niveau 1 ; la transformée de
+  2 048 points fait donc 1,56 - 0,6 = 1,0 µs. Avant : (7,55 - 6,64) /
+  511 = 1,8 ns par harmonique, 0,9 µs de fondu, 6,64 - 0,9 = 5,7 µs de
+  transformée. 5,7 / 1,0 = 5,7 fois plus rapide (critère : 3).
+- **Dans le banc, sur le Mac, en x4** : `SPEC balaye` 322,9 puis
+  175,8 µs (3,46 puis 1,05 µs par cycle) ; `2 trait.` 430,8 puis
+  287,7 µs (5,20 puis 2,84 µs par cycle).
+- **Ce qui pèse maintenant**, niveau 0 avec `STRETCH` + `SMEAR`
+  (8,65 µs) : `STRETCH` 6,78 - 2,16 = 4,62 µs (53 %), fondu et
+  transformée 2,16 µs (25 %), `SMEAR` 8,65 - 6,78 = 1,87 µs (22 %). La
+  27.C (`STRETCH` sans puissance par harmonique) devient le premier
+  poste.
+- **Écart des cycles, mesuré directement** : 1 650 cycles (les 10
+  tables d'usine, 11 niveaux, 5 positions, sans traitement, avec
+  `STRETCH`, avec `STRETCH` + `SMEAR`) calculés par l'ancien et le
+  nouveau code : écart maximal 5,96e-7, soit au pire 125,4 dB sous la
+  crête du cycle. Le seuil de -100 dB est tenu à cet endroit.
+- **Écart des rendus** (179 patchs en x1, x2, x4 et `--acid`, 716
+  fichiers, avant et après depuis la même copie) :
+  - 580 identiques à l'octet (patchs sans cycle calculé) ;
+  - 130 à 1 ou 2 pas de quantification près (129 à 1 pas, 1 à 2 pas) ;
+  - 6 au-delà : `exp/boucle` aux quatre rendus (jusqu'à 12 325 pas)
+    et `exp/bugle` en x4 et `--acid` (42 et 19 pas).
+- **Le seuil de -100 dB ne se mesure pas sur les rendus** : ils sont en
+  16 bits, où un pas vaut -90,3 dBFS. Critère réécrit : écart des
+  cycles sous -100 dB (tenu), rendus à 2 pas près sauf patchs qui
+  amplifient un écart infime, à montrer un par un.
+- **`exp/boucle` amplifie tout écart, avant comme après** : ses
+  opérateurs 1, 2 et 3 se modulent en boucle. Avec l'ancien binaire
+  seul, multiplier `op3.level` par 1 + 1e-6 déplace le rendu en x2 de
+  8 724 pas (crête 8 308), autant que le changement de transformée
+  (10 523 pas). Même essai sur `exp/bugle` : 11 pas ; sur
+  `exp/maree` : 1 pas. Ce n'est pas un défaut de la 27.B, mais ces
+  deux patchs ne peuvent pas servir de référence à l'octet d'une
+  machine à l'autre.
+- **Références** : il n'y a pas de fichiers de référence dans le
+  dépôt ; les 716 rendus d'après la 27.B sont ceux à comparer à la
+  27.C. Ils sont dans un dossier temporaire, à refaire au besoin
+  (`miss-tables-render` sur chaque patch, `--os 1`, `2`, `4`, et
+  `--os 2 --acid`).
+- **Pas encore mesurée sur ARM** : la construction sur le Pi 3 était
+  en cours au moment du commit.
+- **Non écouté.**
 
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
 morphing spectral, il allonge le fondu), les routes à l'échantillon et les

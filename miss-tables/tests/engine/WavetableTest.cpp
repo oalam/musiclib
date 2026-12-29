@@ -4,6 +4,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <cstdint>
 #include <numbers>
 
 using Catch::Approx;
@@ -85,10 +86,28 @@ namespace
     }
 }
 
+TEST_CASE("l'espace de travail du calcul de cycle reste aligne, meme copie")
+{
+    // pffft veut des tampons alignes (slice 27.B) ; une voix copiee garde
+    // un espace de travail valide, a sa propre adresse.
+    MorphWork work;
+    MorphWork copy = work;
+    for (MorphWork* w : {&work, &copy})
+        for (int i = 0; i < MorphWork::parts; ++i)
+        {
+            float* p = w->part(i);
+            CHECK(reinterpret_cast<std::uintptr_t>(p) % MorphWork::alignment == 0);
+            CHECK(p >= w->transform.data());
+            CHECK(p + Wavetable::size <= w->transform.data() + w->transform.size());
+        }
+    CHECK(copy.part(0) != work.part(0));
+}
+
 TEST_CASE("sur un cycle de la table, le morphing spectral rend ce cycle")
 {
     const auto& pwm = factoryTable(findFactoryTable("pwm"));
-    for (const int level : {0, 3, 6, 9})
+    // Tous les niveaux : chaque taille de transformee (64 a 2 048 points) y passe.
+    for (int level = 0; level < Wavetable::levels; ++level)
     {
         const int n = Wavetable::morphSize(level);
         if (level > 0) // niveau 0 : 1 023 harmoniques dans 2 048 points, comme en melange

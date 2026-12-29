@@ -42,6 +42,16 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [27.B] Calcul de cycle : la transformée inverse de `Wavetable::morph`
+  passe à pffft (transformée réelle, vectorisée SSE / NEON), copiée
+  dans `third_party/pffft/`. Sur le Mac, la transformée de 2 048 points
+  va 5,7 fois plus vite ; `2 trait.` en x4 passe de 430,8 à 287,7 µs
+  par bloc. Les cycles calculés bougent de 6e-7 au plus (125 dB sous
+  leur crête) ; sur 716 rendus, 580 sont identiques à l'octet, 130 à 1
+  ou 2 pas de 16 bits près, 6 au-delà (`exp/boucle` et `exp/bugle`,
+  patchs rebouclés qui amplifient tout écart). 398 tests verts.
+  Jamais écoutée.
+
 - `tools/cale_fmdrum.py` lit sa mesure d'écart dans
   `match/src/miss_match/bands.py`, mise en commun avec miss-match.
   Mêmes chiffres qu'avant (vérifié à graine égale). [15.A]
