@@ -243,6 +243,8 @@ SHIFT_TAP_NS = 300_000_000  # transition verrouillée : SHIFT bref, sans autre g
 PATCH_FRESH_NS = (
     3_000_000_000  # 39.B : au-delà, l'app ne dit plus ses patchs (elle les redit chaque seconde)
 )
+SYNTH_NOTE_NS = 200_000_000  # page PERF : témoin allumé après une note relayée à la partie
+ARP_FLASH_MIN_NS = 40_000_000  # pad de la note que l'arpège joue : plein au moins 40 ms
 ARP_TAP_NS = 300_000_000  # PATTERN relâché avant, en ASEQ : appui bref (ARPG), sinon config
 POWEROFF_HOLD_NS = 2_000_000_000  # SHIFT + ERASE tenus : extinction du Pi
 # mutes de la DT2, 1 = muté, 0 = ouvert ; `encoders.mute_cc` choisit celui que joue la MK2
@@ -386,6 +388,9 @@ class Engine:
         self.arp_bank_dirty = False
         self.arp_hold = False  # maintien (NOTE REPEAT) : l'arpège continue pads relâchés
         self._arp_notes: dict[int, _ArpNote] = {}  # pad → note, dans l'ordre d'appui
+        # pads de la note que l'arpège joue : (pads, début, fin), et ceux que les LED montrent
+        self._arp_flash: tuple[frozenset[int], int, int] | None = None
+        self._arp_lit: frozenset[int] = frozenset()
         self._arp_pos: float | None = None  # position (ticks) de la prochaine note
         self._arp_step = 0
         self._arp_residue: dict[int, int] = {}  # encodeur de la page ARP → reste de rotation
@@ -473,6 +478,8 @@ class Engine:
         self.synth_direct = False  # `play --synth` : pas de DT2, tracks 13 et 14 au synthé
         self.zone: int | None = None  # dernière zone choisie, pour l'écran et les LED
         self.perf = False  # slice 37 : l'app montre la page PERF (macros des deux parties)
+        self.synth_notice = ""  # message à incruster sur les écrans de l'app, repris par main
+        self.synth_note_at: dict[int, int] = {}  # dernière note relayée au synthé, par partie
         # commandes en attente pour les apps, rendues par handle et tick
         self._remote: list[Remote | Transit | PatchSysex] = []
         # slice 39 : patchs du synthé par pattern de la DT2
@@ -1261,6 +1268,21 @@ class Engine:
         self._arp_tones = []
         self.leds_dirty = True
 
+    def _pads_of(self, note: int) -> frozenset[int]:
+        """Pads du clavier qui portent `note` (accord, progression, mélodie d'ASEQ : la note
+        jouée n'est pas toujours celle du pad tenu). Hors des 16 pads : ceux de la même
+        note à une autre octave."""
+        notes = {pad: pad_note(self.layout, pad) for pad in range(1, N_PADS + 1)}
+        exact = frozenset(pad for pad, n in notes.items() if n == note)
+        return exact or frozenset(pad for pad, n in notes.items() if n % 12 == note % 12)
+
+    def _arp_erase(self) -> None:
+        """ERASE bref en ARPG ou ASEQ, des notes dans l'arpège : elles en sortent, pads tenus
+        compris ; le maintien, la config, la séquence et la boucle de gestes restent. Les
+        note off sont déjà planifiés ; une note longue d'ASEQ s'éteint au tick suivant."""
+        self._arp_clear()
+        self._note("ARP CLEAR")
+
     def _set_hold(self, hold: bool) -> None:
         """NOTE REPEAT en ARPG : maintien. Coupé, seules les notes des pads tenus restent."""
         self.arp_hold = hold
@@ -1505,6 +1527,9 @@ class Engine:
                 self._arp_step += 1
                 return out
             note = lifted
+        first = max(self._time_of(self._arp_pos) or t, now)
+        end = self._time_of(self._arp_pos + div * gate / 100) or first
+        self._arp_flash = (self._pads_of(note), first, max(end, first + ARP_FLASH_MIN_NS))
         for h in range(count):
             start = self._arp_pos + part * h
             tied = div * ties if h == count - 1 else 0  # les liées prolongent le dernier coup
@@ -2678,13 +2703,13 @@ class Engine:
 
     def _patterns_write(self) -> bool:
         if self.patterns_path is None:
-            self._note("NO PROJECT")
+            self._synth_note("NO PROJECT")
             return False
         try:
             save_patterns(self.patterns_path, self.patterns)
         except PatternsError as exc:
             self.log.append(str(exc))
-            self._note("PATTERNS: write failed")
+            self._synth_note("PATTERNS: write failed")
             return False
         return True
 
@@ -2695,7 +2720,7 @@ class Engine:
         nom, avec un avertissement."""
         label = self._pattern_now()
         if label is None:
-            self._note("NO PATTERN")
+            self._synth_note("NO PATTERN")
             return
         channels = self.cfg.synth.channels
         entry: dict[int, str] = {}
@@ -2705,30 +2730,30 @@ class Engine:
                 part, (remote.STATE_OFF, "", -PATCH_FRESH_NS)
             )
             if now - seen > PATCH_FRESH_NS:
-                self._note("NO SYNTH")  # l'app ne dit plus ses patchs
+                self._synth_note("NO SYNTH")  # l'app ne dit plus ses patchs
                 return
             if state == remote.STATE_OFF:
                 continue
             if not valid_name(name):
-                self._note(f"SYN{part + 1}: NOT IN PATCHES")
+                self._synth_note(f"SYN{part + 1}: NOT IN PATCHES")
                 return
             entry[track] = name
             edited = edited or state == remote.STATE_EDITED
         if not entry:
-            self._note("NO PATCH")
+            self._synth_note("NO PATCH")
             return
         before = self.patterns
         self.patterns = PatternTable(patterns={**before.patterns, label: entry})
         if not self._patterns_write():
             self.patterns = before
             return
-        self._note(f"{label} SAVED" + (" (PATCH NOT SAVED)" if edited else ""))
+        self._synth_note(f"{label} SAVED" + (" (PATCH NOT SAVED)" if edited else ""))
 
     def _patterns_erase(self) -> None:
         """BROWSE tenu + ERASE : l'entrée du pattern en cours est retirée."""
         label = self._pattern_now()
         if label is None or label not in self.patterns.patterns:
-            self._note("NO PATTERN" if label is None else f"{label}: NO ENTRY")
+            self._synth_note("NO PATTERN" if label is None else f"{label}: NO ENTRY")
             return
         before = self.patterns
         kept = {k: v for k, v in before.patterns.items() if k != label}
@@ -2736,7 +2761,49 @@ class Engine:
         if not self._patterns_write():
             self.patterns = before
             return
-        self._note(f"{label} ERASED")
+        self._synth_note(f"{label} ERASED")
+
+    def _synth_note(self, msg: str) -> None:
+        """Message d'un geste fait en mode synthé : la console, et `synth_notice`, que les
+        écrans de l'app reçoivent en incrustation (le bandeau de mr-brain n'y est pas)."""
+        self._note(msg)
+        self.synth_notice = msg
+
+    def on_synth_note(self, part: int, now: int) -> None:
+        """Une note d'une track MIDI de la DT2 vient de partir à la partie `part` de l'app."""
+        self.synth_note_at[part] = now
+
+    def synth_playing(self, now: int) -> tuple[bool, ...]:
+        """Page PERF : par partie, vrai si une note lui est partie il y a moins de
+        `SYNTH_NOTE_NS` (témoin de l'écran). Faux partout hors de la page PERF."""
+        shown = self.perf and self.synth_part is not None
+        return tuple(
+            shown and now - self.synth_note_at.get(part, -SYNTH_NOTE_NS) < SYNTH_NOTE_NS
+            for part in range(len(self.cfg.synth.channels))
+        )
+
+    def pattern_tags(self, now: int) -> tuple[tuple[str, bool] | None, ...]:
+        """Page PERF : par partie, l'étiquette de son écran, (texte, partie visée). Texte :
+        le pattern en cours et `SAVED` si le patch en place est celui rangé pour ce pattern,
+        `UNSAVED` sinon (pas d'entrée, ou un autre patch). None : rien à écrire (hors de la
+        page PERF, partie éteinte, app muette)."""
+        channels = self.cfg.synth.channels
+        if not self.perf or self.synth_part is None:
+            return (None,) * len(channels)
+        label = self._pattern_now()
+        stored = {} if label is None else self.patterns.patterns.get(label, {})
+        tags: list[tuple[str, bool] | None] = []
+        for part, track in enumerate(channels):
+            state, name, seen = self.synth_patches.get(
+                part, (remote.STATE_OFF, "", -PATCH_FRESH_NS)
+            )
+            if state == remote.STATE_OFF or now - seen > PATCH_FRESH_NS:
+                tags.append(None)
+                continue
+            saved = bool(name) and stored.get(track) == name
+            text = "NO PATTERN" if label is None else f"{label} {'SAVED' if saved else 'UNSAVED'}"
+            tags.append((text, part == self.synth_part))
+        return tuple(tags)
 
     def _patch_browsed(self) -> None:
         """Patch choisi à BROWSE : celui de la partie visée n'est plus celui de la table."""
@@ -3088,12 +3155,16 @@ class Engine:
                 if not self._seq_erase_used and self.vox_page:  # page VOX : coups de B rendus
                     self.vox.cuts = [False] * SEQ_STEPS
                     self._note("VOX CUTS CLEAR")
+                elif not self._seq_erase_used and self._arp_notes:
+                    self._arp_erase()  # en deux temps : les notes d'abord, la séquence ensuite
                 elif not self._seq_erase_used:  # bref, sans pad : la séquence à plat
                     self.seq = Sequence(time=self.seq.time)  # la page TIME reste
                     self._note("SEQ CLEAR")
             if name == "ERASE" and self._erase_alone:
                 self._erase_alone = False
-                if self.loop is not None:
+                if self.arp_mode and self._arp_notes:
+                    self._arp_erase()  # en deux temps : les notes d'abord, la boucle ensuite
+                elif self.loop is not None:
                     self._loop_erase()
                     self._note("LOOP erased")
             if name == "NOTE_REPEAT":
@@ -3366,6 +3437,12 @@ class Engine:
         if self._poweroff_since is not None and now - self._poweroff_since >= POWEROFF_HOLD_NS:
             self._poweroff_since = None
             self.poweroff = True
+        flash = self._arp_flash  # le pad de la note que l'arpège joue : plein le temps du pas
+        sounding = flash is not None and flash[1] <= now < flash[2]
+        playing = flash[0] if flash is not None and sounding else frozenset()
+        if playing != self._arp_lit:
+            self._arp_lit = playing
+            self.leds_dirty = True
         window = int(self.cfg.velocity.window_ms * 1e6)
         out: list[Timed] = []
         for pad in [p for p, a in self._attacks.items() if now - a.start >= window]:
@@ -3520,9 +3597,9 @@ class Engine:
     def leds(self) -> LedState:
         dim = self.cfg.leds.dim
         lit = set(self._attacks) | set(self._sounding) | set(self._repeats)
-        if self.arp_mode:  # en fond, l'arpège ne marque pas les pads d'un autre mode
-            lit |= set(self._arp_notes)
         lit = {self._real(p) for p in lit}  # gestes rejoués par la boucle : leur pad d'origine
+        # en fond, l'arpège ne marque pas les pads d'un autre mode
+        arp_pads = {self._real(p) for p in self._arp_notes} if self.arp_mode else set()
         held = self._held_buttons
         pads: list[RGB] = [(0, 0, 0)] * N_PADS
         slots, shown = self.arp_slots(), self.arp_preset_shown
@@ -3585,6 +3662,10 @@ class Engine:
                 if slot is not None:
                     full = self.cfg.leds.preset
                     pads[index] = full if slot[0] == shown else scale(full, dim)
+            elif self.arp_mode and pad in self._arp_lit:  # la note que l'arpège joue
+                pads[index] = self._pad_full(pad)[0]
+            elif pad in arp_pads:  # pad de l'arpège : éteint tant que sa note ne joue pas
+                pads[index] = (0, 0, 0)
             else:
                 full, rest = self._pad_full(pad)
                 pads[index] = full if pad in lit else scale(full, dim if rest else 0)

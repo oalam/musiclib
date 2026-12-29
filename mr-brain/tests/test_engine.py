@@ -2220,8 +2220,13 @@ def test_erase_resets_a_step_or_the_whole_sequence(cfg: Config) -> None:
     btn(eng, "ERASE", False, t=3 * SECOND)
     assert eng.seq.typ[1] == "x" and eng.seq.on[1] and eng.seq.ofs[0] == 2
     assert eng.seq.length == 10 and eng.last_control == "STEP 2 CLEAR"
+    kept = eng.seq
     btn(eng, "ERASE", t=4 * SECOND)
-    btn(eng, "ERASE", False, t=4 * SECOND + 100 * MS)  # bref, sans pad : tout à plat
+    btn(eng, "ERASE", False, t=4 * SECOND + 100 * MS)  # bref, des notes : elles sortent d'abord
+    assert not eng._arp_notes and eng.seq == kept and eng.last_control == "ARP CLEAR"
+    assert eng.mode == "ASEQ" and eng.arp_hold
+    btn(eng, "ERASE", t=5 * SECOND)
+    btn(eng, "ERASE", False, t=5 * SECOND + 100 * MS)  # plus de notes : tout à plat
     assert eng.seq == Sequence() and eng.last_control == "SEQ CLEAR"
 
 
@@ -2318,7 +2323,8 @@ def test_navigate_held_turns_the_pads_into_the_keyboard(cfg: Config) -> None:
     _tap(eng, 14)  # pas 2 éteint
     before = eng.seq.model_copy(deep=True)
     btn(eng, "NAVIGATE", t=SECOND)
-    assert eng.leds().pads[_index(1)] != (0, 0, 0)  # le clavier, plus les pas
+    assert eng.leds().pads[_index(3)] != (0, 0, 0)  # le clavier, plus les pas
+    assert eng.leds().pads[_index(1)] == (0, 0, 0)  # la note de l'arpège : éteinte hors de son pas
     third, fifth = eng.target(3)[1], eng.target(5)[1]
     press(eng, SECOND, pad=_index(3))
     press(eng, SECOND + 10 * MS, pad=_index(5))
@@ -2499,8 +2505,7 @@ def test_a_saved_sequence_comes_back_on_the_bar_and_prev_undoes_the_recall(
     line = eng.seq.model_copy(update={"rnd": 0})
     assert eng.last_control == "SEQ 03 SAVED" and eng.seq_bank_dirty
     assert eng.seq_user[3] == SeqSlot(seq=line, arp=eng.seq_user[3].arp, vox=eng.vox)
-    btn(eng, "ERASE")  # la séquence à plat, puis une autre division
-    btn(eng, "ERASE", False)
+    eng.seq = Sequence(time=eng.seq.time)  # la séquence à plat (ERASE viderait d'abord les notes)
     set_division(eng, "1/8")
     flat, division = eng.seq.model_copy(deep=True), eng.division
     assert flat == Sequence() and division != eng.seq_user[3].arp.division
@@ -3315,3 +3320,101 @@ def test_patch_in_place_replaces_what_the_table_asked(cfg: Config) -> None:
     eng.on_synth_patch(0, remote.STATE_SAVED, "bass/sub", 4)  # changé au clavier du Mac
     eng.on_program_change(5)
     assert len(_patch_msgs(eng.tick(5))) == 2
+
+
+def test_store_and_erase_leave_a_notice_for_the_synth_screens(cfg: Config, tmp_path: Path) -> None:
+    """Le geste se fait sous les écrans de l'app : son message y est incrusté par main."""
+    eng = _browsing(cfg, tmp_path)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.synth_notice == "NO SYNTH"
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    eng.on_synth_patch(1, remote.STATE_OFF, "", MS)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.synth_notice == "A12 SAVED"
+    eng.handle(ButtonEvent("ERASE", True), 3 * MS)
+    assert eng.synth_notice == "A12 ERASED"
+
+
+def test_pattern_tags_tell_pattern_saved_state_and_focused_part(
+    cfg: Config, tmp_path: Path
+) -> None:
+    eng = _browsing(cfg, tmp_path)
+    assert eng.perf and eng.synth_part == 0
+    assert eng.pattern_tags(MS) == (None, None)  # l'app n'a rien dit
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    eng.on_synth_patch(1, remote.STATE_SAVED, "lead/corne", MS)
+    assert eng.pattern_tags(MS) == (("A12 UNSAVED", True), ("A12 UNSAVED", False))
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.pattern_tags(2 * MS) == (("A12 SAVED", True), ("A12 SAVED", False))
+    # un autre patch parcouru sur la partie 2, partie 1 éteinte : seule la 2 a une étiquette
+    eng.on_synth_patch(0, remote.STATE_OFF, "", 3 * MS)
+    eng.on_synth_patch(1, remote.STATE_SAVED, "bass/sub", 3 * MS)
+    assert eng.pattern_tags(3 * MS) == (None, ("A12 UNSAVED", False))
+    assert eng.pattern_tags(5 * SECOND) == (None, None)  # l'app s'est tue
+    eng.perf = False  # une zone a quitté la page PERF : le bandeau de l'app y est
+    assert eng.pattern_tags(3 * MS) == (None, None)
+
+
+def test_pattern_tags_without_pattern(cfg: Config, tmp_path: Path) -> None:
+    eng = _browsing(cfg, tmp_path, program=None)
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    assert eng.pattern_tags(MS)[0] == ("NO PATTERN", True)
+
+
+def test_arp_flashes_the_pad_of_the_note_it_plays(cfg: Config) -> None:
+    """ARPG : le pad dont la note joue est plein le temps du pas, les autres pads de
+    l'arpège éteints (0,45 de la couleur ne se distinguait pas du plein sur la MK2)."""
+    eng = arp(cfg)
+    a, b = _index(1), _index(3)
+    full = [eng._pad_full(p)[0] for p in (1, 3)]
+    back = [(0, 0, 0), (0, 0, 0)]
+    press(eng, 13 * TICK, pad=a)
+    press(eng, 13 * TICK, pad=b)
+    eng.tick(13 * TICK + 4 * MS)  # la première note sonne : pad 1
+    assert (eng.leds().pads[a], eng.leds().pads[b]) == (full[0], back[1])
+    eng.leds_dirty = False
+    eng.tick(18 * TICK - 10 * MS)  # la suivante est prête, pas encore jouée : tout en retrait
+    assert eng.leds_dirty and (eng.leds().pads[a], eng.leds().pads[b]) == (back[0], back[1])
+    eng.tick(18 * TICK + MS)  # elle sonne : pad 3
+    assert (eng.leds().pads[a], eng.leds().pads[b]) == (back[0], full[1])
+    eng.mode = "MPC"  # l'arpège en fond d'un autre mode ne marque pas les pads
+    assert eng.leds().pads[b] not in (full[1], back[1])
+
+
+def test_erase_in_arpg_clears_the_arp_first_then_the_loop(cfg: Config) -> None:
+    """ERASE bref en deux temps : les notes de l'arpège, maintien gardé, puis la boucle."""
+    eng = arp(cfg)
+    btn(eng, "NOTE_REPEAT")  # maintien
+    btn(eng, "NOTE_REPEAT", False)
+    a = _index(1)
+    press(eng, 13 * TICK, pad=a)
+    eng.handle(PadEvent(a, False, 0), 14 * TICK)
+    assert eng._arp_notes
+    btn(eng, "ERASE", t=15 * TICK)
+    btn(eng, "ERASE", False, t=16 * TICK)
+    assert not eng._arp_notes and eng.last_control == "ARP CLEAR"
+    assert eng.mode == "ARPG" and eng.arp_hold
+    assert _ons(eng.tick(24 * TICK)) == []  # plus rien ne joue
+    note = eng.target(3)[1]
+    press(eng, 25 * TICK, pad=_index(3))  # un pad : l'arpège repart
+    assert _ons(eng.tick(30 * TICK - 10 * MS)) == [note]
+
+
+def test_arp_flashes_the_pad_of_the_note_played_not_the_held_one(cfg: Config) -> None:
+    """Accord : un seul pad tenu, trois notes ; c'est le pad de la note jouée qui s'allume."""
+    eng = arp(cfg)
+    eng.arp_chord = "tri"
+    held = _index(1)
+    press(eng, 13 * TICK, pad=held)
+    lit: list[set[int]] = []
+    for k in (18, 24):
+        note = _ons(eng.tick(k * TICK - 10 * MS))[0]
+        eng.tick(k * TICK + MS)  # la note sonne
+        pads = eng.leds().pads
+        want = {i for i in range(len(pads)) if eng.target(pad_label(i))[1] == note}
+        on = {i for i in range(len(pads)) if pads[i] == eng._pad_full(pad_label(i))[0]}
+        assert want and want <= on and held not in on  # le pad tenu reste éteint
+        lit.append(want)
+    assert lit[0] != lit[1]
+    root = eng.target(1)[1]
+    assert eng._pads_of(root + 24) >= eng._pads_of(root) == {1}  # hors des pads : autre octave

@@ -228,7 +228,7 @@ stab en la# phrygien frottera contre une ligne passée en fa.
 | DUPLICATE bref | `SNAP` | garde l'état ; LED allumée |
 | DUPLICATE bref, de nouveau | `RECALL` | rend cet état au début de la mesure suivante |
 | SHIFT + DUPLICATE | | oublie la capture, garde ce qu'on a trouvé |
-| ERASE bref | | remet la séquence à plat : 16 pas `x`, aucun décalage |
+| ERASE bref | | des notes dans l'arpège : les vide (`ARP CLEAR`), la séquence reste ; sinon remet la séquence à plat : 16 pas `x`, aucun décalage |
 
 - **`RND`** à 40 : 40 % des notes sont déplacées de 1 ou 2 degrés, et
   40 × 25 / 100 = 10 % des pas se taisent. **Le pas 1 n'est jamais

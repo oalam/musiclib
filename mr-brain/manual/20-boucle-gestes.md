@@ -46,6 +46,8 @@ même filtre. 8 mesures à 160 BPM durent 8 × 1,5 = 12 s.
   tait. Start : elle repart de son début.
 - `ARM` et `LOOP` clignotent au temps ; `REC` et `OFF` restent fixes.
 - L'écran droit montre la mesure de la boucle : `L 5 / 8`.
+- En `ARPG`, ERASE bref vide d'abord les notes de l'arpège s'il y en
+  a (`ARP CLEAR`) ; la boucle n'est vidée qu'à l'ERASE suivant.
 - En `ASEQ`, ERASE bref remet la séquence à plat et ne touche pas à la
   boucle.
 

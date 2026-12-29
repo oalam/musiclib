@@ -830,3 +830,48 @@ def splash(screen: int, version: str = "", progress: float = 1.0) -> Image.Image
         if front >= 0:
             d.line((front, 0, front, HEIGHT - 1), fill=1)
     return img
+
+
+NOTICE_H = 11  # incrustation d'un message sur l'écran gauche de l'app : hauteur du bandeau
+TAG_ROW: tuple[int, int] = (12, 22)  # page PERF : rangée du nom du patch, sous le trait
+NOTE_DOT: Box = (WIDTH - 7, 2, WIDTH - 2, 7)  # page PERF : la partie reçoit des notes
+TAG_ROOM = 68  # place à droite du nom du patch (30 caractères de 6 px depuis x = 3)
+
+
+def synth_overlay(
+    images: tuple[Image.Image, Image.Image],
+    engine: Engine,
+    now: int,
+    notice: tuple[str, int] | None = None,
+) -> tuple[Image.Image, Image.Image]:
+    """Écrans de l'app miss-tables, avec ce que mr-brain seul sait. Page PERF : à droite du
+    nom de chaque patch, le pattern de la DT2 et `SAVED` / `UNSAVED`, en vidéo inverse sur
+    l'écran de la partie visée ; rien sur l'écran gauche tant que la liste des patchs
+    l'occupe (BROWSE tenu) ; un carré en haut à droite de l'écran de la partie qui vient
+    de recevoir une note. Message d'un geste (`A12 SAVED`, `NO SYNTH`) : un bandeau en
+    vidéo inverse en haut de l'écran gauche, `MESSAGE_NS`."""
+    for screen, tag in enumerate(engine.pattern_tags(now)[: len(images)]):
+        if tag is None or (screen == 0 and engine.browsing):
+            continue
+        text, focused = tag
+        d = ImageDraw.Draw(images[screen])
+        font = _fit(d, text, TAG_ROOM - 6, (12, 10, 9))
+        box = (
+            WIDTH - 3 - int(d.textlength(text, font=font)) - 4,
+            TAG_ROW[0],
+            WIDTH - 2,
+            TAG_ROW[1],
+        )
+        d.rectangle(box, fill=1 if focused else 0)
+        _centered(d, box, text, font, 0 if focused else 1)
+    for screen, playing in enumerate(engine.synth_playing(now)[: len(images)]):
+        if playing and not (screen == 0 and engine.browsing):
+            ImageDraw.Draw(images[screen]).rectangle(NOTE_DOT, fill=1)
+    if notice is not None and now - notice[1] < MESSAGE_NS:
+        d = ImageDraw.Draw(images[0])
+        text = ascii_text(notice[0])
+        d.rectangle((0, 0, WIDTH - 1, NOTICE_H), fill=1)
+        font = _fit(d, text, WIDTH - 6, (12, 10, 9))
+        _, top, _, bottom = d.textbbox((0, 0), text, font=font)
+        d.text((3, (NOTICE_H + 1 - (bottom - top)) // 2 - top), text, font=font, fill=0)
+    return images

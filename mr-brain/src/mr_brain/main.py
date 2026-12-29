@@ -411,6 +411,7 @@ def cmd_play(
 
     last = "-"
     message: tuple[str, int] | None = None  # dernier geste de contrôle, 2e ligne du bandeau gauche
+    notice: tuple[str, int] | None = None  # message d'un geste du mode synthé (écrans de l'app)
     shown: list[bytes] = [b"", b""]  # dernière image envoyée par écran
     shown_at = [0, 0]  # instant de cet envoi
     last_draw = 0
@@ -482,6 +483,8 @@ def cmd_play(
                     relayed = relay(ev, cfg.synth.channels) if sched is not None else None
                     if sched is not None and relayed is not None:
                         sched.at(ev.t_ns, relayed)  # clock, tracks MIDI 13 et 14, Program Change
+                        if ev.kind == "note_on" and ev.data[2] > 0:  # témoin de la page PERF
+                            engine.on_synth_note(cfg.synth.channels.index(ev.data[0] + 1), now)
                     if ev.kind in ("start", "stop"):
                         print(f"{ev.kind} {_clock_line(clock)}")
             if internal is not None:
@@ -502,6 +505,9 @@ def cmd_play(
                 speed = f"   ({engine.faders.speed:.0f} brut/s)" if show_speed else ""
                 print(f"{last}{speed}")
                 engine.last_control = ""
+            if engine.synth_notice:  # geste du mode synthé : incrusté sur l'écran de l'app
+                notice = (engine.synth_notice, now)
+                engine.synth_notice = ""
             if engine.loaded is not None:  # projet choisi : sa session reprise
                 write_last(engine.loaded)
                 name, engine.loaded = engine.loaded, None
@@ -550,7 +556,9 @@ def cmd_play(
             elif engine.transit and track_screens.fresh(now):  # 35.B : ceux de miss-track
                 images = (track_screens.image(0), track_screens.image(1))
             elif engine.synth_page and synth_screens.fresh(now):  # 34.D : ceux de l'app
-                images = (synth_screens.image(0), synth_screens.image(1))
+                images = render.synth_overlay(  # + pattern, rangé ou non, messages
+                    (synth_screens.image(0), synth_screens.image(1)), engine, now, notice
+                )
             else:
                 left = render.left(engine, now, message, warn)  # cadre en clavier
                 images = (left, render.right(engine, now))

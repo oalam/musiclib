@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from PIL import Image
 from test_engine import MS, PAD1, SECOND, Bench, advance, design, running_clock
 
 from mr_brain import render
 from mr_brain.config import Config
-from mr_brain.display import HEIGHT, WIDTH
+from mr_brain.display import HEIGHT, WIDTH, new_image
 from mr_brain.engine import Engine
 from mr_brain.hid_mk2 import ButtonEvent, EncoderEvent, PadEvent
 from mr_brain.project import Project
@@ -450,3 +451,67 @@ def test_synth_track_shows_zones_instead_of_faders(cfg: Config) -> None:
     assert zones != faders
     eng.handle(ButtonEvent("DISPLAY_2", True), 0)
     assert render.left(eng, 0).tobytes() != zones
+
+
+def _perf(cfg: Config) -> Engine:
+    """Page PERF du mode synthé, pattern A12, partie 1 visée, un patch dans chaque partie."""
+    from mr_brain import remote
+
+    eng = Engine(cfg)
+    eng.on_program_change(11)
+    eng.mode = "SYNTH"
+    eng.perf = True
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", 0)
+    eng.on_synth_patch(1, remote.STATE_SAVED, "lead/corne", 0)
+    return eng
+
+
+def _blank() -> tuple[Image.Image, Image.Image]:
+    return (new_image(), new_image())
+
+
+def test_synth_overlay_tags_both_screens_focused_part_inverted(cfg: Config) -> None:
+    eng = _perf(cfg)
+    assert eng.synth_part == 0
+    left, right = render.synth_overlay(_blank(), eng, 0)
+    row, edge = render.TAG_ROW[0], WIDTH - 2
+    assert left.getpixel((edge, row)) and not right.getpixel((edge, row))  # visée : fond blanc
+    assert right.getbbox() is not None  # l'autre : le texte seul
+    for img in (left, right):  # rien hors de la rangée du nom, à droite
+        box = img.getbbox()
+        assert box is not None and box[0] >= WIDTH - render.TAG_ROOM - 2
+        assert box[1] >= render.TAG_ROW[0] and box[3] <= render.TAG_ROW[1] + 1
+
+
+def test_synth_overlay_leaves_the_patch_list_and_other_pages_alone(cfg: Config) -> None:
+    eng = _perf(cfg)
+    eng.browsing = True  # la liste des patchs occupe l'écran gauche
+    left, right = render.synth_overlay(_blank(), eng, 0)
+    assert left.getbbox() is None and right.getbbox() is not None
+    eng.browsing, eng.perf = False, False  # page d'une zone : le bandeau de l'app y est
+    assert all(img.getbbox() is None for img in render.synth_overlay(_blank(), eng, 0))
+
+
+def test_synth_overlay_notice_on_the_left_screen_for_a_while(cfg: Config) -> None:
+    eng = Engine(cfg)
+    eng.mode = "SYNTH"
+    left, right = render.synth_overlay(_blank(), eng, MS, ("A12 SAVED", 0))
+    assert left.getpixel((0, 0)) and left.getpixel((WIDTH - 1, render.NOTICE_H))
+    assert not left.getpixel((0, render.NOTICE_H + 1)) and right.getbbox() is None
+    late = render.synth_overlay(_blank(), eng, render.MESSAGE_NS, ("A12 SAVED", 0))
+    assert late[0].getbbox() is None
+
+
+def test_synth_overlay_dot_on_the_screen_of_the_part_that_gets_notes(cfg: Config) -> None:
+    from mr_brain.engine import SYNTH_NOTE_NS
+
+    eng = _perf(cfg)
+    eng.on_synth_note(1, 0)  # une note de la track 14 vient de partir à la partie 2
+    dot = render.NOTE_DOT[:2]
+    left, right = render.synth_overlay(_blank(), eng, MS)
+    assert right.getpixel(dot) and not left.getpixel(dot)
+    late = render.synth_overlay(_blank(), eng, SYNTH_NOTE_NS)
+    assert not late[1].getpixel(dot)
+    eng.perf = False  # hors de la page PERF : rien
+    eng.on_synth_note(1, 0)
+    assert render.synth_overlay(_blank(), eng, MS)[1].getbbox() is None

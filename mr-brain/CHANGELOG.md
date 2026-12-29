@@ -60,6 +60,46 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.89.1] - 2026-12-29
+
+### Corrigé
+
+- [39.B] Les messages du rangement des patchs (`A12 SAVED`, `A12 ERASED`,
+  `NO SYNTH`, `NO PATTERN`, `SYN2: NOT IN PATCHES`) ne sortaient que
+  dans la console : en mode synthé la MK2 montre les écrans de l'app,
+  pas le bandeau de `mr-brain`. Ils sont incrustés 1,5 s en haut de
+  l'écran gauche de l'app.
+
+### Ajouté
+
+- [39.B] Page des macros (SCENE) : à droite du nom de chaque patch, le
+  pattern de la DT2 et `SAVED` ou `UNSAVED` (patch en place rangé ou non
+  pour ce pattern), en vidéo inverse sur l'écran de la partie visée.
+  Un carré en haut à droite de l'écran d'une partie s'allume 0,2 s
+  quand une note d'une track MIDI de la DT2 lui est relayée (pas en
+  `play --synth` sans DT2). Incrusté par `mr-brain` sur les écrans de
+  l'app, sans changement de `miss-tables`.
+
+### Modifié
+
+- `ARPG`, et clavier d'`ASEQ` : le pad de la note que l'arpège joue
+  s'allume à sa couleur pleine le temps du pas (note entendue : accord,
+  progression et mélodie d'`ASEQ` compris ; hors des 16 pads, le pad de
+  la même note à une autre octave). Les pads tenus dans l'arpège sont
+  éteints tant que leur note ne joue pas. Avant, ils restaient pleins,
+  sans dire ce qui jouait. Un niveau intermédiaire (0,45) essayé sur la
+  MK2 ne se lisait pas.
+
+- ERASE bref en `ARPG` et en `ASEQ`, en deux temps (arbitré le
+  2026-12-29) : des notes dans l'arpège, il les vide (`ARP CLEAR`),
+  maintien et config gardés ; sans note, il fait comme avant (boucle de
+  gestes vidée en `ARPG`, séquence à plat en `ASEQ`). Page `VOX`
+  inchangée.
+
+- Documentation : essai du 2026-12-29 dans `ARBITRAGES.md` (trois
+  arbitrages, idées consignées, constat sur la pression non enregistrée
+  par la DT2).
+
 ## [0.89.0] - 2026-12-29
 
 ### Ajouté

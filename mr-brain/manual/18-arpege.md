@@ -56,11 +56,26 @@ prend un rythme de ligne acid. Pad 6, PATTERN toujours tenu : le preset
   accentue sa note dans l'arpège.
 - **NOTE REPEAT est le maintien** (LED allumée) : l'arpège continue
   pads relâchés.
+- **Les pads disent ce qui joue** (v0.89.1) : le pad de la note que
+  l'arpège joue s'allume à sa couleur pleine le temps du pas. C'est le
+  pad de la note entendue, pas forcément celui qu'on tient : avec un
+  accord (`CHRD`), une progression ou la mélodie d'`ASEQ`, la lumière
+  court sur le clavier. Une note hors des 16 pads allume le pad de la
+  même note à une autre octave. Les pads tenus dans l'arpège sont
+  éteints tant que leur note ne joue pas ; les autres gardent leur
+  lumière de repos. En `ASEQ`, les pads montrent les 16 pas ; le
+  clavier, et donc ce clignotement, se voit NAVIGATE tenu.
 
 | Avec le maintien | Effet |
 |---|---|
 | un pad frappé, aucun autre tenu | remplace les notes |
 | un pad frappé pendant qu'un autre est tenu | s'ajoute aux notes |
+
+**Vider l'arpège** (v0.89.1) : ERASE bref, des notes dans l'arpège,
+les en sort toutes, pads tenus compris ; l'écran écrit `ARP CLEAR`. Le
+maintien et la config restent, un pad frappé relance l'arpège. ERASE
+agit en deux temps : sans note dans l'arpège, il vide la boucle de
+gestes comme avant (« La boucle de gestes »).
 
 Pour poser un nouvel accord sous maintien : poser tous les doigts et
 les tenir un instant avant de relâcher. Des doigts qui arrivent l'un

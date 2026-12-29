@@ -4559,6 +4559,57 @@ noire sur la droite de régression, DT2 à 151 BPM, 2 minutes.
   23.1.1) : appliqués une mesure plus tard. Tolérance sur le premier
   temps proposée, **à trancher**.
 
+## Essai du 2026-12-29 : arbitrages et idées consignées (DT2 en USB sur le Mac, MK2, app `miss-tables`)
+
+Premier essai des patchs par pattern (slice 39) avec la MK2. Ce qui a
+été corrigé le jour même est en v0.89.1 (`CHANGELOG.md`).
+
+**Arbitré le 2026-12-29** (réponses de l'utilisateur) :
+
+- **Messages du mode synthé incrustés sur les écrans de l'app.** En mode
+  synthé la MK2 montre les écrans de `miss-tables` : `A12 SAVED` et les
+  autres messages du rangement ne sortaient que dans la console. Ils
+  sont incrustés 1,5 s en haut de l'écran gauche, par `mr-brain`, plutôt
+  que de rendre un instant les deux écrans à `mr-brain`.
+- **Vider l'arpège : ERASE bref, en deux temps.** Des notes dans
+  l'arpège : ERASE les vide (`ARP CLEAR`), maintien et config gardés ;
+  sans note, il fait comme avant (boucle de gestes en `ARPG`, séquence à
+  plat en `ASEQ`). Écartés : ERASE tenu + NOTE REPEAT, ERASE tenu +
+  PATTERN.
+- **Pads de l'arpège éteints, allumés quand leur note joue.** Un niveau
+  intermédiaire (0,45 de la couleur) ne se lisait pas sur la MK2. Le pad
+  allumé est celui de la note entendue (accord, progression), pas celui
+  qu'on tient.
+
+**Demandé et codé le même jour**, sans arbitrage particulier : sur la
+page des macros, le pattern de la DT2, `SAVED` ou `UNSAVED` par partie,
+la partie visée en vidéo inverse, un témoin des notes reçues.
+
+**Idées consignées, à cadrer** (notées telles quelles, la lecture qui
+suit chaque note est à confirmer) :
+
+- « dble click sur SCENE peut amener aux FX » : un double appui sur
+  SCENE ouvrirait les pages d'effets de l'app (aujourd'hui touche X du
+  Mac ; SHIFT + bouton 8 prévu, slice 26 de `miss-tables`).
+- « les potards vont trop vite au max » : l'accélération des encodeurs
+  va trop loin à vitesse maximale (`encoders.accel.fast` ;
+  `play --show-speed` pour mesurer).
+- Gain par effet : côté `miss-tables`, voir son `ARBITRAGES.md`.
+
+**Constats :**
+
+- La pression (aftertouch) jouée sur une track MIDI n'est pas
+  enregistrée par la DT2 en LIVE REC ; les accords le sont. Cohérent
+  avec la sonde A de la slice 34 (la DT2 ne renvoie pas la pression de
+  canal). Piste non essayée : envoyer la pression en CC assigné à un
+  `VAL` de la track, que la DT2 renvoie ; reste à sonder si elle
+  l'enregistre en verrous en LIVE REC.
+- Le rangement et le rappel des patchs par pattern « ont l'air de
+  marcher » (F01, G15, G16 rangés) ; le plan d'essai du manuel n'a pas
+  été déroulé.
+- L'app ne lit que l'horloge et le Start (pas Stop ni Continue) : lu
+  dans `miss-tables/host/Player.cpp`, pas essayé.
+
 ## Constat rendu des écrans (slice 7, 2026-11-11, Pi 3B)
 
 Symptôme : pads en retard sur le Pi depuis la v0.29.0. Mesure : `render.left`

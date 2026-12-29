@@ -118,7 +118,7 @@ Pages de la track :
 | DUPLICATE tenu + pads | copie le premier pad frappé sur les suivants |
 | DUPLICATE bref | capture ; de nouveau : retour à la capture, à la mesure suivante |
 | SHIFT + DUPLICATE | oublie la capture |
-| ERASE bref | séquence à plat ; en page `VOX` : rend les coups coupés de la voix B |
+| ERASE bref | vide les notes de l'arpège s'il y en a, sinon séquence à plat ; en page `VOX` : rend les coups coupés de la voix B |
 | PATTERN tenu + NOTE REPEAT | `RAND` : nouvelle séquence au hasard |
 | PATTERN + SHIFT tenus + NOTE REPEAT | `PREV` : ligne précédente |
 | PATTERN tenu + pad n | rappelle la séquence n |
@@ -136,7 +136,7 @@ Pages de la track :
 | REC | lecture seule ; de nouveau : overdub | `LOOP`, `REC` |
 | SHIFT + pad 1 / pad 2 | annuler / rétablir le dernier geste | `UNDO…`, `REDO…` |
 | SHIFT + REC | coupe sans vider ; de nouveau, ou REC : relance | `OFF`, `LOOP` |
-| ERASE bref, hors `ASEQ` | vide la boucle | |
+| ERASE bref, hors `ASEQ` | vide la boucle ; en `ARPG`, d'abord les notes de l'arpège s'il y en a | |
 
 ## Transition miss-track *
 
