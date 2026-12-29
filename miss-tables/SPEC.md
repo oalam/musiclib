@@ -1275,7 +1275,9 @@ instant.
   partie 1. Sans patch de fichier dans la partie 1, la demande est
   refusée.
 - **Un « prépare » remplace le précédent** de la même partie et annule
-  un « applique » en attente.
+  un « applique » en attente. Le fichier remplacé est lu quand même :
+  sa table reste en mémoire. `mr-brain` s'en sert pour préparer une
+  fois tous les patchs de sa table au chargement du projet.
 - **« Applique » avant la fin de la lecture** : le patch est appliqué
   dès qu'il est lu. Sans patch préparé ni lecture en cours : rien.
 - **Patch refusé ou introuvable** : la partie garde le sien, le motif

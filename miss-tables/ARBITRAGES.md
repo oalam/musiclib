@@ -9218,8 +9218,10 @@ Choix posés en codant, à confirmer à l'essai :
   l'ancien patch.
 - **« Applique » reçu pendant la lecture** : appliqué à la fin de la
   lecture, donc en retard sur la barre. Pour l'éviter à coup sûr,
-  `mr-brain` peut préparer une fois chaque patch de sa table au
-  chargement du projet (à voir en 39.A).
+  `mr-brain` prépare une fois chaque patch de sa table au chargement
+  du projet (39.A) : une demande remplacée est lue quand même, pour
+  que sa table de fichier reste en mémoire (corrigé le 2026-12-29 ; le
+  premier jet ne lisait que le dernier nom demandé).
 - **Racine des noms** : le dossier `patches` au-dessus du patch de la
   partie 1 ; sans lui, refus avec un message.
 - **Nom irrecevable** (point, `/` de tête, plus de 96 caractères) : le

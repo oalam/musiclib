@@ -227,7 +227,7 @@ void SynthHost::requestPatch (const host::remote::PatchRequest& request)
     want.ready.reset();
     want.apply = false;
     want.reading = true;
-    toRead.push_back ((int) index (request.part));
+    toRead.push_back ({ (int) index (request.part), want.serial, request.name });
     remoteWake.notify_one();
 }
 
@@ -251,10 +251,11 @@ void SynthHost::readLoop()
         remoteWake.wait (lock, [this] { return remoteQuit || ! toRead.empty(); });
         if (remoteQuit)
             return;
-        const int part = toRead.front();
+        const ReadJob job = toRead.front();
         toRead.pop_front();
-        const int serial = wanted[index (part)].serial;
-        const auto file = patchRoot.getChildFile (juce::String (wanted[index (part)].name) + ".json");
+        const int part = job.part;
+        const int serial = job.serial;
+        const auto file = patchRoot.getChildFile (juce::String (job.name) + ".json");
         const bool rooted = patchRoot != juce::File();
         lock.unlock();
         std::optional<Patch> read;

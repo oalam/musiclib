@@ -232,7 +232,13 @@ private:
     std::mutex remoteLock; // jamais pris par le fil audio
     std::condition_variable remoteWake;
     std::array<Wanted, numParts> wanted;
-    std::deque<int> toRead;
+    struct ReadJob
+    {
+        int part = 0;
+        int serial = 0;
+        std::string name; // chaque demande est lue, meme remplacee : sa table de fichier reste en memoire
+    };
+    std::deque<ReadJob> toRead;
     std::vector<Adopted> adopted;
     juce::File patchRoot; // dossier patches/, d'apres le patch de la partie 1
     bool remoteQuit = false;
