@@ -8623,6 +8623,13 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
   cher qu'en x1 (cause non cherchée). Le reste du bloc (`STACK FB`,
   2 784,0 µs en x4, 209 % d'un coeur) n'est pas touché par la slice et
   domine maintenant.
+  Cycle de niveau 0 seul, même passe : 86,57 µs sans traitement,
+  157,78 avec `STRETCH`, 123,68 avec `SMEAR`, 140,99 avec `FORMANT`,
+  194,98 avec `STRETCH` + `SMEAR` (87,68, 159,12 et 195,91 µs à la
+  27.C pour les trois relevés d'alors) : inchangé, comme attendu, la
+  borne ne touche pas le coût d'un cycle à niveau donné. La table est
+  sortie entière, puis la liaison SSH est tombée (« Operation timed
+  out ») : cause non cherchée, état du Pi non vérifié après coup.
 - **Effet attendu sur le repliement, par le calcul, pas mesuré** :
   l'image du cycle calculé (4 points par période du dernier
   harmonique) tombait dans la bande audible en x2 (la 4 : 11 520 Hz) ;
