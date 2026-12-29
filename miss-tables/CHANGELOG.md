@@ -6,6 +6,162 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+### Modifié
+
+- Patch `lead/hoover` : la queue métallique après la note venait de la
+  réverbe du bus, que le patch ne réglait pas (salle par défaut de 3 s,
+  entrée non filtrée). Il porte un objet `"bus"` : `reverb.time` 1.5,
+  `reverb.freq` 2000, `reverb.lpf` 2500. Le son direct est inchangé, la
+  queue est plus courte et plus sombre. Jamais écouté.
+
+### Ajouté
+
+- [hors slice] 21 patchs de plus dans la bibliothèque, chacun avec ses
+  quatre macros au même rôle par rang (1 ton, 2 mordant, 3 mouvement,
+  4 espace ou geste de la famille). `bass/` : `neuro`, `808`,
+  `sub-clic`, `corde-basse`, `peigne-basse`. `acid/` : `voyelle-acide`,
+  `fm-acide`, `sync-acide`, `peigne-acide`, `double`. `perc/` :
+  `kick-dnb`, `snare-dnb`, `ride`, `shaker`, `cloche-vache`, `udu`, et
+  quatre percussions orientales, `riq`, `bendir`, `sagattes`,
+  `darbouka-slap`. `lead/` : `flute`. Tables d'usine seulement, écrits
+  sans écoute. Niveaux calés sur les patchs voisins (crête de -12,7 à
+  -21 dB sur le rendu de référence). Macros mesurées par rendu comme
+  en 0.73.1 (écart de spectre macro à 0 / à 1, cible 5 dB) : 84 macros,
+  aucune sans effet, 41 sous la cible, les plus faibles étant
+  `kick-dnb` 3 (1,0 dB), `bendir` 3 (2,2 dB) et `sagattes` 3 (2,2 dB,
+  un battement que la mesure voit mal). Les routes vers `amp.attack`, `amp.decay` et `amp.release`
+  n'ont aucun effet (écart mesuré 0,0 dB) : aucune macro ne s'en sert.
+  Le moteur ne change pas.
+- [hors slice] Second lot, 13 patchs avec leurs quatre macros.
+  `lead/` : `sifflet`, `corne`, `stab-dub`, `puce`. `pad/` : `solina`,
+  `givre`. `keys/` : `kalimba`, `vibra`, `orgue-rave`, `koto`. `fx/` :
+  `radio`, `robot`, `inverse`. Tables d'usine seulement, écrits sans
+  écoute, crêtes de -8,8 à -20 dB sur le rendu de référence. Même
+  mesure des macros : 52 macros, aucune sans effet, 15 sous la cible
+  de 5 dB, les plus faibles étant `sifflet` 3 (1,0 dB, un vibrato sur
+  un sinus, que la mesure voit mal), `pad/solina` 4 (2,0 dB) et
+  `keys/koto` 2 (2,4 dB). La bibliothèque compte 127 instruments hors
+  `exp/` et `essais/`. Le moteur ne change pas.
+- [hors slice] `lead/flute`, retour d'écoute (« on ne sent pas le
+  souffle ») : le bruit était 19 dB sous le ton (-44,4 contre -25,5 dB)
+  et le passe-bas à 1 kHz lui coupait l'aigu. Souffle remonté à 11 dB
+  sous le ton, bande du bruit deux octaves au-dessus de la note, filtre
+  ouvert à 4 kHz : la part d'énergie au-dessus de 3 kHz passe de -41,4
+  à -19,8 dB. Bouffée à l'attaque, turbulence (LFO aléatoire à 20 Hz
+  sur le niveau du bruit), souffle qui suit la vélocité. La macro 1
+  assombrit au lieu d'ouvrir. Second retour (« un peu trop de noise ») :
+  niveau du bruit de 0,7 à 0,4, la macro 2 le remonte.
+  Troisième retour (« souffle très prononcé dans les graves ») : mesuré
+  à -11,2 dB sous le son au do 3 contre -20,4 au do 6 ; niveau du bruit
+  à 0,25 avec suivi de clavier (route `key` à 1), soit -15,3 dB au
+  do 3 et -17,9 au do 6.
+- [hors slice] `keys/balafon`, avec ses quatre macros : lame de bois
+  courte dans le résonateur `MODAL`, grésillement de la calebasse par
+  une saturation `ASYM`. Écrit sans écoute. 128 instruments.
+- `miss-tables-render --note <midi> [--dur s] [--vel 0..1] [--tail s]` :
+  rendu d'une note seule à la place de la phrase, pour les exemples de
+  miss-match. `miss-tables-render --params` : la table des réglages en
+  JSON (nom, plage, défaut, choix ; cases de chaque modèle de source ;
+  types de case de la matrice). Le son du moteur ne change pas. [15.A]
+- `miss-tables-render --notes <liste.tsv> [--os 1|2|4]` : rendu d'un lot
+  de notes seules, une ligne `patch`, `sortie.wav`, note, durée,
+  vélocité, queue (séparés par des tabulations) par note. Les tables
+  d'usine ne sont calculées qu'une fois, puis chaque note est rendue
+  dans un processus fils : le fichier est identique à l'octet à celui
+  de `--note` (vérifié sur 1 200 rendus), à 59 à 115 notes par seconde
+  sur un fil au lieu de 12. Le son du moteur ne change pas. [15.B]
+- `midi/` : quatre interprétations de piano à deux mains (MAESTRO v3,
+  CC BY-NC-SA 4.0), en version sèche et en version pédale cuite, sur le
+  canal 13, à jouer sur le port virtuel avec `mido-play`.
+  `tools/prepare_midi.py` les prépare depuis un fichier de MAESTRO. Le
+  moteur ne change pas. [hors slice]
+- Versions `-2mains.mid` des mêmes pièces : main droite sur le canal 13
+  (partie 1), main gauche sur le canal 14 (partie 2), pour jouer les deux
+  mains sur deux patchs. Le partage des mains est estimé par
+  `tools/prepare_midi.py`. [hors slice]
+- `tools/play_midi.py <fichier> [--vitesse 0.05..4] [--port nom]` : joue
+  un fichier MIDI sur le port virtuel en étirant le temps (0.5 = deux
+  fois plus lent), et coupe les notes tenues à l'arrêt. [hors slice]
+
+### Modifié
+
+- `tools/cale_fmdrum.py` lit sa mesure d'écart dans
+  `match/src/miss_match/bands.py`, mise en commun avec miss-match.
+  Mêmes chiffres qu'avant (vérifié à graine égale). [15.A]
+
+- Documentation : veille de la slice 15 (encodeurs audio pré-entraînés,
+  travaux de sound matching, mesures d'écart) dans `VEILLE.md`,
+  section 7 ; sept points ajoutés au cadrage et arbitrés le
+  2026-12-26 (ARBITRAGES.md, « Apports de la veille du 2026-12-26 ») :
+  modèle entraîné de zéro au banc s'il tient sur le Mac, forme
+  canonique des patchs tirés, plusieurs candidats, jeu d'exemples
+  vers le million. [15]
+- Documentation : résonance du filtre à fond mesurée sur les 27 types
+  (ARBITRAGES.md, slice 14) ; rien à coder, point clos le 2026-12-26.
+- Documentation : `SPEC.md` réduite à la description de l'outil (en
+  service et cible), 4 364 lignes ramenées à 1 073. Les cadrages, les
+  décisions datées, les mesures et les retours d'écoute passent dans
+  `ARBITRAGES.md`, qui reprend l'ancien texte en entier, titres
+  inchangés : les renvois « SPEC.md, « Slice N » » du code et de ce
+  fichier s'y lisent.
+- Documentation : manuel réaligné sur la spec réécrite. Passages
+  d'avant les deux parties, les effets, le limiteur et la fenêtre
+  d'édition corrigés (notes 01 à 04, 10, 11, 17 à 21, 31, 40, 48),
+  reprise d'une voix sonnante rectifiée dans les notes 45 et 47, case
+  `LFO` décrite dans la note 49,
+  `opN.pitch` ajouté aux destinations suivies à l'échantillon, dossier
+  `exp/` et slices 5.D et 7.E ajoutés, 28 types de filtre partout. La
+  vignette de la page `SRC` est tirée du patch `grains` (elle l'était de
+  `grain`, sans source). Dans `SPEC.md` : les libellés par type sont
+  dits déclarés et pas encore affichés, la pression de canal est
+  décrite.
+- Documentation : `MANUEL.md` scindé en 19 notes thématiques dans
+  `manual/` (index `manual/_index.md`). `manual/assemble.sh` fabrique le
+  manuel en un seul fichier.
+- Documentation : forme reprise des manuels ASM et Elektron. Un chapitre
+  par module dans l'ordre du trajet du son, une fiche « Réglages » (nom,
+  rôle, plage, défaut) à la fin de chaque module, une note
+  « Introduction » avec les conventions d'écriture, une note « État
+  d'avancement ». Les titres ne portent plus de numéro de slice, les
+  renvois se font par titre. La table des paramètres de « Écrire un
+  patch » est répartie dans les fiches ; l'assemblage la reconstitue en
+  annexe.
+- Documentation : les traitements d'opérateur s'appellent « mutants »
+  dans le manuel (choix du 2026-12-24). Notes renommées
+  `manual/13-mutants.md` et `manual/42-impl-mutants.md`, section
+  « Correspondance avec les Mutants de l'Hydrasynth ». Les réglages
+  gardent leur nom `opN.proc1.*` / `opN.proc2.*`, le code aussi.
+
+### Ajouté
+
+- Documentation : « Vue d'ensemble » revue : sept schémas SVG
+  (`manual/img/` : trajet du son dans une voix, préréglage `STACK` en
+  grille et en chaîne, trois types de case, 8 préréglages en chaînes,
+  deux montages des filtres, modulation, montage Mac et visé), la
+  matrice présentée comme un câblage libre gardé dans le patch,
+  sections « Deux filtres » et « La modulation », table des étapes, section « Trois sons, trois
+  trajets » sur les patchs `filtre`, `stack` et `corde`. Le schéma
+  montre désormais la source Plaits et le résonateur. `assemble.sh`
+  copie les schémas à côté du manuel assemblé.
+- Documentation : notes de modules étoffées (« Voix et jeu » à
+  « Modulation ») : trajet du signal, repères chiffrés, choix d'un
+  type ou d'un préréglage, recettes, pièges. « Opérateurs » et
+  « Ampli » réécrites. Les fiches « Réglages » sont inchangées.
+- Documentation : un paragraphe d'introduction en tête de chaque note,
+  qui situe le sujet et l'explique sans prérequis.
+- Documentation : huit notes d'implémentation par composant dans
+  `manual/` (41 à 48 : tables d'onde, traitements d'opérateur, matrice,
+  source Plaits, filtres, résonateur, modulation, cadences). Chacune
+  dit où est le code, ce qu'il calcule avec les formules et des repères
+  chiffrés, ce que cela change pour le sound design, et les limites.
+- Documentation : VEILLE.md, section 6, veille web du 2026-12-24 pour
+  ces notes, et cinq constats sortis de la lecture du code, à arbitrer
+  (image du cycle calculé, durée du `MODAL` selon la cadence, aigu de
+  la source en x2 et x4, hauteur modulée par marches, changement de
+  copie sans fondu).
+
+## [0.81.0] - 2026-12-29
+
 ### Ajouté
 
 - [28.C] L'app dit à `mr-brain` le patch de chaque partie, sur son port
@@ -20,11 +176,6 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
-- Patch `lead/hoover` : la queue métallique après la note venait de la
-  réverbe du bus, que le patch ne réglait pas (salle par défaut de 3 s,
-  entrée non filtrée). Il porte un objet `"bus"` : `reverb.time` 1.5,
-  `reverb.freq` 2000, `reverb.lpf` 2500. Le son direct est inchangé, la
-  queue est plus courte et plus sombre. Jamais écouté.
 - [28.A] Le bus commun est choisi entre les deux parties à chaque patch
   chargé : un seul patch porte un objet `"bus"` qui s'écarte des
   défauts, le bus prend le sien ; les deux, celui de la partie 1 ;
@@ -34,6 +185,93 @@ entrée balise sa slice de SPEC.md entre crochets.
   remet le bus aux défauts si l'autre partie n'en porte pas. Une
   retouche des pages du bus va au patch qui fait foi, pas à celui de la
   partie visée ; sauver l'autre patch n'écrit pas de bus.
+
+## [0.80.0] - 2026-12-29
+
+### Ajouté
+
+- [27.A] `miss-tables-bench morph` : coût d'un calcul de cycle
+  (`Wavetable::morph`) seul, par niveau et par traitement de spectre,
+  puis nombre de cycles calculés par bloc et coût de l'un d'eux dans
+  les situations `64 c. SPEC`, `SPEC balaye` et `2 trait.`.
+  `Synth::morphCount` et `Voice::morphCount` comptent les cycles
+  calculés. Le son ne change pas ; 406 tests verts. Mesure du Mac dans
+  ARBITRAGES.md, « Slice 27 », avec celle du Pi 3.
+
+### Modifié
+
+- [27.D] En x2 et x4, le cycle calculé garde la bande du x1
+  (harmoniques sous 24 kHz) au lieu de la moitié de la cadence
+  suréchantillonnée (`Voice::morphLevel`). **Le son change en x2 et x4**
+  pour les patchs à morphing spectral ou à traitement de spectre (34
+  patchs de la bibliothèque, 102 rendus sur 716) ; le x1 est identique
+  à l'octet. Écouté par l'utilisateur sur 12 patchs en x4 : différence
+  « pas flagrante ». Sur le Mac, `2 trait.` en x4 passe de 236,1 à
+  152,4 µs par bloc et un cycle coûte en x4 presque comme en x1 (0,67
+  contre 0,55 µs). Les jeux de `miss-match` (rendus en x2) faits avant
+  ne correspondent plus au moteur pour ces réglages. 400 tests verts.
+- [27.C] Calcul de cycle : fondu des deux cycles en boucles
+  vectorisables (phases en deux plans de flottants), `STRETCH` sans
+  `std::pow` par harmonique (`proc::powers`), somme d'énergie en quatre
+  voies. Sur le Mac, `STRETCH` coûte 1,62 µs au lieu de 4,62 pour
+  1 023 harmoniques ; `2 trait.` en x4 passe de 287,7 à 236,1 µs par
+  bloc. Cycles sans traitement identiques au bit près ; avec `STRETCH`,
+  au pire 103 dB sous la crête ; 704 rendus sur 716 identiques à
+  l'octet, 12 à 1 pas de 16 bits. `SMEAR` inchangé. Sur le Pi 3,
+  `2 trait.` en x4 passe de 9 126,4 à 8 114,9 µs par bloc ; le fondu
+  n'y gagne rien, cause à profiler. 399 tests verts. Jamais écoutée.
+- [27.B] Calcul de cycle : la transformée inverse de `Wavetable::morph`
+  passe à pffft (transformée réelle, vectorisée SSE / NEON), copiée
+  dans `third_party/pffft/`. Sur le Mac, la transformée de 2 048 points
+  va 5,7 fois plus vite ; `2 trait.` en x4 passe de 430,8 à 287,7 µs
+  par bloc. Les cycles calculés bougent de 6e-7 au plus (125 dB sous
+  leur crête) ; sur 716 rendus, 580 sont identiques à l'octet, 130 à 1
+  ou 2 pas de 16 bits près, 6 au-delà (`exp/boucle` et `exp/bugle`,
+  patchs rebouclés qui amplifient tout écart). 398 tests verts.
+  Jamais écoutée.
+
+## [0.79.0] - 2026-12-29
+
+### Ajouté
+
+- [26.B] Menu des réglages des effets : une page par effet posé dans
+  une case, dans l'ordre des cases, puis `BUS`. Onze pages, `FX.FILT`,
+  `FX.COMB`, `FX.NOISE`, `FX.DIST`, `FX.GATE`, `FX.DROP`, `FX.FLNG`,
+  `FX.LFO`, `FX.DLY`, `FX.REV`, `FX.CHOR` : les 7 anciens seconds et
+  les 12 constantes ouvertes en 26.A ont leur case, `fx.lfo.wave`
+  aussi, qui n'en avait pas. `KILL`, `LOFI` et `GAIN` sont sautés.
+  Clavier du Mac : `X` ouvre le menu et revient aux 8 cases, flèches
+  haut et bas d'un effet au suivant. Façade : `openFxPages`,
+  `closeFxPages`, module `FXSET` suivi par `follow`.
+- [26.D] `miss-tables-render --migrate <patch.json>...` : réécrit sur
+  place les patchs qui portent un ancien second dans une case, sous
+  les noms de réglage de la slice 26. Rejouable. Les 40 patchs
+  concernés sont migrés ; leur rendu est identique à l'octet.
+- [26.D] Manuel : « Effets » repris autour d'une case = un effet
+  (section « Les pages de réglages », table des 12 pages, lecture des
+  pictogrammes, table des réglages avec leur page et leur case),
+  « Bus : delay et réverbe » (pages `FX.DLY`, `FX.REV`, `BUS`),
+  « Écrire un patch » (section « Anciens patchs »), implémentation des
+  effets. Trois images de page ajoutées, quatre refaites.
+- [26.C] Une route déplace un réglage de page d'effet continu
+  (`fx.chor.rate`, `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
+  `fx.comb.note`...), comme elle déplaçait déjà une case : source de
+  voix lue sur la dernière note jouée, molettes et macros en direct, en
+  octaves pour un réglage en Hz. Jusqu'ici ces routes étaient lues et
+  sans effet. Deux patchs livrés changent donc de son quand leur macro
+  quitte 0 : `keys/balafon` (`macro2` vers `fx.dist.mix`) et
+  `keys/orgue` (`macro3` vers la vitesse du chorus). À l'écran d'une
+  route, l'effet tient lieu de module (`NOISE RES`, `DIST FREQ`).
+  416 tests verts ; jamais écoutée.
+- [26.B] Vignettes des pages de réglages : celles des seconds reprises
+  (`NOTE`, `TYP`, `SPD`), pictogrammes du Digitone pour le reste
+  (losanges d'une réinjection, bosse d'une fréquence, curseur d'un
+  `MIX`, cadre ouvert pour `DIV` et `RATE`...). `NOTE` du peigne en nom
+  de note (`F2`, `A#2`), un demi-ton par cran. 414 tests verts ; jamais
+  essayée dans l'app.
+
+### Modifié
+
 - [26.G] Le chorus devient un envoi commun, comme sur les Elektron : un
   seul chorus pour les deux parties, dans le bus. La case `CHOR` est le
   niveau de l'envoi, sa place dans la chaîne ne change plus rien. La
@@ -131,224 +369,6 @@ entrée balise sa slice de SPEC.md entre crochets.
   retirée du fichier si elle y était. L'objet `"bus"` reste, même vide.
 - [26.A] Retiré avec les cases de second : la case `LFO` ne peut plus
   moduler un second (elle ne vise que le niveau de la case d'avant).
-
-### Ajouté
-
-- [26.B] Menu des réglages des effets : une page par effet posé dans
-  une case, dans l'ordre des cases, puis `BUS`. Onze pages, `FX.FILT`,
-  `FX.COMB`, `FX.NOISE`, `FX.DIST`, `FX.GATE`, `FX.DROP`, `FX.FLNG`,
-  `FX.LFO`, `FX.DLY`, `FX.REV`, `FX.CHOR` : les 7 anciens seconds et
-  les 12 constantes ouvertes en 26.A ont leur case, `fx.lfo.wave`
-  aussi, qui n'en avait pas. `KILL`, `LOFI` et `GAIN` sont sautés.
-  Clavier du Mac : `X` ouvre le menu et revient aux 8 cases, flèches
-  haut et bas d'un effet au suivant. Façade : `openFxPages`,
-  `closeFxPages`, module `FXSET` suivi par `follow`.
-- [26.D] `miss-tables-render --migrate <patch.json>...` : réécrit sur
-  place les patchs qui portent un ancien second dans une case, sous
-  les noms de réglage de la slice 26. Rejouable. Les 40 patchs
-  concernés sont migrés ; leur rendu est identique à l'octet.
-- [26.D] Manuel : « Effets » repris autour d'une case = un effet
-  (section « Les pages de réglages », table des 12 pages, lecture des
-  pictogrammes, table des réglages avec leur page et leur case),
-  « Bus : delay et réverbe » (pages `FX.DLY`, `FX.REV`, `BUS`),
-  « Écrire un patch » (section « Anciens patchs »), implémentation des
-  effets. Trois images de page ajoutées, quatre refaites.
-- [26.C] Une route déplace un réglage de page d'effet continu
-  (`fx.chor.rate`, `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
-  `fx.comb.note`...), comme elle déplaçait déjà une case : source de
-  voix lue sur la dernière note jouée, molettes et macros en direct, en
-  octaves pour un réglage en Hz. Jusqu'ici ces routes étaient lues et
-  sans effet. Deux patchs livrés changent donc de son quand leur macro
-  quitte 0 : `keys/balafon` (`macro2` vers `fx.dist.mix`) et
-  `keys/orgue` (`macro3` vers la vitesse du chorus). À l'écran d'une
-  route, l'effet tient lieu de module (`NOISE RES`, `DIST FREQ`).
-  416 tests verts ; jamais écoutée.
-- [26.B] Vignettes des pages de réglages : celles des seconds reprises
-  (`NOTE`, `TYP`, `SPD`), pictogrammes du Digitone pour le reste
-  (losanges d'une réinjection, bosse d'une fréquence, curseur d'un
-  `MIX`, cadre ouvert pour `DIV` et `RATE`...). `NOTE` du peigne en nom
-  de note (`F2`, `A#2`), un demi-ton par cran. 414 tests verts ; jamais
-  essayée dans l'app.
-- [27.A] `miss-tables-bench morph` : coût d'un calcul de cycle
-  (`Wavetable::morph`) seul, par niveau et par traitement de spectre,
-  puis nombre de cycles calculés par bloc et coût de l'un d'eux dans
-  les situations `64 c. SPEC`, `SPEC balaye` et `2 trait.`.
-  `Synth::morphCount` et `Voice::morphCount` comptent les cycles
-  calculés. Le son ne change pas ; 406 tests verts. Mesure du Mac dans
-  ARBITRAGES.md, « Slice 27 », avec celle du Pi 3.
-- [hors slice] 21 patchs de plus dans la bibliothèque, chacun avec ses
-  quatre macros au même rôle par rang (1 ton, 2 mordant, 3 mouvement,
-  4 espace ou geste de la famille). `bass/` : `neuro`, `808`,
-  `sub-clic`, `corde-basse`, `peigne-basse`. `acid/` : `voyelle-acide`,
-  `fm-acide`, `sync-acide`, `peigne-acide`, `double`. `perc/` :
-  `kick-dnb`, `snare-dnb`, `ride`, `shaker`, `cloche-vache`, `udu`, et
-  quatre percussions orientales, `riq`, `bendir`, `sagattes`,
-  `darbouka-slap`. `lead/` : `flute`. Tables d'usine seulement, écrits
-  sans écoute. Niveaux calés sur les patchs voisins (crête de -12,7 à
-  -21 dB sur le rendu de référence). Macros mesurées par rendu comme
-  en 0.73.1 (écart de spectre macro à 0 / à 1, cible 5 dB) : 84 macros,
-  aucune sans effet, 41 sous la cible, les plus faibles étant
-  `kick-dnb` 3 (1,0 dB), `bendir` 3 (2,2 dB) et `sagattes` 3 (2,2 dB,
-  un battement que la mesure voit mal). Les routes vers `amp.attack`, `amp.decay` et `amp.release`
-  n'ont aucun effet (écart mesuré 0,0 dB) : aucune macro ne s'en sert.
-  Le moteur ne change pas.
-- [hors slice] Second lot, 13 patchs avec leurs quatre macros.
-  `lead/` : `sifflet`, `corne`, `stab-dub`, `puce`. `pad/` : `solina`,
-  `givre`. `keys/` : `kalimba`, `vibra`, `orgue-rave`, `koto`. `fx/` :
-  `radio`, `robot`, `inverse`. Tables d'usine seulement, écrits sans
-  écoute, crêtes de -8,8 à -20 dB sur le rendu de référence. Même
-  mesure des macros : 52 macros, aucune sans effet, 15 sous la cible
-  de 5 dB, les plus faibles étant `sifflet` 3 (1,0 dB, un vibrato sur
-  un sinus, que la mesure voit mal), `pad/solina` 4 (2,0 dB) et
-  `keys/koto` 2 (2,4 dB). La bibliothèque compte 127 instruments hors
-  `exp/` et `essais/`. Le moteur ne change pas.
-- [hors slice] `lead/flute`, retour d'écoute (« on ne sent pas le
-  souffle ») : le bruit était 19 dB sous le ton (-44,4 contre -25,5 dB)
-  et le passe-bas à 1 kHz lui coupait l'aigu. Souffle remonté à 11 dB
-  sous le ton, bande du bruit deux octaves au-dessus de la note, filtre
-  ouvert à 4 kHz : la part d'énergie au-dessus de 3 kHz passe de -41,4
-  à -19,8 dB. Bouffée à l'attaque, turbulence (LFO aléatoire à 20 Hz
-  sur le niveau du bruit), souffle qui suit la vélocité. La macro 1
-  assombrit au lieu d'ouvrir. Second retour (« un peu trop de noise ») :
-  niveau du bruit de 0,7 à 0,4, la macro 2 le remonte.
-  Troisième retour (« souffle très prononcé dans les graves ») : mesuré
-  à -11,2 dB sous le son au do 3 contre -20,4 au do 6 ; niveau du bruit
-  à 0,25 avec suivi de clavier (route `key` à 1), soit -15,3 dB au
-  do 3 et -17,9 au do 6.
-- [hors slice] `keys/balafon`, avec ses quatre macros : lame de bois
-  courte dans le résonateur `MODAL`, grésillement de la calebasse par
-  une saturation `ASYM`. Écrit sans écoute. 128 instruments.
-- `miss-tables-render --note <midi> [--dur s] [--vel 0..1] [--tail s]` :
-  rendu d'une note seule à la place de la phrase, pour les exemples de
-  miss-match. `miss-tables-render --params` : la table des réglages en
-  JSON (nom, plage, défaut, choix ; cases de chaque modèle de source ;
-  types de case de la matrice). Le son du moteur ne change pas. [15.A]
-- `miss-tables-render --notes <liste.tsv> [--os 1|2|4]` : rendu d'un lot
-  de notes seules, une ligne `patch`, `sortie.wav`, note, durée,
-  vélocité, queue (séparés par des tabulations) par note. Les tables
-  d'usine ne sont calculées qu'une fois, puis chaque note est rendue
-  dans un processus fils : le fichier est identique à l'octet à celui
-  de `--note` (vérifié sur 1 200 rendus), à 59 à 115 notes par seconde
-  sur un fil au lieu de 12. Le son du moteur ne change pas. [15.B]
-- `midi/` : quatre interprétations de piano à deux mains (MAESTRO v3,
-  CC BY-NC-SA 4.0), en version sèche et en version pédale cuite, sur le
-  canal 13, à jouer sur le port virtuel avec `mido-play`.
-  `tools/prepare_midi.py` les prépare depuis un fichier de MAESTRO. Le
-  moteur ne change pas. [hors slice]
-- Versions `-2mains.mid` des mêmes pièces : main droite sur le canal 13
-  (partie 1), main gauche sur le canal 14 (partie 2), pour jouer les deux
-  mains sur deux patchs. Le partage des mains est estimé par
-  `tools/prepare_midi.py`. [hors slice]
-- `tools/play_midi.py <fichier> [--vitesse 0.05..4] [--port nom]` : joue
-  un fichier MIDI sur le port virtuel en étirant le temps (0.5 = deux
-  fois plus lent), et coupe les notes tenues à l'arrêt. [hors slice]
-
-### Modifié
-
-- [27.D] En x2 et x4, le cycle calculé garde la bande du x1
-  (harmoniques sous 24 kHz) au lieu de la moitié de la cadence
-  suréchantillonnée (`Voice::morphLevel`). **Le son change en x2 et x4**
-  pour les patchs à morphing spectral ou à traitement de spectre (34
-  patchs de la bibliothèque, 102 rendus sur 716) ; le x1 est identique
-  à l'octet. Écouté par l'utilisateur sur 12 patchs en x4 : différence
-  « pas flagrante ». Sur le Mac, `2 trait.` en x4 passe de 236,1 à
-  152,4 µs par bloc et un cycle coûte en x4 presque comme en x1 (0,67
-  contre 0,55 µs). Les jeux de `miss-match` (rendus en x2) faits avant
-  ne correspondent plus au moteur pour ces réglages. 400 tests verts.
-- [27.C] Calcul de cycle : fondu des deux cycles en boucles
-  vectorisables (phases en deux plans de flottants), `STRETCH` sans
-  `std::pow` par harmonique (`proc::powers`), somme d'énergie en quatre
-  voies. Sur le Mac, `STRETCH` coûte 1,62 µs au lieu de 4,62 pour
-  1 023 harmoniques ; `2 trait.` en x4 passe de 287,7 à 236,1 µs par
-  bloc. Cycles sans traitement identiques au bit près ; avec `STRETCH`,
-  au pire 103 dB sous la crête ; 704 rendus sur 716 identiques à
-  l'octet, 12 à 1 pas de 16 bits. `SMEAR` inchangé. Sur le Pi 3,
-  `2 trait.` en x4 passe de 9 126,4 à 8 114,9 µs par bloc ; le fondu
-  n'y gagne rien, cause à profiler. 399 tests verts. Jamais écoutée.
-- [27.B] Calcul de cycle : la transformée inverse de `Wavetable::morph`
-  passe à pffft (transformée réelle, vectorisée SSE / NEON), copiée
-  dans `third_party/pffft/`. Sur le Mac, la transformée de 2 048 points
-  va 5,7 fois plus vite ; `2 trait.` en x4 passe de 430,8 à 287,7 µs
-  par bloc. Les cycles calculés bougent de 6e-7 au plus (125 dB sous
-  leur crête) ; sur 716 rendus, 580 sont identiques à l'octet, 130 à 1
-  ou 2 pas de 16 bits près, 6 au-delà (`exp/boucle` et `exp/bugle`,
-  patchs rebouclés qui amplifient tout écart). 398 tests verts.
-  Jamais écoutée.
-
-- `tools/cale_fmdrum.py` lit sa mesure d'écart dans
-  `match/src/miss_match/bands.py`, mise en commun avec miss-match.
-  Mêmes chiffres qu'avant (vérifié à graine égale). [15.A]
-
-- Documentation : veille de la slice 15 (encodeurs audio pré-entraînés,
-  travaux de sound matching, mesures d'écart) dans `VEILLE.md`,
-  section 7 ; sept points ajoutés au cadrage et arbitrés le
-  2026-12-26 (ARBITRAGES.md, « Apports de la veille du 2026-12-26 ») :
-  modèle entraîné de zéro au banc s'il tient sur le Mac, forme
-  canonique des patchs tirés, plusieurs candidats, jeu d'exemples
-  vers le million. [15]
-- Documentation : résonance du filtre à fond mesurée sur les 27 types
-  (ARBITRAGES.md, slice 14) ; rien à coder, point clos le 2026-12-26.
-- Documentation : `SPEC.md` réduite à la description de l'outil (en
-  service et cible), 4 364 lignes ramenées à 1 073. Les cadrages, les
-  décisions datées, les mesures et les retours d'écoute passent dans
-  `ARBITRAGES.md`, qui reprend l'ancien texte en entier, titres
-  inchangés : les renvois « SPEC.md, « Slice N » » du code et de ce
-  fichier s'y lisent.
-- Documentation : manuel réaligné sur la spec réécrite. Passages
-  d'avant les deux parties, les effets, le limiteur et la fenêtre
-  d'édition corrigés (notes 01 à 04, 10, 11, 17 à 21, 31, 40, 48),
-  reprise d'une voix sonnante rectifiée dans les notes 45 et 47, case
-  `LFO` décrite dans la note 49,
-  `opN.pitch` ajouté aux destinations suivies à l'échantillon, dossier
-  `exp/` et slices 5.D et 7.E ajoutés, 28 types de filtre partout. La
-  vignette de la page `SRC` est tirée du patch `grains` (elle l'était de
-  `grain`, sans source). Dans `SPEC.md` : les libellés par type sont
-  dits déclarés et pas encore affichés, la pression de canal est
-  décrite.
-- Documentation : `MANUEL.md` scindé en 19 notes thématiques dans
-  `manual/` (index `manual/_index.md`). `manual/assemble.sh` fabrique le
-  manuel en un seul fichier.
-- Documentation : forme reprise des manuels ASM et Elektron. Un chapitre
-  par module dans l'ordre du trajet du son, une fiche « Réglages » (nom,
-  rôle, plage, défaut) à la fin de chaque module, une note
-  « Introduction » avec les conventions d'écriture, une note « État
-  d'avancement ». Les titres ne portent plus de numéro de slice, les
-  renvois se font par titre. La table des paramètres de « Écrire un
-  patch » est répartie dans les fiches ; l'assemblage la reconstitue en
-  annexe.
-- Documentation : les traitements d'opérateur s'appellent « mutants »
-  dans le manuel (choix du 2026-12-24). Notes renommées
-  `manual/13-mutants.md` et `manual/42-impl-mutants.md`, section
-  « Correspondance avec les Mutants de l'Hydrasynth ». Les réglages
-  gardent leur nom `opN.proc1.*` / `opN.proc2.*`, le code aussi.
-
-### Ajouté
-
-- Documentation : « Vue d'ensemble » revue : sept schémas SVG
-  (`manual/img/` : trajet du son dans une voix, préréglage `STACK` en
-  grille et en chaîne, trois types de case, 8 préréglages en chaînes,
-  deux montages des filtres, modulation, montage Mac et visé), la
-  matrice présentée comme un câblage libre gardé dans le patch,
-  sections « Deux filtres » et « La modulation », table des étapes, section « Trois sons, trois
-  trajets » sur les patchs `filtre`, `stack` et `corde`. Le schéma
-  montre désormais la source Plaits et le résonateur. `assemble.sh`
-  copie les schémas à côté du manuel assemblé.
-- Documentation : notes de modules étoffées (« Voix et jeu » à
-  « Modulation ») : trajet du signal, repères chiffrés, choix d'un
-  type ou d'un préréglage, recettes, pièges. « Opérateurs » et
-  « Ampli » réécrites. Les fiches « Réglages » sont inchangées.
-- Documentation : un paragraphe d'introduction en tête de chaque note,
-  qui situe le sujet et l'explique sans prérequis.
-- Documentation : huit notes d'implémentation par composant dans
-  `manual/` (41 à 48 : tables d'onde, traitements d'opérateur, matrice,
-  source Plaits, filtres, résonateur, modulation, cadences). Chacune
-  dit où est le code, ce qu'il calcule avec les formules et des repères
-  chiffrés, ce que cela change pour le sound design, et les limites.
-- Documentation : VEILLE.md, section 6, veille web du 2026-12-24 pour
-  ces notes, et cinq constats sortis de la lecture du code, à arbitrer
-  (image du cycle calculé, durée du `MODAL` selon la cadence, aigu de
-  la source en x2 et x4, hauteur modulée par marches, changement de
-  copie sans fondu).
 
 ## [0.78.0] - 2026-12-28
 
