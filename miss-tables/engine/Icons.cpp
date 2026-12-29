@@ -2089,6 +2089,17 @@ namespace misstables::icon
             text.setting = "R" + std::to_string(r.dest - param::routeFirst + 1);
             return text;
         }
+        // Reglage de page d'un effet (slice 26.C) : l'effet pour module,
+        // « NOISE RES », la meme case RES existant sur trois pages.
+        if (param::isFxSetting(r.dest))
+            for (const Page& page : pages())
+                for (std::size_t k = 0; page.module.rfind("FX.", 0) == 0 && k < page.ids.size(); ++k)
+                    if (page.ids[k] == r.dest)
+                    {
+                        text.module = page.module.substr(3);
+                        text.setting = shown(page.names[k]);
+                        return text;
+                    }
         if (r.dest >= param::macroFirst && r.dest < param::macroFirst + numMacros)
         {
             text.setting = "M" + std::to_string(r.dest - param::macroFirst + 1);

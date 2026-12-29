@@ -58,6 +58,16 @@ entrée balise sa slice de SPEC.md entre crochets.
   Clavier du Mac : `X` ouvre le menu et revient aux 8 cases, flèches
   haut et bas d'un effet au suivant. Façade : `openFxPages`,
   `closeFxPages`, module `FXSET` suivi par `follow`.
+- [26.C] Une route déplace un réglage de page d'effet continu
+  (`fx.chor.rate`, `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
+  `fx.comb.note`...), comme elle déplaçait déjà une case : source de
+  voix lue sur la dernière note jouée, molettes et macros en direct, en
+  octaves pour un réglage en Hz. Jusqu'ici ces routes étaient lues et
+  sans effet. Deux patchs livrés changent donc de son quand leur macro
+  quitte 0 : `keys/balafon` (`macro2` vers `fx.dist.mix`) et
+  `keys/orgue` (`macro3` vers la vitesse du chorus). À l'écran d'une
+  route, l'effet tient lieu de module (`NOISE RES`, `DIST FREQ`).
+  416 tests verts ; jamais écoutée.
 - [26.B] Vignettes des pages de réglages : celles des seconds reprises
   (`NOTE`, `TYP`, `SPD`), pictogrammes du Digitone pour le reste
   (losanges d'une réinjection, bosse d'une fréquence, curseur d'un

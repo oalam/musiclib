@@ -556,6 +556,15 @@ unisson, gamme, dérive.
 - **Destinations** : tout paramètre continu. Une route vers une durée
   d'enveloppe est sans effet (la durée est lue à la note). Une route vers
   un paramètre en Hz compte en octaves.
+- **Routes vers les effets** : une case (`fxN.value`, slice 7.E) ou un
+  réglage de page continu (`fx.chor.rate`, `fx.dist.freq`,
+  `fx.noise.level`..., slice 26.C). Les effets sont par partie, pas par
+  voix : une source de voix y est lue sur la dernière note jouée, tenue
+  quand elle finit ; molettes et macros en direct. La route est
+  calculée une fois par bloc de rendu, le réglage lu sans lissage. Les
+  réglages à crans (`fx.dist.type`, `fx.gate.div`...) et ceux du bus
+  (`FX.DLY`, `FX.REV`, `BUS`) ne sont pas des destinations. À l'écran
+  d'une route, l'effet tient lieu de module : `NOISE RES`, `DIST FREQ`.
 - `key` : 0 à la note 60, plus ou moins 1 à 4 octaves. `bend` : source
   seulement, aucun câblage d'office.
 
@@ -1460,7 +1469,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
-| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; restent 26.C à 26.G |
+| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; 26.C codée le 2026-12-29 (une route déplace un réglage de page continu, 416 tests verts, jamais écoutée) ; restent 26.D à 26.G |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 

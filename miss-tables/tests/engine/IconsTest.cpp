@@ -1624,3 +1624,20 @@ TEST_CASE("pages de reglages : pictogrammes du Digitone et valeurs en clair", "[
     CHECK(icon::kindOf(param::fxDistType) == icon::Kind::effect);
     CHECK(icon::kindOf(icon::busFirst + bus::delayFeedback) == icon::Kind::level);
 }
+
+TEST_CASE("route vers un reglage de page d'effet : l'effet pour module", "[icons][fx][routes]")
+{
+    // Slice 26.C : RES existe sur trois pages, le module dit laquelle.
+    Patch patch = defaultPatch();
+    patch.routes[0] = {source::macro1, param::fxNoiseRes};
+    patch.routes[1] = {source::lfo1, param::fxDistFreq};
+    patch.routes[2] = {source::macro3, param::fxChorRate};
+    patch.routes[3] = {source::macro2, param::ofFx(2, efx::value)};
+    CHECK(icon::routeText(patch, 0).module == "NOISE");
+    CHECK(icon::routeText(patch, 0).setting == "RES");
+    CHECK(icon::routeText(patch, 1).module == "DIST");
+    CHECK(icon::routeText(patch, 1).setting == "FREQ");
+    CHECK(icon::routeText(patch, 2).module == "CHOR");
+    CHECK(icon::routeText(patch, 2).setting == "SPD");
+    CHECK(icon::routeText(patch, 3).module == "FX"); // une case reste dans le module FX
+}

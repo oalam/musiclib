@@ -7941,7 +7941,7 @@ CONTROL (sans rôle jusque-là), choisi sur sa place, à gauche des
    au clavier du Mac. Un effet posé depuis la MK2 n'est donc gardé que
    si le patch est sauvé au Mac.
 
-## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A et 26.B codées le 2026-12-29)
+## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A à 26.C codées le 2026-12-29)
 
 Exemple visé : page `FX`, CONTROL tenu, l'encodeur 3 pose `COMB` dans la
 case 3. CONTROL relâché, l'encodeur monte de 0 à 60 : le peigne sonne
@@ -8235,6 +8235,36 @@ telles quelles ») là où un pictogramme Elektron existe.
   encore `FX2`, `FXDIST` et l'ancienne page `BUS` (26.D) ; leurs images
   ne sont pas refaites (`icones.txt` cite déjà `FX.DIST`) ; version non bumpée, comme la 26.A
   (entrées sous « Non publié »).
+
+### État de la 26.C (2026-12-29, codée, 416 tests verts, jamais écoutée)
+
+- **Fait** : une route vers un réglage de page continu agit
+  (`Synth::modulateFx`). Les effets lisent une copie des paramètres de
+  la partie où ces réglages sont déplacés ; la copie n'est faite que si
+  une telle route existe. Même règle que pour une case : source de voix
+  de la dernière note jouée, tenue ensuite ; molettes et macros en
+  direct ; une route peut régler la profondeur d'une autre ; un réglage
+  en Hz compte en octaves. Règle le constat du 2026-12-28 sur
+  `fx.dist.freq` et `fx.dist.bias`.
+- **À l'écran** : la façade proposait déjà ces destinations (tout
+  `fx.*` continu, module `FX`). Le texte d'une route nomme l'effet à la
+  place de `FX` (`NOISE RES`, `DIST FREQ`, `CHOR SPD`), `RES` existant
+  sur trois pages.
+- **Patchs touchés** : `keys/balafon` (`macro2` vers `fx.dist.mix`,
+  profondeur 0,4) et `keys/orgue` (`macro3` vers la vitesse du chorus,
+  profondeur 0,15, soit 0,15 x (5 - 0,1) = +0,74 Hz à fond). Mesure par
+  rendu, macro à 0 puis à 1, écart de spectre sur 30 bandes : `balafon`
+  22,2 dB au plus, 10,6 dB en moyenne (la macro porte d'autres routes,
+  la part de `fx.dist.mix` n'est pas isolée) ; `orgue` 1,1 dB au plus,
+  0,1 dB en moyenne. Une vitesse de chorus ne change guère un spectre
+  moyen : la mesure ne dit pas si elle s'entend, à juger à l'oreille.
+- **Limites** : la route est calculée une fois par bloc de rendu et le
+  réglage lu sans lissage (comme à l'encodeur) : un LFO rapide vers
+  `fx.dist.freq` peut faire des marches. Les réglages à crans et ceux
+  du bus (pages `FX.DLY`, `FX.REV`, `BUS`) ne sont pas des
+  destinations : le bus vit hors de la table des paramètres. Les
+  vignettes ne suivent pas la valeur jouée d'un réglage de page (le
+  suivi en direct vient des voix).
 
 **Découpage proposé :**
 

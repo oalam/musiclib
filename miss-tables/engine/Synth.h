@@ -191,6 +191,10 @@ namespace misstables
             // jouee, tenues quand elle est finie ; molettes et macros en direct.
             std::array<float, source::count> fxSources{};
             std::array<float, efx::cases> fxShift{};
+            // Routes vers un reglage de page d'effet (slice 26.C) : les
+            // parametres de la partie, ces reglages deplaces par leurs routes.
+            std::array<float, param::count> fxParams{};
+            bool fxSettingsRouted = false;
             float level = 1.0f;
             float pan = 0.0f;
             float patchGain = 1.0f;       // niveau du patch, lineaire : la cible
@@ -209,6 +213,10 @@ namespace misstables
         bool noteOffMono(int part, int note, bool legato); // faux : note inconnue de la pile
         // Routes vers fxN.value (slice 7.E) : fxShift recoit ce qu'elles
         // ajoutent a chaque case. Faux : aucune route ne vise une case.
+        // Routes vers un reglage de page d'effet continu (slice 26.C,
+        // fx.chor.rate, fx.dist.freq...) : fxSettingsRouted passe a vrai et
+        // fxParams porte les parametres a donner aux effets, ces reglages
+        // deplaces ; une frequence en Hz l'est en octaves, comme dans la voix.
         bool modulateFx(int part);
         // Voix, filtres, resonateur et effets d'une partie ; ecrit left, right
         // et les envois de la partie.

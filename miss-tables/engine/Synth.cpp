@@ -369,7 +369,7 @@ namespace misstables
         target.scope.push(left, right, frames, last != nullptr ? last->hertz() : 0.0, last != nullptr ? last->age() : 0);
         // Effets de la partie, a la cadence de sortie.
         const bool routed = modulateFx(part);
-        target.fx.process(left, right, frames, params, target.delaySend.data(), target.reverbSend.data(), position_,
+        target.fx.process(left, right, frames, target.fxSettingsRouted ? target.fxParams : params, target.delaySend.data(), target.reverbSend.data(), position_,
                           ticksPerSample, routed ? &target.fxShift : nullptr);
         // Niveau du patch (slice 22.B) : a 0 dB et sans glissement en cours,
         // rien n'est touche. Les envois suivent : le bus lit ce signal.
@@ -431,6 +431,9 @@ namespace misstables
             return dest >= param::fxFirst && dest < param::fxFirst + efx::cases * efx::count
                    && (dest - param::fxFirst) % efx::count == efx::value;
         };
+        const auto& table = paramTable();
+        // Reglage de page d'effet qu'une route peut deplacer (slice 26.C).
+        const auto isSetting = [&table](int dest) { return param::isFxSetting(dest) && table[static_cast<std::size_t>(dest)].continuous; };
         const auto live = [](const Route& route) { return route.source != source::none && route.dest >= 0; };
         Part& target = parts_[static_cast<std::size_t>(part)];
         const Patch& patch_ = target.patch;
@@ -438,8 +441,12 @@ namespace misstables
         auto& fxSources_ = target.fxSources;
         auto& fxShift_ = target.fxShift;
         const auto& routes = patch_.routes;
-        if (std::none_of(routes.begin(), routes.end(), [&](const Route& route) { return live(route) && isCase(route.dest); }))
+        const bool cases = std::any_of(routes.begin(), routes.end(), [&](const Route& route) { return live(route) && isCase(route.dest); });
+        target.fxSettingsRouted = std::any_of(routes.begin(), routes.end(), [&](const Route& route) { return live(route) && isSetting(route.dest); });
+        if (!cases && !target.fxSettingsRouted)
             return false;
+        if (target.fxSettingsRouted)
+            target.fxParams = patch_.params;
 
         // Sources de voix : celles de la derniere note jouee tant qu'elle
         // sonne, puis leur derniere valeur. Molettes et macros : en direct.
@@ -457,16 +464,19 @@ namespace misstables
         // Comme dans la voix : une route ajoute profondeur x source x plage,
         // bornee a la plage ; sa profondeur peut etre reglee par une autre
         // route, sur un seul niveau.
-        const auto& table = paramTable();
         const auto apply = [&](float& v, int dest, float depth, int src) {
             const auto& info = table[static_cast<std::size_t>(dest)];
-            v = std::clamp(v + depth * fxSources_[static_cast<std::size_t>(src)] * (info.max - info.min), info.min, info.max);
+            const float amount = depth * fxSources_[static_cast<std::size_t>(src)];
+            if (info.octaves) // valeur en Hz : la route compte en octaves
+                v = std::clamp(v * std::pow(info.max / info.min, amount), info.min, info.max);
+            else
+                v = std::clamp(v + amount * (info.max - info.min), info.min, info.max);
         };
         fxShift_.fill(0.0f);
         for (int r = 0; r < numRoutes; ++r)
         {
             const Route& route = routes[static_cast<std::size_t>(r)];
-            if (!live(route) || !isCase(route.dest))
+            if (!live(route) || !(isCase(route.dest) || isSetting(route.dest)))
                 continue;
             float depth = patch_.params[static_cast<std::size_t>(param::ofRoute(r))];
             for (int q = 0; q < numRoutes; ++q)
@@ -475,13 +485,18 @@ namespace misstables
                           routes[static_cast<std::size_t>(q)].source);
             if (depth == 0.0f)
                 continue;
+            if (isSetting(route.dest))
+            {
+                apply(target.fxParams[static_cast<std::size_t>(route.dest)], route.dest, depth, route.source);
+                continue;
+            }
             const auto c = static_cast<std::size_t>((route.dest - param::fxFirst) / efx::count);
             const float base = patch_.params[static_cast<std::size_t>(route.dest)];
             float v = base + fxShift_[c];
             apply(v, route.dest, depth, route.source);
             fxShift_[c] = v - base;
         }
-        return true;
+        return cases;
     }
 
     void Synth::watch(int slot, int id)

@@ -737,3 +737,34 @@ TEST_CASE("chaque constante ouverte change le son de son effet, et de lui seul",
     put(plain, 0, efx::gain, 0.0f);
     CHECK(still == barThrough(plain));
 }
+
+TEST_CASE("une route regle un reglage de page d'effet", "[fx][synth]")
+{
+    // Slice 26.C : macro 1 vers le niveau du souffle (fx.noise.level, plage 1).
+    // Sans note : une macro se lit en direct.
+    Patch p = testing::singleSine();
+    p.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::noise);
+    p.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] = 1.0f;
+    p.params[param::fxNoiseType] = static_cast<float>(fx::noise::white);
+    const auto level = [](const Patch& patch) {
+        Synth synth;
+        synth.loadPatch(patch);
+        testing::run(synth, 200);
+        return testing::rms(testing::run(synth, 400));
+    };
+    p.params[param::fxNoiseLevel] = 0.8f;
+    const float loud = level(p);
+    REQUIRE(loud > 0.0f);
+    p.params[param::fxNoiseLevel] = 0.0f;
+    CHECK(level(p) == 0.0f);
+
+    routeTo(p, 0, source::macro1, param::fxNoiseLevel, 0.8f);
+    CHECK(level(p) == 0.0f); // macro a 0 : rien ne bouge
+    p.params[static_cast<std::size_t>(param::ofMacro(0))] = 1.0f;
+    CHECK(level(p) == Approx(loud).epsilon(0.05)); // 0 + 0,8 x 1 x plage de 1
+
+    // Une case et un reglage de page routes ensemble : les deux routes comptent.
+    routeTo(p, 1, source::macro2, param::ofFx(0, efx::value), -0.5f); // plage de la case : 1 pour NOISE, bornee a 0
+    p.params[static_cast<std::size_t>(param::ofMacro(1))] = 1.0f;
+    CHECK(level(p) < 0.8f * loud);
+}
