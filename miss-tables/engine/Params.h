@@ -158,16 +158,18 @@ namespace misstables
                      chord, additive, pluckedString, modal, fm6a, fm6b, fm6c, chiptune, stringMachine, swarmer, fmDrum, modelCount };
     }
 
-    // Effets de la partie (SPEC.md, slice 7.B) : 8 cases, une case = un
-    // parametre d'effet (fxN.type) et sa valeur (fxN.value). Les valeurs de
-    // fxN.type viennent de effectTable() ; cette enumeration les nomme et suit
-    // l'ordre de la table. Un second (COMB2) regle son principal (COMB).
+    // Effets de la partie (SPEC.md, slice 7.B) : 8 cases, une case = un effet
+    // (fxN.type) et son niveau (fxN.value), 0 pour hors circuit. Les valeurs
+    // de fxN.type viennent de effectTable() ; cette enumeration les nomme et
+    // suit l'ordre de la table. Les autres reglages d'un effet sont hors case
+    // (ARBITRAGES.md, slice 26) : les anciens seconds (COMB2, DIST2...) sont
+    // devenus fx.comb.note, fx.dist.type...
     namespace efx
     {
         enum Param { type, value, count };
-        enum Type { off, filt, kill, lofi, comb, comb2, chor, chor2, noise, noise2, gain, dly, rev, dist, dist2,
-                    gate, gate2, drop, flng, flng2, // 7.D : effets cales sur la clock
-                    lfo, lfo2, typeCount };          // 7.E : LFO de case, module la case d'avant
+        enum Type { off, filt, kill, lofi, comb, chor, noise, gain, dly, rev, dist,
+                    gate, drop, flng, // 7.D : effets cales sur la clock
+                    lfo, typeCount }; // 7.E : LFO de case, module la case d'avant
         // Filtre de DIST (slice 7.F.2) : sa place (fx.dist.filter) et sa forme (fx.dist.shape).
         enum DistFilter { filterOff, filterPre, filterPost, distFilterCount };
         enum DistShape { shapeLow, shapeBand, shapeHigh, distShapeCount };
@@ -241,7 +243,16 @@ namespace misstables
         inline constexpr int fxFlngFeedback = fxDistBias + 1;
         // Forme du LFO de case (SPEC.md, slice 7.E).
         inline constexpr int fxLfoWave = fxFlngFeedback + 1;
-        inline constexpr int count = fxLfoWave + 1;
+        // Slice 26.A, a la suite : les reglages qui etaient des seconds poses
+        // dans une case (COMB2, CHOR2, NOISE2, DIST2, GATE2, FLNG2, LFO2).
+        inline constexpr int fxCombNote = fxLfoWave + 1;
+        inline constexpr int fxChorRate = fxCombNote + 1;
+        inline constexpr int fxNoiseType = fxCombNote + 2;
+        inline constexpr int fxDistType = fxCombNote + 3;
+        inline constexpr int fxGateDiv = fxCombNote + 4;
+        inline constexpr int fxFlngRate = fxCombNote + 5;
+        inline constexpr int fxLfoRate = fxCombNote + 6;
+        inline constexpr int count = fxLfoRate + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

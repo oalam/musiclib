@@ -18,16 +18,14 @@
 #include <vector>
 
 // Effets d'une partie (SPEC.md, « Slice 7 : effets », 7.B) : 8 cases, une
-// case = un parametre d'effet (fxN.type) et sa valeur (fxN.value), comme le
-// gabarit de miss-track. Les classes viennent de libs/fx.
+// case = un effet (fxN.type) et son niveau (fxN.value) ; ses autres reglages
+// sont hors case (ARBITRAGES.md, slice 26). Les classes viennent de libs/fx.
 namespace misstables
 {
     struct EffectEntry
     {
         BlockInfo info;      // libelle : value
-        int principal;       // efx::Type du principal d'un second, efx::off sinon
         bool bipolar;        // value de -1 a 1 ; sinon de 0 a 1 (negatif : 0)
-        float neutral;       // valeur d'un parametre absent des cases
     };
 
     // La table de la famille (engine/blocks/Effects.cpp) : fxN.type vaut 0
@@ -69,7 +67,7 @@ namespace misstables
         int countdown_ = 0;
         std::array<float, efx::typeCount> targets_{};
         std::array<float, efx::typeCount> values_{};
-        std::array<int, efx::cases> order_{}; // principal de chaque case, efx::off sinon
+        std::array<int, efx::cases> order_{}; // effet de chaque case, efx::off si elle est libre ou en double
         fx::DjFilter filter_;
         fx::Kill kill_;
         fx::Lofi lofi_;

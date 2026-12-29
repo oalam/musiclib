@@ -1,4 +1,5 @@
 #include "engine/Patch.h"
+#include "engine/Effects.h"
 #include "engine/Params.h"
 #include "engine/Source.h"
 
@@ -7,6 +8,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -597,4 +599,68 @@ TEST_CASE("le niveau du patch se lit et se sauve a la racine, hors des params")
     CHECK(parsePatch(updatePatchJson(R"({ "name": "p" })", plain)).levelDb == 4.5f);
     patch.levelDb = 0.0f;
     CHECK(parsePatch(updatePatchJson(R"({ "name": "p", "level": -6 })", patch)).levelDb == 0.0f);
+}
+
+TEST_CASE("ancien patch : un second pose dans une case devient un reglage hors case", "[fx]")
+{
+    // Slice 26.A : jusqu'a la v0.78, COMB2, DIST2... se posaient dans une case.
+    const std::string text = R"({
+        "params": { "fx1.type": "DIST", "fx1.value": 0.5, "fx2.type": "DIST2", "fx2.value": 0.54,
+                    "fx3.type": "COMB2", "fx3.value": 0.3, "fx4.type": "CHOR2", "fx4.value": 0.7,
+                    "fx5.type": "GATE2", "fx5.value": 0.1, "fx6.type": "NOISE2", "fx6.value": 0.05,
+                    "fx7.type": "FLNG2", "fx7.value": 0.9, "fx8.type": "LFO2", "fx8.value": 0.6875 },
+        "routes": [ { "source": "macro1", "dest": "fx4.value", "depth": 0.2 },
+                    { "source": "macro2", "dest": "fx2.value", "depth": 0.2 },
+                    { "source": "macro3", "dest": "fx1.value", "depth": 0.1 } ]
+    })";
+    const Patch p = parsePatch(text);
+    const auto at = [&p](int id) { return p.params[static_cast<std::size_t>(id)]; };
+    CHECK(at(param::ofFx(0, efx::type)) == static_cast<float>(efx::dist));
+    CHECK(at(param::ofFx(0, efx::value)) == 0.5f);
+    for (int c = 1; c < efx::cases; ++c) // les cases des seconds sont liberees
+    {
+        CHECK(at(param::ofFx(c, efx::type)) == static_cast<float>(efx::off));
+        CHECK(at(param::ofFx(c, efx::value)) == 0.0f);
+    }
+    // La loi du moteur d'avant : le cran de la valeur dans la liste.
+    CHECK(paramTable()[param::fxDistType].values[static_cast<std::size_t>(at(param::fxDistType))] == "SFOLD"); // 0,54 x 12 = 6,48
+    CHECK(at(param::fxCombNote) == 11.0f);                                                                   // 0,3 x 37 = 11,1
+    CHECK(at(param::fxChorRate) == Approx(0.1 * std::pow(50.0, 0.7)));                                       // 1,55 Hz
+    CHECK(paramTable()[param::fxGateDiv].values[static_cast<std::size_t>(at(param::fxGateDiv))] == "1/4");
+    CHECK(paramTable()[param::fxNoiseType].values[static_cast<std::size_t>(at(param::fxNoiseType))] == "WHT");
+    CHECK(paramTable()[param::fxFlngRate].values[static_cast<std::size_t>(at(param::fxFlngRate))] == "1/4");
+    CHECK(paramTable()[param::fxLfoRate].values[static_cast<std::size_t>(at(param::fxLfoRate))] == "1/4");   // 0,6875 x 8 = 5,5
+
+    // Routes : celle de CHOR2 suit la vitesse du chorus (continue), celle
+    // de DIST2 (a crans) est retiree, celle d'une vraie case reste.
+    CHECK(p.routes[0].source == source::macro1);
+    CHECK(p.routes[0].dest == param::fxChorRate);
+    CHECK(p.routes[1].source == source::macro3);
+    CHECK(p.routes[1].dest == param::ofFx(0, efx::value));
+    CHECK(p.routes[2].source == source::none);
+
+    // Sauver recrit le fichier sous les nouveaux noms, relu a l'identique.
+    const std::string saved = updatePatchJson(text, p);
+    CHECK(saved.find("DIST2") == std::string::npos);
+    CHECK(saved.find("fx2.type") == std::string::npos);
+    CHECK(saved.find("\"fx.dist.type\": \"SFOLD\"") != std::string::npos);
+    CHECK(parsePatch(saved).params == p.params);
+}
+
+TEST_CASE("ancien patch : le reglage ecrit sous son nouveau nom l'emporte, la premiere case d'un second compte", "[fx]")
+{
+    const Patch named = parsePatch(R"({ "params": { "fx.dist.type": "HARD", "fx1.type": "DIST2", "fx1.value": 0.95 } })");
+    CHECK(named.params[param::fxDistType] == static_cast<float>(fx::dist::hard));
+    CHECK(named.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] == static_cast<float>(efx::off));
+
+    const Patch twice = parsePatch(R"({ "params": { "fx1.type": "COMB2", "fx1.value": 0.0, "fx2.type": "COMB2", "fx2.value": 0.99 } })");
+    CHECK(twice.params[param::fxCombNote] == 0.0f); // do 2, la premiere case
+    CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] == static_cast<float>(efx::off));
+
+    // Sans valeur ecrite, la case valait 0 : premier cran.
+    const Patch bare = parsePatch(R"({ "params": { "fx1.type": "GATE2" } })");
+    CHECK(bare.params[param::fxGateDiv] == 0.0f);
+    // Un patch qui ne cite rien garde les defauts : les neutres d'avant.
+    CHECK(parsePatch("{}").params[param::fxGateDiv] == 1.0f);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "fx.dist.type": "INCONNU" } })"), PatchError);
 }

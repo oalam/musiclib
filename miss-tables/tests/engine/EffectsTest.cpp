@@ -26,6 +26,13 @@ namespace
         return defaultPatch().params;
     }
 
+    // Reglage hors case a crans (slice 26.A), donne comme la valeur de 0 a 1
+    // de l'ancien second : le cran que le moteur en tirait.
+    void step(std::array<float, param::count>& p, int id, float value, int steps)
+    {
+        p[static_cast<std::size_t>(id)] = static_cast<float>(std::clamp(static_cast<int>(value * static_cast<float>(steps)), 0, steps - 1));
+    }
+
     void put(std::array<float, param::count>& p, int c, efx::Type type, float value)
     {
         p[static_cast<std::size_t>(param::ofFx(c, efx::type))] = static_cast<float>(type);
@@ -76,18 +83,27 @@ TEST_CASE("la table des effets suit l'enumeration et la liste des valeurs de fxN
     const auto& table = effectTable();
     REQUIRE(table.size() == static_cast<std::size_t>(efx::typeCount - 1));
     CHECK(table[efx::filt - 1].info.name == "FILT");
-    CHECK(table[efx::comb2 - 1].info.name == "COMB2");
-    CHECK(table[efx::comb2 - 1].principal == efx::comb);
+    CHECK(table[efx::comb - 1].info.name == "COMB");
+    CHECK(table[efx::lfo - 1].info.name == "LFO");
     CHECK(table[efx::gain - 1].info.name == "GAIN");
     CHECK(table[efx::gain - 1].bipolar);
 
     const auto& info = paramTable()[static_cast<std::size_t>(param::ofFx(0, efx::type))];
     REQUIRE(info.values.size() == static_cast<std::size_t>(efx::typeCount));
     CHECK(info.values[0] == "OFF");
-    CHECK(info.values[efx::noise2] == "NOISE2");
+    CHECK(info.values[efx::noise] == "NOISE");
+    // Slice 26 : plus de second dans la liste, 14 effets apres OFF.
+    CHECK(info.values.size() == 15);
+    CHECK(std::find(info.values.begin(), info.values.end(), "COMB2") == info.values.end());
     CHECK(findParam("fx8.value") == param::ofFx(7, efx::value));
     CHECK(findParam("fx.filt.res") == param::fxFiltRes);
-    CHECK(blockLabel(param::ofFx(2, efx::value), efx::comb2) == "NOTE");
+    CHECK(blockLabel(param::ofFx(2, efx::value), efx::comb) == "AMOUNT");
+    CHECK(findParam("fx.comb.note") == param::fxCombNote);
+    CHECK(findParam("fx.lfo.rate") == param::fxLfoRate);
+    CHECK(paramTable()[param::fxCombNote].def == 5.0f); // fa 2
+    CHECK(paramTable()[param::fxChorRate].def == Catch::Approx(0.6).margin(0.001));
+    CHECK(paramTable()[param::fxNoiseType].values[static_cast<std::size_t>(paramTable()[param::fxNoiseType].def)] == "UP");
+    CHECK(paramTable()[param::fxDistType].values.size() == static_cast<std::size_t>(fx::dist::types));
 }
 
 TEST_CASE("toutes cases a OFF, le signal sort intact", "[fx]")
@@ -98,11 +114,11 @@ TEST_CASE("toutes cases a OFF, le signal sort intact", "[fx]")
     CHECK(off.left == dry);
     CHECK(off.right == dry);
 
-    // Une valeur sans type, et un second sans son principal : sans effet.
+    // Une valeur sans type, et des reglages hors case sans leur effet : sans effet.
     p[static_cast<std::size_t>(param::ofFx(0, efx::value))] = 0.8f;
-    put(p, 1, efx::comb2, 0.9f);
-    put(p, 2, efx::chor2, 0.9f);
-    put(p, 3, efx::noise2, 0.9f);
+    step(p, param::fxCombNote, 0.9f, fx::comb::notes);
+    p[param::fxChorRate] = static_cast<float>(fx::chorus::hz(0.9));
+    step(p, param::fxNoiseType, 0.9f, fx::noise::types);
     const auto idle = through(p);
     CHECK(idle.left == dry);
     CHECK(idle.right == dry);
@@ -158,18 +174,18 @@ TEST_CASE("un effet ne compte qu'une fois : la premiere case l'emporte", "[fx]")
     CHECK(through(once).left == through(twice).left);
 }
 
-TEST_CASE("COMB2 accorde le peigne, NOISE ajoute un souffle sans lien entre gauche et droite", "[fx]")
+TEST_CASE("fx.comb.note accorde le peigne, NOISE ajoute un souffle sans lien entre gauche et droite", "[fx]")
 {
     auto p = params();
     put(p, 0, efx::comb, 0.8f);
-    put(p, 1, efx::comb2, 0.0f); // do 2
+    step(p, param::fxCombNote, 0.0f, fx::comb::notes); // do 2
     const auto low = through(p).left;
-    put(p, 1, efx::comb2, 0.99f); // do 5
+    step(p, param::fxCombNote, 0.99f, fx::comb::notes); // do 5
     CHECK(through(p).left != low);
 
     auto n = params();
     put(n, 0, efx::noise, 0.8f);
-    put(n, 1, efx::noise2, 0.05f); // WHT
+    step(n, param::fxNoiseType, 0.05f, fx::noise::types); // WHT
     const auto noisy = through(n);
     CHECK(noisy.left != noisy.right);
     CHECK(testing::rms(noisy.left) > testing::rms(dryTone()));
@@ -183,13 +199,12 @@ TEST_CASE("CHOR elargit : gauche et droite different", "[fx]")
     CHECK(wide.left != wide.right);
 }
 
-TEST_CASE("DIST et DIST2 sont dans la table, avec les reglages fx.dist", "[fx][dist]")
+TEST_CASE("DIST est dans la table, avec les reglages fx.dist", "[fx][dist]")
 {
     const auto& table = effectTable();
     CHECK(table[efx::dist - 1].info.name == "DIST");
-    CHECK(table[efx::dist2 - 1].info.name == "DIST2");
-    CHECK(table[efx::dist2 - 1].principal == efx::dist);
-    CHECK(blockLabel(param::ofFx(0, efx::value), efx::dist2) == "TYPE");
+    CHECK(blockLabel(param::ofFx(0, efx::value), efx::dist) == "DRIVE");
+    CHECK(findParam("fx.dist.type") == param::fxDistType);
     CHECK(findParam("fx.dist.mix") == param::fxDistMix);
     CHECK(findParam("fx.dist.filter") == param::fxDistFilter);
     CHECK(findParam("fx.dist.freq") == param::fxDistFreq);
@@ -206,7 +221,7 @@ TEST_CASE("DIST a 0 laisse le son intact, filtre compris", "[fx][dist]")
 {
     auto p = params();
     put(p, 0, efx::dist, 0.0f);
-    put(p, 1, efx::dist2, 0.54f);
+    step(p, param::fxDistType, 0.54f, fx::dist::types);
     p[param::fxDistFilter] = static_cast<float>(efx::filterPre);
     p[param::fxDistFreq] = 300.0f;
     p[param::fxDistBias] = 0.5f;
@@ -218,7 +233,7 @@ TEST_CASE("DIST sature, et son melange a 0 rend le son direct retarde", "[fx][di
     const auto dry = dryTone();
     auto p = params();
     put(p, 0, efx::dist, 0.6f);
-    put(p, 1, efx::dist2, 2.5f / 12.0f); // HARD
+    step(p, param::fxDistType, 2.5f / 12.0f, fx::dist::types); // HARD
     const auto wet = through(p).left;
     // Harmonique 3 du 110 Hz, absent du son direct.
     CHECK(testing::tone(dry, 330.0, sampleRate, 4800) < 0.002f);
@@ -233,7 +248,7 @@ TEST_CASE("DIST sature, et son melange a 0 rend le son direct retarde", "[fx][di
     CHECK(gap < 1.0e-6f);
 }
 
-TEST_CASE("les 12 types de DIST2 different et tiennent le niveau", "[fx][dist]")
+TEST_CASE("les 12 types de DIST different et tiennent le niveau", "[fx][dist]")
 {
     // Son d'essai ramene au niveau d'une note seule (0,06 efficace), celui sur lequel la
     // compensation est reglee : un son plus fort sort plus bas.
@@ -244,7 +259,7 @@ TEST_CASE("les 12 types de DIST2 different et tiennent le niveau", "[fx][dist]")
     {
         auto p = params();
         put(p, 0, efx::dist, 0.6f);
-        put(p, 1, efx::dist2, (static_cast<float>(type) + 0.5f) / static_cast<float>(fx::dist::types));
+        step(p, param::fxDistType, (static_cast<float>(type) + 0.5f) / static_cast<float>(fx::dist::types), fx::dist::types);
         outs.push_back(through(p, level).left);
         const float db = 20.0f * std::log10(testing::rms(outs.back(), 4800) / reference);
         INFO("type " << type << " : " << db << " dB");
@@ -259,7 +274,7 @@ TEST_CASE("le filtre de DIST agit avant ou apres la forme", "[fx][dist]")
 {
     auto p = params();
     put(p, 0, efx::dist, 0.6f);
-    put(p, 1, efx::dist2, 2.5f / 12.0f); // HARD
+    step(p, param::fxDistType, 2.5f / 12.0f, fx::dist::types); // HARD
     p[param::fxDistFreq] = 400.0f;
     const auto open = through(p).left;
 
@@ -350,14 +365,11 @@ TEST_CASE("GATE, DROP et FLNG sont dans la table, avec fx.flng.feedback", "[fx][
 {
     const auto& table = effectTable();
     CHECK(table[efx::gate - 1].info.name == "GATE");
-    CHECK(table[efx::gate2 - 1].info.name == "GATE2");
-    CHECK(table[efx::gate2 - 1].principal == efx::gate);
     CHECK(table[efx::drop - 1].info.name == "DROP");
     CHECK(table[efx::flng - 1].info.name == "FLNG");
-    CHECK(table[efx::flng2 - 1].principal == efx::flng);
-    // Neutres de miss-track : division 3/16, balayage en 4 mesures.
-    CHECK(fx::gate::ticks[static_cast<std::size_t>(table[efx::gate2 - 1].neutral * fx::gate::divisions)] == 18);
-    CHECK(fx::flanger::ticks[static_cast<std::size_t>(table[efx::flng2 - 1].neutral * fx::flanger::rates)] == 384);
+    // Defauts, ceux de miss-track : division 3/16, balayage en 4 mesures.
+    CHECK(fx::gate::ticks[static_cast<std::size_t>(paramTable()[param::fxGateDiv].def)] == 18);
+    CHECK(fx::flanger::ticks[static_cast<std::size_t>(paramTable()[param::fxFlngRate].def)] == 384);
     const auto& info = paramTable()[param::fxFlngFeedback];
     CHECK(info.name == "fx.flng.feedback");
     CHECK(info.def == Approx(0.6f));
@@ -368,7 +380,7 @@ TEST_CASE("GATE ouvre au debut de chaque division et ferme sur le reste", "[fx][
 {
     auto p = params();
     put(p, 0, efx::gate, 1.0f);
-    put(p, 1, efx::gate2, 0.1f); // cran 0 : 1/4 de mesure, 24 tics = 18 000 echantillons
+    step(p, param::fxGateDiv, 0.1f, fx::gate::divisions); // cran 0 : 1/4 de mesure, 24 tics = 18 000 echantillons
     const int division = 24 * tickSamples;
     const auto out = steady(p, 3 * division, ticksAt160);
     for (int d = 1; d < 3; ++d) // la premiere division sert a l'entree en circuit
@@ -382,7 +394,7 @@ TEST_CASE("GATE ouvre au debut de chaque division et ferme sur le reste", "[fx][
 
     // Division 1/16 (cran 4, 6 tics = 4 500 echantillons), profondeur a moitie.
     put(p, 0, efx::gate, 0.5f);
-    put(p, 1, efx::gate2, 0.9f);
+    step(p, param::fxGateDiv, 0.9f, fx::gate::divisions);
     const auto half = steady(p, 3 * division, ticksAt160);
     CHECK(half[static_cast<std::size_t>(division + 600)] == Approx(0.5f).margin(0.005));
     CHECK(half[static_cast<std::size_t>(division + 3000)] == Approx(0.25f).margin(0.005));
@@ -436,7 +448,7 @@ TEST_CASE("FLNG creuse un peigne qui se deplace avec la position de la clock", "
 {
     auto p = params();
     put(p, 0, efx::flng, 1.0f);
-    put(p, 1, efx::flng2, 0.9f); // cran 5 : un aller-retour en 1/4 de mesure (24 tics)
+    step(p, param::fxFlngRate, 0.9f, fx::flanger::rates); // cran 5 : un aller-retour en 1/4 de mesure (24 tics)
     const auto run = [&p](double from) {
         PartFx fx;
         fx.prepare(sampleRate);
@@ -499,15 +511,13 @@ namespace
     constexpr float quarter = 5.5f / 8.0f; // LFO2, cran 5 : une periode par noire (24 tics, 18 000 echantillons)
 }
 
-TEST_CASE("LFO et LFO2 sont dans la table, avec fx.lfo.wave", "[fx][lfo]")
+TEST_CASE("LFO est dans la table, avec fx.lfo.wave et fx.lfo.rate", "[fx][lfo]")
 {
     const auto& table = effectTable();
     CHECK(table[efx::lfo - 1].info.name == "LFO");
     CHECK(table[efx::lfo - 1].bipolar);
-    CHECK(table[efx::lfo2 - 1].info.name == "LFO2");
-    CHECK(table[efx::lfo2 - 1].principal == efx::lfo);
-    // Neutre de miss-track : une periode par mesure.
-    CHECK(fx::lfo::ticks[static_cast<std::size_t>(table[efx::lfo2 - 1].neutral * fx::lfo::rates)] == 96);
+    // Defaut, celui de miss-track : une periode par mesure.
+    CHECK(fx::lfo::ticks[static_cast<std::size_t>(paramTable()[param::fxLfoRate].def)] == 96);
     const auto& info = paramTable()[param::fxLfoWave];
     CHECK(info.name == "fx.lfo.wave");
     CHECK_FALSE(info.continuous);
@@ -522,7 +532,7 @@ TEST_CASE("la case LFO deplace la case placee juste avant elle, au fil de la clo
     auto p = params();
     put(p, 0, efx::gain, 0.0f);
     put(p, 1, efx::lfo, 1.0f);
-    put(p, 2, efx::lfo2, quarter);
+    step(p, param::fxLfoRate, quarter, fx::lfo::rates);
     p[param::fxLfoWave] = static_cast<float>(fx::lfo::sqr);
     const auto out = barThrough(p);
     const float dry = 0.25f / std::sqrt(2.0f);
@@ -549,7 +559,7 @@ TEST_CASE("la case LFO deplace la case placee juste avant elle, au fil de la clo
     auto g = params();
     put(g, 0, efx::gate, 0.5f);
     put(g, 1, efx::lfo, 1.0f);
-    put(g, 2, efx::lfo2, 3.5f / 8.0f); // une periode par mesure : porte a fond sur la premiere moitie
+    step(g, param::fxLfoRate, 3.5f / 8.0f, fx::lfo::rates); // une periode par mesure : porte a fond sur la premiere moitie
     g[param::fxLfoWave] = static_cast<float>(fx::lfo::sqr);
     const auto gated = barThrough(g);
     CHECK(level(gated, 18500, 26500) < 0.01f * dry);                 // premiere moitie, reste de la 2e division 3/16 (13 500 echantillons) : ferme
@@ -570,28 +580,12 @@ TEST_CASE("la case LFO est sans effet sans cible, sans tempo ou a profondeur nul
     put(afterFree, 3, efx::lfo, 1.0f);
     CHECK(barThrough(afterFree) == dry);
 
-    auto afterSecond = plain; // apres LFO2
-    put(afterSecond, 2, efx::lfo2, quarter);
-    put(afterSecond, 3, efx::lfo, 1.0f);
-    CHECK(barThrough(afterSecond) == dry);
-
     auto aimed = plain;
     put(aimed, 2, efx::lfo, 1.0f);
     CHECK(barThrough(aimed) != dry);
     CHECK(barThrough(aimed, 0.0) == dry); // sans tempo
     put(aimed, 2, efx::lfo, 0.0f);
     CHECK(barThrough(aimed) == dry);
-}
-
-TEST_CASE("la case LFO fait sauter un second d'un cran a l'autre", "[fx][lfo]")
-{
-    // COMB2 module : la note du peigne change au fil de la mesure.
-    auto p = params();
-    put(p, 0, efx::comb, 0.8f);
-    put(p, 1, efx::comb2, 0.5f);
-    const auto still = barThrough(p);
-    put(p, 2, efx::lfo, 0.6f);
-    CHECK(barThrough(p) != still);
 }
 
 namespace
@@ -656,8 +650,7 @@ TEST_CASE("la derniere note finie, sa valeur est tenue", "[fx][lfo][synth]")
     // Velocite vers NOISE : le souffle reste apres la fin de la note.
     Patch p = testing::singleSine();
     p.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::noise);
-    p.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::noise2);
-    p.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = 0.05f; // WHT
+    p.params[param::fxNoiseType] = static_cast<float>(fx::noise::white);
     p.params[param::ampRelease] = 0.01f;
     routeTo(p, 0, source::velocity, param::ofFx(0, efx::value), 0.4f);
     Synth synth;

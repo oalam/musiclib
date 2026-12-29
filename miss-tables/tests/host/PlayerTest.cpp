@@ -256,8 +256,7 @@ TEST_CASE("GATE suit la clock MIDI : ouvert sur le temps, ferme entre deux", "[h
     patch.params[param::ampSustain] = 1.0f;
     patch.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::gate);
     patch.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] = 1.0f;
-    patch.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::gate2);
-    patch.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = 0.1f; // 1/4 de mesure : une noire
+    patch.params[param::fxGateDiv] = 0.0f; // 1/4 de mesure : une noire
     rig.synth.loadPatch(patch);
 
     // Le moteur court seul 0,3 s avant le Start : la porte doit se recaler.

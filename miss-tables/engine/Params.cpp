@@ -148,6 +148,28 @@ namespace misstables
             t.push_back({"source.level", 0.0f, 1.0f, 0.8f, true});
         }
 
+        // Reglages d'effet qui etaient des seconds poses dans une case
+        // (ARBITRAGES.md, slice 26.A). Defauts : les neutres des seconds
+        // d'avant, le son d'un patch qui n'en cite aucun ne change pas.
+        void declareEffectSettings(std::vector<ParamInfo>& t)
+        {
+            const auto names = [](const auto& list) { return std::vector<std::string>(list.begin(), list.end()); };
+            const auto choice = [&](const char* name, const auto& list, int def)
+            {
+                t.push_back({name, 0.0f, static_cast<float>(list.size() - 1), static_cast<float>(def), false, names(list)});
+            };
+            // Note du peigne, en demi-tons au-dessus de do 2 ; fa 2.
+            t.push_back({"fx.comb.note", 0.0f, static_cast<float>(fx::comb::notes - 1), 5.0f, true});
+            // Vitesse du chorus, en Hz ; le neutre de CHOR2 (469 / 1024 de la course), 0,6 Hz.
+            t.push_back({"fx.chor.rate", static_cast<float>(fx::chorus::slowHz), static_cast<float>(fx::chorus::fastHz),
+                         static_cast<float>(fx::chorus::hz(469.0 / 1024.0)), true, {}, true});
+            choice("fx.noise.type", fx::noise::names, fx::noise::up);
+            choice("fx.dist.type", fx::dist::names, fx::dist::tube);
+            choice("fx.gate.div", fx::gate::names, 1);   // 3/16 de mesure
+            choice("fx.flng.rate", fx::flanger::names, 1); // 4 mesures
+            choice("fx.lfo.rate", fx::lfo::names, 3);    // 1 mesure
+        }
+
         // Effets de la partie (SPEC.md, slice 7.B).
         void declareEffects(std::vector<ParamInfo>& t)
         {
@@ -188,7 +210,10 @@ namespace misstables
                 {"source.level", "Source Level"}, {"fx.filt.res", "FX Filter Resonance"}, {"fx.noise.level", "FX Noise Level"},
                 {"fx.noise.res", "FX Noise Resonance"}, {"fx.dist.mix", "Dist Mix"}, {"fx.dist.filter", "Dist Filter"},
                 {"fx.dist.freq", "Dist Filter Frequency"}, {"fx.dist.res", "Dist Filter Resonance"}, {"fx.dist.shape", "Dist Filter Shape"},
-                {"fx.dist.bias", "Dist Bias"}, {"fx.flng.feedback", "Flanger Feedback"}, {"fx.lfo.wave", "FX LFO Waveform"}};
+                {"fx.dist.bias", "Dist Bias"}, {"fx.flng.feedback", "Flanger Feedback"}, {"fx.lfo.wave", "FX LFO Waveform"},
+                {"fx.comb.note", "Comb Note"}, {"fx.chor.rate", "Chorus Rate"}, {"fx.noise.type", "FX Noise Type"},
+                {"fx.dist.type", "Dist Type"}, {"fx.gate.div", "Gate Division"}, {"fx.flng.rate", "Flanger Sweep"},
+                {"fx.lfo.rate", "FX LFO Period"}};
             for (const auto& [key, title] : whole)
                 if (name == key)
                     return std::string(title);
@@ -250,6 +275,7 @@ namespace misstables
             declareResonator(t);
             declareSource(t);
             declareEffects(t);
+            declareEffectSettings(t);
             for (ParamInfo& info : t)
                 info.title = titleOf(info.name);
             return t;

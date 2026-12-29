@@ -689,43 +689,48 @@ et `fx1.value` à `fx8.value`. Exemple :
 ```json
 "fx1.type": "LOFI",  "fx1.value": 0.3,
 "fx2.type": "CHOR",  "fx2.value": 0.8,
-"fx3.type": "CHOR2", "fx3.value": 0.46,
-"fx4.type": "DLY",   "fx4.value": 0.4,
-"fx5.type": "REV",   "fx5.value": 0.25
+"fx3.type": "DLY",   "fx3.value": 0.4,
+"fx4.type": "REV",   "fx4.value": 0.25,
+"fx.chor.rate": 0.6
 ```
 
-- Une case tient un paramètre. Le principal met l'effet en circuit et lui
-  donne sa place dans la chaîne ; le second (`COMB2`, `GATE2`...) le
-  règle.
-- `value` va de 0 à 1 ; de -1 à 1 pour `FILT`, `GAIN` et `LFO`. Un second
-  à crans découpe 0 à 1 en crans égaux : la case reste continue.
-- Un effet une seule fois par partie ; un second sans son principal est
-  sans effet ; l'ordre des inserts est celui des cases ; la place de
-  `GAIN`, `DLY` et `REV` ne change rien au son.
+- Une case = un effet = son niveau, 0 pour hors circuit (slice 26.A) :
+  elle met l'effet en circuit et lui donne sa place dans la chaîne. Ses
+  autres réglages sont hors case, dans le patch (`fx.comb.note`,
+  `fx.dist.type`...).
+- `value` va de 0 à 1 ; de -1 à 1 pour `FILT`, `GAIN` et `LFO`.
+- Un effet une seule fois par partie ; l'ordre des inserts est celui
+  des cases ; la place de `GAIN`, `DLY` et `REV` ne change rien au son.
+- **Anciens patchs** : jusqu'à la v0.78, un second (`COMB2`, `CHOR2`,
+  `NOISE2`, `DIST2`, `GATE2`, `FLNG2`, `LFO2`) se posait dans une case.
+  Il est encore lu : converti au chargement vers son réglage, la case
+  libérée ; une route qui visait la case suit le réglage s'il est
+  continu (`fx.comb.note`, `fx.chor.rate`), sinon elle est retirée.
+  Sauver réécrit le fichier sous les nouveaux noms.
 - Changer `fxN.type` fait glisser l'ancien effet vers son neutre en
   15 ms ; ce n'est pas un geste de jeu.
 
-| `fxN.type` (dans l'ordre des rangs) | Effet | Second |
+| `fxN.type` (dans l'ordre des rangs) | Effet | Réglage hors case (ancien second) |
 |---|---|---|
 | `FILT` | passe-bas à gauche, passe-haut à droite | |
 | `KILL` | passe-haut 24 dB | |
 | `LOFI` | saturation puis réduction | |
-| `COMB` | peigne accordé | `COMB2` : note |
-| `CHOR` | chorus | `CHOR2` : vitesse |
-| `NOISE` | souffle ajouté | `NOISE2` : forme |
+| `COMB` | peigne accordé | `fx.comb.note` : note, en demi-tons au-dessus de do 2, de 0 à 36, défaut 5 (fa 2) |
+| `CHOR` | chorus | `fx.chor.rate` : vitesse en Hz, de 0,1 à 5, défaut 0,6 |
+| `NOISE` | souffle ajouté | `fx.noise.type` : `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST`, défaut `UP` |
 | `GAIN` | de -12 à +12 dB, après les inserts | |
 | `DLY`, `REV` | niveaux d'envoi vers le bus | |
-| `DIST` | saturation à types, drive | `DIST2` : type, 12 crans |
-| `GATE` | porte calée sur la clock | `GATE2` : division |
+| `DIST` | saturation à types, drive | `fx.dist.type` : 12 types, défaut `TUBE` |
+| `GATE` | porte calée sur la clock | `fx.gate.div` : `1/4`, `3/16`, `1/8`, `1/8T`, `1/16`, défaut `3/16` |
 | `DROP` | trous tirés par double croche, motif fixe | |
-| `FLNG` | flanger balayé sur la clock | `FLNG2` : durée du balayage |
-| `LFO` | module la case placée juste avant elle, calé sur la clock | `LFO2` : période |
+| `FLNG` | flanger balayé sur la clock | `fx.flng.rate` : `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`, défaut `4B` |
+| `LFO` | module la case placée juste avant elle, calé sur la clock | `fx.lfo.rate` : de `8B` à `1/16`, 8 crans, défaut `1B` |
 
-Soit 21 valeurs après `OFF`. Les effets de boucle de `miss-track`
+Soit 14 valeurs après `OFF` (21 avant la slice 26). Les effets de boucle de `miss-track`
 (`FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN`) et `DUCK` n'existent pas dans une
 partie.
 
-Réglages hors case, dans le patch : `fx.filt.res` (0,2),
+Autres réglages hors case, dans le patch : `fx.filt.res` (0,2),
 `fx.noise.level` (0,25), `fx.noise.res` (Q de 0,5 à 16, défaut 4),
 `fx.flng.feedback` (0 à 0,9, défaut 0,6), `fx.lfo.wave` (`TRI`, `SAW`,
 `SQR`, `RND`), et les six `fx.dist.*`.
@@ -741,7 +746,7 @@ soit le suréchantillonnage des voix, et retarde la partie de
 35 échantillons (0,73 ms) quand elle est en circuit. Drive à 0 : hors
 circuit, son intact au bit près.
 
-| Rang | `DIST2` | Forme |
+| Rang | `fx.dist.type` | Forme |
 |---|---|---|
 | 0 | `TUBE` | tangente hyperbolique, alternance négative à 70 % du gain |
 | 1 | `SOFT` | tangente hyperbolique symétrique |
@@ -765,7 +770,7 @@ fond sont faits pour une note, pas pour un accord.
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
 | `fxN.type` = `DIST` | drive : gain d'entrée de 0 à +36 dB, en parts égales de dB | 0 à 1 | 0 (hors circuit) |
-| `fxN.type` = `DIST2` | type, 12 crans | 0 à 1 | `TUBE` |
+| `fx.dist.type` | type, 12 crans, cité par son nom court (`TUBE`, `SOFT`, `HARD`, `DIODE`, `OVDR`, `LFOLD`, `SFOLD`, `ASYM`, `RECT`, `ZSQ`, `SSHP`, `STOMP`) | 12 crans | `TUBE` |
 | `fx.dist.mix` | part du son traité (0 : direct seul) | 0 à 1 | 1 |
 | `fx.dist.filter` | place du filtre | `OFF`, `PRE`, `POST` | `OFF` |
 | `fx.dist.freq` | coupure du filtre, en Hz | 20 à 20 000 | 2 000 |
@@ -1402,7 +1407,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
-| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; à coder, 26.A à 26.G |
+| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée en partie le 2026-12-29 (seconds sortis des cases, 407 tests verts, jamais écoutée) ; restent les 12 constantes de 26.A, puis 26.B à 26.G |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 

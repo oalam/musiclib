@@ -19,7 +19,7 @@ void Chorus::prepare (double sampleRate)
     chorHigh[3].set (chorus::lowHz, 1.3066, sampleRate);
 }
 
-void Chorus::update (float amount, float speed) noexcept
+void Chorus::updateHz (float amount, double hz) noexcept
 {
     if (amount > 0.0f && ! chorOn)
     {
@@ -32,7 +32,7 @@ void Chorus::update (float amount, float speed) noexcept
     chorOn = amount > 0.0f;
     chorWetTarget = chorus::mix * amount;
     chorDepthTarget = (float) (0.001 * chorus::depthMs * rate) * amount;
-    const double turn = 2.0 * pi * chorus::hz (speed) / rate; // angle par echantillon
+    const double turn = 2.0 * pi * hz / rate; // angle par echantillon
     chorTurnCos = (float) std::cos (turn);
     chorTurnSin = (float) std::sin (turn);
     const float radius = std::sqrt (chorSin * chorSin + chorCos * chorCos); // le point reste sur le cercle

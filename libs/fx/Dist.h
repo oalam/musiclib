@@ -10,6 +10,8 @@ namespace dist
 {
     /** Types de DIST2, dans l'ordre des crans (SPEC.md de miss-tables, slice 7.F). */
     enum Type { tube, soft, hard, diode, ovdr, linFold, sinFold, asym, rect, zeroSq, sinShp, stomp, types };
+    // Noms courts des types, dans l'ordre : ceux des ecrans et des patchs de miss-tables (`fx.dist.type`).
+    inline constexpr std::array<const char*, types> names { "TUBE", "SOFT", "HARD", "DIODE", "OVDR", "LFOLD", "SFOLD", "ASYM", "RECT", "ZSQ", "SSHP", "STOMP" };
 
     inline constexpr double driveDb = 36.0;     // drive a fond : gain d'entree
     // Replis (LIN FOLD, SIN FOLD) : rien ne se replie sous 1, et une note seule entre vers 0,2.

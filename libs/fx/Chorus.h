@@ -30,7 +30,9 @@ public:
 
     void prepare (double sampleRate);
     /** `amount` de 0 a 1 ; 0 : hors circuit. `speed` de 0 a 1. */
-    void update (float amount, float speed) noexcept;
+    void update (float amount, float speed) noexcept { updateHz (amount, chorus::hz (speed)); }
+    /** Comme `update`, la vitesse donnee en Hz (miss-tables, slice 26 : `fx.chor.rate`). */
+    void updateHz (float amount, double hz) noexcept;
     bool on() const noexcept { return chorOn; }
     /** Tour de la modulation, de 0 a 1. */
     float phase() const noexcept;

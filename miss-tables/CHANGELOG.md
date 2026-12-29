@@ -6,6 +6,30 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+### Modifié
+
+- [26.A] Une case `FX` = un effet = son niveau. Les sept seconds
+  (`COMB2`, `CHOR2`, `NOISE2`, `DIST2`, `GATE2`, `FLNG2`, `LFO2`) ne se
+  posent plus dans une case : ce sont des réglages du patch,
+  `fx.comb.note` (demi-tons au-dessus de do 2), `fx.chor.rate` (Hz),
+  `fx.noise.type`, `fx.dist.type`, `fx.gate.div`, `fx.flng.rate`,
+  `fx.lfo.rate` (cités par leur nom). `fxN.type` passe de 21 à
+  14 valeurs après `OFF`. Leurs défauts sont les neutres d'avant.
+- [26.A] Anciens patchs encore lus : un second posé dans une case est
+  converti au chargement, la case libérée ; Sauver réécrit le fichier
+  sous les nouveaux noms. Une route qui visait la case suit le réglage
+  s'il est continu, sinon elle est retirée.
+- [26.A] Non-régression sur les 215 patchs (phrase de
+  `miss-tables-render`, queue de 2 s) : 191 identiques à l'octet ;
+  22 patchs à `CHOR` diffèrent d'un pas de quantification du WAV
+  (3,05e-05, -90 dBFS), la vitesse du chorus étant désormais tenue en
+  Hz sur un flottant ; `essais/fx-chorus` (-52 dBFS) et `keys/orgue`
+  (-30 dBFS) portaient un `CHOR2` hors de son neutre, qui ne glisse
+  plus en 15 ms au chargement. Dans `keys/orgue`, la route de `macro3`
+  vers la vitesse du chorus est gardée mais sans effet jusqu'à la 26.C.
+- [26.A] Retiré avec les cases de second : la case `LFO` ne peut plus
+  moduler un second (elle ne vise que le niveau de la case d'avant).
+
 ### Ajouté
 
 - [27.A] `miss-tables-bench morph` : coût d'un calcul de cycle

@@ -9,10 +9,10 @@ namespace misstables
     {
         constexpr float snap = 1.0e-4f;
 
-        // Cran d'une valeur de 0 a 1 dans une liste de n crans egaux.
-        int notch(float value, int n)
+        // Rang d'un reglage a crans (fx.dist.type, fx.gate.div...), borne a ses n crans.
+        int rank(float value, int n)
         {
-            return std::clamp(static_cast<int>(value * static_cast<float>(n)), 0, n - 1);
+            return std::clamp(static_cast<int>(std::lround(value)), 0, n - 1);
         }
     }
 
@@ -31,21 +31,15 @@ namespace misstables
         flanger_.prepare(rate);
         dist_.prepare(rate);
         rate_ = rate;
-        const auto& table = effectTable();
-        for (int t = 1; t < efx::typeCount; ++t)
-            targets_[static_cast<std::size_t>(t)] = values_[static_cast<std::size_t>(t)] = table[static_cast<std::size_t>(t - 1)].neutral;
     }
 
     void PartFx::update(const std::array<float, param::count>& params, bool timed, double tick, const std::array<float, efx::cases>* shift)
     {
-        // Cible de chaque parametre : la valeur de la premiere case qui le
-        // tient, son neutre s'il n'est dans aucune. Un second sans son
-        // principal regle un effet hors circuit : sans effet.
+        // Cible de chaque effet : le niveau de la premiere case qui le tient,
+        // 0 (hors circuit) s'il n'est dans aucune.
         const auto& table = effectTable();
         std::array<bool, efx::typeCount> seen{};
-        std::array<int, efx::cases> held{}; // parametre que la case regle, efx::off si elle est libre ou en double
-        for (int t = 1; t < efx::typeCount; ++t)
-            targets_[static_cast<std::size_t>(t)] = table[static_cast<std::size_t>(t - 1)].neutral;
+        targets_.fill(0.0f);
         for (int c = 0; c < efx::cases; ++c)
         {
             const int type = std::clamp(static_cast<int>(params[static_cast<std::size_t>(param::ofFx(c, efx::type))]), 0, efx::typeCount - 1);
@@ -54,29 +48,27 @@ namespace misstables
                 continue;
             seen[static_cast<std::size_t>(type)] = true;
             const auto& entry = table[static_cast<std::size_t>(type - 1)];
-            held[static_cast<std::size_t>(c)] = type;
+            order_[static_cast<std::size_t>(c)] = type;
             const float v = params[static_cast<std::size_t>(param::ofFx(c, efx::value))]
                             + (shift != nullptr ? (*shift)[static_cast<std::size_t>(c)] : 0.0f);
             targets_[static_cast<std::size_t>(type)] = std::clamp(v, entry.bipolar ? -1.0f : 0.0f, 1.0f);
-            if (entry.principal == efx::off)
-                order_[static_cast<std::size_t>(c)] = type;
         }
         // Case LFO (slice 7.E) : elle deplace la cible de la case placee juste
         // avant elle, de la moitie de sa course de chaque cote a fond, au fil
         // de la position de la clock. Sans cible en case 1, apres une case
-        // libre, en double ou tenant LFO2. Le lissage des valeurs passe apres,
-        // comme dans miss-track.
+        // libre ou en double. Le lissage des valeurs passe apres, comme dans
+        // miss-track.
         for (int c = 1; c < efx::cases && timed; ++c)
         {
-            const int target = held[static_cast<std::size_t>(c - 1)];
-            if (held[static_cast<std::size_t>(c)] != efx::lfo || target == efx::off || target == efx::lfo2)
+            const int target = order_[static_cast<std::size_t>(c - 1)];
+            if (order_[static_cast<std::size_t>(c)] != efx::lfo || target == efx::off)
                 continue;
             const float depth = targets_[efx::lfo];
             if (depth == 0.0f)
                 break;
             const auto& entry = table[static_cast<std::size_t>(target - 1)];
             const float low = entry.bipolar ? -1.0f : 0.0f;
-            const int period = fx::lfo::ticks[static_cast<std::size_t>(notch(targets_[efx::lfo2], fx::lfo::rates))];
+            const int period = fx::lfo::ticks[static_cast<std::size_t>(rank(params[param::fxLfoRate], fx::lfo::rates))];
             const int wave = std::clamp(static_cast<int>(params[param::fxLfoWave]), 0, fx::lfo::waves - 1);
             float& aimed = targets_[static_cast<std::size_t>(target)];
             aimed = std::clamp(aimed + depth * fx::lfo::reach * (1.0f - low) * fx::lfo::shape(wave, tick, period), low, 1.0f);
@@ -89,30 +81,29 @@ namespace misstables
                 values_[i] = targets_[i];
         }
 
-        // Les seconds a crans lisent leur cible, pas la valeur lissee : un
-        // cran ne glisse pas.
+        // Les reglages hors case sont lus tels quels, sans lissage.
         filter_.update(values_[efx::filt], static_cast<double>(params[param::fxFiltRes]));
         kill_.update(values_[efx::kill]);
         lofi_.update(values_[efx::lofi]);
-        comb_.update(values_[efx::comb], notch(targets_[efx::comb2], fx::comb::notes));
-        chorus_.update(values_[efx::chor], values_[efx::chor2]);
+        comb_.update(values_[efx::comb], rank(params[param::fxCombNote], fx::comb::notes));
+        chorus_.updateHz(values_[efx::chor], static_cast<double>(params[param::fxChorRate]));
         noise_.setLevel(params[param::fxNoiseLevel]);
         noise_.setQ(static_cast<double>(params[param::fxNoiseRes]));
-        noise_.update(values_[efx::noise], notch(targets_[efx::noise2], fx::noise::types), false, 0.0, controlInterval);
+        noise_.update(values_[efx::noise], rank(params[param::fxNoiseType], fx::noise::types), false, 0.0, controlInterval);
 
         // Cales sur la clock : sans tempo, hors circuit. Le balayage de FLNG
         // part de la position 0 (le Start).
-        gate_.update(timed, values_[efx::gate], fx::gate::ticks[static_cast<std::size_t>(notch(targets_[efx::gate2], fx::gate::divisions))]);
+        gate_.update(timed, values_[efx::gate], fx::gate::ticks[static_cast<std::size_t>(rank(params[param::fxGateDiv], fx::gate::divisions))]);
         drop_.update(timed, values_[efx::drop]);
         flanger_.setFeedback(params[param::fxFlngFeedback]);
-        flanger_.update(timed, values_[efx::flng], fx::flanger::ticks[static_cast<std::size_t>(notch(targets_[efx::flng2], fx::flanger::rates))]);
+        flanger_.update(timed, values_[efx::flng], fx::flanger::ticks[static_cast<std::size_t>(rank(params[param::fxFlngRate], fx::flanger::rates))]);
 
         // DIST : le filtre n'est en circuit qu'avec la saturation. Il repart
         // d'un etat vide quand il entre dans le circuit ou change de forme.
         const bool distWasIdle = !dist_.on() && dist_.presence() <= 0.0f;
         // La compensation de niveau est recalculee a chaque reglage (64 points
         // de la forme) : on ne regle que ce qui a change.
-        const std::array<float, 4> distSet{values_[efx::dist], static_cast<float>(notch(targets_[efx::dist2], fx::dist::types)),
+        const std::array<float, 4> distSet{values_[efx::dist], static_cast<float>(rank(params[param::fxDistType], fx::dist::types)),
                                            params[param::fxDistMix], params[param::fxDistBias]};
         if (distSet != distSet_)
         {
@@ -193,7 +184,7 @@ namespace misstables
                         if (distPlace_ == efx::filterPost)
                             distFilter(l, r);
                         break;
-                    default: break; // GAIN, DLY, REV : apres les inserts, quelle que soit leur case
+                    default: break; // GAIN, DLY, REV : apres les inserts, quelle que soit leur case ; LFO : pas un insert
                 }
             }
             if (gainOn_)

@@ -388,16 +388,15 @@ TEST_CASE("effets : chaque case dessine l'effet qu'elle porte, la courbe de DIST
         CHECK(litAll(s) == inZone(s));
     }
 
-    // DIST : la courbe change avec le type de DIST2 et avec le drive.
+    // DIST : la courbe change avec fx.dist.type et avec le drive.
     patch.params[static_cast<std::size_t>(type)] = static_cast<float>(efx::dist);
-    patch.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::dist2);
     const auto curve = [&](float drive, float kind)
     {
         patch.params[static_cast<std::size_t>(val)] = drive;
-        patch.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = kind;
+        patch.params[param::fxDistType] = kind;
         return drawn(val, patch);
     };
-    const Screen tube = curve(0.6f, 0.0f), hard = curve(0.6f, 2.5f / 12.0f), rect = curve(0.6f, 8.5f / 12.0f), soft = curve(0.1f, 0.0f);
+    const Screen tube = curve(0.6f, fx::dist::tube), hard = curve(0.6f, fx::dist::hard), rect = curve(0.6f, fx::dist::rect), soft = curve(0.1f, fx::dist::tube);
     int tubeHard = 0, tubeRect = 0, tubeSoft = 0;
     for (int y = 0; y < icon::height; ++y)
         for (int x = 0; x < icon::width; ++x)

@@ -702,19 +702,8 @@ namespace misstables::icon
     {
         // ---- Effets et bus (slice 8.E.2) ---------------------------------
 
-        // Cran d'une valeur de 0 a 1 dans une liste de n crans egaux, comme PartFx.
-        int notch(float v, int n) { return std::clamp(static_cast<int>(v * static_cast<float>(n)), 0, n - 1); }
-
-        // Valeur du parametre d'effet `type` : celle de la premiere case qui
-        // le porte, sinon son neutre.
-        float effectValue(const Patch& patch, int type)
-        {
-            for (int c = 0; c < efx::cases; ++c)
-                if (static_cast<int>(value(patch, param::ofFx(c, efx::type))) == type)
-                    return value(patch, param::ofFx(c, efx::value));
-            const auto at = static_cast<std::size_t>(type - 1);
-            return at < effectTable().size() ? effectTable()[at].neutral : 0.0f;
-        }
+        // Rang d'un reglage a crans (fx.dist.type...), borne a ses n crans, comme PartFx.
+        int rank(const Patch& patch, int id, int n) { return std::clamp(static_cast<int>(std::lround(value(patch, id))), 0, n - 1); }
 
         // Ecart entre deux echos, en colonnes : le temps du delay du bus sur une mesure.
         int echoStep(const Patch& patch, int w = W)
@@ -723,7 +712,6 @@ namespace misstables::icon
             return std::max(4, w * bus::delayTicks[at] / 96);
         }
 
-        constexpr std::array<const char*, fx::dist::types> distNames{"TUBE", "SOFT", "HARD", "DIODE", "OVDR", "LFOLD", "SFOLD", "ASYM", "RECT", "ZSQ", "SSHP", "STOMP"};
 
         // DIST : la courbe de transfert mesuree sur fx::Dist lui-meme. Un
         // sinus de 100 Hz au niveau d'une note seule (0,2) traverse l'effet ;
@@ -785,23 +773,13 @@ namespace misstables::icon
                 case efx::filt: fi::filt(pen, v, 100.0f * value(patch, param::fxFiltRes)); break;
                 case efx::kill: fi::kill(pen, v); break;
                 case efx::lofi: fi::lofi(pen, v); break;
-                case efx::comb: fi::comb(pen, v, notch(effectValue(patch, efx::comb2), fx::comb::notes)); break;
-                case efx::comb2: fi::comb2(pen, notch(v, fx::comb::notes)); break;
+                case efx::comb: fi::comb(pen, v, rank(patch, param::fxCombNote, fx::comb::notes)); break;
                 case efx::chor: fi::chor(pen, v, 0.0f); break;
-                case efx::chor2: fi::chor2(pen, v); break;
-                case efx::noise: fi::noise(pen, std::max(0.0f, v), notch(effectValue(patch, efx::noise2), fx::noise::types)); break;
-                case efx::noise2: fi::noise2(pen, notch(v, fx::noise::types)); break;
+                case efx::noise: fi::noise(pen, std::max(0.0f, v), rank(patch, param::fxNoiseType, fx::noise::types)); break;
                 case efx::gain: fi::gain(pen, v); break;
                 case efx::dly: fi::echoes(pen, std::max(0.0f, v), value(patch, busFirst + bus::delayFeedback), echoStep(patch), false); break;
                 case efx::rev: fi::rev(pen, std::max(0.0f, v)); break;
-                case efx::dist: drawDist(pen, notch(effectValue(patch, efx::dist2), fx::dist::types), v, value(patch, param::fxDistBias)); break;
-                case efx::dist2:
-                {
-                    // Le type : sa courbe au drive de DIST, ou a mi-course s'il est a zero.
-                    const float drive = effectValue(patch, efx::dist);
-                    drawDist(pen, notch(v, fx::dist::types), drive > 0.0f ? drive : 0.5f, value(patch, param::fxDistBias));
-                    break;
-                }
+                case efx::dist: drawDist(pen, rank(patch, param::fxDistType, fx::dist::types), v, value(patch, param::fxDistBias)); break;
                 default: drawLevel(pen, std::clamp(std::abs(v), 0.0f, 1.0f)); break; // effet sans dessin : sa valeur en barre
             }
         }
@@ -1855,12 +1833,9 @@ namespace misstables::icon
         const ParamInfo& info = infoOf(id);
         if (const int c = fxCaseOf(id); c >= 0)
         {
-            // DIST et DIST2 : le type en clair, la courbe seule ne le nomme pas.
-            const int type = static_cast<int>(value(patch, param::ofFx(c, efx::type)));
-            if (type == efx::dist)
-                return distNames[static_cast<std::size_t>(notch(effectValue(patch, efx::dist2), fx::dist::types))];
-            if (type == efx::dist2)
-                return distNames[static_cast<std::size_t>(notch(v, fx::dist::types))];
+            // DIST : le type en clair, la courbe seule ne le nomme pas.
+            if (static_cast<int>(value(patch, param::ofFx(c, efx::type))) == efx::dist)
+                return fx::dist::names[static_cast<std::size_t>(rank(patch, param::fxDistType, fx::dist::types))];
             return {};
         }
         if (isBus(id))

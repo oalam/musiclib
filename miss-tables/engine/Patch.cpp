@@ -1,5 +1,6 @@
 #include "engine/Patch.h"
 
+#include "engine/Effects.h"
 #include "engine/Source.h"
 #include "engine/TableBank.h"
 
@@ -91,6 +92,92 @@ namespace misstables
         }
 
         void parseParam(const std::string& name, const json& value, int id, Patch& patch, const std::filesystem::path& tableFolder);
+
+        // Anciens patchs (ARBITRAGES.md, slice 26.A) : jusqu'a la v0.78, un
+        // second (COMB2, DIST2...) se posait dans une case. Il est converti
+        // ici vers son reglage hors case, par la loi que le moteur appliquait
+        // a la valeur de la case, et la case est liberee. Seule la premiere
+        // case d'un second compte, comme avant ; un reglage deja ecrit sous
+        // son nouveau nom l'emporte. Une route qui visait la case suit le
+        // reglage s'il est continu, sinon elle est retiree.
+        struct LegacySecond
+        {
+            std::string_view type; // ancienne valeur de fxN.type
+            std::string_view name; // reglage qui la remplace
+            int steps;             // nombre de crans ; 0 : la vitesse du chorus, en Hz
+            const char* const* names; // noms des crans, nul : le rang s'ecrit en nombre
+        };
+
+        const std::array<LegacySecond, 7>& legacySeconds()
+        {
+            static const std::array<LegacySecond, 7> list{{
+                {"COMB2", "fx.comb.note", fx::comb::notes, nullptr},
+                {"CHOR2", "fx.chor.rate", 0, nullptr},
+                {"NOISE2", "fx.noise.type", fx::noise::types, fx::noise::names.data()},
+                {"DIST2", "fx.dist.type", fx::dist::types, fx::dist::names.data()},
+                {"GATE2", "fx.gate.div", fx::gate::divisions, fx::gate::names.data()},
+                {"FLNG2", "fx.flng.rate", fx::flanger::rates, fx::flanger::names.data()},
+                {"LFO2", "fx.lfo.rate", fx::lfo::rates, fx::lfo::names.data()},
+            }};
+            return list;
+        }
+
+        template <typename Json>
+        void convertLegacyEffects(Json& params, Json* routes)
+        {
+            if (!params.is_object())
+                return;
+            std::array<bool, 7> seen{};
+            for (int c = 1; c <= efx::cases; ++c)
+            {
+                const std::string typeKey = "fx" + std::to_string(c) + ".type";
+                const std::string valueKey = "fx" + std::to_string(c) + ".value";
+                const auto type = params.find(typeKey);
+                if (type == params.end() || !type->is_string())
+                    continue;
+                const auto& list = legacySeconds();
+                const auto second = std::find_if(list.begin(), list.end(), [&](const LegacySecond& s) { return s.type == type->template get<std::string>(); });
+                if (second == list.end())
+                    continue;
+                const auto value = params.find(valueKey);
+                const float v = std::clamp(value != params.end() && value->is_number() ? value->template get<float>() : 0.0f, 0.0f, 1.0f);
+                bool& done = seen[static_cast<std::size_t>(second - list.begin())];
+                const std::string name(second->name);
+                if (!done && !params.contains(name))
+                {
+                    if (second->steps == 0)
+                        params[name] = std::clamp(static_cast<float>(fx::chorus::hz(static_cast<double>(v))), static_cast<float>(fx::chorus::slowHz),
+                                                  static_cast<float>(fx::chorus::fastHz));
+                    else
+                    {
+                        const int step = std::clamp(static_cast<int>(v * static_cast<float>(second->steps)), 0, second->steps - 1);
+                        if (second->names != nullptr)
+                            params[name] = second->names[step];
+                        else
+                            params[name] = step;
+                    }
+                }
+                done = true;
+                params.erase(typeKey);
+                params.erase(valueKey);
+                if (routes == nullptr || !routes->is_array())
+                    continue;
+                const bool continuous = paramTable()[static_cast<std::size_t>(findParam(name))].continuous;
+                for (auto route = routes->begin(); route != routes->end();)
+                {
+                    if (route->is_object() && route->value("dest", std::string()) == valueKey)
+                    {
+                        if (!continuous)
+                        {
+                            route = routes->erase(route);
+                            continue;
+                        }
+                        (*route)["dest"] = name;
+                    }
+                    ++route;
+                }
+            }
+        }
 
         void parseParams(const json& params, Patch& patch, const std::filesystem::path& tableFolder)
         {
@@ -305,7 +392,9 @@ namespace misstables
     {
         try
         {
-            const json root = json::parse(text);
+            json root = json::parse(text);
+            if (root.is_object() && root.contains("params"))
+                convertLegacyEffects(root["params"], root.contains("routes") ? &root["routes"] : nullptr);
             Patch patch = defaultPatch();
             patch.name = root.value("name", std::string("sans nom"));
             if (root.contains("params"))
@@ -438,6 +527,10 @@ namespace misstables
         try
         {
             auto root = nlohmann::ordered_json::parse(text);
+            // Un ancien second pose dans une case (slice 26.A) est recrit sous
+            // son nom de reglage : le fichier sauve n'en porte plus.
+            if (root.is_object() && root.contains("params"))
+                convertLegacyEffects(root["params"], root.contains("routes") ? &root["routes"] : nullptr);
             if (!root.contains("name"))
                 root["name"] = edited.name;
             // Cases de la source (slice 13.A) : une seule forme ecrite par

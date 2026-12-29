@@ -8142,6 +8142,43 @@ cadrage) :
    (`FMAX`, `LOW`, `HIGH`, `RISE`, `OPEN`, `EDGE`, `MAX`, `LONG`,
    `SHRT`, `FHPF`, `MIX`, `RCH`).
 
+**Ajouté par l'utilisateur le 2026-12-29** : les vignettes des effets
+reprennent les pictogrammes des Elektron (lot 26.B). Révise la
+proposition 11 du premier cadrage (« vignettes des seconds reprises
+telles quelles ») là où un pictogramme Elektron existe.
+
+### État de la 26.A (2026-12-29, codée en partie, 407 tests verts, jamais écoutée)
+
+- **Fait** : les 7 seconds sont des réglages du patch (`fx.comb.note`,
+  `fx.chor.rate`, `fx.noise.type`, `fx.dist.type`, `fx.gate.div`,
+  `fx.flng.rate`, `fx.lfo.rate`), `fxN.type` réduit à 14 valeurs,
+  anciens patchs convertis au chargement et réécrits à la sauvegarde.
+  Code : `engine/Effects`, `engine/blocks/Effects.cpp`, `engine/Params`,
+  `engine/Patch.cpp`, `engine/Icons.cpp` ; `libs/fx` (`Chorus::updateHz`,
+  `dist::names`).
+- **Non-régression** (215 patchs, phrase de `miss-tables-render`,
+  queue de 2 s) : 191 identiques à l'octet ; 22 patchs à `CHOR` à un
+  pas de quantification près (-90 dBFS), parce que la vitesse du chorus
+  est tenue en Hz sur un flottant ; `essais/fx-chorus` (-52 dBFS) et
+  `keys/orgue` (-30 dBFS) portaient un `CHOR2` hors neutre. La
+  proposition 4 (« au bit près ») n'est donc tenue qu'à -90 dBFS pour
+  le chorus.
+- **Choix faits en codant** : noms courts des types de `DIST` dans le
+  patch, ceux des écrans (`LFOLD`, `SFOLD`, `ZSQ`, `SSHP`), pas les
+  noms longs de la table du SPEC.md ; les nouveaux réglages sont en fin
+  de table des paramètres ; `fx.comb.note` et `fx.chor.rate` sont
+  continus (destinations de route possibles), les cinq autres à crans.
+- **Perdu en route, attendu** : la case `LFO` ne module plus un second
+  (plus de case à viser) ; dans `keys/orgue`, la route de `macro3` vers
+  la vitesse du chorus est lue mais sans effet jusqu'à la 26.C.
+- **Reste dans la 26.A** : ouvrir les 12 constantes de `libs/fx`
+  (`FMAX`, `LOW`, `HIGH`, `RISE`, `OPEN`, `EDGE`, `MAX`, `LONG`,
+  `SHRT`, `FHPF`, `MIX`, `RCH`) en réglages du patch.
+- **Non fait** : façade et pages (26.B ; les pages `FX2` et `FXDIST`
+  sont inchangées, les 7 réglages n'ont pas encore de case à l'écran),
+  `manual/20-patch.md` (26.D), `miss-track` non reconstruit après la
+  retouche de `libs/fx`.
+
 **Découpage proposé :**
 
 | Lot | Contenu |

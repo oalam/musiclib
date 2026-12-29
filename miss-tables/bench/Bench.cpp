@@ -142,11 +142,11 @@ namespace
                 p.params[static_cast<std::size_t>(param::ofFilter(1, flt::morph))] = 1.0f;
             }
         }
-        if (c.cells == 600) // STACK FB et un gabarit d'effets plein (slice 7.B) : 6 effets, 2 seconds
+        if (c.cells == 600) // STACK FB et un gabarit d'effets (slice 7.B) : 7 effets ; la case 5 tenait COMB2 avant la slice 26
         {
             matrixPreset("STACK FB", s);
             constexpr std::array<std::pair<efx::Type, float>, efx::cases> cases{{{efx::lofi, 0.4f}, {efx::filt, -0.3f}, {efx::kill, 0.5f},
-                                                                               {efx::comb, 0.5f}, {efx::comb2, 0.3f}, {efx::chor, 0.8f},
+                                                                               {efx::comb, 0.5f}, {efx::off, 0.0f}, {efx::chor, 0.8f},
                                                                                {efx::noise, 0.6f}, {efx::gain, -0.3f}}};
             for (int i = 0; i < efx::cases; ++i)
             {
@@ -158,7 +158,7 @@ namespace
         {
             matrixPreset("STACK FB", s);
             constexpr std::array<std::pair<efx::Type, float>, efx::cases> cases{{{efx::lofi, 0.4f}, {efx::filt, -0.3f}, {efx::kill, 0.5f},
-                                                                               {efx::comb, 0.5f}, {efx::comb2, 0.3f}, {efx::chor, 0.8f},
+                                                                               {efx::comb, 0.5f}, {efx::off, 0.0f}, {efx::chor, 0.8f},
                                                                                {efx::dly, 0.5f}, {efx::rev, 0.5f}}};
             for (int i = 0; i < efx::cases; ++i)
             {
@@ -175,15 +175,14 @@ namespace
             matrixPreset("STACK FB", s);
             p.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::dist);
             p.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] = 0.6f;
-            p.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::dist2);
-            p.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] = 6.5f / 12.0f;
+            p.params[param::fxDistType] = static_cast<float>(fx::dist::sinFold);
             p.params[param::fxDistFilter] = static_cast<float>(efx::filterPost);
         }
         if (c.cells == 603) // STACK FB et les trois effets cales sur la clock (slice 7.D)
         {
             matrixPreset("STACK FB", s);
-            constexpr std::array<std::pair<efx::Type, float>, 5> cases{{{efx::gate, 0.8f}, {efx::gate2, 0.5f}, {efx::drop, 0.4f},
-                                                                      {efx::flng, 0.8f}, {efx::flng2, 0.6f}}};
+            constexpr std::array<std::pair<efx::Type, float>, 5> cases{{{efx::gate, 0.8f}, {efx::off, 0.0f}, {efx::drop, 0.4f},
+                                                                      {efx::flng, 0.8f}, {efx::off, 0.0f}}};
             for (std::size_t i = 0; i < cases.size(); ++i)
             {
                 p.params[static_cast<std::size_t>(param::ofFx(static_cast<int>(i), efx::type))] = static_cast<float>(cases[i].first);

@@ -4,6 +4,14 @@ Format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). La version
 suit `CMakeLists.txt`. Les entrées balisent la slice de
 `../miss-tables/SPEC.md` entre crochets.
 
+## [Non publié]
+
+### Ajouté
+
+- [26.A] `fx::Chorus::updateHz` : la vitesse donnée en Hz ; `update`
+  l'appelle, aucun son ne change. `fx::dist::names` : noms courts des
+  12 types de `DIST`, pour les patchs et les écrans de `miss-tables`.
+
 ## [0.12.0] - 2026-12-26
 
 ### Ajouté
