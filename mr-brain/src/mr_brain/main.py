@@ -303,6 +303,14 @@ def cmd_play(
         return Selector(list_projects(), read_last(), read_sync(), free_gb())
 
     engine = Engine(cfg, clock, project, catalog)
+    if project_path is not None:  # slice 39 : patchs du synthé par pattern
+        from mr_brain.patterns import PatternsError, load_patterns, patterns_path
+
+        table_path = patterns_path(project_path)
+        try:
+            engine.set_patterns(load_patterns(table_path), table_path)
+        except PatternsError as exc:
+            print(f"patchs par pattern ignorés : {exc}")
     engine.synth_direct = synth  # sans DT2, les tracks 13 et 14 sont au synthé (34.C)
     engine.arp_user = load_bank(cfg.arp)  # presets sauvés depuis la MK2, avant la session
     engine.armed = load_armed()  # projets dont la session s'enregistre (REC à la sélection)

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from mr_brain import remote
 from mr_brain.aseq import Sequence
 from mr_brain.clock import ClockTracker
 from mr_brain.config import Config
@@ -19,9 +20,11 @@ from mr_brain.engine import (
 )
 from mr_brain.hid_mk2 import BUTTONS, LED_MAX, ButtonEvent, EncoderEvent, PadEvent, pad_label
 from mr_brain.layouts import scale
+from mr_brain.patterns import PatternTable
 from mr_brain.presets import SeqSlot
 from mr_brain.project import Bank, Project
 from mr_brain.quantize import QUANTIZE_CYCLE
+from mr_brain.remote import PatchSysex
 from mr_brain.repeat import DIVISIONS
 from mr_brain.selection import Entry, Selector
 from mr_brain.session import Session
@@ -3145,3 +3148,89 @@ def test_scene_shows_the_perf_page_and_a_zone_leaves_it(cfg: Config) -> None:
     assert (3 * SECOND, Remote(108, 127)) in back and eng.perf and eng.zone is None
     eng.handle(ButtonEvent("BROWSE_RIGHT", True), 4 * SECOND)  # une flèche de page aussi
     assert not eng.perf
+
+
+# --- slice 39.A : patchs du synthé par pattern de la DT2 -------------------------
+
+
+def _patch_msgs(out: list[Timed]) -> list[tuple[int, tuple[int, ...]]]:
+    return [(t, m.data) for t, m in out if isinstance(m, PatchSysex)]
+
+
+def _brume_corne() -> PatternTable:
+    return PatternTable(patterns={"D04": {13: "pad/brume", 14: "lead/corne"}})
+
+
+def test_set_patterns_prepares_every_patch_once_and_applies_nothing(cfg: Config) -> None:
+    eng = Engine(cfg)
+    eng.set_patterns(_brume_corne())
+    out = _patch_msgs(eng.tick(0))
+    assert out == [
+        (0, remote.patch_prepare(0, "lead/corne").data),
+        (0, remote.patch_prepare(0, "pad/brume").data),
+    ]
+
+
+def test_pattern_patches_prepared_at_pc_and_applied_at_the_bar(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(1))
+    eng.on_start()
+    eng.set_patterns(_brume_corne())
+    eng.tick(TICK)  # les préparations du chargement sont parties
+    advance(eng, 1, 3 * 96 + 86 + 1)  # 10 clocks avant la 5ᵉ mesure
+    eng.on_program_change(16 * 3 + 3)  # D04
+    now = (3 * 96 + 86) * TICK
+    assert _patch_msgs(eng.tick(now)) == [
+        (now, remote.patch_prepare(0, "pad/brume").data),
+        (now, remote.patch_prepare(1, "lead/corne").data),
+    ]
+    assert eng.log[-1] == "D04 : pad/brume, lead/corne à la barre 5"
+    sent: list[tuple[int, tuple[int, ...]]] = []
+    for k in range(3 * 96 + 87, 4 * 96 + 20):
+        eng.clock.tick(k * TICK)
+        sent += _patch_msgs(eng.tick(k * TICK))
+    assert [data for _, data in sent] == [remote.patch_apply(0).data, remote.patch_apply(1).data]
+    bar = 4 * 96 * TICK  # la barre où la DT2 change
+    assert all(abs(t - bar) < TICK // 4 for t, _ in sent)
+    # le même pattern redemandé : les patchs sont en place, rien ne part, aucune note coupée
+    eng.on_program_change(16 * 3 + 3)
+    assert _patch_msgs(eng.tick((4 * 96 + 20) * TICK)) == []
+
+
+def test_pattern_patches_right_away_when_stopped(cfg: Config) -> None:
+    eng = Engine(cfg)
+    eng.set_patterns(PatternTable(patterns={"A06": {14: "lead/corne"}}))
+    eng.tick(0)
+    eng.on_program_change(5)  # A06, entrée partielle : la partie 1 garde son patch
+    assert _patch_msgs(eng.tick(7)) == [
+        (7, remote.patch_prepare(1, "lead/corne").data),
+        (7, remote.patch_apply(1).data),
+    ]
+    eng.on_program_change(6)  # A07, sans entrée : les patchs en place sont gardés
+    assert _patch_msgs(eng.tick(8)) == []
+
+
+def test_second_program_change_before_the_bar_wins(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(1))
+    eng.on_start()
+    eng.set_patterns(PatternTable(patterns={"A01": {13: "pad/brume"}, "A02": {13: "bass/sub"}}))
+    eng.tick(TICK)
+    advance(eng, 1, 3 * 96 + 80)
+    eng.on_program_change(0)
+    eng.on_program_change(1)
+    sent: list[tuple[int, tuple[int, ...]]] = []
+    for k in range(3 * 96 + 80, 4 * 96 + 20):
+        eng.clock.tick(k * TICK)
+        sent += _patch_msgs(eng.tick(k * TICK))
+    assert [data for _, data in sent] == [
+        remote.patch_prepare(0, "pad/brume").data,
+        remote.patch_prepare(0, "bass/sub").data,  # remplace la préparation d'avant
+        remote.patch_apply(0).data,  # un seul « applique »
+    ]
+
+
+def test_track_outside_the_synth_is_ignored(cfg: Config) -> None:
+    eng = Engine(cfg)
+    eng.set_patterns(PatternTable(patterns={"A01": {5: "pad/brume"}}))
+    eng.tick(0)
+    eng.on_program_change(0)
+    assert _patch_msgs(eng.tick(1)) == []

@@ -38,3 +38,10 @@ def test_last_project_round_trip(tmp_path: Path) -> None:
     assert read_last(state) is None
     write_last("solaris", state)
     assert read_last(state) == "solaris"
+
+
+def test_patterns_file_is_not_a_project(tmp_path: Path) -> None:
+    """39.A : `<set>.patterns.yaml` vit à côté du projet sans entrer dans la liste."""
+    directory = _projects(tmp_path)
+    (directory / "solaris.patterns.yaml").write_text("A12: {13: pad/brume}\n")
+    assert [e.name for e in list_projects(directory)] == ["broken", "solaris"]

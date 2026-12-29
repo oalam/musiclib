@@ -62,6 +62,7 @@ import math
 import random
 from collections.abc import Callable
 from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import Literal
 
 from mr_brain import remote, timing, transit, voice
@@ -148,6 +149,7 @@ from mr_brain.loop import (
     Value,
 )
 from mr_brain.loop import Pressure as PadPressure
+from mr_brain.patterns import PatternsError, PatternTable, load_patterns, patterns_path
 from mr_brain.phrase import BLOCK_BARS, PhraseCounter, PhraseLength, PhraseState, pattern_label
 from mr_brain.presets import SeqSlot, user_name
 from mr_brain.project import Bank, Project
@@ -159,7 +161,7 @@ from mr_brain.quantize import (
     nearest,
     swing_offset,
 )
-from mr_brain.remote import ZONES, Remote
+from mr_brain.remote import ZONES, PatchSysex, Remote
 from mr_brain.repeat import DIVISION_TICKS, DIVISIONS, GATE
 from mr_brain.selection import Selector
 from mr_brain.session import FaderValue, Session
@@ -211,7 +213,15 @@ class Aftertouch:
 
 
 MidiOut = (
-    NoteOn | NoteOff | ControlChange | ProgramChange | PitchBend | Aftertouch | Remote | Transit
+    NoteOn
+    | NoteOff
+    | ControlChange
+    | ProgramChange
+    | PitchBend
+    | Aftertouch
+    | Remote
+    | Transit
+    | PatchSysex
 )
 MODIFIERS = ("MUTE", "SELECT", "SOLO")  # tenus, + pad : commande, pas de note (36.B)
 # slice 36.A : un seul mode à la fois, on en sort en entrant dans un autre
@@ -454,7 +464,14 @@ class Engine:
         self.zone: int | None = None  # dernière zone choisie, pour l'écran et les LED
         self.perf = False  # slice 37 : l'app montre la page PERF (macros des deux parties)
         # commandes en attente pour les apps, rendues par handle et tick
-        self._remote: list[Remote | Transit] = []
+        self._remote: list[Remote | Transit | PatchSysex] = []
+        # slice 39 : patchs du synthé par pattern de la DT2
+        self.patterns = PatternTable()
+        self.patterns_path: Path | None = None  # fichier de la table, None : pas de projet
+        # « applique » à envoyer à la barre : (ticks depuis le Start, [(partie, nom)])
+        self._patch_due: tuple[int, list[tuple[int, str]]] | None = None
+        # dernier patch demandé par la table, par partie ; None : inconnu (BROWSE, lancement)
+        self._patch_asked: dict[int, str | None] = {}
         # 35.B, 35.C : transition miss-track. Armée : SHIFT tenu après un bouton d'écran.
         self.transit_armed = False
         self.transit_locked = False  # verrou : SHIFT relâché ne sort plus
@@ -1065,6 +1082,7 @@ class Engine:
                     self.last_control = "TRKZ fade " + ("+" if ev.delta > 0 else "-")
                 elif self.browsing:  # 34.E : un patch par cran, chargé par l'app
                     self._remote += remote.patch(ev.delta)
+                    self._patch_browsed()
                     self.last_control = "SYN patch " + ("+" if ev.delta > 0 else "-")
                 elif "SWING" in self._held_buttons:
                     self.swing = clamp_swing(self.swing + ev.delta)
@@ -2580,9 +2598,67 @@ class Engine:
             self.phrase.pattern = label
             if length is not None:
                 self.phrase.length = length
+            self._recall_patches(label, None)
             return
         at = self.phrase.reset_next_bar(ticks, pattern=label, length=length)
         self.log.append(f"PC {label} -> mesure 1 à la barre {at + 1}")
+        self._recall_patches(label, at)
+
+    # --- slice 39 : patchs du synthé par pattern ----------------------------------
+
+    def set_patterns(self, table: PatternTable, path: Path | None = None) -> None:
+        """Table du projet. Chaque patch cité est préparé une fois par l'app : la première
+        lecture d'une table de fichier y prend jusqu'à 0,25 s (28.B de miss-tables), plus
+        que l'avance du Program Change. Rien n'est appliqué."""
+        self.patterns = table
+        self.patterns_path = path
+        self._patch_due = None
+        self._remote += [remote.patch_prepare(0, name) for name in table.names()]
+
+    def _recall_patches(self, label: str, bar: int | None) -> None:
+        """Program Change reçu : « prépare » tout de suite, « applique » à la barre `bar`
+        où la DT2 change (None : transport arrêté, tout de suite). Pattern sans entrée,
+        track hors du synthé, patch déjà demandé pour cette partie : rien. Un Program
+        Change d'avant, pas encore appliqué, est abandonné."""
+        channels = self.cfg.synth.channels
+        wanted = [
+            (channels.index(track), name)
+            for track, name in sorted(self.patterns.patches(label).items())
+            if track in channels and self._patch_asked.get(channels.index(track)) != name
+        ]
+        self._patch_due = None
+        if not wanted:
+            return
+        self._remote += [remote.patch_prepare(part, name) for part, name in wanted]
+        names = ", ".join(name for _, name in wanted)
+        if bar is None:
+            self._remote += [remote.patch_apply(part) for part, _ in wanted]
+            self._patch_asked.update(wanted)
+            self.log.append(f"{label} : {names}")
+            return
+        self._patch_due = (bar * TICKS_PER_BAR, wanted)
+        self.log.append(f"{label} : {names} à la barre {bar + 1}")
+
+    def _patch_tick(self, now: int, horizon: int) -> list[Timed]:
+        """« Applique » des patchs préparés, daté à la barre du changement de pattern.
+        Transport arrêté avant la barre : tout de suite, comme la DT2."""
+        if self._patch_due is None:
+            return []
+        ticks, wanted = self._patch_due
+        at: float = now
+        if self.clock.ticks_since_start is not None:
+            due = self.clock.position_time(ticks)
+            if due is None or due >= horizon:
+                return []
+            at = due
+        self._patch_due = None
+        self._patch_asked.update(wanted)
+        return [(max(int(at), now), remote.patch_apply(part)) for part, _ in wanted]
+
+    def _patch_browsed(self) -> None:
+        """Patch choisi à BROWSE : celui de la partie visée n'est plus celui de la table."""
+        if self.synth_part is not None:
+            self._patch_asked[self.synth_part] = None
 
     def _recalibrate(self, first_bar: int) -> bool:
         ticks = self.clock.ticks_since_start
@@ -2613,6 +2689,13 @@ class Engine:
             return
         self.selector = None
         self.set_project(entry.project)
+        path = patterns_path(entry.path)
+        try:
+            self.set_patterns(load_patterns(path), path)
+        except PatternsError as exc:
+            self.set_patterns(PatternTable(), path)
+            self.log.append(str(exc))
+            self._note("patterns: invalid file")
         self.loaded = entry.name
         self._note(f"project {entry.name}")
 
@@ -2979,6 +3062,7 @@ class Engine:
             if self.browsing:
                 step = -1 if name == "MASTER_LEFT" else 1
                 self._remote.append(remote.family(step))
+                self._patch_browsed()
                 self.last_control = "SYN family " + ("+" if step > 0 else "-")
                 self.leds_dirty = True
             return
@@ -3198,6 +3282,7 @@ class Engine:
             if pad in self._attacks:  # `_fire` rappelle `tick` (arpège, repeat) : déjà parti
                 out += self._fire(pad, now)
         horizon = now + int(self.cfg.play.horizon_ms * 1e6)
+        out += self._patch_tick(now, horizon)
         out += self._loop_tick(now, horizon)  # avant l'arpège : il joue leurs réglages
         div = DIVISION_TICKS[self.division]
         for pad, rep in self._repeats.items():

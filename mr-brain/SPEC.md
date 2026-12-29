@@ -881,6 +881,40 @@ est chargé.
 - Familles, ordre, exclusion du dossier `essais` : l'affaire de l'app
   (`miss-tables/ARBITRAGES.md`, 21.E).
 
+### Patchs du synthé par pattern (39.A, à essayer)
+
+Exemple : `projects/solaris.patterns.yaml` contient
+`A12: {13: pad/brume, 14: lead/corne}`. La DT2 annonce A12 : `mr-brain`
+fait préparer les deux patchs par l'app, puis les fait jouer à la barre
+où la DT2 change.
+
+- **Fichier** : `projects/<set>.patterns.yaml`, à côté du projet,
+  versionné. Une entrée par pattern (`A01` à `H16`), un patch par track
+  du synthé (13, 14). Le nom est le chemin sous `miss-tables/patches/`,
+  sans `.json`. Un fichier invalide est refusé avec son motif, la table
+  reste vide. Il n'entre pas dans la liste des projets.
+- **Entrée partielle** : la track non citée garde son patch. **Pattern
+  sans entrée** : les patchs en place sont gardés.
+- **Au chargement du projet** : chaque patch cité est préparé une fois
+  par l'app, sans être joué, pour que ses tables de fichier soient déjà
+  en mémoire.
+
+| Instant | Envoi au port du synthé |
+|---|---|
+| Program Change reçu | « prépare », un par track citée : `F0 7D 04 <partie> <nom> F7` |
+| barre où la DT2 change (celle où le compteur de phrases repart) | « applique » : `F0 7D 05 <partie> F7`, daté par l'ordonnanceur |
+| transport arrêté | les deux à la suite |
+
+- **Patch déjà demandé pour cette partie** : rien ne part, les notes ne
+  sont pas coupées. Un patch choisi à BROWSE fait oublier ce souvenir
+  pour la partie visée.
+- **Second Program Change avant la barre** : le dernier l'emporte.
+- **Stop avant la barre** : « applique » part tout de suite.
+- **Sans DT2** (`play --synth` seul) : pas de Program Change, pas de
+  rappel.
+- Le rangement depuis la MK2 (BROWSE tenu + appui sur l'encodeur
+  maître) est la 39.B ; d'ici là le fichier s'écrit à la main.
+
 ### Fenêtre `--sim` et clock interne `--synth`
 
 - **`--sim`** : une fenêtre (`pygame-ce`) dessine les deux écrans
@@ -1231,7 +1265,7 @@ et une version mineure dans `pyproject.toml`.
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
-| 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | cadrée et arbitrée le 2026-12-29, rien de codé (ARBITRAGES.md, « Slice 39 ») |
+| 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) à essayer ; 39.B (rangement depuis la MK2) et 39.C à faire (ARBITRAGES.md, « Slice 39 ») |
 
 ## Questions ouvertes
 

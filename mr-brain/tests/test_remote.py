@@ -44,3 +44,9 @@ def test_patch_browser_messages() -> None:
     assert remote.patch(-1) == [Remote(106, 127)]
     assert remote.family(1) == Remote(107, 1)
     assert remote.family(-1) == Remote(107, 127)
+
+
+def test_patch_by_name_matches_miss_tables() -> None:
+    """Slice 39.A : les deux SysEx de la 28.B de miss-tables (`host/Remote.h`)."""
+    assert remote.patch_prepare(1, "pad/brume").data == (0x7D, 0x04, 1, *b"pad/brume")
+    assert remote.patch_apply(0).data == (0x7D, 0x05, 0)

@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from mr_brain.patterns import SUFFIX as PATTERNS_SUFFIX
 from mr_brain.project import PROJECTS, Project, ProjectError, load_project
 
 STATE = Path(__file__).resolve().parents[2] / "state" / "last_project"
@@ -52,6 +53,8 @@ def list_projects(directory: Path = PROJECTS) -> list[Entry]:
     """Projets du dossier, par nom ; chaque fichier est validé au passage."""
     entries = []
     for path in sorted(directory.glob("*.yaml")):
+        if path.name.endswith(PATTERNS_SUFFIX):
+            continue  # table des patchs par pattern (slice 39), pas un projet
         try:
             entries.append(Entry(path.stem, path, commit_date(path), load_project(path)))
         except ProjectError as exc:

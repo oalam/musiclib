@@ -22,7 +22,7 @@ from mr_brain.engine import (
     ProgramChange,
 )
 from mr_brain.remote import CHANNEL as REMOTE_CHANNEL
-from mr_brain.remote import Remote
+from mr_brain.remote import PatchSysex, Remote
 from mr_brain.transit import CHANNEL as TRANSIT_CHANNEL
 from mr_brain.transit import Transit
 
@@ -117,6 +117,8 @@ def to_mido(msg: Wire) -> Any:
         return mido.Message(
             "control_change", channel=REMOTE_CHANNEL - 1, control=msg.control, value=msg.value
         )
+    if isinstance(msg, PatchSysex):  # patch demandé à l'app par son nom (39.A)
+        return mido.Message("sysex", data=msg.data)
     if isinstance(msg, Transit):  # commande de la MK2 vers l'app miss-track (35.B)
         return mido.Message(
             "control_change", channel=TRANSIT_CHANNEL, control=msg.control, value=msg.value
@@ -172,7 +174,7 @@ class Router:
     def send(self, msg: Wire) -> None:
         if isinstance(msg, ToSynth):
             port, msg = self._synth, msg.msg
-        elif isinstance(msg, Realtime | Remote):  # Remote : commande pour l'app (34.C)
+        elif isinstance(msg, Realtime | Remote | PatchSysex):  # commandes pour l'app (34.C, 39.A)
             port = self._synth
         elif isinstance(msg, Transit):  # 35.B : transition, vers l'app miss-track
             port = self._trackz

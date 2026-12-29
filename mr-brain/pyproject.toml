@@ -1,6 +1,6 @@
 [project]
 name = "mr-brain"
-version = "0.87.0"
+version = "0.88.0"
 description = "Maschine MK2 en HID brut devant la Digitakt II (Raspberry Pi, prototype Mac)"
 requires-python = ">=3.12"
 dependencies = [

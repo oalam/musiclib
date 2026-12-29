@@ -3382,6 +3382,33 @@ maître sous BROWSE tenu.
 | 39.B | retour du nom des patchs, rien d'envoyé si le patch est en place, gestes ranger et effacer | 28.C de `miss-tables` |
 | 39.C | manuel et `SPEC.md` | essai sur la DT2 |
 
+**État de la 39.A** (codée le 2026-12-29, v0.88.0, 535 tests verts,
+jamais essayée avec l'app ni la DT2). Propositions 1 à 5, 7 et 12
+codées. Le détail est dans `SPEC.md`, « Patchs du synthé par pattern ».
+Choix posés en codant, à confirmer à l'essai :
+
+- **Tous les patchs de la table sont préparés au chargement du
+  projet**, sur la partie 1, sans « applique ». Mesuré dans
+  `miss-tables` (28.B) : la première lecture d'un patch à table de
+  fichier prend jusqu'à 255 ms, plus que l'avance de 11 tops
+  (11 / 68 = 0,16 s à 170 BPM). L'app doit tourner à ce moment-là ;
+  sinon la première demande d'un tel patch arrive en retard.
+- **Proposition 6 par le souvenir de `mr-brain`**, en attendant le
+  retour de l'app (39.B) : un patch déjà demandé par la table pour une
+  partie n'est pas redemandé. Un patch choisi à BROWSE efface ce
+  souvenir pour la partie visée. Un patch chargé au clavier du Mac
+  n'est pas vu : repasser sur le pattern ne le remplace pas.
+- **Stop avant la barre** : « applique » part tout de suite.
+- **Track hors de `synth.channels`** dans une entrée : ignorée.
+- **Fichier invalide** : refusé en entier, table vide, motif au journal
+  de l'écran (`patterns: invalid file`) ou à la console au lancement.
+- **Le fichier de table n'est pas un projet** : la sélection de projet
+  saute `*.patterns.yaml`.
+- **« Applique » daté par l'ordonnanceur** à l'instant prévu de la
+  barre, confié 20 ms avant (`play.horizon_ms`), comme une note.
+- **Écriture** (`save_patterns`) codée et testée, patterns et tracks
+  triés, atomique ; aucun geste ne l'appelle avant la 39.B.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**

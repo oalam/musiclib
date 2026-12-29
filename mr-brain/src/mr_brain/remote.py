@@ -38,6 +38,29 @@ class Remote:
     value: int
 
 
+SYSEX_ID = 0x7D  # identifiant hors commerce, celui des écrans
+SYSEX_PREPARE = 0x04  # 7D 04 <partie> <nom en ASCII> : l'app lit le patch, rien ne change
+SYSEX_APPLY = 0x05  # 7D 05 <partie> : l'app joue le patch préparé
+
+
+@dataclass(frozen=True, slots=True)
+class PatchSysex:
+    """Un patch demandé à l'app par son nom (slice 39, 28.B de miss-tables) : SysEx du
+    port du synthé, `data` sans F0 ni F7."""
+
+    data: tuple[int, ...]
+
+
+def patch_prepare(part: int, name: str) -> PatchSysex:
+    """Prépare `name` (chemin sous `patches/`, sans `.json`) pour la partie 0 ou 1."""
+    return PatchSysex((SYSEX_ID, SYSEX_PREPARE, part, *name.encode("ascii")))
+
+
+def patch_apply(part: int) -> PatchSysex:
+    """Joue le patch préparé de la partie 0 ou 1."""
+    return PatchSysex((SYSEX_ID, SYSEX_APPLY, part))
+
+
 def relative(steps: int) -> int:
     """Pas signés (de -63 à 63, hors 0) en complément à deux sur 7 bits : 1 à 63 vers la
     droite, 65 à 127 vers la gauche."""

@@ -60,6 +60,20 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.88.0] - 2026-12-29
+
+### Ajouté
+
+- [39.A] Patchs du synthé par pattern de la DT2 : table
+  `projects/<set>.patterns.yaml` (`A12: {13: pad/brume, 14: lead/corne}`),
+  lue au chargement du projet. Au Program Change, `mr-brain` fait
+  préparer les patchs par l'app `miss-tables` (SysEx `7D 04`), puis les
+  fait jouer à la barre où la DT2 change (SysEx `7D 05`, daté par
+  l'ordonnanceur) ; transport arrêté, tout de suite. Entrée partielle
+  et pattern sans entrée : les patchs en place sont gardés.
+- [39.A] `patterns.py` : modèle, lecture et écriture rejouable de la
+  table ; la sélection de projet saute `*.patterns.yaml`.
+
 ## [0.87.0] - 2026-12-28
 
 ### Ajouté
