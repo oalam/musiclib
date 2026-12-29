@@ -42,6 +42,16 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [27.D] En x2 et x4, le cycle calculé garde la bande du x1
+  (harmoniques sous 24 kHz) au lieu de la moitié de la cadence
+  suréchantillonnée (`Voice::morphLevel`). **Le son change en x2 et x4**
+  pour les patchs à morphing spectral ou à traitement de spectre (34
+  patchs de la bibliothèque, 102 rendus sur 716) ; le x1 est identique
+  à l'octet. Écouté par l'utilisateur sur 12 patchs en x4 : différence
+  « pas flagrante ». Sur le Mac, `2 trait.` en x4 passe de 236,1 à
+  152,4 µs par bloc et un cycle coûte en x4 presque comme en x1 (0,67
+  contre 0,55 µs). Les jeux de `miss-match` (rendus en x2) faits avant
+  ne correspondent plus au moteur pour ces réglages. 400 tests verts.
 - [27.C] Calcul de cycle : fondu des deux cycles en boucles
   vectorisables (phases en deux plans de flottants), `STRETCH` sans
   `std::pow` par harmonique (`proc::powers`), somme d'énergie en quatre

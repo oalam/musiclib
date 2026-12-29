@@ -8161,7 +8161,7 @@ Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
 d'un même effet, de nouveaux effets, le compresseur des Elektron, les
 effets de boucle de `miss-track`.
 
-## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B et 27.C codées et mesurées le 2026-12-29 sur la branche `slice-27b`)
+## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B, 27.C et 27.D codées et mesurées le 2026-12-29 sur la branche `slice-27b`, 27.D après écoute)
 
 Exemple visé : le patch du banc `2 trait.` (16 voix, 4 opérateurs sur
 `saw`, `STRETCH` puis `SMEAR` modulés par un LFO) en x4. Aujourd'hui
@@ -8568,7 +8568,7 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
   corrigée.
 - **Non écouté.**
 
-### État de la 27.D (rendus d'écoute prêts le 2026-12-29, en attente de l'écoute de l'utilisateur)
+### État de la 27.D (écoutée et arbitrée le 2026-12-29, codée le même jour sur `slice-27b`, 400 tests verts)
 
 - **Essai, hors du moteur livré** : branche `slice-27d-essai` (un
   commit au-dessus de `slice-27b`). Avec la variable d'environnement
@@ -8594,8 +8594,46 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
 - **À écouter** : `~/.cache/miss-tables/ecoute-27d/`, 12 patchs en x4,
   deux fichiers par patch (`<rôle>__<patch>-x4-sans.wav` et
   `-avec.wav`).
-- **À relever avant de coder** : le suréchantillonnage des jeux de
-  `miss-match` (question 4).
+- **Arbitré par l'utilisateur le 2026-12-29, après écoute** : « la
+  diff n'est pas flagrante et je pense que ça vaut l'optimisation ».
+  La borne entre dans le moteur, pour tous les patchs, sans réglage.
+- **Codé** : `Voice::morphLevel(mip, rate)`, un niveau de plus par
+  doublement de la cadence, borné au dernier niveau ; la voix calcule
+  le cycle à ce niveau. La lecture sans cycle calculé ne change pas.
+  Un test (`tests/engine/VoiceTest.cpp`).
+- **Vérifié sur les rendus** : les 179 rendus en x1 sont identiques à
+  l'octet à ceux de la 27.C ; les 68 rendus en x2 et x4 des 34 patchs
+  concernés sont identiques à l'octet à ceux de l'essai, donc à ce qui
+  a été écouté ; 102 rendus sur 716 changent (34 patchs en x2, x4 et
+  `--acid`).
+- **Banc sur le Mac** (par bloc, 27.C puis 27.D) : `2 trait.` 120,1
+  puis 91,8 µs en x2, 236,1 puis 152,4 µs en x4 ; `SPEC balaye` 90,7
+  puis 77,0 µs en x2, 178,1 puis 135,8 µs en x4. Par cycle en x4 :
+  0,67 µs pour `2 trait.` (0,55 en x1), 0,41 pour `SPEC balaye` (0,30
+  en x1). Sur toute la slice, `2 trait.` en x4 : 430,8 puis 152,4 µs,
+  dont 152,4 - 110,1 = 42,3 µs de calcul de cycle contre 430,8 -
+  104,4 = 326,4 avant, 7,7 fois moins.
+- **Banc sur le Pi 3** (`morph 1`, par bloc) : `2 trait.` 2 138,1 µs
+  en x1, 3 028,4 en x2, 4 762,0 en x4 ; `SPEC balaye` 1 543,8, 2 455,4
+  et 4 165,6 µs. `2 trait.` en x4 : 14 487,8 µs avant la slice,
+  8 114,9 à la 27.C, 4 762,0 à la 27.D, soit 4 762,0 / 1 333,3 = 357 %
+  d'un coeur contre 1 087 % (3,0 fois moins). Part du calcul de cycle
+  en x4 : 4 762,0 - 2 784,0 = 1 978,0 µs, soit 31,49 µs par cycle
+  contre 21,86 en x1 : sur le Pi 3 le cycle en x4 reste 1,4 fois plus
+  cher qu'en x1 (cause non cherchée). Le reste du bloc (`STACK FB`,
+  2 784,0 µs en x4, 209 % d'un coeur) n'est pas touché par la slice et
+  domine maintenant.
+- **Effet attendu sur le repliement, par le calcul, pas mesuré** :
+  l'image du cycle calculé (4 points par période du dernier
+  harmonique) tombait dans la bande audible en x2 (la 4 : 11 520 Hz) ;
+  avec la borne elle reste entre 24 kHz et la moitié de la cadence, où
+  la décimation la retire. Une part de la différence entendue peut
+  venir de là. Détail dans `manual/48-impl-cadences.md`.
+- **`miss-match`** (question 4, relevé) : ses jeux sont rendus en x2
+  par défaut (`oversampling: int = 2` dans `dataset.py`). Les jeux
+  faits avant la 27.D ne correspondent plus au moteur pour les tirages
+  à cycle calculé ; à refaire ou à assumer avant le prochain
+  entraînement. Non tranché.
 
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
 morphing spectral, il allonge le fondu), les routes à l'échantillon et les

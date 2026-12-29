@@ -81,10 +81,21 @@ revenir dans l'audible (sous 20 kHz), il doit dépasser
 - **La table seule est déjà propre en x1.** Un patch `PARA` de tables
   sans mutant ni drive ne gagne en x2 que le remplissage de
   l'octave 12 à 24 kHz (« Implémentation : tables d'onde »).
-- **Le cycle calculé** garde son image à -21 dB sous le dernier
-  harmonique : le cycle a toujours 4 points par période de ce dernier
-  harmonique, quelle que soit la cadence. Sur un la 4 en x2 :
-  (256 - 64) x 440 = 84 480 Hz, repliée à 96 000 - 84 480 = 11 520 Hz.
+- **Le cycle calculé** a toujours 4 points par période de son dernier
+  harmonique, donc une image à -21 dB sous celui-ci. Depuis la slice
+  27.D il garde en x2 et x4 la bande du x1 (harmoniques sous 24 kHz),
+  ce qui déplace cette image. Sur un la 4 : 32 harmoniques dans 128
+  points, image à (128 - 32) x 440 = 42 240 Hz. En x1 elle se replie à
+  48 000 - 42 240 = 5 760 Hz ; en x2 et x4 elle reste sous la moitié
+  de la cadence, au-dessus de 24 kHz, et la décimation la retire. Par
+  le calcul, pas mesuré. Avant la 27.D le cycle du x2 avait 64
+  harmoniques dans 256 points : image à (256 - 64) x 440 = 84 480 Hz,
+  repliée à 96 000 - 84 480 = 11 520 Hz.
+- **Contrepartie de la 27.D** : en x2 et x4, un opérateur qui passe par
+  le cycle calculé (morphing spectral, `STRETCH`, `SMEAR`, `FORMANT`)
+  n'envoie plus d'harmoniques de 24 à 96 kHz dans la matrice, le sync,
+  `FOLD`, `RESO` et le drive des filtres. La lecture sans cycle
+  calculé garde sa bande entière.
 - **Le retard d'un échantillon de la matrice** est deux fois plus court
   en x2 : un son FM très aigu ou à réinjection forte n'est pas
   identique.

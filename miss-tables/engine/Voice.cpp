@@ -595,8 +595,9 @@ namespace misstables
                         position += fast_[static_cast<std::size_t>(c)].amount * trace_[static_cast<std::size_t>(fast_[static_cast<std::size_t>(c)].lfo)][0];
                 position = clampTo(param::ofOp(o, op::position), position);
             }
+            const int level = morphLevel(mip[i], rate_); // bande du cycle : celle du x1 (slice 27.D)
             const bool first = op.morphTable == nullptr;
-            bool moved = op.morphTable != op.table || op.morphLevel != mip[i] || std::abs(position - op.morphPosition) > 1.0e-4f
+            bool moved = op.morphTable != op.table || op.morphLevel != level || std::abs(position - op.morphPosition) > 1.0e-4f
                          || options.mix != op.morphOptions.mix;
             for (int s = 0; s < proc::perOp; ++s)
                 moved = moved || options.stages[s].type != op.morphOptions.stages[s].type
@@ -613,12 +614,12 @@ namespace misstables
             }
             else
                 op.morphRemaining = 0;
-            op.table->morph(position, mip[i], morphCycle(o, op.morphHalf), morphWork_, options);
+            op.table->morph(position, level, morphCycle(o, op.morphHalf), morphWork_, options);
             ++morphCount_;
             op.morphOptions = options;
             op.morphTable = op.table;
-            op.morphLevel = mip[i];
-            op.morphSize = Wavetable::morphSize(mip[i]);
+            op.morphLevel = level;
+            op.morphSize = Wavetable::morphSize(level);
             op.morphPosition = position;
         }
 
