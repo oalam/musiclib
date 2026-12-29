@@ -156,15 +156,16 @@ Ce que le menu montre :
 | `FX.DROP` | `MAX` `EDGE` | |
 | `FX.FLNG` | `RATE` `FBK` `LONG` `SHRT` | `FHPF` – – `MIX` |
 | `FX.LFO` | `RATE` `WAVE` `RCH` | |
-| `FX.DLY` | `TIME` – – `FDBK` | |
+| `FX.DLY` | `TIME` `X` `WID` `FDBK` | `HPF` `LPF` `REV` `VOL` |
 | `FX.REV` | – `DEC` | |
 | `FX.CHOR` | – `SPD` | |
 | `BUS` | `RISE` `DRV` `LCUT` | |
 
-Les pages du delay, de la réverbe et du chorus ont des cases vides :
-leurs réglages sont aux places qu'ils occupent sur les machines
-Elektron, et les cases qui manquent (ping-pong, largeur, filtres,
-niveau du retour) viendront avec les lots suivants.
+La page du delay reprend case pour case celle des machines Elektron.
+Les pages de la réverbe et du chorus ont encore des cases vides : leurs
+réglages sont aux places qu'ils occupent sur ces machines, et les cases
+qui manquent (pré-délai, filtres, niveau du retour) viendront avec les
+lots suivants.
 
 La page du souffle, patch `fx-souffle`, et celle de la porte, patch
 `fx-porte` :
@@ -214,7 +215,7 @@ l'encodeur, comme sur les machines Elektron.
 | `FLNG` | flanger dont le balayage suit la clock | part du son retardé et réinjection | `FX.FLNG` : durée du balayage, réinjection, retards, mélange |
 | `LFO` | fait aller et venir le niveau de la case placée juste avant lui, sur la clock | profondeur, de -1 à 1 | `FX.LFO` : période, forme, portée |
 | `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB | aucune |
-| `DLY` | envoi au delay du bus | niveau de l'envoi | `FX.DLY` : temps, réinjection |
+| `DLY` | envoi au delay du bus | niveau de l'envoi | `FX.DLY` : temps, ping-pong, largeur, réinjection, filtres, envoi à la réverbe, niveau |
 | `REV` | envoi à la réverbe du bus | niveau de l'envoi | `FX.REV` : durée |
 
 `DLY` et `REV` ne sont pas des inserts : leur case ne compte pas dans

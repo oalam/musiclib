@@ -7941,7 +7941,7 @@ CONTROL (sans rôle jusque-là), choisi sur sa place, à gauche des
    au clavier du Mac. Un effet posé depuis la MK2 n'est donc gardé que
    si le patch est sauvé au Mac.
 
-## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A à 26.C codées le 2026-12-29, 26.D : migration et manuel faits)
+## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A à 26.C codées le 2026-12-29, 26.D : migration et manuel faits ; 26.E codée le 2026-12-29)
 
 Exemple visé : page `FX`, CONTROL tenu, l'encodeur 3 pose `COMB` dans la
 case 3. CONTROL relâché, l'encodeur monte de 0 à 60 : le peigne sonne
@@ -8304,6 +8304,70 @@ telles quelles ») là où un pictogramme Elektron existe.
 - **Commit** : les 40 patchs migrés ont embarqué les retouches de
   macros d'une autre session qui étaient dans les mêmes fichiers
   (accord de l'utilisateur du 2026-12-29).
+
+### État de la 26.E (2026-12-29, codée, 422 tests verts, jamais écoutée)
+
+- **Fait** : la page `FX.DLY` reprend case pour case la page delay des
+  Elektron, `TIME` `X` `WID` `FDBK` / `HPF` `LPF` `REV` `VOL`. Six
+  réglages de plus dans l'objet `"bus"` : `delay.ping`, `delay.width`,
+  `delay.hpf`, `delay.lpf`, `delay.reverb`, `delay.volume` ;
+  `delay.time` passe de 4 crans à 128 (128es de mesure, défaut 24).
+  Code : `libs/fx/Delay` (ping-pong, filtres de boucle, longueur de
+  ligne en argument de `prepare`), `engine/Bus`, `engine/Patch.cpp`
+  (anciens noms du temps), `engine/Icons`. Patch d'essai
+  `essais/fx-ping-pong`.
+- **Mesuré** :
+  - Rendu des 215 patchs avant / après (`--tail 3`) : 200 identiques à
+    l'octet, 15 différents. Les 15 sont exactement les patchs qui
+    ouvrent les deux envois `DLY` et `REV` (question 2, tranchée :
+    les échos sortent secs) : `essais/fx-echo-montant`,
+    `exp/carillon`, `exp/larsen`, `exp/loterie`, `exp/maree`,
+    `exp/rebond`, `fx/alarme`, `fx/grains`, `fx/robot`,
+    `keys/pluck-scie`, `lead/nuee-scie`, `lead/sifflet`,
+    `lead/stab-dub`, `lead/stab-rave`, `pad/givre`. À réécouter ; pour
+    retrouver l'ancien son, `delay.reverb` au niveau de leur envoi
+    `REV`. Non retouchés.
+  - `miss-track` rebâti sur le delay modifié : 330 tests verts. Ses
+    appels ne changent pas (ligne d'une seconde, ping-pong et filtres
+    hors circuit).
+  - Banc, Mac, x1, ligne `FX + bus` avec le ping-pong, les deux
+    filtres, la largeur et l'envoi à la réverbe en circuit : 33,7 µs
+    par bloc, contre 32,0 µs pour `FX plein` le même jour, soit
+    33,7 - 32,0 = 1,7 µs. Pas mesuré sur le Pi.
+  - `fx-ping-pong` rendu : dans la queue, gauche et droite alternent
+    par quart de seconde (-48,8 / -40,0 dB, puis -45,3 / -55,8, puis
+    -54,5 / -50,3), le bus s'éteint 3,25 s après la dernière note.
+- **Posé en codant, sans confirmation** :
+  1. `WID` : les côtés du retour x (1 + largeur). -1 mono, 0 tel quel
+     (le défaut ne change donc rien au son), +1 côtés doublés. Sur les
+     Elektron le signe choisit le côté du premier écho ; ici non.
+  2. `X` : l'entrée est sommée en mono dans la ligne gauche, chaque
+     ligne réinjecte dans l'autre. Premier écho toujours à gauche.
+  3. `HPF` et `LPF` : 12 dB, sur ce qui est écrit dans la ligne (entrée
+     et réinjection), donc une fois par tour ; `HPF` de 0 (hors
+     circuit) à 2 000 Hz, course linéaire ; `LPF` de 200 à 20 000 Hz
+     (hors circuit), course en octaves. La couleur fixe du retour
+     (aigu adouci vers 6 kHz, grave allégé vers 120 Hz) reste en plus,
+     pour que le défaut sonne comme avant.
+  4. `lowcut` n'est pas remplacé côté delay : il reste le coupe-bas des
+     deux entrées, et `LCUT` sur la page `BUS`, jusqu'à ce que la
+     réverbe ait son `HPF` (26.F). La conversion de `lowcut` se fera
+     alors en une fois. D'ici là `HPF` et `lowcut` se cumulent.
+  5. `REV` du delay est pris après la largeur et avant `VOL` ; il
+     ouvre la réverbe à lui seul.
+  6. Ligne du delay de 4 s dans `miss-tables` (une mesure à 60 BPM) ;
+     au-delà le temps est borné. `miss-track` garde une seconde.
+  7. Dans le patch : `delay.time` en nombre (les quatre anciens noms
+     sont encore lus), `delay.ping` par `OFF` / `ON`, largeur de -1 à
+     1, filtres en Hz, envoi et niveau de 0 à 1.
+  8. Vignettes : `X` la pilule d'interrupteur, `WID` les lignes qui
+     s'écartent, `HPF` / `LPF` la bosse qui se déplace, `REV` / `VOL`
+     le fader. Les pictogrammes de la page delay des Elektron n'ont
+     pas été relevés image par image.
+  9. Le hasard de page épargne `VOL`.
+- **Non fait** : aucune route vers ces réglages (le bus n'est pas une
+  destination) ; les 15 patchs non retouchés ; la table de charge du
+  manuel non refaite ; rien dans `miss-track` (sa slice 15).
 
 **Découpage proposé :**
 

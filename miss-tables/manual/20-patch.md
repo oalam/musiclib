@@ -48,7 +48,7 @@ garde sa valeur par défaut.
   ligne quitte le fichier quand il y revient.
 - `bus` : objet facultatif, les réglages du delay et de la réverbe
   communs, écrits sans le préfixe `bus.`
-  (`"bus": { "delay.time": "1/8", "reverb.time": 5 }`), voir « Bus :
+  (`"bus": { "delay.time": 16, "reverb.time": 5 }`), voir « Bus :
   delay et réverbe ». Sans cet objet, le bus garde ses réglages.
 - `level` : nombre facultatif, le niveau du patch en dB, de -24 à 12
   (`"level": 4`). Il sert à mettre deux patchs à égalité : il agit
@@ -96,6 +96,13 @@ Un cran se lit par valeur x nombre de crans, arrondi vers le bas.
   continu (`COMB2`, `CHOR2`) ; vers un second à crans, elle est retirée.
 - **La case `LFO` ne module plus un second** : elle ne vise que le
   niveau de la case d'avant.
+- **Le temps du delay s'écrivait par un nom** (`"delay.time": "1/8"`).
+  Les quatre anciens noms sont encore lus : `"1/16"` vaut 8, `"1/8"`
+  16, `"3/16"` 24, `"1/4"` 32, en 128es de mesure. La sauvegarde écrit
+  le nombre.
+- **Les échos n'entrent plus d'office dans la réverbe** : un ancien
+  patch qui ouvre ses deux envois `DLY` et `REV` n'a pas le même son
+  qu'avant (voir « Bus : delay et réverbe », « Les deux envois »).
 - **Migrer d'un coup** : `miss-tables-render --migrate patches/*/*.json`
   réécrit sur place les patchs qui portent un ancien second et ne
   touche pas aux autres. Un fichier n'est écrit que si le patch relu a

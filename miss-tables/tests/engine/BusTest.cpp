@@ -80,7 +80,7 @@ TEST_CASE("bus : le delay repete sur le temps regle, au tempo donne", "[bus]")
     REQUIRE(peak(out, 35990, 36010) < 0.5f);
 
     fxBus.prepare(sampleRate);
-    params[bus::delayTime] = 1.0f; // 1/8
+    params[bus::delayTime] = 16.0f; // 16 / 128 de mesure : 1/8
     out = impulse(fxBus, params, 1.0f, 0.0f, 20000);
     REQUIRE(peak(out, 11990, 12010) > 0.5f);
 
@@ -148,15 +148,17 @@ TEST_CASE("bus : la duree de la reverbe glisse en jeu", "[bus]")
     REQUIRE(peak(cut, 19200, 24000) < 0.2f * peak(kept, 19200, 24000));
 }
 
-TEST_CASE("bus : les echos du delay passent dans la reverbe", "[bus]")
+TEST_CASE("bus : l'envoi REV de la partie ne reverbere plus les echos", "[bus]")
 {
-    // L'impulsion n'est envoyee qu'au delay (l'envoi REV s'ouvre apres elle) :
-    // ce qui sonne entre les echos vient des echos reverberes.
-    auto between = [](float toReverb)
+    // L'impulsion n'est envoyee qu'au delay (l'envoi REV s'ouvre apres elle).
+    // Depuis la slice 26.E, les echos ne vont a la reverbe que par
+    // delay.reverb : avec l'envoi REV de la partie seul, rien entre les echos.
+    auto between = [](float toReverb, float echoesToReverb = 0.0f)
     {
         FxBus fxBus;
         fxBus.prepare(sampleRate);
-        const BusParams params = defaultBus();
+        BusParams params = defaultBus();
+        params[bus::delayReverb] = echoesToReverb;
         std::vector<float> out;
         for (int n = 0; n < 30000; ++n)
         {
@@ -170,7 +172,8 @@ TEST_CASE("bus : les echos du delay passent dans la reverbe", "[bus]")
         return peak(out, 19000, 30000);
     };
     REQUIRE(between(0.0f) < 1.0e-4f);
-    REQUIRE(between(1.0f) > 1.0e-3f);
+    REQUIRE(between(1.0f) < 1.0e-4f);
+    REQUIRE(between(0.0f, 1.0f) > 1.0e-3f);
 }
 
 TEST_CASE("bus : le coupe-bas allege ce qui entre dans le delay", "[bus]")
@@ -232,7 +235,11 @@ TEST_CASE("bus : les reglages se trouvent par leur nom", "[bus]")
     REQUIRE(findBusParam("delay.time") == bus::delayTime);
     REQUIRE(findBusParam("reverb.time") == bus::reverbTime);
     REQUIRE(findBusParam("inconnu") == -1);
-    REQUIRE(defaultBus()[bus::delayTime] == 2.0f); // 3/16
+    REQUIRE(defaultBus()[bus::delayTime] == 24.0f); // 24 / 128 de mesure : 3/16
+    REQUIRE(findBusParam("delay.ping") == bus::delayPing);
+    REQUIRE(findBusParam("delay.volume") == bus::delayVolume);
+    REQUIRE(defaultBus()[bus::delayReverb] == 0.0f); // les echos sortent secs
+    REQUIRE(defaultBus()[bus::delayVolume] == 1.0f);
     REQUIRE(defaultBus()[bus::reverbTime] == 3.0f);
 }
 
@@ -291,7 +298,11 @@ TEST_CASE("synth : les reglages du bus sont au moteur, un patch les pose par son
     const Patch p = parsePatch(R"({"bus": {"delay.time": "1/8", "delay.feedback": 0.7, "delay.rise": 7, "lowcut": 200}})");
     REQUIRE(p.bus.has_value());
     synth.loadPatch(p);
-    REQUIRE(synth.bus(bus::delayTime) == 1.0f);
+    REQUIRE(synth.bus(bus::delayTime) == 16.0f); // ancien nom du temps, lu en 128es
+    REQUIRE((*parsePatch(R"({"bus": {"delay.time": 48, "delay.ping": "ON", "delay.lpf": 4000}})").bus)[bus::delayTime] == 48.0f);
+    REQUIRE((*parsePatch(R"({"bus": {"delay.ping": "ON"}})").bus)[bus::delayPing] == 1.0f);
+    REQUIRE_THROWS_AS(parsePatch(R"({"bus": {"delay.time": 0}})"), PatchError);
+    REQUIRE_THROWS_AS(parsePatch(R"({"bus": {"delay.time": 129}})"), PatchError);
     REQUIRE(synth.bus(bus::delayFeedback) == Approx(0.7f));
     REQUIRE(synth.bus(bus::delayRise) == 7.0f);
     REQUIRE(synth.bus(bus::lowCut) == 200.0f);
@@ -350,4 +361,196 @@ TEST_CASE("bus : l'overdrive sature la somme et reste borne", "[bus]")
     }
     REQUIRE(difference > 0.01f);
     REQUIRE(peak < 1.0f);
+}
+
+// ---- Slice 26.E : la page delay des Elektron ---------------------------
+
+namespace
+{
+    struct Stereo
+    {
+        std::vector<float> left, right;
+    };
+
+    // Un signal joue a gauche et a droite (zero au-dela de sa fin), envois constants.
+    Stereo play(FxBus& fxBus, const BusParams& params, const std::vector<float>& inL, const std::vector<float>& inR, float toDelay, float toReverb,
+                int frames, double tempo = 120.0)
+    {
+        Stereo out;
+        for (int n = 0; n < frames; ++n)
+        {
+            const auto at = static_cast<std::size_t>(n);
+            float l = at < inL.size() ? inL[at] : 0.0f;
+            float r = at < inR.size() ? inR[at] : 0.0f;
+            fxBus.process(&l, &r, &toDelay, &toReverb, 1, params, tempo);
+            out.left.push_back(l);
+            out.right.push_back(r);
+        }
+        return out;
+    }
+
+    std::vector<float> burst(double hz, int frames)
+    {
+        std::vector<float> x;
+        for (int n = 0; n < frames; ++n)
+            x.push_back(0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * hz * n / sampleRate)));
+        return x;
+    }
+
+    float rms(const std::vector<float>& x, std::size_t from, std::size_t to)
+    {
+        double sum = 0.0;
+        for (std::size_t i = from; i < to; ++i)
+            sum += static_cast<double>(x[i]) * static_cast<double>(x[i]);
+        return static_cast<float>(std::sqrt(sum / static_cast<double>(to - from)));
+    }
+}
+
+TEST_CASE("bus 26.E : le temps du delay se compte en 128es de mesure", "[bus]")
+{
+    // 120 BPM : une mesure = 2 s = 96 000 echantillons ; n / 128 de mesure = n x 750.
+    FxBus fxBus;
+    BusParams params = defaultBus();
+    for (const int steps : {1, 12, 32, 128})
+    {
+        fxBus.prepare(sampleRate);
+        params[bus::delayTime] = static_cast<float>(steps);
+        const auto at = static_cast<std::size_t>(steps * 750);
+        const auto out = impulse(fxBus, params, 1.0f, 0.0f, steps * 750 + 100);
+        INFO("TIME " << steps);
+        CHECK(peak(out, at - 5, at + 5) > 0.5f);
+        CHECK(peak(out, 1, at - 20) < 1.0e-3f);
+    }
+    // Mesure plus longue que la ligne (40 BPM : 6 s) : le temps est borne a 4 s.
+    fxBus.prepare(sampleRate);
+    params[bus::delayTime] = 128.0f;
+    const auto out = impulse(fxBus, params, 1.0f, 0.0f, 192100, 40.0);
+    CHECK(peak(out, 191990, 192010) > 0.5f);
+}
+
+TEST_CASE("bus 26.E : X fait alterner les echos, gauche puis droite", "[bus]")
+{
+    FxBus fxBus;
+    fxBus.prepare(sampleRate);
+    BusParams params = defaultBus();
+    params[bus::delayPing] = 1.0f;
+    const std::vector<float> click{1.0f};
+    const Stereo out = play(fxBus, params, click, click, 1.0f, 0.0f, 55000);
+    // Echos a 18 000, 36 000, 54 000 : gauche, droite, gauche.
+    CHECK(peak(out.left, 17990, 18010) > 0.5f);
+    CHECK(peak(out.right, 17990, 18010) < 1.0e-4f);
+    CHECK(peak(out.right, 35990, 36010) > 0.02f);
+    CHECK(peak(out.left, 35990, 36010) < 1.0e-4f);
+    CHECK(peak(out.left, 53990, 54010) > 0.002f);
+    CHECK(peak(out.right, 53990, 54010) < 1.0e-4f);
+}
+
+TEST_CASE("bus 26.E : WID resserre ou ecarte le retour", "[bus]")
+{
+    // Un clic a gauche seulement : sans largeur, l'echo reste a gauche.
+    FxBus fxBus;
+    BusParams params = defaultBus();
+    const std::vector<float> click{1.0f};
+    const auto echo = [&](float width)
+    {
+        fxBus.prepare(sampleRate);
+        params[bus::delayWidth] = width;
+        const Stereo out = play(fxBus, params, click, {}, 1.0f, 0.0f, 18100);
+        return std::pair<float, float>{peak(out.left, 17990, 18010), peak(out.right, 17990, 18010)};
+    };
+    const auto plain = echo(0.0f);
+    CHECK(plain.first > 0.5f);
+    CHECK(plain.second < 1.0e-5f);
+    const auto mono = echo(-1.0f); // -1 : mono, la moitie de chaque cote
+    CHECK(mono.first == Approx(0.5f * plain.first).epsilon(0.01));
+    CHECK(mono.second == Approx(mono.first).epsilon(0.01));
+    const auto wide = echo(1.0f); // +1 : les cotes doubles
+    CHECK(wide.first == Approx(1.5f * plain.first).epsilon(0.01));
+    CHECK(wide.second == Approx(0.5f * plain.first).epsilon(0.01));
+}
+
+TEST_CASE("bus 26.E : HPF et LPF filtrent dans la boucle, un peu plus a chaque tour", "[bus]")
+{
+    FxBus fxBus;
+    BusParams params = defaultBus();
+    params[bus::delayFeedback] = 0.9f;
+    // Premier et deuxieme echo d'une salve de 100 ms, a 18 000 et 36 000.
+    const auto echoes = [&](double hz)
+    {
+        fxBus.prepare(sampleRate);
+        const auto x = burst(hz, 4800);
+        const Stereo out = play(fxBus, params, x, x, 1.0f, 0.0f, 41000);
+        return std::pair<float, float>{rms(out.left, 18500, 22500), rms(out.left, 36500, 40500)};
+    };
+    const auto lowOpen = echoes(100.0);
+    params[bus::delayHpf] = 800.0f;
+    const auto lowCut = echoes(100.0);
+    CHECK(lowCut.first < 0.05f * lowOpen.first);   // 100 Hz sous un passe-haut 12 dB a 800 Hz : - 36 dB
+    CHECK(lowCut.second < 0.05f * lowCut.first);   // le deuxieme tour repasse le filtre
+    const auto midKept = echoes(4000.0);
+    CHECK(midKept.first > 0.3f);                   // 4 kHz passe
+
+    params[bus::delayHpf] = 0.0f;
+    const auto highOpen = echoes(4000.0);
+    params[bus::delayLpf] = 500.0f;
+    const auto highCut = echoes(4000.0);
+    CHECK(highCut.first < 0.05f * highOpen.first);
+    const auto lowKept = echoes(100.0);
+    CHECK(lowKept.first == Approx(lowOpen.first).epsilon(0.1));
+}
+
+TEST_CASE("bus 26.E : les echos ne vont a la reverbe que par REV du delay", "[bus]")
+{
+    FxBus fxBus;
+    BusParams params = defaultBus();
+    const std::vector<float> click{1.0f};
+    // Envoi REV de la partie ferme. Entre le premier et le deuxieme echo, de 19 000 a 35 000.
+    const auto between = [&](float echoesToReverb, float volume)
+    {
+        fxBus.prepare(sampleRate);
+        params[bus::delayReverb] = echoesToReverb;
+        params[bus::delayVolume] = volume;
+        const Stereo out = play(fxBus, params, click, click, 1.0f, 0.0f, 36000);
+        return std::pair<float, float>{peak(out.left, 19000, 35000), peak(out.left, 17990, 18010)};
+    };
+    const auto dry = between(0.0f, 1.0f);
+    CHECK(dry.first < 1.0e-4f); // defaut : echos secs, rien entre eux
+    CHECK(dry.second > 0.5f);
+    const auto wet = between(0.8f, 1.0f);
+    CHECK(wet.first > 1.0e-3f); // la queue de la reverbe sonne entre les echos
+    const auto reverbOnly = between(0.8f, 0.0f);
+    CHECK(reverbOnly.first > 1.0e-3f); // VOL a 0 : l'envoi est pris avant le niveau du retour
+
+    // Les deux envois de la partie ouverts, REV du delay a 0 : la reverbe
+    // recoit la partie seule, la meme qu'avec l'envoi DLY ferme.
+    params[bus::delayReverb] = 0.0f;
+    params[bus::delayVolume] = 0.0f;
+    fxBus.prepare(sampleRate);
+    const Stereo both = play(fxBus, params, click, click, 1.0f, 0.5f, 30000);
+    fxBus.prepare(sampleRate);
+    const Stereo reverbAlone = play(fxBus, params, click, click, 0.0f, 0.5f, 30000);
+    CHECK(both.left == reverbAlone.left);
+}
+
+TEST_CASE("bus 26.E : VOL dose le retour, le bus s'eteint encore", "[bus]")
+{
+    FxBus fxBus;
+    fxBus.prepare(sampleRate);
+    BusParams params = defaultBus();
+    params[bus::delayVolume] = 0.5f;
+    params[bus::delayReverb] = 0.5f;
+    params[bus::reverbTime] = 0.3f;
+    params[bus::delayFeedback] = 0.2f;
+    auto out = impulse(fxBus, params, 1.0f, 0.0f, 18100);
+    fxBus.prepare(sampleRate);
+    params[bus::delayVolume] = 1.0f;
+    params[bus::delayReverb] = 0.0f;
+    const auto full = impulse(fxBus, params, 1.0f, 0.0f, 18100);
+    CHECK(peak(out, 17990, 18000) == Approx(0.5f * peak(full, 17990, 18000)).epsilon(0.02));
+
+    // Envoi ferme apres l'impulsion : echos et reverbe finissent, le bus s'eteint.
+    fxBus.prepare(sampleRate);
+    params[bus::delayReverb] = 0.5f;
+    impulse(fxBus, params, 1.0f, 0.0f, 20 * 48000, 120.0, 1);
+    CHECK_FALSE(fxBus.ringing());
 }

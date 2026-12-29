@@ -37,7 +37,7 @@
 
 # 18c Bus
 18c-icone-page-bus.svg      ../../patches/essais/fx-delay.json  page:BUS
-18c-icone-page-dly.svg      ../../patches/essais/fx-delay.json  page:FX.DLY
+18c-icone-page-dly.svg      ../../patches/essais/fx-ping-pong.json page:FX.DLY
 
 # 15 Source, 17 Resonateur
 15-icone-page-source.svg    ../../patches/essais/grains.json    page:SRC

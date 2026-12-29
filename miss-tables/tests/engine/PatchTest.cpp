@@ -211,10 +211,12 @@ TEST_CASE("sauver : les reglages du bus changes vont dans l'objet bus")
 {
     Patch edited = parsePatch(R"({ "name": "b", "bus": { "delay.feedback": 0.6 } })");
     REQUIRE(edited.bus.has_value());
-    (*edited.bus)[bus::delayTime] = 0.0f;
+    (*edited.bus)[bus::delayTime] = 8.0f;
+    (*edited.bus)[bus::delayPing] = 1.0f;
     (*edited.bus)[bus::reverbTime] = 5.5f;
     const std::string out = updatePatchJson(R"({ "name": "b", "bus": { "delay.feedback": 0.6 } })", edited);
-    CHECK(out.find("\"delay.time\": \"1/16\"") != std::string::npos);
+    CHECK(out.find("\"delay.time\": 8") != std::string::npos); // en 128es de mesure (slice 26.E)
+    CHECK(out.find("\"delay.ping\": \"ON\"") != std::string::npos);
     CHECK(out.find("\"reverb.time\": 5.5") != std::string::npos);
     CHECK(out.find("\"delay.feedback\": 0.6") != std::string::npos);
     CHECK(parsePatch(out).bus == edited.bus);

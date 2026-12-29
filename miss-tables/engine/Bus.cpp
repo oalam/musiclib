@@ -8,12 +8,18 @@ namespace misstables
     const std::vector<ParamInfo>& busTable()
     {
         static const std::vector<ParamInfo> table{
-            {"delay.time", 0.0f, 3.0f, 2.0f, false, {"1/16", "1/8", "3/16", "1/4"}}, // part de mesure, sur le tempo
+            {"delay.time", 1.0f, static_cast<float>(bus::timeSteps), 24.0f, false}, // 128es de mesure, sur le tempo
             {"delay.feedback", 0.0f, 0.95f, 0.5f, true},
             {"delay.rise", -12.0f, 12.0f, 0.0f, false}, // demi-tons par tour de la reinjection
             {"lowcut", 0.0f, 1000.0f, 0.0f, true},      // Hz, a l'entree du delay et de la reverbe ; 0 : hors circuit
             {"reverb.time", 0.3f, 12.0f, 3.0f, true},   // secondes pour -60 dB
             {"drive", 0.0f, 1.0f, 0.0f, true},          // overdrive de la somme ; 0 : hors circuit
+            {"delay.ping", 0.0f, 1.0f, 0.0f, false, {"OFF", "ON"}}, // X : les echos alternent gauche, droite
+            {"delay.width", -1.0f, 1.0f, 0.0f, true},   // WID : cotes du retour x (1 + width) ; -1 : mono
+            {"delay.hpf", 0.0f, 2000.0f, 0.0f, true},   // Hz, dans la boucle ; 0 : hors circuit
+            {"delay.lpf", 200.0f, 20000.0f, 20000.0f, true, {}, true}, // Hz, dans la boucle ; 20 000 : hors circuit
+            {"delay.reverb", 0.0f, 1.0f, 0.0f, true},   // REV : envoi des echos a la reverbe
+            {"delay.volume", 0.0f, 1.0f, 1.0f, true},   // VOL : niveau du retour
         };
         return table;
     }
@@ -40,16 +46,20 @@ namespace misstables
         *this = FxBus();
         rate_ = rate;
         reverbGlide_ = 1.0f - static_cast<float>(std::exp(-static_cast<double>(controlInterval) / (reverbGlideSeconds * rate)));
-        delay_.prepare(rate);
+        delay_.prepare(rate, bus::delayMaxSeconds);
         reverb_.prepare(rate, static_cast<double>(reverbSeconds_));
         drive_.prepare(rate);
     }
 
     void FxBus::update(const BusParams& params, double tempo)
     {
-        const auto notch = static_cast<std::size_t>(std::clamp(static_cast<int>(std::lround(params[bus::delayTime])), 0, 3));
-        // Un tic = 60 / (24 x tempo) secondes.
-        length_ = static_cast<double>(bus::delayTicks[notch]) * 60.0 / (24.0 * tempo) * rate_;
+        const float steps = std::clamp(std::round(params[bus::delayTime]), 1.0f, static_cast<float>(bus::timeSteps));
+        length_ = std::min(bus::delaySeconds(steps, tempo), bus::delayMaxSeconds) * rate_;
+        delay_.setPingPong(params[bus::delayPing] >= 0.5f);
+        delay_.setLoopFilters(static_cast<double>(params[bus::delayHpf]), static_cast<double>(params[bus::delayLpf]));
+        width_ = std::clamp(params[bus::delayWidth], -1.0f, 1.0f);
+        echoesToReverb_ = std::clamp(params[bus::delayReverb], 0.0f, 1.0f);
+        delayVolume_ = std::clamp(params[bus::delayVolume], 0.0f, 1.0f);
         feedback_ = std::clamp(params[bus::delayFeedback], 0.0f, 0.95f);
         rise_ = std::clamp(static_cast<int>(std::lround(params[bus::delayRise])), -fx::delay::riseSemitones, fx::delay::riseSemitones);
         delay_.updateRise(delayOn_ ? rise_ : 0);
@@ -130,8 +140,20 @@ namespace misstables
                 }
             }
 
-            // Reverbe : la partie et les echos du delay, au niveau de l'envoi REV.
-            if (!reverb_.on() && toReverb > 0.0f)
+            // Largeur du retour : les cotes x (1 + width). A 0, rien n'est
+            // recalcule : le retour sort tel quel.
+            if (width_ != 0.0f)
+            {
+                const float mid = 0.5f * (dl + dr);
+                const float side = 0.5f * (dl - dr) * (1.0f + width_);
+                dl = mid + side;
+                dr = mid - side;
+            }
+
+            // Reverbe : la partie au niveau de son envoi REV, les echos du
+            // delay au niveau de delay.reverb, pris avant le niveau du retour.
+            const bool echoes = delayOn_ && echoesToReverb_ > 0.0f;
+            if (!reverb_.on() && (toReverb > 0.0f || echoes))
                 reverb_.start();
             if (!delayOn_ && !reverb_.on())
             {
@@ -142,13 +164,13 @@ namespace misstables
             float wr = 0.0f;
             if (reverb_.on())
             {
-                const float send = toReverb * 0.5f * ((left[i] + dl) + (right[i] + dr));
+                const float send = toReverb * 0.5f * (left[i] + right[i]) + echoesToReverb_ * 0.5f * (dl + dr);
                 reverb_.process(cut ? lowCut_[2].highPass(send) : send, wl, wr);
-                if (toReverb == 0.0f && reverb_.level() < silence)
+                if (toReverb == 0.0f && !echoes && reverb_.level() < silence)
                     reverb_.clear();
             }
-            left[i] += dl + wl;
-            right[i] += dr + wr;
+            left[i] += delayVolume_ * dl + wl;
+            right[i] += delayVolume_ * dr + wr;
             drive_.process(left[i], right[i]); // hors circuit a drive 0
         }
     }

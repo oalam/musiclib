@@ -5,11 +5,11 @@
 namespace fx
 {
 
-void Delay::prepare (double sampleRate)
+void Delay::prepare (double sampleRate, double maxSeconds)
 {
     *this = Delay();
     rate = sampleRate;
-    const auto second = (std::size_t) std::ceil (sampleRate) + 4;
+    const auto second = (std::size_t) std::ceil (sampleRate * maxSeconds) + 4;
     delayL.assign (second, 0.0f);
     delayR.assign (second, 0.0f);
     riseWindow = (int) std::lround (riseWindowSeconds * sampleRate);
@@ -27,6 +27,30 @@ void Delay::clear() noexcept
     std::fill (riseL.begin(), riseL.end(), 0.0f);
     std::fill (riseR.begin(), riseR.end(), 0.0f);
     for (auto& f : riseFilter) f.reset();
+    for (auto& f : loopHigh) f.reset();
+    for (auto& f : loopLow) f.reset();
+}
+
+void Delay::setLoopFilters (double highPassHz, double lowPassHz) noexcept
+{
+    const double high = std::max (0.0, highPassHz);
+    const double low = std::min (lowPassHz, loopLowPassOff);
+    if (high != loopHighHz)
+    {
+        if (loopHighHz <= 0.0 || high <= 0.0)
+            for (auto& f : loopHigh) f.reset();
+        if (high > 0.0)
+            for (auto& f : loopHigh) f.set (high, 0.707, rate);
+        loopHighHz = high;
+    }
+    if (low != loopLowHz)
+    {
+        if (loopLowHz >= loopLowPassOff || low >= loopLowPassOff)
+            for (auto& f : loopLow) f.reset();
+        if (low < loopLowPassOff)
+            for (auto& f : loopLow) f.set (low, 0.707, rate);
+        loopLowHz = low;
+    }
 }
 
 void Delay::updateRise (int steps) noexcept
@@ -88,8 +112,27 @@ void Delay::process (float inL, float inR, float& outL, float& outR, double leng
     float fbL = outL, fbR = outR;
     if (riseOn || riseMix > 0.0f)
         riseShift (fbL, fbR);
-    delayL[(std::size_t) delayWrite] = open * inL + bound (feedback * colour (fbL, dampLowL, dampHighL));
-    delayR[(std::size_t) delayWrite] = open * inR + bound (feedback * colour (fbR, dampLowR, dampHighR));
+    if (pingPong)
+    {
+        // L'entree en mono dans la ligne gauche ; chaque ligne reinjecte dans l'autre.
+        inL = 0.5f * (inL + inR);
+        inR = 0.0f;
+        std::swap (fbL, fbR);
+    }
+    float writeL = open * inL + bound (feedback * colour (fbL, dampLowL, dampHighL));
+    float writeR = open * inR + bound (feedback * colour (fbR, dampLowR, dampHighR));
+    if (loopHighHz > 0.0)
+    {
+        writeL = loopHigh[0].highPass (writeL);
+        writeR = loopHigh[1].highPass (writeR);
+    }
+    if (loopLowHz < loopLowPassOff)
+    {
+        writeL = loopLow[0].lowPass (writeL);
+        writeR = loopLow[1].lowPass (writeR);
+    }
+    delayL[(std::size_t) delayWrite] = writeL;
+    delayR[(std::size_t) delayWrite] = writeR;
     if (++delayWrite >= size)
         delayWrite = 0;
 }

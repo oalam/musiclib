@@ -811,13 +811,21 @@ son direct compris.
 
 **Bus commun** : un delay et une réverbe. L'envoi dose ce qui entre, pas
 le retour : baisser `DLY` laisse la queue finir. Les échos du delay
-passent dans la réverbe. Le retour sort à plein niveau. Le bus s'éteint
+sortent secs : ils n'entrent dans la réverbe que par `delay.reverb`
+(slice 26.E ; avant, l'envoi `REV` de la partie les réverbérait). Le
+retour sort au niveau `delay.volume`, plein par défaut. Le bus s'éteint
 quand l'envoi est à 0 et que sa crête passe sous -100 dBFS.
 
 | Réglage (objet `"bus"` du patch, noms sans préfixe) | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `delay.time` | temps, en fraction de mesure, sur le tempo mesuré | 1/16, 1/8, 3/16, 1/4 | 3/16 |
+| `delay.time` | temps, en 128es de mesure, sur le tempo mesuré (16 : croche, 32 : noire) ; les anciens noms `1/16`, `1/8`, `3/16`, `1/4` sont encore lus (8, 16, 24, 32) | 1 à 128 | 24 |
+| `delay.ping` | ping-pong : entrée en mono, échos alternés gauche, droite | `OFF`, `ON` | `OFF` |
+| `delay.width` | largeur du retour : côtés x (1 + largeur) | -1 à 1 | 0 |
 | `delay.feedback` | réinjection | 0 à 0,95 | 0,5 |
+| `delay.hpf` | passe-haut 12 dB dans la boucle, en Hz ; 0 = hors circuit | 0 à 2 000 | 0 |
+| `delay.lpf` | passe-bas 12 dB dans la boucle, en Hz ; 20 000 = hors circuit | 200 à 20 000 | 20 000 |
+| `delay.reverb` | envoi des échos à la réverbe, avant le niveau du retour | 0 à 1 | 0 |
+| `delay.volume` | niveau du retour | 0 à 1 | 1 |
 | `delay.rise` | hauteur de la réinjection, en demi-tons | -12 à 12 | 0 |
 | `lowcut` | coupe-bas des envois, en Hz ; 0 = hors circuit | 0 à 1 000 | 0 |
 | `reverb.time` | durée de la réverbe, en secondes ; glisse en jeu | 0,3 à 12 | 3 |
@@ -1069,7 +1077,7 @@ pareil.
 | `FX.DROP` | `MAX EDGE` – – | – – – – |
 | `FX.FLNG` | `RATE FBK LONG SHRT` | `FHPF` – – `MIX` |
 | `FX.LFO` | `RATE WAVE RCH` – | – – – – |
-| `FX.DLY` | `TIME` – – `FDBK` (les places de la page des Elektron ; `X`, `WID`, `HPF`, `LPF`, `REV`, `VOL` en 26.E) | – – – – |
+| `FX.DLY` | `TIME` `X` `WID` `FDBK` (case pour case la page delay des Elektron, slice 26.E) | `HPF` `LPF` `REV` `VOL` |
 | `FX.REV` | – `DEC` – – (`PRE`, `FREQ`, `GAIN`, `HPF`, `LPF`, `VOL` en 26.F) | – – – – |
 | `FX.CHOR` | – `SPD` – – (`DEP`, `HPF`, `WID`, `DEL`, `REV`, `VOL` en 26.G) | – – – – |
 | `BUS` | `RISE DRV LCUT` – (`LCUT` y reste jusqu'aux `HPF` du delay et de la réverbe, 26.E et 26.F) | – – – – |
@@ -1469,7 +1477,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
-| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; 26.C codée le 2026-12-29 (une route déplace un réglage de page continu, 416 tests verts, jamais écoutée) ; 26.D : les 40 patchs migrés le 2026-12-29 (`miss-tables-render --migrate`, rendu identique à l'octet), manuel repris le même jour ; restent 26.E à 26.G |
+| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; 26.C codée le 2026-12-29 (une route déplace un réglage de page continu, 416 tests verts, jamais écoutée) ; 26.D : les 40 patchs migrés le 2026-12-29 (`miss-tables-render --migrate`, rendu identique à l'octet), manuel repris le même jour ; 26.E codée le 2026-12-29 (page delay des Elektron, 8 cases ; les échos ne vont plus à la réverbe que par `delay.reverb`, 15 patchs changent de son) ; restent 26.F et 26.G |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 

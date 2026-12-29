@@ -19,17 +19,30 @@ namespace misstables
 {
     namespace bus
     {
-        enum Param { delayTime, delayFeedback, delayRise, lowCut, reverbTime, drive, count };
+        // Les six premiers gardent leur rang (evenements de l'hote, essais) ;
+        // la page du delay des Elektron (slice 26.E) s'ajoute a la suite.
+        enum Param { delayTime, delayFeedback, delayRise, lowCut, reverbTime, drive,
+                     delayPing, delayWidth, delayHpf, delayLpf, delayReverb, delayVolume, count };
 
-        // bus.delay.time : crans en tics de clock MIDI (24 par noire), ceux du
-        // menu FX de miss-track : 1/16, 1/8, 3/16, 1/4.
-        inline constexpr std::array<int, 4> delayTicks{6, 12, 18, 24};
+        // bus.delay.time : en 128es de mesure, de 1 a 128, comme TIME sur les
+        // Elektron (16 : une croche, 24 : 3/16 de mesure, 32 : une noire).
+        inline constexpr int timeSteps = 128;
+        // Jusqu'a la slice 26.E le temps s'ecrivait par un de ces quatre noms ;
+        // un ancien patch est encore lu, la sauvegarde ecrit le nombre.
+        inline constexpr std::array<std::string_view, 4> legacyTimeNames{"1/16", "1/8", "3/16", "1/4"};
+        inline constexpr std::array<int, 4> legacyTimeSteps{8, 16, 24, 32};
+        // Ligne du delay : une mesure entiere a 60 BPM. En dessous, le temps
+        // est borne a la ligne.
+        inline constexpr double delayMaxSeconds = 4.0;
+        // Temps du delay en secondes : steps / 128 d'une mesure de 4 temps.
+        inline double delaySeconds(float steps, double tempo) { return static_cast<double>(steps) / timeSteps * 240.0 / tempo; }
     }
 
     using BusParams = std::array<float, bus::count>;
 
     // Les reglages du bus, dans l'ordre de bus::Param ; noms sans « bus. »
-    // (delay.time, delay.feedback, delay.rise, lowcut, reverb.time, drive).
+    // (delay.time, delay.feedback, delay.rise, lowcut, reverb.time, drive,
+    // delay.ping, delay.width, delay.hpf, delay.lpf, delay.reverb, delay.volume).
     const std::vector<ParamInfo>& busTable();
     BusParams defaultBus();
     // Indice d'un reglage par son nom, -1 s'il n'existe pas.
@@ -52,6 +65,10 @@ namespace misstables
         // (ARBITRAGES.md, slice 22.A) : la somme, echos et reverbe compris,
         // passe par la saturation OVDR quand bus.drive n'est pas a zero ; a
         // zero elle est hors circuit et rien ne change.
+        // Delay (slice 26.E) : ping-pong et filtres dans la boucle
+        // (fx::Delay), largeur et niveau du retour, envoi des echos a la
+        // reverbe (delay.reverb ; a 0, son defaut, les echos sortent secs,
+        // quel que soit l'envoi REV de la partie).
         void process(float* left, float* right, const float* delaySend, const float* reverbSend, int frames,
                      const BusParams& params, double tempo);
 
@@ -73,6 +90,9 @@ namespace misstables
         double length_ = 0.0;       // temps du delay, en echantillons
         float feedback_ = 0.5f;
         int rise_ = 0;
+        float width_ = 0.0f;        // largeur du retour : les cotes x (1 + width)
+        float echoesToReverb_ = 0.0f;
+        float delayVolume_ = 1.0f;
         float reverbSeconds_ = static_cast<float>(fx::Reverb::defaultSeconds);
         bool delayOn_ = false;
         float delayLevel_ = 0.0f;   // crete recente de l'entree et du retour du delay

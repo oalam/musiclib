@@ -168,6 +168,11 @@ namespace
             BusParams b = defaultBus();
             b[bus::delayRise] = 7.0f; // RISE en circuit : le delay le plus cher
             b[bus::lowCut] = 200.0f;
+            b[bus::delayPing] = 1.0f; // slice 26.E : ping-pong, filtres de boucle, largeur, echos vers la reverbe
+            b[bus::delayHpf] = 200.0f;
+            b[bus::delayLpf] = 6000.0f;
+            b[bus::delayWidth] = 0.5f;
+            b[bus::delayReverb] = 0.5f;
             p.bus = b;
         }
         if (c.cells == 602) // STACK FB et DIST seul (slice 7.F.2) : SIN FOLD, filtre apres la forme

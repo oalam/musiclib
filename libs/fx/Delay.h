@@ -26,7 +26,13 @@ namespace delay
     scie decalees d'une demi-fenetre, fondues en sin^2) ; le retard moyen des tetes, une
     demi-fenetre, rattrape l'avance de la prise : les echos restent sur leur temps. Avant le
     decalage, un passe-bas vers le haut (ce qui passerait la moitie de la frequence
-    d'echantillonnage se replierait) ou un passe-haut vers le bas (le grave ne s'entasse pas). */
+    d'echantillonnage se replierait) ou un passe-haut vers le bas (le grave ne s'entasse pas).
+
+    Ping-pong et filtres de boucle (miss-tables, slice 26.E), hors circuit par defaut : sans eux
+    le traitement est celui d'avant, echantillon par echantillon. Ping-pong : l'entree, sommee en
+    mono, entre dans la ligne gauche ; chaque ligne reinjecte dans l'autre, les echos alternent
+    gauche, droite. Filtres : un passe-haut et un passe-bas 12 dB sur ce qui entre dans la ligne
+    (entree et reinjection) ; chaque tour les repasse. */
 class Delay final
 {
 public:
@@ -34,8 +40,10 @@ public:
     static constexpr double riseLowHz = 40.0;   // vers le bas : rien sous 40 Hz ne retourne dans la ligne
     static constexpr float riseGlide = 0.002f;  // la reinjection passe au signal decale en 10 ms environ
 
-    /** Alloue une seconde de ligne (une noire a 60 BPM, bien au-dela du 1/4 a 120). */
-    void prepare (double sampleRate);
+    static constexpr double loopLowPassOff = 20000.0; // passe-bas de boucle : hors circuit a partir de la
+
+    /** Alloue la ligne : une seconde par defaut (une noire a 60 BPM, bien au-dela du 1/4 a 120). */
+    void prepare (double sampleRate, double maxSeconds = 1.0);
     void clear() noexcept;
     /** Faux tant que `start` n'a pas pose le temps (tempo inconnu). */
     bool running() const noexcept { return delayOn; }
@@ -43,6 +51,11 @@ public:
     void start (double length) noexcept { delayOn = true; delayLength = length; }
     /** Demi-tons de RISE par tour ; 0 : hors circuit. A la cadence de controle. */
     void updateRise (int steps) noexcept;
+    /** Ping-pong : les echos alternent gauche, droite. A la cadence de controle. */
+    void setPingPong (bool on) noexcept { pingPong = on; }
+    /** Filtres de boucle, en Hz. `highPassHz` <= 0 et `lowPassHz` >= `loopLowPassOff` : hors
+        circuit. A la cadence de controle. */
+    void setLoopFilters (double highPassHz, double lowPassHz) noexcept;
     /** Un echantillon. `length` : temps voulu, en echantillons (la ligne y glisse, sans clic).
         `feedback` : reinjection hors gel. Les sorties sont le retour, sans le signal d'entree. */
     void process (float inL, float inR, float& outL, float& outR, double length, float freeze, float feedback) noexcept;
@@ -64,6 +77,10 @@ private:
     bool riseOn = false, riseUp = true;
     float riseMix = 0.0f;
     double risePhase = 0.0, riseStep = 0.0;
+
+    bool pingPong = false;
+    std::array<Svf, 2> loopHigh, loopLow;
+    double loopHighHz = 0.0, loopLowHz = loopLowPassOff;
 };
 
 } // namespace fx

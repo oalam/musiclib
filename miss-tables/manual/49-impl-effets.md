@@ -137,11 +137,15 @@ cases `DLY` et `REV`. Le bus lit ses réglages tous les 16 échantillons.
 
 | Élément | Calcul |
 |---|---|
-| temps du delay | tics x 60 / (24 x tempo) secondes, avec 6, 12, 18 ou 24 tics pour `1/16`, `1/8`, `3/16`, `1/4`. À 160 BPM, `3/16` = 18 x 60 / (24 x 160) = 0,281 s. La ligne rejoint un nouveau temps de 0,05 % de l'écart par échantillon (les deux tiers en 40 ms environ) |
-| entrée du delay | partie x `DLY`, après le coupe-bas ; ligne d'une seconde au plus |
+| temps du delay | `delay.time` / 128 x 240 / tempo secondes, borné à la ligne. À 160 BPM, 24 donne 24 / 128 x 240 / 160 = 0,281 s. La ligne rejoint un nouveau temps de 0,05 % de l'écart par échantillon (les deux tiers en 40 ms environ) |
+| entrée du delay | partie x `DLY`, après le coupe-bas ; ligne de 4 s (`bus::delayMaxSeconds` ; une seconde dans `miss-track`, défaut de `fx::Delay::prepare`) |
+| ping-pong | l'entrée, moyenne des deux canaux, entre dans la ligne gauche ; la réinjection de chaque ligne va dans l'autre |
+| filtres de boucle | état variable 12 dB, Q 0,707, sur ce qui est écrit dans la ligne (entrée + réinjection bornée) : passe-haut `delay.hpf`, puis passe-bas `delay.lpf` ; un par canal |
+| largeur | milieu = (G + D) / 2, côtés = (G - D) / 2 x (1 + `delay.width`) ; à 0 rien n'est recalculé |
+| niveau du retour | échos x `delay.volume`, après la largeur |
 | retour du delay | réinjection x écho, à travers un passe-bas et un passe-haut doux, borné à 2 au-delà du plein niveau ; il sort à plein niveau |
 | `delay.rise` | décaleur de hauteur dans la réinjection : fenêtre de 40 ms, deux têtes fondues. Rapport par tour = 2^(demi-tons / 12) |
-| entrée de la réverbe | (partie + échos) x `REV`, moyenne des deux canaux, après le coupe-bas |
+| entrée de la réverbe | partie x `REV` + échos x `delay.reverb` (après la largeur, avant le niveau du retour), moyenne des deux canaux, après le coupe-bas ; la réverbe démarre aussi sur les seuls échos |
 | réverbe | 2 diffuseurs puis 8 lignes de 30 à 62 ms bouclées par une matrice de Householder, passe-bas à 5 kHz dans chaque ligne. Gain d'une ligne de n échantillons = 10^(-3 x n / (durée x 48 000)). Retour x 0,27 : envoi à fond, la queue part au niveau du son |
 | coupe-bas | état variable 12 dB, Q 0,707, un par canal du delay et un pour la réverbe |
 | extinction | envoi à 0 et crête récente sous 0,00001 (-100 dBFS) : la ligne est vidée et le calcul s'arrête. La crête retombe de 60 dB en 2,9 s : le bus s'éteint quelques secondes après la fin de ce qu'on entend |

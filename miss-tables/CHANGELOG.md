@@ -8,6 +8,22 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [26.E] Delay du bus à la manière des Elektron : la page `FX.DLY`
+  porte `TIME` `X` `WID` `FDBK` / `HPF` `LPF` `REV` `VOL`. Le temps
+  se règle en 128es de mesure, de 1 à 128 (`delay.time`, 24 par
+  défaut ; les anciens noms `1/16`, `1/8`, `3/16`, `1/4` sont encore
+  lus). Nouveaux réglages du bus : `delay.ping` (ping-pong),
+  `delay.width` (largeur du retour), `delay.hpf` et `delay.lpf`
+  (filtres dans la boucle), `delay.reverb` (envoi des échos à la
+  réverbe), `delay.volume` (niveau du retour). Ligne du delay de 4 s.
+  Patch d'essai `essais/fx-ping-pong`.
+- [26.E] **Changement de son** : les échos du delay n'entrent plus dans
+  la réverbe par l'envoi `REV` de la partie, seulement par
+  `delay.reverb`, à 0 par défaut. Les 15 patchs qui ouvrent les deux
+  envois ne sonnent plus pareil (liste dans ARBITRAGES.md, « État de
+  la 26.E ») ; les 200 autres ont un rendu identique à l'octet.
+- [26.E] `libs/fx/Delay` : ping-pong, filtres de boucle et longueur de
+  ligne en option, hors circuit par défaut ; `miss-track` inchangé.
 - [26.A] Une case `FX` = un effet = son niveau. Les sept seconds
   (`COMB2`, `CHOR2`, `NOISE2`, `DIST2`, `GATE2`, `FLNG2`, `LFO2`) ne se
   posent plus dans une case : ce sont des réglages du patch,

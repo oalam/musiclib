@@ -45,7 +45,12 @@ La ligne `FX plein` du banc joue `STACK FB` avec les 8 cases prises
 mesure d'avant la slice 26, quand `COMB2` tenait une case).
 La ligne `FX + bus` joue le même gabarit où `NOISE` et `GAIN` cèdent
 leur case à `DLY` et `REV` (envois à 0.5), avec le bus au plus cher :
-`delay.rise` à 7 et `lowcut` à 200. La ligne `FX DIST` joue `STACK FB`
+`delay.rise` à 7 et `lowcut` à 200. Depuis la slice 26.E, cette ligne
+met aussi en circuit le ping-pong, les deux filtres de boucle, la
+largeur et l'envoi des échos à la réverbe : mesure du 2026-12-29 sur
+le Mac, x1, 33,7 µs contre 32,0 µs pour `FX plein` le même jour, soit
+33,7 - 32,0 = 1,7 µs d'écart (5,8 µs dans la table ci-dessous, qui
+date d'avant et n'a pas été refaite). La ligne `FX DIST` joue `STACK FB`
 avec `DIST` seul (`SIN FOLD` à 0.6, filtre `POST`).
 
 Mesure du 2026-12-24 sur le Mac, 16 voix, 5 s par situation, moyenne

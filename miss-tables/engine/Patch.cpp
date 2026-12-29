@@ -371,7 +371,15 @@ namespace misstables
                     throw PatchError("reglage du bus inconnu : " + name);
                 const auto& info = busTable()[static_cast<std::size_t>(id)];
                 float v = 0.0f;
-                if (value.is_string()) // reglage a crans : la valeur se cite par son nom
+                if (value.is_string() && id == bus::delayTime) // ancien patch : le temps par son nom (slice 26.E)
+                {
+                    const auto text = value.get<std::string>();
+                    const auto it = std::find(bus::legacyTimeNames.begin(), bus::legacyTimeNames.end(), text);
+                    if (it == bus::legacyTimeNames.end())
+                        throw PatchError("valeur inconnue pour bus." + name + " : " + text);
+                    v = static_cast<float>(bus::legacyTimeSteps[static_cast<std::size_t>(it - bus::legacyTimeNames.begin())]);
+                }
+                else if (value.is_string()) // reglage a crans : la valeur se cite par son nom
                 {
                     const auto text = value.get<std::string>();
                     const auto it = std::find(info.values.begin(), info.values.end(), text);
@@ -666,7 +674,7 @@ namespace misstables
                     }
                     if (v == reference[b])
                         continue;
-                    const auto index = static_cast<std::size_t>(v);
+                    const auto index = static_cast<std::size_t>(std::max(0.0f, v));
                     auto& slot = root["bus"][info.name];
                     if (index < info.values.size())
                         slot = info.values[index];

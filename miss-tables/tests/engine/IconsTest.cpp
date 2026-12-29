@@ -1275,7 +1275,7 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     CHECK(names("FX.FLNG") == "RATE FBK LONG SHRT / FHPF - - MIX ");
     CHECK(names("FX.LFO") == "RATE WAVE RCH - / - - - - ");
     // Delay, reverbe, chorus : les reglages qui existent, a leur place des Elektron (le reste en 26.E a 26.G).
-    CHECK(names("FX.DLY") == "TIME - - FDBK / - - - - ");
+    CHECK(names("FX.DLY") == "TIME X WID FDBK / HPF LPF REV VOL "); // slice 26.E : la page delay des Elektron
     CHECK(names("FX.REV") == "- DEC - - / - - - - ");
     CHECK(names("FX.CHOR") == "- SPD - - / - - - - ");
     CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
