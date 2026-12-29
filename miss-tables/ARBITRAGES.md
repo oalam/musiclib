@@ -8161,7 +8161,7 @@ Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
 d'un même effet, de nouveaux effets, le compresseur des Elektron, les
 effets de boucle de `miss-track`.
 
-## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B codée et mesurée le 2026-12-29 sur la branche `slice-27b`)
+## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B et 27.C codées et mesurées le 2026-12-29 sur la branche `slice-27b`)
 
 Exemple visé : le patch du banc `2 trait.` (16 voix, 4 opérateurs sur
 `saw`, `STRETCH` puis `SMEAR` modulés par un LFO) en x4. Aujourd'hui
@@ -8486,6 +8486,86 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
     57 ns x 1 023 = 58,2 µs (23 %), `SMEAR` 254,77 - 218,48 = 36,3 µs
     (14 %), transformée 29,6 µs (12 %). La 27.C vise bien les deux
     premiers postes.
+- **Non écouté.**
+
+### État de la 27.C (codée le 2026-12-29 sur la branche `slice-27b`, 399 tests verts, non commitée)
+
+- **Fondu des deux cycles** (`Wavetable::morph`) : phases rangées en
+  deux plans de flottants (`unitRe_`, `unitIm_`) au lieu de
+  `std::complex`, deux boucles sans test ni appel (mélange simple,
+  morphing), le cas « phases opposées » par une sélection. Les mêmes
+  opérations qu'avant, harmonique par harmonique.
+- **`STRETCH`** : les positions j^(1 / e) ne passent plus par
+  `std::pow`. `proc::powers` calcule 2^(exposant x log2 j) : log2 des
+  rangs en table, partie entière par un décalage, partie fractionnaire
+  par un polynôme de degré 7. Une valeur à 2e-6 près d'un entier est
+  cet entier : aux butées (`amount` à -1 ou 1) la cible tombe pile sur
+  un harmonique, comme avec `std::pow`, sinon la phase viendrait de
+  l'harmonique voisin.
+- **`keepEnergy`** (`STRETCH` et `FORMANT`) : quatre sommes partielles
+  écrites telles quelles, toujours par `std::fma` ; l'ordre des
+  additions reste fixé par le code.
+- **`SMEAR`** : laissé tel quel (proposition 6).
+- **Construction** : `-fno-math-errno` sur `engine/Wavetable.cpp` et
+  `engine/blocks/Processors.cpp` seulement, pour que GCC vectorise la
+  racine du fondu ; les valeurs calculées ne changent pas.
+- **Test ajouté** (`tests/engine/ProcessorTest.cpp`) : `proc::powers`
+  suit `std::pow` à 3e-6 près en relatif sur 6 exposants et les 1 023
+  rangs, et rend des entiers exacts aux butées.
+- **Coût d'un calcul de cycle sur le Mac**, 27.B puis 27.C :
+
+  | Niveau | Points | Sans traitement | `STRETCH` | `SMEAR` | `FORMANT` | `STRETCH` + `SMEAR` |
+  |---|---|---|---|---|---|---|
+  | 0 | 2 048 | 2,16 puis 1,99 µs | 6,78 puis 3,61 | 3,81 puis 3,71 | 4,29 puis 3,48 | 8,65 puis 5,41 |
+  | 1 | 2 048 | 1,56 puis 1,46 µs | 3,73 puis 2,33 | 2,45 puis 2,34 | 2,64 puis 2,27 | 4,74 puis 3,22 |
+  | 2 | 1 024 | 0,75 puis 0,70 µs | 1,91 puis 1,15 | 1,20 puis 1,14 | 1,30 puis 1,10 | 2,35 puis 1,60 |
+  | 3 | 512 | 0,38 puis 0,35 µs | 0,98 puis 0,60 | 0,60 puis 0,58 | 0,71 puis 0,57 | 1,16 puis 0,82 |
+  | 4 | 256 | 0,19 puis 0,17 µs | 0,49 puis 0,31 | 0,31 puis 0,31 | 0,33 puis 0,30 | 0,58 puis 0,42 |
+  | 5 | 128 | 0,12 puis 0,11 µs | 0,29 puis 0,20 | 0,18 puis 0,18 | 0,20 puis 0,17 | 0,33 puis 0,25 |
+
+- **Critère de vitesse manqué de peu sur le Mac** : cycle de niveau 0
+  avec `STRETCH` + `SMEAR` à 5,41 µs pour une cible de 5,3 (14,22 µs
+  avant la slice, soit 2,6 fois moins). `STRETCH` seul passe de 6,78 -
+  2,16 = 4,62 µs à 3,61 - 1,99 = 1,62 µs. Le fondu gagne peu sur le
+  Mac (2,16 puis 1,99 µs). `SMEAR`, non touché, est devenu le premier
+  poste : 5,41 - 3,61 = 1,80 µs (33 %).
+- **Dans le banc, sur le Mac** : `2 trait.` en x4 à 236,1 µs par bloc
+  (287,7 après la 27.B, 430,8 avant la slice), 2,01 µs par cycle ;
+  `SPEC balaye`, sans traitement, ne bouge pas (178,1 µs).
+- **Écart des cycles** (1 650 cycles, contre ceux de la 27.B) : les 550
+  sans traitement sont identiques au bit près, le fondu vectorisé ne
+  change donc rien ; avec `STRETCH`, 144 identiques sur 550 et au pire
+  106,1 dB sous la crête ; avec `STRETCH` + `SMEAR`, 103,1 dB. Seuil
+  de -100 dB tenu.
+- **Écart des rendus** (716 fichiers, contre ceux de la 27.B) : 704
+  identiques à l'octet, 12 à 1 pas de 16 bits, aucun au-delà. Trois
+  patchs touchés, ceux qui utilisent `STRETCH` ou `FORMANT`.
+- **Mesure sur le Pi 3** (2026-12-29, `morph 1`, 58 °C,
+  `throttled=0x0`), 27.B puis 27.C :
+  - cycle de niveau 0 sans traitement : 87,82 puis 87,68 µs ; le fondu
+    reste à (87,68 - 58,55) / 511 = 57 ns par harmonique. **Le fondu
+    vectorisé ne gagne rien sur le Pi 3** ;
+  - `STRETCH` : 218,48 - 87,82 = 130,7 µs puis 159,12 - 87,68 =
+    71,4 µs, 1,8 fois moins (2,9 fois sur le Mac) ;
+  - cycle de niveau 0 avec `STRETCH` + `SMEAR` : 254,77 puis
+    195,91 µs (452,93 avant la slice, 2,3 fois moins) ;
+  - dans le banc : `2 trait.` en x4 à 8 114,9 µs par bloc (9 126,4
+    après la 27.B, 14 487,8 avant la slice, soit 609 % d'un coeur
+    contre 1 087 %), 84,89 µs par cycle ; en x1, 2 145,0 µs par bloc.
+- **Essai écarté** : remplacer la racine et la division du fondu par
+  une racine inverse à trois pas de Newton (hypothèse : ces deux
+  opérations dominent sur le Cortex-A53). Mesuré plus lent sur les
+  deux machines (cycle de niveau 0 sans traitement : 87,68 puis
+  115,08 µs sur le Pi 3, 1,99 puis 2,54 µs sur le Mac) ; retiré, les
+  716 rendus revérifiés identiques à ceux d'avant l'essai.
+- **Point ouvert** : ce qui coûte 57 ns par harmonique dans le fondu
+  sur le Pi 3 n'est pas identifié. Deux hypothèses sont tombées (le
+  cache à la 27.A, la racine et la division ici). La suite demande un
+  profil sur le Pi (`perf`), pas une troisième supposition. Même
+  remarque pour `STRETCH` (70 ns par harmonique) et `SMEAR` (36 ns).
+- **Compilation sur GCC** : le Pi a signalé une inclusion `<array>`
+  manquante dans `Processors.cpp`, que Clang laissait passer ;
+  corrigée.
 - **Non écouté.**
 
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le

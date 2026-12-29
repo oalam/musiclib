@@ -126,7 +126,11 @@ namespace misstables
         // chaque harmonique (x[n] = 2 Re somme m_k u_k e^(i 2 pi k n / N)) et
         // sa phase en vecteur unite (nul si l'amplitude est nulle).
         std::vector<float> magnitude_;          // frames * bins
-        std::vector<std::complex<float>> unit_; // frames * bins
+        // Phase de chaque harmonique en vecteur unite, parties reelle et
+        // imaginaire dans deux plans : le fondu du calcul de cycle en lit 4 a
+        // la fois (slice 27.C).
+        std::vector<float> unitRe_; // frames * bins
+        std::vector<float> unitIm_; // frames * bins
     };
 
     // Transformee de Fourier en place, taille puissance de 2. Hors temps reel.

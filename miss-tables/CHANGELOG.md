@@ -42,6 +42,16 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [27.C] Calcul de cycle : fondu des deux cycles en boucles
+  vectorisables (phases en deux plans de flottants), `STRETCH` sans
+  `std::pow` par harmonique (`proc::powers`), somme d'énergie en quatre
+  voies. Sur le Mac, `STRETCH` coûte 1,62 µs au lieu de 4,62 pour
+  1 023 harmoniques ; `2 trait.` en x4 passe de 287,7 à 236,1 µs par
+  bloc. Cycles sans traitement identiques au bit près ; avec `STRETCH`,
+  au pire 103 dB sous la crête ; 704 rendus sur 716 identiques à
+  l'octet, 12 à 1 pas de 16 bits. `SMEAR` inchangé. Sur le Pi 3,
+  `2 trait.` en x4 passe de 9 126,4 à 8 114,9 µs par bloc ; le fondu
+  n'y gagne rien, cause à profiler. 399 tests verts. Jamais écoutée.
 - [27.B] Calcul de cycle : la transformée inverse de `Wavetable::morph`
   passe à pffft (transformée réelle, vectorisée SSE / NEON), copiée
   dans `third_party/pffft/`. Sur le Mac, la transformée de 2 048 points

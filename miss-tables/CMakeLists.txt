@@ -119,6 +119,12 @@ add_library(miss-tables-engine STATIC
 target_include_directories(miss-tables-engine PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(miss-tables-engine PUBLIC oalam-fx PRIVATE nlohmann_json::nlohmann_json miss-tables-sst miss-tables-mutable miss-tables-pffft)
 target_compile_options(miss-tables-engine PRIVATE ${MISSTABLES_WARNINGS})
+# Calcul de cycle (slice 27.C) : sans errno pour les fonctions mathematiques,
+# sinon GCC ne vectorise pas la racine du fondu. Les valeurs calculees ne
+# changent pas ; limite aux deux fichiers du calcul de cycle.
+if(NOT MSVC)
+    set_source_files_properties(engine/Wavetable.cpp engine/blocks/Processors.cpp PROPERTIES COMPILE_OPTIONS -fno-math-errno)
+endif()
 
 # Banc de charge hors ligne (x1, x2, x4).
 add_executable(miss-tables-bench bench/Bench.cpp)

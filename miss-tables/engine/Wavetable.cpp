@@ -238,7 +238,8 @@ namespace misstables
             }
         }
         magnitude_.assign(spectrum_.size(), 0.0f);
-        unit_.assign(spectrum_.size(), std::complex<float>{});
+        unitRe_.assign(spectrum_.size(), 0.0f);
+        unitIm_.assign(spectrum_.size(), 0.0f);
         for (std::size_t i = 0; i < spectrum_.size(); ++i)
         {
             if (i % bins == 0 || i % bins == bins - 1)
@@ -246,7 +247,11 @@ namespace misstables
             const float m = std::abs(spectrum_[i]);
             magnitude_[i] = m / static_cast<float>(size);
             if (m > 1.0e-6f)
-                unit_[i] = spectrum_[i] / m;
+            {
+                const std::complex<float> u = spectrum_[i] / m;
+                unitRe_[i] = u.real();
+                unitIm_[i] = u.imag();
+            }
         }
     }
 
@@ -355,8 +360,10 @@ namespace misstables
         const float t = p - static_cast<float>(first);
         const float* ma = magnitude_.data() + static_cast<std::size_t>(first * bins);
         const float* mb = magnitude_.data() + static_cast<std::size_t>(second * bins);
-        const std::complex<float>* ua = unit_.data() + static_cast<std::size_t>(first * bins);
-        const std::complex<float>* ub = unit_.data() + static_cast<std::size_t>(second * bins);
+        const float* uaRe = unitRe_.data() + static_cast<std::size_t>(first * bins);
+        const float* uaIm = unitIm_.data() + static_cast<std::size_t>(first * bins);
+        const float* ubRe = unitRe_.data() + static_cast<std::size_t>(second * bins);
+        const float* ubIm = unitIm_.data() + static_cast<std::size_t>(second * bins);
 
         float* v = work.values.data();
         Bins now{v, v + half, v + 2 * half};
@@ -366,42 +373,41 @@ namespace misstables
             now.m[half - 1] = 0.0f;
             other.m[0] = 0.0f;
         }
-        for (int k = 1; k <= sources; ++k)
+        // Fondu des deux cycles (slice 27.C) : boucles sans test ni appel,
+        // sur des plans de flottants, pour que le compilateur en traite 4 a
+        // la fois. Les memes operations qu'avant, harmonique par harmonique.
+        float* __restrict dm = now.m;
+        float* __restrict dre = now.re;
+        float* __restrict dim = now.im;
+        if (options.mix) // melange simple : fondu des deux spectres complexes
         {
-            float m;
-            float re;
-            float im;
-            if (options.mix) // melange simple : fondu des deux spectres complexes
+            for (int k = 1; k <= sources; ++k)
             {
-                re = ma[k] * ua[k].real() + (mb[k] * ub[k].real() - ma[k] * ua[k].real()) * t;
-                im = ma[k] * ua[k].imag() + (mb[k] * ub[k].imag() - ma[k] * ua[k].imag()) * t;
-                m = std::sqrt(re * re + im * im);
+                const float re = ma[k] * uaRe[k] + (mb[k] * ubRe[k] - ma[k] * uaRe[k]) * t;
+                const float im = ma[k] * uaIm[k] + (mb[k] * ubIm[k] - ma[k] * uaIm[k]) * t;
+                const float m = std::sqrt(re * re + im * im);
                 const float scale = m > 1.0e-12f ? 1.0f / m : 0.0f;
-                re *= scale;
-                im *= scale;
+                dm[k] = m;
+                dre[k] = re * scale;
+                dim[k] = im * scale;
             }
-            else
+        }
+        else
+        {
+            // Phases opposees a mi-chemin : celle du cycle le plus proche.
+            const float* nearRe = t < 0.5f ? uaRe : ubRe;
+            const float* nearIm = t < 0.5f ? uaIm : ubIm;
+            for (int k = 1; k <= sources; ++k)
             {
-                m = ma[k] + (mb[k] - ma[k]) * t;
-                re = ua[k].real() + (ub[k].real() - ua[k].real()) * t;
-                im = ua[k].imag() + (ub[k].imag() - ua[k].imag()) * t;
+                const float re = uaRe[k] + (ubRe[k] - uaRe[k]) * t;
+                const float im = uaIm[k] + (ubIm[k] - uaIm[k]) * t;
                 const float norm = re * re + im * im;
-                if (norm < 1.0e-9f) // phases opposees a mi-chemin : celle du cycle le plus proche
-                {
-                    const auto& u = t < 0.5f ? ua[k] : ub[k];
-                    re = u.real();
-                    im = u.imag();
-                }
-                else
-                {
-                    const float scale = 1.0f / std::sqrt(norm);
-                    re *= scale;
-                    im *= scale;
-                }
+                const bool opposed = norm < 1.0e-9f;
+                const float scale = 1.0f / std::sqrt(opposed ? 1.0f : norm);
+                dm[k] = ma[k] + (mb[k] - ma[k]) * t;
+                dre[k] = opposed ? nearRe[k] : re * scale;
+                dim[k] = opposed ? nearIm[k] : im * scale;
             }
-            now.m[k] = m;
-            now.re[k] = re;
-            now.im[k] = im;
         }
         if (staged)
             for (int s = 0; s < proc::perOp; ++s)
