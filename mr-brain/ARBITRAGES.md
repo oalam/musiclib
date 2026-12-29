@@ -3409,6 +3409,31 @@ Choix posés en codant, à confirmer à l'essai :
 - **Écriture** (`save_patterns`) codée et testée, patterns et tracks
   triés, atomique ; aucun geste ne l'appelle avant la 39.B.
 
+**État de la 39.B** (codée le 2026-12-29, v0.89.0, 540 tests verts,
+jamais essayée avec l'app ni la MK2). Propositions 6 et 8 à 11 codées.
+Détail dans `SPEC.md`, « Ranger depuis la MK2 ». Choix posés en codant,
+à confirmer à l'essai :
+
+- **L'entrée est remplacée en entier** : ranger avec la partie 2
+  éteinte retire la track 14 d'une entrée qui la citait.
+- **Partie éteinte** : sa track n'entre pas dans l'entrée (état 0 du
+  message de l'app, écart à la proposition 7 de la slice 28).
+- **Pattern en cours** = le dernier Program Change reçu. Sans aucun
+  depuis le lancement : `NO PATTERN`, même si la DT2 joue.
+- **App muette depuis plus de 3 s** : `NO SYNTH`, rien d'écrit (l'app
+  redit ses patchs chaque seconde).
+- **Le patch dit par l'app remplace le souvenir de la 39.A** : un patch
+  changé au clavier du Mac est vu. Le souvenir sert encore pendant les
+  33 ms où l'app n'a pas redit son patch.
+- **ERASE sous BROWSE tenu** ne vide pas la boucle de gestes au
+  relâché. SHIFT + ERASE (extinction) passe devant.
+- **Le fichier n'est pas commité** par `mr-brain` : `git` à la main.
+- **Messages en anglais**, comme les autres messages de l'écran.
+
+**39.C** (faite le 2026-12-29) : `manual/21-synthe.md`, « Un patch par
+pattern » ; aide-mémoire, état, hub des projets ; `SPEC.md`. Écrit
+sans essai sur la DT2 : à relire après le premier essai.
+
 ## Modes : live et design
 
 > **Remplacé par « Mode unique et pads MPC » (slice 8, 2026-11-09).**

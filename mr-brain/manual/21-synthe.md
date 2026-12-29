@@ -170,6 +170,90 @@ passage, pour l'entendre. Il vaut pour la partie visée par le calque.
 - Ne pas confondre avec BROWSE ◀ ▶, les deux flèches qui changent de
   page.
 
+### Un patch par pattern
+
+Sur la DT2, changer de pattern change les samples : chaque pattern a
+ses sons. Le synthé, lui, garde le patch qu'on lui a donné, quel que
+soit le pattern. `mr-brain` comble ce manque : il retient, pour chaque
+pattern de la DT2, quel patch joue sur la track 13 et lequel sur la
+track 14, et il les fait charger par l'app au moment où la DT2 change
+de pattern. Le son du synthé suit alors le set comme les samples.
+
+À essayer : codé et couvert par des tests, jamais joué avec l'app ni la
+DT2.
+
+Exemple : la DT2 joue A12. Calque du synthé, BROWSE tenu, on choisit
+`pad/brume` pour la partie 1 ; SHIFT + SCENE, BROWSE tenu, `lead/corne`
+pour la partie 2. BROWSE toujours tenu, un appui sur l'encodeur
+maître : l'écran écrit `A12 SAVED`. On passe à A13 sur la DT2, on y
+choisit d'autres patchs sans les ranger. Retour à A12 : à la première
+barre de A12, `pad/brume` et `lead/corne` reviennent.
+
+| Geste, calque du synthé allumé | Effet |
+|---|---|
+| BROWSE tenu + appui sur l'encodeur maître | range les patchs en place des deux parties pour le pattern en cours ; l'entrée d'avant est remplacée |
+| BROWSE tenu + ERASE | retire l'entrée du pattern en cours |
+
+**Ce qui est rangé.** Le nom du patch de chaque partie allumée, rien
+d'autre : ni les retouches, ni les macros, ni le bus. Les valeurs des
+macros restent dans le pattern de la DT2 (les `VAL` de la track MIDI).
+Le bus vient des patchs : si un seul des deux en porte un, c'est le
+sien ; si les deux en portent, celui de la partie 1.
+
+**Rien ne s'écrit sans le geste.** Parcourir les patchs en jeu ne
+touche pas à ce qui est rangé : au prochain passage sur le pattern, les
+patchs rangés reviennent.
+
+**Quand le patch change.** La DT2 annonce le pattern suivant un peu
+avant la barre (11 tops, soit 0,16 s à 170 BPM). `mr-brain` fait
+préparer les patchs à cet instant et les fait jouer à la barre, celle
+où le compteur de phrases repart. Les notes de la partie sont coupées à
+la barre ; les échos et la réverbe continuent. Transport arrêté, le
+changement est immédiat.
+
+| Cas | Ce qui se passe |
+|---|---|
+| pattern sans entrée | les patchs en place sont gardés |
+| partie 2 éteinte au rangement | seule la track 13 entre dans l'entrée ; au rappel, la partie 2 garde ce qu'elle a |
+| patch déjà en place | rien n'est envoyé, les notes ne sont pas coupées |
+| deux changements de pattern avant la barre | le dernier l'emporte |
+
+Messages à l'écran :
+
+| Message | Sens |
+|---|---|
+| `A12 SAVED` | entrée écrite |
+| `A12 SAVED (PATCH NOT SAVED)` | entrée écrite, mais un des patchs a des retouches non sauvées : c'est le fichier, sans les retouches, qui reviendra. `Cmd` + `S` au Mac pour les garder |
+| `SYN2: NOT IN PATCHES` | le patch de la partie 2 ne vient pas du dossier `patches/` : rien n'est écrit |
+| `NO SYNTH` | l'app ne répond pas (pas lancée, ou lancée après `mr-brain`) |
+| `NO PATTERN` | la DT2 n'a pas encore annoncé de pattern depuis le lancement : en changer une fois |
+| `A12 ERASED`, `A12: NO ENTRY` | entrée retirée ; rien à retirer |
+
+Le fichier est `mr-brain/projects/<set>.patterns.yaml`, à côté du
+projet. Il se lit et se corrige à la main :
+
+```yaml
+A12:
+  13: pad/brume
+  14: lead/corne
+B03:
+  14: lead/corne
+```
+
+Il n'est pas commité par le geste : `git add` et `git commit` à la
+main, comme pour le projet.
+
+- Lancer l'app avant `mr-brain`, patch de la partie 1 pris dans
+  `patches/` : au chargement du projet, `mr-brain` fait lire une fois
+  tous les patchs rangés, pour que les grosses tables d'onde soient
+  déjà en mémoire. Sans cela, le premier rappel d'un patch à table de
+  fichier arrive jusqu'à 0,25 s après la barre.
+- Sans DT2 (`play --synth` seul), il n'y a pas de changement de
+  pattern, donc pas de rappel.
+- Si le son du synthé disparaît à un changement de pattern, regarder
+  d'abord le volume des entrées L/R de la DT2 : il est réglé par
+  pattern, dans la DT2.
+
 ## Pièges
 
 - **Rien ne sonne.** L'app doit être ouverte avant `mr-brain play` : le

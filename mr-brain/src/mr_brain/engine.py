@@ -149,7 +149,14 @@ from mr_brain.loop import (
     Value,
 )
 from mr_brain.loop import Pressure as PadPressure
-from mr_brain.patterns import PatternsError, PatternTable, load_patterns, patterns_path
+from mr_brain.patterns import (
+    PatternsError,
+    PatternTable,
+    load_patterns,
+    patterns_path,
+    save_patterns,
+    valid_name,
+)
 from mr_brain.phrase import BLOCK_BARS, PhraseCounter, PhraseLength, PhraseState, pattern_label
 from mr_brain.presets import SeqSlot, user_name
 from mr_brain.project import Bank, Project
@@ -233,6 +240,9 @@ SEQ_HISTORY = 16  # lignes remplacées par RAND que PREV peut rendre
 KEY_MIN, KEY_MAX = -5, 6  # `KEY` : demi-tons depuis la tonalité de la bank, au plus près
 SEQ_TAP_NS = 300_000_000  # ASEQ : pad relâché avant, sans encodeur tourné : pas basculé
 SHIFT_TAP_NS = 300_000_000  # transition verrouillée : SHIFT bref, sans autre geste, en sort (35.C)
+PATCH_FRESH_NS = (
+    3_000_000_000  # 39.B : au-delà, l'app ne dit plus ses patchs (elle les redit chaque seconde)
+)
 ARP_TAP_NS = 300_000_000  # PATTERN relâché avant, en ASEQ : appui bref (ARPG), sinon config
 POWEROFF_HOLD_NS = 2_000_000_000  # SHIFT + ERASE tenus : extinction du Pi
 # mutes de la DT2, 1 = muté, 0 = ouvert ; `encoders.mute_cc` choisit celui que joue la MK2
@@ -472,6 +482,8 @@ class Engine:
         self._patch_due: tuple[int, list[tuple[int, str]]] | None = None
         # dernier patch demandé par la table, par partie ; None : inconnu (BROWSE, lancement)
         self._patch_asked: dict[int, str | None] = {}
+        # 39.B : patch en place dit par l'app, par partie : (état, nom, instant reçu)
+        self.synth_patches: dict[int, tuple[int, str, int]] = {}
         # 35.B, 35.C : transition miss-track. Armée : SHIFT tenu après un bouton d'écran.
         self.transit_armed = False
         self.transit_locked = False  # verrou : SHIFT relâché ne sort plus
@@ -2655,6 +2667,77 @@ class Engine:
         self._patch_asked.update(wanted)
         return [(max(int(at), now), remote.patch_apply(part)) for part, _ in wanted]
 
+    def on_synth_patch(self, part: int, state: int, name: str, now: int) -> None:
+        """39.B : l'app dit le patch d'une partie (redit chaque seconde). Il remplace le
+        souvenir de ce que la table a demandé : un patch chargé au Mac est vu."""
+        self.synth_patches[part] = (state, name, now)
+        self._patch_asked[part] = name or None
+
+    def _pattern_now(self) -> str | None:
+        return None if self.last_program is None else pattern_label(self.last_program)
+
+    def _patterns_write(self) -> bool:
+        if self.patterns_path is None:
+            self._note("NO PROJECT")
+            return False
+        try:
+            save_patterns(self.patterns_path, self.patterns)
+        except PatternsError as exc:
+            self.log.append(str(exc))
+            self._note("PATTERNS: write failed")
+            return False
+        return True
+
+    def _patterns_store(self, now: int) -> None:
+        """BROWSE tenu + appui sur l'encodeur maître : les patchs en place des parties
+        allumées deviennent l'entrée du pattern en cours. Une partie éteinte n'y entre pas ;
+        un patch hors de `patches/` refuse le geste ; un patch retouché est rangé par son
+        nom, avec un avertissement."""
+        label = self._pattern_now()
+        if label is None:
+            self._note("NO PATTERN")
+            return
+        channels = self.cfg.synth.channels
+        entry: dict[int, str] = {}
+        edited = False
+        for part, track in enumerate(channels):
+            state, name, seen = self.synth_patches.get(
+                part, (remote.STATE_OFF, "", -PATCH_FRESH_NS)
+            )
+            if now - seen > PATCH_FRESH_NS:
+                self._note("NO SYNTH")  # l'app ne dit plus ses patchs
+                return
+            if state == remote.STATE_OFF:
+                continue
+            if not valid_name(name):
+                self._note(f"SYN{part + 1}: NOT IN PATCHES")
+                return
+            entry[track] = name
+            edited = edited or state == remote.STATE_EDITED
+        if not entry:
+            self._note("NO PATCH")
+            return
+        before = self.patterns
+        self.patterns = PatternTable(patterns={**before.patterns, label: entry})
+        if not self._patterns_write():
+            self.patterns = before
+            return
+        self._note(f"{label} SAVED" + (" (PATCH NOT SAVED)" if edited else ""))
+
+    def _patterns_erase(self) -> None:
+        """BROWSE tenu + ERASE : l'entrée du pattern en cours est retirée."""
+        label = self._pattern_now()
+        if label is None or label not in self.patterns.patterns:
+            self._note("NO PATTERN" if label is None else f"{label}: NO ENTRY")
+            return
+        before = self.patterns
+        kept = {k: v for k, v in before.patterns.items() if k != label}
+        self.patterns = PatternTable(patterns=kept)
+        if not self._patterns_write():
+            self.patterns = before
+            return
+        self._note(f"{label} ERASED")
+
     def _patch_browsed(self) -> None:
         """Patch choisi à BROWSE : celui de la partie visée n'est plus celui de la table."""
         if self.synth_part is not None:
@@ -3029,6 +3112,10 @@ class Engine:
             self._erase_alone = False
             self.last_control = "POWER OFF: hold 2 s"
             return
+        if name == "ERASE" and self.browsing:  # 39.B : l'entrée du pattern en cours est retirée
+            self._erase_alone = False  # la boucle de gestes n'est pas vidée au relâché
+            self._patterns_erase()
+            return
         if name == "ERASE" and self.seq_mode and self.arp_menu and not shift:
             self._erase_alone = False  # ni séquence à plat, ni boucle vidée au relâché
             self._harmony_reset()
@@ -3065,6 +3152,9 @@ class Engine:
                 self._patch_browsed()
                 self.last_control = "SYN family " + ("+" if step > 0 else "-")
                 self.leds_dirty = True
+            return
+        if name == "MASTER_PUSH" and self.browsing:  # 39.B : ranger les patchs du pattern
+            self._patterns_store(now)
             return
         if name == "SCENE":  # 35.A : calque du synthé
             self._scene_pressed(shift, now)

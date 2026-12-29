@@ -71,6 +71,8 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 | CONTROL tenu + encodeur * | synthé : ce que la case porte (l'effet d'une case `FX`) | « Le synthé » |
 | BROWSE tenu + encodeur maître * | synthé : patch précédent, suivant | « Le synthé » |
 | BROWSE tenu + flèches sous l'encodeur maître * | synthé : famille de patchs | « Le synthé » |
+| BROWSE tenu + appui sur l'encodeur maître * | synthé : range les patchs des deux parties pour le pattern en cours | « Le synthé » |
+| BROWSE tenu + ERASE * | synthé : retire les patchs rangés pour le pattern en cours | « Le synthé » |
 | BROWSE, en `ASEQ` * | pages `SEQ`, `VOX`, puis celles de la track | « Le séquenceur » |
 | PATTERN tenu + encodeur, en `ASEQ` * | `ORD OCT KEY SCAL INV CHD PRG BAR` ; avec SHIFT, encodeur 4 : `MOT` | « Le séquenceur » |
 | encodeur maître | valeur de l'entrée de menu au focus ; choix du projet | « Le clavier », « Prise en main » |

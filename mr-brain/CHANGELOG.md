@@ -60,6 +60,20 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.89.0] - 2026-12-29
+
+### Ajouté
+
+- [39.B] Ranger les patchs du synthé depuis la MK2 : en mode synthé,
+  BROWSE tenu + appui sur l'encodeur maître écrit les patchs en place
+  des deux parties pour le pattern en cours (`A12 SAVED`) ; BROWSE tenu
+  + ERASE retire l'entrée. Rien n'est écrit sans ce geste.
+- [39.B] `mr-brain` lit le patch en place dit par l'app `miss-tables`
+  (SysEx `7D 06`) : un patch déjà en place n'est pas redemandé, un
+  patch changé au clavier du Mac est vu.
+- [39.C] Manuel : « Le synthé », « Un patch par pattern » ;
+  aide-mémoire, état et hub des projets à jour.
+
 ## [0.88.0] - 2026-12-29
 
 ### Ajouté

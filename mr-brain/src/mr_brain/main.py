@@ -12,7 +12,7 @@ from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from mr_brain import display, render
+from mr_brain import display, remote, render
 from mr_brain.boot import EXIT_ERROR, EXIT_NO_HARDWARE
 from mr_brain.clock import ClockTracker
 from mr_brain.config import ConfigError, track_label
@@ -290,9 +290,9 @@ def cmd_play(
         """Sessions et presets échangés avec le Pi (Mac seulement) ; jamais bloquant."""
         if in_service() or not cfg.pi.host:
             return
-        remote = SshRemote(cfg.pi.host, cfg.pi.state_dir, cfg.pi.timeout_s)
+        ssh = SshRemote(cfg.pi.host, cfg.pi.state_dir, cfg.pi.timeout_s)
         try:
-            for line in sync_state(remote) or ["rien à copier"]:
+            for line in sync_state(ssh) or ["rien à copier"]:
                 print(f"synchro Pi ({moment}) : {line}")
         except SyncError as exc:
             print(f"synchro Pi ({moment}) : sans le Pi ({exc})")
@@ -469,7 +469,10 @@ def cmd_play(
             now = time.perf_counter_ns()
             if screens_in is not None:
                 for data in screens_in.drain():
-                    synth_screens.feed(data, now)
+                    if (place := remote.patch_in_place(data)) is not None:
+                        engine.on_synth_patch(*place, now)  # 39.B : patch en place dans l'app
+                    else:
+                        synth_screens.feed(data, now)
             if trackz_in is not None:
                 for data in trackz_in.drain():
                     track_screens.feed(data, now)

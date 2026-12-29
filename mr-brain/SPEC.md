@@ -912,8 +912,27 @@ où la DT2 change.
 - **Stop avant la barre** : « applique » part tout de suite.
 - **Sans DT2** (`play --synth` seul) : pas de Program Change, pas de
   rappel.
-- Le rangement depuis la MK2 (BROWSE tenu + appui sur l'encodeur
-  maître) est la 39.B ; d'ici là le fichier s'écrit à la main.
+
+**Ranger depuis la MK2 (39.B, à essayer).** L'app dit à `mr-brain` le
+patch de chaque partie (`F0 7D 06 <partie> <état> <nom> F7`, redit
+chaque seconde ; état 0 éteinte, 1 en place, 2 retouché).
+
+| Geste, BROWSE tenu en mode synthé | Effet |
+|---|---|
+| appui sur l'encodeur maître | l'entrée du pattern en cours devient les patchs en place des parties allumées ; fichier réécrit ; `A12 SAVED` |
+| ERASE | l'entrée du pattern en cours est retirée ; `A12 ERASED` |
+
+- Partie éteinte : sa track n'entre pas dans l'entrée.
+- Patch retouché : rangé par son nom, `A12 SAVED (PATCH NOT SAVED)`.
+- Patch hors de `patches/` : refus, `SYN2: NOT IN PATCHES`, rien
+  d'écrit.
+- App muette depuis plus de 3 s : `NO SYNTH`. Aucun Program Change reçu
+  depuis le lancement : `NO PATTERN`.
+- Le patch dit par l'app remplace le souvenir de ce que la table a
+  demandé : un patch changé au clavier du Mac est vu, repasser sur le
+  pattern le redemande.
+- Rien n'est écrit sans ce geste ; le fichier n'est pas commité par
+  `mr-brain`.
 
 ### Fenêtre `--sim` et clock interne `--synth`
 
@@ -1093,7 +1112,7 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | ERASE | bref : vide la boucle (hors `ASEQ`) | à essayer |
 | SHIFT + ERASE tenus 2 s | extinction du Pi | en service |
 | SCENE | bref : mode synthé ; tenu + geste : synthé le temps de l'appui ; SHIFT + SCENE : l'autre partie | à essayer |
-| BROWSE tenu | en mode synthé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille | à essayer |
+| BROWSE tenu | en mode synthé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille ; + appui sur l'encodeur maître : ranger les patchs du pattern ; + ERASE : retirer l'entrée | à essayer |
 | CONTROL tenu + encodeur | en mode synthé : le `Ctrl` + encodeur de l'app, change ce que la case porte (l'effet d'une case `FX`) ; CC 40 à 47 du canal 16 (slice 38) | à essayer |
 | STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE, ENTER | non affectés, LED éteintes | |
 
@@ -1265,7 +1284,7 @@ et une version mineure dans `pyproject.toml`.
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
-| 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) à essayer ; 39.B (rangement depuis la MK2) et 39.C à faire (ARBITRAGES.md, « Slice 39 ») |
+| 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) et 39.B (rangement depuis la MK2, v0.89.0) à essayer, avec l'app `miss-tables` de la slice 28 ; 39.C (manuel) faite (ARBITRAGES.md, « Slice 39 ») |
 
 ## Questions ouvertes
 

@@ -3234,3 +3234,84 @@ def test_track_outside_the_synth_is_ignored(cfg: Config) -> None:
     eng.tick(0)
     eng.on_program_change(0)
     assert _patch_msgs(eng.tick(1)) == []
+
+
+# --- slice 39.B : ranger et effacer depuis la MK2, patch en place dit par l'app ---
+
+
+def _browsing(cfg: Config, tmp_path: Path, program: int | None = 11) -> Engine:
+    """Calque du synthé, BROWSE tenu, pattern A12 reçu de la DT2, table vide sur disque."""
+    eng = Engine(cfg)
+    eng.set_patterns(PatternTable(), tmp_path / "solaris.patterns.yaml")
+    if program is not None:
+        eng.on_program_change(program)
+    scene_tap(eng, -SECOND)
+    eng.handle(ButtonEvent("BROWSE", True), MS)
+    return eng
+
+
+def test_store_writes_the_patches_in_place_for_the_current_pattern(
+    cfg: Config, tmp_path: Path
+) -> None:
+    eng = _browsing(cfg, tmp_path)
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    eng.on_synth_patch(1, remote.STATE_SAVED, "lead/corne", MS)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.last_control == "A12 SAVED"
+    assert eng.patterns.patches("A12") == {13: "pad/brume", 14: "lead/corne"}
+    path = tmp_path / "solaris.patterns.yaml"
+    assert path.read_text(encoding="utf-8") == "A12:\n  13: pad/brume\n  14: lead/corne\n"
+    # partie 2 éteinte, patch retouché : l'entrée est remplacée, la track 14 n'y est plus
+    eng.on_synth_patch(0, remote.STATE_EDITED, "bass/sub", 3 * MS)
+    eng.on_synth_patch(1, remote.STATE_OFF, "", 3 * MS)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 4 * MS)
+    assert eng.last_control == "A12 SAVED (PATCH NOT SAVED)"
+    assert path.read_text(encoding="utf-8") == "A12:\n  13: bass/sub\n"
+
+
+def test_store_is_refused_without_pattern_synth_or_library_patch(
+    cfg: Config, tmp_path: Path
+) -> None:
+    path = tmp_path / "solaris.patterns.yaml"
+    eng = _browsing(cfg, tmp_path, program=None)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.last_control == "NO PATTERN"
+    eng = _browsing(cfg, tmp_path)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.last_control == "NO SYNTH"  # l'app n'a rien dit
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    eng.on_synth_patch(1, remote.STATE_SAVED, "", MS)  # patch hors de patches/
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng.last_control == "SYN2: NOT IN PATCHES"
+    eng.on_synth_patch(1, remote.STATE_OFF, "", MS)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 5 * SECOND)  # l'app s'est tue depuis 5 s
+    assert eng.last_control == "NO SYNTH"
+    assert not path.exists() and eng.patterns.patterns == {}
+
+
+def test_erase_removes_the_entry_and_keeps_the_gesture_loop(cfg: Config, tmp_path: Path) -> None:
+    eng = _browsing(cfg, tmp_path)
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    eng.on_synth_patch(1, remote.STATE_OFF, "", MS)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    eng.handle(ButtonEvent("ERASE", True), 3 * MS)
+    eng.handle(ButtonEvent("ERASE", False), 4 * MS)
+    assert eng.last_control == "A12 ERASED" and eng.patterns.patterns == {}
+    assert (tmp_path / "solaris.patterns.yaml").read_text(encoding="utf-8") == ""
+    eng.handle(ButtonEvent("ERASE", True), 5 * MS)
+    assert eng.last_control == "A12: NO ENTRY"
+
+
+def test_patch_in_place_replaces_what_the_table_asked(cfg: Config) -> None:
+    """Un patch chargé au Mac est vu : repasser sur le pattern le redemande."""
+    eng = Engine(cfg)
+    eng.set_patterns(PatternTable(patterns={"A06": {13: "pad/brume"}}))
+    eng.tick(0)
+    eng.on_program_change(5)
+    assert len(_patch_msgs(eng.tick(1))) == 2  # prépare, applique
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", 2)
+    eng.on_program_change(5)
+    assert _patch_msgs(eng.tick(3)) == []  # en place : rien
+    eng.on_synth_patch(0, remote.STATE_SAVED, "bass/sub", 4)  # changé au clavier du Mac
+    eng.on_program_change(5)
+    assert len(_patch_msgs(eng.tick(5))) == 2

@@ -27,6 +27,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 34.D | calque du synthé : les deux écrans de la MK2 montrent ceux de l'app `miss-tables` | « Le synthé » |
 | 34.E | choix du patch à BROWSE tenu, avec l'app `miss-tables` v0.72.0 | « Le synthé » |
 | 35.A | calque du synthé au bouton SCENE, bref ou tenu | « Le synthé » |
+| 39.A, 39.B | patchs du synthé par pattern de la DT2 : rappel à la barre, rangement à BROWSE tenu + appui sur l'encodeur maître, avec l'app `miss-tables` de la slice 28 | « Le synthé » |
 | 35.B, 35.C | transition `miss-track` sous SHIFT depuis `play`, avec verrou | « Façade de miss-track » |
 
 À essayer (codé, tests verts, pas encore validé sur la machine) : la
@@ -37,7 +38,8 @@ la fenêtre et la clock interne à la main (32) ; le relais des tracks MIDI 13 e
 l'assigne (10) ; la division à l'encodeur maître (34.B) ; les zones du
 synthé aux boutons d'écran avec l'app miss-tables (34.C) ; les écrans
 de l'app sur la MK2 (34.D) ; le calque du synthé au bouton SCENE
-(35.A) ; la transition `miss-track` sous SHIFT (35.B, 35.C).
+(35.A) ; la transition `miss-track` sous SHIFT (35.B, 35.C) ; les
+patchs du synthé par pattern (39.A, 39.B).
 
 Pas encore là : menu des réglages sur la MK2, grille de pas `STEP`,
 mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,

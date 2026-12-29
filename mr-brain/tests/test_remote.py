@@ -50,3 +50,12 @@ def test_patch_by_name_matches_miss_tables() -> None:
     """Slice 39.A : les deux SysEx de la 28.B de miss-tables (`host/Remote.h`)."""
     assert remote.patch_prepare(1, "pad/brume").data == (0x7D, 0x04, 1, *b"pad/brume")
     assert remote.patch_apply(0).data == (0x7D, 0x05, 0)
+
+
+def test_patch_in_place_from_the_app() -> None:
+    """Slice 39.B : le SysEx `7D 06` de la 28.C de miss-tables."""
+    assert remote.patch_in_place((0x7D, 0x06, 1, 2, *b"pad/brume")) == (1, 2, "pad/brume")
+    assert remote.patch_in_place((0x7D, 0x06, 0, 0)) == (0, 0, "")
+    assert remote.patch_in_place((0x7D, 0x01, 0, 0, 1, 2)) is None  # tranche d'écran
+    assert remote.patch_in_place((0x7D, 0x06, 2, 1)) is None  # partie 3
+    assert remote.patch_in_place((0x7D, 0x06, 0, 3)) is None  # état inconnu

@@ -8,6 +8,7 @@ ne partagent pas de code.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 CHANNEL = 16  # canal réservé du port, de 1 à 16, hors des canaux des parties
@@ -59,6 +60,22 @@ def patch_prepare(part: int, name: str) -> PatchSysex:
 def patch_apply(part: int) -> PatchSysex:
     """Joue le patch préparé de la partie 0 ou 1."""
     return PatchSysex((SYSEX_ID, SYSEX_APPLY, part))
+
+
+SYSEX_PLACE = 0x06  # 7D 06 <partie> <état> <nom> : l'app dit le patch en place (28.C)
+STATE_OFF = 0  # partie éteinte
+STATE_SAVED = 1  # patch en place, tel que son fichier
+STATE_EDITED = 2  # patch en place, retouché depuis sa lecture
+
+
+def patch_in_place(data: Sequence[int]) -> tuple[int, int, str] | None:
+    """SysEx de l'app (sans F0 ni F7) → (partie, état, nom) ; None : autre message.
+    Nom vide : la partie est éteinte, ou son patch ne vient pas de `patches/`."""
+    if len(data) < 4 or data[0] != SYSEX_ID or data[1] != SYSEX_PLACE:
+        return None
+    if data[2] > 1 or data[3] > STATE_EDITED:
+        return None
+    return data[2], data[3], bytes(data[4:]).decode("ascii", errors="replace")
 
 
 def relative(steps: int) -> int:
