@@ -150,3 +150,24 @@ TEST_CASE("remote : un nom de patch ne sort pas de patches/", "[remote]")
     const std::uint8_t dots[] = {0xf0, 0x7d, 0x04, 0x00, '.', '.', '/', 'x', 0xf7};
     CHECK_FALSE(patchFromSysex(dots, sizeof dots, request));
 }
+
+TEST_CASE("remote : le nom du patch en place, rendu a mr-brain", "[remote]")
+{
+    // Slice 28.C.
+    using namespace misstables::host::remote;
+    CHECK(patchNameOf("/x/patches", "/x/patches/pad/brume.json") == "pad/brume");
+    CHECK(patchNameOf("/x/patches", "/x/patches/pad/../lead/corne.json") == "lead/corne");
+    CHECK(patchNameOf("/x/patches", "/x/ailleurs/brume.json").empty()); // hors de patches/
+    CHECK(patchNameOf("/x/patches", "/x/patches/pad/brume.txt").empty());
+    CHECK(patchNameOf({}, "/x/patches/pad/brume.json").empty());
+
+    const auto body = patchNameSysex(1, stateEdited, "pad/brume");
+    REQUIRE(body.size() == 4 + 9);
+    CHECK(body[0] == 0x7d);
+    CHECK(body[1] == 0x06);
+    CHECK(body[2] == 1);
+    CHECK(body[3] == 2);
+    CHECK(std::string(body.begin() + 4, body.end()) == "pad/brume");
+    CHECK(patchNameSysex(0, stateOff, "").size() == 4);
+    CHECK(patchNameSysex(0, stateSaved, "../x").size() == 4); // nom irrecevable : vide
+}

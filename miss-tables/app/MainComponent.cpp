@@ -740,6 +740,7 @@ void MainComponent::timerCallback()
                                 && juce::Component::getCurrentlyModalComponent() == nullptr)
         grabKeyboardFocus();
     pollRemote();
+    host.sendPatchNames (timerHz); // slice 28.C
     pollKeyboard();
     host.collectTables();
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).

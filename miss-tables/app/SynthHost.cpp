@@ -288,6 +288,34 @@ void SynthHost::readLoop()
     }
 }
 
+void SynthHost::sendPatchNames (int ticksPerSecond)
+{
+    if (virtualOut == nullptr)
+        return;
+    std::filesystem::path root;
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        root = patchRoot.getFullPathName().toStdString();
+    }
+    const bool all = ++nameTicks >= ticksPerSecond; // redite : mr-brain a pu etre relance
+    if (all)
+        nameTicks = 0;
+    for (int part = 0; part < numParts; ++part)
+    {
+        const auto& each = parts[index (part)];
+        const bool on = partOn (part);
+        const auto name = on && each.file != juce::File()
+                              ? host::remote::patchNameOf (root, each.file.getFullPathName().toStdString())
+                              : std::string {};
+        const int now = ! on ? host::remote::stateOff : each.dirty ? host::remote::stateEdited : host::remote::stateSaved;
+        auto body = host::remote::patchNameSysex (part, now, name);
+        if (! all && body == namesSent[index (part)])
+            continue;
+        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+        namesSent[index (part)] = std::move (body);
+    }
+}
+
 bool SynthHost::adoptRemote (juce::String& error)
 {
     std::vector<Adopted> taken;

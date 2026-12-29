@@ -1288,6 +1288,27 @@ instant.
 - La fenêtre rattrape le moteur au passage suivant de son minuteur
   (30 fois par seconde) : nom, page, bus affiché.
 
+### Patch en place rendu à `mr-brain` (28.C, codée le 2026-12-29, jamais essayée)
+
+Exemple : `pad/brume` chargé dans la partie 2 puis retouché : le port de
+sortie émet `F0 7D 06 01 01 "pad/brume" F7`, puis
+`F0 7D 06 01 02 "pad/brume" F7` à la première retouche.
+
+`F0 7D 06 <partie 0 ou 1> <état> <nom en ASCII> F7`, sur le port de
+sortie `miss-tables`, celui des écrans.
+
+| État | Sens |
+|---|---|
+| 0 | partie éteinte (nom vide) |
+| 1 | patch en place, tel que son fichier |
+| 2 | patch en place, retouché depuis sa lecture |
+
+- **Nom** : comme pour la demande (28.B). Vide si le patch ne vient pas
+  de `patches/` ou n'a pas de fichier.
+- **Quand** : dès que le nom ou l'état d'une partie change, au passage
+  du minuteur (30 fois par seconde) ; les deux parties sont redites
+  chaque seconde, au cas où `mr-brain` a été relancé.
+
 ### Écrans rendus à `mr-brain` (21.D, à essayer)
 
 Les deux écrans de la fenêtre sont déjà au format de la MK2 : 256 x 64
@@ -1622,4 +1643,4 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     voix, charge multipliée, phase et sync sans prise sur eux). Non
     retenu pour la slice 20, qui reste une machine de la source
     (ARBITRAGES.md, « Slice 20 »).
-| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, jamais écoutée) ; 28.B codée le 2026-12-29 (patch demandé par son nom, SysEx `7D 04` et `7D 05`, 429 tests verts, jamais essayée) ; 28.C à coder |
+| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, jamais écoutée) ; 28.B codée le 2026-12-29 (patch demandé par son nom, SysEx `7D 04` et `7D 05`, jamais essayée) ; 28.C codée le 2026-12-29 (nom du patch en place rendu à `mr-brain`, SysEx `7D 06`, 430 tests verts, jamais essayée) |

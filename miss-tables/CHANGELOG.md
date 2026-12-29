@@ -8,6 +8,10 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Ajouté
 
+- [28.C] L'app dit à `mr-brain` le patch de chaque partie, sur son port
+  de sortie : `F0 7D 06 <partie> <état> <nom> F7`, état 0 partie
+  éteinte, 1 en place, 2 retouché ; envoyé à chaque changement, redit
+  chaque seconde.
 - [28.B] Un patch se demande par son nom sur le port d'entrée, en deux
   SysEx : `F0 7D 04 <partie> <nom> F7` le prépare (lecture sur un fil à
   part), `F0 7D 05 <partie> F7` l'applique sur le fil MIDI. Le nom est

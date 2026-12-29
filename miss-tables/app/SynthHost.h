@@ -161,6 +161,9 @@ public:
         la fenetre les prend ici. Vrai si un patch a ete pris ou refuse ; `error` : le motif
         d'un refus, vide sinon. Fil des messages. */
     bool adoptRemote (juce::String& error);
+    /** Nom du patch de chaque partie vers mr-brain (slice 28.C) : envoye quand il change,
+        redit toutes les `ticksPerSecond` passes. Fil des messages, a chaque passage du minuteur. */
+    void sendPatchNames (int ticksPerSecond);
 
     /** Une tranche d'ecran vers mr-brain (slice 21.D), en SysEx sur le port
         de sortie de l'app. Fil des messages. Sans port : rien. */
@@ -233,6 +236,8 @@ private:
     std::vector<Adopted> adopted;
     juce::File patchRoot; // dossier patches/, d'apres le patch de la partie 1
     bool remoteQuit = false;
+    std::array<std::vector<std::uint8_t>, numParts> namesSent; // dernier message de chaque partie (slice 28.C)
+    int nameTicks = 0;
     std::thread reader;
     /** Partie dont le patch regle le bus (regle du moteur, slice 28.A), -1 : aucune. */
     int busOwner() const;

@@ -9227,6 +9227,22 @@ Choix posés en codant, à confirmer à l'essai :
 - **Retouches non sauvées du patch quitté** : perdues, comme au
   parcours de la 21.E.
 
+**État de la 28.C** (codée le 2026-12-29, 430 tests verts ; la
+composition du message et le nom tiré du chemin sont testés, l'envoi
+par le port n'a jamais été essayé). Format dans `SPEC.md`, « Patch en
+place rendu à `mr-brain` ». Écarts à la proposition 7, à confirmer :
+
+- **Un état à trois valeurs** à la place de « modifié 0 ou 1 » :
+  0 partie éteinte, 1 en place, 2 retouché. Sans le 0, `mr-brain` ne
+  distinguait pas une partie 2 éteinte d'un patch hors de `patches/` :
+  la première se range sans la track 14, le second se refuse.
+- **Envoi au minuteur de la fenêtre**, pas à l'instant de l'échange :
+  33 ms au plus après un chargement.
+- **« Retouché » compte les retouches du bus** quand ce patch fait foi
+  (28.A).
+- `mr-brain` ignore déjà ce message tant que sa 39.B n'est pas codée
+  (`synth_screens.feed` le rejette comme « pas une tranche »).
+
    Vital.
 3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
    préréglages).

@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
+#include <vector>
 
 // Commandes de la MK2 recues par le port MIDI de l'app (ARBITRAGES.md,
 // « Slice 21 », 21.A) : mr-brain les envoie en CC sur un canal reserve, hors
@@ -157,5 +159,36 @@ namespace misstables::host::remote
             return false;
         out = {PatchRequest::Kind::prepare, data[3], std::move(name)};
         return true;
+    }
+
+    // Slice 28.C : l'app dit a mr-brain le patch de chaque partie, sur son
+    // port de sortie, pour qu'il le range par pattern et ne redemande pas un
+    // patch deja en place.
+    //   F0 7D 06 <partie 0 ou 1> <etat> <nom en ASCII> F7
+    // Nom vide : le patch ne vient pas de patches/ (ou la partie est eteinte).
+    inline constexpr std::uint8_t sysexPatchName = 0x06;
+    inline constexpr int stateOff = 0;    // partie eteinte
+    inline constexpr int stateSaved = 1;  // patch en place, tel que son fichier
+    inline constexpr int stateEdited = 2; // patch en place, retouche depuis sa lecture
+
+    // Nom d'un fichier de patch sous `root` (pad/brume) ; vide s'il n'y est
+    // pas, s'il n'est pas un .json ou si son nom n'est pas recevable.
+    inline std::string patchNameOf(const std::filesystem::path& root, const std::filesystem::path& file)
+    {
+        if (root.empty() || file.extension() != ".json")
+            return {};
+        auto relative = file.lexically_normal().lexically_relative(root.lexically_normal());
+        relative.replace_extension();
+        const std::string name = relative.generic_string();
+        return validPatchName(name) ? name : std::string{};
+    }
+
+    // Corps du SysEx, sans F0 ni F7.
+    inline std::vector<std::uint8_t> patchNameSysex(int part, int state, const std::string& name)
+    {
+        std::vector<std::uint8_t> body{sysexId, sysexPatchName, static_cast<std::uint8_t>(part & 1), static_cast<std::uint8_t>(state & 3)};
+        if (validPatchName(name))
+            body.insert(body.end(), name.begin(), name.end());
+        return body;
     }
 }
