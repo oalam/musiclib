@@ -51,9 +51,10 @@ prend un rythme de ligne acid. Pad 6, PATTERN toujours tenu : le preset
   1/64 ; PATTERN relâché, c'est l'entrée `DIV` du menu (bouton
   d'écran 5). C'est la même que celle du note repeat et du
   séquenceur (« Quantize, swing, note repeat »).
-- **La force se règle en tenant** : la vélocité de chaque note est la
-  pression de son pad à cet instant. Appuyer plus fort sur un pad
-  accentue sa note dans l'arpège.
+- **La force se règle en tenant** : appuyer plus fort que la frappe
+  sur un pad accentue sa note dans l'arpège. La vélocité de la frappe
+  est un plancher : relâcher le doigt y ramène, sans descendre en
+  dessous (v0.89.2).
 - **NOTE REPEAT est le maintien** (LED allumée) : l'arpège continue
   pads relâchés.
 - **Les pads disent ce qui joue** (v0.89.1) : le pad de la note que

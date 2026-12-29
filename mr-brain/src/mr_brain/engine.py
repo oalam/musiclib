@@ -291,6 +291,7 @@ class _ArpNote:
     channel: int
     note: int
     velocity: int  # dernière vélocité jouée : celle des notes maintenues, pad relâché
+    strike: int = 0  # vélocité de la frappe : plancher tant que le pad est tenu
 
 
 @dataclass(frozen=True, slots=True)
@@ -1360,7 +1361,7 @@ class Engine:
             self._arp_notes.clear()
             self._arp_step = 0
         self._arp_notes.pop(pad, None)
-        self._arp_notes[pad] = _ArpNote(channel, note, vel)
+        self._arp_notes[pad] = _ArpNote(channel, note, vel, vel)
         if self._arp_pos is None:
             self._arp_pos, _ = nearest(ticks, DIVISION_TICKS[self.division])
             self._arp_step = 0
@@ -1498,7 +1499,10 @@ class Engine:
             note = place(note, moved, scale)
         entry = self._arp_notes[pad]
         if pad in self._pressure and pad not in self._attacks:
-            entry.velocity = velocity(self.cfg.velocity, self._pressure[pad])
+            # la pression monte la vélocité au-dessus de la frappe, jamais en dessous : un
+            # doigt qui se relâche après l'attaque ne fait plus tomber les notes
+            pressed = velocity(self.cfg.velocity, self._pressure[pad])
+            entry.velocity = max(entry.strike, pressed)
         vel = entry.velocity
         if kind is not None and not accented(kind):  # pas ordinaire : atténué
             vel = max(1, round(vel * self.cfg.arp.unaccented / 100))

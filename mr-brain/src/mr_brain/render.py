@@ -845,16 +845,17 @@ def synth_overlay(
     notice: tuple[str, int] | None = None,
 ) -> tuple[Image.Image, Image.Image]:
     """Écrans de l'app miss-tables, avec ce que mr-brain seul sait. Page PERF : à droite du
-    nom de chaque patch, le pattern de la DT2 et `SAVED` / `UNSAVED`, en vidéo inverse sur
-    l'écran de la partie visée ; rien sur l'écran gauche tant que la liste des patchs
-    l'occupe (BROWSE tenu) ; un carré en haut à droite de l'écran de la partie qui vient
-    de recevoir une note. Message d'un geste (`A12 SAVED`, `NO SYNTH`) : un bandeau en
-    vidéo inverse en haut de l'écran gauche, `MESSAGE_NS`."""
+    nom de chaque patch, le pattern de la DT2 et `SAVED` / `UNSAVED` ; le nom du patch de
+    la partie visée passe en vidéo inverse (pas l'étiquette) ; rien sur l'écran gauche
+    tant que la liste des patchs l'occupe (BROWSE tenu) ; un carré en haut à droite de
+    l'écran de la partie qui vient de recevoir une note. Message d'un geste (`A12 SAVED`,
+    `NO SYNTH`) : un bandeau en vidéo inverse en haut de l'écran gauche, `MESSAGE_NS`."""
     for screen, tag in enumerate(engine.pattern_tags(now)[: len(images)]):
         if tag is None or (screen == 0 and engine.browsing):
             continue
         text, focused = tag
-        d = ImageDraw.Draw(images[screen])
+        img = images[screen]
+        d = ImageDraw.Draw(img)
         font = _fit(d, text, TAG_ROOM - 6, (12, 10, 9))
         box = (
             WIDTH - 3 - int(d.textlength(text, font=font)) - 4,
@@ -862,8 +863,17 @@ def synth_overlay(
             WIDTH - 2,
             TAG_ROW[1],
         )
-        d.rectangle(box, fill=1 if focused else 0)
-        _centered(d, box, text, font, 0 if focused else 1)
+        d.rectangle(box, fill=0)
+        _centered(d, box, text, font, 1)
+        if focused:  # partie visée : le nom de son patch, dessiné par l'app, en vidéo inverse
+            row = (0, TAG_ROW[0], box[0] - 2, TAG_ROW[1] + 1)
+            name = img.crop(row)
+            ink = name.getbbox()
+            if ink is not None:
+                area = (0, 0, min(ink[2] + 3, name.width), name.height)
+                part = name.crop(area)
+                white = Image.new("1", part.size, 1)
+                img.paste(ImageChops.logical_xor(part, white), (row[0], row[1]))
     for screen, playing in enumerate(engine.synth_playing(now)[: len(images)]):
         if playing and not (screen == 0 and engine.browsing):
             ImageDraw.Draw(images[screen]).rectangle(NOTE_DOT, fill=1)

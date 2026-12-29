@@ -227,7 +227,7 @@ la partie :
 | `G16 SAVED` | le patch en place est celui rangé pour ce pattern |
 | `G16 UNSAVED` | rien n'est rangé pour cette partie sur ce pattern, ou un autre patch que celui en place |
 | `NO PATTERN` | la DT2 n'a pas encore annoncé de pattern |
-| en vidéo inverse | la partie visée : celle que BROWSE et les boutons d'écran règlent |
+| nom du patch en vidéo inverse | la partie visée : celle que BROWSE et les boutons d'écran règlent (l'étiquette, elle, n'est jamais inversée) |
 | carré en haut à droite de l'écran | la partie vient de recevoir une note d'une track MIDI de la DT2 (0,2 s par note) |
 
 L'étiquette de la partie 1 disparaît tant que la liste des patchs
@@ -310,7 +310,7 @@ sur le canal 16, et un changement de pattern (sinon l'écran écrit
 | SCENE, BROWSE tenu, un patch pour la partie 1 ; SHIFT + SCENE, de même pour la partie 2 | les patchs changent, comme avant |
 | BROWSE tenu + appui sur l'encodeur maître | `A12 SAVED` (le pattern en cours) |
 | ouvrir `mr-brain/projects/<set>.patterns.yaml` | l'entrée y est, avec les deux noms |
-| regarder la page des macros (SCENE) | `A12 SAVED` à droite des deux noms, la partie visée en vidéo inverse ; un autre patch parcouru : `A12 UNSAVED` |
+| regarder la page des macros (SCENE) | `A12 SAVED` à droite des deux noms, le nom du patch de la partie visée en vidéo inverse ; un autre patch parcouru : `A12 UNSAVED` |
 | retoucher un patch sans le sauver, puis ranger | `A12 SAVED (PATCH NOT SAVED)` |
 | BROWSE tenu + ERASE | `A12 ERASED`, l'entrée a quitté le fichier, la boucle de gestes n'est pas vidée |
 | ranger avec l'app fermée | `NO SYNTH` |

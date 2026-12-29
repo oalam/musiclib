@@ -470,17 +470,29 @@ def _blank() -> tuple[Image.Image, Image.Image]:
     return (new_image(), new_image())
 
 
-def test_synth_overlay_tags_both_screens_focused_part_inverted(cfg: Config) -> None:
+def _named() -> tuple[Image.Image, Image.Image]:
+    """Deux écrans de l'app avec un nom de patch : 40 px d'encre sur la rangée du nom."""
+    from PIL import ImageDraw
+
+    images = _blank()
+    for img in images:
+        ImageDraw.Draw(img).rectangle((3, 14, 42, 19), fill=1)
+    return images
+
+
+def test_synth_overlay_tags_both_screens_and_inverts_the_focused_patch_name(cfg: Config) -> None:
     eng = _perf(cfg)
     assert eng.synth_part == 0
-    left, right = render.synth_overlay(_blank(), eng, 0)
-    row, edge = render.TAG_ROW[0], WIDTH - 2
-    assert left.getpixel((edge, row)) and not right.getpixel((edge, row))  # visée : fond blanc
-    assert right.getbbox() is not None  # l'autre : le texte seul
-    for img in (left, right):  # rien hors de la rangée du nom, à droite
-        box = img.getbbox()
-        assert box is not None and box[0] >= WIDTH - render.TAG_ROOM - 2
-        assert box[1] >= render.TAG_ROW[0] and box[3] <= render.TAG_ROW[1] + 1
+    left, right = render.synth_overlay(_named(), eng, 0)
+    row = render.TAG_ROW[0]
+    # partie visée : le nom en vidéo inverse (fond blanc, encre noire), 3 px de marge
+    assert left.getpixel((0, row)) and not left.getpixel((10, 16)) and left.getpixel((45, 16))
+    assert not left.getpixel((47, 16))  # pas au-delà du nom
+    assert not right.getpixel((0, row)) and right.getpixel((10, 16))  # l'autre : inchangé
+    for img in (left, right):  # l'étiquette, jamais en vidéo inverse, à droite de la rangée
+        tag = img.crop((WIDTH - render.TAG_ROOM, row, WIDTH, render.TAG_ROW[1] + 1))
+        assert tag.getbbox() is not None and not img.getpixel((WIDTH - 2, row))
+    assert left.crop((0, 0, WIDTH, row)).getbbox() is None  # rien au-dessus de la rangée
 
 
 def test_synth_overlay_leaves_the_patch_list_and_other_pages_alone(cfg: Config) -> None:

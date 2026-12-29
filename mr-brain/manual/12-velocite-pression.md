@@ -48,6 +48,12 @@ Le calcul : part = (pression − 200) / (3000 − 200), puis vélocité =
 - **Repeat, arpège, séquence** : la vélocité de chaque coup est la
   pression du pad à cet instant. Appuyer plus fort en tenant accentue
   les coups suivants.
+- **Arpège et séquence : la frappe est un plancher** (v0.89.2). Tant
+  que le pad est tenu, appuyer plus fort que la frappe monte la
+  vélocité ; relâcher le doigt la ramène à celle de la frappe, jamais
+  en dessous. Avant, un doigt qui se détendait après l'attaque faisait
+  tomber les notes (jusqu'à 20 sur 127 dans les journaux du
+  2026-12-29). Le repeat, lui, suit toujours la pression seule.
 
 ## La pression (aftertouch)
 

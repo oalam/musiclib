@@ -60,6 +60,21 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.89.2] - 2026-12-29
+
+### Corrigé
+
+- Arpège (`ARPG`, `ASEQ`) : tant qu'un pad est tenu, la vélocité de sa
+  note ne descend plus sous celle de la frappe. Elle suivait la
+  pression seule : un doigt qui se détendait après l'attaque faisait
+  tomber les notes (jusqu'à 20 sur 127 relevés le 2026-12-29), et
+  l'arpège sonnait plus faible que le clavier. Appuyer plus fort que la
+  frappe accentue toujours.
+
+- Page des macros : la vidéo inverse de la partie visée est sur le nom
+  de son patch, plus sur l'étiquette `G16 SAVED`, qui se lisait comme
+  si elle avait pris le focus à la place du patch.
+
 ## [0.89.1] - 2026-12-29
 
 ### Corrigé

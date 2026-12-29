@@ -3418,3 +3418,22 @@ def test_arp_flashes_the_pad_of_the_note_played_not_the_held_one(cfg: Config) ->
     assert lit[0] != lit[1]
     root = eng.target(1)[1]
     assert eng._pads_of(root + 24) >= eng._pads_of(root) == {1}  # hors des pads : autre octave
+
+
+def test_arp_velocity_never_falls_under_the_strike_while_held(cfg: Config) -> None:
+    """Pad tenu : la pression monte la vélocité au-dessus de la frappe, jamais en dessous."""
+    eng = arp(cfg)
+    pad = _index(1)
+    first = press(eng, 13 * TICK, pressure=1800, pad=pad)
+    strike = next(m.velocity for _, m in first if isinstance(m, NoteOn))
+    assert 1 < strike < 127
+
+    def played(k: int) -> int:
+        return next(m.velocity for _, m in eng.tick(k * TICK - 10 * MS) if isinstance(m, NoteOn))
+
+    eng.handle(PadEvent(pad, True, 600), 14 * TICK)  # le doigt se détend
+    assert played(18) == strike
+    eng.handle(PadEvent(pad, True, 3000), 19 * TICK)  # il appuie plus fort que la frappe
+    assert played(24) == 127
+    eng.handle(PadEvent(pad, True, 600), 25 * TICK)  # il relâche : retour à la frappe
+    assert played(30) == strike
