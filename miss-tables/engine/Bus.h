@@ -20,9 +20,19 @@ namespace misstables
     namespace bus
     {
         // Les six premiers gardent leur rang (evenements de l'hote, essais) ;
-        // la page du delay des Elektron (slice 26.E) s'ajoute a la suite.
-        enum Param { delayTime, delayFeedback, delayRise, lowCut, reverbTime, drive,
-                     delayPing, delayWidth, delayHpf, delayLpf, delayReverb, delayVolume, count };
+        // la page du delay des Elektron (slice 26.E), puis celle de la
+        // reverbe (slice 26.F), s'ajoutent a la suite. Le rang 3 etait le
+        // coupe-bas commun (lowcut) : c'est desormais le passe-haut de
+        // l'entree de la reverbe, celui du delay est delay.hpf.
+        enum Param { delayTime, delayFeedback, delayRise, reverbHpf, reverbTime, drive,
+                     delayPing, delayWidth, delayHpf, delayLpf, delayReverb, delayVolume,
+                     reverbPre, reverbFreq, reverbGain, reverbLpf, reverbVolume, count };
+
+        // Jusqu'a la slice 26.F un seul coupe-bas, « lowcut », tenait l'entree
+        // du delay et celle de la reverbe. Un ancien patch est encore lu : sa
+        // valeur va a delay.hpf et a reverb.hpf, sauf pour celui des deux que
+        // le patch cite lui-meme ; la sauvegarde ecrit les deux noms.
+        inline constexpr std::string_view legacyLowCut = "lowcut";
 
         // bus.delay.time : en 128es de mesure, de 1 a 128, comme TIME sur les
         // Elektron (16 : une croche, 24 : 3/16 de mesure, 32 : une noire).
@@ -41,8 +51,9 @@ namespace misstables
     using BusParams = std::array<float, bus::count>;
 
     // Les reglages du bus, dans l'ordre de bus::Param ; noms sans « bus. »
-    // (delay.time, delay.feedback, delay.rise, lowcut, reverb.time, drive,
-    // delay.ping, delay.width, delay.hpf, delay.lpf, delay.reverb, delay.volume).
+    // (delay.time, delay.feedback, delay.rise, reverb.hpf, reverb.time, drive,
+    // delay.ping, delay.width, delay.hpf, delay.lpf, delay.reverb, delay.volume,
+    // reverb.pre, reverb.freq, reverb.gain, reverb.lpf, reverb.volume).
     const std::vector<ParamInfo>& busTable();
     BusParams defaultBus();
     // Indice d'un reglage par son nom, -1 s'il n'existe pas.
@@ -69,6 +80,9 @@ namespace misstables
         // (fx::Delay), largeur et niveau du retour, envoi des echos a la
         // reverbe (delay.reverb ; a 0, son defaut, les echos sortent secs,
         // quel que soit l'envoi REV de la partie).
+        // Reverbe (slice 26.F) : pre-delai, filtres de l'entree, etagere de
+        // la queue et niveau du retour (fx::Reverb) ; a leurs defauts, la
+        // reverbe sonne comme avant.
         void process(float* left, float* right, const float* delaySend, const float* reverbSend, int frames,
                      const BusParams& params, double tempo);
 
@@ -85,8 +99,6 @@ namespace misstables
         fx::Reverb reverb_;
         fx::Dist drive_; // overdrive de la somme, type OVDR, melange a 1
         float driveSet_ = 0.0f;
-        std::array<fx::Svf, 3> lowCut_; // entree du delay (gauche, droite), envoi a la reverbe
-        double lowCutHz_ = 0.0;
         double length_ = 0.0;       // temps du delay, en echantillons
         float feedback_ = 0.5f;
         int rise_ = 0;

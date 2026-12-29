@@ -1,11 +1,20 @@
 {
   "name": "fx-reverbe",
   "params": {
-    "op1.table": "saw", "op2.table": "saw", "op2.detune": 7.0,
-    "op3.level": 0.0, "op4.level": 0.0, "filter1.type": "LP Fat12",
-    "filter1.cutoff": 1800, "filter1.res": 0.1, "amp.attack": 0.01,
-    "amp.decay": 0.3, "amp.sustain": 0.4, "amp.release": 0.15,
-    "fx1.type": "REV", "fx1.value": 0.4
+    "op1.table": "saw",
+    "op2.table": "saw",
+    "op2.detune": 7.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 1800,
+    "filter1.res": 0.1,
+    "amp.attack": 0.01,
+    "amp.decay": 0.3,
+    "amp.sustain": 0.4,
+    "amp.release": 0.15,
+    "fx1.type": "REV",
+    "fx1.value": 0.4
   },
   "routes": [
     {
@@ -14,5 +23,9 @@
       "depth": 0.1
     }
   ],
-  "bus": { "reverb.time": 5.0, "lowcut": 100 }
+  "bus": {
+    "reverb.time": 5.0,
+    "reverb.hpf": 100.0,
+    "delay.hpf": 100.0
+  }
 }

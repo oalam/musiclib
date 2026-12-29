@@ -1,0 +1,14 @@
+{
+  "name": "fx-reverbe-claire",
+  "params": {
+    "op1.table": "saw", "op2.table": "square", "op2.detune": 5.0,
+    "op3.level": 0.0, "op4.level": 0.0, "filter1.type": "LP Fat12",
+    "filter1.cutoff": 2200, "filter1.res": 0.2, "amp.attack": 0.002,
+    "amp.decay": 0.12, "amp.sustain": 0.0, "amp.release": 0.08,
+    "fx1.type": "REV", "fx1.value": 0.6
+  },
+  "bus": {
+    "reverb.pre": 80, "reverb.time": 4, "reverb.freq": 9000, "reverb.gain": 0.6,
+    "reverb.hpf": 250, "reverb.lpf": 9000, "reverb.volume": 0.3
+  }
+}

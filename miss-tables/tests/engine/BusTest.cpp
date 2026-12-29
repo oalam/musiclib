@@ -176,20 +176,20 @@ TEST_CASE("bus : l'envoi REV de la partie ne reverbere plus les echos", "[bus]")
     REQUIRE(between(0.0f, 1.0f) > 1.0e-3f);
 }
 
-TEST_CASE("bus : le coupe-bas allege ce qui entre dans le delay", "[bus]")
+TEST_CASE("bus 26.F : HPF de la reverbe allege ce qui y entre", "[bus]")
 {
-    auto echo = [](float hz)
+    auto tail = [](float hz)
     {
         FxBus fxBus;
         fxBus.prepare(sampleRate);
         BusParams params = defaultBus();
-        params[bus::lowCut] = hz;
+        params[bus::reverbHpf] = hz;
         std::vector<float> out;
-        const float d = 1.0f;
-        const float v = 0.0f;
+        const float d = 0.0f;
+        const float v = 1.0f;
         for (int n = 0; n < 36000; ++n)
         {
-            // 60 Hz pendant 18 000 echantillons, puis silence : on lit l'echo seul.
+            // 60 Hz pendant 18 000 echantillons, puis silence : on lit la queue seule.
             float l = n < 18000 ? 0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * 60.0 * n / sampleRate)) : 0.0f;
             float r = l;
             fxBus.process(&l, &r, &d, &v, 1, params, 120.0);
@@ -198,7 +198,7 @@ TEST_CASE("bus : le coupe-bas allege ce qui entre dans le delay", "[bus]")
         }
         return testing::rms(out);
     };
-    REQUIRE(echo(400.0f) < 0.1f * echo(0.0f));
+    REQUIRE(tail(400.0f) < 0.1f * tail(0.0f));
 }
 
 TEST_CASE("bus : RISE monte les echos d'un tour a l'autre", "[bus]")
@@ -241,6 +241,11 @@ TEST_CASE("bus : les reglages se trouvent par leur nom", "[bus]")
     REQUIRE(defaultBus()[bus::delayReverb] == 0.0f); // les echos sortent secs
     REQUIRE(defaultBus()[bus::delayVolume] == 1.0f);
     REQUIRE(defaultBus()[bus::reverbTime] == 3.0f);
+    REQUIRE(findBusParam("reverb.hpf") == bus::reverbHpf);
+    REQUIRE(findBusParam("reverb.volume") == bus::reverbVolume);
+    REQUIRE(findBusParam("lowcut") == -1); // lu dans un ancien patch seulement (slice 26.F)
+    REQUIRE(defaultBus()[bus::reverbFreq] == 5000.0f);
+    REQUIRE(defaultBus()[bus::reverbGain] == 0.0f);
 }
 
 TEST_CASE("synth : la queue du bus sonne apres la derniere note", "[bus][synth]")
@@ -305,7 +310,8 @@ TEST_CASE("synth : les reglages du bus sont au moteur, un patch les pose par son
     REQUIRE_THROWS_AS(parsePatch(R"({"bus": {"delay.time": 129}})"), PatchError);
     REQUIRE(synth.bus(bus::delayFeedback) == Approx(0.7f));
     REQUIRE(synth.bus(bus::delayRise) == 7.0f);
-    REQUIRE(synth.bus(bus::lowCut) == 200.0f);
+    REQUIRE(synth.bus(bus::reverbHpf) == 200.0f); // ancien coupe-bas commun : les deux passe-haut (slice 26.F)
+    REQUIRE(synth.bus(bus::delayHpf) == 200.0f);
     REQUIRE(synth.bus(bus::reverbTime) == 3.0f); // absent de l'objet : valeur par defaut
 
     REQUIRE_FALSE(parsePatch("{}").bus.has_value());
@@ -553,4 +559,104 @@ TEST_CASE("bus 26.E : VOL dose le retour, le bus s'eteint encore", "[bus]")
     params[bus::delayReverb] = 0.5f;
     impulse(fxBus, params, 1.0f, 0.0f, 20 * 48000, 120.0, 1);
     CHECK_FALSE(fxBus.ringing());
+}
+
+namespace
+{
+    // Retour de la reverbe a une impulsion (envoi REV a fond), canal gauche.
+    std::vector<float> reverbOf(const BusParams& params, int frames = 48000)
+    {
+        FxBus fxBus;
+        fxBus.prepare(sampleRate);
+        return impulse(fxBus, params, 0.0f, 1.0f, frames);
+    }
+
+    // Part des aigus : energie de la difference d'un echantillon au suivant sur
+    // celle du signal, de 0 (grave seul) a 4 (alternance pure).
+    float brightness(const std::vector<float>& x, std::size_t from, std::size_t to)
+    {
+        double diff = 0.0, sum = 0.0;
+        for (std::size_t i = from + 1; i < to && i < x.size(); ++i)
+        {
+            diff += static_cast<double>(x[i] - x[i - 1]) * static_cast<double>(x[i] - x[i - 1]);
+            sum += static_cast<double>(x[i]) * static_cast<double>(x[i]);
+        }
+        return static_cast<float>(diff / std::max(sum, 1.0e-30));
+    }
+}
+
+TEST_CASE("bus 26.F : PRE retarde la reverbe, sans la changer", "[bus]")
+{
+    BusParams params = defaultBus();
+    const auto direct = reverbOf(params, 24000);
+    params[bus::reverbPre] = 100.0f; // 100 ms : 4 800 echantillons
+    const auto late = reverbOf(params, 24000);
+    CHECK(peak(direct, 1, 4800) > 1.0e-3f);
+    CHECK(peak(late, 1, 4800) == 0.0f);
+    for (std::size_t n = 1; n + 4800 < late.size(); n += 97)
+        CHECK(late[n + 4800] == direct[n]);
+}
+
+TEST_CASE("bus 26.F : FREQ et GAIN reglent l'amorti des aigus de la queue", "[bus]")
+{
+    BusParams params = defaultBus();
+    const float origin = brightness(reverbOf(params), 24000, 48000);
+    params[bus::reverbGain] = 1.0f; // la queue garde ses aigus
+    const float open = brightness(reverbOf(params), 24000, 48000);
+    params[bus::reverbGain] = 0.0f;
+    params[bus::reverbFreq] = 800.0f; // l'amorti descend
+    const float dark = brightness(reverbOf(params), 24000, 48000);
+    CHECK(open > 3.0f * origin);
+    CHECK(dark < 0.3f * origin);
+    // GAIN a 1 : FREQ ne compte plus, et la queue reste bornee.
+    params[bus::reverbGain] = 1.0f;
+    const auto flat = reverbOf(params, 96000);
+    CHECK(brightness(flat, 24000, 48000) == Approx(open).epsilon(0.01));
+    CHECK(peak(flat, 90000, 96000) < peak(flat, 20000, 26000));
+}
+
+TEST_CASE("bus 26.F : LPF de la reverbe assombrit ce qui y entre", "[bus]")
+{
+    BusParams params = defaultBus();
+    const float origin = brightness(reverbOf(params, 12000), 2000, 12000);
+    params[bus::reverbLpf] = 500.0f;
+    CHECK(brightness(reverbOf(params, 12000), 2000, 12000) < 0.2f * origin);
+}
+
+TEST_CASE("bus 26.F : VOL dose le retour de la reverbe", "[bus]")
+{
+    BusParams params = defaultBus();
+    REQUIRE(params[bus::reverbVolume] == fx::Reverb::returnLevel);
+    const auto origin = reverbOf(params, 12000);
+    params[bus::reverbVolume] = 2.0f * fx::Reverb::returnLevel;
+    const auto twice = reverbOf(params, 12000);
+    CHECK(peak(twice, 1, 12000) == Approx(2.0f * peak(origin, 1, 12000)).epsilon(0.001));
+    params[bus::reverbVolume] = 0.0f;
+    CHECK(peak(reverbOf(params, 12000), 1, 12000) == 0.0f);
+}
+
+TEST_CASE("bus 26.F : l'ancien coupe-bas commun pose les deux passe-haut", "[bus][patch]")
+{
+    const Patch old = parsePatch(R"({"bus": {"lowcut": 200}})");
+    REQUIRE(old.bus.has_value());
+    CHECK((*old.bus)[bus::delayHpf] == 200.0f);
+    CHECK((*old.bus)[bus::reverbHpf] == 200.0f);
+    // Celui que le patch cite lui-meme l'emporte.
+    const Patch both = parsePatch(R"({"bus": {"delay.hpf": 500, "lowcut": 200}})");
+    CHECK((*both.bus)[bus::delayHpf] == 500.0f);
+    CHECK((*both.bus)[bus::reverbHpf] == 200.0f);
+    CHECK_THROWS_AS(parsePatch(R"({"bus": {"lowcut": 1500}})"), PatchError);
+    CHECK_THROWS_AS(parsePatch(R"({"bus": {"lowcut": "ON"}})"), PatchError);
+
+    // Sauver : la ligne « lowcut » part, les deux noms nouveaux sont ecrits.
+    const std::string text = R"({ "name": "b", "bus": { "lowcut": 200, "reverb.time": 5 } })";
+    const std::string out = updatePatchJson(text, parsePatch(text));
+    CHECK(out.find("lowcut") == std::string::npos);
+    CHECK(out.find("\"delay.hpf\": 200") != std::string::npos);
+    CHECK(out.find("\"reverb.hpf\": 200") != std::string::npos);
+    CHECK(out.find("\"reverb.time\": 5") != std::string::npos);
+    BusParams expected = *old.bus;
+    expected[bus::reverbTime] = 5.0f;
+    CHECK(*parsePatch(out).bus == expected);
+    CHECK(updatePatchJson(out, parsePatch(out)) == out); // rejouable
 }

@@ -8670,6 +8670,71 @@ doit recevoir `libs/` à côté de `miss-track/` (README de `miss-track`).
 Constats faits avant la slice, en lisant `miss-track/CMakeLists.txt` :
 
 - `miss-track-host` lie aujourd'hui `miss-track-engine` : `host/` mêle du
+### État de la 26.F (2026-12-29, codée, 427 tests verts, jamais écoutée)
+
+- **Fait** : la page `FX.REV` reprend case pour case la page réverbe
+  des Elektron, `PRE` `DEC` `FREQ` `GAIN` / `HPF` `LPF` – `VOL`. Six
+  réglages dans l'objet `"bus"` : `reverb.pre`, `reverb.freq`,
+  `reverb.gain`, `reverb.hpf`, `reverb.lpf`, `reverb.volume`. `lowcut`
+  disparaît, la page `BUS` est réduite à `RISE` `DRV` (question 3).
+  Code : `libs/fx/Reverb` (pré-délai, filtres de l'entrée, étagère,
+  niveau du retour), `engine/Bus`, `engine/Patch.cpp` (ancien
+  `lowcut`), `engine/Icons`, `tools/Render.cpp` (`--migrate`). Patch
+  d'essai `essais/fx-reverbe-claire`.
+- **Mesuré** :
+  - Rendu des 216 patchs avant / après (`--tail 3`) : 210 identiques à
+    l'octet, 6 différents. Les 6 sont exactement les patchs qui
+    portent `lowcut` au-dessus de 0 et une case `DLY` : écart de crête
+    de -27,4 dBFS (`essais/fx-delay`), -32,6 (`exp/rebond`), -34,4
+    (`exp/maree`), -35,7 (`exp/larsen`), -40,7 (`exp/carillon`), -40,8
+    (`exp/loterie`). Les 4 patchs à `lowcut` et `REV` seul
+    (`essais/fx-reverbe`, `exp/boucle`, `exp/braise`, `exp/chaman`)
+    sortent identiques : `reverb.hpf` est le même filtre à la même
+    place.
+  - Migration : `--migrate` passé sur les 217 patchs hors `match`
+    (216 + le patch d'essai) : 11 réécrits, 0 au second passage ;
+    rendu identique à l'octet avant et après la migration.
+  - `miss-track` rebâti sur la réverbe modifiée : 330 tests verts.
+  - Banc, Mac, x1, 2 s par situation, ligne `FX + bus` avec le
+    pré-délai, le passe-bas de l'entrée et l'étagère en circuit :
+    33,1 µs contre 31,1 µs pour `FX plein`, soit 33,1 - 31,1 = 2,0 µs
+    (1,7 µs en 26.E). Pas mesuré sur le Pi.
+- **Posé en codant, sans confirmation** :
+  1. `FREQ` et `GAIN` : pas une étagère en dB. Chaque ligne de la
+     queue avait un passe-bas à 5 kHz ; `FREQ` déplace ce passe-bas
+     (500 à 16 000 Hz), `GAIN` rend à chaque tour une part de ce qu'il
+     retire (0 : l'amorti d'avant ; 1 : aucun amorti). Le défaut
+     « neutre » de la table est donc le son d'aujourd'hui (5 kHz, 0),
+     pas une queue sans amorti : la proposition 4 l'emporte. À la
+     différence du delay, la couleur d'origine n'est pas gardée en
+     plus, elle est le réglage lui-même : la queue peut devenir plus
+     claire qu'avant.
+  2. `PRE` : de 0 à 250 ms, course linéaire ; ligne sans interpolation
+     ni fondu, un clic est possible quand on le tourne queue en cours.
+  3. `HPF` et `LPF` : 12 dB, sur l'envoi mono, avant le pré-délai ;
+     mêmes plages que ceux du delay (0 à 2 000 Hz, 200 à 20 000 Hz).
+  4. `VOL` : de 0 à 1, défaut 0,27 (la constante d'avant) ; à fond, le
+     retour monte de 20 x log10(1 / 0,27) = 11,4 dB.
+  5. `lowcut` : son rang dans la table du bus (3) est repris par
+     `reverb.hpf`, pour que les six premiers rangs ne bougent pas. Un
+     ancien patch pose les deux passe-haut ; celui que le patch cite
+     l'emporte. Côté delay le son change à partir du deuxième écho
+     (filtre dans la boucle), d'où les 6 patchs ; non retouchés.
+  6. La case 7 reste vide, comme sur les Elektron.
+  7. Vignettes : `PRE` le cadran, `FREQ` / `HPF` / `LPF` la bosse qui
+     se déplace, `GAIN` / `VOL` le fader. Les pictogrammes de la page
+     réverbe des Elektron n'ont pas été relevés image par image.
+  8. Le hasard de page épargne `VOL`.
+  9. Version non bumpée, comme les lots précédents de la slice.
+- **Constat en passant, non corrigé** : dans `FxBus::update`, la durée
+  de la réverbe est donnée à `setSeconds` par le réglage visé, pas par
+  la valeur qui glisse (`reverbSeconds_`) ; le glissement de 50 ms
+  décrit au manuel ne semble donc pas agir. À vérifier à part.
+- **Non fait** : aucune route vers ces réglages (le bus n'est pas une
+  destination) ; les 6 patchs non retouchés ; la table de charge du
+  manuel non refaite ; rien dans `miss-track` (sa slice 15) ; app Mac
+  non reconstruite ni essayée.
+
   générique (`Queue`, `Mk2Thread`, `Mk2Hidapi`) et du propre à
   `miss-track` (`Events`, `Mk2Facade`). Le tri se fait fichier par
   fichier ; je ne l'ai pas encore fait.

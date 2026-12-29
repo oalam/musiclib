@@ -78,6 +78,36 @@
       "source": "velocity",
       "dest": "route1.depth",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "resonator.mix",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.35
     }
   ],
   "matrices": [
@@ -105,7 +135,7 @@
   "bus": {
     "delay.time": "1/8",
     "delay.feedback": 0.35,
-    "reverb.time": 3.0,
-    "lowcut": 200
+    "reverb.hpf": 200.0,
+    "delay.hpf": 200.0
   }
 }

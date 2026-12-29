@@ -37,6 +37,8 @@
 // case (COMB2, CHOR2, NOISE2, DIST2, GATE2, FLNG2, LFO2 ; ARBITRAGES.md,
 // slice 26.D) sous les noms de reglage de la slice 26 (fx.comb.note,
 // fx.dist.type...), par la conversion de la sauvegarde (updatePatchJson).
+// De meme pour l'ancien coupe-bas commun du bus, « lowcut » (slice 26.F),
+// recrit en delay.hpf et reverb.hpf.
 // Un patch sans ancien second n'est pas touche : rejouable. Un fichier
 // n'est ecrit que si le patch relu a les memes reglages qu'avant.
 //
@@ -278,7 +280,8 @@ namespace
         buffer << in.rdbuf();
         const std::string text = buffer.str();
         bool legacy = false;
-        for (const char* second : {"\"COMB2\"", "\"CHOR2\"", "\"NOISE2\"", "\"DIST2\"", "\"GATE2\"", "\"FLNG2\"", "\"LFO2\""})
+        // « lowcut » : l'ancien coupe-bas commun du bus (slice 26.F).
+        for (const char* second : {"\"COMB2\"", "\"CHOR2\"", "\"NOISE2\"", "\"DIST2\"", "\"GATE2\"", "\"FLNG2\"", "\"LFO2\"", "\"lowcut\""})
             legacy = legacy || text.find(second) != std::string::npos;
         if (!in || !legacy)
             return in ? 0 : -1;

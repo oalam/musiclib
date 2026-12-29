@@ -1276,10 +1276,10 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     CHECK(names("FX.LFO") == "RATE WAVE RCH - / - - - - ");
     // Delay, reverbe, chorus : les reglages qui existent, a leur place des Elektron (le reste en 26.E a 26.G).
     CHECK(names("FX.DLY") == "TIME X WID FDBK / HPF LPF REV VOL "); // slice 26.E : la page delay des Elektron
-    CHECK(names("FX.REV") == "- DEC - - / - - - - ");
+    CHECK(names("FX.REV") == "PRE DEC FREQ GAIN / HPF LPF - VOL "); // slice 26.F : la page reverbe des Elektron
     CHECK(names("FX.CHOR") == "- SPD - - / - - - - ");
     CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
-    CHECK(names("BUS") == "RISE DRV LCUT - / - - - - ");
+    CHECK(names("BUS") == "RISE DRV - - / - - - - "); // slice 26.F : le coupe-bas commun est parti aux HPF du delay et de la reverbe
     // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
     for (const icon::Page& page : icon::pages())
         for (const icon::Page::Group& group : page.groups)

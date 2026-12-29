@@ -364,8 +364,23 @@ namespace misstables
             if (!object.is_object())
                 throw PatchError("« bus » attend un objet de reglages");
             BusParams params = defaultBus();
+            // Ancien patch (avant la slice 26.F) : un seul coupe-bas, pour
+            // l'entree du delay et celle de la reverbe. Il pose les deux
+            // passe-haut ; celui que le patch cite lui-meme l'emporte.
+            if (const auto cut = object.find(std::string(bus::legacyLowCut)); cut != object.end())
+            {
+                if (!cut->is_number())
+                    throw PatchError("valeur inconnue pour bus.lowcut");
+                const float v = cut->get<float>();
+                if (v < 0.0f || v > 1000.0f)
+                    throw PatchError("valeur hors plage pour bus.lowcut");
+                params[bus::delayHpf] = v;
+                params[bus::reverbHpf] = v;
+            }
             for (const auto& [name, value] : object.items())
             {
+                if (name == bus::legacyLowCut)
+                    continue;
                 const int id = findBusParam(name);
                 if (id < 0)
                     throw PatchError("reglage du bus inconnu : " + name);
@@ -659,6 +674,12 @@ namespace misstables
             if (edited.bus)
             {
                 const BusParams reference = base.bus.value_or(defaultBus());
+                // Ancien coupe-bas commun (avant la slice 26.F) : sa ligne est
+                // retiree, les deux passe-haut qu'il posait sont ecrits.
+                const std::string legacyCut(bus::legacyLowCut);
+                const bool hadLowCut = root.contains("bus") && root["bus"].contains(legacyCut);
+                if (hadLowCut)
+                    root["bus"].erase(legacyCut);
                 for (std::size_t b = 0; b < reference.size(); ++b)
                 {
                     const float v = (*edited.bus)[b];
@@ -672,7 +693,7 @@ namespace misstables
                             root["bus"].erase(info.name);
                         continue;
                     }
-                    if (v == reference[b])
+                    if (v == reference[b] && !(hadLowCut && (b == bus::delayHpf || b == bus::reverbHpf)))
                         continue;
                     const auto index = static_cast<std::size_t>(std::max(0.0f, v));
                     auto& slot = root["bus"][info.name];

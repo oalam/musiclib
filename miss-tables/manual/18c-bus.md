@@ -15,7 +15,7 @@ salle derrière :
   "fx1.type": "DLY", "fx1.value": 0.45,
   "fx2.type": "REV", "fx2.value": 0.25
 },
-"bus": { "delay.feedback": 0.55, "lowcut": 200 }
+"bus": { "delay.feedback": 0.55, "delay.hpf": 200, "reverb.hpf": 200 }
 ```
 
 Le temps du delay n'est pas écrit : 24, son défaut, soit 24 / 128 de
@@ -27,8 +27,8 @@ Trajet :
 partie (après ses effets et GAIN) = P
 
 P ------------------------------------------------> (+) -> overdrive -> limiteur -> sortie
-P x DLY -> coupe-bas -> delay -> échos D -> largeur, VOL -> (+)
-P x REV + D x delay.reverb -> coupe-bas -> réverbe ------> (+)
+P x DLY -> delay (HPF, LPF dans la boucle) -> échos D -> largeur, VOL -> (+)
+P x REV + D x delay.reverb -> HPF, LPF -> pré-délai -> réverbe -> VOL -> (+)
 ```
 
 ## Trois pages sur les écrans
@@ -41,26 +41,29 @@ quand leur case est posée, la page `BUS` est toujours la dernière.
 | Page | Quand elle apparaît | Cases |
 |---|---|---|
 | `FX.DLY` | une case `DLY` est posée | `TIME` `X` `WID` `FDBK` à gauche, `HPF` `LPF` `REV` `VOL` à droite : case pour case la page delay des machines Elektron (voir « Le delay ») |
-| `FX.REV` | une case `REV` est posée | `DEC` (case 2) : la durée de la queue |
-| `BUS` | toujours, en dernier | `RISE` : la montée des échos ; `DRV` : l'overdrive ; `LCUT` : le coupe-bas, commun au delay et à la réverbe |
+| `FX.REV` | une case `REV` est posée | `PRE` `DEC` `FREQ` `GAIN` à gauche, `HPF` `LPF` – `VOL` à droite : case pour case la page réverbe des machines Elektron (voir « La réverbe ») |
+| `BUS` | toujours, en dernier | `RISE` : la montée des échos ; `DRV` : l'overdrive |
 
 Exemple : allonger les échos du patch `fx-delay`. Touche `X` : la page
 `FX.DLY` s'affiche, le patch portant une case `DLY`. Encodeur 4
 (`FDBK`) vers la droite : les losanges se multiplient, les échos durent.
-Flèche bas jusqu'à `BUS`, encodeur 3 (`LCUT`) : le grave quitte les
-échos.
+Encodeur 5 (`HPF`) : le grave quitte les échos, un peu plus à chaque
+tour.
 
 La page `FX.DLY` du patch `fx-ping-pong`, qui règle ses huit cases :
 
 ![Page FX.DLY du patch fx-ping-pong](img/18c-icone-page-dly.svg)
 
+La page `FX.REV` du patch `fx-reverbe-claire`, qui règle ses sept
+cases :
+
+![Page FX.REV du patch fx-reverbe-claire](img/18c-icone-page-rev.svg)
+
 ![Page BUS du patch fx-delay](img/18c-icone-page-bus.svg)
 
-La page `FX.DLY` est complète. La page `FX.REV` a encore des cases
-vides : `DEC` est à la place qu'il occupe sur la page réverbe des
-machines Elektron ; le pré-délai, l'amorti des aigus, les filtres et le
-niveau du retour viendront aux places voisines. `LCUT` quittera alors
-la page `BUS`.
+Les pages `FX.DLY` et `FX.REV` sont complètes. La case 7 de `FX.REV`
+est vide, comme sur les machines Elektron. La page `BUS` ne garde que
+ce qui n'a pas de place sur leurs pages : `RISE` et `DRV`.
 
 Ces pages ne font rien entendre à elles seules : elles règlent un delay
 et une réverbe dans lesquels rien n'entre tant qu'aucune case d'une
@@ -166,21 +169,83 @@ Hors de la page, sur la page `BUS` :
 
 ## La réverbe
 
-Une seule salle, sans réglage de taille. `reverb.time` est le temps que
-met la queue à perdre 60 dB : 0.3 s (une pièce) à 12 s (une nappe qui
-ne finit pas), 3 s par défaut. Le réglage peut bouger pendant que la
-queue sonne : elle prend la nouvelle pente en 50 ms environ.
+Une réverbe imite une salle : le son part, touche les murs, revient
+par mille chemins de longueurs différentes, et ces retours se fondent
+en une queue qui s'éteint. Trois choses font le caractère d'une salle,
+et la page `FX.REV` les règle toutes les trois : le temps que met le
+premier retour à arriver (`PRE`), le temps que met la queue à
+s'éteindre (`DEC`), et la vitesse à laquelle les aigus s'y perdent
+(`FREQ`, `GAIN`) ; une salle aux murs nus garde ses aigus, une salle
+tendue de rideaux les étouffe. Les trois dernières cases ne décrivent
+pas la salle mais ce qu'on y envoie (`HPF`, `LPF`) et combien on en
+entend (`VOL`).
 
-## Le coupe-bas
+Il n'y a qu'une salle, sans réglage de taille, et la page reprend case
+pour case celle des machines Elektron :
 
-`lowcut` retire le grave de ce qui entre dans le delay et dans la
-réverbe, en Hz (0 : hors circuit). À 200, une basse garde son grave net
-dans le son direct et seul son haut résonne. Le son direct n'est pas
-touché.
+```
+PRE  DEC  FREQ  GAIN  |  HPF  LPF  –  VOL
+```
 
-`lowcut` agit une fois, à l'entrée ; `HPF` du delay agit à chaque
-tour. Les deux se cumulent. `lowcut` restera le coupe-bas des deux
-entrées tant que la réverbe n'a pas son propre `HPF`.
+Exemple, le patch `essais/fx-reverbe-claire` : des notes courtes, une
+salle de 4 s qui part 80 ms après la note, claire dans l'aigu et
+allégée dans le grave.
+
+```json
+"params": { "fx1.type": "REV", "fx1.value": 0.6 },
+"bus": {
+  "reverb.pre": 80, "reverb.time": 4, "reverb.freq": 9000, "reverb.gain": 0.6,
+  "reverb.hpf": 250, "reverb.lpf": 9000, "reverb.volume": 0.3
+}
+```
+
+- **`PRE`** (`reverb.pre`) : pré-délai, en ms, de 0 à 250. La salle
+  ne répond qu'après ce temps : la note reste nette devant, la queue
+  arrive derrière. À 160 BPM, une double croche dure 94 ms (240 / 160
+  / 16 = 0,094 s) : `PRE` 80 décolle la salle de presque une double
+  croche. À 0, hors circuit. Tourné pendant que la salle sonne, il peut
+  faire un clic : la lecture saute, sans fondu.
+- **`DEC`** (`reverb.time`) : le temps que met la queue à perdre
+  60 dB, de 0.3 s (une pièce) à 12 s (une nappe qui ne finit pas), 3 s
+  par défaut. Le réglage peut bouger pendant que la queue sonne.
+- **`FREQ`** (`reverb.freq`) et **`GAIN`** (`reverb.gain`) : l'amorti
+  des aigus de la queue. Le son tourne dans la salle, un tour toutes
+  les 30 à 62 ms ; à chaque tour, ce qui est au-dessus de `FREQ` est
+  rabattu, sauf la part `GAIN`. `GAIN` à 0 (défaut) : les aigus
+  s'éteignent bien avant le reste, la queue s'assombrit en durant, à
+  partir de 5 kHz par défaut. `GAIN` à 1 : rien n'est rabattu, les
+  aigus durent autant que le grave, la queue est brillante, presque
+  métallique, et `FREQ` ne compte plus. Entre les deux, `FREQ` choisit
+  d'où part l'amorti, de 500 Hz (salle feutrée) à 16 kHz (presque rien
+  d'amorti), et `GAIN` sa force.
+- **`HPF`** (`reverb.hpf`) et **`LPF`** (`reverb.lpf`) : un passe-haut
+  et un passe-bas 12 dB sur **ce qui entre** dans la réverbe, une seule
+  fois (ceux du delay sont dans sa boucle et agissent à chaque tour).
+  `HPF` à 200 : une basse garde son grave net dans le son direct, seul
+  son haut résonne. `LPF` vers 3 000 : la salle ne reçoit pas les
+  attaques, elle reste derrière. `HPF` à 0 et `LPF` à 20 000 : hors
+  circuit, l'écran écrit `OFF`. Le son direct n'est pas touché.
+- **`VOL`** (`reverb.volume`) : niveau du retour, de 0 à 1. Le défaut,
+  0.27, est le niveau où un envoi `REV` à fond donne une queue aussi
+  forte que le son. Au-dessus, la salle passe devant : 0.54 la double
+  (+6 dB). À 0, on ne l'entend plus, mais elle tourne encore.
+
+`FREQ` et `GAIN` ne se règlent pas en dB comme une étagère de table de
+mixage : ils agissent à chaque tour de la queue, donc sur sa durée dans
+l'aigu, pas sur son timbre d'un coup. `LPF`, lui, agit une fois, avant
+la salle.
+
+## L'ancien coupe-bas
+
+Jusqu'à la version 0.78, un seul réglage, `lowcut`, retirait le grave
+de ce qui entrait dans le delay et dans la réverbe. Il a laissé la
+place aux deux `HPF`. Un ancien patch se charge toujours : sa valeur va
+à `delay.hpf` et à `reverb.hpf` (celui des deux que le patch cite
+lui-même l'emporte), la sauvegarde écrit les deux noms.
+
+Côté réverbe le son est le même. Côté delay non : `lowcut` agissait une
+fois, à l'entrée ; `delay.hpf` agit à chaque tour. Le premier écho est
+identique, les suivants perdent un peu plus de grave à chaque fois.
 
 ## Où vivent ces réglages
 
@@ -233,16 +298,19 @@ même s'il porte un objet `"bus"`.
 
 | But | Réglages |
 |---|---|
-| écho de dub | `DLY` 0.45, `delay.time` 24, `delay.feedback` 0.55, `lowcut` 200 |
+| écho de dub | `DLY` 0.45, `delay.time` 24, `delay.feedback` 0.55, `delay.hpf` 200 |
 | écho de dub qui s'assombrit | le même, `delay.lpf` 2500, `delay.feedback` 0.7 |
 | doublage serré | `DLY` 0.3, `delay.time` 8, `delay.feedback` 0.2 |
 | ping-pong en croches | `DLY` 0.6, `delay.time` 16, `delay.ping` `ON`, `delay.feedback` 0.6 |
 | échos lointains, sans le son direct des échos | `DLY` 0.5, `delay.reverb` 0.8, `delay.volume` 0.2, `reverb.time` 4 |
 | salle discrète | `REV` 0.2, `reverb.time` 1.5 |
-| nappe noyée | `REV` 0.5, `reverb.time` 6, `lowcut` 100 |
+| nappe noyée | `REV` 0.5, `reverb.time` 6, `reverb.hpf` 100 |
+| salle qui laisse la note devant | `REV` 0.4, `reverb.pre` 80, `reverb.time` 2.5 |
+| salle claire | `REV` 0.4, `reverb.freq` 9000, `reverb.gain` 0.6, `reverb.hpf` 250 |
+| salle sourde, loin derrière | `REV` 0.5, `reverb.freq` 1500, `reverb.lpf` 3000, `reverb.time` 5 |
 | échos qui s'envolent | `DLY` 0.5, `delay.time` 32, `delay.feedback` 0.7, `delay.rise` 7, `REV` 0.25 |
 
-Quoi écouter (patchs `fx-delay`, `fx-ping-pong`, `fx-reverbe`, `fx-echo-montant`,
+Quoi écouter (patchs `fx-delay`, `fx-ping-pong`, `fx-reverbe`, `fx-reverbe-claire`, `fx-echo-montant`,
 rendus avec et sans le bus, option `--tail 6` pour laisser finir la
 queue) : les échos tombent-ils sur le temps ; la queue de la réverbe
 finit-elle sans grain ni battement ; les échos montants restent-ils
@@ -261,6 +329,11 @@ musicaux ou deviennent-ils aigres.
 | `bus.delay.reverb` | envoi des échos à la réverbe, pris avant le niveau du retour (`REV`) | 0 à 1 | 0 |
 | `bus.delay.volume` | niveau du retour du delay (`VOL`) | 0 à 1 | 1 |
 | `bus.delay.rise` | demi-tons ajoutés à chaque tour de la réinjection (page `BUS`, `RISE`) | -12 à 12 | 0 |
-| `bus.lowcut` | coupe-bas à l'entrée du delay et de la réverbe, en Hz (0 : hors circuit ; page `BUS`, `LCUT`) | 0 à 1000 | 0 |
-| `bus.reverb.time` | durée de la queue de la réverbe (-60 dB), en secondes (page `FX.REV`, `DEC`) | 0.3 à 12 | 3 |
+| `bus.reverb.pre` | pré-délai de la réverbe, en ms (0 : hors circuit ; page `FX.REV`, `PRE`) | 0 à 250 | 0 |
+| `bus.reverb.time` | durée de la queue de la réverbe (-60 dB), en secondes (`DEC`) | 0.3 à 12 | 3 |
+| `bus.reverb.freq` | pied de l'amorti des aigus de la queue, en Hz (`FREQ`) | 500 à 16000 | 5000 |
+| `bus.reverb.gain` | part des aigus gardée à chaque tour de la queue : 0 amorti entier, 1 aucun (`GAIN`) | 0 à 1 | 0 |
+| `bus.reverb.hpf` | passe-haut à l'entrée de la réverbe, en Hz (0 : hors circuit ; `HPF`) | 0 à 2000 | 0 |
+| `bus.reverb.lpf` | passe-bas à l'entrée de la réverbe, en Hz (20 000 : hors circuit ; `LPF`) | 200 à 20000 | 20000 |
+| `bus.reverb.volume` | niveau du retour de la réverbe (`VOL`) | 0 à 1 | 0.27 |
 | `bus.drive` | overdrive de toute la sortie, avant le limiteur (0 : hors circuit ; page `BUS`, `DRV`) | 0 à 1 | 0 |

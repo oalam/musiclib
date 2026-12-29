@@ -1275,7 +1275,8 @@ namespace misstables::icon
             if (id - busFirst == bus::delayPing) // X : la pilule d'interrupteur
                 return Kind::choice;
             if (id - busFirst == bus::drive || id - busFirst == bus::delayFeedback // FDBK : les losanges du Digitone (slice 26.B)
-                || id - busFirst >= bus::delayWidth) // page du delay (slice 26.E) : pictogrammes de settingSign
+                || id - busFirst >= bus::delayWidth // pages du delay (slice 26.E) et de la reverbe (26.F) : pictogrammes de settingSign
+                || id - busFirst == bus::reverbHpf)
                 return Kind::level;
             return id - busFirst == bus::delayTime || id - busFirst == bus::reverbTime ? Kind::effect : Kind::none;
         }
@@ -1424,9 +1425,11 @@ namespace misstables::icon
                 sign = Sign::feedback;
             else if (id == busFirst + bus::delayWidth)
                 sign = Sign::spread;
-            else if (id == busFirst + bus::delayHpf || id == busFirst + bus::delayLpf)
+            else if (id == busFirst + bus::delayHpf || id == busFirst + bus::delayLpf || id == busFirst + bus::reverbHpf
+                     || id == busFirst + bus::reverbLpf || id == busFirst + bus::reverbFreq)
                 sign = Sign::peak;
-            else if (id == busFirst + bus::delayReverb || id == busFirst + bus::delayVolume)
+            else if (id == busFirst + bus::delayReverb || id == busFirst + bus::delayVolume || id == busFirst + bus::reverbGain
+                     || id == busFirst + bus::reverbVolume)
                 sign = Sign::fader;
             else if (id == param::fxFiltRes || id == param::fxNoiseRes || id == param::fxGateOpen)
                 sign = Sign::width;
@@ -1434,6 +1437,8 @@ namespace misstables::icon
                 sign = Sign::peak;
             else if (id == param::fxDistMix || id == param::fxFlngMix)
                 sign = Sign::mix;
+            else if (id == busFirst + bus::reverbPre)
+                sign = Sign::dial;
             else if (id == param::fxNoiseRise || id == param::fxLfoReach)
                 sign = Sign::fader;
             else if (id == param::fxGateEdge)
@@ -1938,7 +1943,10 @@ namespace misstables::icon
                 case bus::delayHpf: return v <= 0.0f ? std::string("OFF") : shown(hertz(v));
                 case bus::delayLpf: return v >= static_cast<float>(fx::Delay::loopLowPassOff) ? std::string("OFF") : shown(hertz(v));
                 case bus::delayRise: return shown(number("%+.0f", static_cast<double>(v)));
-                case bus::lowCut: return v <= 0.0f ? std::string("OFF") : shown(hertz(v));
+                case bus::reverbHpf: return v <= 0.0f ? std::string("OFF") : shown(hertz(v));
+                case bus::reverbLpf: return v >= static_cast<float>(fx::Reverb::lowPassOff) ? std::string("OFF") : shown(hertz(v));
+                case bus::reverbFreq: return shown(hertz(v));
+                case bus::reverbPre: return shown(number("%.0f ms", static_cast<double>(v)));
                 case bus::reverbTime: return shown(seconds(v));
                 default: return {};
             }
@@ -2164,8 +2172,9 @@ namespace misstables::icon
             return "PATCH VOLUME";
         if (isBus(id))
         {
-            constexpr std::array<std::string_view, bus::count> titles{"DELAY TIME", "DELAY FEEDBACK", "DELAY RISE", "BUS LOW CUT", "REVERB TIME", "BUS OVERDRIVE",
-                                                                             "DELAY PINGPONG", "DELAY WIDTH", "DELAY HPF", "DELAY LPF", "DELAY REVERB SEND", "DELAY VOLUME"};
+            constexpr std::array<std::string_view, bus::count> titles{"DELAY TIME", "DELAY FEEDBACK", "DELAY RISE", "REVERB HPF", "REVERB TIME", "BUS OVERDRIVE",
+                                                                             "DELAY PINGPONG", "DELAY WIDTH", "DELAY HPF", "DELAY LPF", "DELAY REVERB SEND", "DELAY VOLUME",
+                                                                             "REVERB PREDELAY", "REVERB SHELF FREQ", "REVERB SHELF GAIN", "REVERB LPF", "REVERB VOLUME"};
             return std::string(titles[static_cast<std::size_t>(id - busFirst)]);
         }
         if (const int c = fxCaseOf(id); c >= 0)
@@ -2469,12 +2478,15 @@ namespace misstables::icon
             fxPage("FX.DLY", {busFirst + bus::delayTime, busFirst + bus::delayPing, busFirst + bus::delayWidth, busFirst + bus::delayFeedback,
                               busFirst + bus::delayHpf, busFirst + bus::delayLpf, busFirst + bus::delayReverb, busFirst + bus::delayVolume},
                    {"TIME", "X", "WID", "FDBK", "HPF", "LPF", "REV", "VOL"});
-            fxPage("FX.REV", {-1, busFirst + bus::reverbTime, -1, -1, -1, -1, -1, -1}, {"", "DEC", "", "", "", "", "", ""});
+            // Case pour case la page reverbe des Elektron (slice 26.F).
+            fxPage("FX.REV", {busFirst + bus::reverbPre, busFirst + bus::reverbTime, busFirst + bus::reverbFreq, busFirst + bus::reverbGain,
+                              busFirst + bus::reverbHpf, busFirst + bus::reverbLpf, -1, busFirst + bus::reverbVolume},
+                   {"PRE", "DEC", "FREQ", "GAIN", "HPF", "LPF", "", "VOL"});
             fxPage("FX.CHOR", {-1, param::fxChorRate, -1, -1, -1, -1, -1, -1}, {"", "SPD", "", "", "", "", "", ""});
             // Le bus, derniere page du menu des reglages : la montee du delay
-            // et l'overdrive. Le coupe-bas y reste tant que delay et reverbe
-            // n'ont pas chacun leur HPF (26.E, 26.F).
-            fxPage("BUS", {busFirst + bus::delayRise, busFirst + bus::drive, busFirst + bus::lowCut, -1, -1, -1, -1, -1}, {"RISE", "DRV", "LCUT", "", "", "", "", ""});
+            // et l'overdrive. Le coupe-bas commun a laisse la place aux HPF
+            // du delay et de la reverbe (slice 26.F).
+            fxPage("BUS", {busFirst + bus::delayRise, busFirst + bus::drive, -1, -1, -1, -1, -1, -1}, {"RISE", "DRV", "", "", "", "", "", ""});
             return t;
         }();
         return table;

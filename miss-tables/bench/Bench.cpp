@@ -167,7 +167,10 @@ namespace
             }
             BusParams b = defaultBus();
             b[bus::delayRise] = 7.0f; // RISE en circuit : le delay le plus cher
-            b[bus::lowCut] = 200.0f;
+            b[bus::reverbHpf] = 200.0f; // l'ancien coupe-bas commun : cote delay, delay.hpf plus bas
+            b[bus::reverbPre] = 40.0f;  // slice 26.F : pre-delai, passe-bas de l'entree, etagere ouverte
+            b[bus::reverbLpf] = 8000.0f;
+            b[bus::reverbGain] = 0.5f;
             b[bus::delayPing] = 1.0f; // slice 26.E : ping-pong, filtres de boucle, largeur, echos vers la reverbe
             b[bus::delayHpf] = 200.0f;
             b[bus::delayLpf] = 6000.0f;

@@ -225,10 +225,10 @@ TEST_CASE("sauver : les reglages du bus changes vont dans l'objet bus")
     Patch plain = parsePatch(R"({ "name": "p" })");
     CHECK(updatePatchJson(R"({ "name": "p" })", plain).find("bus") == std::string::npos);
     plain.bus = defaultBus();
-    (*plain.bus)[bus::lowCut] = 120.0f;
+    (*plain.bus)[bus::reverbHpf] = 120.0f;
     const Patch back = parsePatch(updatePatchJson(R"({ "name": "p" })", plain));
     REQUIRE(back.bus.has_value());
-    CHECK((*back.bus)[bus::lowCut] == 120.0f);
+    CHECK((*back.bus)[bus::reverbHpf] == 120.0f);
 }
 
 TEST_CASE("les pas d'un LFO se lisent en demi-tons")

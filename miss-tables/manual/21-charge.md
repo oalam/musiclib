@@ -45,7 +45,12 @@ La ligne `FX plein` du banc joue `STACK FB` avec les 8 cases prises
 mesure d'avant la slice 26, quand `COMB2` tenait une case).
 La ligne `FX + bus` joue le même gabarit où `NOISE` et `GAIN` cèdent
 leur case à `DLY` et `REV` (envois à 0.5), avec le bus au plus cher :
-`delay.rise` à 7 et `lowcut` à 200. Depuis la slice 26.E, cette ligne
+`delay.rise` à 7 et les passe-haut à 200. Depuis la slice 26.F, elle
+met en circuit le pré-délai, le passe-bas de l'entrée et l'étagère de
+la réverbe : mesure du 2026-12-29 sur le Mac, x1, 2 s par situation,
+33,1 µs contre 31,1 µs pour `FX plein` le même jour, soit 33,1 - 31,1 =
+2,0 µs d'écart (1,7 µs avant la 26.F, à 0,3 µs près le bruit de la
+mesure). Depuis la slice 26.E, cette ligne
 met aussi en circuit le ping-pong, les deux filtres de boucle, la
 largeur et l'envoi des échos à la réverbe : mesure du 2026-12-29 sur
 le Mac, x1, 33,7 µs contre 32,0 µs pour `FX plein` le même jour, soit

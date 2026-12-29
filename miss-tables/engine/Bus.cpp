@@ -11,7 +11,7 @@ namespace misstables
             {"delay.time", 1.0f, static_cast<float>(bus::timeSteps), 24.0f, false}, // 128es de mesure, sur le tempo
             {"delay.feedback", 0.0f, 0.95f, 0.5f, true},
             {"delay.rise", -12.0f, 12.0f, 0.0f, false}, // demi-tons par tour de la reinjection
-            {"lowcut", 0.0f, 1000.0f, 0.0f, true},      // Hz, a l'entree du delay et de la reverbe ; 0 : hors circuit
+            {"reverb.hpf", 0.0f, 2000.0f, 0.0f, true},  // HPF : Hz, a l'entree de la reverbe ; 0 : hors circuit
             {"reverb.time", 0.3f, 12.0f, 3.0f, true},   // secondes pour -60 dB
             {"drive", 0.0f, 1.0f, 0.0f, true},          // overdrive de la somme ; 0 : hors circuit
             {"delay.ping", 0.0f, 1.0f, 0.0f, false, {"OFF", "ON"}}, // X : les echos alternent gauche, droite
@@ -20,6 +20,11 @@ namespace misstables
             {"delay.lpf", 200.0f, 20000.0f, 20000.0f, true, {}, true}, // Hz, dans la boucle ; 20 000 : hors circuit
             {"delay.reverb", 0.0f, 1.0f, 0.0f, true},   // REV : envoi des echos a la reverbe
             {"delay.volume", 0.0f, 1.0f, 1.0f, true},   // VOL : niveau du retour
+            {"reverb.pre", 0.0f, 250.0f, 0.0f, true},   // PRE : pre-delai, en ms
+            {"reverb.freq", 500.0f, 16000.0f, 5000.0f, true, {}, true}, // FREQ : Hz, pied de l'etagere de la queue
+            {"reverb.gain", 0.0f, 1.0f, 0.0f, true},    // GAIN : part des aigus gardee a chaque tour ; 0 : l'amorti d'origine
+            {"reverb.lpf", 200.0f, 20000.0f, 20000.0f, true, {}, true}, // LPF : Hz, a l'entree ; 20 000 : hors circuit
+            {"reverb.volume", 0.0f, 1.0f, fx::Reverb::returnLevel, true}, // VOL : niveau du retour
         };
         return table;
     }
@@ -64,19 +69,10 @@ namespace misstables
         rise_ = std::clamp(static_cast<int>(std::lround(params[bus::delayRise])), -fx::delay::riseSemitones, fx::delay::riseSemitones);
         delay_.updateRise(delayOn_ ? rise_ : 0);
 
-        const double hz = static_cast<double>(params[bus::lowCut]);
-        if (hz != lowCutHz_)
-        {
-            const bool wasOff = lowCutHz_ <= 0.0;
-            lowCutHz_ = hz;
-            for (auto& f : lowCut_)
-            {
-                if (wasOff || hz <= 0.0)
-                    f.reset();
-                if (hz > 0.0)
-                    f.set(hz, 0.707, rate_);
-            }
-        }
+        reverb_.setPreDelay(static_cast<double>(params[bus::reverbPre]) * 0.001);
+        reverb_.setInputFilters(static_cast<double>(params[bus::reverbHpf]), static_cast<double>(params[bus::reverbLpf]));
+        reverb_.setShelf(static_cast<double>(std::clamp(params[bus::reverbFreq], 500.0f, 16000.0f)), params[bus::reverbGain]);
+        reverb_.setVolume(std::clamp(params[bus::reverbVolume], 0.0f, 1.0f));
 
         if (const float drive = std::clamp(params[bus::drive], 0.0f, 1.0f); drive != driveSet_)
         {
@@ -108,7 +104,6 @@ namespace misstables
             }
             const float toDelay = delaySend[i];
             const float toReverb = reverbSend[i];
-            const bool cut = lowCutHz_ > 0.0;
             float dl = 0.0f;
             float dr = 0.0f;
 
@@ -123,13 +118,8 @@ namespace misstables
             }
             if (delayOn_)
             {
-                float inL = toDelay * left[i];
-                float inR = toDelay * right[i];
-                if (cut)
-                {
-                    inL = lowCut_[0].highPass(inL);
-                    inR = lowCut_[1].highPass(inR);
-                }
+                const float inL = toDelay * left[i];
+                const float inR = toDelay * right[i];
                 delay_.process(inL, inR, dl, dr, length_, 0.0f, feedback_);
                 delayLevel_ = std::max({std::abs(dl), std::abs(dr), std::abs(inL), std::abs(inR), delayLevel_ * 0.99995f});
                 if (toDelay == 0.0f && delayLevel_ < silence)
@@ -165,7 +155,7 @@ namespace misstables
             if (reverb_.on())
             {
                 const float send = toReverb * 0.5f * (left[i] + right[i]) + echoesToReverb_ * 0.5f * (dl + dr);
-                reverb_.process(cut ? lowCut_[2].highPass(send) : send, wl, wr);
+                reverb_.process(send, wl, wr);
                 if (toReverb == 0.0f && !echoes && reverb_.level() < silence)
                     reverb_.clear();
             }

@@ -88,6 +88,36 @@
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.4
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.level",
+      "depth": 0.8
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.6
+    },
+    {
+      "source": "macro3",
+      "dest": "route2.depth",
+      "depth": 0.5
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.35
+    },
+    {
+      "source": "macro4",
+      "dest": "fx3.value",
+      "depth": 0.35
     }
   ],
   "matrices": [
@@ -113,10 +143,10 @@
     }
   ],
   "bus": {
-    "delay.time": "3/16",
     "delay.feedback": 0.45,
     "reverb.time": 4.0,
-    "lowcut": 200
+    "reverb.hpf": 200.0,
+    "delay.hpf": 200.0
   },
   "steps": {
     "lfo1": [

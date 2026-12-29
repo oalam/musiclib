@@ -8,6 +8,29 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [26.F] Réverbe du bus à la manière des Elektron : la page `FX.REV`
+  porte `PRE` `DEC` `FREQ` `GAIN` / `HPF` `LPF` – `VOL`. Nouveaux
+  réglages du bus : `reverb.pre` (pré-délai, 0 à 250 ms), `reverb.freq`
+  et `reverb.gain` (amorti des aigus de la queue : pied en Hz, part des
+  aigus gardée à chaque tour), `reverb.hpf` et `reverb.lpf` (filtres de
+  l'entrée), `reverb.volume` (niveau du retour, 0,27 par défaut). Aux
+  défauts la réverbe sonne comme avant. Patch d'essai
+  `essais/fx-reverbe-claire`.
+- [26.F] `lowcut` disparaît : le coupe-bas commun laisse la place à
+  `delay.hpf` et `reverb.hpf`, la page `BUS` est réduite à `RISE` et
+  `DRV`. Un ancien patch est encore lu (sa valeur va aux deux
+  passe-haut), la sauvegarde et `miss-tables-render --migrate`
+  écrivent les deux noms ; les 11 patchs qui portaient `lowcut` sont
+  migrés.
+- [26.F] **Changement de son** : côté delay, le passe-haut agit
+  désormais à chaque tour de la boucle, plus une seule fois à l'entrée.
+  Les 6 patchs à `lowcut` et case `DLY` ne sonnent plus pareil, à
+  partir du deuxième écho (`essais/fx-delay`, `exp/carillon`,
+  `exp/larsen`, `exp/loterie`, `exp/maree`, `exp/rebond`) ; les 210
+  autres ont un rendu identique à l'octet.
+- [26.F] `libs/fx/Reverb` : pré-délai, filtres de l'entrée, étagère de
+  la queue et niveau du retour en option, hors circuit par défaut ;
+  `miss-track` inchangé.
 - [26.E] Delay du bus à la manière des Elektron : la page `FX.DLY`
   porte `TIME` `X` `WID` `FDBK` / `HPF` `LPF` `REV` `VOL`. Le temps
   se règle en 128es de mesure, de 1 à 128 (`delay.time`, 24 par

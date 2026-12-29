@@ -98,6 +98,41 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.25
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "route3.depth",
+      "depth": 0.07
+    },
+    {
+      "source": "macro3",
+      "dest": "route4.depth",
+      "depth": 0.075
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.375
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.35
     }
   ],
   "matrices": [
@@ -162,9 +197,9 @@
     }
   ],
   "bus": {
-    "delay.time": "3/16",
     "delay.feedback": 0.4,
     "reverb.time": 4.0,
-    "lowcut": 200
+    "reverb.hpf": 200.0,
+    "delay.hpf": 200.0
   }
 }

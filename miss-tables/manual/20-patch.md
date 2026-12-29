@@ -96,6 +96,13 @@ Un cran se lit par valeur x nombre de crans, arrondi vers le bas.
   continu (`COMB2`, `CHOR2`) ; vers un second à crans, elle est retirée.
 - **La case `LFO` ne module plus un second** : elle ne vise que le
   niveau de la case d'avant.
+- **Le coupe-bas du bus s'écrivait `"lowcut"`**, un seul réglage pour
+  l'entrée du delay et celle de la réverbe. Il est encore lu : sa
+  valeur va à `delay.hpf` et à `reverb.hpf`, sauf pour celui des deux
+  que le patch cite lui-même. La sauvegarde et `--migrate` écrivent les
+  deux noms. La réverbe sonne pareil ; les échos du delay perdent un
+  peu plus de grave à chaque tour (voir « Bus », « L'ancien
+  coupe-bas »).
 - **Le temps du delay s'écrivait par un nom** (`"delay.time": "1/8"`).
   Les quatre anciens noms sont encore lus : `"1/16"` vaut 8, `"1/8"`
   16, `"3/16"` 24, `"1/4"` 32, en 128es de mesure. La sauvegarde écrit
