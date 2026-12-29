@@ -1107,7 +1107,7 @@ question 16 les retient.
 | 12 | Clock tirée de l'audio quand aucune clock MIDI n'arrive : tempo, temps et barre de mesure devinés sur l'entrée, pour capturer un lecteur du Mac routé dans BlackHole | demandée, arbitrée et codée le 2026-12-19 (v0.35.0, cf. « Slice 12 », 281 tests verts) ; essayée dans l'app le même jour sur un lecteur routé dans BlackHole, jugée bonne par l'utilisateur ; la grille repart encore trop souvent sur le morceau rejoué hors ligne, à régler sur des morceaux à tempo connu |
 | 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 13.A à 13.D codées le 2026-12-19 (v0.40.0), validées à l'essai sur la MK2 le 2026-12-21 ; proposition 6 révisée (la scène suit la banque) et réglage local à la scène ajouté le même jour ; 13.F faite le 2026-12-21 (`project-5.json` rangé par type, 52 scènes, à écouter) ; reste 13.E |
 | 14 | Valeur de départ d'un verrou : bouton de scène tenu + encodeur écrit le départ fader côté A, l'arrivée côté B ; le fondu va de l'un à l'autre | demandée et cadrée le 2026-12-19 (cf. « Slice 14 ») ; modèle, geste et les 3 questions arbitrés par l'utilisateur ; 14.A codée le 2026-12-19 (v0.41.0), validée à l'essai sur la MK2 le 2026-12-21 ; 14.B (projets) et 14.C (écrans, README) codées le 2026-12-21 (v0.42.0), `SAVE` puis `LOAD` des départs à essayer |
-| 15 | Une case = un effet = son niveau ; les seconds quittent les cases pour une page de réglages par effet aux 8 encodeurs, par projet ; le menu `FX` disparaît | cadrée le 2026-12-28 (cf. « Slice 15 », et `miss-tables/ARBITRAGES.md`, « Slice 26 ») ; 3 points arbitrés, propositions 1 à 8 à confirmer ; rien de codé, `miss-tables` d'abord |
+| 15 | Une case = un effet = son niveau ; les seconds quittent les cases pour une page de réglages par effet aux 8 encodeurs, par projet ; le menu `FX` disparaît | cadrée le 2026-12-28 (cf. « Slice 15 », et `miss-tables/ARBITRAGES.md`, « Slice 26 ») ; 3 points arbitrés, propositions 1 à 8 confirmées le 2026-12-29 (pages ouvertes par BROWSE) ; à coder après la slice 26 de `miss-tables` |
 
 Critère de fin du projet :
 
@@ -4986,13 +4986,13 @@ Hors périmètre : une courbe autre que la droite, plus de deux points
 par paramètre, la remise en service de l'emplacement A, un départ commun
 à toutes les scènes.
 
-## Slice 15 : une case = un effet, une page par effet (cadrée le 2026-12-28, 3 points arbitrés, propositions 1 à 8 à confirmer, rien de codé)
+## Slice 15 : une case = un effet, une page par effet (cadrée le 2026-12-28, 3 points arbitrés, propositions 1 à 8 confirmées le 2026-12-29, rien de codé)
 
-Exemple visé : scène 03 en B, la case 4 tient `GATE` à 80 %. Le geste
-d'ouverture sur l'encodeur 4 (à arbitrer, proposition 3) : les deux
+Exemple visé : scène 03 en B, la case 4 tient `GATE` à 80 %, seul effet
+réglable du gabarit. Appui sur BROWSE (proposition 3) : les deux
 écrans montrent la page `GATE`, l'encodeur 1 tient `DIV`, de `3/16` à
 `1/8`. La boucle se hache en croches dans toutes les scènes du projet.
-Le geste de retour : les 8 cases reviennent.
+Second appui sur BROWSE : les 8 cases reviennent.
 
 Demande de l'utilisateur du 2026-12-28, commune avec `miss-tables` :
 comme le delay des Elektron, un potard pour le niveau de l'effet, une
@@ -5039,7 +5039,7 @@ de bouton `FX` : geste d'ouverture en proposition 3.
 | `DUCK` | profondeur | `REL` (ex-`DUCK2`) 150 ms |
 | `NOISE` | position | `TYPE` `UP`, `LVL`, `RES` |
 
-**Propositions, à confirmer :**
+**Propositions, confirmées par l'utilisateur le 2026-12-29 :**
 
 1. **Le niveau reste le principal d'aujourd'hui** (proposition 1 de la
    slice 26). OK
@@ -5048,8 +5048,8 @@ de bouton `FX` : geste d'ouverture en proposition 3.
    scène à l'autre. Les pages de scènes écrites le 2026-12-13
    (`DIRTY COMB`, `POLTERGEIST +`...) qui verrouillent un second sont à
    revoir. OK
-3. **Geste d'ouverture de la page** (proposition du 2026-12-29, à la
-   demande de l'utilisateur) : **BROWSE**, à gauche des écrans. Un
+3. **Geste d'ouverture de la page** (proposé à la demande de
+   l'utilisateur, à juger à l'essai sur la MK2) : **BROWSE**, à gauche des écrans. Un
    appui ouvre la page du premier effet réglable du gabarit de la
    scène en B, la LED de BROWSE s'allume ; les deux flèches sous
    BROWSE passent à l'effet réglable précédent ou suivant, dans
