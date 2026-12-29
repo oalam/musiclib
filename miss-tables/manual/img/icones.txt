@@ -32,9 +32,12 @@
 18b-icone-page-fx.svg       ../../patches/essais/fx-dist.json   page:FX
 18b-icone-page-fx-souffle.svg ../../patches/essais/fx-souffle.json page:FX
 18b-icone-page-dist.svg     ../../patches/essais/fx-dist.json   page:FX.DIST
+18b-icone-page-noise.svg    ../../patches/essais/fx-souffle.json page:FX.NOISE
+18b-icone-page-gate.svg     ../../patches/essais/fx-porte.json  page:FX.GATE
 
 # 18c Bus
 18c-icone-page-bus.svg      ../../patches/essais/fx-delay.json  page:BUS
+18c-icone-page-dly.svg      ../../patches/essais/fx-delay.json  page:FX.DLY
 
 # 15 Source, 17 Resonateur
 15-icone-page-source.svg    ../../patches/essais/grains.json    page:SRC

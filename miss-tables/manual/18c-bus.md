@@ -28,23 +28,50 @@ P x DLY -> coupe-bas -> delay -> échos D ---------> (+)
 (P + D) x REV -> coupe-bas -> réverbe ------------> (+)
 ```
 
-La page `BUS` des écrans. À gauche, le delay : ses échos (`TIME`,
-`FBK`, un seul dessin) et sa montée (`RISE`), puis l'overdrive (`DRV`).
-À droite, la queue de la réverbe (`REV`) et le coupe-bas (`LCUT`),
-commun aux deux.
+## Trois pages sur les écrans
 
-La page `BUS` ne fait rien entendre à elle seule : `TIME`, `FBK` et
-`REV` règlent un delay et une réverbe dans lesquels rien n'entre tant
-qu'aucune case d'effet d'une partie n'est de type `DLY` ou `REV`
-(page `FX`, voir « Les deux envois »). Seul `DRV` agit sans envoi.
+Les réglages du bus sont rangés comme ceux des autres effets, dans le
+menu des réglages (touche `X` du Mac, voir « Effets », « Les pages de
+réglages ») : la page du delay et celle de la réverbe apparaissent
+quand leur case est posée, la page `BUS` est toujours la dernière.
+
+| Page | Quand elle apparaît | Cases |
+|---|---|---|
+| `FX.DLY` | une case `DLY` est posée | `TIME` (case 1) : le temps, dessiné par l'écart des échos ; `FDBK` (case 4) : la réinjection, des losanges emboîtés |
+| `FX.REV` | une case `REV` est posée | `DEC` (case 2) : la durée de la queue |
+| `BUS` | toujours, en dernier | `RISE` : la montée des échos ; `DRV` : l'overdrive ; `LCUT` : le coupe-bas, commun au delay et à la réverbe |
+
+Exemple : allonger les échos du patch `fx-delay`. Touche `X` : la page
+`FX.DLY` s'affiche, le patch portant une case `DLY`. Encodeur 4
+(`FDBK`) vers la droite : les losanges se multiplient, les échos durent.
+Flèche bas jusqu'à `BUS`, encodeur 3 (`LCUT`) : le grave quitte les
+échos.
+
+![Page FX.DLY du patch fx-delay](img/18c-icone-page-dly.svg)
+
+![Page BUS du patch fx-delay](img/18c-icone-page-bus.svg)
+
+Les pages `FX.DLY` et `FX.REV` ont des cases vides : `TIME`, `FDBK` et
+`DEC` sont aux places qu'ils occupent sur les pages delay et réverbe
+des machines Elektron ; le ping-pong, la largeur, les filtres dans la
+boucle, le pré-délai et les niveaux de retour viendront aux places
+voisines. `LCUT` quittera alors la page `BUS` pour un coupe-bas par
+effet.
+
+Ces pages ne font rien entendre à elles seules : elles règlent un delay
+et une réverbe dans lesquels rien n'entre tant qu'aucune case d'une
+partie n'envoie (voir « Les deux envois »). C'est pourquoi `FX.DLY` et
+`FX.REV` n'apparaissent qu'avec leur case. Seul `DRV` agit sans envoi.
+
+Ces réglages sont communs aux deux parties : la page `FX.DLY` montre
+le même delay, qu'on regarde la partie 1 ou la partie 2. Ils ne sont
+pas des destinations de route.
 
 **Overdrive du bus (`DRV`).** Une saturation douce posée sur tout ce
 qui sort : les deux parties, les échos et la queue de la réverbe. À 0
 elle est hors circuit et la sortie ne change pas. En montant, le son
 s'épaissit et se tasse ; le grave sous 250 Hz est moins poussé que le
-reste, pour rester net. La capture ci-dessous date d'avant `DRV`.
-
-![Page BUS du patch fx-delay](img/18c-icone-page-bus.svg)
+reste, pour rester net.
 
 ## Les deux envois
 
@@ -104,6 +131,10 @@ même s'il porte un objet `"bus"`.
   valeur, les autres leur valeur par défaut.
 - Un patch **sans** objet `"bus"` : le bus garde ses réglages du
   moment.
+- **La sauvegarde écrit au plus court** : un réglage du bus revenu à
+  son défaut quitte l'objet `"bus"`. L'objet reste, même vide : c'est
+  lui qui dit que le patch règle le bus. `"bus": {}` veut donc dire
+  « ce patch remet le bus à ses défauts ».
 - Charger un patch vide le delay et la réverbe quand l'autre partie
   est éteinte. Si elle est allumée, les queues continuent : sa queue
   n'est pas coupée.
@@ -143,9 +174,9 @@ musicaux ou deviennent-ils aigres.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `bus.delay.time` | temps du delay, en part de mesure, sur le tempo | `1/16`, `1/8`, `3/16`, `1/4` | `3/16` |
-| `bus.delay.feedback` | réinjection du delay | 0 à 0.95 | 0.5 |
-| `bus.delay.rise` | demi-tons ajoutés à chaque tour de la réinjection | -12 à 12 | 0 |
-| `bus.lowcut` | coupe-bas à l'entrée du delay et de la réverbe, en Hz (0 : hors circuit) | 0 à 1000 | 0 |
-| `bus.reverb.time` | durée de la queue de la réverbe (-60 dB), en secondes | 0.3 à 12 | 3 |
-| `bus.drive` | overdrive de toute la sortie, avant le limiteur (0 : hors circuit) | 0 à 1 | 0 |
+| `bus.delay.time` | temps du delay, en part de mesure, sur le tempo (page `FX.DLY`, `TIME`) | `1/16`, `1/8`, `3/16`, `1/4` | `3/16` |
+| `bus.delay.feedback` | réinjection du delay (page `FX.DLY`, `FDBK`) | 0 à 0.95 | 0.5 |
+| `bus.delay.rise` | demi-tons ajoutés à chaque tour de la réinjection (page `BUS`, `RISE`) | -12 à 12 | 0 |
+| `bus.lowcut` | coupe-bas à l'entrée du delay et de la réverbe, en Hz (0 : hors circuit ; page `BUS`, `LCUT`) | 0 à 1000 | 0 |
+| `bus.reverb.time` | durée de la queue de la réverbe (-60 dB), en secondes (page `FX.REV`, `DEC`) | 0.3 à 12 | 3 |
+| `bus.drive` | overdrive de toute la sortie, avant le limiteur (0 : hors circuit ; page `BUS`, `DRV`) | 0 à 1 | 0 |

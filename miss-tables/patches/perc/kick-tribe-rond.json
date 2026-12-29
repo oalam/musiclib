@@ -14,8 +14,7 @@
     "amp.release": 0.1,
     "fx1.type": "DIST",
     "fx1.value": 0.3,
-    "fx2.type": "DIST2",
-    "fx2.value": 0.125
+    "fx.dist.type": "SOFT"
   },
   "routes": [
     {
@@ -32,6 +31,36 @@
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.5
+    },
+    {
+      "source": "macro1",
+      "dest": "op2.level",
+      "depth": 0.35
+    },
+    {
+      "source": "macro1",
+      "dest": "op2.pitch",
+      "depth": 0.25
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "route2.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "voice.pitch",
+      "depth": 0.25
     }
   ]
 }

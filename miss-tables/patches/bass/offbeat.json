@@ -19,14 +19,38 @@
     "amp.release": 0.06,
     "fx1.type": "DIST",
     "fx1.value": 0.3,
-    "fx2.type": "DIST2",
-    "fx2.value": 0.125
+    "fx.dist.type": "SOFT"
   },
   "routes": [
     {
       "source": "velocity",
       "dest": "op2.level",
       "depth": 0.3
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.level",
+      "depth": 0.7
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.8
+    },
+    {
+      "source": "macro3",
+      "dest": "filter1.env",
+      "depth": -0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.25
     }
   ],
   "matrices": [

@@ -1,0 +1,86 @@
+{
+  "name": "neuro",
+  "params": {
+    "op1.table": "saw",
+    "op1.detune": -14,
+    "op1.phase": "FREE",
+    "op1.pan": -0.25,
+    "op2.table": "saw",
+    "op2.detune": 14,
+    "op2.phase": "FREE",
+    "op2.pan": 0.25,
+    "op3.table": "square",
+    "op3.level": 0.5,
+    "op4.ratio": 0.5,
+    "op4.level": 0.8,
+    "voice.pitch": -12,
+    "voice.mode": "MONO",
+    "voice.glide": 0.03,
+    "filter1.type": "SVF LBH",
+    "filter1.cutoff": 400,
+    "filter1.res": 0.7,
+    "filter1.morph": 0.35,
+    "filter2.type": "LP Fat24",
+    "filter2.cutoff": 2200,
+    "filter2.drive": 0.5,
+    "lfo1.speed": 32,
+    "lfo1.mult": "BPM16",
+    "lfo1.shape": "triangle",
+    "lfo1.mode": "TRG",
+    "amp.release": 0.08,
+    "amp.level": 0.5,
+    "fx1.type": "DIST",
+    "fx1.value": 0.4,
+    "fx.dist.mix": 0.6,
+    "fx3.type": "CHOR",
+    "fx3.value": 0.1,
+    "fx.dist.type": "HARD"
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.25
+    },
+    {
+      "source": "pressure",
+      "dest": "filter2.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter2.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.25
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.244
+    },
+    {
+      "source": "macro4",
+      "dest": "fx3.value",
+      "depth": 0.7
+    },
+    {
+      "source": "macro4",
+      "dest": "filter1.morph",
+      "depth": 0.4
+    }
+  ]
+}

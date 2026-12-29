@@ -31,6 +31,15 @@
 // `sortie.wav<TAB>crete` par note sur la sortie standard ; code 1 si une note
 // au moins a echoue.
 //
+//   miss-tables-render --migrate <patch.json>...
+//
+// Recrit sur place les patchs qui portent encore un ancien second dans une
+// case (COMB2, CHOR2, NOISE2, DIST2, GATE2, FLNG2, LFO2 ; ARBITRAGES.md,
+// slice 26.D) sous les noms de reglage de la slice 26 (fx.comb.note,
+// fx.dist.type...), par la conversion de la sauvegarde (updatePatchJson).
+// Un patch sans ancien second n'est pas touche : rejouable. Un fichier
+// n'est ecrit que si le patch relu a les memes reglages qu'avant.
+//
 //   miss-tables-render --params
 //
 // Ecrit sur la sortie standard la table des reglages en JSON, pour miss-match
@@ -48,6 +57,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
@@ -258,8 +268,62 @@ namespace
     }
 }
 
+namespace
+{
+    // --migrate : un fichier ; 1 : recrit, 0 : rien a faire, -1 : echec.
+    int migrate(const std::filesystem::path& path)
+    {
+        std::ifstream in(path);
+        std::ostringstream buffer;
+        buffer << in.rdbuf();
+        const std::string text = buffer.str();
+        bool legacy = false;
+        for (const char* second : {"\"COMB2\"", "\"CHOR2\"", "\"NOISE2\"", "\"DIST2\"", "\"GATE2\"", "\"FLNG2\"", "\"LFO2\""})
+            legacy = legacy || text.find(second) != std::string::npos;
+        if (!in || !legacy)
+            return in ? 0 : -1;
+        try
+        {
+            const auto tables = misstables::tableFolderOf(path);
+            const misstables::Patch before = misstables::parsePatch(text, tables);
+            const std::string out = misstables::updatePatchJson(text, before, tables);
+            const misstables::Patch after = misstables::parsePatch(out, tables);
+            bool same = after.params == before.params && after.bus == before.bus;
+            for (std::size_t r = 0; same && r < before.routes.size(); ++r)
+                same = after.routes[r].source == before.routes[r].source
+                       && (before.routes[r].source == misstables::source::none || after.routes[r].dest == before.routes[r].dest);
+            if (!same)
+            {
+                std::fprintf(stderr, "%s : le patch relu differe, fichier laisse tel quel\n", path.string().c_str());
+                return -1;
+            }
+            std::ofstream(path) << out;
+            return 1;
+        }
+        catch (const std::exception& e)
+        {
+            std::fprintf(stderr, "%s : %s\n", path.string().c_str(), e.what());
+            return -1;
+        }
+    }
+}
+
 int main(int argc, char** argv)
 {
+    if (argc >= 3 && std::strcmp(argv[1], "--migrate") == 0)
+    {
+        int written = 0, failed = 0;
+        for (int i = 2; i < argc; ++i)
+        {
+            const int done = migrate(argv[i]);
+            written += done > 0 ? 1 : 0;
+            failed += done < 0 ? 1 : 0;
+            if (done > 0)
+                std::printf("%s\n", argv[i]);
+        }
+        std::printf("%d patchs recrits sur %d, %d echecs\n", written, argc - 2, failed);
+        return failed == 0 ? 0 : 1;
+    }
     if (argc == 2 && std::strcmp(argv[1], "--params") == 0)
     {
         printParams();
@@ -278,6 +342,7 @@ int main(int argc, char** argv)
         std::fprintf(stderr, "usage : miss-tables-render <patch.json> <sortie.wav> [--os 1|2|4] [--sweep] [--acid] [--tail secondes] [--part2 <patch.json>]\n"
                              "        miss-tables-render <patch.json> <sortie.wav> --note <midi> [--dur secondes] [--vel 0..1] [--tail secondes] [--os 1|2|4]\n"
                              "        miss-tables-render --notes <liste.tsv> [--os 1|2|4]\n"
+                             "        miss-tables-render --migrate <patch.json>...\n"
                              "        miss-tables-render --params\n");
         return 2;
     }

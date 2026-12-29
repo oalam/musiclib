@@ -39,6 +39,13 @@ garde sa valeur par défaut.
 - `steps` : objet facultatif, une liste de 1 à 64 pas en demi-tons par
   LFO (`"steps": { "lfo1": [0, 7, 12, 3] }`), lue par la forme `step`,
   voir « Le LFO à pas » dans « Modulation ».
+- **Réglages de page d'un effet** (`fx.comb.note`, `fx.dist.type`,
+  `fx.gate.div`... ; voir « Effets », « Réglages ») : dans `params`,
+  comme les autres. Un réglage à crans s'écrit par son nom
+  (`"fx.dist.type": "DIODE"`, `"fx.gate.div": "1/8"`), la note du
+  peigne en demi-tons au-dessus du do 2. La sauvegarde les écrit au
+  plus court : un réglage de page à son défaut n'est pas écrit, et sa
+  ligne quitte le fichier quand il y revient.
 - `bus` : objet facultatif, les réglages du delay et de la réverbe
   communs, écrits sans le préfixe `bus.`
   (`"bus": { "delay.time": "1/8", "reverb.time": 5 }`), voir « Bus :
@@ -50,6 +57,50 @@ garde sa valeur par défaut.
   la case `VOL` de la page `AMP`.
 - Une erreur (nom de paramètre inconnu, valeur hors plage, table ou
   préréglage inconnu) arrête le rendu avec un message qui la nomme.
+
+## Anciens patchs
+
+Jusqu'à la version 0.78, sept réglages d'effet occupaient une case à
+eux, à côté de la case de l'effet : les « seconds ». Un peigne sur le
+la 2 s'écrivait sur deux cases :
+
+```json
+"fx1.type": "COMB",  "fx1.value": 0.5,
+"fx2.type": "COMB2", "fx2.value": 0.257
+```
+
+Il s'écrit maintenant sur une case et un réglage de page :
+
+```json
+"fx1.type": "COMB", "fx1.value": 0.5,
+"fx.comb.note": 9
+```
+
+| Ancienne case | Réglage de page | Conversion de la valeur |
+|---|---|---|
+| `COMB2` | `fx.comb.note` | cran de 0 à 36 : 0.257 x 37 = 9,5, soit 9 (la 2) |
+| `CHOR2` | `fx.chor.rate` | en Hz : 0,1 x 50^valeur (0.7 donne 1,55 Hz) |
+| `NOISE2` | `fx.noise.type` | cran parmi 8, écrit par son nom |
+| `DIST2` | `fx.dist.type` | cran parmi 12, écrit par son nom |
+| `GATE2` | `fx.gate.div` | cran parmi 5, écrit par son nom |
+| `FLNG2` | `fx.flng.rate` | cran parmi 6, écrit par son nom |
+| `LFO2` | `fx.lfo.rate` | cran parmi 8, écrit par son nom |
+
+Un cran se lit par valeur x nombre de crans, arrondi vers le bas.
+
+- **Un ancien patch se charge toujours.** Le second est converti à la
+  lecture, sa case est libérée ; les autres cases ne bougent pas de
+  place. Le son est le même.
+- **La sauvegarde réécrit le fichier** sous les nouveaux noms.
+- **Une route qui visait la case d'un second** suit le réglage s'il est
+  continu (`COMB2`, `CHOR2`) ; vers un second à crans, elle est retirée.
+- **La case `LFO` ne module plus un second** : elle ne vise que le
+  niveau de la case d'avant.
+- **Migrer d'un coup** : `miss-tables-render --migrate patches/*/*.json`
+  réécrit sur place les patchs qui portent un ancien second et ne
+  touche pas aux autres. Un fichier n'est écrit que si le patch relu a
+  les mêmes réglages qu'avant ; relancer la commande ne change plus
+  rien. Les patchs livrés sont déjà migrés.
 
 ## La bibliothèque de patchs
 

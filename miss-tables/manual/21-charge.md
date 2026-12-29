@@ -41,7 +41,8 @@ partie. Pire bloc relevé : 384,6 µs en x4 (28,8 % d'un bloc).
 ## Effets de la partie
 
 La ligne `FX plein` du banc joue `STACK FB` avec les 8 cases prises
-(`LOFI`, `FILT`, `KILL`, `COMB`, `COMB2`, `CHOR`, `NOISE`, `GAIN`).
+(`LOFI`, `FILT`, `KILL`, `COMB`, `COMB2`, `CHOR`, `NOISE`, `GAIN` ;
+mesure d'avant la slice 26, quand `COMB2` tenait une case).
 La ligne `FX + bus` joue le même gabarit où `NOISE` et `GAIN` cèdent
 leur case à `DLY` et `REV` (envois à 0.5), avec le bus au plus cher :
 `delay.rise` à 7 et `lowcut` à 200. La ligne `FX DIST` joue `STACK FB`

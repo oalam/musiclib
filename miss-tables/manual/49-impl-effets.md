@@ -15,7 +15,17 @@ ce que fait chaque dixième de sa course ; le mode d'emploi est dans
 - `engine/Effects` : `PartFx` lit les 8 cases, lisse les valeurs, range
   les effets dans l'ordre des cases et applique `GAIN`.
 - `engine/blocks/Effects.cpp` : la table de la famille (nom, libellé,
-  principal d'un second, neutre).
+  neutre). Depuis la slice 26, une case = un effet : les réglages
+  d'un effet hors de son niveau sont des paramètres du patch
+  (`fx.comb.note`, `fx.dist.type`..., `engine/Params`), lus sans
+  lissage à chaque refonte des coefficients.
+- `engine/Icons` : les pages de réglages `FX.<effet>`
+  (`icon::effectPage`) et le menu d'un patch (`icon::effectPages`, la
+  chaîne dans l'ordre des cases puis `BUS`) ; `host/Facade` : le module
+  `FXSET` qui le parcourt.
+- `engine/Patch.cpp` : la conversion des anciens seconds à la lecture
+  (`convertLegacyEffects`) et l'écriture au plus court des réglages de
+  page.
 - `engine/Bus` : `FxBus`, le delay et la réverbe communs
   (`fx::Delay`, `fx::Reverb` de `libs/fx/`), et la table des réglages
   `bus.*`.
@@ -38,13 +48,13 @@ valeur rejoint sa cible par un lissage de 15 ms de constante de temps.
 | `FILT` | état variable 12 dB, avec a la valeur absolue de la case. À gauche (passe-bas) : coupure = 20 000 x (80 / 20 000)^a Hz. À droite (passe-haut) : 20 x (8 000 / 20)^a Hz. Q = 0,707 x 4^`fx.filt.res`, soit de 0,707 à 2,83 |
 | `KILL` | deux cellules en série (Butterworth 24 dB), coupure = 20 x 12,5^a Hz |
 | `LOFI` | gain d'entrée = 0,01 + 24 x a^1,3, puis tangente hyperbolique. Au-delà de a = 0,5, avec c = (a - 0,5) / 0,5 : part d'écrêtage dur c, 2^(11 - 8c) paliers (12 à 4 bits), cadence de 48 kHz à 4 kHz, passe-bas avant et après |
-| `COMB` | ligne à retard d'une période de la note, réinjection = 0,97 x racine de a, à travers un passe-bas à 5 kHz ; niveau de sortie = racine de (1 - réinjection²) |
-| `COMB2` | note = do 2 (65,4 Hz) + cran, 37 crans |
+| `COMB` | ligne à retard d'une période de la note, réinjection = `fx.comb.max` (0,97) x racine de a, à travers un passe-bas à 5 kHz ; niveau de sortie = racine de (1 - réinjection²) |
+| `fx.comb.note` | note = do 2 (65,4 Hz) + demi-tons, de 0 à 36, arrondie au demi-ton |
 | `CHOR` | deux voix par canal autour de 12 ms, profondeur 4 ms x a, part des voix 0,5 x a ; seul ce qui passe 150 Hz est échangé contre les voix |
-| `CHOR2` | vitesse = 0,1 x 50^valeur Hz |
-| `NOISE` | niveau = 0,5 x `fx.noise.level` x une rampe de -18 dB à 0 dB sur la course (formes filtrées) ; coupure de 200 Hz à 12 kHz en parts égales d'octave |
+| `fx.chor.rate` | vitesse en Hz, de 0,1 à 5 ; un ancien `CHOR2` se convertit par 0,1 x 50^valeur |
+| `NOISE` | niveau = 0,5 x `fx.noise.level` x une rampe de -`fx.noise.rise` dB (18) à 0 dB sur la course (formes filtrées) ; coupure de `fx.noise.low` (200 Hz) à `fx.noise.high` (12 kHz) en parts égales d'octave |
 | `DIST` | gain d'entrée = 10^(36 x a / 20) ; 10^((12 + 18 x a) / 20) pour `LIN FOLD` et `SIN FOLD` ; 10^(12 x a / 20) pour `RECT`. Biais ajouté, montée à 192 kHz par deux filtres demi-bande (59 et 23 coefficients, 80 dB), forme du type, descente, coupe-bas à 10 Hz, gain de compensation, mélange avec le son direct retardé de 35 échantillons |
-| `DIST2` | type = cran, 12 crans |
+| `fx.dist.type` | type, 12 crans, écrit par son nom |
 | filtre de `DIST` | état variable 12 dB à 48 kHz, hors de la partie suréchantillonnée, coupure `fx.dist.freq`, Q = 0,707 x 4^`fx.dist.res` ; passe-bande à gain 1 à la coupure |
 | `GAIN` | gain = 10^(12 x valeur / 20) |
 
@@ -111,8 +121,14 @@ mesure repart des deux derniers tops. `PartFx` donne à chaque échantillon sa p
   avant = sa valeur + profondeur x la moitié de sa course x forme de
   `fx.lfo.wave` lue à la position modulo la période (768 à 6 tics, de
   8 mesures à 1/16), bornée à la plage de la cible. Le lissage de 15 ms
-  des valeurs passe après. Sans effet si la case d'avant est libre ou
-  tient `LFO` ou `LFO2`.
+  des valeurs passe après. La « moitié » est `fx.lfo.reach`
+  (0,5 par défaut), la période `fx.lfo.rate`. Sans effet si la case
+  d'avant est libre ou tient `LFO`.
+- Routes (`Synth::modulateFx`, une fois par bloc de 64 échantillons) :
+  vers une case, la route ajoute à sa valeur avant le lissage ; vers un
+  réglage de page continu, les effets lisent une copie des paramètres
+  de la partie où ce réglage est déplacé, en octaves s'il est en Hz.
+  La copie n'est faite que si une telle route existe.
 
 ## Bus
 

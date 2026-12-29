@@ -28,9 +28,8 @@
     "macro1": 0.5,
     "fx1.type": "DIST",
     "fx1.value": 0.4,
-    "fx2.type": "DIST2",
-    "fx2.value": 0.375,
-    "fx.dist.mix": 0.6
+    "fx.dist.mix": 0.6,
+    "fx.dist.type": "OVDR"
   },
   "routes": [
     {
@@ -57,6 +56,26 @@
       "source": "pressure",
       "dest": "op1.position",
       "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.244
+    },
+    {
+      "source": "macro4",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
     }
   ]
 }

@@ -36,8 +36,6 @@
     "amp.level": 0.5,
     "fx1.type": "DIST",
     "fx1.value": 0.35,
-    "fx2.type": "DIST2",
-    "fx2.value": 0.0417,
     "fx.dist.mix": 0.7,
     "fx3.type": "CHOR",
     "fx3.value": 0.3
@@ -62,6 +60,41 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.7
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "route2.depth",
+      "depth": 0.1
+    },
+    {
+      "source": "macro3",
+      "dest": "op4.detune",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.1
+    },
+    {
+      "source": "macro4",
+      "dest": "filter1.env",
+      "depth": 0.3
     }
   ]
 }

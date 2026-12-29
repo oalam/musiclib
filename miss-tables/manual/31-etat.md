@@ -20,7 +20,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 7.C | bus commun : delay et réverbe, envois `DLY` et `REV`, réglages `bus.*` | « Bus : delay et réverbe » |
 | 7.D | effets calés sur la clock (`GATE`, `DROP`, `FLNG`), position comptée depuis le Start MIDI | « Effets », « Les effets calés sur la clock » |
 | 7.E | modulation des effets : case `LFO` calée sur la clock, routes vers `fxN.value` | « Effets », « Moduler un effet » |
-| 7.F | saturation à 12 types : `DIST`, `DIST2`, filtre avant ou après, biais, mélange | « Effets », « La saturation `DIST` » |
+| 7.F | saturation à 12 types : `DIST`, son type (`fx.dist.type`, l'ancienne case `DIST2`), filtre avant ou après, biais, mélange | « Effets », « La saturation `DIST` » |
 | 8.C | fenêtre à deux écrans, réglage des pages au clavier du Mac, sauvegarde du patch | « Jouer le synthé sur le Mac » |
 | 8.D | valeurs jouées sur les écrans : curseurs d'enveloppe et de LFO, dessins qui suivent la modulation | « Jouer le synthé sur le Mac », « Les valeurs jouées » |
 | 8.E.3 | pages de la source et du résonateur sur les écrans | « Source Plaits », « Résonateur » |
@@ -58,6 +58,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 13.B (cadre) | points de page, encodeur tourné (nom long et valeur au bandeau, valeur sous le dessin), case sans réglage vide ; module `SRC` | « Machines », « Les pages dans la fenêtre » |
 | 13.B (socle) | pages du module `SRC` selon le modèle : page du modèle sous ses libellés, puis page commune (`MDL`, `PIT`, `LVL` en dernière case) | « Source » |
 | 13.A | prise à machines : 32 cases de réglage par source (`source.m5` à `source.m32`), porte donnée au modèle | « Source », « Les 32 cases » |
+| 26.A à 26.D | une case = un effet = son niveau ; une page de réglages par effet (`FX.DIST`, `FX.DLY`...), menu qui suit la chaîne ; routes vers les réglages de page ; anciens patchs convertis | « Effets », « Les pages de réglages » ; « Écrire un patch », « Anciens patchs » |
 
 À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
 

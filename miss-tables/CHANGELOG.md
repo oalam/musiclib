@@ -58,6 +58,16 @@ entrée balise sa slice de SPEC.md entre crochets.
   Clavier du Mac : `X` ouvre le menu et revient aux 8 cases, flèches
   haut et bas d'un effet au suivant. Façade : `openFxPages`,
   `closeFxPages`, module `FXSET` suivi par `follow`.
+- [26.D] `miss-tables-render --migrate <patch.json>...` : réécrit sur
+  place les patchs qui portent un ancien second dans une case, sous
+  les noms de réglage de la slice 26. Rejouable. Les 40 patchs
+  concernés sont migrés ; leur rendu est identique à l'octet.
+- [26.D] Manuel : « Effets » repris autour d'une case = un effet
+  (section « Les pages de réglages », table des 12 pages, lecture des
+  pictogrammes, table des réglages avec leur page et leur case),
+  « Bus : delay et réverbe » (pages `FX.DLY`, `FX.REV`, `BUS`),
+  « Écrire un patch » (section « Anciens patchs »), implémentation des
+  effets. Trois images de page ajoutées, quatre refaites.
 - [26.C] Une route déplace un réglage de page d'effet continu
   (`fx.chor.rate`, `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
   `fx.comb.note`...), comme elle déplaçait déjà une case : source de

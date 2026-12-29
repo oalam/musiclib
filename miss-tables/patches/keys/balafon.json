@@ -1,0 +1,73 @@
+{
+  "name": "balafon",
+  "params": {
+    "op1.table": "sine",
+    "op1.level": 0.7,
+    "op2.ratio": 4.0,
+    "op2.level": 0.5,
+    "op2.env.decay": 0.04,
+    "op2.env.sustain": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "amp.attack": 0.0,
+    "amp.decay": 0.1,
+    "amp.sustain": 0.0,
+    "amp.release": 0.06,
+    "amp.level": 1.0,
+    "resonator.type": "MODAL",
+    "resonator.structure": 0.42,
+    "resonator.brightness": 0.42,
+    "resonator.damping": 0.25,
+    "resonator.position": 0.4,
+    "resonator.mix": 0.8,
+    "fx1.type": "DIST",
+    "fx1.value": 0.2,
+    "fx.dist.mix": 0.5,
+    "fx3.type": "REV",
+    "fx3.value": 0.1,
+    "fx.dist.type": "ASYM"
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "resonator.brightness",
+      "depth": 0.25
+    },
+    {
+      "source": "velocity",
+      "dest": "fx1.value",
+      "depth": 0.15
+    },
+    {
+      "source": "macro1",
+      "dest": "resonator.brightness",
+      "depth": 0.45
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "fx.dist.mix",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "resonator.position",
+      "depth": -0.38
+    },
+    {
+      "source": "macro4",
+      "dest": "fx3.value",
+      "depth": 0.35
+    },
+    {
+      "source": "macro4",
+      "dest": "resonator.damping",
+      "depth": 0.15
+    }
+  ],
+  "level": 4
+}

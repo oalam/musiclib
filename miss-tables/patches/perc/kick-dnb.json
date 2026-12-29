@@ -1,0 +1,66 @@
+{
+  "name": "kick-dnb",
+  "params": {
+    "op2.ratio": 2.0,
+    "op2.level": 0.0,
+    "op2.env.decay": 0.03,
+    "op2.env.sustain": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "MONO",
+    "amp.attack": 0.0,
+    "amp.decay": 0.2,
+    "amp.sustain": 0.0,
+    "amp.release": 0.05,
+    "env2.decay": 0.02,
+    "fx1.type": "DIST",
+    "fx1.value": 0.35,
+    "fx.dist.filter": "POST",
+    "fx.dist.freq": 8000,
+    "fx.dist.type": "SOFT"
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.6
+    },
+    {
+      "source": "macro1",
+      "dest": "op2.level",
+      "depth": 0.7
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.4
+    },
+    {
+      "source": "macro4",
+      "dest": "voice.pitch",
+      "depth": 0.25
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.5
+        }
+      ],
+      "out": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -12,8 +12,7 @@
     "amp.level": 0.32,
     "fx1.type": "CHOR",
     "fx1.value": 0.6,
-    "fx2.type": "CHOR2",
-    "fx2.value": 0.7
+    "fx.chor.rate": 1.5462474
   },
   "routes": [
     {
@@ -25,6 +24,26 @@
       "source": "pressure",
       "dest": "op3.level",
       "depth": 0.5
+    },
+    {
+      "source": "macro1",
+      "dest": "op4.level",
+      "depth": -0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.pitch",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "fx.chor.rate",
+      "depth": 0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.2
     }
   ]
 }

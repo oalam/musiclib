@@ -9,8 +9,11 @@ les notes. Un filtre de voix suit chaque note ; un effet traite
 l'accord entier.
 
 Les effets sont ceux de `miss-track` (la boîte de transition), rangés
-de la même manière : **8 cases, une case tient un paramètre d'effet et
-sa valeur**. Exemple, une basse salie dont on retire l'extrême grave :
+de la même manière : **8 cases, une case tient un effet et son
+niveau**. C'est le modèle du delay des machines Elektron : un seul
+potard dit combien d'effet on met, 0 pour aucun, et les réglages plus
+fins vivent sur une page à part, avec des défauts qui sonnent déjà.
+Exemple, une basse salie dont on retire l'extrême grave :
 
 ```json
 "fx1.type": "LOFI", "fx1.value": 0.35,
@@ -22,26 +25,37 @@ les envois au bus delay / réverbe (voir « Bus : delay et réverbe »),
 puis le limiteur de sortie. Tout cela tourne à 48 kHz, après le retour du
 suréchantillonnage.
 
-## Une case, un paramètre
+## Une case, un effet
 
-- `fxN.type` choisit le paramètre que tient la case `N` (1 à 8), `OFF`
-  par défaut. `fxN.value` est sa valeur : de 0 à 1, et de -1 à 1 pour
+- `fxN.type` choisit l'effet que porte la case `N` (1 à 8), `OFF` par
+  défaut. `fxN.value` est son niveau : de 0 à 1, et de -1 à 1 pour
   `FILT`, `GAIN` et `LFO`, dont le neutre est au centre.
-- **Principal et second.** `COMB` met le peigne en circuit et dose sa
-  résonance ; `COMB2` règle sa note. Le principal donne à l'effet sa
-  place dans la chaîne ; le second ne fait que le régler. Un second sans
-  son principal ne fait rien. Un principal sans son second marche, avec
-  le réglage par défaut du second.
+- **Le niveau est le réglage qu'on joue.** Ce n'est pas partout un
+  dosage entre son direct et son traité : c'est le geste principal de
+  l'effet. Le drive pour `DIST`, la résonance pour `COMB`, la coupure
+  pour `FILT`, la profondeur du creux pour `GATE`.
+- **Les autres réglages sont sur la page de l'effet** (voir « Les pages
+  de réglages ») : la note du peigne, le type de la saturation, la
+  division de la porte. Ils ont tous un défaut : un effet posé dans une
+  case sonne tout de suite, sans qu'on ouvre sa page.
 - **L'ordre des cases est l'ordre de la chaîne.** `LOFI` en case 1 et
   `FILT` en case 2 : la saturation est filtrée. L'inverse : le filtre
   est saturé, l'aigu revient.
-- **Un effet une seule fois.** Le même paramètre dans deux cases : la
+- **Un effet une seule fois.** Le même effet dans deux cases : la
   première compte, l'autre est ignorée.
-- Une valeur à 0 met l'effet hors circuit : le son le traverse intact,
+- Un niveau à 0 met l'effet hors circuit : le son le traverse intact,
   échantillon par échantillon.
-- Une valeur qui change glisse en 15 ms environ, sans clic. Les seconds
-  à crans (`COMB2`, `NOISE2`, `DIST2`, `GATE2`, `FLNG2`, `LFO2`) sautent d'un
-  cran à l'autre.
+- Un niveau qui change glisse en 15 ms environ, sans clic. Un réglage
+  de page est lu tel quel : un réglage à crans (type, division) saute
+  d'un cran à l'autre.
+
+Avant la version 0.79, les réglages les plus courants occupaient
+eux-mêmes une case : `COMB2` pour la note du peigne, `DIST2` pour le
+type de la saturation, et de même `CHOR2`, `NOISE2`, `GATE2`, `FLNG2`,
+`LFO2`. Ces « seconds » n'existent plus. Un ancien patch qui en porte
+est encore lu : le second est converti vers son réglage de page, sa
+case est libérée, et la sauvegarde réécrit le fichier sous les
+nouveaux noms (voir « Écrire un patch », « Anciens patchs »).
 
 Sur les écrans, la page `FX` montre les 8 cases, chacune avec le dessin
 de l'effet qu'elle porte et son nom ; une case libre est un cadre
@@ -67,14 +81,16 @@ du Mac, en mode `EDIT` (`Tab` bascule entre `PLAY` et `EDIT`) :
 3. **Doser** : relâcher `Ctrl`, tourner le même encodeur. `A` monte la
    valeur, `Q` la baisse, `Maj` tenue pour le réglage fin.
 4. **Retirer l'effet** : `Ctrl` + `Q` jusqu'à `OFF`.
-5. Flèche bas : les pages `FX2` et `FXDIST` portent les réglages hors
-   case (résonance de `FILT`, bruit, réinjection du flanger, filtre et
-   biais de `DIST`).
-6. `Cmd` + `S` garde les cases dans le patch.
+5. **Régler l'effet** : touche `X`. La page de réglages du premier
+   effet de la chaîne s'affiche ; flèches haut et bas pour passer à
+   l'effet suivant (voir « Les pages de réglages »). `X` de nouveau
+   revient aux 8 cases.
+6. `Cmd` + `S` garde les cases et les réglages dans le patch.
 
 L'ordre des cases est l'ordre du traitement : la case 1 passe avant la
 case 2. Pour un delay ou une réverbe, poser `DLY` ou `REV` dans une
-case : sa valeur est l'envoi au bus, réglé dans le module `BUS`.
+case : son niveau est l'envoi au bus ; le delay et la réverbe
+eux-mêmes se règlent sur leurs pages `FX.DLY` et `FX.REV`.
 
 ## Poser un effet depuis la MK2
 
@@ -91,44 +107,124 @@ la machine) :
 3. **Doser** : relâcher CONTROL, tourner le même encodeur ; SHIFT tenu
    pour le réglage fin.
 4. **Retirer l'effet** : CONTROL tenu, vers la gauche jusqu'à `OFF`.
-5. BROWSE ◀ ▶ : les pages `FX2` et `FXDIST`.
+5. **Régler l'effet** : le bouton d'écran 8 une seconde fois ouvre le
+   menu des réglages ; BROWSE ◀ ▶ passe d'un effet au suivant ; le
+   bouton 8 revient aux 8 cases. Ce second appui tient lieu de
+   SHIFT + bouton 8, que `mr-brain` n'envoie pas encore.
 
 L'effet posé vit dans le patch en cours ; pour le garder, `Cmd` + `S`
 au clavier du Mac. Changer de patch sans sauver le perd.
 
+## Les pages de réglages
+
+Chaque effet a sa page, 8 cases au plus, où se trouve tout ce que la
+case ne règle pas. Ces pages forment un menu à part, qui suit la chaîne
+du patch : on n'y voit que les effets qu'on a posés.
+
+Exemple : poser un peigne et l'accorder sur la tonique.
+
+1. Page `FX`, `Ctrl` tenu, l'encodeur 3 jusqu'à `COMB`.
+2. `Ctrl` relâché, monter l'encodeur 3 vers 60 : le peigne sonne tout
+   de suite, accordé sur fa 2, sa note par défaut.
+3. `X` : la page `FX.COMB` s'affiche. Encodeur 1 (`NOTE`) : un cran par
+   demi-ton, jusqu'à `A#2`.
+4. `Cmd` + `S` écrit dans le patch `"fx3.type": "COMB"`,
+   `"fx3.value": 0.47` et `"fx.comb.note": 10`. Un peigne laissé sur
+   fa 2 n'écrit pas la troisième ligne.
+
+Ce que le menu montre :
+
+- **Une page par effet posé dans une case**, dans l'ordre des cases.
+  `DIST` en case 1, `COMB` en case 3, `DLY` en case 8 : le menu donne
+  `FX.DIST`, `FX.COMB`, `FX.DLY`.
+- **`KILL`, `LOFI` et `GAIN` n'ont pas de page** : ils n'ont qu'un
+  niveau. Le menu les saute.
+- **Un effet posé deux fois** n'a qu'une page, à la place de sa
+  première case.
+- **La page `BUS` vient toujours en dernier** (voir « Bus : delay et
+  réverbe »). Une chaîne vide ne montre qu'elle.
+- Retirer un effet de la chaîne retire sa page du menu ; ses réglages
+  restent dans le patch et reviennent avec lui.
+
+| Page | Écran gauche | Écran droit |
+|---|---|---|
+| `FX.FILT` | `RES` | |
+| `FX.COMB` | `NOTE` `FMAX` | |
+| `FX.NOISE` | `TYP` `RES` `LOW` `HIGH` | `RISE` – – `LVL` |
+| `FX.DIST` | `TYP` `BIAS` – `MIX` | `FLT` `SHP` `FREQ` `RES` |
+| `FX.GATE` | `DIV` `OPEN` `EDGE` | |
+| `FX.DROP` | `MAX` `EDGE` | |
+| `FX.FLNG` | `RATE` `FBK` `LONG` `SHRT` | `FHPF` – – `MIX` |
+| `FX.LFO` | `RATE` `WAVE` `RCH` | |
+| `FX.DLY` | `TIME` – – `FDBK` | |
+| `FX.REV` | – `DEC` | |
+| `FX.CHOR` | – `SPD` | |
+| `BUS` | `RISE` `DRV` `LCUT` | |
+
+Les pages du delay, de la réverbe et du chorus ont des cases vides :
+leurs réglages sont aux places qu'ils occupent sur les machines
+Elektron, et les cases qui manquent (ping-pong, largeur, filtres,
+niveau du retour) viendront avec les lots suivants.
+
+La page du souffle, patch `fx-souffle`, et celle de la porte, patch
+`fx-porte` :
+
+![Page FX.NOISE du patch fx-souffle](img/18b-icone-page-noise.svg)
+
+![Page FX.GATE du patch fx-porte](img/18b-icone-page-gate.svg)
+
+**Lire les dessins.** Les réglages repris d'une ancienne case gardent
+leur vignette : la réglette de `NOTE`, le nuage de `TYP` du souffle, la
+courbe de `TYP` de la saturation, l'onde de `SPD`. Les autres portent
+un pictogramme du vocabulaire du Digitone, le même dessin pour la même
+idée d'une page à l'autre :
+
+| Dessin | Ce qu'il dit | Cases |
+|---|---|---|
+| losanges emboîtés | une réinjection, de plus en plus nombreux | `FDBK`, `FBK`, `FMAX` |
+| bosse qui se déplace | une fréquence, du grave à gauche à l'aigu à droite | `LOW`, `HIGH`, `FHPF` |
+| bosse qui s'élargit | une résonance ou une ouverture | `RES`, `OPEN` |
+| curseur entre deux bornes | un dosage entre deux sons | `MIX` |
+| fader dans son cadre | une quantité | `RISE`, `RCH` ; rempli de points pour `LVL` du souffle |
+| pente qui s'allonge | une durée de bord | `EDGE` |
+| nuage de points | une densité | `MAX` |
+| cadran à aiguille | un réglage sans image propre | `LONG`, `SHRT` |
+| nombre dans un cadre ouvert | un cran calé sur la clock | `DIV`, `RATE` |
+| mot sur une pilule | un choix court | `WAVE`, `FLT`, `SHP` |
+
+**Lire les valeurs.** Sous le dessin, le nom de la case ; la valeur
+s'écrit à côté quand elle a une unité : la note du peigne à l'anglaise
+(`F2`, `A#2`), les fréquences en Hz, les durées en ms, la montée en
+dB. Les réglages sans unité s'écrivent de 0 à 127 quand on tourne
+l'encodeur, comme sur les machines Elektron.
+
 ## Les effets
 
-| `fxN.type` | Ce qu'il fait | Valeur |
-|---|---|---|
-| `FILT` | filtre 12 dB sur toute la partie | négatif : passe-bas de 20 kHz à 80 Hz ; positif : passe-haut de 20 Hz à 8 kHz |
-| `KILL` | coupe-bas 24 dB, pour laisser la place au kick | de 20 à 250 Hz |
-| `LOFI` | saturation, puis destruction | jusqu'à 0.5 : saturation chaude ; au-delà : écrêtage, bits de 12 à 4, cadence jusqu'à 4 kHz |
-| `COMB` | peigne accordé : une note métallique sonne dans le son | résonance du peigne |
-| `COMB2` | note du peigne | 37 crans, du do 2 au do 5 par demi-tons |
-| `CHOR` | chorus : deux voix retardées par canal, le grave reste sec | part des voix et profondeur |
-| `CHOR2` | vitesse du chorus | de 0.1 à 5 Hz |
-| `NOISE` | souffle ajouté au son | position de la variation (niveau, ou balayage du filtre) |
-| `NOISE2` | forme du souffle | 8 crans : `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST` |
-| `DIST` | saturation à 12 types (voir « La saturation `DIST` ») | drive : gain d'entrée de 0 à +36 dB |
-| `DIST2` | type de la saturation | 12 crans, de `TUBE` à `STOMP` |
-| `GATE` | porte calée sur la clock : le son est haché en rythme | profondeur de la fermeture (1 : silence entre deux ouvertures) |
-| `GATE2` | division de la porte | 5 crans : `1/4`, `3/16`, `1/8`, `1/8T`, `1/16` de mesure |
-| `DROP` | trous : des doubles croches entières sont coupées | part de trous, jusqu'à 90 % |
-| `FLNG` | flanger dont le balayage suit la clock | part du son retardé (jusqu'à 50 %) et réinjection |
-| `FLNG2` | durée d'un aller-retour du balayage | 6 crans : 8, 4, 2, 1 mesures, 1/2, 1/4 de mesure |
-| `LFO` | fait aller et venir la valeur de la case placée juste avant lui, sur la clock | profondeur, de -1 à 1 : à fond, la moitié de la course de la cible de chaque côté |
-| `LFO2` | période du LFO | 8 crans : 8, 4, 2, 1 mesures, 1/2, 1/4, 1/8, 1/16 de mesure |
-| `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB |
-| `DLY` | envoi au delay du bus | niveau de l'envoi |
-| `REV` | envoi à la réverbe du bus | niveau de l'envoi |
+| `fxN.type` | Ce qu'il fait | Niveau de la case | Page |
+|---|---|---|---|
+| `FILT` | filtre 12 dB sur toute la partie | négatif : passe-bas de 20 kHz à 80 Hz ; positif : passe-haut de 20 Hz à 8 kHz | `FX.FILT` : résonance |
+| `KILL` | coupe-bas 24 dB, pour laisser la place au kick | de 20 à 250 Hz | aucune |
+| `LOFI` | saturation, puis destruction | jusqu'à 0.5 : saturation chaude ; au-delà : écrêtage, bits de 12 à 4, cadence jusqu'à 4 kHz | aucune |
+| `COMB` | peigne accordé : une note métallique sonne dans le son | résonance du peigne | `FX.COMB` : note, du do 2 au do 5, et résonance à fond de course |
+| `CHOR` | chorus : deux voix retardées par canal, le grave reste sec | part des voix et profondeur | `FX.CHOR` : vitesse, de 0,1 à 5 Hz |
+| `NOISE` | souffle ajouté au son | position de la variation (niveau, ou balayage du filtre) | `FX.NOISE` : forme, résonance, bornes du balayage, montée, niveau |
+| `DIST` | saturation à 12 types (voir « La saturation `DIST` ») | drive : gain d'entrée de 0 à +36 dB | `FX.DIST` : type, biais, mélange, filtre |
+| `GATE` | porte calée sur la clock : le son est haché en rythme | profondeur de la fermeture (1 : silence entre deux ouvertures) | `FX.GATE` : division, part ouverte, bords |
+| `DROP` | trous : des doubles croches entières sont coupées | part de trous | `FX.DROP` : part de trous à fond de course, bords |
+| `FLNG` | flanger dont le balayage suit la clock | part du son retardé et réinjection | `FX.FLNG` : durée du balayage, réinjection, retards, mélange |
+| `LFO` | fait aller et venir le niveau de la case placée juste avant lui, sur la clock | profondeur, de -1 à 1 | `FX.LFO` : période, forme, portée |
+| `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB | aucune |
+| `DLY` | envoi au delay du bus | niveau de l'envoi | `FX.DLY` : temps, réinjection |
+| `REV` | envoi à la réverbe du bus | niveau de l'envoi | `FX.REV` : durée |
 
 `DLY` et `REV` ne sont pas des inserts : leur case ne compte pas dans
-l'ordre de la chaîne, l'envoi est pris après `GAIN`. Le delay et la
-réverbe eux-mêmes se règlent dans le bus.
+l'ordre de la chaîne, l'envoi est pris après `GAIN`. Leurs pages
+règlent le delay et la réverbe du bus, communs aux deux parties.
 
-Valeur d'un cran : (rang + 0,5) / nombre de crans. `COMB2` au la 2 (9
-demi-tons au-dessus du do 2) : 9,5 / 37 = 0.257. `NOISE2` sur `PNK`
-(rang 1) : 1,5 / 8 = 0.19.
+Un réglage à crans s'écrit par son nom dans le patch :
+`"fx.noise.type": "PNK"`, `"fx.gate.div": "1/16"`,
+`"fx.dist.type": "SFOLD"`. La note du peigne s'écrit en demi-tons
+au-dessus du do 2 : 9 pour le la 2, 12 pour le do 3.
 
 Les formes de `NOISE` :
 
@@ -152,25 +248,34 @@ tics (24 par noire) qui part de 0 au Start de la machine maître. Exemple,
 un accord haché à la double croche :
 
 ```json
-"fx1.type": "GATE",  "fx1.value": 1.0,
-"fx2.type": "GATE2", "fx2.value": 0.9
+"fx1.type": "GATE", "fx1.value": 1.0,
+"fx.gate.div": "1/16"
 ```
 
-`GATE2` à 0.9 : cran 4 sur 5 (`1/16`), (4 + 0,5) / 5 = 0,9.
-
-- **`GATE`** ouvre sur le premier quart de chaque division et ferme sur
-  le reste. En `1/4` à 160 BPM : 94 ms de son au début de chaque noire,
-  281 ms de creux. Sa valeur règle la profondeur du creux : à 0.5 le son
-  baisse de moitié, à 1 il se tait. Les bords sont adoucis (5 ms).
+- **`GATE`** ouvre au début de chaque division et ferme sur le reste.
+  Par défaut la division est `3/16` de mesure (`DIV`) et la porte reste
+  ouverte un quart de la division (`OPEN`, 0,25). En `1/4` à 160 BPM,
+  une noire dure 60 / 160 = 375 ms : 375 x 0,25 = 94 ms de son, 281 ms
+  de creux. Le niveau de la case règle la profondeur du creux : à 0.5
+  le son baisse de moitié, à 1 il se tait. `EDGE` lisse les bords : à
+  1,5 ms, son défaut, la porte ferme en 5 ms environ, sans clic ; plus
+  long, elle respire au lieu de hacher.
 - **`DROP`** tire un motif de 16 doubles croches et coupe celles dont le
-  tirage tombe sous sa valeur. Monter la valeur ajoute des trous sans
+  tirage tombe sous son niveau. Monter le niveau ajoute des trous sans
   déplacer ceux qui y sont déjà. Le motif se répète à chaque mesure ; il
-  est le même à chaque lancement.
-- **`FLNG`** retarde le son de 6 ms à 0,3 ms et le mêle au direct : un
-  peigne qui monte puis redescend. Le balayage part du retard long au
-  Start et fait un aller-retour dans la durée choisie par `FLNG2`.
-  `fx.flng.feedback` règle la réinjection quand l'effet est à fond : plus
-  elle est forte, plus le peigne siffle.
+  est le même à chaque lancement. `MAX` est la part de trous quand la
+  case est à fond : 90 % par défaut, il reste toujours un peu de son.
+  `EDGE` est le même réglage que celui de la porte : le changer sur une
+  page le change sur l'autre.
+- **`FLNG`** retarde le son et le mêle au direct : un peigne qui monte
+  puis redescend. Le balayage part du retard long au Start (`LONG`,
+  6 ms), descend au retard court (`SHRT`, 0,3 ms) et revient, dans la
+  durée choisie par `RATE` (4 mesures par défaut). `FBK` règle la
+  réinjection quand la case est à fond : plus elle est forte, plus le
+  peigne siffle. `FHPF` garde le grave hors de la réinjection (150 Hz) :
+  le flanger ne gonfle pas la basse. `MIX` est la part du son retardé à
+  fond, la moitié par défaut ; au-delà le direct s'efface et le peigne
+  se creuse moins.
 
 D'où vient la position :
 
@@ -192,31 +297,29 @@ biais et un mélange avec le son direct. Exemple, une basse repliée en
 sinus, dont on retire l'aigu après coup, mêlée à moitié au son direct :
 
 ```json
-"fx1.type": "DIST",  "fx1.value": 0.6,
-"fx2.type": "DIST2", "fx2.value": 0.54,
+"fx1.type": "DIST", "fx1.value": 0.6,
+"fx.dist.type": "SFOLD",
 "fx.dist.filter": "POST", "fx.dist.freq": 3000, "fx.dist.mix": 0.5
 ```
-
-`DIST2` à 0.54 : cran 6 sur 12 (`SIN FOLD`), (6 + 0,5) / 12 = 0,54.
 
 Trajet dans l'insert : filtre s'il est `PRE`, drive et biais, forme du
 type, niveau compensé, mélange avec le son direct, filtre s'il est
 `POST`.
 
-| Cran | `DIST2` | Type | Ce qu'on entend |
+| Cran | `fx.dist.type` | Type | Ce qu'on entend |
 |---|---|---|---|
-| 0 | 0.04 | `TUBE` | chaud, harmoniques pairs : l'alternance négative est moins poussée |
-| 1 | 0.13 | `SOFT` | écrêtage doux, symétrique |
-| 2 | 0.21 | `HARD` | écrêtage dur, plus aigre |
-| 3 | 0.29 | `DIODE` | mordant, très asymétrique |
-| 4 | 0.38 | `OVDR` | pédale d'overdrive : le grave reste propre, l'aigu est adouci |
-| 5 | 0.46 | `LIN FOLD` | repli en triangle : ce qui dépasse est renvoyé vers 0, aigu riche |
-| 6 | 0.54 | `SIN FOLD` | repli en sinus, plus rond |
-| 7 | 0.63 | `ASYM` | doux en haut, dur en bas |
-| 8 | 0.71 | `RECT` | le drive fond vers le signal redressé : l'octave au-dessus apparaît |
-| 9 | 0.79 | `ZERO SQ` | le drive fond vers un carré au niveau du son : creux, nasal |
-| 10 | 0.88 | `SIN SHP` | les harmoniques tournent quand le drive monte |
-| 11 | 0.96 | `STOMP` | fuzz : gain fort, écrêtage asymétrique, médium creusé |
+| 0 | `TUBE` | `TUBE` | chaud, harmoniques pairs : l'alternance négative est moins poussée |
+| 1 | `SOFT` | `SOFT` | écrêtage doux, symétrique |
+| 2 | `HARD` | `HARD` | écrêtage dur, plus aigre |
+| 3 | `DIODE` | `DIODE` | mordant, très asymétrique |
+| 4 | `OVDR` | `OVDR` | pédale d'overdrive : le grave reste propre, l'aigu est adouci |
+| 5 | `LFOLD` | `LIN FOLD` | repli en triangle : ce qui dépasse est renvoyé vers 0, aigu riche |
+| 6 | `SFOLD` | `SIN FOLD` | repli en sinus, plus rond |
+| 7 | `ASYM` | `ASYM` | doux en haut, dur en bas |
+| 8 | `RECT` | `RECT` | le drive fond vers le signal redressé : l'octave au-dessus apparaît |
+| 9 | `ZSQ` | `ZERO SQ` | le drive fond vers un carré au niveau du son : creux, nasal |
+| 10 | `SSHP` | `SIN SHP` | les harmoniques tournent quand le drive monte |
+| 11 | `STOMP` | `STOMP` | fuzz : gain fort, écrêtage asymétrique, médium creusé |
 
 - **Le drive** va de 0 à +36 dB en parts égales de dB (de +12 à +30 dB
   pour les deux replis, qui ne font rien tant que le son ne dépasse
@@ -236,16 +339,20 @@ type, niveau compensé, mélange avec le son direct, filtre s'il est
 - **Le mélange** (`fx.dist.mix`) rend une part du son direct. Les deux
   sons sont alignés : pas de peigne à mi-course.
 
-Les réglages de `DIST` hors case ont leur page, `FXDIST` :
+La deuxième colonne est le nom à écrire dans le patch, celui que
+l'écran montre ; la troisième, le nom long du type.
 
-![Page FXDIST du patch fx-dist](img/18b-icone-page-dist.svg)
+Les réglages de `DIST` ont leur page, `FX.DIST` :
+
+![Page FX.DIST du patch fx-dist](img/18b-icone-page-dist.svg)
 
 Dans la case `DIST`, la courbe dit ce que la saturation fait au son :
 l'entrée de gauche à droite, la sortie de bas en haut. Une diagonale
-pointillée : hors circuit. Le type choisi par `DIST2` s'écrit dessous.
+pointillée : hors circuit. Le type s'écrit dessous.
 
-Sur la page `FXDIST`, la distorsion est à gauche : `BIAS` en première
-case, `MIX` en dernière. Son filtre est à droite : `FLT` et `SHP`
+Sur la page `FX.DIST`, la distorsion est à gauche : `TYP` en première
+case, avec la même courbe, tracée au drive de la case ; puis `BIAS`,
+et `MIX` en dernière. Son filtre est à droite : `FLT` et `SHP`
 écrivent leur valeur sur une pilule (`OFF`, `PRE` ou `POST` ; `LP`,
 `BP` ou `HP`), puis `FREQ` et `RES` partagent la courbe du filtre
 (passe-bas, passe-bande ou passe-haut selon `SHP`), en pointillé quand
@@ -306,56 +413,85 @@ remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
 - **Arrêter la machine maître n'arrête pas les effets** : la position
   continue seule, au tempo mesuré puis à 120 BPM après 2 s sans top.
 - **La case `LFO` en case 1 ne fait rien** : il lui faut une case
-  occupée juste avant elle. Après `LFO2` ou une case libre, rien non
-  plus.
+  occupée juste avant elle. Après une case libre, rien non plus.
+- **La case `LFO` ne module que le niveau de sa voisine**, pas ses
+  réglages de page. Pour faire bouger la note du peigne ou la coupure
+  du filtre de `DIST`, passer par une route (voir « Moduler un
+  effet »).
+- **`EDGE` est commun à `GATE` et à `DROP`** : un seul réglage, montré
+  sur les deux pages.
+- **Une page de réglages n'apparaît que si l'effet est dans la
+  chaîne.** Pour régler un effet avant de l'entendre, le poser d'abord
+  dans une case, niveau à 0.
 
 ## Moduler un effet
 
 Deux moyens, qui s'ajoutent.
 
-**La case `LFO`.** Elle module la case placée juste avant elle, calée
-sur la clock, sans lien avec les notes :
+**La case `LFO`.** Elle module le niveau de la case placée juste avant
+elle, calée sur la clock, sans lien avec les notes :
 
 ```json
 "fx1.type": "FILT", "fx1.value": 0.0,
 "fx2.type": "LFO",  "fx2.value": 0.7,
-"fx3.type": "LFO2", "fx3.value": 0.44,
-"fx.lfo.wave": "TRI"
+"fx.lfo.rate": "1B", "fx.lfo.wave": "TRI"
 ```
 
-`FILT` va de -1 à 1 : le LFO à 0.7 le promène de -0.7 à 0.7 (0.7 x la
-moitié de la course, 2 / 2 = 1), un aller-retour par mesure (`LFO2` à
-0.44 : cran 3 sur 8, `1B`). Sur une cible de 0 à 1, la même profondeur
-donne 0.35 de chaque côté. La valeur modulée reste dans sa plage.
+`FILT` va de -1 à 1, une course de 2. À fond, la case `LFO` déplace sa
+cible de la moitié de cette course de chaque côté (`RCH`, 0,5 par
+défaut) : 0.7 x 0,5 x 2 = 0,7, le filtre se promène de -0.7 à 0.7, un
+aller-retour par mesure (`RATE` sur `1B`). Sur une cible de 0 à 1, la
+même profondeur donne 0.7 x 0,5 x 1 = 0,35 de chaque côté. La valeur
+modulée reste dans sa plage.
 
-- `fx.lfo.wave` choisit la forme : `TRI` part du centre et monte ; `SAW`
+- `RATE` (`fx.lfo.rate`) : la période, 8 crans, de 8 mesures (`8B`) à
+  une double croche (`1/16`) ; une mesure par défaut.
+- `WAVE` (`fx.lfo.wave`) : `TRI` part du centre et monte ; `SAW`
   descend de haut en bas ; `SQR` tient le haut puis le bas ; `RND` tire
   une valeur par période.
+- `RCH` (`fx.lfo.reach`) : la portée à fond, en part de la course de la
+  cible. À 1, la case à fond balaie toute la course.
 - Une profondeur négative retourne la forme.
 - La période part du Start de la clock. Sans clock, elle court à
   120 BPM.
-- Un second visé (`COMB2`, `GATE2`) saute de cran en cran.
 
-**Une route vers `fxN.value`.** Comme vers tout réglage continu (voir
-« Modulation ») :
+**Une route.** Comme vers tout réglage continu (voir « Modulation »),
+vers le niveau d'une case ou vers un réglage de page :
 
 ```json
-"params": { "macro1": 0.7, "fx1.type": "LOFI", "fx2.type": "FILT", "fx2.value": -0.6 },
+"params": { "macro1": 0.7, "fx1.type": "LOFI", "fx2.type": "FILT", "fx2.value": -0.6,
+            "fx3.type": "DIST", "fx3.value": 0.5, "fx.dist.filter": "POST" },
 "routes": [
   { "source": "macro1", "dest": "fx1.value", "depth": 0.3 },
-  { "source": "env1",   "dest": "fx2.value", "depth": 0.3 }
+  { "source": "env1",   "dest": "fx2.value", "depth": 0.3 },
+  { "source": "macro2", "dest": "fx.dist.freq", "depth": 0.5 }
 ]
 ```
 
-La plage de `fxN.value` vaut 2 : la macro à 0.7 ajoute 0.3 x 0.7 x 2 =
+La plage de `fxN.value` vaut 2 : la macro 1 à 0.7 ajoute 0.3 x 0.7 x 2 =
 0.42 à `LOFI` ; l'enveloppe 1 ouvre `FILT` de -0.6 à 0 à chaque note.
+La troisième route vise la coupure du filtre de `DIST`, un réglage en
+Hz : elle compte en octaves. De 20 Hz à 20 kHz il y a 10 octaves
+environ ; la macro 2 à fond monte donc la coupure de 0.5 x 10 = 5
+octaves, de 2 kHz jusqu'à la butée de 20 kHz.
 
 - Molettes et macros sont lues en direct, même sans note.
 - Enveloppes, LFO, vélocité, pression et suivi de clavier sont lus sur
   la dernière note jouée. Quand elle est finie, leur dernière valeur
   est tenue jusqu'à la note suivante.
-- La route vise une case, pas un effet : changer `fxN.type` change ce
-  qu'elle module.
+- Une route vers une case vise la case, pas l'effet : changer
+  `fxN.type` change ce qu'elle module. Une route vers un réglage de
+  page vise l'effet, où qu'il soit dans la chaîne.
+- **Ce qui se route** : tout réglage de page continu (`fx.comb.note`,
+  `fx.chor.rate`, `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
+  `fx.flng.feedback`...). **Ce qui ne se route pas** : les réglages à
+  crans (type, division, forme) et ceux du bus (`FX.DLY`, `FX.REV`,
+  `BUS`).
+- Le niveau d'une case glisse sous une route ; un réglage de page est
+  lu sans lissage, 750 fois par seconde. Un LFO rapide vers
+  `fx.dist.freq` peut faire entendre des marches.
+- Sur l'écran d'une route, la destination porte le nom de l'effet :
+  `DIST FREQ`, `NOISE RES`, `CHOR SPD`.
 
 ## Recettes
 
@@ -363,19 +499,21 @@ La plage de `fxN.value` vaut 2 : la macro à 0.7 ajoute 0.3 x 0.7 x 2 =
 |---|---|
 | basse qui mord sans boue | `LOFI` 0.3 à 0.4, puis `KILL` 0.3 |
 | son 8 bits | `LOFI` 0.8, puis `FILT` -0.35 (passe-bas à 2,9 kHz) pour ôter l'aigreur du repliement, `GAIN` -0.3 |
-| nappe large | `CHOR` 0.9, `CHOR2` 0.45 |
-| accord métallique | `COMB` 0.5, `COMB2` sur la tonique du morceau |
-| accord froissé | `DIST` 0.25 à 0.5, `DIST2` 0.46 (`LIN FOLD`) |
-| basse repliée, grave gardé | `DIST` 0.6, `DIST2` 0.54 (`SIN FOLD`), `fx.dist.filter` `POST`, `fx.dist.freq` 3000, `fx.dist.mix` 0.5 |
-| fuzz lisible | `DIST` 0.5, `DIST2` 0.96 (`STOMP`), `fx.dist.filter` `PRE`, `fx.dist.shape` `HP`, `fx.dist.freq` 150, `GAIN` -0.2 |
-| chaleur à harmoniques pairs | `DIST` 0.5, `DIST2` 0.13 (`SOFT`), `fx.dist.bias` 0.4 |
-| accord haché à la double croche | `GATE` 1, `GATE2` 0.9 (`1/16`) |
-| pompe à la noire, creux à moitié | `GATE` 0.5, `GATE2` 0.1 (`1/4`) |
+| nappe large | `CHOR` 0.9, `fx.chor.rate` 0.6 (page `FX.CHOR`, `SPD`) |
+| accord métallique | `COMB` 0.5, `fx.comb.note` sur la tonique du morceau (page `FX.COMB`, `NOTE`) |
+| accord froissé | `DIST` 0.25 à 0.5, `fx.dist.type` `LFOLD` |
+| basse repliée, grave gardé | `DIST` 0.6, `fx.dist.type` `SFOLD`, `fx.dist.filter` `POST`, `fx.dist.freq` 3000, `fx.dist.mix` 0.5 |
+| fuzz lisible | `DIST` 0.5, `fx.dist.type` `STOMP`, `fx.dist.filter` `PRE`, `fx.dist.shape` `HP`, `fx.dist.freq` 150, `GAIN` -0.2 |
+| chaleur à harmoniques pairs | `DIST` 0.5, `fx.dist.type` `SOFT`, `fx.dist.bias` 0.4 |
+| accord haché à la double croche | `GATE` 1, `fx.gate.div` `1/16` |
+| pompe à la noire, creux à moitié | `GATE` 0.5, `fx.gate.div` `1/4` |
+| porte qui respire | `GATE` 0.8, `fx.gate.div` `1/8`, `fx.gate.open` 0.5, `fx.gate.edge` 12 |
 | nappe trouée | `DROP` 0.4 à 0.6 |
-| avion lent sur 2 mesures | `FLNG` 0.9, `FLNG2` 0.42 (`2B`), `fx.flng.feedback` 0.75 |
+| avion lent sur 2 mesures | `FLNG` 0.9, `fx.flng.rate` `2B`, `fx.flng.feedback` 0.75 |
 | téléphone | `FILT` 0.5 (passe-haut), `fx.filt.res` 0.8, `LOFI` 0.3 avant |
-| vinyle | `NOISE` 0.4, `NOISE2` sur `DUST`, `fx.noise.level` 0.1 |
-| souffle derrière une nappe | `NOISE` 0.7, `NOISE2` sur `UP`, `fx.noise.level` 0.07 |
+| vinyle | `NOISE` 0.4, `fx.noise.type` `DUST`, `fx.noise.level` 0.1 |
+| souffle derrière une nappe | `NOISE` 0.7, `fx.noise.type` `UP`, `fx.noise.level` 0.07 |
+| montée de souffle qui part plus bas | `NOISE` joué de 0 à 1, `fx.noise.type` `UP`, `fx.noise.low` 80, `fx.noise.high` 16000 |
 
 Quoi écouter (patchs `fx-lofi`, `fx-broyeur`, `fx-filtre`, `fx-chorus`,
 `fx-peigne`, `fx-souffle`, chacun rendu avec et sans ses effets) : la
@@ -397,16 +535,45 @@ flanger balaie-t-il sans clic et sans gonfler le grave.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | paramètre d'effet tenu par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `COMB2`, `CHOR`, `CHOR2`, `NOISE`, `NOISE2`, `GAIN`, `DLY`, `REV`, `DIST`, `DIST2`, `GATE`, `GATE2`, `DROP`, `FLNG`, `FLNG2`, `LFO`, `LFO2` | `OFF` |
-| `fxN.value` | valeur de la case `N` ; destination de route | 0 à 1 ; -1 à 1 pour `FILT`, `GAIN` et `LFO` | 0 |
-| `fx.filt.res` | résonance de `FILT` | 0 à 1 | 0.2 |
-| `fx.noise.level` | niveau du souffle de `NOISE` (1 : -6 dBFS en crête) | 0 à 1 | 0.25 |
-| `fx.noise.res` | résonance des filtres de `NOISE` (Q) | 0.5 à 16 | 4 |
-| `fx.dist.mix` | part du son saturé (0 : direct seul) | 0 à 1 | 1 |
-| `fx.dist.filter` | place du filtre de `DIST` | `OFF`, `PRE`, `POST` | `OFF` |
-| `fx.dist.freq` | coupure du filtre, en Hz | 20 à 20 000 | 2 000 |
-| `fx.dist.res` | résonance du filtre | 0 à 1 | 0.2 |
-| `fx.dist.shape` | forme du filtre | `LP`, `BP`, `HP` | `LP` |
-| `fx.dist.bias` | continu ajouté avant la forme | -1 à 1 | 0 |
-| `fx.flng.feedback` | réinjection de `FLNG` à fond | 0 à 0.9 | 0.6 |
-| `fx.lfo.wave` | forme du LFO de case | `TRI`, `SAW`, `SQR`, `RND` | `TRI` |
+| `fxN.type` | effet porté par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`, `DIST`, `GATE`, `DROP`, `FLNG`, `LFO` | `OFF` |
+| `fxN.value` | niveau de la case `N` ; destination de route | 0 à 1 ; -1 à 1 pour `FILT`, `GAIN` et `LFO` | 0 |
+
+Réglages de page. Ils ne s'écrivent dans le patch que s'ils s'écartent
+de leur défaut. « Route » : le réglage peut être la destination d'une
+route.
+
+| Nom | Page, case | Rôle | Plage | Défaut | Route |
+|---|---|---|---|---|---|
+| `fx.filt.res` | `FX.FILT` `RES` | résonance de `FILT` | 0 à 1 | 0.2 | oui |
+| `fx.comb.note` | `FX.COMB` `NOTE` | note du peigne, en demi-tons au-dessus du do 2 | 0 à 36 | 5 (fa 2) | oui |
+| `fx.comb.max` | `FX.COMB` `FMAX` | résonance du peigne quand la case est à fond | 0 à 0.99 | 0.97 | oui |
+| `fx.chor.rate` | `FX.CHOR` `SPD` | vitesse du chorus, en Hz | 0.1 à 5 | 0.6 | oui |
+| `fx.noise.type` | `FX.NOISE` `TYP` | forme du souffle | `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST` | `UP` | non |
+| `fx.noise.res` | `FX.NOISE` `RES` | résonance des filtres du souffle (Q) | 0.5 à 16 | 4 | oui |
+| `fx.noise.low` | `FX.NOISE` `LOW` | bas de la course de la coupure, en Hz (`UP`, `DOWN`, `HP`, `BP`) | 20 à 2 000 | 200 | oui, en octaves |
+| `fx.noise.high` | `FX.NOISE` `HIGH` | haut de la course, en Hz (`UP`, `DOWN`, `HP` ; `BP` s'arrête à 8 kHz) | 1 000 à 20 000 | 12 000 | oui, en octaves |
+| `fx.noise.rise` | `FX.NOISE` `RISE` | montée du niveau des formes filtrées le long de la course, en dB | 0 à 36 | 18 | oui |
+| `fx.noise.level` | `FX.NOISE` `LVL` | niveau du souffle (1 : -6 dBFS en crête) | 0 à 1 | 0.25 | oui |
+| `fx.dist.type` | `FX.DIST` `TYP` | type de la saturation | `TUBE`, `SOFT`, `HARD`, `DIODE`, `OVDR`, `LFOLD`, `SFOLD`, `ASYM`, `RECT`, `ZSQ`, `SSHP`, `STOMP` | `TUBE` | non |
+| `fx.dist.bias` | `FX.DIST` `BIAS` | continu ajouté avant la forme | -1 à 1 | 0 | oui |
+| `fx.dist.mix` | `FX.DIST` `MIX` | part du son saturé (0 : direct seul) | 0 à 1 | 1 | oui |
+| `fx.dist.filter` | `FX.DIST` `FLT` | place du filtre de `DIST` | `OFF`, `PRE`, `POST` | `OFF` | non |
+| `fx.dist.shape` | `FX.DIST` `SHP` | forme du filtre | `LP`, `BP`, `HP` | `LP` | non |
+| `fx.dist.freq` | `FX.DIST` `FREQ` | coupure du filtre, en Hz | 20 à 20 000 | 2 000 | oui, en octaves |
+| `fx.dist.res` | `FX.DIST` `RES` | résonance du filtre | 0 à 1 | 0.2 | oui |
+| `fx.gate.div` | `FX.GATE` `DIV` | division de la porte, en part de mesure | `1/4`, `3/16`, `1/8`, `1/8T`, `1/16` | `3/16` | non |
+| `fx.gate.open` | `FX.GATE` `OPEN` | part de la division où la porte est ouverte | 0.05 à 0.95 | 0.25 | oui |
+| `fx.gate.edge` | `FX.GATE` et `FX.DROP` `EDGE` | lissage des bords, en ms | 0.5 à 20 | 1.5 | oui |
+| `fx.drop.max` | `FX.DROP` `MAX` | part de trous quand la case est à fond | 0 à 1 | 0.9 | oui |
+| `fx.flng.rate` | `FX.FLNG` `RATE` | durée d'un aller-retour du balayage : 8, 4, 2, 1 mesures, 1/2, 1/4 de mesure | `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4` | `4B` | non |
+| `fx.flng.feedback` | `FX.FLNG` `FBK` | réinjection quand la case est à fond | 0 à 0.9 | 0.6 | oui |
+| `fx.flng.long` | `FX.FLNG` `LONG` | retard au départ du balayage, en ms ; jamais sous le retard court | 1 à 10 | 6 | oui |
+| `fx.flng.short` | `FX.FLNG` `SHRT` | retard à mi-balayage, en ms | 0.1 à 5 | 0.3 | oui |
+| `fx.flng.hpf` | `FX.FLNG` `FHPF` | la réinjection ne reprend que ce qui est au-dessus, en Hz | 20 à 2 000 | 150 | oui, en octaves |
+| `fx.flng.mix` | `FX.FLNG` `MIX` | part du son retardé quand la case est à fond | 0 à 1 | 0.5 | oui |
+| `fx.lfo.rate` | `FX.LFO` `RATE` | période de la case `LFO` : 8, 4, 2, 1 mesures, 1/2 à 1/16 de mesure | `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`, `1/8`, `1/16` | `1B` | non |
+| `fx.lfo.wave` | `FX.LFO` `WAVE` | forme de la case `LFO` | `TRI`, `SAW`, `SQR`, `RND` | `TRI` | non |
+| `fx.lfo.reach` | `FX.LFO` `RCH` | portée de la case `LFO` à fond, en part de la course de sa cible | 0 à 1 | 0.5 | oui |
+
+Les réglages du delay et de la réverbe (pages `FX.DLY`, `FX.REV` et
+`BUS`) sont dans la note « Bus : delay et réverbe ».

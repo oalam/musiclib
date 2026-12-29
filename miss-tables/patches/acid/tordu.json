@@ -19,9 +19,8 @@
     "amp.level": 0.5,
     "fx1.type": "DIST",
     "fx1.value": 0.4,
-    "fx2.type": "DIST2",
-    "fx2.value": 0.4583,
-    "fx.dist.mix": 0.5
+    "fx.dist.mix": 0.5,
+    "fx.dist.type": "LFOLD"
   },
   "routes": [
     {
@@ -33,6 +32,26 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.25
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.8
+    },
+    {
+      "source": "macro3",
+      "dest": "filter1.env",
+      "depth": 0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.2
     }
   ]
 }

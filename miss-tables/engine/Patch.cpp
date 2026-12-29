@@ -122,6 +122,19 @@ namespace misstables
             return list;
         }
 
+        // Le nombre decimal le plus court qui redonne v a la lecture.
+        double shortest(float v)
+        {
+            char text[32];
+            for (int digits = 1; digits <= 9; ++digits)
+            {
+                std::snprintf(text, sizeof text, "%.*g", digits, static_cast<double>(v));
+                if (std::strtof(text, nullptr) == v)
+                    break;
+            }
+            return std::strtod(text, nullptr);
+        }
+
         template <typename Json>
         void convertLegacyEffects(Json& params, Json* routes)
         {
@@ -146,8 +159,8 @@ namespace misstables
                 if (!done && !params.contains(name))
                 {
                     if (second->steps == 0)
-                        params[name] = std::clamp(static_cast<float>(fx::chorus::hz(static_cast<double>(v))), static_cast<float>(fx::chorus::slowHz),
-                                                  static_cast<float>(fx::chorus::fastHz));
+                        params[name] = shortest(std::clamp(static_cast<float>(fx::chorus::hz(static_cast<double>(v))), static_cast<float>(fx::chorus::slowHz),
+                                                           static_cast<float>(fx::chorus::fastHz)));
                     else
                     {
                         const int step = std::clamp(static_cast<int>(v * static_cast<float>(second->steps)), 0, second->steps - 1);
@@ -435,21 +448,6 @@ namespace misstables
         }
     }
 
-    namespace
-    {
-        // Le nombre decimal le plus court qui redonne v a la lecture.
-        double shortest(float v)
-        {
-            char text[32];
-            for (int digits = 1; digits <= 9; ++digits)
-            {
-                std::snprintf(text, sizeof text, "%.*g", digits, static_cast<double>(v));
-                if (std::strtof(text, nullptr) == v)
-                    break;
-            }
-            return std::strtod(text, nullptr);
-        }
-    }
 
     void setStep(Patch& patch, int id, float value)
     {

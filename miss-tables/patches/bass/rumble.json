@@ -13,17 +13,51 @@
     "amp.release": 0.15,
     "fx1.type": "DIST",
     "fx1.value": 0.5,
-    "fx2.type": "DIST2",
-    "fx2.value": 0.2083,
     "fx.dist.filter": "POST",
     "fx.dist.freq": 160,
-    "fx.dist.res": 0.3
+    "fx.dist.res": 0.3,
+    "fx.dist.type": "HARD"
   },
   "routes": [
     {
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.5
+    },
+    {
+      "source": "macro1",
+      "dest": "op3.level",
+      "depth": 0.8
+    },
+    {
+      "source": "macro1",
+      "dest": "op3.pitch",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.2
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.detune",
+      "depth": 0.06
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.level",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "op4.level",
+      "depth": 1
+    },
+    {
+      "source": "macro4",
+      "dest": "op4.pitch",
+      "depth": -0.5
     }
   ]
 }

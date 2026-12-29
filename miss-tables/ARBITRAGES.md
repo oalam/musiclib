@@ -7941,7 +7941,7 @@ CONTROL (sans rôle jusque-là), choisi sur sa place, à gauche des
    au clavier du Mac. Un effet posé depuis la MK2 n'est donc gardé que
    si le patch est sauvé au Mac.
 
-## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A à 26.C codées le 2026-12-29)
+## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; 26.A à 26.C codées le 2026-12-29, 26.D : migration et manuel faits)
 
 Exemple visé : page `FX`, CONTROL tenu, l'encodeur 3 pose `COMB` dans la
 case 3. CONTROL relâché, l'encodeur monte de 0 à 60 : le peigne sonne
@@ -8265,6 +8265,45 @@ telles quelles ») là où un pictogramme Elektron existe.
   destinations : le bus vit hors de la table des paramètres. Les
   vignettes ne suivent pas la valeur jouée d'un réglage de page (le
   suivi en direct vient des voix).
+
+### État de la 26.D (2026-12-29, migration et manuel faits)
+
+- **Fait** : `miss-tables-render --migrate <patch.json>...` réécrit
+  sur place les patchs qui portent un ancien second, par la conversion
+  de la sauvegarde (`updatePatchJson`). Rejouable : un patch sans
+  ancien second n'est pas touché ; un fichier n'est écrit que si le
+  patch relu a les mêmes réglages, le même bus et les mêmes routes.
+  Passé sur les 215 patchs hors entraînement de `miss-match` : 40
+  réécrits, 0 au second passage. Rendu des 40 (phrase de
+  `miss-tables-render`, queue de 2 s) identique à l'octet avant et
+  après. Les cases restantes ne sont pas resserrées (proposition 9).
+- **Correctif en passant** : la vitesse d'un `CHOR2` converti s'écrit
+  au nombre le plus court (`1.5462474`, pas `1.5462473630905151`) ;
+  `keys/orgue` et `essais/fx-chorus` corrigés à la main, rendu
+  inchangé.
+- **Effet de l'écriture au plus court** (26.B) : dans ces 40 fichiers,
+  un réglage de page écrit à son défaut a quitté le fichier.
+- **Empreinte `params` de `miss-match`** : changée pour ces 40 patchs
+  (un jeu d'exemples tiré avant la migration ne leur correspond plus).
+- **Manuel** : `18b-effets.md` repris (« Une case, un effet », section
+  nouvelle « Les pages de réglages » avec l'exemple du peigne, la table
+  des pages, la lecture des pictogrammes ; effets calés, `DIST`,
+  modulation, recettes et table des réglages réécrits sous les
+  nouveaux noms, colonne « Route ») ; `18c-bus.md` (« Trois pages sur
+  les écrans », écriture au plus court de l'objet `"bus"`) ;
+  `20-patch.md` (réglages de page, section « Anciens patchs » avec la
+  table de conversion et `--migrate`) ; `49-impl-effets.md` (formules
+  sous les nouveaux noms, routes) ; mentions de `21-charge.md` et
+  `31-etat.md`. Images : `18b-icone-page-noise`, `18b-icone-page-gate`,
+  `18c-icone-page-dly` ajoutées ; `18b-icone-page-fx`,
+  `-fx-souffle`, `-dist` et `18c-icone-page-bus` refaites.
+- **Laissé tel quel** : la ligne `FX plein` du banc
+  (`21-charge.md`) cite `COMB2`, mesure d'avant la slice 26, non
+  refaite ; les noms longs des types de `DIST` (`LIN FOLD`,
+  `SIN FOLD`...) restent dans la prose, à côté du nom du patch.
+- **Commit** : les 40 patchs migrés ont embarqué les retouches de
+  macros d'une autre session qui étaient dans les mêmes fichiers
+  (accord de l'utilisateur du 2026-12-29).
 
 **Découpage proposé :**
 
