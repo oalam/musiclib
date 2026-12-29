@@ -7941,6 +7941,226 @@ CONTROL (sans rôle jusque-là), choisi sur sa place, à gauche des
    au clavier du Mac. Un effet posé depuis la MK2 n'est donc gardé que
    si le patch est sauvé au Mac.
 
+## Slice 26 : une case = un effet, une page par effet (cadrée le 2026-12-28, 7 points arbitrés et 7 propositions confirmées le 2026-12-29 ; les 4 questions tranchées le 2026-12-29 ; propositions 1 à 7 des pages de réglages confirmées le même jour ; rien de codé)
+
+Exemple visé : page `FX`, CONTROL tenu, l'encodeur 3 pose `COMB` dans la
+case 3. CONTROL relâché, l'encodeur monte de 0 à 60 : le peigne sonne
+tout de suite, accordé sur fa 2, sa note par défaut. Flèche bas : page
+`FX.COMB`, la case `NOTE` passe à la# 2. Sauver écrit dans le patch
+`"fx3.type": "COMB"`, `"fx3.value": 0.6` et `"fx.comb.note": 10` ; un
+peigne laissé sur fa 2 n'écrit pas la troisième ligne.
+
+Demande de l'utilisateur du 2026-12-28, pour `miss-tables` et
+`miss-track` : faire comme le delay des Elektron, un seul potard qui
+donne le niveau de l'effet (0 = pas d'effet) et une autre page qui le
+configure, avec des défauts.
+
+D'où on part : une case tient un paramètre. Le principal (`COMB`) met
+l'effet en circuit, son second (`COMB2`) occupe une autre case ; les
+autres réglages sont hors case (`fx.filt.res`, les six `fx.dist.*`...),
+sur les pages `FX2` et `FX.DIST`. Relevé du jour sur les 215 patchs :
+40 portent un second dans une case (`DIST2` 30 fois, `NOISE2` 3,
+`CHOR2` 2, `FLNG2` 2, `LFO2`, `GATE2`, `COMB2` 1 fois chacun), une seule
+route vise un second (`keys/orgue`, `macro3` vers `CHOR2`), aucun patch
+n'a ses 8 cases pleines.
+
+**Arbitré par l'utilisateur le 2026-12-28 :**
+
+1. **Les seconds sortent des cases.** Une case = un effet = son niveau,
+   0 pour hors circuit. Tous les autres réglages vont sur la page de
+   l'effet.
+2. **Les réglages de page vivent dans le patch**, et seulement ceux qui
+   s'écartent du défaut. Les défauts sont ceux de `libs/fx`.
+3. **Même modèle dans `miss-track`** : page par effet aux 8 encodeurs à
+   la place du menu `FX`, réglages par projet (son SPEC.md,
+   « Slice 15 »).
+4. **Ordre** : cadrage commun, code de `miss-tables` d'abord.
+5. **Plus de deux réglages par effet, dans un menu à part** (arbitré le
+   2026-12-29), comme les pages SEND FX des Elektron (`[FUNC]` +
+   `[FX]`, puis haut / bas) : SHIFT + bouton `FX`, une page par effet
+   de la chaîne. Les pages de réglages ne sont donc pas dans le module
+   `FX`, qui ne garde que les 8 cases.
+6. **Delay, réverbe et chorus reprennent tous les réglages des
+   Elektron** (arbitré le 2026-12-29).
+7. **Tous les réglages de chaque effet sont à écrire** (arbitré le
+   2026-12-29) : la table ci-dessous les donne page par page.
+
+Confirmé par l'utilisateur le 2026-12-29 (propositions du premier
+cadrage, numéros d'origine) :
+
+- (1) **Le niveau reste le principal d'aujourd'hui**, pas un dosage
+  sec / traité ajouté partout : drive pour `DIST`, réinjection pour
+  `COMB`, coupure bipolaire pour `FILT`.
+- (2) **Écriture des réglages** : un réglage à crans par son nom
+  (`"fx.dist.type": "DIODE"`, `"fx.gate.div": "1/8"`), la note du
+  peigne en demi-tons au-dessus de do 2 (0 à 36).
+- (7) **Écriture au plus court** : Sauver n'écrit un réglage de page
+  que s'il diffère du défaut, et retire la ligne quand il y revient.
+- (8) **Lecture des anciens patchs** : une case `COMB2`, `DIST2`... est
+  encore lue et convertie au chargement vers son réglage de page ; la
+  case est libérée.
+- (9) **Migration des 40 patchs** par un script rejouable, hors
+  entraînement de `miss-match` (elle change leur empreinte `params`).
+  Les cases restantes ne sont pas resserrées.
+- (10) **Une route peut viser un réglage de page**. La route de
+  `keys/orgue` vers `CHOR2` devient une route vers la vitesse du
+  chorus. Règle le constat du 2026-12-28 sur `fx.dist.freq` et
+  `fx.dist.bias`.
+- (11) **Vignettes** des seconds reprises sur leur page.
+
+Les propositions 3, 4, 5 et 12 du premier cadrage tombent avec
+l'arbitrage 5 ; la 6 (bus dans le patch) est reprise plus bas.
+
+### Pages de réglages (proposées et confirmées le 2026-12-29)
+
+Une page = 8 cases, 4 par écran. Colonne « État » : *en service* (le
+réglage existe), *case* (c'était un second), *constante* (valeur figée
+dans `libs/fx`, à ouvrir), *à écrire* (traitement qui n'existe pas).
+
+**Delay, réverbe, chorus : case pour case les pages des Elektron.**
+Delay et réverbe relus dans la fiche
+`digitakt/kb/fiches/3-sons-transitions/06-send-fx-compresseur.md` ; le
+chorus est cité de mémoire d'après le Digitone, à vérifier sur son
+manuel avant de coder.
+
+| Page | Écran gauche | Écran droit |
+|---|---|---|
+| `FX.DLY` | `TIME` `X` `WID` `FDBK` | `HPF` `LPF` `REV` `VOL` |
+| `FX.REV` | `PRE` `DEC` `FREQ` `GAIN` | `HPF` `LPF` – `VOL` |
+| `FX.CHOR` | `DEP` `SPD` `HPF` `WID` | `DEL` `REV` – `VOL` |
+
+| Case | Rôle | État | Défaut |
+|---|---|---|---|
+| `FX.DLY` `TIME` | temps en 128es de mesure, de 1 à 128 | en service, 4 valeurs aujourd'hui | 24 (3/16 de mesure : 128 x 3 / 16 = 24) |
+| `X` | ping-pong, oui / non | à écrire | non |
+| `WID` | largeur stéréo, -64 à 63 | à écrire | 0 |
+| `FDBK` | réinjection | en service | 0,5 |
+| `HPF`, `LPF` | filtres dans la boucle | à écrire ; `HPF` remplace `lowcut` côté delay | hors circuit |
+| `REV` | envoi des échos à la réverbe | à écrire : aujourd'hui les échos suivent l'envoi `REV` de la partie | à arbitrer (question 2) |
+| `VOL` | niveau du retour | constante (plein niveau) | plein |
+| `FX.REV` `PRE` | pré-délai | à écrire | 0 |
+| `DEC` | durée, de 0,3 à 12 s | en service (`reverb.time`) | 3 s |
+| `FREQ`, `GAIN` | étagère : amorti des aigus de la queue | à écrire | neutre |
+| `HPF`, `LPF` | filtres de l'entrée | à écrire ; `HPF` remplace `lowcut` côté réverbe | hors circuit |
+| `VOL` | niveau du retour | constante (0,27) | 0,27 |
+| `FX.CHOR` `DEP` | profondeur | constante (4 ms autour de 12 ms), liée au niveau aujourd'hui | 4 ms |
+| `SPD` | vitesse, de 0,1 à 5 Hz | case (`CHOR2`) | 0,6 Hz |
+| `HPF` | le grave reste sec en dessous | constante (150 Hz) | 150 Hz |
+| `WID` | largeur stéréo | constante (droite décalée d'un quart de tour) | celle d'aujourd'hui |
+| `DEL`, `REV` | envois du chorus au delay et à la réverbe | à écrire | 0 |
+| `VOL` | niveau des voix | constante (moitié sec, moitié voix à fond) | celui d'aujourd'hui |
+
+**Les autres effets** (rien à reprendre des Elektron, cases rangées
+par nous) :
+
+| Page | Écran gauche | Écran droit |
+|---|---|---|
+| `FX.FILT` | `RES` – – – | – – – – |
+| `FX.COMB` | `NOTE` `FMAX` – – | – – – – |
+| `FX.NOISE` | `TYP` `RES` `LOW` `HIGH` | `RISE` – – `LVL` |
+| `FX.DIST` | `TYP` `BIAS` – `MIX` | `FLT` `SHP` `FREQ` `RES` |
+| `FX.GATE` | `DIV` `OPEN` `EDGE` – | – – – – |
+| `FX.DROP` | `MAX` `EDGE` – – | – – – – |
+| `FX.FLNG` | `RATE` `FBK` `LONG` `SHRT` | `FHPF` – – `MIX` |
+| `FX.LFO` | `RATE` `WAVE` `RCH` – | – – – – |
+
+| Case | Rôle | État | Défaut |
+|---|---|---|---|
+| `FX.FILT` `RES` | résonance | en service (`fx.filt.res`) | 0,2 |
+| `FX.COMB` `NOTE` | note, de do 2 à do 5 | case (`COMB2`) | fa 2 |
+| `FMAX` | réinjection à fond de course | constante | 0,97 |
+| `FX.NOISE` `TYP` | forme, 8 crans | case (`NOISE2`) | `UP` |
+| `RES` | Q des filtres, de 0,5 à 16 | en service (`fx.noise.res`) | 4 |
+| `LOW`, `HIGH` | bornes de la course de la coupure | constantes | 200 Hz, 12 kHz |
+| `RISE` | montée du niveau des formes filtrées | constante | 18 dB |
+| `LVL` | niveau du souffle | en service (`fx.noise.level`) | 0,25 |
+| `FX.DIST` `TYP` | forme, 12 crans | case (`DIST2`) | `TUBE` |
+| `BIAS` `MIX` `FLT` `SHP` `FREQ` `RES` | les six `fx.dist.*` | en service | inchangés |
+| `FX.GATE` `DIV` | division, 5 crans | case (`GATE2`) | 3/16 |
+| `OPEN` | part de la division où la porte est ouverte | constante | 0,25 |
+| `EDGE` | lissage des bords | constante, commune à `DROP` | 1,5 ms |
+| `FX.DROP` `MAX` | part de trous à fond de course | constante | 90 % |
+| `FX.FLNG` `RATE` | durée du balayage, 6 crans | case (`FLNG2`) | 4 mesures |
+| `FBK` | réinjection à fond | en service (`fx.flng.feedback`) | 0,6 |
+| `LONG`, `SHRT` | retard à l'origine et à mi-balayage | constantes | 6 ms, 0,3 ms |
+| `FHPF` | la réinjection ne reprend que ce qui est au-dessus | constante | 150 Hz |
+| `MIX` | part du signal retardé à fond | constante | 0,5 |
+| `FX.LFO` `RATE` | période, 8 crans | case (`LFO2`) | 1 mesure |
+| `WAVE` | forme | en service (`fx.lfo.wave`) | `TRI` |
+| `RCH` | portée à fond, en part de la course de la cible | constante | 0,5 |
+
+`KILL`, `LOFI` et `GAIN` n'ont pas de page : `KILL` et `GAIN` n'ont
+qu'un niveau, la course de `LOFI` enchaîne saturation puis réduction
+par une loi faite d'un bloc (`libs/fx/Lofi.cpp`), sans constante à
+ouvrir telle quelle. Soit 11 pages au plus, 8 au pire dans une partie.
+
+Hors page, à garder : `delay.rise` et `bus.drive`, qui n'ont pas de
+place sur les pages des Elektron (question 3).
+
+**Propositions, confirmées par l'utilisateur le 2026-12-29 :**
+
+1. **Parcours** : SHIFT + bouton `FX` ouvre la page du premier effet
+   réglable de la chaîne ; haut / bas passe au suivant, dans l'ordre
+   des cases ; un effet sans page est sauté. Bouton `FX` seul : retour
+   aux 8 cases.
+2. **Noms des pages** `FX.DLY`, `FX.REV`, `FX.CHOR`... (écriture de
+   l'utilisateur), et noms du patch en `fx.<effet>.<réglage>` ; delay
+   et réverbe gardent l'objet `"bus"`.
+3. **Plages** : celles des Elektron à l'écran (0 à 127, -64 à 63) ;
+   dans le patch, l'unité réelle quand elle parle (Hz, s, ms, dB).
+4. **Les défauts reproduisent le son d'aujourd'hui** : un patch qui ne
+   cite aucun nouveau réglage sort au bit près comme avant (test de
+   non-régression sur le rendu).
+5. **Le bus reste dans le patch**, objet `"bus"`, écrit au plus court ;
+   la cible « le bus passe dans le projet » du SPEC.md est retirée. Bus
+   commun aux deux parties : règle actuelle gardée, le dernier patch
+   chargé qui porte un objet `"bus"` le règle.
+6. **`mr-brain`** : SHIFT + bouton d'écran 8 est une commande nouvelle,
+   à cadrer de son côté (slice à ouvrir dans son journal).
+7. **Clavier du Mac** : la touche qui tient lieu de SHIFT + `FX` est à
+   choisir en codant 26.B.
+
+**Tranché par l'utilisateur le 2026-12-29** (les quatre questions du
+cadrage) :
+
+1. **Le chorus devient un envoi commun**, comme sur les Elektron : un
+   seul chorus pour les deux parties, la case `CHOR` est le niveau
+   d'envoi, ses cases `DEL`, `REV` et `VOL` dosent son retour.
+   Condition posée : que la mise en commun économise du traitement, à
+   mesurer au banc en 26.G (un chorus au lieu de deux). Conséquences :
+   la place de la case `CHOR` dans la chaîne ne change plus rien au son,
+   comme `DLY` et `REV` ; les 24 patchs qui portent `CHOR` sont à
+   réécouter, un insert placé avant une saturation ne sonnera plus
+   pareil.
+2. **`REV` du delay à 0 par défaut** : les échos sortent secs. Les
+   patchs qui ont les deux envois changent de son ; la proposition 4
+   (rendu au bit près) ne vaut donc pas pour eux, ni pour ceux qui
+   portent `CHOR`.
+3. **Page `BUS` gardée, réduite à `RISE` et `DRV`**, dernière du
+   parcours ; à juger à l'usage.
+4. **Toutes les constantes sont ouvertes** : les 12 de la table
+   (`FMAX`, `LOW`, `HIGH`, `RISE`, `OPEN`, `EDGE`, `MAX`, `LONG`,
+   `SHRT`, `FHPF`, `MIX`, `RCH`).
+
+**Découpage proposé :**
+
+| Lot | Contenu |
+|---|---|
+| 26.A | moteur : seconds sortis des cases, type des cases réduit à 14, réglages *case* et *constante* dans le patch, lecture des anciens patchs, non-régression du rendu sur les 215 patchs |
+| 26.B | façade : menu des pages de réglages, parcours selon la chaîne, vignettes, écriture au plus court |
+| 26.C | routes vers les réglages de page |
+| 26.D | migration des 40 patchs, `manual/20-patch.md` et le chapitre des effets |
+| 26.E | delay des Elektron : `TIME` en 128es, `X`, `WID`, `HPF`, `LPF`, `REV`, `VOL` |
+| 26.F | réverbe des Elektron : `PRE`, `FREQ`, `GAIN`, `HPF`, `LPF`, `VOL` |
+| 26.G | chorus des Elektron : `DEP`, `HPF`, `WID`, `DEL`, `REV`, `VOL`, selon la question 1 |
+
+26.E à 26.G touchent `libs/fx`, donc `miss-track` : son rendu ne doit
+pas changer aux défauts.
+
+Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
+d'un même effet, de nouveaux effets, le compresseur des Elektron, les
+effets de boucle de `miss-track`.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

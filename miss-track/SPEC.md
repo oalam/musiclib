@@ -1107,6 +1107,7 @@ question 16 les retient.
 | 12 | Clock tirée de l'audio quand aucune clock MIDI n'arrive : tempo, temps et barre de mesure devinés sur l'entrée, pour capturer un lecteur du Mac routé dans BlackHole | demandée, arbitrée et codée le 2026-12-19 (v0.35.0, cf. « Slice 12 », 281 tests verts) ; essayée dans l'app le même jour sur un lecteur routé dans BlackHole, jugée bonne par l'utilisateur ; la grille repart encore trop souvent sur le morceau rejoué hors ligne, à régler sur des morceaux à tempo connu |
 | 13 | 8 types de scène aux 8 boutons au-dessus des écrans de la MK2, 8 variations par banque aux boutons GROUP A à H, reclic = banque suivante, scène toujours posée en B ; l'emplacement A n'est plus exposé, les pads sont libérés | demandée et cadrée le 2026-12-19 (cf. « Slice 13 ») ; modèle, types, reclic, écrans et repli `mr-brain trackz` arbitrés par l'utilisateur ; 13.A à 13.D codées le 2026-12-19 (v0.40.0), validées à l'essai sur la MK2 le 2026-12-21 ; proposition 6 révisée (la scène suit la banque) et réglage local à la scène ajouté le même jour ; 13.F faite le 2026-12-21 (`project-5.json` rangé par type, 52 scènes, à écouter) ; reste 13.E |
 | 14 | Valeur de départ d'un verrou : bouton de scène tenu + encodeur écrit le départ fader côté A, l'arrivée côté B ; le fondu va de l'un à l'autre | demandée et cadrée le 2026-12-19 (cf. « Slice 14 ») ; modèle, geste et les 3 questions arbitrés par l'utilisateur ; 14.A codée le 2026-12-19 (v0.41.0), validée à l'essai sur la MK2 le 2026-12-21 ; 14.B (projets) et 14.C (écrans, README) codées le 2026-12-21 (v0.42.0), `SAVE` puis `LOAD` des départs à essayer |
+| 15 | Une case = un effet = son niveau ; les seconds quittent les cases pour une page de réglages par effet aux 8 encodeurs, par projet ; le menu `FX` disparaît | cadrée le 2026-12-28 (cf. « Slice 15 », et `miss-tables/ARBITRAGES.md`, « Slice 26 ») ; 3 points arbitrés, propositions 1 à 8 à confirmer ; rien de codé, `miss-tables` d'abord |
 
 Critère de fin du projet :
 
@@ -4984,6 +4985,94 @@ Découpage proposé :
 Hors périmètre : une courbe autre que la droite, plus de deux points
 par paramètre, la remise en service de l'emplacement A, un départ commun
 à toutes les scènes.
+
+## Slice 15 : une case = un effet, une page par effet (cadrée le 2026-12-28, 3 points arbitrés, propositions 1 à 8 à confirmer, rien de codé)
+
+Exemple visé : scène 03 en B, la case 4 tient `GATE` à 80 %. Le geste
+d'ouverture sur l'encodeur 4 (à arbitrer, proposition 3) : les deux
+écrans montrent la page `GATE`, l'encodeur 1 tient `DIV`, de `3/16` à
+`1/8`. La boucle se hache en croches dans toutes les scènes du projet.
+Le geste de retour : les 8 cases reviennent.
+
+Demande de l'utilisateur du 2026-12-28, commune avec `miss-tables` :
+comme le delay des Elektron, un potard pour le niveau de l'effet, une
+autre page pour le configurer, avec des défauts. Le cadrage commun et
+la table des effets partagés (case, niveau, réglages de page, défauts)
+sont dans `miss-tables/ARBITRAGES.md`, « Slice 26 », qui fait foi ;
+`miss-tables` se code d'abord.
+
+**Arbitré par l'utilisateur le 2026-12-28 :**
+
+1. **Les seconds sortent des cases** : `GATE2`, `DUCK2`, `COMB2`,
+   `LFO2`, `RTRG2`, `SCAT2`, `NOISE2`, `FLNG2`, `CHOR2`, `RISE`,
+   `GRAIN2`. La liste de choix d'une case passe de 30 à 19 paramètres
+   (30 - 11 = 19). Remplace le point 4 de la slice 10 (« 2 paramètres
+   par effet, au plus »).
+2. **Une page par effet, aux 8 encodeurs**, à la place du menu `FX`.
+   Revient sur « pas de seconde page » (§ Effets sur la boucle,
+   2026-12-08).
+3. **Réglages de page par projet**, hors scènes : une scène ne
+   verrouille que les niveaux de ses 8 cases.
+
+Arbitré le 2026-12-29 dans la slice 26 de `miss-tables`, et valable
+ici : plus de deux réglages par effet, pages de réglages dans un menu à
+part (SHIFT + bouton `FX` sur le synthé), delay, réverbe et chorus avec
+tous les réglages des Elektron, tous les réglages de chaque effet
+écrits page par page. Les pages des effets partagés sont celles de la
+slice 26 ; la table ci-dessous ne donne que les effets de boucle. Tranché
+le même jour : le chorus est un envoi, la case `REV` du delay vaut 0
+par défaut, toutes les constantes sont ouvertes. `miss-track` n'a pas
+de bouton `FX` : geste d'ouverture en proposition 3.
+
+**Effets propres à `miss-track`** (les autres : table de la slice 26 de
+`miss-tables`) :
+
+| Case | Niveau (la case) | Réglages de la page, défaut |
+|---|---|---|
+| `DLY` | envoi | `TIME` 3/16, `FBK` 50 %, `RISE` (ex-case) 0, `LCUT` |
+| `FRZ` | gel du delay | aucun ; reste une case, c'est un geste de jeu |
+| `REV` | envoi | `LCUT` |
+| `RTRG` | taille du grain | `DIV` 1/8, `MODE` `STEP`, `DROP` (ex-`RTRG2`) 0 |
+| `SPD` | vitesse, bipolaire | aucun |
+| `SCAT` | part des tranches déplacées | `REV` (ex-`SCAT2`) 0 |
+| `GRAIN` | fondu vers la nappe | `SIZE` (ex-`GRAIN2`) 80 ms |
+| `DUCK` | profondeur | `REL` (ex-`DUCK2`) 150 ms |
+| `NOISE` | position | `TYPE` `UP`, `LVL`, `RES` |
+
+**Propositions, à confirmer :**
+
+1. **Le niveau reste le principal d'aujourd'hui** (proposition 1 de la
+   slice 26). OK
+2. **Conséquence assumée de l'arbitrage 3** : la note du `COMB`, la
+   division du `GATE` ou la forme du `NOISE` ne changent plus d'une
+   scène à l'autre. Les pages de scènes écrites le 2026-12-13
+   (`DIRTY COMB`, `POLTERGEIST +`...) qui verrouillent un second sont à
+   revoir. OK
+3. **Geste d'ouverture de la page** (proposition du 2026-12-29, à la
+   demande de l'utilisateur) : **BROWSE**, à gauche des écrans. Un
+   appui ouvre la page du premier effet réglable du gabarit de la
+   scène en B, la LED de BROWSE s'allume ; les deux flèches sous
+   BROWSE passent à l'effet réglable précédent ou suivant, dans
+   l'ordre des cases ; un second appui rend les 8 cases. C'est le
+   parcours des Elektron (`[FUNC]` + `[FX]`, puis haut / bas). BROWSE
+   et ses flèches n'ont pas de rôle dans `miss-track` et sont lus par
+   `libs/mk2` (`browse`, `browseLeft`, `browseRight`). CONTROL est
+   écarté : dans `mr-brain`, CONTROL + encodeur pose un effet. Sur le
+   synthé le geste est SHIFT + bouton `FX` : les deux instruments
+   n'ont pas le même, faute de bouton `FX` ici. OK
+4. **Rien ne bloque le jeu page ouverte** : fader, capture et boutons
+   de scène agissent, comme menu ouvert aujourd'hui. OK
+5. **Le menu garde `SCENE` et `PROJECT`** ; la rubrique `FX` disparaît. OK
+6. **Projets relus** : un verrou sur un second est gardé dans le
+   fichier et ne joue plus ; une case qui tenait un second est vidée.
+   Les réglages de page s'écrivent dans le projet quand ils s'écartent
+   du défaut. OK
+7. **Case `LFO`** : elle module toujours la case d'avant ; sa période
+   et sa forme vont sur sa page. OK
+8. **Vignettes** : celles des seconds sont reprises sur les pages. OK
+
+Hors périmètre : réglages de page par scène, dosage sec / traité par
+effet, nouveaux effets.
 
 ## Clavier du Mac à la place de la MK2 (outil d'essai, demandé et codé le 2026-12-10, v0.24.0, à essayer)
 
