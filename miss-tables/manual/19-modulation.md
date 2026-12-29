@@ -219,7 +219,7 @@ La modulation est calculée 750 fois par seconde. Entre deux valeurs :
 | hauteur (`voice.pitch`, `opN.ratio`, `opN.detune`, `opN.pitch`) | saute par marches de 1,33 ms, sauf LFO à 20 Hz ou plus |
 | temps d'enveloppe (`*.attack`, `.decay`, `.sustain`, `.release`) | lus à la note dans le patch : une route vers eux est sans effet |
 | vitesse, fondu et phase d'un LFO | modulables, avec un bloc de retard |
-| case d'effet (`fxN.value`) et réglage de page d'un effet (`fx.chor.rate`, `fx.dist.freq`, `fx.noise.level`...) | une valeur pour toute la partie : une source de voix est lue sur la dernière note jouée, molettes et macros en direct ; la case glisse, le réglage de page est lu sans lissage |
+| case d'effet (`fxN.value`) et réglage de page d'un effet (`fx.dist.freq`, `fx.noise.level`...) | une valeur pour toute la partie : une source de voix est lue sur la dernière note jouée, molettes et macros en direct ; la case glisse, le réglage de page est lu sans lissage |
 
 ## Recettes de routes
 

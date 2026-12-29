@@ -1,4 +1,4 @@
-# Bus : delay et réverbe
+# Bus : delay, réverbe et chorus
 
 Le delay répète le son, la réverbe le prolonge dans une salle. Sur une
 table de mixage, ce sont les deux effets branchés sur les départs
@@ -27,21 +27,24 @@ Trajet :
 partie (après ses effets et GAIN) = P
 
 P ------------------------------------------------> (+) -> overdrive -> limiteur -> sortie
-P x DLY -> delay (HPF, LPF dans la boucle) -> échos D -> largeur, VOL -> (+)
-P x REV + D x delay.reverb -> HPF, LPF -> pré-délai -> réverbe -> VOL -> (+)
+P x CHOR -> HPF -> chorus -> voix C -> largeur, VOL -> (+)
+P x DLY + C x chorus.delay -> delay (HPF, LPF dans la boucle) -> échos D -> largeur, VOL -> (+)
+P x REV + D x delay.reverb + C x chorus.reverb -> HPF, LPF -> pré-délai -> réverbe -> VOL -> (+)
 ```
 
-## Trois pages sur les écrans
+## Quatre pages sur les écrans
 
 Les réglages du bus sont rangés comme ceux des autres effets, dans le
 menu des réglages (touche `X` du Mac, voir « Effets », « Les pages de
-réglages ») : la page du delay et celle de la réverbe apparaissent
-quand leur case est posée, la page `BUS` est toujours la dernière.
+réglages ») : la page du delay, celle de la réverbe et celle du chorus
+apparaissent quand leur case est posée, la page `BUS` est toujours la
+dernière.
 
 | Page | Quand elle apparaît | Cases |
 |---|---|---|
 | `FX.DLY` | une case `DLY` est posée | `TIME` `X` `WID` `FDBK` à gauche, `HPF` `LPF` `REV` `VOL` à droite : case pour case la page delay des machines Elektron (voir « Le delay ») |
 | `FX.REV` | une case `REV` est posée | `PRE` `DEC` `FREQ` `GAIN` à gauche, `HPF` `LPF` – `VOL` à droite : case pour case la page réverbe des machines Elektron (voir « La réverbe ») |
+| `FX.CHOR` | une case `CHOR` est posée | `DEP` `SPD` `HPF` `WID` à gauche, `DEL` `REV` – `VOL` à droite : case pour case la page chorus des machines Elektron (voir « Le chorus ») |
 | `BUS` | toujours, en dernier | `RISE` : la montée des échos ; `DRV` : l'overdrive |
 
 Exemple : allonger les échos du patch `fx-delay`. Touche `X` : la page
@@ -235,6 +238,61 @@ mixage : ils agissent à chaque tour de la queue, donc sur sa durée dans
 l'aigu, pas sur son timbre d'un coup. `LPF`, lui, agit une fois, avant
 la salle.
 
+## Le chorus
+
+Un chorus double le son : il en fait des copies très légèrement en
+retard, dont le retard bouge lentement. L'oreille n'entend pas un écho
+(12 ms, c'est trop court) mais plusieurs instruments qui jouent la même
+chose sans être tout à fait ensemble, comme un pupitre de violons au
+lieu d'un seul. Comme les copies de gauche et de droite ne bougent pas
+en même temps, le son s'élargit.
+
+Depuis la version 0.79, le chorus n'est plus un effet de la partie mais
+un **envoi commun**, comme le delay et la réverbe et comme sur les
+machines Elektron : il n'y en a qu'un pour les deux parties, la case
+`CHOR` dit combien la partie lui envoie, et il **ajoute** ses voix au
+son, qui reste entier. La place de la case dans la chaîne ne change
+donc plus rien. La page :
+
+```
+DEP  SPD  HPF  WID  |  DEL  REV  –  VOL
+```
+
+Exemple, le patch `essais/fx-chorus` : une nappe élargie, chorus lent.
+
+```json
+"params": { "fx1.type": "CHOR", "fx1.value": 0.9 },
+"bus": { "chorus.speed": 0.5814823 }
+```
+
+![Page FX.CHOR du patch fx-chorus](img/18c-icone-page-chor.svg)
+
+- **`DEP`** (`chorus.depth`) : de combien le retard des voix bouge
+  autour de 12 ms, en ms, de 0 à 8, 4 par défaut. À 0, les voix ne
+  bougent plus : il reste un doublage fixe, qui creuse le son sans
+  l'animer. Vers 8, le désaccord s'entend, surtout à vitesse élevée.
+- **`SPD`** (`chorus.speed`) : la vitesse du mouvement, de 0.1 à 5 Hz,
+  0.6 par défaut. Lente, la nappe respire ; au-delà de 3 Hz, c'est un
+  vibrato d'orgue.
+- **`HPF`** (`chorus.hpf`) : rien n'entre dans le chorus en dessous,
+  en Hz, 150 par défaut (pente de 24 dB). Le grave reste au centre et
+  ne flotte pas. À 0, hors circuit, l'écran écrit `OFF`.
+- **`WID`** (`chorus.width`) : largeur des voix, de -1 à 1. À 0,
+  telles quelles ; à -1, mono : le chorus épaissit sans élargir ; vers
+  1, ce qui distingue la gauche de la droite est amplifié.
+- **`DEL`** (`chorus.delay`) et **`REV`** (`chorus.reverb`) : envois
+  des voix au delay et à la réverbe, à 0 par défaut. Chacun ouvre son
+  effet à lui seul, même sans case `DLY` ou `REV` dans la partie.
+- **`VOL`** (`chorus.volume`) : niveau des voix, 0.5 par défaut. Avec
+  la case `CHOR` à fond, les voix sortent à moitié du niveau du son.
+
+Ce qui a changé de son : avant, le chorus remplaçait une part de l'aigu
+du son par ses voix, et sa profondeur suivait le niveau de la case ;
+il ajoute maintenant ses voix au son entier, à profondeur fixe. Les 24
+patchs de la bibliothèque qui portent `CHOR` sont un peu plus forts et
+plus larges, et sont à réécouter. Un chorus placé avant une saturation
+ne passe plus dedans.
+
 ## L'ancien coupe-bas
 
 Jusqu'à la version 0.78, un seul réglage, `lowcut`, retirait le grave
@@ -303,6 +361,9 @@ même s'il porte un objet `"bus"`.
 | doublage serré | `DLY` 0.3, `delay.time` 8, `delay.feedback` 0.2 |
 | ping-pong en croches | `DLY` 0.6, `delay.time` 16, `delay.ping` `ON`, `delay.feedback` 0.6 |
 | échos lointains, sans le son direct des échos | `DLY` 0.5, `delay.reverb` 0.8, `delay.volume` 0.2, `reverb.time` 4 |
+| nappe large | `CHOR` 0.9, `chorus.speed` 0.6 |
+| doublage fixe, sans mouvement | `CHOR` 0.6, `chorus.depth` 0, `chorus.width` 1 |
+| chorus noyé dans la salle | `CHOR` 0.7, `chorus.reverb` 0.6, `chorus.volume` 0.3 |
 | salle discrète | `REV` 0.2, `reverb.time` 1.5 |
 | nappe noyée | `REV` 0.5, `reverb.time` 6, `reverb.hpf` 100 |
 | salle qui laisse la note devant | `REV` 0.4, `reverb.pre` 80, `reverb.time` 2.5 |
@@ -336,4 +397,11 @@ musicaux ou deviennent-ils aigres.
 | `bus.reverb.hpf` | passe-haut à l'entrée de la réverbe, en Hz (0 : hors circuit ; `HPF`) | 0 à 2000 | 0 |
 | `bus.reverb.lpf` | passe-bas à l'entrée de la réverbe, en Hz (20 000 : hors circuit ; `LPF`) | 200 à 20000 | 20000 |
 | `bus.reverb.volume` | niveau du retour de la réverbe (`VOL`) | 0 à 1 | 0.27 |
+| `bus.chorus.depth` | écart du retard des voix du chorus autour de 12 ms, en ms (page `FX.CHOR`, `DEP`) | 0 à 8 | 4 |
+| `bus.chorus.speed` | vitesse du chorus, en Hz (`SPD`) | 0.1 à 5 | 0.6 |
+| `bus.chorus.hpf` | rien n'entre dans le chorus en dessous, en Hz (0 : hors circuit ; `HPF`) | 0 à 2000 | 150 |
+| `bus.chorus.width` | largeur des voix : -1 mono, 0 telles quelles, 1 côtés doublés (`WID`) | -1 à 1 | 0 |
+| `bus.chorus.delay` | envoi des voix au delay (`DEL`) | 0 à 1 | 0 |
+| `bus.chorus.reverb` | envoi des voix à la réverbe (`REV`) | 0 à 1 | 0 |
+| `bus.chorus.volume` | niveau des voix (`VOL`) | 0 à 1 | 0.5 |
 | `bus.drive` | overdrive de toute la sortie, avant le limiteur (0 : hors circuit ; page `BUS`, `DRV`) | 0 à 1 | 0 |

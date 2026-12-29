@@ -11,8 +11,7 @@
     "amp.release": 0.04,
     "amp.level": 0.32,
     "fx1.type": "CHOR",
-    "fx1.value": 0.6,
-    "fx.chor.rate": 1.5462474
+    "fx1.value": 0.6
   },
   "routes": [
     {
@@ -36,14 +35,12 @@
       "depth": 0.25
     },
     {
-      "source": "macro3",
-      "dest": "fx.chor.rate",
-      "depth": 0.15
-    },
-    {
       "source": "macro4",
       "dest": "fx1.value",
       "depth": 0.2
     }
-  ]
+  ],
+  "bus": {
+    "chorus.speed": 1.5462474
+  }
 }

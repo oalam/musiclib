@@ -370,7 +370,7 @@ namespace misstables
         // Effets de la partie, a la cadence de sortie.
         const bool routed = modulateFx(part);
         target.fx.process(left, right, frames, target.fxSettingsRouted ? target.fxParams : params, target.delaySend.data(), target.reverbSend.data(), position_,
-                          ticksPerSample, routed ? &target.fxShift : nullptr);
+                          ticksPerSample, routed ? &target.fxShift : nullptr, target.chorusSend.data());
         // Niveau du patch (slice 22.B) : a 0 dB et sans glissement en cours,
         // rien n'est touche. Les envois suivent : le bus lit ce signal.
         if (target.patchGain != 1.0f || target.patchGainNow != 1.0f)
@@ -395,6 +395,7 @@ namespace misstables
                 right[i] *= gainRight;
                 target.delaySend[static_cast<std::size_t>(i)] *= target.level;
                 target.reverbSend[static_cast<std::size_t>(i)] *= target.level;
+                target.chorusSend[static_cast<std::size_t>(i)] *= target.level;
             }
         }
     }
@@ -416,11 +417,12 @@ namespace misstables
                 right[i] += scratchRight_[k];
                 first.delaySend[k] += second.delaySend[k];
                 first.reverbSend[k] += second.reverbSend[k];
+                first.chorusSend[k] += second.chorusSend[k];
             }
         }
         position_ += static_cast<double>(frames) * ticksPerSample;
         // Bus delay / reverbe commun, puis le limiteur de sortie.
-        bus_.process(left, right, first.delaySend.data(), first.reverbSend.data(), frames, busParams_, parts_[0].controls.tempo);
+        bus_.process(left, right, first.delaySend.data(), first.reverbSend.data(), frames, busParams_, parts_[0].controls.tempo, first.chorusSend.data());
         for (int i = 0; i < frames; ++i)
             limiter_.process(left[i], right[i], true);
     }

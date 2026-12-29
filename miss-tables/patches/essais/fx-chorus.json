@@ -14,8 +14,7 @@
     "amp.sustain": 0.7,
     "amp.release": 0.5,
     "fx1.type": "CHOR",
-    "fx1.value": 0.9,
-    "fx.chor.rate": 0.5814823
+    "fx1.value": 0.9
   },
   "routes": [
     {
@@ -23,5 +22,8 @@
       "dest": "filter1.cutoff",
       "depth": 0.1
     }
-  ]
+  ],
+  "bus": {
+    "chorus.speed": 0.5814823
+  }
 }

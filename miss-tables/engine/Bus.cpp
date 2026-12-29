@@ -25,6 +25,14 @@ namespace misstables
             {"reverb.gain", 0.0f, 1.0f, 0.0f, true},    // GAIN : part des aigus gardee a chaque tour ; 0 : l'amorti d'origine
             {"reverb.lpf", 200.0f, 20000.0f, 20000.0f, true, {}, true}, // LPF : Hz, a l'entree ; 20 000 : hors circuit
             {"reverb.volume", 0.0f, 1.0f, fx::Reverb::returnLevel, true}, // VOL : niveau du retour
+            {"chorus.depth", 0.0f, static_cast<float>(fx::chorus::maxDepthMs), static_cast<float>(fx::chorus::depthMs), true}, // DEP : ecart des voix, en ms
+            {"chorus.speed", static_cast<float>(fx::chorus::slowHz), static_cast<float>(fx::chorus::fastHz),
+             static_cast<float>(fx::chorus::hz(469.0 / 1024.0)), true, {}, true}, // SPD : Hz ; 0,6 Hz, le neutre de l'ancien CHOR2
+            {"chorus.hpf", 0.0f, 2000.0f, static_cast<float>(fx::chorus::lowHz), true}, // HPF : Hz, rien n'entre en dessous ; 0 : hors circuit
+            {"chorus.width", -1.0f, 1.0f, 0.0f, true},  // WID : cotes des voix x (1 + width) ; -1 : mono
+            {"chorus.delay", 0.0f, 1.0f, 0.0f, true},   // DEL : envoi des voix au delay
+            {"chorus.reverb", 0.0f, 1.0f, 0.0f, true},  // REV : envoi des voix a la reverbe
+            {"chorus.volume", 0.0f, 1.0f, fx::chorus::mix, true}, // VOL : niveau des voix
         };
         return table;
     }
@@ -54,6 +62,7 @@ namespace misstables
         delay_.prepare(rate, bus::delayMaxSeconds);
         reverb_.prepare(rate, static_cast<double>(reverbSeconds_));
         drive_.prepare(rate);
+        chorus_.prepare(rate);
     }
 
     void FxBus::update(const BusParams& params, double tempo)
@@ -69,6 +78,13 @@ namespace misstables
         rise_ = std::clamp(static_cast<int>(std::lround(params[bus::delayRise])), -fx::delay::riseSemitones, fx::delay::riseSemitones);
         delay_.updateRise(delayOn_ ? rise_ : 0);
 
+        chorus_.setSend(static_cast<double>(params[bus::chorusDepth]),
+                        static_cast<double>(std::clamp(params[bus::chorusSpeed], static_cast<float>(fx::chorus::slowHz), static_cast<float>(fx::chorus::fastHz))),
+                        static_cast<double>(params[bus::chorusHpf]));
+        chorusWidth_ = std::clamp(params[bus::chorusWidth], -1.0f, 1.0f);
+        chorusToDelay_ = std::clamp(params[bus::chorusDelay], 0.0f, 1.0f);
+        chorusToReverb_ = std::clamp(params[bus::chorusReverb], 0.0f, 1.0f);
+        chorusVolume_ = std::clamp(params[bus::chorusVolume], 0.0f, 1.0f);
         reverb_.setPreDelay(static_cast<double>(params[bus::reverbPre]) * 0.001);
         reverb_.setInputFilters(static_cast<double>(params[bus::reverbHpf]), static_cast<double>(params[bus::reverbLpf]));
         reverb_.setShelf(static_cast<double>(std::clamp(params[bus::reverbFreq], 500.0f, 16000.0f)), params[bus::reverbGain]);
@@ -93,7 +109,7 @@ namespace misstables
     }
 
     void FxBus::process(float* left, float* right, const float* delaySend, const float* reverbSend, int frames,
-                        const BusParams& params, double tempo)
+                        const BusParams& params, double tempo, const float* chorusSend)
     {
         for (int i = 0; i < frames; ++i)
         {
@@ -107,9 +123,39 @@ namespace misstables
             float dl = 0.0f;
             float dr = 0.0f;
 
+            // Chorus : l'envoi dose ce qui entre, les voix sortent seules.
+            // Envoi ferme, la ligne finit (21 ms), puis le chorus s'eteint.
+            const float toChorus = chorusSend != nullptr ? chorusSend[i] : 0.0f;
+            float cl = 0.0f;
+            float cr = 0.0f;
+            if (!chorusOn_ && toChorus > 0.0f)
+            {
+                chorusOn_ = true;
+                chorusLevel_ = 0.0f;
+                chorus_.clear();
+            }
+            if (chorusOn_)
+            {
+                const float inL = toChorus * left[i];
+                const float inR = toChorus * right[i];
+                chorus_.processSend(inL, inR, cl, cr);
+                if (chorusWidth_ != 0.0f)
+                {
+                    const float mid = 0.5f * (cl + cr);
+                    const float side = 0.5f * (cl - cr) * (1.0f + chorusWidth_);
+                    cl = mid + side;
+                    cr = mid - side;
+                }
+                chorusLevel_ = std::max({std::abs(cl), std::abs(cr), std::abs(inL), std::abs(inR), chorusLevel_ * 0.99995f});
+                if (toChorus == 0.0f && chorusLevel_ < silence)
+                    chorusOn_ = false;
+            }
+            const bool voicesToDelay = chorusOn_ && chorusToDelay_ > 0.0f;
+            const bool voicesToReverb = chorusOn_ && chorusToReverb_ > 0.0f;
+
             // Delay : l'envoi dose ce qui entre, le retour sort a plein niveau.
             // Envoi ferme, la queue finit, puis la ligne est videe.
-            if (!delayOn_ && toDelay > 0.0f)
+            if (!delayOn_ && (toDelay > 0.0f || voicesToDelay))
             {
                 delayOn_ = true;
                 delayLevel_ = 0.0f;
@@ -118,11 +164,16 @@ namespace misstables
             }
             if (delayOn_)
             {
-                const float inL = toDelay * left[i];
-                const float inR = toDelay * right[i];
+                float inL = toDelay * left[i];
+                float inR = toDelay * right[i];
+                if (voicesToDelay)
+                {
+                    inL += chorusToDelay_ * cl;
+                    inR += chorusToDelay_ * cr;
+                }
                 delay_.process(inL, inR, dl, dr, length_, 0.0f, feedback_);
                 delayLevel_ = std::max({std::abs(dl), std::abs(dr), std::abs(inL), std::abs(inR), delayLevel_ * 0.99995f});
-                if (toDelay == 0.0f && delayLevel_ < silence)
+                if (toDelay == 0.0f && !voicesToDelay && delayLevel_ < silence)
                 {
                     delay_.clear();
                     delay_.updateRise(0);
@@ -143,9 +194,9 @@ namespace misstables
             // Reverbe : la partie au niveau de son envoi REV, les echos du
             // delay au niveau de delay.reverb, pris avant le niveau du retour.
             const bool echoes = delayOn_ && echoesToReverb_ > 0.0f;
-            if (!reverb_.on() && (toReverb > 0.0f || echoes))
+            if (!reverb_.on() && (toReverb > 0.0f || echoes || voicesToReverb))
                 reverb_.start();
-            if (!delayOn_ && !reverb_.on())
+            if (!delayOn_ && !reverb_.on() && !chorusOn_)
             {
                 drive_.process(left[i], right[i]); // bus eteint : le signal sort intact, hors overdrive
                 continue;
@@ -154,13 +205,20 @@ namespace misstables
             float wr = 0.0f;
             if (reverb_.on())
             {
-                const float send = toReverb * 0.5f * (left[i] + right[i]) + echoesToReverb_ * 0.5f * (dl + dr);
+                float send = toReverb * 0.5f * (left[i] + right[i]) + echoesToReverb_ * 0.5f * (dl + dr);
+                if (voicesToReverb)
+                    send += chorusToReverb_ * 0.5f * (cl + cr);
                 reverb_.process(send, wl, wr);
-                if (toReverb == 0.0f && !echoes && reverb_.level() < silence)
+                if (toReverb == 0.0f && !echoes && !voicesToReverb && reverb_.level() < silence)
                     reverb_.clear();
             }
             left[i] += delayVolume_ * dl + wl;
             right[i] += delayVolume_ * dr + wr;
+            if (chorusOn_)
+            {
+                left[i] += chorusVolume_ * cl;
+                right[i] += chorusVolume_ * cr;
+            }
             drive_.process(left[i], right[i]); // hors circuit a drive 0
         }
     }

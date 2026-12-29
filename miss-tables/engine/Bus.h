@@ -2,6 +2,7 @@
 
 #include "engine/Params.h"
 
+#include "fx/Chorus.h"
 #include "fx/Delay.h"
 #include "fx/Dist.h"
 #include "fx/Reverb.h"
@@ -26,7 +27,15 @@ namespace misstables
         // l'entree de la reverbe, celui du delay est delay.hpf.
         enum Param { delayTime, delayFeedback, delayRise, reverbHpf, reverbTime, drive,
                      delayPing, delayWidth, delayHpf, delayLpf, delayReverb, delayVolume,
-                     reverbPre, reverbFreq, reverbGain, reverbLpf, reverbVolume, count };
+                     reverbPre, reverbFreq, reverbGain, reverbLpf, reverbVolume,
+                     // Chorus en envoi commun (slice 26.G).
+                     chorusDepth, chorusSpeed, chorusHpf, chorusWidth, chorusDelay, chorusReverb, chorusVolume, count };
+
+        // Jusqu'a la slice 26.G le chorus etait un insert de la partie, sa
+        // vitesse un reglage de la partie. Un ancien patch est encore lu : sa
+        // valeur va a chorus.speed du bus, une route qui la visait est retiree.
+        inline constexpr std::string_view legacyChorusRate = "fx.chor.rate";
+        inline constexpr std::string_view chorusSpeedName = "chorus.speed";
 
         // Jusqu'a la slice 26.F un seul coupe-bas, « lowcut », tenait l'entree
         // du delay et celle de la reverbe. Un ancien patch est encore lu : sa
@@ -53,7 +62,9 @@ namespace misstables
     // Les reglages du bus, dans l'ordre de bus::Param ; noms sans « bus. »
     // (delay.time, delay.feedback, delay.rise, reverb.hpf, reverb.time, drive,
     // delay.ping, delay.width, delay.hpf, delay.lpf, delay.reverb, delay.volume,
-    // reverb.pre, reverb.freq, reverb.gain, reverb.lpf, reverb.volume).
+    // reverb.pre, reverb.freq, reverb.gain, reverb.lpf, reverb.volume,
+    // chorus.depth, chorus.speed, chorus.hpf, chorus.width, chorus.delay,
+    // chorus.reverb, chorus.volume).
     const std::vector<ParamInfo>& busTable();
     BusParams defaultBus();
     // Indice d'un reglage par son nom, -1 s'il n'existe pas.
@@ -83,11 +94,15 @@ namespace misstables
         // Reverbe (slice 26.F) : pre-delai, filtres de l'entree, etagere de
         // la queue et niveau du retour (fx::Reverb) ; a leurs defauts, la
         // reverbe sonne comme avant.
+        // Chorus (slice 26.G) : un seul, commun aux parties. chorusSend (nul :
+        // pas d'envoi) est le niveau des cases CHOR ; le chorus rend ses voix
+        // seules, dosees par chorus.volume, et peut les envoyer au delay
+        // (chorus.delay) et a la reverbe (chorus.reverb).
         void process(float* left, float* right, const float* delaySend, const float* reverbSend, int frames,
-                     const BusParams& params, double tempo);
+                     const BusParams& params, double tempo, const float* chorusSend = nullptr);
 
-        // Vrai tant que le delay ou la reverbe sonne.
-        bool ringing() const { return delayOn_ || reverb_.on(); }
+        // Vrai tant que le delay, la reverbe ou le chorus sonne.
+        bool ringing() const { return delayOn_ || reverb_.on() || chorusOn_; }
 
     private:
         void update(const BusParams& params, double tempo);
@@ -108,5 +123,9 @@ namespace misstables
         float reverbSeconds_ = static_cast<float>(fx::Reverb::defaultSeconds);
         bool delayOn_ = false;
         float delayLevel_ = 0.0f;   // crete recente de l'entree et du retour du delay
+        fx::Chorus chorus_;
+        bool chorusOn_ = false;
+        float chorusLevel_ = 0.0f;  // crete recente de l'entree et des voix du chorus
+        float chorusWidth_ = 0.0f, chorusToDelay_ = 0.0f, chorusToReverb_ = 0.0f, chorusVolume_ = 0.5f;
     };
 }

@@ -1277,7 +1277,7 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     // Delay, reverbe, chorus : les reglages qui existent, a leur place des Elektron (le reste en 26.E a 26.G).
     CHECK(names("FX.DLY") == "TIME X WID FDBK / HPF LPF REV VOL "); // slice 26.E : la page delay des Elektron
     CHECK(names("FX.REV") == "PRE DEC FREQ GAIN / HPF LPF - VOL "); // slice 26.F : la page reverbe des Elektron
-    CHECK(names("FX.CHOR") == "- SPD - - / - - - - ");
+    CHECK(names("FX.CHOR") == "DEP SPD HPF WID / DEL REV - VOL "); // slice 26.G : la page chorus des Elektron
     CHECK(names("FILTER1") == "TYP CUT RES MRPH / DRV ENV KEY ROUT ");
     CHECK(names("BUS") == "RISE DRV - - / - - - - "); // slice 26.F : le coupe-bas commun est parti aux HPF du delay et de la reverbe
     // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
@@ -1617,7 +1617,9 @@ TEST_CASE("pages de reglages : pictogrammes du Digitone et valeurs en clair", "[
     CHECK(icon::valueText(param::fxNoiseHigh, patch) == "12.0K");
     CHECK(icon::valueText(param::fxNoiseRise, patch) == "18DB");
     CHECK(icon::valueText(param::fxGateEdge, patch) == "1.5MS");
-    CHECK(icon::valueText(param::fxChorRate, patch) == "0.60HZ");
+    CHECK(icon::valueText(icon::busFirst + bus::chorusSpeed, patch) == "0.60HZ"); // slice 26.G : la vitesse du chorus est au bus
+    CHECK(icon::valueText(icon::busFirst + bus::chorusDepth, patch) == "4.0MS");
+    CHECK(icon::kindOf(icon::busFirst + bus::chorusSpeed) == icon::Kind::effect);
     CHECK(icon::label(param::fxGateDiv, patch).empty());
     CHECK(icon::valueText(param::fxGateDiv, patch) == "3/16");
     CHECK(icon::valueText(param::fxLfoReach, patch) == "64"); // 0,5 de 0 a 127
@@ -1631,13 +1633,13 @@ TEST_CASE("route vers un reglage de page d'effet : l'effet pour module", "[icons
     Patch patch = defaultPatch();
     patch.routes[0] = {source::macro1, param::fxNoiseRes};
     patch.routes[1] = {source::lfo1, param::fxDistFreq};
-    patch.routes[2] = {source::macro3, param::fxChorRate};
+    patch.routes[2] = {source::macro3, param::fxDistBias}; // slice 26.G : la vitesse du chorus, au bus, n'est plus une destination
     patch.routes[3] = {source::macro2, param::ofFx(2, efx::value)};
     CHECK(icon::routeText(patch, 0).module == "NOISE");
     CHECK(icon::routeText(patch, 0).setting == "RES");
     CHECK(icon::routeText(patch, 1).module == "DIST");
     CHECK(icon::routeText(patch, 1).setting == "FREQ");
-    CHECK(icon::routeText(patch, 2).module == "CHOR");
-    CHECK(icon::routeText(patch, 2).setting == "SPD");
+    CHECK(icon::routeText(patch, 2).module == "DIST");
+    CHECK(icon::routeText(patch, 2).setting == "BIAS");
     CHECK(icon::routeText(patch, 3).module == "FX"); // une case reste dans le module FX
 }

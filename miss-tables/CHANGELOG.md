@@ -8,6 +8,26 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [26.G] Le chorus devient un envoi commun, comme sur les Elektron : un
+  seul chorus pour les deux parties, dans le bus. La case `CHOR` est le
+  niveau de l'envoi, sa place dans la chaîne ne change plus rien. La
+  page `FX.CHOR` porte `DEP` `SPD` `HPF` `WID` / `DEL` `REV` – `VOL` ;
+  ses réglages sont dans l'objet `"bus"` : `chorus.depth`,
+  `chorus.speed`, `chorus.hpf`, `chorus.width`, `chorus.delay`,
+  `chorus.reverb`, `chorus.volume`.
+- [26.G] **Changement de son** : le chorus ajoute ses voix au son
+  entier (il remplaçait une part de l'aigu) et sa profondeur ne suit
+  plus le niveau de la case. Les 24 patchs à `CHOR` ne sonnent plus
+  pareil, à réécouter ; les 192 autres ont un rendu identique à
+  l'octet.
+- [26.G] `fx.chor.rate` n'est plus un réglage de la partie : un ancien
+  patch est encore lu, la valeur va à `chorus.speed` du bus ; une route
+  qui la visait est retirée (`keys/orgue` : `macro3` n'a plus de
+  route). `--migrate` réécrit ces patchs, `keys/orgue` et
+  `essais/fx-chorus` sont migrés. La vitesse du chorus n'est plus une
+  destination de route.
+- [26.G] `libs/fx/Chorus` : mode envoi (`setSend`, `processSend`), les
+  voix seules ; l'insert de `miss-track` est inchangé.
 - [26.F] Réverbe du bus à la manière des Elektron : la page `FX.REV`
   porte `PRE` `DEC` `FREQ` `GAIN` / `HPF` `LPF` – `VOL`. Nouveaux
   réglages du bus : `reverb.pre` (pré-délai, 0 à 250 ms), `reverb.freq`

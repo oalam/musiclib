@@ -81,4 +81,71 @@ void Chorus::process (float& left, float& right) noexcept
     right += chorWet * (voicesR - highR);
 }
 
+void Chorus::setSend (double depthMs, double hz, double highPassHz) noexcept
+{
+    chorDepthTarget = (float) (0.001 * std::clamp (depthMs, 0.0, chorus::maxDepthMs) * rate);
+    const double turn = 2.0 * pi * hz / rate;
+    chorTurnCos = (float) std::cos (turn);
+    chorTurnSin = (float) std::sin (turn);
+    const float radius = std::sqrt (chorSin * chorSin + chorCos * chorCos);
+    chorSin /= radius;
+    chorCos /= radius;
+    const double high = std::max (0.0, highPassHz);
+    if (high != sendHighHz)
+    {
+        if (sendHighHz <= 0.0 || high <= 0.0)
+            for (auto& f : chorHigh)
+                f.reset();
+        if (high > 0.0)
+        {
+            chorHigh[0].set (high, 0.5412, rate);
+            chorHigh[1].set (high, 0.5412, rate);
+            chorHigh[2].set (high, 1.3066, rate);
+            chorHigh[3].set (high, 1.3066, rate);
+        }
+        sendHighHz = high;
+    }
+}
+
+void Chorus::clear() noexcept
+{
+    std::fill (chorL.begin(), chorL.end(), 0.0f);
+    std::fill (chorR.begin(), chorR.end(), 0.0f);
+    for (auto& f : chorHigh)
+        f.reset();
+    chorDepth = chorDepthTarget;
+}
+
+void Chorus::processSend (float inL, float inR, float& outL, float& outR) noexcept
+{
+    const auto size = (int) chorL.size();
+    if (sendHighHz > 0.0)
+    {
+        inL = chorHigh[2].highPass (chorHigh[0].highPass (inL));
+        inR = chorHigh[3].highPass (chorHigh[1].highPass (inR));
+    }
+    chorL[(std::size_t) chorWrite] = inL;
+    chorR[(std::size_t) chorWrite] = inR;
+
+    const float s = chorSin * chorTurnCos + chorCos * chorTurnSin;
+    chorCos = chorCos * chorTurnCos - chorSin * chorTurnSin;
+    chorSin = s;
+    chorDepth += glide * (chorDepthTarget - chorDepth);
+
+    auto read = [this, size] (const std::vector<float>& line, float delay) noexcept
+    {
+        float at = (float) chorWrite - delay;
+        if (at < 0.0f)
+            at += (float) size;
+        const int i0 = (int) at;
+        const int i1 = i0 + 1 < size ? i0 + 1 : 0;
+        const float frac = at - (float) i0;
+        return line[(std::size_t) i0] + frac * (line[(std::size_t) i1] - line[(std::size_t) i0]);
+    };
+    outL = 0.5f * (read (chorL, chorCenter + chorDepth * chorSin) + read (chorL, chorCenter + chorDepth * chorCos));
+    outR = 0.5f * (read (chorR, chorCenter + chorDepth * chorCos) + read (chorR, chorCenter - chorDepth * chorSin));
+    if (++chorWrite >= size)
+        chorWrite = 0;
+}
+
 } // namespace fx

@@ -15,6 +15,7 @@ namespace chorus
     inline constexpr float mix = 0.5f;                      // a fond : moitie sec, moitie voix
     inline constexpr double slowHz = 0.1, fastHz = 5.0;     // second : la vitesse
     inline constexpr double lowHz = 150.0;                  // en dessous, le grave reste sec
+    inline constexpr double maxDepthMs = 8.0;               // en envoi : la profondeur se regle, la ligne fait 21 ms
     /** Vitesse de la modulation, en Hz, pour la valeur du second (de 0 a 1). */
     inline double hz (double value) noexcept { return slowHz * std::pow (fastHz / slowHz, value); }
 }
@@ -38,6 +39,16 @@ public:
     float phase() const noexcept;
     void process (float& left, float& right) noexcept;
 
+    /** En envoi (miss-tables, slice 26.G) : le chorus ne recoit que ce qu'on lui envoie et ne
+        rend que ses voix, sans le signal d'entree. `depthMs` : ecart des voix autour de 12 ms,
+        borne a `maxDepthMs`, independant du niveau ; `hz` : vitesse ; `highPassHz` : rien
+        n'entre en dessous (24 dB), 0 : hors circuit. A la cadence de controle. L'insert
+        (`update`, `process`) ne s'en sert pas : son traitement est inchange. */
+    void setSend (double depthMs, double hz, double highPassHz) noexcept;
+    void processSend (float inL, float inR, float& outL, float& outR) noexcept;
+    /** Vide la ligne ; la profondeur prend sa cible sans glisser. */
+    void clear() noexcept;
+
 private:
     double rate = 48000.0;
     std::vector<float> chorL, chorR;
@@ -46,6 +57,7 @@ private:
     bool chorOn = false;
     float chorSin = 0.0f, chorCos = 1.0f, chorTurnCos = 1.0f, chorTurnSin = 0.0f;
     float chorWet = 0.0f, chorWetTarget = 0.0f, chorDepth = 0.0f, chorDepthTarget = 0.0f, chorCenter = 576.0f;
+    double sendHighHz = chorus::lowHz;
 };
 
 } // namespace fx

@@ -3,7 +3,6 @@
 #include "engine/Block.h"
 #include "engine/Params.h"
 
-#include "fx/Chorus.h"
 #include "fx/Comb.h"
 #include "fx/Dist.h"
 #include "fx/DjFilter.h"
@@ -45,7 +44,9 @@ namespace misstables
         // Traite la somme de la partie, a la cadence de sortie. Toutes cases
         // a OFF, le signal sort intact, echantillon par echantillon.
         // delaySend / reverbSend (nuls : ignores) recoivent le niveau des
-        // envois DLY et REV, par echantillon, pour le bus (slice 7.C).
+        // envois DLY et REV, par echantillon, pour le bus (slice 7.C) ;
+        // chorusSend de meme pour la case CHOR, envoi au chorus commun du bus
+        // depuis la slice 26.G (ce n'est plus un insert).
         // tick : position de la clock au premier echantillon, en tics (24 par
         // noire) ; ticksPerSample : son avancee par echantillon. GATE, DROP et
         // FLNG s'y calent (slice 7.D) ; a 0, pas de tempo : ils sont hors
@@ -54,7 +55,7 @@ namespace misstables
         // chaque case (slice 7.E), avant la borne de la valeur.
         void process(float* left, float* right, int frames, const std::array<float, param::count>& params,
                      float* delaySend = nullptr, float* reverbSend = nullptr, double tick = 0.0, double ticksPerSample = 0.0,
-                     const std::array<float, efx::cases>* shift = nullptr);
+                     const std::array<float, efx::cases>* shift = nullptr, float* chorusSend = nullptr);
 
         // Valeur jouee a l'instant du parametre d'effet type (lissee).
         float value(int type) const { return values_[static_cast<std::size_t>(type)]; }
@@ -72,7 +73,6 @@ namespace misstables
         fx::Kill kill_;
         fx::Lofi lofi_;
         fx::Comb comb_;
-        fx::Chorus chorus_;
         fx::Noise noise_;
         // Cales sur la clock (slice 7.D).
         fx::Gate gate_;

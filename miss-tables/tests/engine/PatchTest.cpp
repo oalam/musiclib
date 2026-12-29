@@ -627,18 +627,21 @@ TEST_CASE("ancien patch : un second pose dans une case devient un reglage hors c
     // La loi du moteur d'avant : le cran de la valeur dans la liste.
     CHECK(paramTable()[param::fxDistType].values[static_cast<std::size_t>(at(param::fxDistType))] == "SFOLD"); // 0,54 x 12 = 6,48
     CHECK(at(param::fxCombNote) == 11.0f);                                                                   // 0,3 x 37 = 11,1
-    CHECK(at(param::fxChorRate) == Approx(0.1 * std::pow(50.0, 0.7)));                                       // 1,55 Hz
+    // Slice 26.G : la vitesse de CHOR2 va au bus, chorus.speed.
+    REQUIRE(p.bus.has_value());
+    CHECK((*p.bus)[bus::chorusSpeed] == Approx(0.1 * std::pow(50.0, 0.7)));                                  // 1,55 Hz
+    CHECK(at(param::fxChorRate) == paramTable()[param::fxChorRate].def);
     CHECK(paramTable()[param::fxGateDiv].values[static_cast<std::size_t>(at(param::fxGateDiv))] == "1/4");
     CHECK(paramTable()[param::fxNoiseType].values[static_cast<std::size_t>(at(param::fxNoiseType))] == "WHT");
     CHECK(paramTable()[param::fxFlngRate].values[static_cast<std::size_t>(at(param::fxFlngRate))] == "1/4");
     CHECK(paramTable()[param::fxLfoRate].values[static_cast<std::size_t>(at(param::fxLfoRate))] == "1/4");   // 0,6875 x 8 = 5,5
 
-    // Routes : celle de CHOR2 suit la vitesse du chorus (continue), celle
-    // de DIST2 (a crans) est retiree, celle d'une vraie case reste.
-    CHECK(p.routes[0].source == source::macro1);
-    CHECK(p.routes[0].dest == param::fxChorRate);
-    CHECK(p.routes[1].source == source::macro3);
-    CHECK(p.routes[1].dest == param::ofFx(0, efx::value));
+    // Routes : celle de CHOR2 est retiree (la vitesse du chorus est au
+    // bus, slice 26.G), celle de DIST2 (a crans) aussi, celle d'une vraie
+    // case reste.
+    CHECK(p.routes[0].source == source::macro3);
+    CHECK(p.routes[0].dest == param::ofFx(0, efx::value));
+    CHECK(p.routes[1].source == source::none);
     CHECK(p.routes[2].source == source::none);
 
     // Sauver recrit le fichier sous les nouveaux noms, relu a l'identique.

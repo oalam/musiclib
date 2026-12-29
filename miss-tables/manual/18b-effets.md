@@ -158,14 +158,13 @@ Ce que le menu montre :
 | `FX.LFO` | `RATE` `WAVE` `RCH` | |
 | `FX.DLY` | `TIME` `X` `WID` `FDBK` | `HPF` `LPF` `REV` `VOL` |
 | `FX.REV` | `PRE` `DEC` `FREQ` `GAIN` | `HPF` `LPF` – `VOL` |
-| `FX.CHOR` | – `SPD` | |
+| `FX.CHOR` | `DEP` `SPD` `HPF` `WID` | `DEL` `REV` – `VOL` |
 | `BUS` | `RISE` `DRV` | |
 
-La page du delay reprend case pour case celle des machines Elektron.
-Les pages de la réverbe et du chorus ont encore des cases vides : leurs
-réglages sont aux places qu'ils occupent sur ces machines, et les cases
-qui manquent (pré-délai, filtres, niveau du retour) viendront avec les
-lots suivants.
+Les pages du delay, de la réverbe et du chorus reprennent case pour
+case celles des machines Elektron. Ces trois effets sont des envois
+communs aux deux parties : leurs réglages sont ceux du bus (voir
+« Bus »).
 
 La page du souffle, patch `fx-souffle`, et celle de la porte, patch
 `fx-porte` :
@@ -207,7 +206,7 @@ l'encodeur, comme sur les machines Elektron.
 | `KILL` | coupe-bas 24 dB, pour laisser la place au kick | de 20 à 250 Hz | aucune |
 | `LOFI` | saturation, puis destruction | jusqu'à 0.5 : saturation chaude ; au-delà : écrêtage, bits de 12 à 4, cadence jusqu'à 4 kHz | aucune |
 | `COMB` | peigne accordé : une note métallique sonne dans le son | résonance du peigne | `FX.COMB` : note, du do 2 au do 5, et résonance à fond de course |
-| `CHOR` | chorus : deux voix retardées par canal, le grave reste sec | part des voix et profondeur | `FX.CHOR` : vitesse, de 0,1 à 5 Hz |
+| `CHOR` | envoi au chorus du bus, commun aux deux parties : deux voix retardées par canal, ajoutées au son | niveau de l'envoi | `FX.CHOR` : profondeur, vitesse, passe-haut, largeur, envois au delay et à la réverbe, niveau des voix |
 | `NOISE` | souffle ajouté au son | position de la variation (niveau, ou balayage du filtre) | `FX.NOISE` : forme, résonance, bornes du balayage, montée, niveau |
 | `DIST` | saturation à 12 types (voir « La saturation `DIST` ») | drive : gain d'entrée de 0 à +36 dB | `FX.DIST` : type, biais, mélange, filtre |
 | `GATE` | porte calée sur la clock : le son est haché en rythme | profondeur de la fermeture (1 : silence entre deux ouvertures) | `FX.GATE` : division, part ouverte, bords |
@@ -484,15 +483,16 @@ octaves, de 2 kHz jusqu'à la butée de 20 kHz.
   `fxN.type` change ce qu'elle module. Une route vers un réglage de
   page vise l'effet, où qu'il soit dans la chaîne.
 - **Ce qui se route** : tout réglage de page continu (`fx.comb.note`,
-  `fx.chor.rate`, `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
+  `fx.dist.freq`, `fx.dist.mix`, `fx.noise.level`,
   `fx.flng.feedback`...). **Ce qui ne se route pas** : les réglages à
   crans (type, division, forme) et ceux du bus (`FX.DLY`, `FX.REV`,
-  `BUS`).
+  `FX.CHOR`, `BUS`). La vitesse du chorus se routait jusqu'à la version
+  0.78 ; elle ne se route plus, le chorus étant commun.
 - Le niveau d'une case glisse sous une route ; un réglage de page est
   lu sans lissage, 750 fois par seconde. Un LFO rapide vers
   `fx.dist.freq` peut faire entendre des marches.
 - Sur l'écran d'une route, la destination porte le nom de l'effet :
-  `DIST FREQ`, `NOISE RES`, `CHOR SPD`.
+  `DIST FREQ`, `NOISE RES`, `COMB NOTE`.
 
 ## Recettes
 
@@ -500,7 +500,7 @@ octaves, de 2 kHz jusqu'à la butée de 20 kHz.
 |---|---|
 | basse qui mord sans boue | `LOFI` 0.3 à 0.4, puis `KILL` 0.3 |
 | son 8 bits | `LOFI` 0.8, puis `FILT` -0.35 (passe-bas à 2,9 kHz) pour ôter l'aigreur du repliement, `GAIN` -0.3 |
-| nappe large | `CHOR` 0.9, `fx.chor.rate` 0.6 (page `FX.CHOR`, `SPD`) |
+| nappe large | `CHOR` 0.9, `chorus.speed` 0.6 dans l'objet `"bus"` (page `FX.CHOR`, `SPD`) |
 | accord métallique | `COMB` 0.5, `fx.comb.note` sur la tonique du morceau (page `FX.COMB`, `NOTE`) |
 | accord froissé | `DIST` 0.25 à 0.5, `fx.dist.type` `LFOLD` |
 | basse repliée, grave gardé | `DIST` 0.6, `fx.dist.type` `SFOLD`, `fx.dist.filter` `POST`, `fx.dist.freq` 3000, `fx.dist.mix` 0.5 |
@@ -548,7 +548,6 @@ route.
 | `fx.filt.res` | `FX.FILT` `RES` | résonance de `FILT` | 0 à 1 | 0.2 | oui |
 | `fx.comb.note` | `FX.COMB` `NOTE` | note du peigne, en demi-tons au-dessus du do 2 | 0 à 36 | 5 (fa 2) | oui |
 | `fx.comb.max` | `FX.COMB` `FMAX` | résonance du peigne quand la case est à fond | 0 à 0.99 | 0.97 | oui |
-| `fx.chor.rate` | `FX.CHOR` `SPD` | vitesse du chorus, en Hz | 0.1 à 5 | 0.6 | oui |
 | `fx.noise.type` | `FX.NOISE` `TYP` | forme du souffle | `WHT`, `PNK`, `UP`, `DOWN`, `HP`, `BP`, `CRSH`, `DUST` | `UP` | non |
 | `fx.noise.res` | `FX.NOISE` `RES` | résonance des filtres du souffle (Q) | 0.5 à 16 | 4 | oui |
 | `fx.noise.low` | `FX.NOISE` `LOW` | bas de la course de la coupure, en Hz (`UP`, `DOWN`, `HP`, `BP`) | 20 à 2 000 | 200 | oui, en octaves |

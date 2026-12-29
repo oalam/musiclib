@@ -192,6 +192,46 @@ namespace misstables
             }
         }
 
+        // Ancien patch (avant la slice 26.G) : la vitesse du chorus etait un
+        // reglage de la partie, fx.chor.rate. Le chorus est desormais commun :
+        // la valeur va a chorus.speed de l'objet "bus" (cree s'il manque ; un
+        // chorus.speed deja ecrit l'emporte), une route qui la visait est
+        // retiree. Apres convertLegacyEffects, qui ecrit fx.chor.rate pour un
+        // ancien CHOR2.
+        template <typename Json>
+        void convertLegacyChorus(Json& root)
+        {
+            if (!root.is_object() || !root.contains("params") || !root["params"].is_object())
+                return;
+            const std::string legacy(bus::legacyChorusRate);
+            if (root.contains("routes") && root["routes"].is_array())
+            {
+                auto& routes = root["routes"];
+                for (auto route = routes.begin(); route != routes.end();)
+                {
+                    if (route->is_object() && route->value("dest", std::string()) == legacy)
+                        route = routes.erase(route);
+                    else
+                        ++route;
+                }
+            }
+            auto& params = root["params"];
+            if (!params.contains(legacy))
+                return;
+            const auto value = params[legacy];
+            params.erase(legacy);
+            if (!value.is_number())
+                throw PatchError("valeur inconnue pour fx.chor.rate");
+            const std::string speed(bus::chorusSpeedName);
+            const auto& info = busTable()[bus::chorusSpeed];
+            const float hz = value.template get<float>();
+            if (hz < info.min || hz > info.max)
+                throw PatchError("valeur hors plage pour fx.chor.rate");
+            if (hz == info.def || (root.contains("bus") && root["bus"].is_object() && root["bus"].contains(speed)))
+                return;
+            root["bus"][speed] = value;
+        }
+
         void parseParams(const json& params, Patch& patch, const std::filesystem::path& tableFolder)
         {
             // source.model d'abord, quel que soit l'ordre des cles : il nomme
@@ -431,6 +471,7 @@ namespace misstables
             json root = json::parse(text);
             if (root.is_object() && root.contains("params"))
                 convertLegacyEffects(root["params"], root.contains("routes") ? &root["routes"] : nullptr);
+            convertLegacyChorus(root);
             Patch patch = defaultPatch();
             patch.name = root.value("name", std::string("sans nom"));
             if (root.contains("params"))
@@ -552,6 +593,7 @@ namespace misstables
             // son nom de reglage : le fichier sauve n'en porte plus.
             if (root.is_object() && root.contains("params"))
                 convertLegacyEffects(root["params"], root.contains("routes") ? &root["routes"] : nullptr);
+            convertLegacyChorus(root);
             if (!root.contains("name"))
                 root["name"] = edited.name;
             // Cases de la source (slice 13.A) : une seule forme ecrite par

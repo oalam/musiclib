@@ -50,8 +50,7 @@ valeur rejoint sa cible par un lissage de 15 ms de constante de temps.
 | `LOFI` | gain d'entrée = 0,01 + 24 x a^1,3, puis tangente hyperbolique. Au-delà de a = 0,5, avec c = (a - 0,5) / 0,5 : part d'écrêtage dur c, 2^(11 - 8c) paliers (12 à 4 bits), cadence de 48 kHz à 4 kHz, passe-bas avant et après |
 | `COMB` | ligne à retard d'une période de la note, réinjection = `fx.comb.max` (0,97) x racine de a, à travers un passe-bas à 5 kHz ; niveau de sortie = racine de (1 - réinjection²) |
 | `fx.comb.note` | note = do 2 (65,4 Hz) + demi-tons, de 0 à 36, arrondie au demi-ton |
-| `CHOR` | deux voix par canal autour de 12 ms, profondeur 4 ms x a, part des voix 0,5 x a ; seul ce qui passe 150 Hz est échangé contre les voix |
-| `fx.chor.rate` | vitesse en Hz, de 0,1 à 5 ; un ancien `CHOR2` se convertit par 0,1 x 50^valeur |
+| `CHOR` | pas un insert : la case donne le niveau de l'envoi au chorus du bus (voir « Bus ») |
 | `NOISE` | niveau = 0,5 x `fx.noise.level` x une rampe de -`fx.noise.rise` dB (18) à 0 dB sur la course (formes filtrées) ; coupure de `fx.noise.low` (200 Hz) à `fx.noise.high` (12 kHz) en parts égales d'octave |
 | `DIST` | gain d'entrée = 10^(36 x a / 20) ; 10^((12 + 18 x a) / 20) pour `LIN FOLD` et `SIN FOLD` ; 10^(12 x a / 20) pour `RECT`. Biais ajouté, montée à 192 kHz par deux filtres demi-bande (59 et 23 coefficients, 80 dB), forme du type, descente, coupe-bas à 10 Hz, gain de compensation, mélange avec le son direct retardé de 35 échantillons |
 | `fx.dist.type` | type, 12 crans, écrit par son nom |
@@ -145,6 +144,8 @@ cases `DLY` et `REV`. Le bus lit ses réglages tous les 16 échantillons.
 | niveau du retour | échos x `delay.volume`, après la largeur |
 | retour du delay | réinjection x écho, à travers un passe-bas et un passe-haut doux, borné à 2 au-delà du plein niveau ; il sort à plein niveau |
 | `delay.rise` | décaleur de hauteur dans la réinjection : fenêtre de 40 ms, deux têtes fondues. Rapport par tour = 2^(demi-tons / 12) |
+| chorus | un seul, dans le bus (`fx::Chorus::processSend`). Entrée : parties x `CHOR`, passe-haut 24 dB à `chorus.hpf` (deux cellules, Q 0,5412 et 1,3066). Deux voix par canal relisent la ligne à 12 ms ± `chorus.depth`, sur un point qui tourne à `chorus.speed` : voix gauches sur sin et cos, voix droites un quart de tour plus loin. Sortie : les voix seules, largeur comme le delay, puis x `chorus.volume`. Coût mesuré le 2026-12-29 sur le Mac : 0,56 µs par bloc, contre 0,77 µs pour l'ancien insert |
+| envois du chorus | voix x `chorus.delay` ajoutées à l'entrée du delay, voix x `chorus.reverb` (moyenne des deux canaux) à celle de la réverbe ; chacun démarre son effet à lui seul |
 | entrée de la réverbe | partie x `REV` + échos x `delay.reverb` (après la largeur, avant le niveau du retour), moyenne des deux canaux ; la réverbe démarre aussi sur les seuls échos |
 | filtres de l'entrée de la réverbe | état variable 12 dB, Q 0,707, sur l'envoi mono : passe-haut `reverb.hpf`, puis passe-bas `reverb.lpf`, avant le pré-délai (`fx::Reverb::setInputFilters`) |
 | pré-délai | ligne de 250 ms (`fx::Reverb::preDelayMax`), lue `reverb.pre` ms en arrière, sans interpolation ni fondu ; à 0 la ligne n'est pas parcourue |

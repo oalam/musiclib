@@ -201,6 +201,7 @@ namespace misstables
             float patchGainNow = 1.0f;    // ce qui s'applique, en route vers la cible
             std::array<float, blockSize> delaySend{};
             std::array<float, blockSize> reverbSend{};
+            std::array<float, blockSize> chorusSend{};
             Scope scope;
         };
 

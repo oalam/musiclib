@@ -14,7 +14,7 @@ namespace misstables
             {{"KILL", {"LOW CUT"}}, false},
             {{"LOFI", {"AMOUNT"}}, false},
             {{"COMB", {"AMOUNT"}}, false},
-            {{"CHOR", {"AMOUNT"}}, false},
+            {{"CHOR", {"SEND"}}, false}, // envoi au chorus commun du bus depuis la slice 26.G
             {{"NOISE", {"SWEEP"}}, false},
             {{"GAIN", {"GAIN"}}, true},
             // Envois au bus commun (slice 7.C) : pas des inserts, leur case ne

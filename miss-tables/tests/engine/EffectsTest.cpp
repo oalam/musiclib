@@ -191,12 +191,19 @@ TEST_CASE("fx.comb.note accorde le peigne, NOISE ajoute un souffle sans lien ent
     CHECK(testing::rms(noisy.left) > testing::rms(dryTone()));
 }
 
-TEST_CASE("CHOR elargit : gauche et droite different", "[fx]")
+TEST_CASE("CHOR n'est plus un insert : la partie sort intacte, la case donne le niveau de l'envoi", "[fx]")
 {
+    // Slice 26.G : le chorus est commun, dans le bus (BusTest).
     auto p = params();
-    put(p, 0, efx::chor, 1.0f);
-    const auto wide = through(p);
-    CHECK(wide.left != wide.right);
+    put(p, 0, efx::chor, 0.7f);
+    PartFx fx;
+    fx.prepare(sampleRate);
+    Stereo s{dryTone(), dryTone()};
+    std::vector<float> send(static_cast<std::size_t>(frames), -1.0f);
+    fx.process(s.left.data(), s.right.data(), frames, p, nullptr, nullptr, 0.0, 0.0, nullptr, send.data());
+    CHECK(s.left == dryTone());
+    CHECK(s.right == dryTone());
+    CHECK(send.back() == Catch::Approx(0.7f)); // la valeur de la case, lissee
 }
 
 TEST_CASE("DIST est dans la table, avec les reglages fx.dist", "[fx][dist]")

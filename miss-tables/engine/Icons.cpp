@@ -823,6 +823,8 @@ namespace misstables::icon
                 fi::echoes(pen, 1.0f, value(patch, busFirst + bus::delayFeedback), echoStep(patch, pen.w), false);
             else if (b == bus::reverbTime)
                 fi::rev(pen, 0.25f + 0.75f * normalized(busFirst + b, patch));
+            else if (b == bus::chorusSpeed)
+                fi::chor2(pen, normalized(busFirst + b, patch));
         }
     }
 
@@ -1274,6 +1276,8 @@ namespace misstables::icon
         {
             if (id - busFirst == bus::delayPing) // X : la pilule d'interrupteur
                 return Kind::choice;
+            if (id - busFirst == bus::chorusSpeed) // SPD : le dessin de l'ancien second du chorus
+                return Kind::effect;
             if (id - busFirst == bus::drive || id - busFirst == bus::delayFeedback // FDBK : les losanges du Digitone (slice 26.B)
                 || id - busFirst >= bus::delayWidth // pages du delay (slice 26.E) et de la reverbe (26.F) : pictogrammes de settingSign
                 || id - busFirst == bus::reverbHpf)
@@ -1423,22 +1427,27 @@ namespace misstables::icon
         {
             if (id == busFirst + bus::delayFeedback || id == param::fxCombMax || id == param::fxFlngFeedback)
                 sign = Sign::feedback;
-            else if (id == busFirst + bus::delayWidth)
+            else if (id == busFirst + bus::delayWidth || id == busFirst + bus::chorusWidth)
                 sign = Sign::spread;
+            else if (id == busFirst + bus::chorusHpf)
+                sign = Sign::peak;
+            else if (id == busFirst + bus::chorusDepth || id == busFirst + bus::chorusDelay || id == busFirst + bus::chorusReverb
+                     || id == busFirst + bus::chorusVolume)
+                sign = Sign::fader;
             else if (id == busFirst + bus::delayHpf || id == busFirst + bus::delayLpf || id == busFirst + bus::reverbHpf
                      || id == busFirst + bus::reverbLpf || id == busFirst + bus::reverbFreq)
                 sign = Sign::peak;
             else if (id == busFirst + bus::delayReverb || id == busFirst + bus::delayVolume || id == busFirst + bus::reverbGain
                      || id == busFirst + bus::reverbVolume)
                 sign = Sign::fader;
+            else if (id == busFirst + bus::reverbPre)
+                sign = Sign::dial;
             else if (id == param::fxFiltRes || id == param::fxNoiseRes || id == param::fxGateOpen)
                 sign = Sign::width;
             else if (id == param::fxNoiseLow || id == param::fxNoiseHigh || id == param::fxFlngHpf)
                 sign = Sign::peak;
             else if (id == param::fxDistMix || id == param::fxFlngMix)
                 sign = Sign::mix;
-            else if (id == busFirst + bus::reverbPre)
-                sign = Sign::dial;
             else if (id == param::fxNoiseRise || id == param::fxLfoReach)
                 sign = Sign::fader;
             else if (id == param::fxGateEdge)
@@ -1946,8 +1955,11 @@ namespace misstables::icon
                 case bus::reverbHpf: return v <= 0.0f ? std::string("OFF") : shown(hertz(v));
                 case bus::reverbLpf: return v >= static_cast<float>(fx::Reverb::lowPassOff) ? std::string("OFF") : shown(hertz(v));
                 case bus::reverbFreq: return shown(hertz(v));
-                case bus::reverbPre: return shown(number("%.0f ms", static_cast<double>(v)));
+                case bus::reverbPre: return shown(number("%.0fMS", static_cast<double>(v)));
                 case bus::reverbTime: return shown(seconds(v));
+                case bus::chorusDepth: return shown(number("%.1fMS", static_cast<double>(v)));
+                case bus::chorusSpeed: return shown(number("%.2fHZ", static_cast<double>(v)));
+                case bus::chorusHpf: return v <= 0.0f ? std::string("OFF") : shown(hertz(v));
                 default: return {};
             }
         }
@@ -2174,7 +2186,9 @@ namespace misstables::icon
         {
             constexpr std::array<std::string_view, bus::count> titles{"DELAY TIME", "DELAY FEEDBACK", "DELAY RISE", "REVERB HPF", "REVERB TIME", "BUS OVERDRIVE",
                                                                              "DELAY PINGPONG", "DELAY WIDTH", "DELAY HPF", "DELAY LPF", "DELAY REVERB SEND", "DELAY VOLUME",
-                                                                             "REVERB PREDELAY", "REVERB SHELF FREQ", "REVERB SHELF GAIN", "REVERB LPF", "REVERB VOLUME"};
+                                                                             "REVERB PREDELAY", "REVERB SHELF FREQ", "REVERB SHELF GAIN", "REVERB LPF", "REVERB VOLUME",
+                                                                             "CHORUS DEPTH", "CHORUS SPEED", "CHORUS HPF", "CHORUS WIDTH", "CHORUS DELAY SEND", "CHORUS REVERB SEND",
+                                                                             "CHORUS VOLUME"};
             return std::string(titles[static_cast<std::size_t>(id - busFirst)]);
         }
         if (const int c = fxCaseOf(id); c >= 0)
@@ -2482,7 +2496,11 @@ namespace misstables::icon
             fxPage("FX.REV", {busFirst + bus::reverbPre, busFirst + bus::reverbTime, busFirst + bus::reverbFreq, busFirst + bus::reverbGain,
                               busFirst + bus::reverbHpf, busFirst + bus::reverbLpf, -1, busFirst + bus::reverbVolume},
                    {"PRE", "DEC", "FREQ", "GAIN", "HPF", "LPF", "", "VOL"});
-            fxPage("FX.CHOR", {-1, param::fxChorRate, -1, -1, -1, -1, -1, -1}, {"", "SPD", "", "", "", "", "", ""});
+            // Case pour case la page chorus des Elektron (slice 26.G) : le
+            // chorus est un envoi commun, ses reglages sont ceux du bus.
+            fxPage("FX.CHOR", {busFirst + bus::chorusDepth, busFirst + bus::chorusSpeed, busFirst + bus::chorusHpf, busFirst + bus::chorusWidth,
+                               busFirst + bus::chorusDelay, busFirst + bus::chorusReverb, -1, busFirst + bus::chorusVolume},
+                   {"DEP", "SPD", "HPF", "WID", "DEL", "REV", "", "VOL"});
             // Le bus, derniere page du menu des reglages : la montee du delay
             // et l'overdrive. Le coupe-bas commun a laisse la place aux HPF
             // du delay et de la reverbe (slice 26.F).

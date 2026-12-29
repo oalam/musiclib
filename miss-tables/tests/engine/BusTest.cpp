@@ -660,3 +660,160 @@ TEST_CASE("bus 26.F : l'ancien coupe-bas commun pose les deux passe-haut", "[bus
     CHECK(*parsePatch(out).bus == expected);
     CHECK(updatePatchJson(out, parsePatch(out)) == out); // rejouable
 }
+
+namespace
+{
+    // Un son tenu (hz, mono) envoye au chorus seul ; rend les voix (sortie
+    // moins le son direct), gauche et droite, sur la fin du rendu.
+    struct Voices
+    {
+        std::vector<float> left, right;
+    };
+    Voices chorusOf(const BusParams& params, double hz = 440.0, int frames = 24000, float toDelay = 0.0f, float toReverb = 0.0f, int sendUntil = 1 << 30)
+    {
+        FxBus fxBus;
+        fxBus.prepare(sampleRate);
+        Voices out;
+        for (int n = 0; n < frames; ++n)
+        {
+            const float dry = n < sendUntil ? 0.5f * static_cast<float>(std::sin(2.0 * 3.14159265358979 * hz * n / sampleRate)) : 0.0f;
+            float l = dry;
+            float r = dry;
+            const float c = n < sendUntil ? 1.0f : 0.0f;
+            fxBus.process(&l, &r, &toDelay, &toReverb, 1, params, 120.0, &c);
+            out.left.push_back(l - dry);
+            out.right.push_back(r - dry);
+        }
+        return out;
+    }
+}
+
+TEST_CASE("bus 26.G : sans envoi au chorus, rien ne change ; avec, les voix elargissent", "[bus][chorus]")
+{
+    FxBus fxBus;
+    fxBus.prepare(sampleRate);
+    const float zero = 0.0f;
+    float l = 0.25f;
+    float r = -0.5f;
+    fxBus.process(&l, &r, &zero, &zero, 1, defaultBus(), 120.0, &zero);
+    CHECK(l == 0.25f);
+    CHECK(r == -0.5f);
+    CHECK_FALSE(fxBus.ringing());
+
+    const auto voices = chorusOf(defaultBus());
+    CHECK(peak(voices.left, 12000, 24000) > 0.1f);
+    CHECK(voices.left != voices.right);
+}
+
+TEST_CASE("bus 26.G : DEP ecarte les voix, WID les resserre, VOL les dose", "[bus][chorus]")
+{
+    BusParams params = defaultBus();
+    params[bus::chorusDepth] = 0.0f; // les quatre voix lisent le meme retard
+    auto flat = chorusOf(params);
+    CHECK(flat.left == flat.right);
+    params = defaultBus();
+    params[bus::chorusWidth] = -1.0f;
+    auto mono = chorusOf(params);
+    for (std::size_t n = 12000; n < mono.left.size(); n += 101)
+        CHECK(mono.left[n] == Approx(mono.right[n]).margin(1.0e-6));
+
+    params = defaultBus();
+    const auto origin = chorusOf(params);
+    params[bus::chorusVolume] = 1.0f; // le defaut est 0,5
+    const auto full = chorusOf(params);
+    CHECK(peak(full.left, 12000, 24000) == Approx(2.0f * peak(origin.left, 12000, 24000)).epsilon(0.001));
+    params[bus::chorusVolume] = 0.0f;
+    CHECK(peak(chorusOf(params).left, 0, 24000) == 0.0f);
+}
+
+TEST_CASE("bus 26.G : HPF du chorus laisse le grave hors des voix", "[bus][chorus]")
+{
+    BusParams params = defaultBus(); // 150 Hz, 24 dB
+    const float cut = testing::rms(chorusOf(params, 50.0).left);
+    params[bus::chorusHpf] = 0.0f;
+    const float open = testing::rms(chorusOf(params, 50.0).left);
+    CHECK(cut < 0.05f * open); // 50 Hz, une octave et demie sous 150 Hz : -38 dB
+}
+
+TEST_CASE("bus 26.G : DEL et REV envoient les voix au delay et a la reverbe", "[bus][chorus]")
+{
+    // Son coupe a 6 000 echantillons ; on ecoute ce qui reste une demi-seconde plus tard.
+    BusParams params = defaultBus();
+    const auto dry = chorusOf(params, 440.0, 36000, 0.0f, 0.0f, 6000);
+    CHECK(peak(dry.left, 9000, 36000) < 1.0e-6f); // la ligne du chorus fait 21 ms
+    params[bus::chorusDelay] = 1.0f;
+    const auto echoed = chorusOf(params, 440.0, 36000, 0.0f, 0.0f, 6000);
+    CHECK(peak(echoed.left, 18000, 24000) > 0.01f); // un echo a 24 / 128 de mesure : 18 000 echantillons a 120 BPM
+    params[bus::chorusDelay] = 0.0f;
+    params[bus::chorusReverb] = 1.0f;
+    const auto wet = chorusOf(params, 440.0, 36000, 0.0f, 0.0f, 6000);
+    CHECK(peak(wet.left, 30000, 36000) > 1.0e-3f);
+}
+
+TEST_CASE("bus 26.G : envoi ferme, le chorus s'eteint", "[bus][chorus]")
+{
+    FxBus fxBus;
+    fxBus.prepare(sampleRate);
+    const BusParams params = defaultBus();
+    const float zero = 0.0f;
+    for (int n = 0; n < 5 * 48000; ++n)
+    {
+        float l = n < 4800 ? 0.5f : 0.0f;
+        float r = l;
+        const float c = n < 4800 ? 1.0f : 0.0f;
+        fxBus.process(&l, &r, &zero, &zero, 1, params, 120.0, &c);
+        if (n == 2400)
+            CHECK(fxBus.ringing());
+    }
+    CHECK_FALSE(fxBus.ringing());
+}
+
+TEST_CASE("bus 26.G : l'ancienne vitesse du chorus de la partie va au bus", "[bus][chorus][patch]")
+{
+    const std::string text = R"({ "name": "c", "params": { "fx1.type": "CHOR", "fx1.value": 0.5, "fx.chor.rate": 1.5 },
+        "routes": [ { "source": "macro3", "dest": "fx.chor.rate", "depth": 0.15 },
+                    { "source": "macro1", "dest": "fx1.value", "depth": 0.2 } ] })";
+    const Patch p = parsePatch(text);
+    REQUIRE(p.bus.has_value());
+    CHECK((*p.bus)[bus::chorusSpeed] == 1.5f);
+    CHECK(p.params[param::fxChorRate] == paramTable()[param::fxChorRate].def);
+    CHECK(p.routes[0].source == source::macro1); // la route vers la vitesse est retiree
+    CHECK(p.routes[1].source == source::none);
+    // Au defaut, pas d'objet "bus" cree ; un chorus.speed deja ecrit l'emporte.
+    CHECK_FALSE(parsePatch(R"({ "params": { "fx1.type": "CHOR" } })").bus.has_value());
+    CHECK((*parsePatch(R"({ "params": { "fx.chor.rate": 1.5 }, "bus": { "chorus.speed": 3 } })").bus)[bus::chorusSpeed] == 3.0f);
+    CHECK_THROWS_AS(parsePatch(R"({ "params": { "fx.chor.rate": 50 } })"), PatchError);
+
+    const std::string saved = updatePatchJson(text, p);
+    CHECK(saved.find("fx.chor.rate") == std::string::npos);
+    CHECK(saved.find("\"chorus.speed\": 1.5") != std::string::npos);
+    CHECK(parsePatch(saved).bus == p.bus);
+    CHECK(updatePatchJson(saved, parsePatch(saved)) == saved); // rejouable
+}
+
+TEST_CASE("synth 26.G : la case CHOR envoie la partie au chorus du bus", "[bus][chorus][synth]")
+{
+    auto render = [](bool chorus)
+    {
+        Synth synth;
+        Patch p = testing::singleSine();
+        if (chorus)
+            put(p, 3, efx::chor, 0.8f);
+        synth.loadPatch(p);
+        synth.noteOn(57, 0.8f);
+        std::vector<float> left, right;
+        std::array<float, 64> l{}, r{};
+        for (int b = 0; b < 200; ++b)
+        {
+            synth.process(l.data(), r.data(), 64);
+            left.insert(left.end(), l.begin(), l.end());
+            right.insert(right.end(), r.begin(), r.end());
+        }
+        return std::pair{left, right};
+    };
+    const auto dry = render(false);
+    const auto wide = render(true);
+    CHECK(dry.first == dry.second);   // le patch par defaut est au centre
+    CHECK(wide.first != wide.second); // les voix du chorus different a gauche et a droite
+    CHECK(wide.first != dry.first);
+}

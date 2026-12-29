@@ -79,7 +79,7 @@ Il s'écrit maintenant sur une case et un réglage de page :
 | Ancienne case | Réglage de page | Conversion de la valeur |
 |---|---|---|
 | `COMB2` | `fx.comb.note` | cran de 0 à 36 : 0.257 x 37 = 9,5, soit 9 (la 2) |
-| `CHOR2` | `fx.chor.rate` | en Hz : 0,1 x 50^valeur (0.7 donne 1,55 Hz) |
+| `CHOR2` | `chorus.speed` de l'objet `"bus"` | en Hz : 0,1 x 50^valeur (0.7 donne 1,55 Hz) |
 | `NOISE2` | `fx.noise.type` | cran parmi 8, écrit par son nom |
 | `DIST2` | `fx.dist.type` | cran parmi 12, écrit par son nom |
 | `GATE2` | `fx.gate.div` | cran parmi 5, écrit par son nom |
@@ -93,7 +93,14 @@ Un cran se lit par valeur x nombre de crans, arrondi vers le bas.
   place. Le son est le même.
 - **La sauvegarde réécrit le fichier** sous les nouveaux noms.
 - **Une route qui visait la case d'un second** suit le réglage s'il est
-  continu (`COMB2`, `CHOR2`) ; vers un second à crans, elle est retirée.
+  continu (`COMB2`) ; vers un second à crans ou vers la vitesse du
+  chorus, elle est retirée.
+- **La vitesse du chorus s'écrivait `"fx.chor.rate"`** dans `"params"`,
+  quand le chorus était un effet de la partie. Il est commun depuis la
+  version 0.79 : la valeur est lue et va à `chorus.speed` de l'objet
+  `"bus"`, créé s'il manque (un `chorus.speed` déjà écrit l'emporte).
+  Une route qui visait `fx.chor.rate` est retirée. La sauvegarde et
+  `--migrate` réécrivent le fichier.
 - **La case `LFO` ne module plus un second** : elle ne vise que le
   niveau de la case d'avant.
 - **Le coupe-bas du bus s'écrivait `"lowcut"`**, un seul réglage pour

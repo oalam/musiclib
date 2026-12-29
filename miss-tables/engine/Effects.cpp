@@ -31,7 +31,6 @@ namespace misstables
         kill_.prepare(rate);
         lofi_.prepare(rate);
         comb_.prepare(rate);
-        chorus_.prepare(rate);
         noise_.prepare(rate);
         gate_.prepare(rate);
         drop_.prepare(rate);
@@ -94,7 +93,6 @@ namespace misstables
         lofi_.update(values_[efx::lofi]);
         comb_.setMaxFeedback(params[param::fxCombMax]);
         comb_.update(values_[efx::comb], rank(params[param::fxCombNote], fx::comb::notes));
-        chorus_.updateHz(values_[efx::chor], static_cast<double>(params[param::fxChorRate]));
         noise_.setLevel(params[param::fxNoiseLevel]);
         noise_.setQ(static_cast<double>(params[param::fxNoiseRes]));
         noise_.setRange(static_cast<double>(params[param::fxNoiseLow]), static_cast<double>(params[param::fxNoiseHigh]));
@@ -171,7 +169,7 @@ namespace misstables
 
     void PartFx::process(float* left, float* right, int frames, const std::array<float, param::count>& params,
                          float* delaySend, float* reverbSend, double tick, double ticksPerSample,
-                         const std::array<float, efx::cases>* shift)
+                         const std::array<float, efx::cases>* shift, float* chorusSend)
     {
         const bool timed = ticksPerSample > 0.0;
         for (int i = 0; i < frames; ++i)
@@ -192,7 +190,6 @@ namespace misstables
                     case efx::kill: kill_.process(l, r); break;
                     case efx::lofi: lofi_.process(l, r); break;
                     case efx::comb: comb_.process(l, r); break;
-                    case efx::chor: chorus_.process(l, r); break;
                     case efx::noise: noise_.process(l, r); break;
                     case efx::gate: gate_.process(l, r, at); break;
                     case efx::drop: drop_.process(l, r, at); break;
@@ -204,7 +201,7 @@ namespace misstables
                         if (distPlace_ == efx::filterPost)
                             distFilter(l, r);
                         break;
-                    default: break; // GAIN, DLY, REV : apres les inserts, quelle que soit leur case ; LFO : pas un insert
+                    default: break; // GAIN, DLY, REV, CHOR : apres les inserts, quelle que soit leur case ; LFO : pas un insert
                 }
             }
             if (gainOn_)
@@ -216,6 +213,8 @@ namespace misstables
                 delaySend[i] = values_[efx::dly];
             if (reverbSend != nullptr)
                 reverbSend[i] = values_[efx::rev];
+            if (chorusSend != nullptr)
+                chorusSend[i] = values_[efx::chor];
         }
     }
 }

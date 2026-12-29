@@ -1,5 +1,7 @@
 #include "engine/Params.h"
 
+#include "fx/Chorus.h"
+
 #include "engine/Block.h"
 #include "engine/Filters.h"
 #include "engine/Processor.h"
@@ -160,9 +162,13 @@ namespace misstables
             };
             // Note du peigne, en demi-tons au-dessus de do 2 ; fa 2.
             t.push_back({"fx.comb.note", 0.0f, static_cast<float>(fx::comb::notes - 1), 5.0f, true});
-            // Vitesse du chorus, en Hz ; le neutre de CHOR2 (469 / 1024 de la course), 0,6 Hz.
+            // Ancienne vitesse du chorus de la partie. Sans effet depuis la
+            // slice 26.G : le chorus est commun, sa vitesse est chorus.speed du
+            // bus, et un ancien patch y est converti a la lecture. La ligne
+            // garde sa place pour que le rang des reglages suivants ne bouge
+            // pas ; hors des routes et des scenes.
             t.push_back({"fx.chor.rate", static_cast<float>(fx::chorus::slowHz), static_cast<float>(fx::chorus::fastHz),
-                         static_cast<float>(fx::chorus::hz(469.0 / 1024.0)), true, {}, true});
+                         static_cast<float>(fx::chorus::hz(469.0 / 1024.0)), false});
             choice("fx.noise.type", fx::noise::names, fx::noise::up);
             choice("fx.dist.type", fx::dist::names, fx::dist::tube);
             choice("fx.gate.div", fx::gate::names, 1);   // 3/16 de mesure
