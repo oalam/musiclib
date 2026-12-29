@@ -9320,8 +9320,9 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
 - **Pour annuler les 27.B à 27.D d'un coup** (gros changement de
   moteur) : `git revert -m 1 miss-tables-slice-27-fusion`. La 27.A,
   déjà sur `master`, n'est pas annulée par ce revert.
-- Version non bumpée : les entrées `[27.A]` à `[27.D]` restent dans le
-  bloc « Non publié » du CHANGELOG, avec celles des slices 24 et 28.
+- Version : la slice 27 est la 0.80.0 (commit `da15926`, qui numérote
+  aussi la slice 26 en 0.79.0 et la slice 28 en 0.81.0) ; les entrées
+  `[27.A]` à `[27.D]` sont dans le bloc `[0.80.0]` du CHANGELOG.
 
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
 morphing spectral, il allonge le fondu), les routes à l'échantillon et les
