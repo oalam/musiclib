@@ -28,5 +28,37 @@
     "source.wdth": 0.8661,
     "source.tran": 0.6929,
     "source.tlev": 0.3937
-  }
+  },
+  "routes": [
+    {
+      "source": "macro1",
+      "dest": "source.base",
+      "depth": 0.6
+    },
+    {
+      "source": "macro2",
+      "dest": "source.modb",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "source.fold",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "source.gran",
+      "depth": 0.5
+    },
+    {
+      "source": "macro4",
+      "dest": "source.dec",
+      "depth": 0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "source.ndec",
+      "depth": 0.3
+    }
+  ]
 }

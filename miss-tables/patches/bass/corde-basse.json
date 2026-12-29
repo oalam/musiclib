@@ -1,0 +1,69 @@
+{
+  "name": "corde-basse",
+  "params": {
+    "source.model": "STRING",
+    "source.pitch": -12,
+    "source.harmonics": 0.3,
+    "source.timbre": 0.45,
+    "source.morph": 0.55,
+    "source.level": 1.0,
+    "amp.release": 0.4,
+    "fx1.type": "DIST",
+    "fx1.value": 0.1,
+    "fx2.type": "REV",
+    "fx2.value": 0.0
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.timbre",
+      "depth": 0.35
+    },
+    {
+      "source": "macro2",
+      "dest": "source.harmonics",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.35
+    },
+    {
+      "source": "macro3",
+      "dest": "source.aux",
+      "depth": 0.6
+    },
+    {
+      "source": "macro4",
+      "dest": "source.morph",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.25
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "level": 11
+}

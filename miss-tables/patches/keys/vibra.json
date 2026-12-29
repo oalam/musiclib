@@ -1,0 +1,67 @@
+{
+  "name": "vibra",
+  "params": {
+    "source.model": "MODAL",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.35,
+    "source.morph": 0.8,
+    "source.level": 1.0,
+    "amp.release": 2.0,
+    "lfo1.speed": 44,
+    "lfo1.mult": "FIX32",
+    "fx1.type": "REV",
+    "fx1.value": 0.25
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "amp.level",
+      "depth": 0.25
+    },
+    {
+      "source": "velocity",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "route1.depth",
+      "depth": 0.3
+    },
+    {
+      "source": "macro1",
+      "dest": "source.timbre",
+      "depth": 0.35
+    },
+    {
+      "source": "macro2",
+      "dest": "source.harmonics",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.6
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.45
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

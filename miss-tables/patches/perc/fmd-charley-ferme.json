@@ -38,5 +38,32 @@
     "source.gran": 0.2598,
     "source.tran": 0.3465,
     "source.tlev": 0.189
-  }
+  },
+  "routes": [
+    {
+      "source": "macro1",
+      "dest": "source.base",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "source.nlev",
+      "depth": 0.5
+    },
+    {
+      "source": "macro3",
+      "dest": "source.gran",
+      "depth": 0.8
+    },
+    {
+      "source": "macro4",
+      "dest": "source.dec",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "source.ndec",
+      "depth": 0.35
+    }
+  ]
 }

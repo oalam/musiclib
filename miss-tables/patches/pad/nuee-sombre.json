@@ -30,6 +30,41 @@
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.15
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "source.swrm",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "source.anim",
+      "depth": 0.35
+    },
+    {
+      "source": "macro3",
+      "dest": "source.nmod",
+      "depth": 0.4
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.275
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.15
     }
   ]
 }

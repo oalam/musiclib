@@ -1,0 +1,82 @@
+{
+  "name": "fm-acide",
+  "params": {
+    "op2.ratio": 2.0,
+    "op2.level": 0.8,
+    "op2.env.decay": 0.15,
+    "op2.env.sustain": 0.1,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.06,
+    "accent.amount": 0.7,
+    "amp.decay": 0.3,
+    "amp.sustain": 0.6,
+    "amp.release": 0.06,
+    "filter1.type": "LP Diode24",
+    "filter1.cutoff": 350,
+    "filter1.res": 0.8,
+    "filter1.env": 0.4,
+    "filter1.drive": 0.25,
+    "env1.decay": 0.2
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "pressure",
+      "dest": "op2.level",
+      "depth": 0.3
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.35
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.level",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "filter1.env",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.env.decay",
+      "depth": 0.03
+    },
+    {
+      "source": "macro4",
+      "dest": "filter1.drive",
+      "depth": 1.0
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.8
+        }
+      ],
+      "out": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

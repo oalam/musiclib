@@ -20,5 +20,27 @@
     "source.body": 0.8,
     "source.tran": 0.0,
     "source.tlev": 0.5039
-  }
+  },
+  "routes": [
+    {
+      "source": "macro1",
+      "dest": "source.moda",
+      "depth": 0.8
+    },
+    {
+      "source": "macro2",
+      "dest": "source.fold",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "source.sdep",
+      "depth": 0.5
+    },
+    {
+      "source": "macro4",
+      "dest": "source.dec",
+      "depth": 0.35
+    }
+  ]
 }

@@ -20,5 +20,32 @@
         0.0
       ]
     }
+  ],
+  "routes": [
+    {
+      "source": "macro1",
+      "dest": "source.timbre",
+      "depth": -0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "source.harmonics",
+      "depth": 0.1
+    },
+    {
+      "source": "macro3",
+      "dest": "source.pitch",
+      "depth": 0.125
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro4",
+      "dest": "source.morph",
+      "depth": 0.4
+    }
   ]
 }

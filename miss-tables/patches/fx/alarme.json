@@ -31,6 +31,36 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.pitch",
+      "depth": 0.146
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.24
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.025
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.4
     }
   ]
 }

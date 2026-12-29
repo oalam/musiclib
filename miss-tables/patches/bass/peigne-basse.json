@@ -1,0 +1,78 @@
+{
+  "name": "peigne-basse",
+  "params": {
+    "op1.table": "saw",
+    "op2.table": "square",
+    "op2.detune": 8,
+    "op2.level": 0.5,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.pitch": -12,
+    "voice.mode": "MONO",
+    "voice.glide": 0.03,
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 900,
+    "filter1.env": 0.25,
+    "filter1.drive": 0.3,
+    "env1.decay": 0.25,
+    "env1.sustain": 0.3,
+    "filter2.type": "Comb -",
+    "filter2.cutoff": 131,
+    "filter2.key": 1.0,
+    "filter2.res": 0.75,
+    "filter2.morph": 0.3,
+    "lfo1.speed": 24,
+    "lfo1.mult": "BPM16",
+    "amp.release": 0.1,
+    "amp.level": 0.5,
+    "fx1.type": "DIST",
+    "fx1.value": 0.0
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter2.cutoff",
+      "depth": 0.0
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter2.res",
+      "depth": 0.24
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.7
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "filter2.morph",
+      "depth": 0.7
+    },
+    {
+      "source": "macro4",
+      "dest": "filter2.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.35
+    }
+  ]
+}

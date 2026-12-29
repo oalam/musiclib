@@ -1,0 +1,74 @@
+{
+  "name": "robot",
+  "params": {
+    "source.model": "SPEECH",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.5,
+    "source.morph": 0.2,
+    "source.level": 1.0,
+    "amp.release": 0.3,
+    "lfo1.speed": 16,
+    "lfo1.mult": "BPM16",
+    "lfo1.shape": "random",
+    "lfo2.speed": 5,
+    "lfo2.mult": "BPM4",
+    "fx1.type": "DLY",
+    "fx1.value": 0.3,
+    "fx2.type": "REV",
+    "fx2.value": 0.2,
+    "fx3.type": "LOFI",
+    "fx3.value": 0.0
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.morph",
+      "depth": 0.4
+    },
+    {
+      "source": "lfo2",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.timbre",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "fx3.value",
+      "depth": 0.2
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.3
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

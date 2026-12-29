@@ -33,6 +33,36 @@
       "source": "pressure",
       "dest": "source.timbre",
       "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.timbre",
+      "depth": 0.8
+    },
+    {
+      "source": "macro2",
+      "dest": "source.harmonics",
+      "depth": 0.5
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.1
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.25
     }
   ],
   "matrices": [

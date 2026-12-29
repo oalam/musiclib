@@ -27,6 +27,41 @@
       "source": "pressure",
       "dest": "filter1.res",
       "depth": 0.35
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "resonator.brightness",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro3",
+      "dest": "resonator.structure",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "resonator.damping",
+      "depth": 0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "resonator.mix",
+      "depth": 0.2
     }
   ]
 }

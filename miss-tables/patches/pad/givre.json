@@ -1,0 +1,72 @@
+{
+  "name": "givre",
+  "params": {
+    "source.model": "PARTICLE",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.6,
+    "source.morph": 0.8,
+    "source.pitch": 12,
+    "source.level": 1.0,
+    "amp.attack": 0.8,
+    "amp.release": 2.5,
+    "lfo1.speed": 6,
+    "lfo1.mult": "BPM4",
+    "lfo1.shape": "random",
+    "fx1.type": "DLY",
+    "fx1.value": 0.25,
+    "fx2.type": "REV",
+    "fx2.value": 0.4
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.morph",
+      "depth": 0.15
+    },
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.morph",
+      "depth": -0.45
+    },
+    {
+      "source": "macro2",
+      "dest": "source.timbre",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.2
+    },
+    {
+      "source": "macro3",
+      "dest": "source.harmonics",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.45
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.2
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

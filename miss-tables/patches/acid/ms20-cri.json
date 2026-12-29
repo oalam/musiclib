@@ -32,6 +32,31 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.25
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter2.res",
+      "depth": 0.6
+    },
+    {
+      "source": "macro3",
+      "dest": "filter1.env",
+      "depth": 0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "filter1.drive",
+      "depth": 0.7
     }
   ]
 }

@@ -1,0 +1,57 @@
+{
+  "name": "ride",
+  "params": {
+    "op2.ratio": 1.41,
+    "op3.ratio": 2.76,
+    "op4.ratio": 5.4,
+    "op3.level": 0.7,
+    "voice.pitch": 24,
+    "amp.attack": 0.0,
+    "amp.decay": 1.2,
+    "amp.sustain": 0.0,
+    "amp.release": 0.8,
+    "amp.level": 1.0,
+    "op1.env.release": 0.8,
+    "op2.env.release": 0.8,
+    "op3.env.release": 0.8,
+    "op4.env.release": 0.8,
+    "filter1.type": "HP 3-Ler",
+    "filter1.cutoff": 4500,
+    "filter1.res": 0.2,
+    "fx1.type": "REV",
+    "fx1.value": 0.0
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": -0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.pitch",
+      "depth": 0.1
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.4
+    }
+  ],
+  "matrices": [
+    {
+      "preset": "RING"
+    }
+  ],
+  "level": 8
+}

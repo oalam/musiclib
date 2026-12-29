@@ -46,6 +46,36 @@
       "source": "pressure",
       "dest": "op1.position",
       "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.25
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.1
+    },
+    {
+      "source": "macro3",
+      "dest": "route3.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.2
     }
   ]
 }

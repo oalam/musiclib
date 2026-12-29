@@ -1,0 +1,54 @@
+{
+  "name": "puce",
+  "params": {
+    "source.model": "CHIPTUNE",
+    "source.harmonics": 0.1,
+    "source.timbre": 0.0,
+    "source.morph": 0.5,
+    "source.aux": 0.2,
+    "source.pitch": 12,
+    "source.level": 0.8,
+    "amp.release": 0.05,
+    "fx1.type": "LOFI",
+    "fx1.value": 0.0,
+    "fx2.type": "DLY",
+    "fx2.value": 0.15
+  },
+  "routes": [
+    {
+      "source": "pressure",
+      "dest": "source.morph",
+      "depth": 0.3
+    },
+    {
+      "source": "macro1",
+      "dest": "source.morph",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "source.timbre",
+      "depth": 0.6
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.35
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

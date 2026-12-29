@@ -30,6 +30,26 @@
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.level",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.pitch",
+      "depth": 0.396
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.12
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.275
     }
   ]
 }

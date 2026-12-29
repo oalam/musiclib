@@ -1,0 +1,74 @@
+{
+  "name": "corne",
+  "params": {
+    "op1.table": "saw",
+    "op2.table": "saw",
+    "op2.detune": 9,
+    "op2.level": 0.7,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "voice.mode": "MONO",
+    "voice.glide": 0.03,
+    "filter1.type": "LP MS20",
+    "filter1.cutoff": 450,
+    "filter1.res": 0.35,
+    "filter1.env": 0.35,
+    "filter1.drive": 0.3,
+    "env1.attack": 0.05,
+    "env1.decay": 0.3,
+    "env1.sustain": 0.6,
+    "env2.decay": 0.08,
+    "amp.attack": 0.02,
+    "amp.release": 0.15,
+    "amp.level": 0.5,
+    "fx1.type": "REV",
+    "fx1.value": 0.1
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": -0.03
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.08
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.45
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": -0.08
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.detune",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.35
+    }
+  ]
+}

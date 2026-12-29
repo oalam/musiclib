@@ -1,0 +1,74 @@
+{
+  "name": "inverse",
+  "params": {
+    "op1.table": "saw",
+    "op1.phase": "FREE",
+    "op1.detune": -8,
+    "op2.table": "saw",
+    "op2.phase": "FREE",
+    "op2.detune": 8,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "source.model": "NOISE",
+    "source.harmonics": 0.7,
+    "source.timbre": 0.8,
+    "source.morph": 0.2,
+    "source.level": 0.3,
+    "amp.attack": 1.5,
+    "amp.decay": 0.0,
+    "amp.sustain": 1.0,
+    "amp.release": 0.01,
+    "op1.env.release": 0.01,
+    "op2.env.release": 0.01,
+    "filter1.type": "LP Fat24",
+    "filter1.cutoff": 300,
+    "filter1.env": 0.6,
+    "env1.attack": 1.5,
+    "env1.sustain": 1.0,
+    "lfo1.speed": 32,
+    "lfo1.mult": "BPM64",
+    "lfo1.shape": "square",
+    "amp.level": 0.6,
+    "fx1.type": "DIST",
+    "fx1.value": 0.0,
+    "fx2.type": "REV",
+    "fx2.value": 0.15
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.0
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.4
+    }
+  ]
+}

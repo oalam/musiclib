@@ -1,0 +1,70 @@
+{
+  "name": "solina",
+  "params": {
+    "source.model": "STRING MACHINE",
+    "source.harmonics": 0.35,
+    "source.timbre": 0.7,
+    "source.morph": 0.5,
+    "source.aux": 0.5,
+    "source.level": 1.0,
+    "amp.attack": 0.4,
+    "amp.release": 1.5,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 3500,
+    "lfo1.speed": 6,
+    "lfo1.mult": "BPM4",
+    "lfo1.shape": "triangle",
+    "fx1.type": "CHOR",
+    "fx1.value": 0.3,
+    "fx2.type": "REV",
+    "fx2.value": 0.25
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "source.morph",
+      "depth": 0.15
+    },
+    {
+      "source": "pressure",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "source.morph",
+      "depth": 0.35
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.6
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "level": 5
+}

@@ -31,6 +31,31 @@
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.5
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.morph",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.5
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "op2.detune",
+      "depth": 0.225
     }
   ]
 }

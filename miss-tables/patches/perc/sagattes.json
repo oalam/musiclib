@@ -1,0 +1,84 @@
+{
+  "name": "sagattes",
+  "params": {
+    "op2.ratio": 1.012,
+    "op3.ratio": 2.76,
+    "op3.level": 0.5,
+    "op3.env.decay": 0.25,
+    "op3.env.sustain": 0.0,
+    "op4.ratio": 5.4,
+    "op4.level": 0.5,
+    "op4.env.decay": 0.04,
+    "op4.env.sustain": 0.0,
+    "op1.pan": -0.3,
+    "op2.pan": 0.3,
+    "voice.pitch": 24,
+    "amp.attack": 0.0,
+    "amp.decay": 0.9,
+    "amp.sustain": 0.0,
+    "amp.release": 0.7,
+    "op1.env.release": 0.7,
+    "op2.env.release": 0.7,
+    "amp.level": 0.7,
+    "fx1.type": "REV",
+    "fx1.value": 0.1,
+    "op1.proc1.type": "FOLD",
+    "op2.proc1.type": "FOLD",
+    "fx2.type": "DIST",
+    "fx2.value": 0.0
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "op4.level",
+      "depth": 0.3
+    },
+    {
+      "source": "macro1",
+      "dest": "op1.proc1.amount",
+      "depth": 0.15
+    },
+    {
+      "source": "macro1",
+      "dest": "op2.proc1.amount",
+      "depth": 0.15
+    },
+    {
+      "source": "macro2",
+      "dest": "fx2.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.pitch",
+      "depth": 0.03
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.6
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 4,
+          "to": 3,
+          "depth": 0.4
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "depth": 0.25
+        }
+      ],
+      "out": [
+        1.0,
+        1.0,
+        0.4,
+        0.0
+      ]
+    }
+  ]
+}

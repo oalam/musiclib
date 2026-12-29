@@ -1,0 +1,52 @@
+{
+  "name": "shaker",
+  "params": {
+    "source.model": "NOISE",
+    "source.harmonics": 0.85,
+    "source.timbre": 0.9,
+    "source.morph": 0.2,
+    "source.level": 1.0,
+    "amp.attack": 0.012,
+    "amp.decay": 0.07,
+    "amp.sustain": 0.0,
+    "amp.release": 0.05,
+    "amp.level": 1.0,
+    "filter1.type": "HP 3-Ler",
+    "filter1.cutoff": 2500,
+    "fx1.type": "REV",
+    "fx1.value": 0.0
+  },
+  "routes": [
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.1
+    },
+    {
+      "source": "macro2",
+      "dest": "source.morph",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "source.timbre",
+      "depth": -0.15
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.25
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "level": 12
+}

@@ -19,6 +19,26 @@
       "source": "velocity",
       "dest": "amp.decay",
       "depth": 0.05
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro3",
+      "dest": "filter1.env",
+      "depth": -0.25
+    },
+    {
+      "source": "macro4",
+      "dest": "voice.pitch",
+      "depth": 0.25
     }
   ],
   "matrices": [

@@ -28,6 +28,26 @@
       "source": "pressure",
       "dest": "op2.level",
       "depth": 0.15
+    },
+    {
+      "source": "macro1",
+      "dest": "source.moda",
+      "depth": 0.8
+    },
+    {
+      "source": "macro2",
+      "dest": "source.fold",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "source.sdep",
+      "depth": 0.6
+    },
+    {
+      "source": "macro4",
+      "dest": "source.dec",
+      "depth": 0.1
     }
   ]
 }

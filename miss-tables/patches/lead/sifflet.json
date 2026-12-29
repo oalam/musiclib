@@ -1,0 +1,71 @@
+{
+  "name": "sifflet",
+  "params": {
+    "op2.level": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "op1.proc1.type": "FOLD",
+    "voice.mode": "LEGATO",
+    "voice.glide": 0.1,
+    "amp.attack": 0.03,
+    "amp.release": 0.12,
+    "op1.env.release": 0.12,
+    "lfo1.speed": 44,
+    "lfo1.mult": "FIX32",
+    "lfo1.fade": -0.35,
+    "amp.level": 0.6,
+    "fx1.type": "DIST",
+    "fx1.value": 0.0,
+    "fx2.type": "DLY",
+    "fx2.value": 0.2,
+    "fx3.type": "REV",
+    "fx3.value": 0.15
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "voice.pitch",
+      "depth": 0.01
+    },
+    {
+      "source": "pressure",
+      "dest": "route1.depth",
+      "depth": 0.01
+    },
+    {
+      "source": "wheel",
+      "dest": "op1.proc1.amount",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "op1.proc1.amount",
+      "depth": 0.08
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.03
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.1
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.35
+    },
+    {
+      "source": "macro4",
+      "dest": "fx3.value",
+      "depth": 0.2
+    }
+  ]
+}

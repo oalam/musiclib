@@ -35,6 +35,36 @@
       "source": "pressure",
       "dest": "filter1.drive",
       "depth": 0.5
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.6
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.075
+    },
+    {
+      "source": "macro3",
+      "dest": "route2.depth",
+      "depth": 0.075
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.25
     }
   ],
   "matrices": [

@@ -1,0 +1,76 @@
+{
+  "name": "stab-dub",
+  "params": {
+    "source.model": "CHORD",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.3,
+    "source.morph": 0.42,
+    "source.pitch": 12,
+    "source.level": 1.0,
+    "amp.attack": 0.0,
+    "amp.decay": 0.18,
+    "amp.sustain": 0.0,
+    "amp.release": 0.15,
+    "filter1.type": "LP Fat12",
+    "filter1.cutoff": 1100,
+    "filter1.res": 0.3,
+    "filter1.env": 0.35,
+    "env1.decay": 0.15,
+    "fx1.type": "DLY",
+    "fx1.value": 0.4,
+    "fx2.type": "REV",
+    "fx2.value": 0.2
+  },
+  "routes": [
+    {
+      "source": "velocity",
+      "dest": "filter1.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.35
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.drive",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "filter1.env",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "source.timbre",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.25
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

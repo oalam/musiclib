@@ -31,6 +31,11 @@
     "fx2.type": "REV",
     "fx2.value": 0.2
   },
+  "bus": {
+    "reverb.time": 1.5,
+    "reverb.freq": 2000,
+    "reverb.lpf": 2500
+  },
   "routes": [
     {
       "source": "env2",
@@ -46,6 +51,46 @@
       "source": "pressure",
       "dest": "op4.level",
       "depth": 0.5
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "op4.level",
+      "depth": 0.5
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.detune",
+      "depth": 0.12
+    },
+    {
+      "source": "macro3",
+      "dest": "op3.detune",
+      "depth": -0.12
+    },
+    {
+      "source": "macro3",
+      "dest": "op4.detune",
+      "depth": 0.12
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.15
     }
   ]
 }

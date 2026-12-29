@@ -32,6 +32,51 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.pitch",
+      "depth": 0.146
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.375
+    },
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.0
+    },
+    {
+      "source": "lfo1",
+      "dest": "voice.pitch",
+      "depth": 0.0
+    },
+    {
+      "source": "lfo1",
+      "dest": "op1.pan",
+      "depth": 0.0
+    },
+    {
+      "source": "macro3",
+      "dest": "route6.depth",
+      "depth": 0.075
+    },
+    {
+      "source": "macro3",
+      "dest": "route7.depth",
+      "depth": 0.005
+    },
+    {
+      "source": "macro3",
+      "dest": "route8.depth",
+      "depth": 0.3
     }
   ]
 }

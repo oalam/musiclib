@@ -1,0 +1,78 @@
+{
+  "name": "radio",
+  "params": {
+    "source.model": "NOISE",
+    "source.harmonics": 0.5,
+    "source.timbre": 0.6,
+    "source.morph": 0.8,
+    "source.aux": 0.5,
+    "source.level": 1.0,
+    "amp.attack": 0.05,
+    "amp.release": 0.4,
+    "filter1.type": "S&H",
+    "filter1.cutoff": 2500,
+    "filter1.res": 0.3,
+    "filter2.type": "BP Stn12",
+    "filter2.cutoff": 1200,
+    "filter2.res": 0.7,
+    "lfo1.speed": 16,
+    "lfo1.mult": "BPM16",
+    "lfo1.shape": "random",
+    "fx1.type": "LOFI",
+    "fx1.value": 0.3,
+    "fx2.type": "DLY",
+    "fx2.value": 0.25
+  },
+  "routes": [
+    {
+      "source": "lfo1",
+      "dest": "filter2.cutoff",
+      "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "filter2.cutoff",
+      "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter2.cutoff",
+      "depth": 0.12
+    },
+    {
+      "source": "macro2",
+      "dest": "filter2.res",
+      "depth": 0.15
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.2
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.35
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

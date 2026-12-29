@@ -1,0 +1,73 @@
+{
+  "name": "darbouka-slap",
+  "params": {
+    "op2.ratio": 1.8,
+    "op2.level": 0.5,
+    "op2.env.decay": 0.02,
+    "op2.env.sustain": 0.0,
+    "op3.level": 0.0,
+    "op4.level": 0.0,
+    "env2.decay": 0.02,
+    "amp.attack": 0.0,
+    "amp.decay": 0.07,
+    "amp.sustain": 0.0,
+    "amp.release": 0.05,
+    "amp.level": 0.9,
+    "source.model": "NOISE",
+    "source.harmonics": 0.6,
+    "source.timbre": 0.8,
+    "source.morph": 0.5,
+    "source.level": 0.5,
+    "fx1.type": "DIST",
+    "fx1.value": 0.2
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "voice.pitch",
+      "depth": 0.2
+    },
+    {
+      "source": "velocity",
+      "dest": "source.level",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.harmonics",
+      "depth": 0.3
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.4
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "voice.pitch",
+      "depth": 0.25
+    }
+  ],
+  "matrices": [
+    {
+      "cells": [
+        {
+          "from": 2,
+          "to": 1,
+          "depth": 0.5
+        }
+      ],
+      "out": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "name": "orgue-rave",
+  "params": {
+    "source.model": "ADDITIVE",
+    "source.harmonics": 0.3,
+    "source.timbre": 0.35,
+    "source.morph": 0.6,
+    "source.aux": 1.0,
+    "source.level": 1.0,
+    "amp.attack": 0.0,
+    "amp.decay": 0.25,
+    "amp.sustain": 0.55,
+    "amp.release": 0.06,
+    "env2.decay": 0.06,
+    "fx1.type": "DIST",
+    "fx1.value": 0.0,
+    "fx2.type": "CHOR",
+    "fx2.value": 0.3,
+    "fx3.type": "REV",
+    "fx3.value": 0.15
+  },
+  "routes": [
+    {
+      "source": "env2",
+      "dest": "source.timbre",
+      "depth": 0.3
+    },
+    {
+      "source": "pressure",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.timbre",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.3
+    },
+    {
+      "source": "macro3",
+      "dest": "source.harmonics",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "fx3.value",
+      "depth": 0.3
+    }
+  ],
+  "matrices": [
+    {
+      "out": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

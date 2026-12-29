@@ -25,6 +25,36 @@
       "source": "pressure",
       "dest": "source.harmonics",
       "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "source.harmonics",
+      "depth": 0.4
+    },
+    {
+      "source": "macro2",
+      "dest": "source.morph",
+      "depth": 0.35
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "lfo1.speed",
+      "depth": 0.2
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.2
     }
   ],
   "matrices": [

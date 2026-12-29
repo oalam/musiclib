@@ -44,6 +44,36 @@
       "source": "pressure",
       "dest": "filter1.cutoff",
       "depth": 0.1
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.morph",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "op2.detune",
+      "depth": 0.12
+    },
+    {
+      "source": "macro4",
+      "dest": "fx2.value",
+      "depth": 0.275
+    },
+    {
+      "source": "macro4",
+      "dest": "fx1.value",
+      "depth": 0.15
     }
   ]
 }

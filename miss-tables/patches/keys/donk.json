@@ -18,6 +18,56 @@
       "source": "velocity",
       "dest": "op2.level",
       "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "filter1.cutoff",
+      "depth": -0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.level",
+      "depth": 0.2
+    },
+    {
+      "source": "macro2",
+      "dest": "filter1.res",
+      "depth": 0.5
+    },
+    {
+      "source": "macro4",
+      "dest": "filter1.drive",
+      "depth": 0.6
+    },
+    {
+      "source": "lfo1",
+      "dest": "op2.level",
+      "depth": 0.0
+    },
+    {
+      "source": "lfo1",
+      "dest": "filter1.cutoff",
+      "depth": 0.0
+    },
+    {
+      "source": "lfo1",
+      "dest": "op1.pan",
+      "depth": 0.0
+    },
+    {
+      "source": "macro3",
+      "dest": "route6.depth",
+      "depth": 0.15
+    },
+    {
+      "source": "macro3",
+      "dest": "route7.depth",
+      "depth": 0.05
+    },
+    {
+      "source": "macro3",
+      "dest": "route8.depth",
+      "depth": 0.15
     }
   ],
   "matrices": [

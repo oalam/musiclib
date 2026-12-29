@@ -27,6 +27,26 @@
       "source": "env2",
       "dest": "voice.pitch",
       "depth": 0.2
+    },
+    {
+      "source": "macro1",
+      "dest": "op2.level",
+      "depth": -0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "fx1.value",
+      "depth": 0.25
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.3
+    },
+    {
+      "source": "macro4",
+      "dest": "voice.pitch",
+      "depth": 0.25
     }
   ],
   "matrices": [

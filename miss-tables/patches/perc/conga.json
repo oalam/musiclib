@@ -23,6 +23,26 @@
       "source": "velocity",
       "dest": "op2.level",
       "depth": 0.3
+    },
+    {
+      "source": "macro1",
+      "dest": "op2.level",
+      "depth": -0.5
+    },
+    {
+      "source": "macro2",
+      "dest": "op2.pitch",
+      "depth": 0.104
+    },
+    {
+      "source": "macro3",
+      "dest": "route1.depth",
+      "depth": 0.1
+    },
+    {
+      "source": "macro4",
+      "dest": "voice.pitch",
+      "depth": 0.25
     }
   ],
   "matrices": [
