@@ -8,6 +8,12 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : slice 29 cadrée le 2026-12-29 dans `ARBITRAGES.md`,
+  sans code : les CC de la DT2 règlent les macros, les effets, puis
+  tout paramètre par une table de CC du patch. Quatorze propositions à
+  confirmer, deux sondes à faire sur la DT2. Remplace la tranche 21.B.
+  `SPEC.md` (phases) y renvoie.
+
 - Documentation : idées consignées le 2026-12-29 dans `ARBITRAGES.md`
   (gain dans chaque page d'effet, à la dernière case), sans code.
 

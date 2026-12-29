@@ -7438,6 +7438,10 @@ modèle `GRAIN` de Plaits porte un nom voisin mais ne lit pas de sample.
 
 ## Slice 21 : le synthé séquencé par la DT2 et réglé depuis la MK2 (cadrée le 2026-12-28, arbitrages du jour repris, propositions 1 à 10 à confirmer, 21.A codée)
 
+**Révisé le 2026-12-29** : les propositions 4 à 6 (macros en CC, CC de
+base, base et décalage) et la tranche 21.B sont reprises et remplacées
+par la slice 29.
+
 Exemple visé : la track 13 de la DT2 est une track MIDI sur le
 canal 13. Ses trigs jouent la partie 1, ses verrous de `VAL1` à `VAL8`
 bougent les 8 macros. Sur la MK2, track 13 choisie, le bouton d'écran 3
@@ -9516,6 +9520,145 @@ confirmer. Aucun numéro de slice n'est attribué.
 Fait le même jour côté `mr-brain` (v0.89.1), sans changement de l'app :
 sur la page PERF, `mr-brain` incruste le pattern de la DT2, `SAVED` ou
 `UNSAVED`, la partie visée et un témoin de notes.
+
+## Slice 29 : les CC de la DT2 règlent les macros, les effets, puis tout paramètre du patch (cadrée le 2026-12-29, propositions 1 à 14 à confirmer, rien de codé)
+
+Exemple visé : track 13 de la DT2 en machine MIDI, `VAL3` assigné au
+CC 72. Trig du pas 5 tenu, encodeur de `VAL3` tourné à 110 : ce pas
+seul joue avec la macro 3 de la partie 1 ouverte, les autres pas
+gardent la valeur de la track. Même geste avec `VAL9` sur le CC 81 :
+le niveau de l'effet de la case 2 est verrouillé sur ce pas.
+
+Demandé par l'utilisateur le 2026-12-29, dans cet ordre : macros et
+effets d'abord, tous les paramètres du patch ensuite.
+
+**Ce qui existe déjà** :
+
+- La DT2 émet la valeur verrouillée avec la note du pas, puis la valeur
+  de la track au trig suivant ; un CC n'est émis que s'il change, et il
+  est réémis une fois au premier trig après un changement de pattern
+  (sonde C, `mr-brain/ARBITRAGES.md`, « Constats track MIDI de la
+  DT2 »).
+- `mr-brain` recopie à l'app tous les CC des canaux 13 et 14 (34.A).
+  Rien à coder de ce côté pour cette slice.
+- L'app ne lit que le CC 1 (molette), les CC 120 et 123, la pression et
+  le pitch bend (`host/Player.cpp`, `fromMidi`). Tout autre CC est
+  ignoré.
+- Les propositions 4 à 6 de la slice 21 (macros en CC, table courte de
+  CC de base, base et décalage) et sa tranche 21.B n'ont jamais été
+  confirmées ni codées. **Cette slice les remplace.**
+
+**Les deux plafonds, à connaître avant d'arbitrer** :
+
+- **16 `VAL` par track de la DT2** (`VAL1` à `VAL8` sur `[FLTR]`,
+  `VAL9` à `VAL16` sur `[AMP]`). Quoi que l'app sache lire, un pattern
+  ne verrouille que 16 réglages par partie.
+- **Un patch compte 267 paramètres** (`param::count`), plus ceux du
+  bus. Un canal MIDI n'offre que 128 numéros de CC, dont une partie est
+  prise (0, 1, 32, 120 à 127). Une table fixe « un CC par paramètre »
+  ne tient donc pas ; la table NRPN du principe 5 ne sert pas ici, la
+  DT2 n'émet pas de NRPN.
+
+**Propositions, à confirmer** :
+
+1. **Canal de la partie.** Les CC sont lus sur le canal de chaque
+   partie (13 et 14), comme les notes. Rien sur le canal 16, qui reste
+   celui des commandes de la MK2.
+2. **Valeur absolue.** Le CC pose la valeur : 0 à 127 sur toute la
+   plage du réglage, comme une case de page (0 à 127, ou -64 à 63 pour
+   un réglage bipolaire). Un réglage à crans prend le cran le plus
+   proche. C'est ce que la DT2 envoie : une valeur, pas un écart.
+3. **Valeur de jeu, pas retouche du patch.** Un CC reçu ne marque pas
+   le patch comme retouché et n'est pas écrit par `Cmd` + `S` : la
+   valeur vit dans le pattern de la DT2. Sans cela, chaque verrou
+   ferait écrire `PATCH NOT SAVED` au rangement (slice 39 de
+   `mr-brain`). La page affiche la valeur reçue.
+4. **Retour à la valeur du patch** au chargement d'un patch : les
+   valeurs reçues en CC sont oubliées, celles du nouveau patch valent
+   jusqu'au prochain CC. La DT2 réémet les siennes au premier trig du
+   pattern.
+5. **Macros : CC 70 à 77**, macros 1 à 8 de la partie. À assigner à
+   `VAL1` à `VAL8`. Une macro reste une source de modulation : elle
+   agit par ses routes, rien ne change dans le moteur.
+6. **Effets, niveau des 8 cases : CC 80 à 87**, cases `FX1` à `FX8` de
+   la page `FX` (une case = un effet = son niveau, slice 26).
+7. **Effets, envois de la partie vers le bus : CC 88 à 90** (delay,
+   réverbe, chorus), si la partie les porte comme réglages distincts
+   des cases ; sinon ces numéros restent libres. À vérifier en codant.
+8. **Réglages des pages d'effets** (`FX.FILT`, `FX.COMB`, `FX.NOISE`,
+   `FX.DIST`, `FX.GATE`, `FX.DROP`, `FX.FLNG`, `FX.LFO`, et les pages
+   du bus `FX.DLY`, `FX.REV`, `FX.CHOR`) : pas de numéro fixe. Ils
+   passent par la table du patch (proposition 10), comme tout autre
+   paramètre.
+9. **Bus.** Un CC qui vise un réglage du bus est accepté sur le canal
+   de l'une ou l'autre partie et règle le bus qui joue (celui du
+   porteur, slice 28). Il n'est pas écrit dans le patch porteur.
+10. **Tout paramètre : une table de CC dans le patch.** Le patch porte
+    un objet `"cc"` : numéro de CC vers nom de paramètre, 16 entrées au
+    plus (le plafond de la DT2). Exemple :
+    `"cc": {"20": "cutoff", "21": "res", "22": "fx.dist.mix"}` (noms
+    des paramètres de `engine/Params.cpp`).
+    Numéros permis : 20 à 31 et 102 à 119, hors des blocs fixes des
+    propositions 5 à 7. Un patch sans table n'a que les blocs fixes.
+11. **Table par défaut**, pour un patch sans objet `"cc"` : CC 20
+    fréquence du filtre 1, CC 21 sa résonance, CC 22 niveau du patch
+    (`level`), CC 23 à 27 libres. Reprend l'idée de la proposition 5 de
+    la slice 21. Liste à arrêter en codant.
+12. **Assigner depuis la page** (tranche à part) : un geste sur la
+    case d'une page pose ce paramètre dans la première entrée libre de
+    la table du patch, et l'écran dit son numéro de CC. Geste à
+    arbitrer (au clavier du Mac d'abord). Sans ce geste, la table se
+    remplit à la main dans le fichier du patch.
+13. **Lissage.** Une valeur de CC saute par marches de 1 / 127 ; un
+    verrou la fait sauter d'un coup. Le réglage rejoint sa cible par la
+    rampe qui sert déjà aux encodeurs, s'il y en a une ; sinon une
+    rampe courte, de l'ordre d'un bloc. À mesurer à l'écoute sur la
+    fréquence d'un filtre.
+14. **Affichage.** La page `PERF` montre déjà la valeur des macros :
+    elle montrera la valeur reçue. Rien d'autre à dessiner dans cette
+    slice.
+
+**Découpage proposé** :
+
+| Tranche | Contenu | Dépend de |
+|---|---|---|
+| 29.A | CC lus sur le canal de la partie ; macros (CC 70 à 77) ; valeur de jeu, oubliée au chargement d'un patch (propositions 1 à 5, 14) | |
+| 29.B | niveau des 8 cases d'effets (CC 80 à 87), envois (CC 88 à 90), réglages du bus par CC (propositions 6, 7, 9) | 29.A |
+| 29.C | table `"cc"` du patch et table par défaut : tout paramètre, 16 entrées au plus (propositions 8, 10, 11, 13) | 29.A |
+| 29.D | assigner un paramètre à la table depuis une page (proposition 12) | 29.C |
+| 29.E | manuel de `miss-tables` et de `mr-brain` (« Le synthé », « Les réglages du son »), table des CC dans `SPEC.md` | |
+
+**Questions** :
+
+- **Absolu ou décalage ?** La proposition 2 pose la valeur. L'autre
+  lecture : le CC déplace le réglage autour de la valeur du patch (64 =
+  rien). Elle garde le patch comme repère, mais un `VAL` de la DT2 n'a
+  pas de position « rien » visible.
+- **Une valeur reçue en CC survit-elle à un changement de pattern sans
+  changement de patch ?** Proposé : oui, elle reste jusqu'au prochain
+  CC ou au prochain chargement de patch.
+- **Les encodeurs de la MK2 et le CC se disputent le même réglage** :
+  proposé, le dernier venu l'emporte, sans prise en charge de la
+  valeur.
+- **Paramètres sans sens en cours de note** (type de machine, table
+  d'onde, nombre de voix) : acceptés dans la table, ou refusés ? Un
+  verrou sur la table d'onde est un cas voulu ; un changement de
+  machine en cours de note peut claquer.
+- **Canal 16** : la partie 2 mise sur le canal 16 mêlerait ces CC aux
+  commandes de la MK2 (point 10 de l'état de la 21.A). Les numéros
+  proposés ici (20 à 31, 70 à 90, 102 à 119) croisent les commandes 16
+  à 47 et 102 à 108 : sur le canal 16, les commandes l'emportent.
+
+**Sondes à faire sur la DT2, avant 29.A** :
+
+- Un CC envoyé à la DT2 sur un `VAL` assigné, en LIVE REC, est-il
+  enregistré en verrous par pas, ou devient-il seulement la valeur de
+  la track ? De la réponse dépend qu'on puisse verrouiller depuis la
+  MK2, et la piste de la pression en CC (`mr-brain/ARBITRAGES.md`,
+  essai du 2026-12-29).
+- Les réglages `PB`, `AT` et `MW` de la page `[SRC]` d'une track MIDI
+  existent-ils sur la DT2, et se verrouillent-ils par pas ? Si oui, la
+  pression verrouillée marche déjà, sans code.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
