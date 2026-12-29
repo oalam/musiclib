@@ -39,7 +39,8 @@ l'assigne (10) ; la division à l'encodeur maître (34.B) ; les zones du
 synthé aux boutons d'écran avec l'app miss-tables (34.C) ; les écrans
 de l'app sur la MK2 (34.D) ; le calque du synthé au bouton SCENE
 (35.A) ; la transition `miss-track` sous SHIFT (35.B, 35.C) ; les
-patchs du synthé par pattern (39.A, 39.B).
+patchs du synthé par pattern (39.A, 39.B), avec leur plan d'essai dans
+« Le synthé », « Plan d'essai des patchs par pattern ».
 
 Pas encore là : menu des réglages sur la MK2, grille de pas `STEP`,
 mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,

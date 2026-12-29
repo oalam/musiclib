@@ -254,6 +254,90 @@ main, comme pour le projet.
   d'abord le volume des entrées L/R de la DT2 : il est réglé par
   pattern, dans la DT2.
 
+### Plan d'essai des patchs par pattern
+
+Les patchs par pattern tiennent sur trois morceaux qui n'ont jamais
+été joués ensemble : la règle du bus dans l'app, le rangement depuis la
+MK2, le rappel au changement de pattern. Ce plan les essaie dans cet
+ordre, parce que chaque groupe suppose que le précédent marche. Il
+sert au premier essai sur la machine ; une fois passé, les résultats
+vont dans `ARBITRAGES.md` (slice 39, et slice 28 de `miss-tables`) et
+cette section peut être retirée.
+
+Versions essayées : `miss-tables` v0.81.0, `mr-brain` v0.89.0. Noter
+surtout ce qui s'écarte de la colonne « Attendu ».
+
+**1. L'app seule : la règle du bus.** Sans MK2 ni DT2, au clavier du
+Mac.
+
+| Geste | Attendu |
+|---|---|
+| partie 1 : un patch sans bus (`bass/sub`) ; partie 2 : un patch à delay ou réverbe réglés | le bus prend les réglages du patch de la partie 2 |
+| partie 1 : un autre patch qui porte un bus (`lead/hoover`) | le bus passe à celui de la partie 1 |
+| partie 1 : de nouveau un patch sans bus | le bus revient à celui de la partie 2 |
+| les deux parties sur des patchs sans bus | le bus revient aux défauts (réverbe de 3 s) |
+| retoucher la page `FX.REV` en visant la partie qui ne porte pas le bus, puis sauver chacun des deux patchs | la retouche est écrite dans le patch qui fait foi, pas dans l'autre |
+
+À écouter : le retour aux défauts quand on charge un patch sans bus.
+C'est le changement de comportement le plus sensible ; noter s'il gêne
+à l'usage.
+
+**2. Ranger depuis la MK2.** Préparation, dans cet ordre : l'app
+d'abord, avec un patch de `patches/` dans la partie 1 ; puis
+`mr-brain play` avec le projet ; sur la DT2, envoi des Program Change
+sur le canal 16, et un changement de pattern (sinon l'écran écrit
+`NO PATTERN`).
+
+| Geste | Attendu |
+|---|---|
+| SCENE, BROWSE tenu, un patch pour la partie 1 ; SHIFT + SCENE, de même pour la partie 2 | les patchs changent, comme avant |
+| BROWSE tenu + appui sur l'encodeur maître | `A12 SAVED` (le pattern en cours) |
+| ouvrir `mr-brain/projects/<set>.patterns.yaml` | l'entrée y est, avec les deux noms |
+| retoucher un patch sans le sauver, puis ranger | `A12 SAVED (PATCH NOT SAVED)` |
+| BROWSE tenu + ERASE | `A12 ERASED`, l'entrée a quitté le fichier, la boucle de gestes n'est pas vidée |
+| ranger avec l'app fermée | `NO SYNTH` |
+
+À juger : l'appui sur l'encodeur maître sous BROWSE tenu est-il un bon
+geste, ou part-il par mégarde en parcourant les patchs ?
+
+**3. Le rappel au changement de pattern.** Des patchs différents
+rangés sur deux patterns (A12 et A13), transport lancé.
+
+| Geste | Attendu |
+|---|---|
+| passer de A12 à A13 sur la DT2 | les patchs de A13 arrivent à la barre où la DT2 change, ni avant ni après |
+| passer sur un pattern sans entrée | les patchs en place restent |
+| revenir sur un pattern dont les patchs sont déjà en place | aucune note coupée |
+| parcourir d'autres patchs sans ranger, quitter le pattern, y revenir | les patchs rangés reviennent |
+| changer deux fois de pattern avant la barre | seul le dernier compte |
+| transport arrêté, changer de pattern | changement immédiat |
+
+À écouter :
+
+- **L'instant.** La première note du nouveau pattern sonne-t-elle avec
+  le nouveau patch ? C'est le point le plus incertain.
+- **Les queues.** Les notes sont coupées à la barre, les échos et la
+  réverbe continuent. Si le bus change au même instant, la queue
+  change de couleur : noter si cela s'entend comme un défaut.
+- **Les gros patchs.** `fx/boucle`, `exp/maree` et `exp/bugle` ont des
+  tables de fichier lourdes. Ils doivent arriver à l'heure si l'app
+  tournait avant `mr-brain`. Refaire l'essai en lançant `mr-brain`
+  avant l'app : le premier rappel peut arriver jusqu'à 0,25 s après la
+  barre.
+
+**4. Deux pièges connus.**
+
+- Son du synthé perdu au changement de pattern : le volume des entrées
+  L/R de la DT2, réglé par pattern dans la DT2, avant de soupçonner le
+  rappel.
+- Patch changé au clavier du Mac : `mr-brain` le voit en moins d'une
+  seconde ; repasser sur le pattern doit remettre le patch rangé.
+
+**5. Régression, en passant.** Les slices 24, 26 et 27 de
+`miss-tables` n'ont pas été écoutées non plus, et la 27 a changé le
+calcul des cycles en profondeur. Un patch connu qui ne sonne plus
+pareil peut venir de là plutôt que de la règle du bus : noter son nom.
+
 ## Pièges
 
 - **Rien ne sonne.** L'app doit être ouverte avant `mr-brain play` : le
