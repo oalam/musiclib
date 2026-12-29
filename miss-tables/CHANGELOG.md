@@ -245,6 +245,36 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [27.D] En x2 et x4, le cycle calculé garde la bande du x1
+  (harmoniques sous 24 kHz) au lieu de la moitié de la cadence
+  suréchantillonnée (`Voice::morphLevel`). **Le son change en x2 et x4**
+  pour les patchs à morphing spectral ou à traitement de spectre (34
+  patchs de la bibliothèque, 102 rendus sur 716) ; le x1 est identique
+  à l'octet. Écouté par l'utilisateur sur 12 patchs en x4 : différence
+  « pas flagrante ». Sur le Mac, `2 trait.` en x4 passe de 236,1 à
+  152,4 µs par bloc et un cycle coûte en x4 presque comme en x1 (0,67
+  contre 0,55 µs). Les jeux de `miss-match` (rendus en x2) faits avant
+  ne correspondent plus au moteur pour ces réglages. 400 tests verts.
+- [27.C] Calcul de cycle : fondu des deux cycles en boucles
+  vectorisables (phases en deux plans de flottants), `STRETCH` sans
+  `std::pow` par harmonique (`proc::powers`), somme d'énergie en quatre
+  voies. Sur le Mac, `STRETCH` coûte 1,62 µs au lieu de 4,62 pour
+  1 023 harmoniques ; `2 trait.` en x4 passe de 287,7 à 236,1 µs par
+  bloc. Cycles sans traitement identiques au bit près ; avec `STRETCH`,
+  au pire 103 dB sous la crête ; 704 rendus sur 716 identiques à
+  l'octet, 12 à 1 pas de 16 bits. `SMEAR` inchangé. Sur le Pi 3,
+  `2 trait.` en x4 passe de 9 126,4 à 8 114,9 µs par bloc ; le fondu
+  n'y gagne rien, cause à profiler. 399 tests verts. Jamais écoutée.
+- [27.B] Calcul de cycle : la transformée inverse de `Wavetable::morph`
+  passe à pffft (transformée réelle, vectorisée SSE / NEON), copiée
+  dans `third_party/pffft/`. Sur le Mac, la transformée de 2 048 points
+  va 5,7 fois plus vite ; `2 trait.` en x4 passe de 430,8 à 287,7 µs
+  par bloc. Les cycles calculés bougent de 6e-7 au plus (125 dB sous
+  leur crête) ; sur 716 rendus, 580 sont identiques à l'octet, 130 à 1
+  ou 2 pas de 16 bits près, 6 au-delà (`exp/boucle` et `exp/bugle`,
+  patchs rebouclés qui amplifient tout écart). 398 tests verts.
+  Jamais écoutée.
+
 - `tools/cale_fmdrum.py` lit sa mesure d'écart dans
   `match/src/miss_match/bands.py`, mise en commun avec miss-match.
   Mêmes chiffres qu'avant (vérifié à graine égale). [15.A]

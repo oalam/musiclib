@@ -3,6 +3,8 @@
 #include "engine/Processor.h"
 
 #include <complex>
+#include <cstddef>
+#include <stdexcept>
 #include <string_view>
 #include <vector>
 
@@ -12,6 +14,13 @@
 // une par octave, pour que la note ne replie pas.
 namespace misstables
 {
+    // La transformee du calcul de cycle n'a pas pu etre preparee.
+    class TransformError : public std::runtime_error
+    {
+    public:
+        using std::runtime_error::runtime_error;
+    };
+
     // Ce que demande un calcul de cycle, en plus de la position.
     struct MorphOptions
     {
@@ -31,8 +40,15 @@ namespace misstables
     struct MorphWork
     {
         MorphWork();
-        std::vector<std::complex<float>> fft; // 2 048
-        std::vector<float> values;            // 6 x 1 024 : amplitude et phase, deux jeux
+        // Transformee inverse (pffft, slice 27.B) : spectre pose, cycle rendu
+        // et espace de travail, 2 048 flottants chacun. pffft les veut
+        // alignes : part(i) rend le debut aligne de la tranche i (0 a 2),
+        // recalcule a l'usage pour que la copie de l'objet reste valide.
+        static constexpr int parts = 3;
+        static constexpr std::size_t alignment = 64;
+        float* part(int index);
+        std::vector<float> transform;
+        std::vector<float> values; // 6 x 1 024 : amplitude et phase, deux jeux
     };
 
     class Wavetable
@@ -110,7 +126,11 @@ namespace misstables
         // chaque harmonique (x[n] = 2 Re somme m_k u_k e^(i 2 pi k n / N)) et
         // sa phase en vecteur unite (nul si l'amplitude est nulle).
         std::vector<float> magnitude_;          // frames * bins
-        std::vector<std::complex<float>> unit_; // frames * bins
+        // Phase de chaque harmonique en vecteur unite, parties reelle et
+        // imaginaire dans deux plans : le fondu du calcul de cycle en lit 4 a
+        // la fois (slice 27.C).
+        std::vector<float> unitRe_; // frames * bins
+        std::vector<float> unitIm_; // frames * bins
     };
 
     // Transformee de Fourier en place, taille puissance de 2. Hors temps reel.

@@ -6,6 +6,7 @@
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 #include <vector>
@@ -258,6 +259,22 @@ TEST_CASE("morphing spectral : un balayage ne laisse pas de marche d'un bloc a l
     };
     const float held = std::max(jump(sweepTable("fold", 1.0f, 0.2f, 0.2f)), jump(sweepTable("fold", 1.0f, 0.6f, 0.6f)));
     CHECK(jump(sweepTable("fold", 1.0f, 0.2f, 0.6f)) < 1.5f * held);
+}
+
+TEST_CASE("le cycle calcule garde la bande du x1 quel que soit le surechantillonnage")
+{
+    // Slice 27.D : un niveau de plus par doublement de la cadence, borne au
+    // dernier niveau.
+    for (int mip = 0; mip < Wavetable::levels; ++mip)
+    {
+        CHECK(Voice::morphLevel(mip, sampleRate) == mip);
+        CHECK(Voice::morphLevel(mip, 2.0 * sampleRate) == std::min(mip + 1, Wavetable::levels - 1));
+        CHECK(Voice::morphLevel(mip, 4.0 * sampleRate) == std::min(mip + 2, Wavetable::levels - 1));
+    }
+    // Meme nombre d'harmoniques qu'en x1 pour la meme note : le niveau lu a
+    // 110 Hz en x4, monte de deux, est celui du x1.
+    CHECK(Voice::morphLevel(Wavetable::levelFor(110.0, 4.0 * sampleRate), 4.0 * sampleRate) == Wavetable::levelFor(110.0, sampleRate));
+    CHECK(Voice::morphLevel(Wavetable::levelFor(110.0, 2.0 * sampleRate), 2.0 * sampleRate) == Wavetable::levelFor(110.0, sampleRate));
 }
 
 TEST_CASE("le compte des cycles calcules : rien de plus a position tenue, un par bloc en balayage")

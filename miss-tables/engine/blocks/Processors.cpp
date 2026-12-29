@@ -5,6 +5,7 @@
 #include "engine/Processor.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <complex>
 #include <numbers>
@@ -39,13 +40,24 @@ namespace misstables
         // un spectre deplace ne doit pas sonner plus fort (gain borne a 4).
         void keepEnergy(const proc::Bins& in, const proc::Bins& out, int count)
         {
-            float before = 0.0f;
-            float after = 0.0f;
-            // std::fma : produit et somme arrondis une seule fois, quel que
-            // soit le choix du compilateur (boucle vectorisee ou non). Sans
-            // cela la somme change d'un dernier bit d'une construction a
-            // l'autre, et les rendus de reference avec.
-            for (int k = 1; k <= count; ++k)
+            // Quatre sommes partielles, ecrites telles quelles (slice 27.C) :
+            // le calcul n'attend plus le terme d'avant, et l'ordre des
+            // additions reste fixe par le code, pas par le compilateur.
+            // std::fma : produit et somme arrondis une seule fois, que la
+            // boucle soit vectorisee ou non. Sans cela la somme change d'un
+            // dernier bit d'une construction a l'autre, et les rendus avec.
+            float b[4]{};
+            float a[4]{};
+            int k = 1;
+            for (; k + 3 <= count; k += 4)
+                for (int lane = 0; lane < 4; ++lane)
+                {
+                    b[lane] = std::fma(in.m[k + lane], in.m[k + lane], b[lane]);
+                    a[lane] = std::fma(out.m[k + lane], out.m[k + lane], a[lane]);
+                }
+            float before = (b[0] + b[1]) + (b[2] + b[3]);
+            float after = (a[0] + a[1]) + (a[2] + a[3]);
+            for (; k <= count; ++k)
             {
                 before = std::fma(in.m[k], in.m[k], before);
                 after = std::fma(out.m[k], out.m[k], after);
@@ -53,8 +65,49 @@ namespace misstables
             if (after <= 0.0f)
                 return;
             const float gain = std::min(4.0f, std::sqrt(before / after));
-            for (int k = 1; k <= count; ++k)
-                out.m[k] *= gain;
+            for (int j = 1; j <= count; ++j)
+                out.m[j] *= gain;
+        }
+
+        constexpr int ranks = 1024; // harmoniques 1 a 1 023, indice = rang
+
+        // log2 des rangs, calcule une fois.
+        const std::array<float, ranks>& rankLog2()
+        {
+            static const std::array<float, ranks> table = [] {
+                std::array<float, ranks> t{};
+                for (int j = 1; j < ranks; ++j)
+                    t[static_cast<std::size_t>(j)] = static_cast<float>(std::log2(static_cast<double>(j)));
+                return t;
+            }();
+            return table;
+        }
+
+        // q[j] = j^exponent pour j de 1 a count, sans std::pow par harmonique
+        // (slice 27.C) : 2^(exponent log2 j), la partie entiere de l'exposant
+        // par un decalage, sa partie fractionnaire par un polynome (serie de
+        // l'exponentielle autour de 1 / 2, degre 7 : erreur relative sous
+        // 1e-7, celle du flottant). Boucle sans test ni appel, que le
+        // compilateur traite 4 a la fois. Une puissance au-dela de 2^11
+        // depasse tous les rangs : elle y est bornee. Une valeur a moins de
+        // 2e-6 pres d'un entier est cet entier : aux butees (exposant 1 / 2
+        // ou 2) la cible tombe pile sur un harmonique, comme avec std::pow.
+        void powersOf(float exponent, int count, float* __restrict q)
+        {
+            const float* __restrict logs = rankLog2().data();
+            constexpr float ln2 = 0.693147180559945f;
+            constexpr float sqrt2 = 1.414213562373095f;
+            for (int j = 1; j <= count; ++j)
+            {
+                const float x = std::min(exponent * logs[j], 11.0f);
+                const int whole = static_cast<int>(x);
+                const float g = (x - static_cast<float>(whole) - 0.5f) * ln2;
+                const float series = 1.0f + g * (1.0f + g * (0.5f + g * (1.0f / 6.0f + g * (1.0f / 24.0f + g * (1.0f / 120.0f
+                                     + g * (1.0f / 720.0f + g * (1.0f / 5040.0f)))))));
+                const float value = sqrt2 * series * static_cast<float>(1 << whole);
+                const float nearest = static_cast<float>(static_cast<int>(value + 0.5f));
+                q[j] = std::abs(value - nearest) < 2.0e-6f * value ? nearest : value;
+            }
         }
 
         // STRETCH : l'harmonique k va en k^e, e = 2^amount ; le spectre
@@ -65,10 +118,14 @@ namespace misstables
             {
                 // La cible j lit la source j^(1 / e).
                 const float inverse = std::exp2(-amount);
+                // Les positions j^(1 / e), 4 a la fois (slice 27.C), puis la
+                // lecture, harmonique par harmonique.
+                float q[ranks];
+                powersOf(inverse, count, q);
                 for (int j = 1; j <= count; ++j)
                 {
                     int from = 0;
-                    pull(in, std::pow(static_cast<float>(j), inverse), limit, out.m[j], from);
+                    pull(in, q[j], limit, out.m[j], from);
                     out.re[j] = in.re[from];
                     out.im[j] = in.im[from];
                 }
@@ -212,4 +269,5 @@ namespace misstables
         };
         return table;
     }
+    void proc::powers(float exponent, int count, float* q) { powersOf(exponent, count, q); }
 }

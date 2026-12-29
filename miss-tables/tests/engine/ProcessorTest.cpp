@@ -3,6 +3,7 @@
 #include "engine/Processor.h"
 
 #include <catch2/catch_approx.hpp>
+#include <array>
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
@@ -122,4 +123,34 @@ TEST_CASE("PD deplace la cassure, RESO relit la table sous une fenetre")
     window = 1.0f;
     phaseOf(proc::reso, -1.0f, 0.5f, window); // fenetre en triangle, pleine au milieu
     CHECK(window == Approx(1.0f));
+}
+
+TEST_CASE("les puissances des rangs suivent std::pow et tombent pile aux butees de STRETCH")
+{
+    // Slice 27.C : STRETCH lit la source j^(1 / e) sans std::pow par
+    // harmonique. Ecart relatif a la precision du flottant ; aux butees
+    // (exposant 1 / 2 et 2) un carre parfait donne un entier exact, sinon la
+    // phase viendrait de l'harmonique voisin.
+    std::array<float, 1024> q{};
+    for (const float exponent : {0.5f, 0.8122524f, 1.0f, 1.2311444f, 1.37f, 2.0f})
+    {
+        misstables::proc::powers(exponent, 1023, q.data());
+        for (int j = 1; j <= 1023; ++j)
+        {
+            const float expected = std::pow(static_cast<float>(j), exponent);
+            if (expected < 2047.0f)
+                REQUIRE(q[static_cast<std::size_t>(j)] == Catch::Approx(expected).epsilon(3.0e-6));
+            else
+                REQUIRE(q[static_cast<std::size_t>(j)] >= 2047.0f); // au-dela de tous les rangs
+        }
+    }
+    misstables::proc::powers(0.5f, 1023, q.data());
+    for (int r = 1; r * r <= 1023; ++r)
+        CHECK(q[static_cast<std::size_t>(r * r)] == static_cast<float>(r));
+    misstables::proc::powers(2.0f, 1023, q.data());
+    for (int j = 1; j * j < 2047; ++j)
+        CHECK(q[static_cast<std::size_t>(j)] == static_cast<float>(j * j));
+    misstables::proc::powers(1.0f, 1023, q.data());
+    for (int j = 1; j <= 1023; ++j)
+        REQUIRE(q[static_cast<std::size_t>(j)] == static_cast<float>(j));
 }

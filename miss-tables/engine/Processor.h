@@ -32,6 +32,14 @@ namespace misstables
         };
     }
 
+    namespace proc
+    {
+        // q[j] = j^exponent pour j de 1 a count (1 023 au plus), sans
+        // std::pow par harmonique (slice 27.C) ; q[0] n'est pas ecrit.
+        // Bornee a 2^11 ; une valeur a 2e-6 pres d'un entier est cet entier.
+        void powers(float exponent, int count, float* q);
+    }
+
     // Une ligne de la table : nom, libelle et fonctions statiques de la
     // classe. Pas de fonction virtuelle : les traitements par echantillon
     // sont appeles dans la boucle des voix par leur adresse. Une fonction

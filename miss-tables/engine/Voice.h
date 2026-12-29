@@ -34,6 +34,19 @@ namespace misstables
         // operateur ; le fondu de l'ancien cycle au nouveau dure autant.
         static constexpr int morphBlocks = 1;
 
+        // Niveau du cycle calcule pour le niveau lu `mip` a la cadence `rate`
+        // (slice 27.D) : en x2 et x4 le cycle garde les harmoniques sous
+        // 24 kHz, comme en x1, au lieu de la moitie de la cadence
+        // surechantillonnee. Un niveau de plus par doublement de la cadence.
+        // La lecture sans cycle calcule garde sa bande entiere.
+        static int morphLevel(int mip, double rate)
+        {
+            int level = mip;
+            for (double r = rate; r > 1.5 * sampleRate; r *= 0.5)
+                ++level;
+            return level < Wavetable::levels ? level : Wavetable::levels - 1;
+        }
+
         Voice();
 
         void start(int note, float velocity, const Patch& patch, double rate, std::uint64_t age,

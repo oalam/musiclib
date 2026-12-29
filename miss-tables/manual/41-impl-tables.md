@@ -116,7 +116,10 @@ les deux cycles, de phases opposées, donne à mi-chemin
 1 x 0,5 - 1 x 0,5 = 0 en `MIX`, et reste à 1 en `SPEC`.
 
 **Taille du cycle calculé.** Quatre points par période du dernier
-harmonique, entre 64 et 2 048 points :
+harmonique, entre 64 et 2 048 points. Le niveau du cycle est celui que
+la note aurait en x1, quel que soit le suréchantillonnage
+(`Voice::morphLevel`, slice 27.D : un niveau de plus en x2, deux en
+x4) ; la transformée inverse est celle de pffft (slice 27.B) :
 
 | Copie | Harmoniques | Points du cycle |
 |---|---|---|
