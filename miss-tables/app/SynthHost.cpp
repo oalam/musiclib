@@ -24,6 +24,7 @@ SynthHost::SynthHost()
         virtualIn->start();
     // Port de sortie du meme nom : les ecrans de la fenetre, pour la MK2 de mr-brain (slice 21.D).
     virtualOut = juce::MidiOutput::createNewDevice (virtualPortName);
+    reader = std::thread ([this] { readLoop(); }); // lecture des patchs demandes par leur nom (slice 28.B)
 }
 
 void SynthHost::sendScreenChunk (const std::uint8_t* data, int size)
@@ -36,6 +37,13 @@ SynthHost::~SynthHost()
 {
     if (virtualIn != nullptr)
         virtualIn->stop();
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        remoteQuit = true;
+    }
+    remoteWake.notify_one();
+    if (reader.joinable())
+        reader.join();
     keys.removeListener (this);
     devices.removeChangeListener (this);
     devices.removeMidiInputDeviceCallback ({}, this);
@@ -92,9 +100,12 @@ void SynthHost::clearSecond()
         synth->clearPart (1);
     }
     secondOn = false;
-    const auto bus = parts[1].patch.bus; // le bus est au moteur : la copie garde ce qui sonne
     parts[1] = PartState {};
-    parts[1].patch.bus = bus;
+    {
+        // Partie 2 eteinte : le bus a ete rechoisi sans elle (slice 28.A).
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        showBus();
+    }
     state.parts[1].patch.clear();
 }
 
@@ -160,28 +171,167 @@ juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
     {
         return e.what();
     }
+    adopt (part, std::move (read), fileToLoad, true);
+    return {};
+}
+
+void SynthHost::adopt (int part, Patch read, const juce::File& fileToLoad, bool engine)
+{
     auto& target = parts[index (part)];
     target.fileBus = read.bus;
-    BusParams now {};
-    {
-        const juce::SpinLock::ScopedLockType lock (swapLock);
-        synth->loadPatch ((int) index (part), read);
-        // Le bus est au moteur : un patch sans objet "bus", ou charge dans la
-        // partie 2, le laisse tel quel. Les copies montrent ce qui sonne.
-        for (std::size_t b = 0; b < now.size(); ++b)
-            now[b] = synth->bus ((int) b);
-    }
+    target.ownBus = read.bus;
     target.patch = std::move (read);
     target.file = fileToLoad;
     target.dirty = false;
     target.busDirty = false;
-    for (auto& each : parts)
-        each.patch.bus = now;
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        if (engine)
+            synth->loadPatch ((int) index (part), target.patch);
+        // Le moteur rechoisit le bus entre les deux patchs (slice 28.A) ; les
+        // copies montrent ce qui sonne.
+        showBus();
+    }
     target.saved = target.patch;
     if (index (part) == 1)
         secondOn = true;
     state.parts[index (part)].patch = fileToLoad.getFullPathName().toStdString();
-    return {};
+    if (index (part) == 0)
+    {
+        // Racine des noms de patch (slice 28.B) : le dossier « patches » au-dessus du
+        // patch de la partie 1 ; a defaut, le dossier au-dessus de sa famille.
+        auto root = fileToLoad.getParentDirectory();
+        while (root.getFileName() != "patches" && ! root.isRoot())
+            root = root.getParentDirectory();
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        patchRoot = root.getFileName() == "patches" ? root : fileToLoad.getParentDirectory().getParentDirectory();
+    }
+}
+
+//==============================================================================
+// Slice 28.B : patch demande par son nom.
+void SynthHost::requestPatch (const host::remote::PatchRequest& request)
+{
+    const std::lock_guard<std::mutex> lock (remoteLock);
+    auto& want = wanted[index (request.part)];
+    if (request.kind == host::remote::PatchRequest::Kind::apply)
+    {
+        if (want.ready)
+            applyReady (request.part);
+        else if (want.reading)
+            want.apply = true; // lecture pas finie : applique des qu'elle l'est
+        return;
+    }
+    ++want.serial; // la demande d'avant est abandonnee
+    want.name = request.name;
+    want.ready.reset();
+    want.apply = false;
+    want.reading = true;
+    toRead.push_back ({ (int) index (request.part), want.serial, request.name });
+    remoteWake.notify_one();
+}
+
+void SynthHost::applyReady (int part)
+{
+    auto& want = wanted[index (part)];
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        synth->loadPatch ((int) index (part), *want.ready);
+    }
+    adopted.push_back ({ (int) index (part), std::move (want.ready), want.file, {} });
+    want.ready.reset();
+    want.apply = false;
+}
+
+void SynthHost::readLoop()
+{
+    std::unique_lock<std::mutex> lock (remoteLock);
+    for (;;)
+    {
+        remoteWake.wait (lock, [this] { return remoteQuit || ! toRead.empty(); });
+        if (remoteQuit)
+            return;
+        const ReadJob job = toRead.front();
+        toRead.pop_front();
+        const int part = job.part;
+        const int serial = job.serial;
+        const auto file = patchRoot.getChildFile (juce::String (job.name) + ".json");
+        const bool rooted = patchRoot != juce::File();
+        lock.unlock();
+        std::optional<Patch> read;
+        juce::String error;
+        if (! rooted)
+            error = "patch by name: no patches folder (load a patch in part 1 first)";
+        else
+            try
+            {
+                read = loadPatchFile (file.getFullPathName().toStdString());
+            }
+            catch (const PatchError& e)
+            {
+                error = e.what();
+            }
+        lock.lock();
+        auto& want = wanted[index (part)];
+        if (serial != want.serial)
+            continue; // une demande plus recente l'a remplacee
+        want.reading = false;
+        if (! read)
+        {
+            want.apply = false;
+            adopted.push_back ({ part, std::nullopt, file, error });
+            continue;
+        }
+        want.ready = std::move (read);
+        want.file = file;
+        if (want.apply)
+            applyReady (part);
+    }
+}
+
+void SynthHost::sendPatchNames (int ticksPerSecond)
+{
+    if (virtualOut == nullptr)
+        return;
+    std::filesystem::path root;
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        root = patchRoot.getFullPathName().toStdString();
+    }
+    const bool all = ++nameTicks >= ticksPerSecond; // redite : mr-brain a pu etre relance
+    if (all)
+        nameTicks = 0;
+    for (int part = 0; part < numParts; ++part)
+    {
+        const auto& each = parts[index (part)];
+        const bool on = partOn (part);
+        const auto name = on && each.file != juce::File()
+                              ? host::remote::patchNameOf (root, each.file.getFullPathName().toStdString())
+                              : std::string {};
+        const int now = ! on ? host::remote::stateOff : each.dirty ? host::remote::stateEdited : host::remote::stateSaved;
+        auto body = host::remote::patchNameSysex (part, now, name);
+        if (! all && body == namesSent[index (part)])
+            continue;
+        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+        namesSent[index (part)] = std::move (body);
+    }
+}
+
+bool SynthHost::adoptRemote (juce::String& error)
+{
+    std::vector<Adopted> taken;
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        taken.swap (adopted);
+    }
+    for (auto& each : taken)
+    {
+        if (each.patch)
+            adopt (each.part, std::move (*each.patch), each.file, false);
+        else
+            error = each.error;
+    }
+    return ! taken.empty();
 }
 
 std::filesystem::path SynthHost::tableFolder() const
@@ -235,6 +385,7 @@ void SynthHost::setParam (int id, float value)
     if (id < 0 || id >= icon::editCount || ! partOn (focus))
         return;
     auto& target = parts[index (focus)];
+    const bool wasDirty = target.dirty;
     target.dirty = true;
     if (icon::isRouteSource (id) || icon::isRouteDest (id))
     {
@@ -282,20 +433,43 @@ void SynthHost::setParam (int id, float value)
     }
     if (icon::isBus (id))
     {
-        // Le bus est commun : les deux copies suivent, seule la partie visee
-        // l'ecrira dans son fichier.
+        // Le bus est commun : les deux copies suivent. La retouche va au patch
+        // qui fait foi ; sans porteur, a celui de la partie visee, qui le
+        // devient (slice 28.A). Le moteur applique la meme regle (setBus).
         for (auto& each : parts)
         {
             if (! each.patch.bus)
                 each.patch.bus = defaultBus();
             (*each.patch.bus)[(std::size_t) (id - icon::busFirst)] = value;
         }
-        target.busDirty = true;
-        push ({ host::Event::Kind::bus, id - icon::busFirst, value, host::nowMs() });
+        const int owner = busOwner();
+        auto& carrier = owner < 0 ? target : parts[(std::size_t) owner];
+        if (&carrier != &target)
+        {
+            target.dirty = wasDirty;
+            carrier.dirty = true;
+        }
+        carrier.ownBus = target.patch.bus;
+        carrier.busDirty = true;
+        pushFocused (host::Event::Kind::bus, id - icon::busFirst, value);
         return;
     }
     target.patch.params[(std::size_t) id] = value;
     pushFocused (host::Event::Kind::param, id, value);
+}
+
+int SynthHost::busOwner() const
+{
+    return misstables::busOwner (parts[0].ownBus, secondOn ? parts[1].ownBus : std::optional<BusParams> {});
+}
+
+void SynthHost::showBus()
+{
+    BusParams now {};
+    for (std::size_t b = 0; b < now.size(); ++b)
+        now[b] = synth->bus ((int) b);
+    for (auto& each : parts)
+        each.patch.bus = now;
 }
 
 void SynthHost::watch (const std::array<int, Live::cases>& ids)
@@ -314,8 +488,7 @@ juce::String SynthHost::savePatch (const juce::File& target)
     const bool hasFile = part.file.existsAsFile();
     const auto text = hasFile ? part.file.loadFileAsString().toStdString() : std::string ("{}");
     Patch toWrite = part.patch;
-    if (! part.busDirty) // bus non touche : le fichier garde ce qu'il en disait
-        toWrite.bus = part.fileBus;
+    toWrite.bus = part.ownBus; // le bus de ce patch, pas celui qui sonne s'il vient de l'autre partie
     if (! hasFile)
         toWrite.name = target.getFileNameWithoutExtension().toStdString();
     const auto tables = std::filesystem::absolute ((hasFile ? part.file : target).getFullPathName().toStdString())
@@ -334,8 +507,7 @@ juce::String SynthHost::savePatch (const juce::File& target)
     part.patch.name = toWrite.name;
     part.file = target;
     part.dirty = false;
-    if (part.busDirty)
-        part.fileBus = part.patch.bus;
+    part.fileBus = part.ownBus;
     part.busDirty = false;
     part.saved = part.patch;
     state.parts[index (focus)].patch = target.getFullPathName().toStdString();
@@ -361,9 +533,12 @@ void SynthHost::testNote (bool down)
 void SynthHost::setOversampling (int factorToUse)
 {
     auto fresh = std::make_unique<Synth> (factorToUse);
-    fresh->loadPatch (0, parts[0].patch); // sa copie porte le bus qui sonne
-    if (secondOn)
-        fresh->loadPatch (1, parts[1].patch);
+    for (int part = 0; part < (secondOn ? 2 : 1); ++part)
+    {
+        Patch own = parts[index (part)].patch; // la copie montre le bus qui sonne : le moteur recoit celui du patch
+        own.bus = parts[index (part)].ownBus;
+        fresh->loadPatch (part, own);
+    }
     for (int part = 0; part < numParts; ++part)
     {
         fresh->setLevel (part, state.parts[index (part)].level);
@@ -409,6 +584,12 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
 {
     const auto* data = message.getRawData();
     const int size = message.getRawDataSize();
+    // Patch demande par son nom (slice 28.B) : lu sur un fil a part, echange ici.
+    if (host::remote::PatchRequest request; message.isSysEx() && host::remote::patchFromSysex (data, size, request))
+    {
+        requestPatch (request);
+        return;
+    }
     // Commande de la MK2 (slice 21.A) : pour la fenetre, pas pour le moteur.
     if (host::remote::Command command; size == 3 && host::remote::fromMidi (data[0], data[1], data[2], command))
     {

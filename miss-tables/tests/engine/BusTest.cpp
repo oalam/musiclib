@@ -297,8 +297,8 @@ TEST_CASE("synth : les reglages du bus sont au moteur, un patch les pose par son
     REQUIRE(synth.bus(bus::reverbTime) == 3.0f);
     synth.setBus(bus::reverbTime, 100.0f);
     REQUIRE(synth.bus(bus::reverbTime) == 12.0f); // borne a la plage
-    synth.loadPatch(defaultPatch());              // sans objet "bus" : le moteur garde les siens
-    REQUIRE(synth.bus(bus::reverbTime) == 12.0f);
+    synth.loadPatch(defaultPatch());              // sans objet "bus" : retour aux defauts (slice 28.A)
+    REQUIRE(synth.bus(bus::reverbTime) == 3.0f);
 
     const Patch p = parsePatch(R"({"bus": {"delay.time": "1/8", "delay.feedback": 0.7, "delay.rise": 7, "lowcut": 200}})");
     REQUIRE(p.bus.has_value());

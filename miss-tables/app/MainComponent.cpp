@@ -544,6 +544,15 @@ void MainComponent::pollRemote()
 {
     using Kind = host::remote::Command::Kind;
     using Scale = host::remote::Command::Scale;
+    // Patch charge par son nom depuis le port (slice 28.B) : le moteur le joue deja.
+    if (juce::String error; host.adoptRemote (error))
+    {
+        errorLabel.setText (error, juce::dontSendNotification);
+        screensStale = true;
+        if (error.isEmpty())
+            remember();
+        updateLabels();
+    }
     host::remote::Command command;
     while (host.takeCommand (command))
     {
@@ -731,6 +740,7 @@ void MainComponent::timerCallback()
                                 && juce::Component::getCurrentlyModalComponent() == nullptr)
         grabKeyboardFocus();
     pollRemote();
+    host.sendPatchNames (timerHz); // slice 28.C
     pollKeyboard();
     host.collectTables();
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).

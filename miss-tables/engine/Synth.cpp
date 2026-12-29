@@ -49,8 +49,19 @@ namespace misstables
         target.patch = patch;
         target.on = true;
         target.patchGain = target.patchGainNow = patchGainOf(patch.levelDb);
-        if (part == 0 && patch.bus)
-            busParams_ = *patch.bus;
+        chooseBus();
+    }
+
+    int Synth::busOwner() const
+    {
+        const auto of = [this](std::size_t p) { return p == 0 || parts_[p].on ? parts_[p].patch.bus : std::optional<BusParams>{}; };
+        return ::misstables::busOwner(of(0), of(1));
+    }
+
+    void Synth::chooseBus()
+    {
+        const int owner = busOwner();
+        busParams_ = owner < 0 ? defaultBus() : *parts_[static_cast<std::size_t>(owner)].patch.bus;
     }
 
     void Synth::clearPart(int part)
@@ -66,6 +77,7 @@ namespace misstables
         target.resonators.clear();
         target.scope.clear();
         target.on = false;
+        chooseBus(); // partie eteinte : elle compte pour « sans bus » (slice 28.A)
     }
 
     void Synth::setParam(int part, int id, float value)
@@ -144,12 +156,16 @@ namespace misstables
         target.patchGain = patchGainOf(target.patch.levelDb);
     }
 
-    void Synth::setBus(int id, float value)
+    void Synth::setBus(int id, float value, int part)
     {
         if (id < 0 || id >= bus::count)
             return;
         const auto& info = busTable()[static_cast<std::size_t>(id)];
         busParams_[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
+        int owner = busOwner();
+        if (owner < 0)
+            owner = partOn(part) ? part : 0;
+        parts_[static_cast<std::size_t>(owner)].patch.bus = busParams_;
     }
 
     float Synth::bus(int id) const

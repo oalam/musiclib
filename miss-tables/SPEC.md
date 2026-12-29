@@ -680,8 +680,8 @@ Deux parties, chacune avec son patch, jouées sur deux canaux MIDI.
   défaut) et la partie 1 garde tous les autres ; le canal de la partie 1
   (13 par défaut) ne sert qu'à `mr-brain`. Les canaux sont des réglages
   de l'app (`CH 1`, `CH 2`), pas du patch.
-- **Bus** : chaque partie y envoie par ses propres cases. Un patch chargé
-  dans la partie 2 ne change pas les réglages du bus.
+- **Bus** : chaque partie y envoie par ses propres cases. Ses réglages
+  viennent du patch qui fait foi (slice 28.A, « Bus commun »).
 - Changer le patch d'une partie ne coupe que ses notes. « Tout relâcher »
   (CC 120, 123) ne relâche que la partie de son canal.
 - Pression polyphonique simple, une valeur par note. La pression de
@@ -848,9 +848,25 @@ quand l'envoi est à 0 et que sa crête passe sous -100 dBFS.
 | `chorus.volume` | niveau des voix | 0 à 1 | 0,5 |
 | `lowcut` (ancien, lu seulement) | coupe-bas commun d'avant la slice 26.F : posé sur `delay.hpf` et `reverb.hpf`, sauf celui que le patch cite ; jamais écrit | 0 à 1 000 | |
 
-Un patch sans objet `"bus"` laisse le bus tel quel ; un objet partiel
-remet les réglages non cités à leur défaut. Cible : ces réglages passent
-dans le projet quand il existe.
+**Quel patch règle le bus** (slice 28.A). Exemple : partie 1 sur
+`bass/sub`, sans objet `"bus"`, partie 2 sur un patch à delay : le bus
+suit la partie 2. La règle est rejouée à chaque patch chargé, dans
+l'une ou l'autre partie, et quand la partie 2 s'éteint :
+
+| Patchs qui portent un bus | Le bus prend |
+|---|---|
+| un seul | le sien |
+| les deux | celui de la partie 1 |
+| aucun | les défauts |
+
+- Un patch « porte un bus » si son objet `"bus"` s'écarte des défauts.
+  Un objet vide ou entièrement aux défauts compte pour « sans bus »,
+  une partie 2 éteinte aussi.
+- Un objet partiel remet les réglages non cités à leur défaut.
+- Une retouche des pages `FX.DLY`, `FX.REV`, `FX.CHOR` et `BUS` va au
+  patch qui fait foi, quelle que soit la partie visée. Si aucun ne
+  porte de bus, elle va au patch de la partie visée, qui devient
+  porteur. Sauver l'autre patch n'écrit pas de bus.
 
 **Limiteur** : un seul, en sortie, toujours en circuit. Sous le plein
 niveau son gain vaut 1 et la sortie ne change pas d'un bit.
@@ -1240,6 +1256,61 @@ Zones (`host/Facade`, `pressZone`) :
 - `VOICE`, `PERF` et `PART` du cadrage n'ont pas de module : elles
   entreront dans les zones 5 et 8 quand ils existeront.
 
+### Patch demandé par son nom (28.B, codée le 2026-12-29, jamais essayée)
+
+Exemple : la DT2 va passer de A11 à A12. `mr-brain` envoie
+`F0 7D 04 00 "pad/brume" F7` à la réception du Program Change, puis
+`F0 7D 05 00 F7` à la barre : la partie 1 joue `pad/brume` dès cet
+instant.
+
+| Message (port d'entrée, SysEx) | Effet |
+|---|---|
+| `F0 7D 04 <partie 0 ou 1> <nom en ASCII> F7` | prépare : le fichier est lu et contrôlé sur un fil à part, rien ne change dans le son |
+| `F0 7D 05 <partie 0 ou 1> F7` | applique le patch préparé, sur le fil MIDI, sans attendre la fenêtre |
+
+- **Nom** : le chemin sous `patches/`, sans `.json` (`pad/brume`),
+  96 caractères au plus : lettres, chiffres, `-`, `_`, et `/` entre deux
+  segments. Un nom à point ou à `/` de tête est ignoré.
+- **`patches/`** : le dossier de ce nom au-dessus du patch de la
+  partie 1. Sans patch de fichier dans la partie 1, la demande est
+  refusée.
+- **Un « prépare » remplace le précédent** de la même partie et annule
+  un « applique » en attente. Le fichier remplacé est lu quand même :
+  sa table reste en mémoire. `mr-brain` s'en sert pour préparer une
+  fois tous les patchs de sa table au chargement du projet.
+- **« Applique » avant la fin de la lecture** : le patch est appliqué
+  dès qu'il est lu. Sans patch préparé ni lecture en cours : rien.
+- **Patch refusé ou introuvable** : la partie garde le sien, le motif
+  s'affiche dans la fenêtre.
+- **Durées mesurées** (Mac, les 186 patchs du dépôt, trois passes) :
+  échange dans le moteur 0,06 ms en médiane, 0,15 ms au plus ; lecture
+  0,02 ms en médiane, mais 41 à 255 ms à la première lecture d'un patch
+  à table de fichier (`fx/boucle`, `exp/maree`, `exp/bugle`...), table
+  gardée ensuite. D'où les deux temps.
+- La fenêtre rattrape le moteur au passage suivant de son minuteur
+  (30 fois par seconde) : nom, page, bus affiché.
+
+### Patch en place rendu à `mr-brain` (28.C, codée le 2026-12-29, jamais essayée)
+
+Exemple : `pad/brume` chargé dans la partie 2 puis retouché : le port de
+sortie émet `F0 7D 06 01 01 "pad/brume" F7`, puis
+`F0 7D 06 01 02 "pad/brume" F7` à la première retouche.
+
+`F0 7D 06 <partie 0 ou 1> <état> <nom en ASCII> F7`, sur le port de
+sortie `miss-tables`, celui des écrans.
+
+| État | Sens |
+|---|---|
+| 0 | partie éteinte (nom vide) |
+| 1 | patch en place, tel que son fichier |
+| 2 | patch en place, retouché depuis sa lecture |
+
+- **Nom** : comme pour la demande (28.B). Vide si le patch ne vient pas
+  de `patches/` ou n'a pas de fichier.
+- **Quand** : dès que le nom ou l'état d'une partie change, au passage
+  du minuteur (30 fois par seconde) ; les deux parties sont redites
+  chaque seconde, au cas où `mr-brain` a été relancé.
+
 ### Écrans rendus à `mr-brain` (21.D, à essayer)
 
 Les deux écrans de la fenêtre sont déjà au format de la MK2 : 256 x 64
@@ -1497,6 +1568,7 @@ ARBITRAGES.md, sous le même nom.
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
 | 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; 26.C codée le 2026-12-29 (une route déplace un réglage de page continu, 416 tests verts, jamais écoutée) ; 26.D : les 40 patchs migrés le 2026-12-29 (`miss-tables-render --migrate`, rendu identique à l'octet), manuel repris le même jour ; 26.E codée le 2026-12-29 (page delay des Elektron, 8 cases ; les échos ne vont plus à la réverbe que par `delay.reverb`, 15 patchs changent de son) ; 26.F codée le 2026-12-29 (page réverbe des Elektron, 7 cases ; `lowcut` remplacé par `delay.hpf` et `reverb.hpf`, 11 patchs migrés, 6 changent de son, 427 tests verts, jamais écoutée) ; 26.G codée le 2026-12-29 (chorus en envoi commun dans le bus, page chorus des Elektron, 7 cases ; les 24 patchs à `CHOR` changent de son, 434 tests verts, jamais écoutée) ; reste SHIFT + bouton 8 côté `mr-brain` |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |
+| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, jamais écoutée) ; 28.B codée le 2026-12-29 (patch demandé par son nom, SysEx `7D 04` et `7D 05`, jamais essayée) ; 28.C codée le 2026-12-29 (nom du patch en place rendu à `mr-brain`, SysEx `7D 06`, 430 tests verts, jamais essayée) |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes
@@ -1574,4 +1646,3 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     voix, charge multipliée, phase et sync sans prise sur eux). Non
     retenu pour la slice 20, qui reste une machine de la source
     (ARBITRAGES.md, « Slice 20 »).
-| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 »), rien de codé |

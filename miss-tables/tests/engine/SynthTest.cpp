@@ -656,20 +656,83 @@ TEST_CASE("deux parties : une partie en MONO ne prend qu'une voix et laisse l'au
     CHECK(testing::tone(x, hzOf(48), sampleRate, 1920) > 0.03f);
 }
 
-TEST_CASE("deux parties : seul le patch de la partie 1 regle le bus", "[parts]")
+TEST_CASE("deux parties : le bus suit le seul patch qui en porte un, la partie 1 en cas de conflit", "[parts][bus]")
+{
+    // Slice 28.A.
+    Synth synth;
+    const auto& info = busTable()[0];
+    const float def = info.def;
+    const float a = def == info.max ? info.min : info.max;
+    const float b = 0.5f * (def + a);
+    Patch plain = defaultPatch();
+    Patch first = defaultPatch();
+    first.bus = defaultBus();
+    (*first.bus)[0] = a;
+    Patch second = defaultPatch();
+    second.bus = defaultBus();
+    (*second.bus)[0] = b;
+
+    synth.loadPatch(0, plain);
+    CHECK(synth.busOwner() == -1);
+    synth.loadPatch(1, second); // seul porteur : la partie 2
+    CHECK(synth.busOwner() == 1);
+    CHECK(synth.bus(0) == b);
+    synth.loadPatch(0, first); // conflit : la partie 1
+    CHECK(synth.busOwner() == 0);
+    CHECK(synth.bus(0) == a);
+    synth.loadPatch(0, plain); // la partie 2 redevient seule porteuse
+    CHECK(synth.bus(0) == b);
+    synth.loadPatch(1, plain); // plus aucun porteur : les defauts
+    CHECK(synth.busOwner() == -1);
+    CHECK(synth.bus(0) == def);
+}
+
+TEST_CASE("deux parties : un objet bus aux defauts compte pour sans bus, une partie eteinte aussi", "[parts][bus]")
 {
     Synth synth;
-    const float before = synth.bus(0);
     const auto& info = busTable()[0];
-    const float other = before == info.max ? info.min : info.max;
-    Patch p = defaultPatch();
-    p.bus = defaultBus();
-    (*p.bus)[0] = other;
+    const float other = info.def == info.max ? info.min : info.max;
+    Patch neutral = defaultPatch();
+    neutral.bus = defaultBus();
+    Patch second = defaultPatch();
+    second.bus = defaultBus();
+    (*second.bus)[0] = other;
 
-    synth.loadPatch(1, p);
-    CHECK(synth.bus(0) == before);
-    synth.loadPatch(0, p);
+    synth.loadPatch(0, neutral);
+    synth.loadPatch(1, second);
+    CHECK(synth.busOwner() == 1);
     CHECK(synth.bus(0) == other);
+    synth.clearPart(1);
+    CHECK(synth.busOwner() == -1);
+    CHECK(synth.bus(0) == info.def);
+}
+
+TEST_CASE("deux parties : une retouche du bus va au patch qui fait foi et y reste", "[parts][bus]")
+{
+    Synth synth;
+    const auto& info = busTable()[0];
+    const float a = info.def == info.max ? info.min : info.max;
+    const float edited = 0.5f * (info.def + a);
+    Patch plain = defaultPatch();
+    Patch second = defaultPatch();
+    second.bus = defaultBus();
+    (*second.bus)[0] = a;
+
+    synth.loadPatch(0, plain);
+    synth.loadPatch(1, second);
+    synth.setBus(0, edited, 0); // partie 1 visee, mais la partie 2 fait foi
+    CHECK(synth.busOwner() == 1);
+    synth.loadPatch(0, plain); // recharger la partie 1 ne perd pas la retouche
+    CHECK(synth.bus(0) == edited);
+
+    // Sans porteur : la partie visee le devient.
+    Synth bare;
+    bare.loadPatch(0, plain);
+    bare.loadPatch(1, plain);
+    bare.setBus(0, a, 1);
+    CHECK(bare.busOwner() == 1);
+    bare.loadPatch(0, plain);
+    CHECK(bare.bus(0) == a);
 }
 
 TEST_CASE("deux parties : l'etat joue est celui de la partie regardee", "[parts][live]")

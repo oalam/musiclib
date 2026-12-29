@@ -1,6 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 // Commandes de la MK2 recues par le port MIDI de l'app (ARBITRAGES.md,
 // « Slice 21 », 21.A) : mr-brain les envoie en CC sur un canal reserve, hors
@@ -101,5 +104,91 @@ namespace misstables::host::remote
             return true;
         }
         return false;
+    }
+
+    // Slice 28.B : un patch demande par son nom, en deux temps, pour que
+    // mr-brain le change a la barre ou la DT2 change de pattern (sa slice 39).
+    //   F0 7D 04 <partie 0 ou 1> <nom en ASCII> F7 : prepare (lecture du fichier)
+    //   F0 7D 05 <partie 0 ou 1> F7               : applique le patch prepare
+    // Le nom est le chemin sous patches/, sans « .json » (pad/brume).
+    inline constexpr std::uint8_t sysexId = 0x7d;
+    inline constexpr std::uint8_t sysexPrepare = 0x04;
+    inline constexpr std::uint8_t sysexApply = 0x05;
+    inline constexpr int nameMax = 96;
+
+    struct PatchRequest
+    {
+        enum class Kind { prepare, apply };
+        Kind kind = Kind::prepare;
+        int part = 0;
+        std::string name; // prepare seulement
+    };
+
+    // Nom recevable : lettres, chiffres, « - », « _ », et « / » entre deux
+    // segments non vides. Ni point ni « / » en tete : on ne sort pas de patches/.
+    inline bool validPatchName(const std::string& name) noexcept
+    {
+        if (name.empty() || static_cast<int>(name.size()) > nameMax || name.front() == '/' || name.back() == '/')
+            return false;
+        char before = '/';
+        for (const char c : name)
+        {
+            const bool word = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+            if (!word && !(c == '/' && before != '/'))
+                return false;
+            before = c;
+        }
+        return true;
+    }
+
+    // Un SysEx entier, F0 et F7 compris, vers une demande. Faux : ce n'en est
+    // pas une (autre message, partie ou nom irrecevable), out inchange.
+    inline bool patchFromSysex(const std::uint8_t* data, int size, PatchRequest& out)
+    {
+        if (data == nullptr || size < 5 || data[0] != 0xf0 || data[size - 1] != 0xf7 || data[1] != sysexId || data[3] > 1)
+            return false;
+        if (data[2] == sysexApply && size == 5)
+        {
+            out = {PatchRequest::Kind::apply, data[3], {}};
+            return true;
+        }
+        if (data[2] != sysexPrepare)
+            return false;
+        std::string name(reinterpret_cast<const char*>(data + 4), static_cast<std::size_t>(size - 5));
+        if (!validPatchName(name))
+            return false;
+        out = {PatchRequest::Kind::prepare, data[3], std::move(name)};
+        return true;
+    }
+
+    // Slice 28.C : l'app dit a mr-brain le patch de chaque partie, sur son
+    // port de sortie, pour qu'il le range par pattern et ne redemande pas un
+    // patch deja en place.
+    //   F0 7D 06 <partie 0 ou 1> <etat> <nom en ASCII> F7
+    // Nom vide : le patch ne vient pas de patches/ (ou la partie est eteinte).
+    inline constexpr std::uint8_t sysexPatchName = 0x06;
+    inline constexpr int stateOff = 0;    // partie eteinte
+    inline constexpr int stateSaved = 1;  // patch en place, tel que son fichier
+    inline constexpr int stateEdited = 2; // patch en place, retouche depuis sa lecture
+
+    // Nom d'un fichier de patch sous `root` (pad/brume) ; vide s'il n'y est
+    // pas, s'il n'est pas un .json ou si son nom n'est pas recevable.
+    inline std::string patchNameOf(const std::filesystem::path& root, const std::filesystem::path& file)
+    {
+        if (root.empty() || file.extension() != ".json")
+            return {};
+        auto relative = file.lexically_normal().lexically_relative(root.lexically_normal());
+        relative.replace_extension();
+        const std::string name = relative.generic_string();
+        return validPatchName(name) ? name : std::string{};
+    }
+
+    // Corps du SysEx, sans F0 ni F7.
+    inline std::vector<std::uint8_t> patchNameSysex(int part, int state, const std::string& name)
+    {
+        std::vector<std::uint8_t> body{sysexId, sysexPatchName, static_cast<std::uint8_t>(part & 1), static_cast<std::uint8_t>(state & 3)};
+        if (validPatchName(name))
+            body.insert(body.end(), name.begin(), name.end());
+        return body;
     }
 }

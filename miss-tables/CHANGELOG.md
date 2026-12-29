@@ -6,8 +6,29 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+### Ajouté
+
+- [28.C] L'app dit à `mr-brain` le patch de chaque partie, sur son port
+  de sortie : `F0 7D 06 <partie> <état> <nom> F7`, état 0 partie
+  éteinte, 1 en place, 2 retouché ; envoyé à chaque changement, redit
+  chaque seconde.
+- [28.B] Un patch se demande par son nom sur le port d'entrée, en deux
+  SysEx : `F0 7D 04 <partie> <nom> F7` le prépare (lecture sur un fil à
+  part), `F0 7D 05 <partie> F7` l'applique sur le fil MIDI. Le nom est
+  le chemin sous `patches/`, sans `.json`. Pour les patchs par pattern
+  de `mr-brain` (sa slice 39).
+
 ### Modifié
 
+- [28.A] Le bus commun est choisi entre les deux parties à chaque patch
+  chargé : un seul patch porte un objet `"bus"` qui s'écarte des
+  défauts, le bus prend le sien ; les deux, celui de la partie 1 ;
+  aucun, les défauts. Avant, seul un patch chargé dans la partie 1
+  réglait le bus, et un patch sans bus le laissait tel quel.
+- [28.A] **Changement de comportement** : charger un patch sans bus
+  remet le bus aux défauts si l'autre partie n'en porte pas. Une
+  retouche des pages du bus va au patch qui fait foi, pas à celui de la
+  partie visée ; sauver l'autre patch n'écrit pas de bus.
 - [26.G] Le chorus devient un envoi commun, comme sur les Elektron : un
   seul chorus pour les deux parties, dans le bus. La case `CHOR` est le
   niveau de l'envoi, sa place dans la chaîne ne change plus rien. La

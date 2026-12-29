@@ -8771,6 +8771,179 @@ morphing spectral, il allonge le fondu), les routes à l'échantillon et les
 résonateurs (autres postes lourds du banc du Pi 3), le calcul des voix
 sur plusieurs coeurs, le plafond de voix par patch, l'hôte du Pi 5.
 
+## Slice 28 : bus choisi entre les deux parties, patch chargé par son nom (cadrée et arbitrée le 2026-12-29 : propositions 1 à 9 confirmées ; rien de codé)
+
+Exemple visé : la partie 1 joue `bass/sub`, sans objet `"bus"` ; la
+partie 2 reçoit `lead/corne`, qui porte un delay au 1/8 pointé : le bus
+prend les réglages de `lead/corne`. La partie 1 reçoit ensuite
+`pad/brume`, qui porte une réverbe longue : conflit, le bus prend ceux
+de `pad/brume`. Les deux parties repassent à des patchs sans bus : le
+bus revient aux défauts.
+
+Le pendant côté `mr-brain` est sa slice 39 (`mr-brain/ARBITRAGES.md`) :
+il mémorise quel patch joue sur les tracks 13 et 14 pour chaque pattern
+de la DT2 et le demande à l'app à la barre du changement.
+
+**Arbitré par l'utilisateur le 2026-12-29** :
+
+- **Le bus reste dans les patchs** ; pas de bus par pattern. Un seul des
+  deux patchs porte un bus qui s'écarte des défauts : on prend le sien.
+  Les deux : celui de la partie 1.
+- **Aucun des deux n'en porte** : le bus revient aux défauts.
+- **Un objet `"bus"` vide ou entièrement aux défauts** compte comme
+  « sans bus ».
+- **L'état par pattern n'est pas rangé dans `miss-tables`** : c'est
+  `mr-brain` qui le tient, réduit aux deux patchs.
+
+**Ce qui existe** (vérifié dans le code le 2026-12-29) :
+
+- `Synth::loadPatch` ne règle le bus que si le patch est chargé dans la
+  partie 1 et porte un objet `"bus"` (`engine/Synth.cpp`). Un patch
+  chargé dans la partie 2 ne le règle jamais ; un patch sans bus le
+  laisse tel quel. `SPEC.md` (« Parties ») dit la même chose.
+- **Écart à corriger** : la slice 26, point 5, écrit « le dernier patch
+  chargé qui porte un objet `"bus"` le règle ». Le code ne fait pas
+  cela pour la partie 2.
+- `SynthHost` garde déjà le bus lu dans le fichier de chaque partie
+  (`fileBus`).
+- Le patch se choisit depuis la MK2 par pas relatifs (CC 105 à 107,
+  21.E). Aucun message ne demande un patch par son nom, et l'app ne dit
+  pas à `mr-brain` quel patch est en place.
+- SysEx pris sur le port de sortie : `7D 01` (tranche d'écran), `7D 03`
+  (bande partielle).
+
+**Propositions, confirmées par l'utilisateur le 2026-12-29** (« le
+reste comme proposé ») :
+
+1. **Règle rejouée à chaque chargement**, dans l'une ou l'autre partie :
+   elle part des bus lus dans les fichiers des deux parties. Elle
+   remplace « partie 1 seule » du code et « le dernier chargé » de la
+   slice 26.
+2. **Partie 2 éteinte** : elle compte pour « sans bus ».
+3. **Conséquence** : un patch sans bus chargé dans la partie 1 remet le
+   bus aux défauts si la partie 2 n'en porte pas. Aujourd'hui il le
+   laisse tel quel. Le rendu d'un patch seul (`miss-tables-render`) ne
+   change pas : son bus part des défauts.
+4. **Retouches des pages `FX.DLY`, `FX.REV`, `FX.CHOR` et `BUS`** :
+   elles vont au patch qui fait foi. Si aucun ne porte de bus, au patch
+   de la partie visée, qui devient porteur. Sauver l'autre patch n'écrit
+   pas de bus.
+5. **Charger par le nom, en deux temps** (port d'entrée, SysEx) :
+   `7D 04 <partie 0 ou 1> <nom en ASCII>` prépare (lecture et contrôle
+   du fichier, hors du son) ; `7D 05 <partie>` applique le patch
+   préparé. Le nom est le chemin sous `patches/`, sans `.json`
+   (`pad/brume`). Un `7D 04` remplace le patch préparé d'avant ; un
+   `7D 05` sans patch préparé ne fait rien.
+6. **Patch refusé ou introuvable** : la partie garde le sien, le motif
+   s'affiche comme pour un chargement au clavier.
+7. **Retour du patch en place** (port de sortie, SysEx) :
+   `7D 06 <partie> <modifié 0 ou 1> <nom en ASCII>`, à chaque
+   chargement et redit chaque seconde, comme les écrans. Nom vide : le
+   patch ne vient pas de `patches/`.
+8. **Program Change** : toujours reçu, toujours sans effet.
+9. **Slice 21 reprise** : les propositions 7 à 9 (état par pattern
+   rangé ici, rappel, écriture) et la tranche 21.C sont retirées. Les
+   valeurs des macros restent dans le pattern de la DT2 (21.B) ; niveau
+   et panoramique des parties restent des réglages de l'app.
+
+**Questions, tranchées le 2026-12-29** : 1, les retouches vont au
+patch qui fait foi ; 3, on laisse faire, à réentendre à l'essai. La 2
+reste une mesure à faire en 28.B.
+
+1. **Retouches du bus** (proposition 4) : la règle « au patch qui fait
+   foi » convient-elle, ou les retouches du bus vont-elles toujours au
+   patch de la partie 1 ?
+2. **Durée d'un chargement** : jamais mesurée. Si l'échange tient dans
+   quelques millisecondes sans préparation, les deux temps de la
+   proposition 5 se réduisent à un seul message à la barre. À mesurer
+   en 28.B avant de figer le format.
+3. **Queues des effets au changement de bus** : question 3 de la
+   slice 39 de `mr-brain`.
+
+**Découpage proposé** :
+
+| Tranche | Contenu | Dépend de |
+|---|---|---|
+| 28.A | règle du bus entre les deux parties (moteur, hôte, retouches), tests, `SPEC.md` et `manual/20-patch.md` | |
+| 28.B | chargement par le nom, « prépare » puis « applique », mesure de la durée d'un chargement | |
+| 28.C | retour du nom du patch de chaque partie | |
+
+**État de la 28.A** (codée le 2026-12-29, 427 tests verts, jamais
+écoutée ni essayée dans la fenêtre). Propositions 1 à 4 codées telles
+qu'écrites. Choix posés en codant, à confirmer à l'essai :
+
+- **La règle est au moteur** (`busOwner` de `engine/Bus.h`,
+  `Synth::busOwner`), rejouée par `loadPatch` et par `clearPart`.
+  L'hôte de l'app applique la même fonction à ses copies.
+- **Une retouche reste dans le patch qui fait foi tant qu'il est
+  chargé** : recharger l'autre partie ne la perd pas. Elle est perdue,
+  comme toute retouche non sauvée, quand ce patch est remplacé.
+- **La marque « modifié »** va au patch qui fait foi, pas à celui de la
+  partie visée.
+- **Une retouche qui ramène le bus aux défauts** : le patch ne porte
+  plus de bus, l'autre partie peut reprendre la main au chargement
+  suivant.
+- **`miss-tables-render` à deux patchs** suit la règle : un rendu où
+  seul le second patch porte un bus change de son. Un patch seul sort
+  comme avant.
+- **Test repris** : « un patch sans objet bus garde les réglages du
+  moteur » devient « retour aux défauts » (proposition 3).
+
+**État de la 28.B** (codée le 2026-12-29, 429 tests verts ; seule la
+lecture des SysEx est testée, le chargement dans l'app n'a jamais été
+essayé). Propositions 5 et 6 codées. Format dans `SPEC.md`, « Patch
+demandé par son nom ».
+
+**Question 2, mesurée le 2026-12-29** (Mac, programme jetable, les
+186 patchs du dépôt, trois passes, 558 chargements) :
+
+| | médiane | 95 % | maximum |
+|---|---|---|---|
+| lecture du fichier | 0,02 ms | 0,05 ms | 255 ms |
+| échange dans le moteur | 0,06 ms | 0,09 ms | 0,15 ms |
+
+Les lectures longues sont les premières d'un patch à table de fichier :
+`fx/boucle` 255 ms, `exp/maree` 196 ms, `exp/bugle` 127 ms,
+`braise` 43 ms, `exp/vitrail` 41 ms. La table est gardée ensuite. Les
+deux temps restent : 255 ms dépassent l'avance de 11 tops (0,16 s à
+170 BPM). Pas mesuré sur le Pi 5.
+
+Choix posés en codant, à confirmer à l'essai :
+
+- **Trois fils** : lecture sur un fil à part (elle ne retient ni le fil
+  MIDI ni le son), échange dans le moteur sur le fil MIDI à la
+  réception de « applique », fenêtre mise à jour à son minuteur. Entre
+  l'échange et le minuteur (33 ms au plus), la fenêtre montre encore
+  l'ancien patch.
+- **« Applique » reçu pendant la lecture** : appliqué à la fin de la
+  lecture, donc en retard sur la barre. Pour l'éviter à coup sûr,
+  `mr-brain` prépare une fois chaque patch de sa table au chargement
+  du projet (39.A) : une demande remplacée est lue quand même, pour
+  que sa table de fichier reste en mémoire (corrigé le 2026-12-29 ; le
+  premier jet ne lisait que le dernier nom demandé).
+- **Racine des noms** : le dossier `patches` au-dessus du patch de la
+  partie 1 ; sans lui, refus avec un message.
+- **Nom irrecevable** (point, `/` de tête, plus de 96 caractères) : le
+  message est ignoré sans motif affiché.
+- **Retouches non sauvées du patch quitté** : perdues, comme au
+  parcours de la 21.E.
+
+**État de la 28.C** (codée le 2026-12-29, 430 tests verts ; la
+composition du message et le nom tiré du chemin sont testés, l'envoi
+par le port n'a jamais été essayé). Format dans `SPEC.md`, « Patch en
+place rendu à `mr-brain` ». Écarts à la proposition 7, à confirmer :
+
+- **Un état à trois valeurs** à la place de « modifié 0 ou 1 » :
+  0 partie éteinte, 1 en place, 2 retouché. Sans le 0, `mr-brain` ne
+  distinguait pas une partie 2 éteinte d'un patch hors de `patches/` :
+  la première se range sans la track 14, le second se refuse.
+- **Envoi au minuteur de la fenêtre**, pas à l'instant de l'échange :
+  33 ms au plus après un chargement.
+- **« Retouché » compte les retouches du bus** quand ce patch fait foi
+  (28.A).
+- `mr-brain` ignore déjà ce message tant que sa 39.B n'est pas codée
+  (`synth_screens.feed` le rejette comme « pas une tranche »).
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```
@@ -9072,103 +9245,6 @@ familles, format des patchs.
    seule pour l'instant ; ne bloque rien.
 2. **Licence** : tranché le 2026-12-23 pour `sst-filters` (retenu,
    `miss-tables` devient GPL-3.0 s'il est diffusé). Reste ouvert pour
-## Slice 28 : bus choisi entre les deux parties, patch chargé par son nom (cadrée et arbitrée le 2026-12-29 : propositions 1 à 9 confirmées ; rien de codé)
-
-Exemple visé : la partie 1 joue `bass/sub`, sans objet `"bus"` ; la
-partie 2 reçoit `lead/corne`, qui porte un delay au 1/8 pointé : le bus
-prend les réglages de `lead/corne`. La partie 1 reçoit ensuite
-`pad/brume`, qui porte une réverbe longue : conflit, le bus prend ceux
-de `pad/brume`. Les deux parties repassent à des patchs sans bus : le
-bus revient aux défauts.
-
-Le pendant côté `mr-brain` est sa slice 39 (`mr-brain/ARBITRAGES.md`) :
-il mémorise quel patch joue sur les tracks 13 et 14 pour chaque pattern
-de la DT2 et le demande à l'app à la barre du changement.
-
-**Arbitré par l'utilisateur le 2026-12-29** :
-
-- **Le bus reste dans les patchs** ; pas de bus par pattern. Un seul des
-  deux patchs porte un bus qui s'écarte des défauts : on prend le sien.
-  Les deux : celui de la partie 1.
-- **Aucun des deux n'en porte** : le bus revient aux défauts.
-- **Un objet `"bus"` vide ou entièrement aux défauts** compte comme
-  « sans bus ».
-- **L'état par pattern n'est pas rangé dans `miss-tables`** : c'est
-  `mr-brain` qui le tient, réduit aux deux patchs.
-
-**Ce qui existe** (vérifié dans le code le 2026-12-29) :
-
-- `Synth::loadPatch` ne règle le bus que si le patch est chargé dans la
-  partie 1 et porte un objet `"bus"` (`engine/Synth.cpp`). Un patch
-  chargé dans la partie 2 ne le règle jamais ; un patch sans bus le
-  laisse tel quel. `SPEC.md` (« Parties ») dit la même chose.
-- **Écart à corriger** : la slice 26, point 5, écrit « le dernier patch
-  chargé qui porte un objet `"bus"` le règle ». Le code ne fait pas
-  cela pour la partie 2.
-- `SynthHost` garde déjà le bus lu dans le fichier de chaque partie
-  (`fileBus`).
-- Le patch se choisit depuis la MK2 par pas relatifs (CC 105 à 107,
-  21.E). Aucun message ne demande un patch par son nom, et l'app ne dit
-  pas à `mr-brain` quel patch est en place.
-- SysEx pris sur le port de sortie : `7D 01` (tranche d'écran), `7D 03`
-  (bande partielle).
-
-**Propositions, confirmées par l'utilisateur le 2026-12-29** (« le
-reste comme proposé ») :
-
-1. **Règle rejouée à chaque chargement**, dans l'une ou l'autre partie :
-   elle part des bus lus dans les fichiers des deux parties. Elle
-   remplace « partie 1 seule » du code et « le dernier chargé » de la
-   slice 26.
-2. **Partie 2 éteinte** : elle compte pour « sans bus ».
-3. **Conséquence** : un patch sans bus chargé dans la partie 1 remet le
-   bus aux défauts si la partie 2 n'en porte pas. Aujourd'hui il le
-   laisse tel quel. Le rendu d'un patch seul (`miss-tables-render`) ne
-   change pas : son bus part des défauts.
-4. **Retouches des pages `FX.DLY`, `FX.REV`, `FX.CHOR` et `BUS`** :
-   elles vont au patch qui fait foi. Si aucun ne porte de bus, au patch
-   de la partie visée, qui devient porteur. Sauver l'autre patch n'écrit
-   pas de bus.
-5. **Charger par le nom, en deux temps** (port d'entrée, SysEx) :
-   `7D 04 <partie 0 ou 1> <nom en ASCII>` prépare (lecture et contrôle
-   du fichier, hors du son) ; `7D 05 <partie>` applique le patch
-   préparé. Le nom est le chemin sous `patches/`, sans `.json`
-   (`pad/brume`). Un `7D 04` remplace le patch préparé d'avant ; un
-   `7D 05` sans patch préparé ne fait rien.
-6. **Patch refusé ou introuvable** : la partie garde le sien, le motif
-   s'affiche comme pour un chargement au clavier.
-7. **Retour du patch en place** (port de sortie, SysEx) :
-   `7D 06 <partie> <modifié 0 ou 1> <nom en ASCII>`, à chaque
-   chargement et redit chaque seconde, comme les écrans. Nom vide : le
-   patch ne vient pas de `patches/`.
-8. **Program Change** : toujours reçu, toujours sans effet.
-9. **Slice 21 reprise** : les propositions 7 à 9 (état par pattern
-   rangé ici, rappel, écriture) et la tranche 21.C sont retirées. Les
-   valeurs des macros restent dans le pattern de la DT2 (21.B) ; niveau
-   et panoramique des parties restent des réglages de l'app.
-
-**Questions, tranchées le 2026-12-29** : 1, les retouches vont au
-patch qui fait foi ; 3, on laisse faire, à réentendre à l'essai. La 2
-reste une mesure à faire en 28.B.
-
-1. **Retouches du bus** (proposition 4) : la règle « au patch qui fait
-   foi » convient-elle, ou les retouches du bus vont-elles toujours au
-   patch de la partie 1 ?
-2. **Durée d'un chargement** : jamais mesurée. Si l'échange tient dans
-   quelques millisecondes sans préparation, les deux temps de la
-   proposition 5 se réduisent à un seul message à la barre. À mesurer
-   en 28.B avant de figer le format.
-3. **Queues des effets au changement de bus** : question 3 de la
-   slice 39 de `mr-brain`.
-
-**Découpage proposé** :
-
-| Tranche | Contenu | Dépend de |
-|---|---|---|
-| 28.A | règle du bus entre les deux parties (moteur, hôte, retouches), tests, `SPEC.md` et `manual/20-patch.md` | |
-| 28.B | chargement par le nom, « prépare » puis « applique », mesure de la durée d'un chargement | |
-| 28.C | retour du nom du patch de chaque partie | |
-
    Vital.
 3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
    préréglages).

@@ -108,3 +108,66 @@ TEST_CASE("remote : le CC 108 a 127 affiche la page PERF", "[remote]")
     CHECK_FALSE(remote::fromMidi(cc16, remote::ccPerf, 0, c));
     CHECK_FALSE(remote::fromMidi(0xb0, remote::ccPerf, 127, c)); // autre canal
 }
+
+TEST_CASE("remote : un patch demande par son nom, prepare puis applique", "[remote]")
+{
+    // Slice 28.B.
+    using misstables::host::remote::PatchRequest;
+    using misstables::host::remote::patchFromSysex;
+    PatchRequest request;
+    const std::uint8_t prepare[] = {0xf0, 0x7d, 0x04, 0x01, 'p', 'a', 'd', '/', 'b', 'r', 'u', 'm', 'e', 0xf7};
+    REQUIRE(patchFromSysex(prepare, sizeof prepare, request));
+    CHECK(request.kind == PatchRequest::Kind::prepare);
+    CHECK(request.part == 1);
+    CHECK(request.name == "pad/brume");
+
+    const std::uint8_t apply[] = {0xf0, 0x7d, 0x05, 0x00, 0xf7};
+    REQUIRE(patchFromSysex(apply, sizeof apply, request));
+    CHECK(request.kind == PatchRequest::Kind::apply);
+    CHECK(request.part == 0);
+}
+
+TEST_CASE("remote : un nom de patch ne sort pas de patches/", "[remote]")
+{
+    using misstables::host::remote::validPatchName;
+    CHECK(validPatchName("pad/brume"));
+    CHECK(validPatchName("acid/diode-saw"));
+    CHECK_FALSE(validPatchName(""));
+    CHECK_FALSE(validPatchName("/etc/passwd"));
+    CHECK_FALSE(validPatchName("../secret"));
+    CHECK_FALSE(validPatchName("pad//brume"));
+    CHECK_FALSE(validPatchName("pad/"));
+    CHECK_FALSE(validPatchName("pad/brume.json"));
+    CHECK_FALSE(validPatchName(std::string(97, 'a')));
+
+    using misstables::host::remote::PatchRequest;
+    using misstables::host::remote::patchFromSysex;
+    PatchRequest request;
+    const std::uint8_t screen[] = {0xf0, 0x7d, 0x01, 0x00, 0x00, 0xf7}; // tranche d'ecran : pas une demande
+    CHECK_FALSE(patchFromSysex(screen, sizeof screen, request));
+    const std::uint8_t part[] = {0xf0, 0x7d, 0x05, 0x02, 0xf7}; // partie 3
+    CHECK_FALSE(patchFromSysex(part, sizeof part, request));
+    const std::uint8_t dots[] = {0xf0, 0x7d, 0x04, 0x00, '.', '.', '/', 'x', 0xf7};
+    CHECK_FALSE(patchFromSysex(dots, sizeof dots, request));
+}
+
+TEST_CASE("remote : le nom du patch en place, rendu a mr-brain", "[remote]")
+{
+    // Slice 28.C.
+    using namespace misstables::host::remote;
+    CHECK(patchNameOf("/x/patches", "/x/patches/pad/brume.json") == "pad/brume");
+    CHECK(patchNameOf("/x/patches", "/x/patches/pad/../lead/corne.json") == "lead/corne");
+    CHECK(patchNameOf("/x/patches", "/x/ailleurs/brume.json").empty()); // hors de patches/
+    CHECK(patchNameOf("/x/patches", "/x/patches/pad/brume.txt").empty());
+    CHECK(patchNameOf({}, "/x/patches/pad/brume.json").empty());
+
+    const auto body = patchNameSysex(1, stateEdited, "pad/brume");
+    REQUIRE(body.size() == 4 + 9);
+    CHECK(body[0] == 0x7d);
+    CHECK(body[1] == 0x06);
+    CHECK(body[2] == 1);
+    CHECK(body[3] == 2);
+    CHECK(std::string(body.begin() + 4, body.end()) == "pad/brume");
+    CHECK(patchNameSysex(0, stateOff, "").size() == 4);
+    CHECK(patchNameSysex(0, stateSaved, "../x").size() == 4); // nom irrecevable : vide
+}
