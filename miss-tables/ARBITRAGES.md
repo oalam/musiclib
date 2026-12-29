@@ -8161,7 +8161,7 @@ Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
 d'un même effet, de nouveaux effets, le compresseur des Elektron, les
 effets de boucle de `miss-track`.
 
-## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B codée le 2026-12-29 sur la branche `slice-27b`)
+## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3 ; 27.B codée et mesurée le 2026-12-29 sur la branche `slice-27b`)
 
 Exemple visé : le patch du banc `2 trait.` (16 voix, 4 opérateurs sur
 `saw`, `STRETCH` puis `SMEAR` modulés par un LFO) en x4. Aujourd'hui
@@ -8468,8 +8468,24 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
   27.C. Ils sont dans un dossier temporaire, à refaire au besoin
   (`miss-tables-render` sur chaque patch, `--os 1`, `2`, `4`, et
   `--os 2 --acid`).
-- **Pas encore mesurée sur ARM** : la construction sur le Pi 3 était
-  en cours au moment du commit.
+- **Mesure sur le Pi 3** (2026-12-29, branche recopiée dans
+  `~/bench/mt27b`, `morph 1`, 54,2 °C, `throttled=0x0`), avant puis
+  après :
+  - cycle de niveau 0 sans traitement : 285,85 puis 87,82 µs ; avec
+    `STRETCH` + `SMEAR` : 452,93 puis 254,77 µs ;
+  - transformée de 2 048 points : fondu (87,82 - 58,74) / 511 = 57 ns
+    par harmonique, soit 29,1 µs au niveau 1, donc 58,74 - 29,1 =
+    29,6 µs de transformée, contre 215,3 avant : 7,3 fois plus
+    rapide ;
+  - dans le banc en x4 : `SPEC balaye` 11 508,5 puis 6 083,4 µs par
+    bloc (137,41 puis 52,15 µs par cycle) ; `2 trait.` 14 487,8 puis
+    9 126,4 µs (185,59 puis 100,88 µs par cycle), soit 684 % d'un
+    coeur contre 1 087 % ;
+  - ce qui pèse maintenant, niveau 0 avec `STRETCH` + `SMEAR`
+    (254,77 µs) : `STRETCH` 218,48 - 87,82 = 130,7 µs (51 %), fondu
+    57 ns x 1 023 = 58,2 µs (23 %), `SMEAR` 254,77 - 218,48 = 36,3 µs
+    (14 %), transformée 29,6 µs (12 %). La 27.C vise bien les deux
+    premiers postes.
 - **Non écouté.**
 
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
