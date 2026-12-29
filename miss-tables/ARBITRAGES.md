@@ -8568,6 +8568,35 @@ La question 5 (machine de mesure sur ARM) reste ouverte.
   corrigée.
 - **Non écouté.**
 
+### État de la 27.D (rendus d'écoute prêts le 2026-12-29, en attente de l'écoute de l'utilisateur)
+
+- **Essai, hors du moteur livré** : branche `slice-27d-essai` (un
+  commit au-dessus de `slice-27b`). Avec la variable d'environnement
+  `MISSTABLES_MORPH_BAND=1`, la voix calcule le cycle un niveau plus
+  haut en x2 et deux en x4 : il garde les harmoniques sous 24 kHz,
+  comme en x1. Sans la variable, le rendu est identique à celui de la
+  27.C (vérifié). Rien de cela n'est sur `slice-27b` ni sur `master`.
+- **Gain mesuré au banc** (Mac, `2 trait.`, par bloc) : 148,0 µs en x4
+  avec la borne contre 236,1 sans, soit 0,64 µs par cycle contre
+  2,01 (3,1 fois moins) ; en x2, 89,8 µs contre 120,1. Le coût d'un
+  cycle en x4 rejoint celui du x1 (0,53 µs). Pas mesuré sur le Pi 3.
+- **Écart de son mesuré** : les 34 patchs à cycle calculé rendus en x2
+  et x4, avec et sans la borne (68 paires). Aucune paire identique.
+  Écart efficace sous le niveau du rendu : 33 paires sous -60 dB, 19
+  entre -40 et -60, 14 entre -20 et -40, 2 au-dessus de -20
+  (`exp/boucle`, qui amplifie tout écart, à ne pas juger). Les plus
+  touchés en x4 : `essais/etirement` -23,8 dB, `essais/decalage`
+  -25,7, `keys/clav` -25,8, `essais/brouillage` -29,6,
+  `essais/largeur` -30,6, `essais/formes` -32,2, `essais/formant`
+  -36,2, `bass/wobble` -40,6, `bass/pulse` -41,9, `lead/pwm` -44,9,
+  `pad/choeur` -50,5, `lead/hoover` -50,7. Un écart mesuré n'est pas
+  un écart entendu : c'est l'écoute qui tranche.
+- **À écouter** : `~/.cache/miss-tables/ecoute-27d/`, 12 patchs en x4,
+  deux fichiers par patch (`<rôle>__<patch>-x4-sans.wav` et
+  `-avec.wav`).
+- **À relever avant de coder** : le suréchantillonnage des jeux de
+  `miss-match` (question 4).
+
 Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
 morphing spectral, il allonge le fondu), les routes à l'échantillon et les
 résonateurs (autres postes lourds du banc du Pi 3), le calcul des voix
