@@ -24,6 +24,7 @@ SynthHost::SynthHost()
         virtualIn->start();
     // Port de sortie du meme nom : les ecrans de la fenetre, pour la MK2 de mr-brain (slice 21.D).
     virtualOut = juce::MidiOutput::createNewDevice (virtualPortName);
+    reader = std::thread ([this] { readLoop(); }); // lecture des patchs demandes par leur nom (slice 28.B)
 }
 
 void SynthHost::sendScreenChunk (const std::uint8_t* data, int size)
@@ -36,6 +37,13 @@ SynthHost::~SynthHost()
 {
     if (virtualIn != nullptr)
         virtualIn->stop();
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        remoteQuit = true;
+    }
+    remoteWake.notify_one();
+    if (reader.joinable())
+        reader.join();
     keys.removeListener (this);
     devices.removeChangeListener (this);
     devices.removeMidiInputDeviceCallback ({}, this);
@@ -163,6 +171,12 @@ juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
     {
         return e.what();
     }
+    adopt (part, std::move (read), fileToLoad, true);
+    return {};
+}
+
+void SynthHost::adopt (int part, Patch read, const juce::File& fileToLoad, bool engine)
+{
     auto& target = parts[index (part)];
     target.fileBus = read.bus;
     target.ownBus = read.bus;
@@ -172,7 +186,8 @@ juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
     target.busDirty = false;
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
-        synth->loadPatch ((int) index (part), target.patch);
+        if (engine)
+            synth->loadPatch ((int) index (part), target.patch);
         // Le moteur rechoisit le bus entre les deux patchs (slice 28.A) ; les
         // copies montrent ce qui sonne.
         showBus();
@@ -181,7 +196,113 @@ juce::String SynthHost::loadPatch (int part, const juce::File& fileToLoad)
     if (index (part) == 1)
         secondOn = true;
     state.parts[index (part)].patch = fileToLoad.getFullPathName().toStdString();
-    return {};
+    if (index (part) == 0)
+    {
+        // Racine des noms de patch (slice 28.B) : le dossier « patches » au-dessus du
+        // patch de la partie 1 ; a defaut, le dossier au-dessus de sa famille.
+        auto root = fileToLoad.getParentDirectory();
+        while (root.getFileName() != "patches" && ! root.isRoot())
+            root = root.getParentDirectory();
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        patchRoot = root.getFileName() == "patches" ? root : fileToLoad.getParentDirectory().getParentDirectory();
+    }
+}
+
+//==============================================================================
+// Slice 28.B : patch demande par son nom.
+void SynthHost::requestPatch (const host::remote::PatchRequest& request)
+{
+    const std::lock_guard<std::mutex> lock (remoteLock);
+    auto& want = wanted[index (request.part)];
+    if (request.kind == host::remote::PatchRequest::Kind::apply)
+    {
+        if (want.ready)
+            applyReady (request.part);
+        else if (want.reading)
+            want.apply = true; // lecture pas finie : applique des qu'elle l'est
+        return;
+    }
+    ++want.serial; // la demande d'avant est abandonnee
+    want.name = request.name;
+    want.ready.reset();
+    want.apply = false;
+    want.reading = true;
+    toRead.push_back ((int) index (request.part));
+    remoteWake.notify_one();
+}
+
+void SynthHost::applyReady (int part)
+{
+    auto& want = wanted[index (part)];
+    {
+        const juce::SpinLock::ScopedLockType lock (swapLock);
+        synth->loadPatch ((int) index (part), *want.ready);
+    }
+    adopted.push_back ({ (int) index (part), std::move (want.ready), want.file, {} });
+    want.ready.reset();
+    want.apply = false;
+}
+
+void SynthHost::readLoop()
+{
+    std::unique_lock<std::mutex> lock (remoteLock);
+    for (;;)
+    {
+        remoteWake.wait (lock, [this] { return remoteQuit || ! toRead.empty(); });
+        if (remoteQuit)
+            return;
+        const int part = toRead.front();
+        toRead.pop_front();
+        const int serial = wanted[index (part)].serial;
+        const auto file = patchRoot.getChildFile (juce::String (wanted[index (part)].name) + ".json");
+        const bool rooted = patchRoot != juce::File();
+        lock.unlock();
+        std::optional<Patch> read;
+        juce::String error;
+        if (! rooted)
+            error = "patch by name: no patches folder (load a patch in part 1 first)";
+        else
+            try
+            {
+                read = loadPatchFile (file.getFullPathName().toStdString());
+            }
+            catch (const PatchError& e)
+            {
+                error = e.what();
+            }
+        lock.lock();
+        auto& want = wanted[index (part)];
+        if (serial != want.serial)
+            continue; // une demande plus recente l'a remplacee
+        want.reading = false;
+        if (! read)
+        {
+            want.apply = false;
+            adopted.push_back ({ part, std::nullopt, file, error });
+            continue;
+        }
+        want.ready = std::move (read);
+        want.file = file;
+        if (want.apply)
+            applyReady (part);
+    }
+}
+
+bool SynthHost::adoptRemote (juce::String& error)
+{
+    std::vector<Adopted> taken;
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        taken.swap (adopted);
+    }
+    for (auto& each : taken)
+    {
+        if (each.patch)
+            adopt (each.part, std::move (*each.patch), each.file, false);
+        else
+            error = each.error;
+    }
+    return ! taken.empty();
 }
 
 std::filesystem::path SynthHost::tableFolder() const
@@ -434,6 +555,12 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
 {
     const auto* data = message.getRawData();
     const int size = message.getRawDataSize();
+    // Patch demande par son nom (slice 28.B) : lu sur un fil a part, echange ici.
+    if (host::remote::PatchRequest request; message.isSysEx() && host::remote::patchFromSysex (data, size, request))
+    {
+        requestPatch (request);
+        return;
+    }
     // Commande de la MK2 (slice 21.A) : pour la fenetre, pas pour le moteur.
     if (host::remote::Command command; size == 3 && host::remote::fromMidi (data[0], data[1], data[2], command))
     {

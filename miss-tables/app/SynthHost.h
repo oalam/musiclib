@@ -8,6 +8,10 @@
 #include "host/Session.h"
 #include "host/StatusCell.h" // libs/host/
 
+#include <condition_variable>
+#include <deque>
+#include <mutex>
+#include <thread>
 #include <juce_audio_utils/juce_audio_utils.h>
 
 #include <array>
@@ -153,6 +157,10 @@ public:
         (ARBITRAGES.md, slice 21.A), dans l'ordre. Fil des messages : la
         fenetre les applique a sa facade. Faux : plus rien a lire. */
     bool takeCommand (host::remote::Command& command) noexcept { return commands.pop (command); }
+    /** Patchs demandes par leur nom depuis le port (slice 28.B) : le moteur les joue deja,
+        la fenetre les prend ici. Vrai si un patch a ete pris ou refuse ; `error` : le motif
+        d'un refus, vide sinon. Fil des messages. */
+    bool adoptRemote (juce::String& error);
 
     /** Une tranche d'ecran vers mr-brain (slice 21.D), en SysEx sur le port
         de sortie de l'app. Fil des messages. Sans port : rien. */
@@ -193,6 +201,39 @@ private:
     host::Session state; // chemins, canaux, niveaux, panoramiques
     int focus = 0;
     bool secondOn = false;
+    /** Ce que loadPatch fait une fois le fichier lu ; `engine` faux : le moteur a deja le patch. */
+    void adopt (int part, Patch read, const juce::File& file, bool engine);
+
+    // Slice 28.B : patch demande par son nom. La lecture se fait sur un fil a part (la
+    // premiere lecture d'une table de fichier prend jusqu'a 0,25 s), l'echange dans le
+    // moteur sur le fil MIDI, a la reception de « applique ».
+    struct Wanted
+    {
+        int serial = 0;        // demande en cours ; une lecture d'une demande plus ancienne est jetee
+        bool reading = false;  // lecture en file ou en cours
+        bool apply = false;    // « applique » recu avant la fin de la lecture
+        std::string name;
+        std::optional<Patch> ready;
+        juce::File file;
+    };
+    struct Adopted
+    {
+        int part = 0;
+        std::optional<Patch> patch; // vide : refuse
+        juce::File file;
+        juce::String error;
+    };
+    void requestPatch (const host::remote::PatchRequest& request);
+    void applyReady (int part); // remoteLock pris
+    void readLoop();
+    std::mutex remoteLock; // jamais pris par le fil audio
+    std::condition_variable remoteWake;
+    std::array<Wanted, numParts> wanted;
+    std::deque<int> toRead;
+    std::vector<Adopted> adopted;
+    juce::File patchRoot; // dossier patches/, d'apres le patch de la partie 1
+    bool remoteQuit = false;
+    std::thread reader;
     /** Partie dont le patch regle le bus (regle du moteur, slice 28.A), -1 : aucune. */
     int busOwner() const;
     /** Les copies des deux parties montrent le bus qui sonne. Verrou swapLock pris par l'appelant. */

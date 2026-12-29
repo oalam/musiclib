@@ -6,6 +6,14 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+### Ajouté
+
+- [28.B] Un patch se demande par son nom sur le port d'entrée, en deux
+  SysEx : `F0 7D 04 <partie> <nom> F7` le prépare (lecture sur un fil à
+  part), `F0 7D 05 <partie> F7` l'applique sur le fil MIDI. Le nom est
+  le chemin sous `patches/`, sans `.json`. Pour les patchs par pattern
+  de `mr-brain` (sa slice 39).
+
 ### Modifié
 
 - [28.A] Le bus commun est choisi entre les deux parties à chaque patch

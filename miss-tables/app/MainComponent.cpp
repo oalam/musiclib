@@ -544,6 +544,15 @@ void MainComponent::pollRemote()
 {
     using Kind = host::remote::Command::Kind;
     using Scale = host::remote::Command::Scale;
+    // Patch charge par son nom depuis le port (slice 28.B) : le moteur le joue deja.
+    if (juce::String error; host.adoptRemote (error))
+    {
+        errorLabel.setText (error, juce::dontSendNotification);
+        screensStale = true;
+        if (error.isEmpty())
+            remember();
+        updateLabels();
+    }
     host::remote::Command command;
     while (host.takeCommand (command))
     {

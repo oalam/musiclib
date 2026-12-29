@@ -1256,6 +1256,38 @@ Zones (`host/Facade`, `pressZone`) :
 - `VOICE`, `PERF` et `PART` du cadrage n'ont pas de module : elles
   entreront dans les zones 5 et 8 quand ils existeront.
 
+### Patch demandé par son nom (28.B, codée le 2026-12-29, jamais essayée)
+
+Exemple : la DT2 va passer de A11 à A12. `mr-brain` envoie
+`F0 7D 04 00 "pad/brume" F7` à la réception du Program Change, puis
+`F0 7D 05 00 F7` à la barre : la partie 1 joue `pad/brume` dès cet
+instant.
+
+| Message (port d'entrée, SysEx) | Effet |
+|---|---|
+| `F0 7D 04 <partie 0 ou 1> <nom en ASCII> F7` | prépare : le fichier est lu et contrôlé sur un fil à part, rien ne change dans le son |
+| `F0 7D 05 <partie 0 ou 1> F7` | applique le patch préparé, sur le fil MIDI, sans attendre la fenêtre |
+
+- **Nom** : le chemin sous `patches/`, sans `.json` (`pad/brume`),
+  96 caractères au plus : lettres, chiffres, `-`, `_`, et `/` entre deux
+  segments. Un nom à point ou à `/` de tête est ignoré.
+- **`patches/`** : le dossier de ce nom au-dessus du patch de la
+  partie 1. Sans patch de fichier dans la partie 1, la demande est
+  refusée.
+- **Un « prépare » remplace le précédent** de la même partie et annule
+  un « applique » en attente.
+- **« Applique » avant la fin de la lecture** : le patch est appliqué
+  dès qu'il est lu. Sans patch préparé ni lecture en cours : rien.
+- **Patch refusé ou introuvable** : la partie garde le sien, le motif
+  s'affiche dans la fenêtre.
+- **Durées mesurées** (Mac, les 186 patchs du dépôt, trois passes) :
+  échange dans le moteur 0,06 ms en médiane, 0,15 ms au plus ; lecture
+  0,02 ms en médiane, mais 41 à 255 ms à la première lecture d'un patch
+  à table de fichier (`fx/boucle`, `exp/maree`, `exp/bugle`...), table
+  gardée ensuite. D'où les deux temps.
+- La fenêtre rattrape le moteur au passage suivant de son minuteur
+  (30 fois par seconde) : nom, page, bus affiché.
+
 ### Écrans rendus à `mr-brain` (21.D, à essayer)
 
 Les deux écrans de la fenêtre sont déjà au format de la MK2 : 256 x 64
@@ -1590,4 +1622,4 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     voix, charge multipliée, phase et sync sans prise sur eux). Non
     retenu pour la slice 20, qui reste une machine de la source
     (ARBITRAGES.md, « Slice 20 »).
-| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, 427 tests verts, jamais écoutée) ; 28.B et 28.C à coder |
+| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, jamais écoutée) ; 28.B codée le 2026-12-29 (patch demandé par son nom, SysEx `7D 04` et `7D 05`, 429 tests verts, jamais essayée) ; 28.C à coder |

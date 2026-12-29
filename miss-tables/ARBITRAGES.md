@@ -9190,6 +9190,43 @@ qu'écrites. Choix posés en codant, à confirmer à l'essai :
 - **Test repris** : « un patch sans objet bus garde les réglages du
   moteur » devient « retour aux défauts » (proposition 3).
 
+**État de la 28.B** (codée le 2026-12-29, 429 tests verts ; seule la
+lecture des SysEx est testée, le chargement dans l'app n'a jamais été
+essayé). Propositions 5 et 6 codées. Format dans `SPEC.md`, « Patch
+demandé par son nom ».
+
+**Question 2, mesurée le 2026-12-29** (Mac, programme jetable, les
+186 patchs du dépôt, trois passes, 558 chargements) :
+
+| | médiane | 95 % | maximum |
+|---|---|---|---|
+| lecture du fichier | 0,02 ms | 0,05 ms | 255 ms |
+| échange dans le moteur | 0,06 ms | 0,09 ms | 0,15 ms |
+
+Les lectures longues sont les premières d'un patch à table de fichier :
+`fx/boucle` 255 ms, `exp/maree` 196 ms, `exp/bugle` 127 ms,
+`braise` 43 ms, `exp/vitrail` 41 ms. La table est gardée ensuite. Les
+deux temps restent : 255 ms dépassent l'avance de 11 tops (0,16 s à
+170 BPM). Pas mesuré sur le Pi 5.
+
+Choix posés en codant, à confirmer à l'essai :
+
+- **Trois fils** : lecture sur un fil à part (elle ne retient ni le fil
+  MIDI ni le son), échange dans le moteur sur le fil MIDI à la
+  réception de « applique », fenêtre mise à jour à son minuteur. Entre
+  l'échange et le minuteur (33 ms au plus), la fenêtre montre encore
+  l'ancien patch.
+- **« Applique » reçu pendant la lecture** : appliqué à la fin de la
+  lecture, donc en retard sur la barre. Pour l'éviter à coup sûr,
+  `mr-brain` peut préparer une fois chaque patch de sa table au
+  chargement du projet (à voir en 39.A).
+- **Racine des noms** : le dossier `patches` au-dessus du patch de la
+  partie 1 ; sans lui, refus avec un message.
+- **Nom irrecevable** (point, `/` de tête, plus de 96 caractères) : le
+  message est ignoré sans motif affiché.
+- **Retouches non sauvées du patch quitté** : perdues, comme au
+  parcours de la 21.E.
+
    Vital.
 3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
    préréglages).
