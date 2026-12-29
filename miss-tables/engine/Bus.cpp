@@ -45,6 +45,18 @@ namespace misstables
         return p;
     }
 
+    bool carriesBus(const std::optional<BusParams>& bus)
+    {
+        return bus.has_value() && *bus != defaultBus();
+    }
+
+    int busOwner(const std::optional<BusParams>& first, const std::optional<BusParams>& second)
+    {
+        if (carriesBus(first))
+            return 0;
+        return carriesBus(second) ? 1 : -1;
+    }
+
     int findBusParam(std::string_view name)
     {
         const auto& t = busTable();

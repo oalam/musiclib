@@ -680,8 +680,8 @@ Deux parties, chacune avec son patch, jouées sur deux canaux MIDI.
   défaut) et la partie 1 garde tous les autres ; le canal de la partie 1
   (13 par défaut) ne sert qu'à `mr-brain`. Les canaux sont des réglages
   de l'app (`CH 1`, `CH 2`), pas du patch.
-- **Bus** : chaque partie y envoie par ses propres cases. Un patch chargé
-  dans la partie 2 ne change pas les réglages du bus.
+- **Bus** : chaque partie y envoie par ses propres cases. Ses réglages
+  viennent du patch qui fait foi (slice 28.A, « Bus commun »).
 - Changer le patch d'une partie ne coupe que ses notes. « Tout relâcher »
   (CC 120, 123) ne relâche que la partie de son canal.
 - Pression polyphonique simple, une valeur par note. La pression de
@@ -848,9 +848,25 @@ quand l'envoi est à 0 et que sa crête passe sous -100 dBFS.
 | `chorus.volume` | niveau des voix | 0 à 1 | 0,5 |
 | `lowcut` (ancien, lu seulement) | coupe-bas commun d'avant la slice 26.F : posé sur `delay.hpf` et `reverb.hpf`, sauf celui que le patch cite ; jamais écrit | 0 à 1 000 | |
 
-Un patch sans objet `"bus"` laisse le bus tel quel ; un objet partiel
-remet les réglages non cités à leur défaut. Cible : ces réglages passent
-dans le projet quand il existe.
+**Quel patch règle le bus** (slice 28.A). Exemple : partie 1 sur
+`bass/sub`, sans objet `"bus"`, partie 2 sur un patch à delay : le bus
+suit la partie 2. La règle est rejouée à chaque patch chargé, dans
+l'une ou l'autre partie, et quand la partie 2 s'éteint :
+
+| Patchs qui portent un bus | Le bus prend |
+|---|---|
+| un seul | le sien |
+| les deux | celui de la partie 1 |
+| aucun | les défauts |
+
+- Un patch « porte un bus » si son objet `"bus"` s'écarte des défauts.
+  Un objet vide ou entièrement aux défauts compte pour « sans bus »,
+  une partie 2 éteinte aussi.
+- Un objet partiel remet les réglages non cités à leur défaut.
+- Une retouche des pages `FX.DLY`, `FX.REV`, `FX.CHOR` et `BUS` va au
+  patch qui fait foi, quelle que soit la partie visée. Si aucun ne
+  porte de bus, elle va au patch de la partie visée, qui devient
+  porteur. Sauver l'autre patch n'écrit pas de bus.
 
 **Limiteur** : un seul, en sortie, toujours en circuit. Sous le plein
 niveau son gain vaut 1 et la sortie ne change pas d'un bit.
@@ -1574,4 +1590,4 @@ journal citent ; les questions tranchées n'y figurent plus. Les numéros
     voix, charge multipliée, phase et sync sans prise sur eux). Non
     retenu pour la slice 20, qui reste une machine de la source
     (ARBITRAGES.md, « Slice 20 »).
-| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 »), rien de codé |
+| 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, 427 tests verts, jamais écoutée) ; 28.B et 28.C à coder |

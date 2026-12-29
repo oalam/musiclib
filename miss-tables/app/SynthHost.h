@@ -176,8 +176,9 @@ private:
         Patch saved = defaultPatch();     // l'etat sauve : le fichier tel que lu ou ecrit (slice 14.D)
         juce::File file;
         bool dirty = false;
-        bool busDirty = false;            // un reglage du bus a change, cette partie visee, depuis la lecture du fichier
+        bool busDirty = false;            // le bus de ce patch a ete retouche depuis la lecture du fichier
         std::optional<BusParams> fileBus; // l'objet "bus" du fichier, s'il en a un
+        std::optional<BusParams> ownBus;  // le bus que porte ce patch : celui du fichier, puis ses retouches (slice 28.A)
     };
 
     juce::AudioDeviceManager devices;
@@ -192,6 +193,10 @@ private:
     host::Session state; // chemins, canaux, niveaux, panoramiques
     int focus = 0;
     bool secondOn = false;
+    /** Partie dont le patch regle le bus (regle du moteur, slice 28.A), -1 : aucune. */
+    int busOwner() const;
+    /** Les copies des deux parties montrent le bus qui sonne. Verrou swapLock pris par l'appelant. */
+    void showBus();
     int factor = 2;
     int heldTestNote = -1; // note d'essai en cours, -1 : aucune
     std::array<int, Live::cases> watched { -1, -1, -1, -1, -1, -1, -1, -1 }; // reglages de la page affichee

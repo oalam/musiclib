@@ -9169,6 +9169,27 @@ reste une mesure à faire en 28.B.
 | 28.B | chargement par le nom, « prépare » puis « applique », mesure de la durée d'un chargement | |
 | 28.C | retour du nom du patch de chaque partie | |
 
+**État de la 28.A** (codée le 2026-12-29, 427 tests verts, jamais
+écoutée ni essayée dans la fenêtre). Propositions 1 à 4 codées telles
+qu'écrites. Choix posés en codant, à confirmer à l'essai :
+
+- **La règle est au moteur** (`busOwner` de `engine/Bus.h`,
+  `Synth::busOwner`), rejouée par `loadPatch` et par `clearPart`.
+  L'hôte de l'app applique la même fonction à ses copies.
+- **Une retouche reste dans le patch qui fait foi tant qu'il est
+  chargé** : recharger l'autre partie ne la perd pas. Elle est perdue,
+  comme toute retouche non sauvée, quand ce patch est remplacé.
+- **La marque « modifié »** va au patch qui fait foi, pas à celui de la
+  partie visée.
+- **Une retouche qui ramène le bus aux défauts** : le patch ne porte
+  plus de bus, l'autre partie peut reprendre la main au chargement
+  suivant.
+- **`miss-tables-render` à deux patchs** suit la règle : un rendu où
+  seul le second patch porte un bus change de son. Un patch seul sort
+  comme avant.
+- **Test repris** : « un patch sans objet bus garde les réglages du
+  moteur » devient « retour aux défauts » (proposition 3).
+
    Vital.
 3. **Préréglage `HYDRA`** : tranché le 2026-12-23 (table des
    préréglages).

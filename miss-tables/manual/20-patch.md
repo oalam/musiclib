@@ -49,7 +49,11 @@ garde sa valeur par défaut.
 - `bus` : objet facultatif, les réglages du delay et de la réverbe
   communs, écrits sans le préfixe `bus.`
   (`"bus": { "delay.time": 16, "reverb.time": 5 }`), voir « Bus :
-  delay et réverbe ». Sans cet objet, le bus garde ses réglages.
+  delay et réverbe ». Le bus est commun aux deux parties : si un seul
+  des deux patchs chargés porte un objet `bus` qui s'écarte des
+  défauts, le bus prend le sien ; si les deux en portent, celui de la
+  partie 1 ; si aucun n'en porte, le bus revient aux défauts. Le choix
+  est refait à chaque patch chargé.
 - `level` : nombre facultatif, le niveau du patch en dB, de -24 à 12
   (`"level": 4`). Il sert à mettre deux patchs à égalité : il agit
   après les effets d'insert et la case `GAIN`, donc sans changer ce qui

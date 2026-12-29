@@ -38,7 +38,7 @@ namespace misstables
 
         // Coupe les notes de la partie et lui donne ce patch. Charger un
         // patch dans la partie 2 l'allume. L'autre partie continue de sonner.
-        // Seul le patch de la partie 1 peut changer les reglages du bus.
+        // Le bus est choisi de nouveau entre les deux patchs (busOwner).
         void loadPatch(const Patch& patch) { loadPatch(0, patch); }
         void loadPatch(int part, const Patch& patch);
         // Eteint la partie 2 et coupe ses notes ; sans effet sur la partie 1.
@@ -85,9 +85,13 @@ namespace misstables
         float pan(int part) const { return valid(part) ? parts_[static_cast<std::size_t>(part)].pan : 0.0f; }
 
         // Reglages du bus delay / reverbe (bus::Param), bornes a leur plage.
-        // Ils sont au moteur : loadPatch ne les change que si le patch porte
-        // un objet "bus".
-        void setBus(int id, float value);
+        // Slice 28.A : ils suivent le patch qui fait foi (busOwner), rechoisi a
+        // chaque loadPatch et a clearPart ; aucun porteur : les defauts.
+        // setBus ecrit aussi la retouche dans le patch qui fait foi ; sans
+        // porteur, dans celui de `part`, qui le devient.
+        void setBus(int id, float value, int part = 0);
+        // Partie dont le patch regle le bus (0 ou 1), -1 : aucune.
+        int busOwner() const;
         float bus(int id) const;
         // Vrai tant que le delay ou la reverbe du bus sonne.
         bool busRinging() const { return bus_.ringing(); }
@@ -234,6 +238,7 @@ namespace misstables
         double position_ = 0.0;
         FxBus bus_;
         BusParams busParams_ = defaultBus();
+        void chooseBus();
         std::array<float, blockSize> scratchLeft_{}; // sortie de la partie 2, avant le melange
         std::array<float, blockSize> scratchRight_{};
         fx::Limiter limiter_; // toujours en circuit : gain 1 sous le plein niveau

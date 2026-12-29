@@ -8,6 +8,15 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- [28.A] Le bus commun est choisi entre les deux parties à chaque patch
+  chargé : un seul patch porte un objet `"bus"` qui s'écarte des
+  défauts, le bus prend le sien ; les deux, celui de la partie 1 ;
+  aucun, les défauts. Avant, seul un patch chargé dans la partie 1
+  réglait le bus, et un patch sans bus le laissait tel quel.
+- [28.A] **Changement de comportement** : charger un patch sans bus
+  remet le bus aux défauts si l'autre partie n'en porte pas. Une
+  retouche des pages du bus va au patch qui fait foi, pas à celui de la
+  partie visée ; sauver l'autre patch n'écrit pas de bus.
 - [26.G] Le chorus devient un envoi commun, comme sur les Elektron : un
   seul chorus pour les deux parties, dans le bus. La case `CHOR` est le
   niveau de l'envoi, sa place dans la chaîne ne change plus rien. La

@@ -9,6 +9,7 @@
 #include "fx/Svf.h"
 
 #include <array>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -67,6 +68,14 @@ namespace misstables
     // chorus.reverb, chorus.volume).
     const std::vector<ParamInfo>& busTable();
     BusParams defaultBus();
+    // Slice 28.A : un patch « porte un bus » si son objet "bus" existe et
+    // s'ecarte des defauts ; vide ou entierement aux defauts, il compte pour
+    // « sans bus ».
+    bool carriesBus(const std::optional<BusParams>& bus);
+    // Partie dont le patch regle le bus commun : la seule qui en porte un ;
+    // les deux en portent : la partie 1 (rang 0) ; aucune : -1, le bus est aux
+    // defauts. Une partie eteinte se passe en std::nullopt.
+    int busOwner(const std::optional<BusParams>& first, const std::optional<BusParams>& second);
     // Indice d'un reglage par son nom, -1 s'il n'existe pas.
     int findBusParam(std::string_view name);
 
