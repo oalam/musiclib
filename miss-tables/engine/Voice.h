@@ -81,6 +81,9 @@ namespace misstables
         // Sources de modulation lues au dernier bloc (source::Id) : les routes
         // vers les effets de la partie les relisent (slice 7.E).
         const std::array<float, source::count>& sources() const { return sources_; }
+        // Cycles calcules (Wavetable::morph) depuis la construction de la
+        // voix : mesure du banc (slice 27.A), sans effet sur le son.
+        std::uint64_t morphCount() const { return morphCount_; }
 
     private:
         struct Operator
@@ -172,6 +175,7 @@ namespace misstables
         float* morphCycle(int o, int half) { return morphCycles_.data() + static_cast<std::size_t>(o * 2 + half) * (Wavetable::size + 1); }
         std::vector<float> morphCycles_;
         MorphWork morphWork_;
+        std::uint64_t morphCount_ = 0;
 
         std::array<Operator, numOps> ops_;
         std::array<Adsr, numEnvs> envs_;

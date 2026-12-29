@@ -614,6 +614,7 @@ namespace misstables
             else
                 op.morphRemaining = 0;
             op.table->morph(position, mip[i], morphCycle(o, op.morphHalf), morphWork_, options);
+            ++morphCount_;
             op.morphOptions = options;
             op.morphTable = op.table;
             op.morphLevel = mip[i];

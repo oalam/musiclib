@@ -8,6 +8,13 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Ajouté
 
+- [27.A] `miss-tables-bench morph` : coût d'un calcul de cycle
+  (`Wavetable::morph`) seul, par niveau et par traitement de spectre,
+  puis nombre de cycles calculés par bloc et coût de l'un d'eux dans
+  les situations `64 c. SPEC`, `SPEC balaye` et `2 trait.`.
+  `Synth::morphCount` et `Voice::morphCount` comptent les cycles
+  calculés. Le son ne change pas ; 406 tests verts. Mesure du Mac dans
+  ARBITRAGES.md, « Slice 27 », avec celle du Pi 3.
 - `miss-tables-render --note <midi> [--dur s] [--vel 0..1] [--tail s]` :
   rendu d'une note seule à la place de la phrase, pour les exemples de
   miss-match. `miss-tables-render --params` : la table des réglages en

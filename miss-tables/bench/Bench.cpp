@@ -6,6 +6,9 @@
 //
 //   miss-tables-bench [secondes par situation, 5 par defaut]
 //   miss-tables-bench live : cout du releve de l'etat joue (slice 8.D) seul
+//   miss-tables-bench morph [secondes] : cout d'un calcul de cycle
+//     (Wavetable::morph) par niveau et par traitement, puis nombre de cycles
+//     calcules par bloc dans les situations a spectre mobile (slice 27.A)
 //
 // Lecture : « charge » = temps de calcul / duree du bloc. Le pire bloc compte
 // plus que la moyenne. Pas de seuil avant la mesure du Pi 5 (SPEC.md) : sur le
@@ -309,8 +312,87 @@ namespace
     }
 }
 
+namespace
+{
+    // Calcul de cycle (slice 27.A). D'abord Wavetable::morph seul, sur la
+    // scie, par niveau (taille de la transformee, harmoniques gardes) et par
+    // traitement ; la dose bouge a chaque passe, comme sous un LFO. Puis les
+    // situations du banc ou le spectre bouge : cycles calcules par bloc
+    // (Synth::morphCount) et cout de l'un d'eux, par l'ecart avec STACK FB.
+    void runMorph(double seconds)
+    {
+        Wavetable::prepareMorph();
+        const Wavetable& saw = factoryTable(findFactoryTable("saw"));
+        MorphWork work;
+        std::vector<float> out(Wavetable::size + 1);
+        struct Chain { const char* name; int first; int second; };
+        constexpr std::array<Chain, 5> chains{{{"sans", proc::off, proc::off}, {"STRETCH", proc::stretch, proc::off},
+                                               {"SMEAR", proc::smear, proc::off}, {"FORMANT", proc::formant, proc::off},
+                                               {"STRETCH + SMEAR", proc::stretch, proc::smear}}};
+        constexpr int rounds = 2000;
+        std::printf("miss-tables-bench morph : un calcul de cycle, table saw, doses a 0,3, %d passes\n", rounds);
+        float sink = 0.0f;
+        for (int level = 0; level <= 5; ++level)
+            for (const auto& chain : chains)
+            {
+                MorphOptions options;
+                options.stages[0] = {chain.first, 0.3f};
+                options.stages[1] = {chain.second, 0.3f};
+                const auto t0 = std::chrono::steady_clock::now();
+                for (int i = 0; i < rounds; ++i)
+                {
+                    options.stages[0].amount = 0.3f + 0.0001f * static_cast<float>(i % 100);
+                    saw.morph(0.0f, level, out.data(), work, options);
+                    sink += out[7];
+                }
+                const auto t1 = std::chrono::steady_clock::now();
+                std::printf("niveau %d  %4d points  %4d harmoniques  %-15s %7.2f us\n", level, Wavetable::morphSize(level),
+                            Wavetable::harmonicsAt(level), chain.name, std::chrono::duration<double, std::micro>(t1 - t0).count() / rounds);
+            }
+
+        const auto measure = [seconds](int os, const Case& c, double& cyclesPerBlock) {
+            Synth synth(os);
+            synth.loadPatch(patchFor(c));
+            for (int v = 0; v < numVoices; ++v)
+                synth.noteOn(36 + 2 * v, 0.8f);
+            std::array<float, blockSize> l{};
+            std::array<float, blockSize> r{};
+            for (int b = 0; b < 100; ++b) // attaque et premiers calculs hors de la mesure
+                synth.process(l.data(), r.data(), blockSize);
+            const int blocks = static_cast<int>(seconds * sampleRate / blockSize);
+            const std::uint64_t before = synth.morphCount();
+            const auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < blocks; ++b)
+                synth.process(l.data(), r.data(), blockSize);
+            const auto t1 = std::chrono::steady_clock::now();
+            cyclesPerBlock = static_cast<double>(synth.morphCount() - before) / blocks;
+            return std::chrono::duration<double, std::micro>(t1 - t0).count() / blocks;
+        };
+        constexpr std::array<Case, 3> moving{{{"64 c. SPEC", 301}, {"SPEC balaye", 302}, {"2 trait.", 303}}};
+        std::printf("cycles calcules par bloc, 16 voix, 4 operateurs (64 au plus), %.0f s par situation  [%g]\n", seconds,
+                    static_cast<double>(sink));
+        for (const int os : {1, 2, 4})
+        {
+            double none = 0.0;
+            const double base = measure(os, {"STACK FB", 4}, none);
+            for (const auto& c : moving)
+            {
+                double cycles = 0.0;
+                const double mean = measure(os, c, cycles);
+                std::printf("x%d  %-11s moyenne %7.1f us  STACK FB %6.1f us  cycles par bloc %5.1f  par cycle %6.2f us\n", os, c.name, mean,
+                            base, cycles, cycles > 0.0 ? (mean - base) / cycles : 0.0);
+            }
+        }
+    }
+}
+
 int main(int argc, char** argv)
 {
+    if (argc > 1 && std::strcmp(argv[1], "morph") == 0)
+    {
+        runMorph(argc > 2 ? std::atof(argv[2]) : 2.0);
+        return 0;
+    }
     if (argc > 1 && std::strcmp(argv[1], "parts") == 0)
     {
         runParts(argc > 2 ? std::atof(argv[2]) : 5.0);

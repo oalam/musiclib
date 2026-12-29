@@ -110,6 +110,7 @@ de `tests/host/PlayerTest.cpp` portent les tags `[host]`, `[midi]` et
 ~/.cache/miss-tables/build/miss-tables-bench [secondes par situation]
 ~/.cache/miss-tables/build/miss-tables-bench live   # relevé de l'état joué seul
 ~/.cache/miss-tables/build/miss-tables-bench parts  # 16 voix dans une partie, puis 8 + 8 dans deux (slice 9)
+~/.cache/miss-tables/build/miss-tables-bench morph  # coût d'un calcul de cycle par niveau et par traitement, cycles calculés par bloc (slice 27.A)
 ```
 
 48 kHz, blocs de 64, soit 64 / 48 000 = 1 333 µs par bloc. La charge est le

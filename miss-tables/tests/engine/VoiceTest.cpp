@@ -260,6 +260,39 @@ TEST_CASE("morphing spectral : un balayage ne laisse pas de marche d'un bloc a l
     CHECK(jump(sweepTable("fold", 1.0f, 0.2f, 0.6f)) < 1.5f * held);
 }
 
+TEST_CASE("le compte des cycles calcules : rien de plus a position tenue, un par bloc en balayage")
+{
+    // Slice 27.A : Synth::morphCount sert au banc. Un seul operateur sur une
+    // table a plusieurs cycles, en morphing spectral.
+    const auto counted = [](float from, float to) {
+        Synth synth;
+        Patch p = testing::singleSine();
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::table))] = static_cast<float>(findFactoryTable("fold"));
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::morph))] = 1.0f;
+        p.params[static_cast<std::size_t>(param::ofOp(0, op::position))] = from;
+        synth.loadPatch(p);
+        synth.noteOn(45, 1.0f);
+        std::array<float, blockSize> l{};
+        std::array<float, blockSize> r{};
+        constexpr int warm = 20;
+        constexpr int blocks = 100;
+        std::uint64_t before = 0;
+        for (int b = 0; b < warm + blocks; ++b)
+        {
+            if (b == warm)
+                before = synth.morphCount();
+            synth.setParam(param::ofOp(0, op::position), from + (to - from) * static_cast<float>(b) / (warm + blocks));
+            synth.process(l.data(), r.data(), blockSize);
+        }
+        return std::pair<std::uint64_t, std::uint64_t>{before, synth.morphCount() - before};
+    };
+    const auto held = counted(0.3f, 0.3f);
+    CHECK(held.first >= 1); // le premier cycle est calcule a l'attaque
+    CHECK(held.second == 0);
+    const auto swept = counted(0.2f, 0.6f);
+    CHECK(swept.second == 100);
+}
+
 TEST_CASE("la position parcourt la liste de formes d'un operateur")
 {
     // Liste sinus, carre sur OP 1, la 110 Hz : l'harmonique 3 (330 Hz) entre

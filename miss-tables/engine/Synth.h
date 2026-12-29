@@ -158,6 +158,9 @@ namespace misstables
         // Voix qui sonnent pour cette partie.
         int activeVoices(int part) const;
         // Voix dont le resonateur sonne encore, note finie ou non.
+        // Cycles calcules par toutes les voix depuis la construction (slice
+        // 27.A) : le banc en tire le nombre de calculs par bloc.
+        std::uint64_t morphCount() const;
         int ringingVoices() const { return parts_[0].resonators.ringing() + parts_[1].resonators.ringing(); }
         int oversampling() const { return factor_; }
 

@@ -8161,6 +8161,248 @@ Hors périmètre : un dosage sec / traité par effet, plusieurs exemplaires
 d'un même effet, de nouveaux effets, le compresseur des Elektron, les
 effets de boucle de `miss-track`.
 
+## Slice 27 : calcul de cycle vectorisé (cadrée le 2026-12-29, questions 1 à 4 arbitrées le même jour, question 5 ouverte ; 27.A codée et mesurée le 2026-12-29 sur le Mac et le Pi 3)
+
+Exemple visé : le patch du banc `2 trait.` (16 voix, 4 opérateurs sur
+`saw`, `STRETCH` puis `SMEAR` modulés par un LFO) en x4. Aujourd'hui
+425,1 µs par bloc sur le Mac et 14 485,1 µs sur un coeur du Pi 3, soit
+10,9 blocs. Après la slice, le même patch sonne pareil à l'oreille et
+coûte environ 2,6 fois moins dans le calcul de cycle (estimation,
+détail plus bas).
+
+Demande de l'utilisateur du 2026-12-29, après le banc du Pi 3
+(« Matériel », « Banc sur le Pi 3B ») : les traitements de spectre sont
+le poste qui passe le plus mal sur ARM (rapport Pi 3 / Mac de 34 à 36
+contre 27 en médiane).
+
+### D'où on part
+
+- **Où** : `Wavetable::morph` (`engine/Wavetable.cpp`), appelé par
+  `Voice` pour chaque opérateur dont la position, la dose d'un
+  traitement de spectre ou le niveau de table a bougé
+  (`Voice::morphBlocks` = 1). Trois étapes : fondu des deux cycles
+  voisins harmonique par harmonique (amplitude, phase en vecteur
+  unité, une racine et un test par harmonique), les traitements
+  (`STRETCH`, `SMEAR`, `FORMANT` de `engine/blocks/Processors.cpp`),
+  puis une transformée inverse complexe de 64 à 2 048 points, écrite à
+  la main, en `std::complex<float>`, un papillon à la fois.
+- **Rien n'y est vectorisé**, et une partie l'est exprès : `keepEnergy`
+  somme par `std::fma` pour que le résultat ne change pas d'un bit
+  selon que le compilateur vectorise ou non, parce que les rendus de
+  référence sont comparés à l'octet.
+- **La taille suit le suréchantillonnage** : le niveau vient de
+  `levelFor(fréquence, cadence)`. En x4 le cycle calculé porte des
+  harmoniques jusqu'à 96 kHz : sous 94 Hz il fait 2 048 points et
+  1 023 harmoniques, là où le x1 en garde 256 sur 1 024 points.
+- **Coût d'un calcul de cycle sur le Mac** (M4 Pro, table `saw`, doses
+  à 0,3, 2 000 passes, banc jetable non versé au dépôt) :
+
+  | Niveau | Points | Harmoniques | Sans traitement | `STRETCH` | `SMEAR` | `FORMANT` | `STRETCH` + `SMEAR` |
+  |---|---|---|---|---|---|---|---|
+  | 0 | 2 048 | 1 023 | 7,90 µs | 12,15 | 9,16 | 9,48 | 13,77 |
+  | 1 | 2 048 | 512 | 6,64 µs | 9,00 | 7,58 | 7,71 | 9,87 |
+  | 2 | 1 024 | 256 | 3,12 µs | 4,27 | 3,58 | 3,64 | 4,74 |
+  | 3 | 512 | 128 | 1,44 µs | 2,03 | 1,68 | 1,75 | 2,24 |
+  | 4 | 256 | 64 | 0,66 µs | 0,96 | 0,78 | 0,81 | 1,05 |
+  | 5 | 128 | 32 | 0,30 µs | 0,46 | 0,36 | 0,38 | 0,50 |
+
+- **Répartition au niveau 0 avec `STRETCH` + `SMEAR`** (13,77 µs) :
+  - fondu des deux cycles : les niveaux 0 et 1 ont la même transformée
+    et 511 harmoniques d'écart, 7,90 - 6,64 = 1,26 µs, soit 2,5 ns par
+    harmonique et 1 023 x 2,5 ns = 2,5 µs (18 %) ;
+  - transformée de 2 048 points : 7,90 - 2,5 = 5,4 µs (39 %) ;
+  - `STRETCH` : 12,15 - 7,90 = 4,25 µs (31 %), dont une puissance
+    `std::pow` par harmonique ;
+  - `SMEAR` : 13,77 - 12,15 = 1,62 µs (12 %).
+- **Part du calcul de cycle dans le banc complet, en x4** (64 cycles
+  par bloc, écart avec `STACK FB`) :
+
+  | Situation | Mac | Pi 3 | Rapport |
+  |---|---|---|---|
+  | `SPEC balaye` | 315,1 - 105,2 = 209,9 µs | 11 475,5 - 2 762,6 = 8 712,9 µs | 41,5 |
+  | `2 trait.` | 425,1 - 105,2 = 319,9 µs | 14 485,1 - 2 762,6 = 11 722,5 µs | 36,6 |
+
+  Sur le Pi 3 le calcul de cycle fait 11 722,5 / 14 485,1 = 81 % du
+  coût de `2 trait.`.
+- **Deux points non expliqués** :
+  - le banc complet donne 319,9 / 64 = 5,0 µs par opérateur et par
+    bloc, alors que la table ci-dessus en prédit 8,9 pour les 16 notes
+    du banc (4 voix au niveau 0, 6 au niveau 1, 6 au niveau 2 :
+    (4 x 13,77 + 6 x 9,87 + 6 x 4,74) / 16). Même écart de 1,9 en x1.
+    Un recalcul un bloc sur deux l'expliquerait ; non vérifié (expliqué
+    à la 27.A : les rapports des opérateurs, voir plus bas) ;
+  - la répartition sur le Pi 3 n'est pas mesurée : le Pi a quitté le
+    réseau pendant la compilation du banc jetable (plus de ping ni de
+    SSH, cause inconnue). Hypothèse pour le rapport de 41,5 : la
+    transformée de 2 048 points travaille sur 16 Ko, plus 24 Ko de
+    plans et 8 Ko de facteurs, pour un cache de premier niveau de
+    32 Ko sur le Cortex-A53.
+
+### Propositions, à confirmer
+
+1. **Mesurer avant de toucher** : un mode `morph` dans
+   `miss-tables-bench` (la table ci-dessus, par niveau et par
+   traitement) et le nombre de cycles recalculés par bloc dans les
+   situations `SPEC balaye` et `2 trait.`. Sur le Mac et sur le Pi.
+2. **Transformée inverse réelle** : le spectre posé est symétrique, la
+   sortie est réelle ; une transformée de n / 2 points suffit. Gain
+   attendu sur la transformée : environ 2.
+3. **Transformée vectorisée** : parties réelle et imaginaire dans deux
+   plans, facteurs rangés à la suite par étage, 4 flottants par
+   instruction. Gain attendu en plus : 2 à 3 (NEON et SSE).
+4. **Par une bibliothèque plutôt qu'à la main** : pffft (transformée
+   réelle, SSE et NEON, un fichier C, licence de type BSD de mémoire, à
+   vérifier), copiée dans `third_party/` comme le code de Mutable. Elle
+   donne les points 2 et 3 d'un coup. À défaut : écrite ici avec les
+   intrinsèques SSE que simde traduit déjà pour sst-filters.
+5. **Fondu des deux cycles vectorisé** : `unit_` rangé en deux plans de
+   flottants au lieu de `std::complex`, le test « phases opposées »
+   remplacé par une sélection, 4 harmoniques par instruction.
+6. **`STRETCH` sans `std::pow` par harmonique** : table de log2(j)
+   calculée une fois (1 024 valeurs), puis une exponentielle vectorisée
+   par harmonique. `FORMANT` : même boucle, sans puissance. `SMEAR`
+   (12 %) : laissé tel quel dans un premier temps, sa récurrence ne se
+   vectorise pas directement.
+7. **Les rendus de référence changent du dernier bit** et la slice
+   l'assume : chaque sous-slice qui touche le son compare l'ancien
+   rendu au nouveau à un seuil (proposé : écart sous -100 dB), puis
+   refait les références, qui redeviennent comparées à l'octet.
+8. **Borne de bande du cycle calculé en x2 et x4** (hors vectorisation,
+   mais plus gros levier que tout le reste) : garder dans le cycle les
+   harmoniques sous 24 kHz au lieu de la moitié de la cadence
+   suréchantillonnée. En x4, le niveau 0 devient le niveau 2 : 13,77 µs
+   passe à 4,74 (2,9 fois moins), le niveau 1 devient le 3 : 9,87 à
+   2,24 (4,4 fois moins), et le calcul tient mieux dans le cache du Pi.
+   Contrepartie : en x2 et x4 la source perd ses harmoniques de 24 à
+   96 kHz avant la modulation entre opérateurs, le sync, `FOLD`,
+   `RESO` et le drive des filtres ; le son des patchs à traitement de
+   spectre change en x2 et x4 (pas en x1), et la lecture sans
+   traitement, elle, garde sa bande entière. À décider à l'oreille et
+   à la mesure, pas sur le papier.
+
+**Gain attendu, estimé avant mesure.** Au niveau 0 avec `STRETCH` +
+`SMEAR`, en parts du coût actuel : transformée 39 / 4 = 10, fondu
+18 / 3 = 6, `STRETCH` 31 / 3 = 10, `SMEAR` 12 inchangé, total 38, soit
+2,6 fois moins. Report sur `2 trait.` en x4 :
+
+- Pi 3 : 11 722,5 / 2,6 = 4 509 µs de calcul de cycle, plus 2 762,6,
+  soit 7 271 µs (545 % d'un coeur, contre 1 086 %) ;
+- Pi 5 supposé 4,5 fois plus rapide (hypothèse) : 7 271 / 4,5 =
+  1 616 µs, 121 % d'un coeur. La vectorisation seule ne fait pas tenir
+  le cas le plus lourd sur un coeur ;
+- avec la proposition 8 en plus (environ 3 fois moins) : 4 509 / 3 =
+  1 503 µs, plus 2 762,6, soit 4 266 µs sur le Pi 3 et 4 266 / 4,5 =
+  948 µs sur le Pi 5, 71 % d'un coeur.
+
+### Arbitré par l'utilisateur le 2026-12-29
+
+1. **pffft** pour la transformée (question 1, proposition 4), copiée
+   dans `third_party/`. Sa licence reste à vérifier avant la copie.
+2. **Les références sont refaites** (question 2, proposition 7) :
+   l'écart au dernier bit est accepté, avec la comparaison de l'ancien
+   rendu au nouveau au seuil de -100 dB avant de les refaire.
+3. **Borne de bande en x2 et x4 : après écoute** (question 3,
+   proposition 8). La 27.D commence par des rendus avec et sans la
+   borne, sur des patchs à traitement de spectre, que l'utilisateur
+   écoute ; rien n'entre dans le moteur avant sa réponse.
+
+4. **`miss-match`** (question 4, réponse du 2026-12-29) : aucun
+   entraînement en cours ; d'autres sont prévus, pas tout de suite.
+   Les références peuvent être refaites quand la 27.B est prête. Le
+   suréchantillonnage des jeux de `miss-match` reste à relever, pour
+   la 27.D seulement (la borne de bande ne touche pas le x1).
+
+La question 5 (machine de mesure sur ARM) reste ouverte.
+
+### Questions (1 à 4 tranchées ci-dessus, 5 ouverte)
+
+1. **pffft ou transformée maison** (proposition 4) ?
+2. **Accepter que les références bougent du dernier bit**
+   (proposition 7), et le seuil de -100 dB ?
+3. **Borne de bande en x2 et x4** (proposition 8) : oui, non, ou après
+   écoute d'un rendu avec et sans ?
+4. **`miss-match`** : ses jeux relèvent des rendus de `patches/`. À
+   quel moment refaire les références sans gêner un entraînement en
+   cours, et à quel suréchantillonnage sont rendus ses jeux ?
+5. **Machine de mesure sur ARM** : le Pi 3 en attendant le Pi 5 (il est
+   tombé pendant ce cadrage), ou attendre le Pi 5 ?
+
+### Découpage proposé
+
+| Sous-slice | Contenu | Son | Critère de fin |
+|---|---|---|---|
+| 27.A | mode `morph` du banc, compte des cycles recalculés par bloc | inchangé, références à l'octet | table mesurée sur le Mac et sur ARM, écart de 1,9 expliqué |
+| 27.B | transformée inverse réelle et vectorisée (propositions 2 à 4) | dernier bit | transformée de 2 048 points au moins 3 fois plus rapide sur le Mac ; écart des rendus sous le seuil ; références refaites |
+| 27.C | fondu vectorisé, `STRETCH` et `FORMANT` sans puissance (propositions 5 et 6) | dernier bit | cycle de niveau 0 avec `STRETCH` + `SMEAR` sous 13,77 / 2,6 = 5,3 µs sur le Mac ; mêmes vérifications |
+| 27.D | borne de bande en x2 et x4 (proposition 8), seulement si arbitrée | change en x2 et x4 | rendus avec et sans écoutés par l'utilisateur ; `2 trait.` en x4 remesuré |
+
+### État de la 27.A (codée le 2026-12-29, 406 tests verts, non commitée, mesurée sur le Mac et le Pi 3)
+
+- **Fait** : `miss-tables-bench morph [secondes]` ; `Synth::morphCount`
+  et `Voice::morphCount` (un compteur, sans effet sur le son) ; un test
+  dans `tests/engine/VoiceTest.cpp` (aucun calcul de plus à position
+  tenue, un par bloc en balayage). Pas de version : l'entrée est dans
+  le bloc « Non publié » du CHANGELOG, tenu par une autre session.
+- **Cycles calculés par bloc** (Mac M4 Pro, 16 voix, 2 s) : 0,0 pour
+  `64 c. SPEC` (position fixe), 63,1 pour `SPEC balaye`, 62,8 pour
+  `2 trait.`, aux trois suréchantillonnages. Le recalcul a bien lieu à
+  chaque bloc : l'hypothèse « un bloc sur deux » du cadrage est fausse.
+- **Coût d'un cycle dans le banc** (écart avec `STACK FB`, divisé par
+  le nombre de cycles) :
+
+  | | x1 | x2 | x4 |
+  |---|---|---|---|
+  | `SPEC balaye` | 0,87 µs | 1,84 µs | 3,46 µs |
+  | `2 trait.` | 1,28 µs | 2,67 µs | 5,20 µs |
+  | prévu par la table, sans traitement | 0,77 µs | 1,66 µs | 3,14 µs |
+  | prévu par la table, `STRETCH` + `SMEAR` | 1,20 µs | 2,53 µs | 4,89 µs |
+
+- **L'écart de 1,9 est expliqué : erreur du cadrage.** Les 4
+  opérateurs du banc ont les rapports 1, 2, 3 et 4, donc des niveaux
+  plus hauts que celui de la note. En x4 les 64 cycles se répartissent
+  en 4 au niveau 0, 10 au niveau 1, 22 au niveau 2, 18 au niveau 3 et
+  10 au niveau 4 (chacun deux niveaux plus haut en x1). La table
+  prédit alors 4,89 µs pour 5,20 mesurés.
+- **Conséquence pour la proposition 8** : avec la borne de bande, le
+  coût du x4 rejoint celui du x1, 5,20 / 1,28 = 4,1 fois moins sur ce
+  patch (le cadrage disait « environ 3 »). Les estimations pour le
+  Pi 5 du cadrage sont à refaire sur cette base une fois la table
+  mesurée sur ARM.
+- **Mesure sur le Pi 3** (2026-12-29, après son redémarrage, arbre
+  recopié dans `~/bench/mt`, `morph 1`, 44,5 °C, `throttled=0x0`) :
+
+  | Niveau | Points | Sans traitement | `STRETCH` | `STRETCH` + `SMEAR` | Rapport Pi 3 / Mac |
+  |---|---|---|---|---|---|
+  | 0 | 2 048 | 285,85 µs | 415,54 | 452,93 | 32 à 38 |
+  | 1 | 2 048 | 250,61 µs | 316,26 | 335,83 | 34 à 38 |
+  | 2 | 1 024 | 115,44 µs | 148,62 | 158,03 | 33 à 36 |
+  | 3 | 512 | 53,32 µs | 70,23 | 75,05 | 33 à 36 |
+  | 4 | 256 | 24,53 µs | 33,46 | 35,95 | 33 à 37 |
+  | 5 | 128 | 11,32 µs | 16,09 | 17,40 | 34 à 37 |
+
+  Dans le banc : 63,1 et 62,8 cycles par bloc comme sur le Mac ; par
+  cycle, `SPEC balaye` 32,43 µs en x1, 70,85 en x2, 137,41 en x4 ;
+  `2 trait.` 45,67, 95,55 et 185,59 µs.
+- **Le cache n'est pas en cause** : le rapport Pi 3 / Mac est le même
+  à 128 points (34 à 37) qu'à 2 048 (32 à 38). L'hypothèse du cadrage
+  est fausse ; c'est le code scalaire lui-même qui passe mal sur le
+  Cortex-A53.
+- **Répartition sur le Pi 3**, niveau 0 avec `STRETCH` + `SMEAR`
+  (452,93 µs) : fondu (285,85 - 250,61) x 1 023 / 511 = 70,5 µs
+  (16 %) ; transformée 285,85 - 70,5 = 215,3 µs (48 %) ; `STRETCH`
+  415,54 - 285,85 = 129,7 µs (29 %) ; `SMEAR` 452,93 - 415,54 =
+  37,4 µs (8 %). La transformée pèse plus que sur le Mac (39 %) : la
+  27.B est la sous-slice qui rapporte le plus.
+- **Borne de bande sur le Pi 3** : 185,59 / 45,67 = 4,1 fois moins sur
+  `2 trait.` en x4, comme sur le Mac.
+- **La 27.A est close.** Question 5 : le Pi 3 a tenu cette mesure,
+  après une chute de cause inconnue pendant le cadrage.
+
+Hors périmètre : `Voice::morphBlocks` à 2 ou 4 (repli déjà noté avec le
+morphing spectral, il allonge le fondu), les routes à l'échantillon et les
+résonateurs (autres postes lourds du banc du Pi 3), le calcul des voix
+sur plusieurs coeurs, le plafond de voix par patch, l'hôte du Pi 5.
+
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 
 ```

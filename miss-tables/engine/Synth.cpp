@@ -519,6 +519,14 @@ namespace misstables
         return static_cast<int>(std::count_if(voices_.begin(), voices_.end(), [](const Voice& v) { return v.active(); }));
     }
 
+    std::uint64_t Synth::morphCount() const
+    {
+        std::uint64_t count = 0;
+        for (const Voice& v : voices_)
+            count += v.morphCount();
+        return count;
+    }
+
     int Synth::activeVoices(int part) const
     {
         int count = 0;
