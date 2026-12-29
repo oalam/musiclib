@@ -29,7 +29,7 @@ void Comb::update (float amount, int note) noexcept
         combLength = combTarget;
     }
     combOn = amount > 0.0f;
-    combFeedback = maxFeedback * std::sqrt (amount);
+    combFeedback = combMax * std::sqrt (amount);
     combLevel = std::sqrt (1.0f - combFeedback * combFeedback);
 }
 

@@ -252,7 +252,20 @@ namespace misstables
         inline constexpr int fxGateDiv = fxCombNote + 4;
         inline constexpr int fxFlngRate = fxCombNote + 5;
         inline constexpr int fxLfoRate = fxCombNote + 6;
-        inline constexpr int count = fxLfoRate + 1;
+        // Slice 26.A, suite : les constantes de libs/fx ouvertes en reglages.
+        inline constexpr int fxCombMax = fxLfoRate + 1;
+        inline constexpr int fxNoiseLow = fxCombMax + 1;
+        inline constexpr int fxNoiseHigh = fxCombMax + 2;
+        inline constexpr int fxNoiseRise = fxCombMax + 3;
+        inline constexpr int fxGateOpen = fxCombMax + 4;
+        inline constexpr int fxGateEdge = fxCombMax + 5; // commun a GATE et a DROP
+        inline constexpr int fxDropMax = fxCombMax + 6;
+        inline constexpr int fxFlngLong = fxCombMax + 7;
+        inline constexpr int fxFlngShort = fxCombMax + 8;
+        inline constexpr int fxFlngHpf = fxCombMax + 9;
+        inline constexpr int fxFlngMix = fxCombMax + 10;
+        inline constexpr int fxLfoReach = fxCombMax + 11;
+        inline constexpr int count = fxLfoReach + 1;
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

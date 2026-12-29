@@ -730,6 +730,24 @@ Soit 14 valeurs après `OFF` (21 avant la slice 26). Les effets de boucle de `mi
 (`FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN`) et `DUCK` n'existent pas dans une
 partie.
 
+**Constantes ouvertes** (slice 26.A) : douze valeurs figées dans
+`libs/fx` sont des réglages du patch, continus. Leur défaut est
+l'ancienne constante : un patch qui n'en cite aucun sort à l'octet près
+comme avant.
+
+| Réglage | Rôle | Plage | Défaut |
+|---|---|---|---|
+| `fx.comb.max` | réinjection du peigne à fond de course | 0 à 0,99 | 0,97 |
+| `fx.noise.low`, `fx.noise.high` | bornes de la course de la coupure du souffle, en Hz (`UP`, `DOWN`, `HP` ; le bas vaut aussi pour `BP`, dont le haut reste à 8 kHz) | 20 à 2 000 ; 1 000 à 20 000 | 200 ; 12 000 |
+| `fx.noise.rise` | montée du niveau des formes filtrées, en dB | 0 à 36 | 18 |
+| `fx.gate.open` | part de la division où la porte est ouverte | 0,05 à 0,95 | 0,25 |
+| `fx.gate.edge` | lissage des bords de `GATE` et de `DROP`, en ms, au millième | 0,5 à 20 | 1,5 |
+| `fx.drop.max` | part de trous de `DROP` à fond de course | 0 à 1 | 0,9 |
+| `fx.flng.long`, `fx.flng.short` | retard du flanger à l'origine et à mi-balayage, en ms, au millième ; le long est borné entre le court et 10 ms | 1 à 10 ; 0,1 à 5 | 6 ; 0,3 |
+| `fx.flng.hpf` | la réinjection du flanger ne reprend que ce qui est au-dessus, en Hz | 20 à 2 000 | 150 |
+| `fx.flng.mix` | part du signal retardé à fond de course | 0 à 1 | 0,5 |
+| `fx.lfo.reach` | portée de la case `LFO` à fond, en part de la course de sa cible | 0 à 1 | 0,5 |
+
 Autres réglages hors case, dans le patch : `fx.filt.res` (0,2),
 `fx.noise.level` (0,25), `fx.noise.res` (Q de 0,5 à 16, défaut 4),
 `fx.flng.feedback` (0 à 0,9, défaut 0,6), `fx.lfo.wave` (`TRI`, `SAW`,
@@ -1407,7 +1425,7 @@ ARBITRAGES.md, sous le même nom.
 | 21.E | choix du patch depuis la MK2 : liste par famille à l'écran gauche, chargement à chaque cran | 0.72.0 | codé le 2026-12-28, à essayer avec `mr-brain` |
 | 21.D | écrans de la fenêtre envoyés à `mr-brain` en SysEx sur un port de sortie `miss-tables` | 0.70.0 | codé le 2026-12-28 ; 382 tests verts ; lien jamais essayé (ARBITRAGES.md, « État de la 21.D ») |
 | 25 | CONTROL tenu + encodeur sur la MK2 : le `Ctrl` + encodeur du clavier, CC 40 à 47 du canal 16 (poser un effet dans une case `FX` sans le Mac) | 0.78.0 | bouton arbitré le 2026-12-28 (ARBITRAGES.md, « Slice 25 ») ; codée le 2026-12-28, 405 tests verts ; jamais essayée avec `mr-brain` ni la MK2 |
-| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée en partie le 2026-12-29 (seconds sortis des cases, 407 tests verts, jamais écoutée) ; restent les 12 constantes de 26.A, puis 26.B à 26.G |
+| 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; restent 26.B à 26.G |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B à 27.D à coder |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 

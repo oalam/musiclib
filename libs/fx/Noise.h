@@ -32,6 +32,11 @@ public:
     /** Niveau du souffle, de 0 a 1 (1 : - 6 dBFS en crete), et resonance de ses filtres. */
     void setLevel (float level) noexcept { noiseAmount = level; }
     void setQ (double q) noexcept { noiseQ = q; }
+    /** Bornes de la course de la coupure, en Hz (UP, DOWN, HP ; le bas vaut aussi pour BP), et
+        montee du niveau des formes filtrees, en dB (miss-tables, slice 26 : `fx.noise.low`,
+        `fx.noise.high`, `fx.noise.rise`). Remis a leur defaut par `prepare`. */
+    void setRange (double lowHz, double highHz) noexcept { noiseLow = lowHz; noiseHigh = highHz; }
+    void setRise (double db) noexcept { noiseRise = db; }
     /** Duree minimum de la montee, en tics pour toute la course ; 0 : la position suit sa valeur
         aussitot. Elle redescend toujours aussitot. Sans tempo connu, pas de limite. */
     void setTicks (int ticks) noexcept { noiseTicks = ticks; }
@@ -59,7 +64,7 @@ private:
     std::array<NoiseVoice, 2> noiseVoices { NoiseVoice { noiseSeedL }, NoiseVoice { noiseSeedR } };
     bool noiseOn = false;
     int noiseType = noise::up;
-    double noiseQ = 4.0;
+    double noiseQ = 4.0, noiseLow = noise::lowHz, noiseHigh = noise::highHz, noiseRise = noise::riseDb;
     float noiseAmount = 1.0f, noiseLevel = 0.0f;
     int noiseTicks = 0;
     float noisePos = 0.0f;

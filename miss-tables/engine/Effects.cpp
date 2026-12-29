@@ -14,6 +14,13 @@ namespace misstables
         {
             return std::clamp(static_cast<int>(std::lround(value)), 0, n - 1);
         }
+
+        // Un reglage en ms, au millieme de ms : 0,3 ecrit sur un flottant
+        // redonne 0,3 et non 0,30000001, le defaut sonne comme la constante.
+        double millis(float value)
+        {
+            return std::round(1000.0 * static_cast<double>(value)) / 1000.0;
+        }
     }
 
     void PartFx::prepare(double rate)
@@ -71,7 +78,7 @@ namespace misstables
             const int period = fx::lfo::ticks[static_cast<std::size_t>(rank(params[param::fxLfoRate], fx::lfo::rates))];
             const int wave = std::clamp(static_cast<int>(params[param::fxLfoWave]), 0, fx::lfo::waves - 1);
             float& aimed = targets_[static_cast<std::size_t>(target)];
-            aimed = std::clamp(aimed + depth * fx::lfo::reach * (1.0f - low) * fx::lfo::shape(wave, tick, period), low, 1.0f);
+            aimed = std::clamp(aimed + depth * params[param::fxLfoReach] * (1.0f - low) * fx::lfo::shape(wave, tick, period), low, 1.0f);
             break;
         }
         for (std::size_t i = 0; i < values_.size(); ++i)
@@ -85,17 +92,30 @@ namespace misstables
         filter_.update(values_[efx::filt], static_cast<double>(params[param::fxFiltRes]));
         kill_.update(values_[efx::kill]);
         lofi_.update(values_[efx::lofi]);
+        comb_.setMaxFeedback(params[param::fxCombMax]);
         comb_.update(values_[efx::comb], rank(params[param::fxCombNote], fx::comb::notes));
         chorus_.updateHz(values_[efx::chor], static_cast<double>(params[param::fxChorRate]));
         noise_.setLevel(params[param::fxNoiseLevel]);
         noise_.setQ(static_cast<double>(params[param::fxNoiseRes]));
+        noise_.setRange(static_cast<double>(params[param::fxNoiseLow]), static_cast<double>(params[param::fxNoiseHigh]));
+        noise_.setRise(static_cast<double>(params[param::fxNoiseRise]));
         noise_.update(values_[efx::noise], rank(params[param::fxNoiseType], fx::noise::types), false, 0.0, controlInterval);
 
         // Cales sur la clock : sans tempo, hors circuit. Le balayage de FLNG
         // part de la position 0 (le Start).
+        const double edge = std::round(1000.0 * static_cast<double>(params[param::fxGateEdge])) / 1.0e6; // ms, en secondes
+        gate_.setOpen(static_cast<double>(params[param::fxGateOpen]));
+        gate_.setEdge(edge);
+        drop_.setMax(params[param::fxDropMax]);
+        drop_.setEdge(edge);
         gate_.update(timed, values_[efx::gate], fx::gate::ticks[static_cast<std::size_t>(rank(params[param::fxGateDiv], fx::gate::divisions))]);
         drop_.update(timed, values_[efx::drop]);
         flanger_.setFeedback(params[param::fxFlngFeedback]);
+        // Le retard long ne passe pas sous le court, ni au-dela de la ligne (10 ms).
+        const double shortMs = millis(params[param::fxFlngShort]);
+        flanger_.setDelays(std::clamp(millis(params[param::fxFlngLong]), shortMs, 10.0), shortMs);
+        flanger_.setMix(params[param::fxFlngMix]);
+        flanger_.setFeedbackHz(static_cast<double>(params[param::fxFlngHpf]));
         flanger_.update(timed, values_[efx::flng], fx::flanger::ticks[static_cast<std::size_t>(rank(params[param::fxFlngRate], fx::flanger::rates))]);
 
         // DIST : le filtre n'est en circuit qu'avec la saturation. Il repart

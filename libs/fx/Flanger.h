@@ -42,6 +42,13 @@ public:
     void prepare (double sampleRate);
     /** Reinjection quand l'effet est a fond, de 0 a 0,9. */
     void setFeedback (float amount) noexcept { flngFeedbackMax = amount; }
+    /** Retard a l'origine et a la moitie du balayage, en ms, 10 ms au plus (miss-tables, slice 26 :
+        `fx.flng.long`, `fx.flng.short`) ; part du signal retarde a fond de course (`fx.flng.mix`) ;
+        frequence, en Hz, au-dessus de laquelle la reinjection reprend le signal (`fx.flng.hpf`).
+        Remis a leur defaut par `prepare`. */
+    void setDelays (double longMs, double shortMs) noexcept { flngLong = longMs; flngShort = shortMs; }
+    void setMix (float part) noexcept { flngMix = part; }
+    void setFeedbackHz (double hz) noexcept;
     /** Origine du balayage, en tics de la clock : retard long. */
     void setOrigin (double tick) noexcept { motionOrigin = tick; }
     /** `amount` de 0 a 1 ; 0 : hors circuit. `period` : duree d'un aller-retour, en tics. */
@@ -55,6 +62,8 @@ private:
     int flngWrite = 0, flngPeriod = 384;
     bool flngOn = false;
     double motionOrigin = 0.0, flngLength = 0.0;
+    double flngLong = flanger::longMs, flngShort = flanger::shortMs, flngHz = feedbackHz;
+    float flngMix = flanger::mix;
     float flngFeedbackMax = defaultFeedback, flngFeedback = 0.0f, flngWet = 0.0f;
     float flngLowCoeff = 0.0f, flngLowL = 0.0f, flngLowR = 0.0f;
 };

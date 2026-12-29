@@ -11,6 +11,11 @@ suit `CMakeLists.txt`. Les entrées balisent la slice de
 - [26.A] `fx::Chorus::updateHz` : la vitesse donnée en Hz ; `update`
   l'appelle, aucun son ne change. `fx::dist::names` : noms courts des
   12 types de `DIST`, pour les patchs et les écrans de `miss-tables`.
+- [26.A] Constantes ouvertes par des réglages, remis à leur défaut par
+  `prepare` : `Comb::setMaxFeedback`, `Noise::setRange` et `setRise`,
+  `Gate::setOpen` et `setEdge`, `Drop::setMax` et `setEdge`,
+  `Flanger::setDelays`, `setMix` et `setFeedbackHz`. Sans appel, le son
+  ne change pas (`miss-track` ne les appelle pas).
 
 ## [0.12.0] - 2026-12-26
 

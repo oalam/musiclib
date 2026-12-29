@@ -19,6 +19,8 @@ public:
     static constexpr float maxFeedback = 0.97f;
 
     void prepare (double sampleRate);
+    /** Reinjection a fond de course, de 0 a 0,99 (miss-tables, slice 26 : `fx.comb.max`). Remis a son defaut par `prepare`. */
+    void setMaxFeedback (float amount) noexcept { combMax = amount; }
     /** `amount` de 0 a 1 ; 0 : hors circuit. `note` : demi-tons au-dessus du do 2. */
     void update (float amount, int note) noexcept;
     bool on() const noexcept { return combOn; }
@@ -30,6 +32,7 @@ private:
     int combWrite = 0;
     bool combOn = false;
     double combLength = 0.0, combTarget = 0.0;
+    float combMax = maxFeedback;
     float combFeedback = 0.0f, combLevel = 1.0f, combDamp = 1.0f, combLowL = 0.0f, combLowR = 0.0f;
 };
 

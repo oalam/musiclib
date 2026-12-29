@@ -663,3 +663,77 @@ TEST_CASE("la derniere note finie, sa valeur est tenue", "[fx][lfo][synth]")
     REQUIRE(synth.activeVoices() == 0);
     CHECK(testing::rms(testing::run(synth, 100)) > 1.0e-4f);
 }
+
+TEST_CASE("les 12 constantes de libs/fx sont des reglages, a leur valeur d'avant par defaut", "[fx]")
+{
+    // Slice 26.A : nom, defaut (la constante de libs/fx).
+    const std::array<std::pair<const char*, float>, 12> settings{{
+        {"fx.comb.max", 0.97f}, {"fx.noise.low", 200.0f}, {"fx.noise.high", 12000.0f}, {"fx.noise.rise", 18.0f},
+        {"fx.gate.open", 0.25f}, {"fx.gate.edge", 1.5f}, {"fx.drop.max", 0.9f}, {"fx.flng.long", 6.0f},
+        {"fx.flng.short", 0.3f}, {"fx.flng.hpf", 150.0f}, {"fx.flng.mix", 0.5f}, {"fx.lfo.reach", 0.5f}}};
+    for (const auto& [name, def] : settings)
+    {
+        INFO(name);
+        const int id = findParam(name);
+        REQUIRE(id >= 0);
+        const auto& info = paramTable()[static_cast<std::size_t>(id)];
+        CHECK(info.def == def);
+        CHECK(info.continuous);
+        CHECK(info.min < def);
+        CHECK(info.max > def);
+        CHECK(params()[static_cast<std::size_t>(id)] == def);
+    }
+    CHECK(findParam("fx.gate.edge") == param::fxGateEdge);
+    CHECK(findParam("fx.lfo.reach") == param::fxLfoReach);
+}
+
+TEST_CASE("chaque constante ouverte change le son de son effet, et de lui seul", "[fx]")
+{
+    struct Case
+    {
+        efx::Type effect;
+        int id;
+        float moved;
+        bool timed; // effet cale sur la clock
+    };
+    const std::array<Case, 11> cases{{
+        {efx::comb, param::fxCombMax, 0.5f, false},
+        {efx::noise, param::fxNoiseLow, 800.0f, false},
+        {efx::noise, param::fxNoiseHigh, 4000.0f, false},
+        {efx::noise, param::fxNoiseRise, 6.0f, false},
+        {efx::gate, param::fxGateOpen, 0.6f, true},
+        {efx::gate, param::fxGateEdge, 12.0f, true},
+        {efx::drop, param::fxDropMax, 0.3f, true},
+        {efx::flng, param::fxFlngLong, 9.0f, true},
+        {efx::flng, param::fxFlngShort, 2.0f, true},
+        {efx::flng, param::fxFlngHpf, 1200.0f, true},
+        {efx::flng, param::fxFlngMix, 0.2f, true},
+    }};
+    for (const Case& c : cases)
+    {
+        INFO(paramTable()[static_cast<std::size_t>(c.id)].name);
+        // Effet hors circuit : le reglage ne s'entend pas.
+        auto idle = params();
+        const auto dry = c.timed ? barThrough(idle) : through(idle).left;
+        idle[static_cast<std::size_t>(c.id)] = c.moved;
+        CHECK((c.timed ? barThrough(idle) : through(idle).left) == dry);
+        // Effet en circuit : il s'entend.
+        auto p = params();
+        put(p, 0, c.effect, 0.7f);
+        const auto before = c.timed ? barThrough(p) : through(p).left;
+        p[static_cast<std::size_t>(c.id)] = c.moved;
+        CHECK((c.timed ? barThrough(p) : through(p).left) != before);
+    }
+
+    // La portee de la case LFO : a 0, la case d'avant ne bouge plus.
+    auto l = params();
+    put(l, 0, efx::gain, 0.0f);
+    put(l, 1, efx::lfo, 1.0f);
+    const auto swung = barThrough(l);
+    l[param::fxLfoReach] = 0.0f;
+    const auto still = barThrough(l);
+    CHECK(still != swung);
+    auto plain = params();
+    put(plain, 0, efx::gain, 0.0f);
+    CHECK(still == barThrough(plain));
+}

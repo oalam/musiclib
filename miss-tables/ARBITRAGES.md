@@ -8147,7 +8147,7 @@ reprennent les pictogrammes des Elektron (lot 26.B). Révise la
 proposition 11 du premier cadrage (« vignettes des seconds reprises
 telles quelles ») là où un pictogramme Elektron existe.
 
-### État de la 26.A (2026-12-29, codée en partie, 407 tests verts, jamais écoutée)
+### État de la 26.A (2026-12-29, codée, 409 tests verts, jamais écoutée)
 
 - **Fait** : les 7 seconds sont des réglages du patch (`fx.comb.note`,
   `fx.chor.rate`, `fx.noise.type`, `fx.dist.type`, `fx.gate.div`,
@@ -8171,9 +8171,16 @@ telles quelles ») là où un pictogramme Elektron existe.
 - **Perdu en route, attendu** : la case `LFO` ne module plus un second
   (plus de case à viser) ; dans `keys/orgue`, la route de `macro3` vers
   la vitesse du chorus est lue mais sans effet jusqu'à la 26.C.
-- **Reste dans la 26.A** : ouvrir les 12 constantes de `libs/fx`
-  (`FMAX`, `LOW`, `HIGH`, `RISE`, `OPEN`, `EDGE`, `MAX`, `LONG`,
-  `SHRT`, `FHPF`, `MIX`, `RCH`) en réglages du patch.
+- **Constantes ouvertes** (même jour) : `fx.comb.max`, `fx.noise.low`,
+  `fx.noise.high`, `fx.noise.rise`, `fx.gate.open`, `fx.gate.edge`,
+  `fx.drop.max`, `fx.flng.long`, `fx.flng.short`, `fx.flng.hpf`,
+  `fx.flng.mix`, `fx.lfo.reach` ; plages et défauts dans le SPEC.md,
+  § Effets. Les 215 patchs sortent identiques à l'octet. Choix faits en
+  codant : `EDGE` est un seul réglage (`fx.gate.edge`) pour `GATE` et
+  `DROP` ; les réglages en ms sont lus au millième de ms ; le retard
+  long du flanger est borné entre le court et 10 ms (longueur de la
+  ligne) ; `fx.noise.low` vaut aussi pour `BP`, dont le haut reste à
+  8 kHz ; dans `libs/fx`, un réglage revient à son défaut à `prepare`.
 - **Non fait** : façade et pages (26.B ; les pages `FX2` et `FXDIST`
   sont inchangées, les 7 réglages n'ont pas encore de case à l'écran),
   `manual/20-patch.md` (26.D), `miss-track` non reconstruit après la

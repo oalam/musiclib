@@ -27,6 +27,13 @@ entrée balise sa slice de SPEC.md entre crochets.
   (-30 dBFS) portaient un `CHOR2` hors de son neutre, qui ne glisse
   plus en 15 ms au chargement. Dans `keys/orgue`, la route de `macro3`
   vers la vitesse du chorus est gardée mais sans effet jusqu'à la 26.C.
+- [26.A] Douze constantes de `libs/fx` ouvertes en réglages du patch,
+  continus, à leur valeur d'avant par défaut : `fx.comb.max`,
+  `fx.noise.low`, `fx.noise.high`, `fx.noise.rise`, `fx.gate.open`,
+  `fx.gate.edge` (commun à `GATE` et `DROP`), `fx.drop.max`,
+  `fx.flng.long`, `fx.flng.short`, `fx.flng.hpf`, `fx.flng.mix`,
+  `fx.lfo.reach`. Non-régression : les 215 patchs sortent identiques à
+  l'octet. Pas encore de case à l'écran (26.B).
 - [26.A] Retiré avec les cases de second : la case `LFO` ne peut plus
   moduler un second (elle ne vise que le niveau de la case d'avant).
 

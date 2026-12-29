@@ -9,7 +9,16 @@ namespace fx
 void Gate::prepare (double sampleRate) noexcept
 {
     *this = Gate();
+    rate = sampleRate;
     edge = 1.0f - (float) std::exp (-1.0 / (edgeSeconds * sampleRate));
+}
+
+void Gate::setEdge (double seconds) noexcept
+{
+    if (seconds == edgeTime)
+        return;
+    edgeTime = seconds;
+    edge = 1.0f - (float) std::exp (-1.0 / (edgeTime * rate));
 }
 
 void Gate::process (float& left, float& right, double clockTick) noexcept
@@ -20,7 +29,7 @@ void Gate::process (float& left, float& right, double clockTick) noexcept
     if (phase < 0.0)
         phase += gateDivision;
     // Ouvert sur le debut de la division, ferme sur le reste.
-    gateGain += edge * ((phase < gate::open * gateDivision ? 1.0f : gateFloor) - gateGain);
+    gateGain += edge * ((phase < gateOpen * gateDivision ? 1.0f : gateFloor) - gateGain);
     left *= gateGain;
     right *= gateGain;
 }
@@ -28,8 +37,17 @@ void Gate::process (float& left, float& right, double clockTick) noexcept
 void Drop::prepare (double sampleRate) noexcept
 {
     *this = Drop();
+    rate = sampleRate;
     edge = 1.0f - (float) std::exp (-1.0 / (edgeSeconds * sampleRate));
     reseed();
+}
+
+void Drop::setEdge (double seconds) noexcept
+{
+    if (seconds == edgeTime)
+        return;
+    edgeTime = seconds;
+    edge = 1.0f - (float) std::exp (-1.0 / (edgeTime * rate));
 }
 
 void Drop::reseed() noexcept

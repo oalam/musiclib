@@ -168,6 +168,20 @@ namespace misstables
             choice("fx.gate.div", fx::gate::names, 1);   // 3/16 de mesure
             choice("fx.flng.rate", fx::flanger::names, 1); // 4 mesures
             choice("fx.lfo.rate", fx::lfo::names, 3);    // 1 mesure
+            // Les 12 constantes de libs/fx ouvertes (slice 26.A) ; leurs
+            // defauts sont ces constantes, le son ne change pas.
+            t.push_back({"fx.comb.max", 0.0f, 0.99f, fx::Comb::maxFeedback, true}); // reinjection a fond de course
+            t.push_back({"fx.noise.low", 20.0f, 2000.0f, static_cast<float>(fx::noise::lowHz), true, {}, true});      // Hz
+            t.push_back({"fx.noise.high", 1000.0f, 20000.0f, static_cast<float>(fx::noise::highHz), true, {}, true}); // Hz
+            t.push_back({"fx.noise.rise", 0.0f, 36.0f, static_cast<float>(fx::noise::riseDb), true});                // dB
+            t.push_back({"fx.gate.open", 0.05f, 0.95f, static_cast<float>(fx::gate::open), true}); // part de la division
+            t.push_back({"fx.gate.edge", 0.5f, 20.0f, static_cast<float>(1000.0 * fx::edgeSeconds), true}); // ms, GATE et DROP
+            t.push_back({"fx.drop.max", 0.0f, 1.0f, fx::Drop::max, true});
+            t.push_back({"fx.flng.long", 1.0f, 10.0f, static_cast<float>(fx::flanger::longMs), true});  // ms
+            t.push_back({"fx.flng.short", 0.1f, 5.0f, static_cast<float>(fx::flanger::shortMs), true}); // ms
+            t.push_back({"fx.flng.hpf", 20.0f, 2000.0f, static_cast<float>(fx::Flanger::feedbackHz), true, {}, true}); // Hz
+            t.push_back({"fx.flng.mix", 0.0f, 1.0f, fx::flanger::mix, true});
+            t.push_back({"fx.lfo.reach", 0.0f, 1.0f, fx::lfo::reach, true});
         }
 
         // Effets de la partie (SPEC.md, slice 7.B).
@@ -213,7 +227,11 @@ namespace misstables
                 {"fx.dist.bias", "Dist Bias"}, {"fx.flng.feedback", "Flanger Feedback"}, {"fx.lfo.wave", "FX LFO Waveform"},
                 {"fx.comb.note", "Comb Note"}, {"fx.chor.rate", "Chorus Rate"}, {"fx.noise.type", "FX Noise Type"},
                 {"fx.dist.type", "Dist Type"}, {"fx.gate.div", "Gate Division"}, {"fx.flng.rate", "Flanger Sweep"},
-                {"fx.lfo.rate", "FX LFO Period"}};
+                {"fx.lfo.rate", "FX LFO Period"}, {"fx.comb.max", "Comb Max Feedback"}, {"fx.noise.low", "FX Noise Low Frequency"},
+                {"fx.noise.high", "FX Noise High Frequency"}, {"fx.noise.rise", "FX Noise Rise"}, {"fx.gate.open", "Gate Open"},
+                {"fx.gate.edge", "Gate Edge"}, {"fx.drop.max", "Drop Max"}, {"fx.flng.long", "Flanger Long Delay"},
+                {"fx.flng.short", "Flanger Short Delay"}, {"fx.flng.hpf", "Flanger Feedback HPF"}, {"fx.flng.mix", "Flanger Mix"},
+                {"fx.lfo.reach", "FX LFO Reach"}};
             for (const auto& [key, title] : whole)
                 if (name == key)
                     return std::string(title);

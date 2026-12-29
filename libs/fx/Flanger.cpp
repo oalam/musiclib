@@ -17,6 +17,14 @@ void Flanger::prepare (double sampleRate)
     flngLowCoeff = 1.0f - (float) std::exp (-2.0 * pi * feedbackHz / sampleRate);
 }
 
+void Flanger::setFeedbackHz (double hz) noexcept
+{
+    if (hz == flngHz)
+        return;
+    flngHz = hz;
+    flngLowCoeff = 1.0f - (float) std::exp (-2.0 * pi * flngHz / rate);
+}
+
 void Flanger::update (bool timed, float amount, int period) noexcept
 {
     flngPeriod = period;
@@ -29,7 +37,7 @@ void Flanger::update (bool timed, float amount, int period) noexcept
         flngLength = 0.0; // pose sur sa cible au premier echantillon
     }
     flngOn = flanging;
-    flngWet = flanger::mix * amount;
+    flngWet = flngMix * amount;
     flngFeedback = flngFeedbackMax * amount;
 }
 
@@ -38,7 +46,7 @@ void Flanger::process (float& left, float& right, double clockTick) noexcept
     if (! flngOn)
         return;
     const auto size = (int) flngL.size();
-    const double target = 0.001 * rate * flanger::delayMs (flanger::sweep (clockTick - motionOrigin, flngPeriod));
+    const double target = 0.001 * rate * flngLong * std::pow (flngShort / flngLong, flanger::sweep (clockTick - motionOrigin, flngPeriod));
     flngLength = flngLength > 0.0 ? flngLength + glide * (target - flngLength) : target;
     double at = (double) flngWrite - flngLength;
     if (at < 0.0)

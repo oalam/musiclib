@@ -22,6 +22,10 @@ class Gate final
 {
 public:
     void prepare (double sampleRate) noexcept;
+    /** Part de la division ou la porte est ouverte (miss-tables, slice 26 : `fx.gate.open`), et
+        lissage des bords, en secondes (`fx.gate.edge`). Remis a leur defaut par `prepare`. */
+    void setOpen (double part) noexcept { gateOpen = part; }
+    void setEdge (double seconds) noexcept;
     /** `timed` : le tempo est connu. `amount` de 0 a 1 : profondeur de la fermeture. `division` en tics. */
     void update (bool timed, float amount, int division) noexcept
     {
@@ -36,6 +40,7 @@ public:
     void process (float& left, float& right, double clockTick) noexcept;
 
 private:
+    double rate = 48000.0, edgeTime = edgeSeconds, gateOpen = gate::open;
     float edge = 1.0f;
     bool gateOn = false;
     float gateFloor = 1.0f, gateGain = 1.0f;
@@ -50,12 +55,16 @@ public:
     static constexpr float max = 0.9f;   // a fond : 90 % de trous
 
     void prepare (double sampleRate) noexcept;
+    /** Part de trous a fond de course, de 0 a 1 (miss-tables, slice 26 : `fx.drop.max`), et lissage
+        des bords, en secondes (`fx.gate.edge`, commun a GATE). Remis a leur defaut par `prepare`. */
+    void setMax (float part) noexcept { dropMax = part; }
+    void setEdge (double seconds) noexcept;
     /** Tire un nouveau motif de trous. */
     void reseed() noexcept;
     void update (bool timed, float amount) noexcept
     {
         dropOn = timed && amount > 0.0f;
-        dropDensity = max * amount;
+        dropDensity = dropMax * amount;
         if (! dropOn)
             dropGain = 1.0f;
     }
@@ -65,7 +74,8 @@ public:
     void process (float& left, float& right, double clockTick) noexcept;
 
 private:
-    float edge = 1.0f;
+    double rate = 48000.0, edgeTime = edgeSeconds;
+    float edge = 1.0f, dropMax = max;
     bool dropOn = false;
     float dropDensity = 0.0f, dropGain = 1.0f;
     std::array<float, slots> dropDraws {};
