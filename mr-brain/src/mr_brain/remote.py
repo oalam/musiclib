@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 
 CHANNEL = 16  # canal réservé du port, de 1 à 16, hors des canaux des parties
 CC_ENCODER = 16  # 16 à 23 : encodeurs 1 à 8, pas bruts en relatif (réglage à crans)
@@ -194,6 +195,81 @@ def seq_free_cc(data: Sequence[int]) -> tuple[int, int] | None:
     if data[2] >= SEQ_DT_TRACKS or data[3] > 127:
         return None
     return data[2], data[3]
+
+
+SYSEX_SEQ_FILL = 0x1A  # 7D 1A <track, ignorée> <0 ou 1> : `FILL` des conditions de trig (33.C)
+SYSEX_SEQ_SPEED = 0x18  # 7D 18 <track> <vitesse 0 à 6> : multiplicateur (33.H de miss-tables)
+SYSEX_SEQ_STEPS = 0x19  # 7D 19 <track> <longueur - 1> : longueur au pas près, de 1 à 128
+SEQ_SPEEDS = ("1/8X", "1/4X", "1/2X", "3/4X", "1X", "3/2X", "2X")  # `seq::speedNames` de l'app
+
+
+def seq_fill(on: bool) -> PatchSysex:
+    """`FILL` tenu : les trigs `FILL ON` de toutes les séquences jouent, les `FILL OFF`
+    se taisent."""
+    return _seq(SYSEX_SEQ_FILL, 0, 1 if on else 0)
+
+
+def seq_speed(track: int, speed: int) -> PatchSysex:
+    """Multiplicateur de vitesse de la séquence : rang de `SEQ_SPEEDS`."""
+    if not 0 <= speed < len(SEQ_SPEEDS):
+        raise SeqRangeError(f"SEQ speed: {speed}")
+    return _seq(SYSEX_SEQ_SPEED, track, speed)
+
+
+def seq_steps(track: int, steps: int) -> PatchSysex:
+    """Longueur de la séquence au pas près, de 1 à 128."""
+    if not 1 <= steps <= SEQ_PAGES * SEQ_PAGE_STEPS:
+        raise SeqRangeError(f"SEQ length: {steps} steps")
+    return _seq(SYSEX_SEQ_STEPS, track, steps - 1)
+
+
+# Sauvegarde par pattern (33.F de miss-tables) : l'app tient le fichier des séquences,
+# mr-brain lui dit où il est et quel pattern joue la DT2.
+SYSEX_SEQ_FILE = 0x14  # 7D 14 <chemin absolu en ASCII> : fichier `<projet>.seq.json`
+SYSEX_SEQ_PATTERN = 0x15  # 7D 15 <programme 0 à 127> : pattern en cours, son entrée est chargée
+SYSEX_SEQ_STORE = (
+    0x16  # 7D 16 <0 ou 1> : 0 range les séquences en place et écrit, 1 retire l'entrée
+)
+SYSEX_SEQ_STATE = 0x17  # 7D 17 <état> <programme, 7F sans pattern>, de l'app
+SEQ_NO_FILE, SEQ_SAVED, SEQ_UNSAVED, SEQ_FILE_ERROR = 0, 1, 2, 3
+SEQ_PATH_MAX = 512
+SEQ_SUFFIX = ".seq.json"
+
+
+def seq_file(path: Path) -> PatchSysex:
+    """Annonce à l'app le fichier des séquences du projet. Chemin absolu, en ASCII
+    imprimable, de `SEQ_PATH_MAX` caractères au plus."""
+    text = str(path)
+    if (
+        not path.is_absolute()
+        or len(text) > SEQ_PATH_MAX
+        or any(not 0x20 <= ord(c) <= 0x7E for c in text)
+    ):
+        raise SeqRangeError(f"SEQ file: {text!r} (absolute ASCII path expected)")
+    return PatchSysex((SYSEX_ID, SYSEX_SEQ_FILE, *text.encode("ascii")))
+
+
+def seq_pattern(program: int) -> PatchSysex:
+    """Pattern que joue la DT2 (Program Change, 0 = A01) : l'app charge ses séquences."""
+    if not 0 <= program <= 127:
+        raise SeqRangeError(f"SEQ pattern: program {program}")
+    return PatchSysex((SYSEX_ID, SYSEX_SEQ_PATTERN, program))
+
+
+def seq_store(erase: bool = False) -> PatchSysex:
+    """Range les séquences en place sous le pattern en cours et écrit le fichier ;
+    `erase` : retire l'entrée du pattern."""
+    return PatchSysex((SYSEX_ID, SYSEX_SEQ_STORE, 1 if erase else 0))
+
+
+def seq_state(data: Sequence[int]) -> tuple[int, int | None] | None:
+    """`7D 17 <état> <programme>` reçu de l'app → (état `SEQ_*`, programme du pattern
+    que l'app tient pour courant ou None) ; None : autre message."""
+    if len(data) != 4 or data[0] != SYSEX_ID or data[1] != SYSEX_SEQ_STATE:
+        return None
+    if data[2] > SEQ_FILE_ERROR or data[3] > 127:
+        return None
+    return data[2], None if data[3] == 0x7F else data[3]
 
 
 def seq_write(track: int, step: int, velocity: int, quarters: int, note: int) -> PatchSysex:

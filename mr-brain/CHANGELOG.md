@@ -5,6 +5,34 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+## [0.96.0] - 2026-12-30
+
+### Ajouté
+
+- [40.G] Bouton STEP tenu = `FILL` des séquences `SEQ` de l'app
+  (`remote.seq_fill`, SysEx `7D 1A`, 33.C.1 de `miss-tables`), dans tous
+  les modes ; LED faible, pleine tant qu'il est tenu.
+- 572 tests verts (1 nouveau). Jamais essayé.
+
+## [0.95.0] - 2026-12-30
+
+### Ajouté
+
+- [40.F] Séquences `SEQ` par pattern (33.F de `miss-tables`) : le
+  fichier `<set>.seq.json`, à côté de `<set>.patterns.yaml`, est annoncé
+  à l'app (`remote.seq_file`), redit quand elle se dit sans fichier
+  (`Engine.on_seq_state`). Au Program Change, le pattern lui est annoncé
+  à la barre du changement, au même instant que les patchs
+  (`Engine._seq_recall`, `remote.seq_pattern`).
+- [40.F] BROWSE tenu + encodeur maître range aussi les séquences
+  (`remote.seq_store`) ; BROWSE tenu + ERASE retire aussi leur entrée.
+  Sans partie allumée, le message devient `A12: SEQ ONLY, NO PATCH`.
+  Le témoin de la page PERF ne dit `SAVED` que si les séquences le
+  sont aussi.
+- `remote.seq_speed`, `remote.seq_steps` : messages de la 33.H, sans
+  geste pour l'instant.
+- 571 tests verts (7 nouveaux). Jamais essayé.
+
 ## [0.94.0] - 2026-12-30
 
 ### Ajouté

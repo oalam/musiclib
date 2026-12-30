@@ -150,6 +150,7 @@ from mr_brain.loop import (
     Value,
 )
 from mr_brain.loop import Pressure as PadPressure
+from mr_brain.patterns import SUFFIX as PATTERNS_SUFFIX
 from mr_brain.patterns import (
     PatternsError,
     PatternTable,
@@ -243,6 +244,9 @@ SEQ_TAP_NS = 300_000_000  # ASEQ : pad relâché avant, sans encodeur tourné : 
 SHIFT_TAP_NS = 300_000_000  # transition verrouillée : SHIFT bref, sans autre geste, en sort (35.C)
 PATCH_FRESH_NS = (
     3_000_000_000  # 39.B : au-delà, l'app ne dit plus ses patchs (elle les redit chaque seconde)
+)
+SEQ_TELL_NS = (
+    1_000_000_000  # 33.F : le fichier des séquences est redit à l'app au plus chaque seconde
 )
 SYNTH_NOTE_NS = 200_000_000  # page PERF : témoin allumé après une note relayée à la partie
 ARP_FLASH_MIN_NS = 40_000_000  # pad de la note que l'arpège joue : plein au moins 40 ms
@@ -501,6 +505,11 @@ class Engine:
         self.patterns_path: Path | None = None  # fichier de la table, None : pas de projet
         # « applique » à envoyer à la barre : (ticks depuis le Start, [(partie, nom)])
         self._patch_due: tuple[int, list[tuple[int, str]]] | None = None
+        # 33.F de miss-tables : séquences par pattern, fichier tenu par l'app
+        self.seq_path: Path | None = None  # `<set>.seq.json`, à côté de la table des patchs
+        self.seq_state: tuple[int, int | None, int] | None = None  # (état, programme, vu à)
+        self._seq_due: tuple[int, int] | None = None  # (tics de la barre, programme)
+        self._seq_told = -SEQ_TELL_NS  # dernière annonce du fichier à l'app
         # dernier patch demandé par la table, par partie ; None : inconnu (BROWSE, lancement)
         self._patch_asked: dict[int, str | None] = {}
         # 39.B : patch en place dit par l'app, par partie : (état, nom, instant reçu)
@@ -514,6 +523,7 @@ class Engine:
         self._part_sent: int | None = None  # partie visée dite à l'app, None : aucune
         self.browsing = False  # 34.E : BROWSE tenu, liste des patchs ouverte dans l'app
         self.aiming = False  # 41 : AUTO WRITE tenu, visée de la cible d'un LFO dans l'app
+        self.filling = False  # 33.C de miss-tables : STEP tenu, `FILL` des séquences `SEQ`
         self.overlay_part = 0  # partie visée en mode synthé, la dernière choisie
         # appui de SCENE : (mode d'avant, geste fait). Sans geste, le mode synthé reste au
         # relâché ; après un geste, le mode d'avant revient (momentané).
@@ -2683,10 +2693,12 @@ class Engine:
             if length is not None:
                 self.phrase.length = length
             self._recall_patches(label, None)
+            self._seq_recall(program, None)
             return
         at = self.phrase.reset_next_bar(ticks, pattern=label, length=length)
         self.log.append(f"PC {label} -> mesure 1 à la barre {at + 1}")
         self._recall_patches(label, at)
+        self._seq_recall(program, at)
 
     # --- slice 39 : patchs du synthé par pattern ----------------------------------
 
@@ -2698,6 +2710,72 @@ class Engine:
         self.patterns_path = path
         self._patch_due = None
         self._remote += [remote.patch_prepare(0, name) for name in table.names()]
+        self.seq_path = None
+        if path is not None:
+            name = path.name.removesuffix(PATTERNS_SUFFIX) + remote.SEQ_SUFFIX
+            self.seq_path = path.resolve().with_name(name)
+        self._seq_due = None
+        self._seq_tell()
+
+    # --- 33.F de miss-tables : séquences par pattern -------------------------------
+
+    def _seq_tell(self) -> None:
+        """Annonce à l'app le fichier des séquences du projet, puis le pattern en cours."""
+        if self.seq_path is None:
+            return
+        try:
+            self._remote.append(remote.seq_file(self.seq_path))
+        except remote.SeqRangeError as exc:
+            self.log.append(str(exc))
+            self.seq_path = None  # chemin que le SysEx ne porte pas : pas de sauvegarde
+            return
+        if self.last_program is not None and self._seq_due is None:
+            self._remote.append(remote.seq_pattern(self.last_program))
+
+    def _seq_recall(self, program: int, bar: int | None) -> None:
+        """Program Change reçu : le pattern est annoncé à l'app à la barre `bar` où la DT2
+        change (None : transport arrêté, tout de suite), au même instant que les patchs."""
+        if bar is None:
+            self._seq_due = None
+            self._remote.append(remote.seq_pattern(program))
+            return
+        self._seq_due = (bar * TICKS_PER_BAR, program)
+
+    def _seq_tick(self, now: int, horizon: int) -> list[Timed]:
+        if self._seq_due is None:
+            return []
+        ticks, program = self._seq_due
+        at: float = now
+        if self.clock.ticks_since_start is not None:
+            due = self.clock.position_time(ticks)
+            if due is None or due >= horizon:
+                return []
+            at = due
+        self._seq_due = None
+        return [(max(int(at), now), remote.seq_pattern(program))]
+
+    def on_seq_state(self, state: int, program: int | None, now: int) -> None:
+        """L'app dit l'état de ses séquences (redit chaque seconde). Sans fichier (app
+        relancée) : il lui est annoncé de nouveau. Pattern en retard sur la DT2, hors de
+        l'attente d'une barre : il lui est redit."""
+        self.seq_state = (state, program, now)
+        if now - self._seq_told < SEQ_TELL_NS:
+            return
+        if state == remote.SEQ_NO_FILE and self.seq_path is not None:
+            self._seq_told = now
+            self._seq_tell()
+        elif (
+            self.last_program is not None and program != self.last_program and self._seq_due is None
+        ):
+            self._seq_told = now
+            self._remote.append(remote.seq_pattern(self.last_program))
+
+    def _seq_saved(self, now: int) -> bool:
+        """Faux : l'app dit ses séquences retouchées, ou son fichier refusé. Une app qui
+        ne dit rien (pas de `SEQ`, version d'avant) ne retient pas le témoin `SAVED`."""
+        if self.seq_state is None or now - self.seq_state[2] > PATCH_FRESH_NS:
+            return True
+        return self.seq_state[0] in (remote.SEQ_SAVED, remote.SEQ_NO_FILE)
 
     # --- mode SEQ (slice 40.B) : façade du séquenceur de miss-tables ---------------
 
@@ -3035,6 +3113,9 @@ class Engine:
         if label is None:
             self._synth_note("NO PATTERN")
             return
+        # 33.F : les séquences en place sont rangées par l'app sous le même pattern,
+        # quoi que deviennent les patchs (parties éteintes, patch hors de `patches/`).
+        self._remote.append(remote.seq_store())
         channels = self.cfg.synth.channels
         entry: dict[int, str] = {}
         edited = False
@@ -3053,7 +3134,7 @@ class Engine:
             entry[track] = name
             edited = edited or state == remote.STATE_EDITED
         if not entry:
-            self._synth_note("NO PATCH")
+            self._synth_note(f"{label}: SEQ ONLY, NO PATCH")
             return
         before = self.patterns
         self.patterns = PatternTable(patterns={**before.patterns, label: entry})
@@ -3065,6 +3146,8 @@ class Engine:
     def _patterns_erase(self) -> None:
         """BROWSE tenu + ERASE : l'entrée du pattern en cours est retirée."""
         label = self._pattern_now()
+        if label is not None:
+            self._remote.append(remote.seq_store(erase=True))  # 33.F : l'entrée des séquences aussi
         if label is None or label not in self.patterns.patterns:
             self._synth_note("NO PATTERN" if label is None else f"{label}: NO ENTRY")
             return
@@ -3113,7 +3196,7 @@ class Engine:
             if state == remote.STATE_OFF or now - seen > PATCH_FRESH_NS:
                 tags.append(None)
                 continue
-            saved = bool(name) and stored.get(track) == name
+            saved = bool(name) and stored.get(track) == name and self._seq_saved(now)
             text = "NO PATTERN" if label is None else f"{label} {'SAVED' if saved else 'UNSAVED'}"
             tags.append((text, part == self.synth_part))
         return tuple(tags)
@@ -3445,6 +3528,10 @@ class Engine:
                 self.browsing = False
                 self._remote.append(remote.browser(False))
                 self.leds_dirty = True
+            if name == "STEP" and self.filling:  # 33.C de miss-tables : fin du `FILL`
+                self.filling = False
+                self._remote.append(remote.seq_fill(False))
+                self.leds_dirty = True
             if name == "AUTO_WRITE" and self.aiming:  # 41 : fin de la visée
                 self.aiming = False
                 self._remote.append(remote.aim(False))
@@ -3523,6 +3610,12 @@ class Engine:
             if shift and self.seq_mode and self._snap is not None:  # la capture est oubliée
                 self._snap, self._snap_back = None, False
                 self._note("SNAP OFF")
+            return
+        if name == "STEP":  # 33.C de miss-tables : `FILL` des séquences, dans tous les modes
+            self.filling = True
+            self._remote.append(remote.seq_fill(True))
+            self.last_control = "SEQ FILL"
+            self.leds_dirty = True
             return
         if name == "AUTO_WRITE":  # 41 : viser la cible du LFO affiché, le temps de l'appui
             part = self.synth_part
@@ -3792,6 +3885,7 @@ class Engine:
                 out += self._fire(pad, now)
         horizon = now + int(self.cfg.play.horizon_ms * 1e6)
         out += self._patch_tick(now, horizon)
+        out += self._seq_tick(now, horizon)
         self._grid_tick(now, window)
         out += self._loop_tick(now, horizon)  # avant l'arpège : il joue leurs réglages
         div = DIVISION_TICKS[self.division]
@@ -4082,6 +4176,7 @@ class Engine:
         buttons["BROWSE"] = LED_MAX if self.browsing else low if self.synth_part is not None else 0
         for name in ("MASTER_LEFT", "MASTER_RIGHT"):
             buttons[name] = (LED_MAX if name in held else low) if self.browsing else 0
+        buttons["STEP"] = LED_MAX if self.filling else low  # `FILL` des séquences `SEQ`
         # 41 : AUTO WRITE disponible sur le synthé, plein tant que la visée est tenue
         available = low if self.synth_part is not None else 0
         buttons["AUTO_WRITE"] = LED_MAX if self.aiming else available

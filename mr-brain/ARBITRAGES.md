@@ -3657,6 +3657,24 @@ jamais essayée)**, après les compléments de la v0.93.0 (état 3,
 `_grid_lock`, `remote.seq_lock_cc`, `seq_free_cc`, `RELAY_TRACKS`,
 `SysexIn` ouvert aux notes et CC de canal.
 
+**État de la 40.F (codée le 2026-12-30, v0.95.0, 571 tests verts,
+jamais essayée)** : pendant de la 33.F de `miss-tables`
+(`miss-tables/ARBITRAGES.md`, « 33.F et 33.H », où sont listés les
+écarts). `Engine.seq_path` (`<set>.seq.json`), `_seq_tell`,
+`_seq_recall`, `_seq_tick`, `on_seq_state`, `_seq_saved` ;
+`remote.seq_file`, `seq_pattern`, `seq_store`, `seq_state`. Le geste
+d'enregistrement et celui d'effacement de la slice 39 valent pour les
+séquences. Choix à confirmer : le message de pattern est renvoyé à
+l'app tant qu'elle en dit un autre (au plus chaque seconde, hors de
+l'attente d'une barre) ; une app qui ne dit rien de ses séquences ne
+retient pas le témoin `SAVED`.
+
+**40.G (codée le 2026-12-30, v0.96.0, jamais essayée)** : `FILL` sur
+le bouton STEP, tenu (arbitré le 2026-12-30 ; proposition 11 et
+question 2 closes). Pas de verrouillage du `FILL`. Les pages `TRIG` et
+`SETUP` de l'app et leurs gestes restent à cadrer (33.C.2 de
+`miss-tables`).
+
 **Écarts et choix de la 40.D, à confirmer** :
 
 1. **Valeur de départ d'un verrou de CC** : la valeur de la track, ou

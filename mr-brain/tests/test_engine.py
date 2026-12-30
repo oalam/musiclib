@@ -3167,7 +3167,14 @@ def test_scene_shows_the_perf_page_and_a_zone_leaves_it(cfg: Config) -> None:
 
 
 def _patch_msgs(out: list[Timed]) -> list[tuple[int, tuple[int, ...]]]:
-    return [(t, m.data) for t, m in out if isinstance(m, PatchSysex)]
+    kinds = (remote.SYSEX_PREPARE, remote.SYSEX_APPLY)
+    return [(t, m.data) for t, m in out if isinstance(m, PatchSysex) and m.data[1] in kinds]
+
+
+def _seq_file_msgs(out: list[Timed]) -> list[tuple[int, ...]]:
+    """Messages de la sauvegarde par pattern (33.F de miss-tables)."""
+    kinds = (remote.SYSEX_SEQ_FILE, remote.SYSEX_SEQ_PATTERN, remote.SYSEX_SEQ_STORE)
+    return [m.data for _, m in out if isinstance(m, PatchSysex) and m.data[1] in kinds]
 
 
 def _brume_corne() -> PatternTable:
@@ -3721,3 +3728,101 @@ def test_seq_pad_held_and_encoder_locks_a_cc_in_the_app(cfg: Config) -> None:
     assert locks[-1][4] > before or before == 127
     eng.handle(PadEvent(_index(14), False, 0), 2 * SECOND)
     assert eng._grid_locks == {}
+
+
+def test_seq_file_and_pattern_are_told_to_the_app(cfg: Config, tmp_path: Path) -> None:
+    eng = Engine(cfg)
+    eng.set_patterns(PatternTable(), tmp_path / "solaris.patterns.yaml")
+    path = (tmp_path / "solaris.seq.json").resolve()
+    assert eng.seq_path == path
+    assert _seq_file_msgs(eng.tick(MS)) == [remote.seq_file(path).data]
+    eng.on_program_change(11)  # transport arrêté : tout de suite
+    assert _seq_file_msgs(eng.tick(2 * MS)) == [remote.seq_pattern(11).data]
+
+
+def test_seq_pattern_is_told_at_the_bar_of_the_change(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(1))
+    eng.on_start()
+    advance(eng, 1, 3 * 96 + 86 + 1)  # 10 clocks avant la 5ᵉ mesure
+    eng.on_program_change(51)
+    sent: list[tuple[int, tuple[int, ...]]] = []
+    for k in range(3 * 96 + 87, 4 * 96 + 20):
+        eng.clock.tick(k * TICK)
+        out = eng.tick(k * TICK)
+        sent += [(t, m.data) for t, m in out if isinstance(m, PatchSysex)]
+    assert [data for _, data in sent] == [remote.seq_pattern(51).data]
+    assert abs(sent[0][0] - 4 * 96 * TICK) < TICK // 4  # la barre où la DT2 change
+
+
+def test_seq_file_is_told_again_to_an_app_without_file(cfg: Config, tmp_path: Path) -> None:
+    eng = Engine(cfg)
+    eng.set_patterns(PatternTable(), tmp_path / "solaris.patterns.yaml")
+    eng.on_program_change(11)
+    eng.tick(MS)
+    eng.on_seq_state(remote.SEQ_NO_FILE, None, 2 * SECOND)  # app relancée
+    path = (tmp_path / "solaris.seq.json").resolve()
+    assert _seq_file_msgs(eng.tick(2 * SECOND)) == [
+        remote.seq_file(path).data,
+        remote.seq_pattern(11).data,
+    ]
+    eng.on_seq_state(remote.SEQ_NO_FILE, None, 2 * SECOND + MS)  # redite trop proche
+    assert _seq_file_msgs(eng.tick(2 * SECOND + MS)) == []
+    eng.on_seq_state(remote.SEQ_SAVED, 3, 4 * SECOND)  # pattern de l'app en retard
+    assert _seq_file_msgs(eng.tick(4 * SECOND)) == [remote.seq_pattern(11).data]
+
+
+def test_store_and_erase_reach_the_sequences_too(cfg: Config, tmp_path: Path) -> None:
+    eng = _browsing(cfg, tmp_path)
+    eng.tick(MS)
+    out = eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)  # aucune partie dite : pas de patch
+    assert _seq_file_msgs(out) == [remote.seq_store().data]
+    assert eng.synth_notice == "NO SYNTH"
+    out = eng.handle(ButtonEvent("ERASE", True), 3 * MS)
+    assert _seq_file_msgs(out) == [remote.seq_store(erase=True).data]
+
+
+def test_pattern_tag_is_unsaved_while_the_sequences_are(cfg: Config, tmp_path: Path) -> None:
+    eng = _browsing(cfg, tmp_path)
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)
+    eng.handle(ButtonEvent("MASTER_PUSH", True), 2 * MS)
+    assert eng._seq_saved(3 * MS)  # app muette sur ses séquences : le témoin ne dépend que du patch
+    eng.on_seq_state(remote.SEQ_UNSAVED, 11, 3 * MS)
+    assert not eng._seq_saved(3 * MS)
+    eng.on_seq_state(remote.SEQ_SAVED, 11, 4 * MS)
+    assert eng._seq_saved(4 * MS)
+
+
+def test_seq_messages_of_the_file_table() -> None:
+    assert remote.seq_pattern(17).data == (0x7D, 0x15, 17)
+    assert remote.seq_store().data == (0x7D, 0x16, 0)
+    assert remote.seq_store(erase=True).data == (0x7D, 0x16, 1)
+    assert remote.seq_file(Path("/p/a.seq.json")).data[:3] == (0x7D, 0x14, ord("/"))
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_file(Path("projects/a.seq.json"))
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_file(Path("/données/a.seq.json"))
+    assert remote.seq_state((0x7D, 0x17, 2, 17)) == (2, 17)
+    assert remote.seq_state((0x7D, 0x17, 0, 0x7F)) == (0, None)
+    assert remote.seq_state((0x7D, 0x17, 4, 0)) is None
+
+
+def test_seq_messages_of_speed_and_length() -> None:
+    assert remote.seq_speed(16, 6).data == (0x7D, 0x18, 16, 6)
+    assert remote.seq_steps(3, 128).data == (0x7D, 0x19, 3, 127)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_speed(16, 7)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_steps(3, 0)
+
+
+def test_step_held_is_the_fill_of_the_sequences(cfg: Config) -> None:
+    """33.C de miss-tables : STEP tenu = `FILL`, dans tous les modes."""
+    eng = Engine(cfg)
+    assert 0 < eng.leds().buttons["STEP"] < LED_MAX
+    out = eng.handle(ButtonEvent("STEP", True), MS)
+    assert [m for _, m in out] == [remote.seq_fill(True)]
+    assert eng.filling and eng.leds().buttons["STEP"] == LED_MAX
+    out = eng.handle(ButtonEvent("STEP", False), 2 * MS)
+    assert [m for _, m in out] == [remote.seq_fill(False)]
+    assert not eng.filling
+    assert remote.seq_fill(True).data == (0x7D, 0x1A, 0, 1)
