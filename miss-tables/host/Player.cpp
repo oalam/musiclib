@@ -77,6 +77,23 @@ namespace misstables::host
             case Event::Kind::matrix:      synth.setMatrix(part, e.extra, e.note, e.velocity); break;
             case Event::Kind::watch:       synth.watch(e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::channel:     setChannel(e.part, e.note); break;
+            case Event::Kind::cc:          applyCc(synth, part, e.note, static_cast<int>(e.velocity)); break;
+        }
+    }
+
+    void Player::applyCc(Synth& synth, int part, int number, int raw) noexcept
+    {
+        raw = std::clamp(raw, 0, 127);
+        if (cc::isMacro(number))
+            synth.setParam(part, param::ofMacro(number - cc::firstMacro), static_cast<float>(raw) / 127.0f);
+        else if (cc::isCase(number))
+        {
+            const int slot = number - cc::firstCase;
+            const int type = static_cast<int>(synth.param(part, param::ofFx(slot, efx::type)));
+            if (type == efx::off)
+                return; // case vide : rien a regler
+            const bool bipolar = type == efx::filt || type == efx::gain || type == efx::lfo;
+            synth.setParam(part, param::ofFx(slot, efx::value), cc::caseValue(raw, bipolar));
         }
     }
 
@@ -96,6 +113,8 @@ namespace misstables::host
             out = {Event::Kind::pressure, d1, static_cast<float>(d2) / 127.0f, timeMs, channel, 0};
         else if (kind == 0xd0)
             out = {Event::Kind::channelPressure, 0, static_cast<float>(d1) / 127.0f, timeMs, channel, 0};
+        else if (kind == 0xb0 && cc::known(d1))
+            out = {Event::Kind::cc, d1, static_cast<float>(d2), timeMs, channel, 0};
         else if (kind == 0xb0 && d1 == 1)
             out = {Event::Kind::wheel, 0, static_cast<float>(d2) / 127.0f, timeMs, channel, 0};
         else if (kind == 0xe0)

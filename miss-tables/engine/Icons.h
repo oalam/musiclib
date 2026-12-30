@@ -277,5 +277,9 @@ namespace misstables::icon
     // Par ecran : les zones des 4 boutons en haut, « P1 NOM », puis 4 cases
     // (barre, nom, valeur de 0 a 127). Macro sans route : case vide. Partie
     // nulle (eteinte) : ecran vide sous la ligne des zones.
-    void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second);
+    // `heard` (slice 29) : valeur jouee des macros de chaque partie, celle
+    // du moteur, qu'un CC de jeu peut avoir ecartee du patch ; nul : celles
+    // du patch.
+    using PerfValues = std::array<std::array<float, numMacros>, numParts>;
+    void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second, const PerfValues* heard = nullptr);
 }

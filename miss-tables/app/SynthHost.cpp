@@ -647,6 +647,11 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         Live now;
         synth->live (now, liveFocus.load());
         liveCell.publish (now);
+        icon::PerfValues heard {};
+        for (int part = 0; part < numParts; ++part)
+            for (int m = 0; m < numMacros; ++m)
+                heard[index (part)][(size_t) m] = synth->param (part, param::ofMacro (m));
+        macroCell.publish (heard);
         ScopeFrame trace;
         synth->scope (trace, liveFocus.load());
         scopeCell.publish (trace);

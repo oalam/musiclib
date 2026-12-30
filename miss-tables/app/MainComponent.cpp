@@ -754,6 +754,12 @@ void MainComponent::timerCallback()
     // Oscilloscope (slice 16.C) : il trace tant que la partie sonne, queue du resonateur comprise.
     const ScopeFrame trace = host.scope();
     const bool scopeLive = trace.points > 0 && trace.peak > scopeSilence;
+    // Page PERF (slice 29) : un CC de jeu deplace une macro sans passer par la fenetre.
+    if (const auto heard = host.macros(); heard != heardMacros)
+    {
+        heardMacros = heard;
+        screensStale = screensStale || perfPage;
+    }
     if (screensStale || live.sounding || wasSounding || scopeLive || scopeWasLive)
     {
         screensStale = false;
@@ -771,7 +777,7 @@ void MainComponent::timerCallback()
             marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
                                                               : (which == part ? std::string ("OFF") : std::string());
         if (perfPage)
-            icon::drawPerf (screens[0], screens[1], &host.patchOf (0), host.partOn (1) ? &host.patchOf (1) : nullptr);
+            icon::drawPerf (screens[0], screens[1], &host.patchOf (0), host.partOn (1) ? &host.patchOf (1) : nullptr, &heardMacros);
         else if (host.partOn (part))
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, marks);
         else

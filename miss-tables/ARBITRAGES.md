@@ -9521,7 +9521,7 @@ Fait le même jour côté `mr-brain` (v0.89.1), sans changement de l'app :
 sur la page PERF, `mr-brain` incruste le pattern de la DT2, `SAVED` ou
 `UNSAVED`, la partie visée et un témoin de notes.
 
-## Slice 29 : les CC de la DT2 règlent les macros, les effets, puis tout paramètre du patch (cadrée le 2026-12-29, propositions 1 à 14 à confirmer, rien de codé)
+## Slice 29 : les CC de la DT2 règlent les macros, les effets, puis tout paramètre du patch (cadrée le 2026-12-29, arbitrée le 2026-12-30 ; 29.A et 29.B codées le 2026-12-30, v0.82.0, jamais essayées)
 
 Exemple visé : track 13 de la DT2 en machine MIDI, `VAL3` assigné au
 CC 72. Trig du pas 5 tenu, encodeur de `VAL3` tourné à 110 : ce pas
@@ -9659,6 +9659,58 @@ effets d'abord, tous les paramètres du patch ensuite.
 - Les réglages `PB`, `AT` et `MW` de la page `[SRC]` d'une track MIDI
   existent-ils sur la DT2, et se verrouillent-ils par pas ? Si oui, la
   pression verrouillée marche déjà, sans code.
+
+### État de la 29.A et de la 29.B (codées le 2026-12-30, v0.82.0, 446 tests verts, jamais essayées)
+
+« 29 est arbitrée, tu peux coder » (utilisateur, 2026-12-30). Lu
+ainsi : les propositions de la slice sont confirmées, et la question 8
+de la slice 33 est tranchée comme proposé, 29.A et 29.B gardées, 29.C
+et 29.D suspendues. **À confirmer si la lecture est fausse.**
+
+- **Fait** : `host/Player.h` (`cc::firstMacro` 70, `cc::firstCase`
+  80, événement `cc`), `host/Player.cpp` (`applyCc`). CC 70 à 77 :
+  macros 1 à 8. CC 80 à 87 : `fxN.value` des cases 1 à 8.
+- **Canal** (proposition 1) : la règle des notes, sans rien de plus
+  strict. Le canal de la partie 2 règle la partie 2 si elle est
+  allumée, tout autre canal la partie 1.
+- **Valeur absolue** (proposition 2) : valeur / 127. Case bipolaire
+  (`FILT`, `GAIN`, `LFO`) : (valeur - 64) / 63, bornée à -1 ; soit
+  64 = 0, 127 = +1, 0 et 1 = -1. Case à `OFF` : CC ignoré.
+- **Valeur de jeu** (propositions 3 et 4) : sans code de plus. Le CC
+  règle le moteur ; la copie du patch que tient la fenêtre, qui porte
+  le témoin de retouche et ce qu'écrit `Cmd` + `S`, n'est pas touchée.
+  Charger un patch remet les valeurs du patch.
+- **Affichage** (proposition 14) : le fil audio publie la valeur des
+  macros des deux parties à chaque bloc ; la page `PERF` les dessine et
+  se redessine quand elles bougent.
+- **Envois** (proposition 7) : `DLY`, `REV` et `CHOR` sont des cases,
+  pas des réglages à part. Les CC 88 à 90 ne sont pas lus.
+- **Bus par CC** (proposition 9) : rien de codé. Aucun réglage du bus
+  n'a de numéro fixe ; il attend la table de la 29.C.
+- **`mr-brain`** : rien à coder (34.A recopie les CC des canaux 13 et
+  14).
+
+**Limites connues** :
+
+- Pas de lissage (proposition 13, rangée dans la 29.C) : un verrou fait
+  sauter la valeur d'un coup. À écouter sur une macro qui ouvre un
+  filtre.
+- Un encodeur de `PERF` tourné après un CC repart de la valeur du
+  patch, pas de la valeur reçue.
+- Hors `PERF`, une page au repos montre la valeur du patch ; la valeur
+  reçue ne s'y lit que lorsqu'une voix sonne (8.D).
+- Une macro agit par ses routes : sur un patch sans route de macro, les
+  CC 70 à 77 ne s'entendent pas.
+- Les deux sondes sur la DT2 ne sont pas faites.
+
+**Plan d'essai** : track 13 en machine MIDI, `VAL1` à `VAL4` sur les CC
+70 à 73, `VAL9` sur le CC 80. Patch à quatre macros (`bass/neuro`),
+case 1 `DIST`. 1. `VAL1` tourné : la barre de la macro 1 bouge sur
+`PERF`, le son suit. 2. Verrou de `VAL1` sur un pas : ce pas seul
+change. 3. `VAL9` verrouillé à 127 sur un pas : ce pas seul sature.
+4. Changer de patch : les valeurs reviennent à celles du patch, la DT2
+les repose au premier trig. 5. `PATCH NOT SAVED` ne doit pas
+apparaître.
 
 ## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33, quatre points arbitrés, propositions à confirmer, rien de codé)
 

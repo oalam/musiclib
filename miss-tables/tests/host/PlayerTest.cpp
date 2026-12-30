@@ -575,3 +575,69 @@ TEST_CASE("route : un evenement route pose, change et libere une route de la par
     for (int r = 0; r < numRoutes; ++r)
         REQUIRE(rig.synth.route(0, r).source == source::none);
 }
+
+// --- Slice 29 : CC de jeu ---------------------------------------------------
+
+TEST_CASE("MIDI : les CC 70 a 77 et 80 a 87 sont des CC de jeu, les voisins sont ignores", "[host][midi][cc]")
+{
+    Event e;
+    REQUIRE(mh::fromMidi(0xb0 | 12, 72, 110, 5.0, e)); // canal 13
+    CHECK(e.kind == Event::Kind::cc);
+    CHECK(e.note == 72);
+    CHECK(e.velocity == 110.0f);
+    CHECK(e.channel == 13);
+    REQUIRE(mh::fromMidi(0xb0 | 13, 87, 0, 5.0, e));
+    CHECK(e.kind == Event::Kind::cc);
+    CHECK(e.channel == 14);
+    for (int number : {69, 78, 79, 88, 20, 102})
+        CHECK_FALSE(mh::fromMidi(0xb0 | 12, static_cast<std::uint8_t>(number), 64, 5.0, e));
+}
+
+TEST_CASE("CC 70 a 77 : la macro de la partie du canal prend la valeur, un patch charge l'oublie", "[host][player][cc]")
+{
+    using namespace misstables;
+    Rig rig;
+    rig.synth.loadPatch(1, defaultPatch());
+    const float before = rig.synth.param(1, param::ofMacro(2));
+    rig.queue.push(midi(0xb0, 13, 72, 110));
+    rig.render(blockSize, 0.0);
+    CHECK(rig.synth.param(0, param::ofMacro(2)) == Catch::Approx(110.0f / 127.0f));
+    CHECK(rig.synth.param(1, param::ofMacro(2)) == before); // l'autre partie ne bouge pas
+
+    rig.queue.push(midi(0xb0, 14, 77, 127));
+    rig.queue.push(midi(0xb0, 14, 70, 0));
+    rig.render(blockSize, 0.0);
+    CHECK(rig.synth.param(1, param::ofMacro(7)) == 1.0f);
+    CHECK(rig.synth.param(1, param::ofMacro(0)) == 0.0f);
+
+    // Valeur de jeu : le patch recharge rend la sienne.
+    rig.synth.loadPatch(0, defaultPatch());
+    CHECK(rig.synth.param(0, param::ofMacro(2)) == defaultPatch().params[static_cast<std::size_t>(param::ofMacro(2))]);
+}
+
+TEST_CASE("CC 80 a 87 : niveau de la case, de 0 a 1, de -1 a 1 pour une case bipolaire, rien sur une case vide", "[host][player][cc]")
+{
+    using namespace misstables;
+    Rig rig;
+    const auto cc = [&](int number, int value)
+    {
+        rig.queue.push(midi(0xb0, 13, number, value));
+        rig.render(blockSize, 0.0);
+    };
+    rig.synth.setParam(0, param::ofFx(0, efx::type), static_cast<float>(efx::dist));
+    rig.synth.setParam(0, param::ofFx(1, efx::type), static_cast<float>(efx::filt));
+    cc(80, 127);
+    CHECK(rig.synth.param(0, param::ofFx(0, efx::value)) == 1.0f);
+    cc(80, 64);
+    CHECK(rig.synth.param(0, param::ofFx(0, efx::value)) == Catch::Approx(64.0f / 127.0f));
+    cc(81, 127);
+    CHECK(rig.synth.param(0, param::ofFx(1, efx::value)) == 1.0f);
+    cc(81, 64);
+    CHECK(rig.synth.param(0, param::ofFx(1, efx::value)) == 0.0f);
+    cc(81, 0);
+    CHECK(rig.synth.param(0, param::ofFx(1, efx::value)) == -1.0f);
+    // Case 3 a OFF : le CC est ignore.
+    REQUIRE(static_cast<int>(rig.synth.param(0, param::ofFx(2, efx::type))) == efx::off);
+    cc(82, 100);
+    CHECK(rig.synth.param(0, param::ofFx(2, efx::value)) == 0.0f);
+}

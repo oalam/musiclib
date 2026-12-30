@@ -2726,7 +2726,7 @@ namespace misstables::icon
         return false;
     }
 
-    void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second)
+    void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second, const PerfValues* heard)
     {
         using screen::Screen;
         constexpr int zoneY = 1, lineY = 10, nameY = 13, barY = 24, barH = 9, labelY = 37, valueY = 48;
@@ -2750,7 +2750,9 @@ namespace misstables::icon
             {
                 if (!macroRouted(*patch, c))
                     continue;
-                const float v = std::clamp(patch->params[static_cast<std::size_t>(param::ofMacro(c))], 0.0f, 1.0f);
+                const float set = heard != nullptr ? (*heard)[which][static_cast<std::size_t>(c)]
+                                                    : patch->params[static_cast<std::size_t>(param::ofMacro(c))];
+                const float v = std::clamp(set, 0.0f, 1.0f);
                 const int x = c * caseWidth + 4;
                 const int w = caseWidth - 8;
                 s.fill(x, barY, w, barH);

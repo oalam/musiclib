@@ -407,7 +407,12 @@ l'une ou l'autre partie.
 
 Ce qui suit le canal : les notes, la pression, la molette de modulation,
 le pitch bend et « tout relâcher » (CC 120 ou 123), qui ne relâche que
-la partie de son canal. La clock et le Start valent pour les deux.
+la partie de son canal. Les CC 70 à 77 règlent les macros 1 à 8 de la
+partie, les CC 80 à 87 le niveau de ses cases d'effets `FX1` à `FX8`
+(64 = 0 pour une case `FILT`, `GAIN` ou `LFO`). Ce sont des valeurs de
+jeu, faites pour les verrous par pas de la DT2 (`VAL` d'une track
+MIDI) : elles ne sont pas écrites dans le patch, et un patch chargé les
+oublie. La clock et le Start valent pour les deux.
 
 Une note garde la partie de son enfoncement. Si la partie 2 s'allume, ou
 si son canal change, pendant qu'une note est tenue, le relâchement

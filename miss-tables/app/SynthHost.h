@@ -114,6 +114,9 @@ public:
     void watch (const std::array<int, Live::cases>& ids);
     /** Etat joue, publie par le fil audio a chaque bloc, relu sans verrou. */
     Live live() const noexcept { return liveCell.read(); }
+    /** Valeur jouee des macros des deux parties (slice 29) : celle du moteur,
+        qu'un CC de jeu peut avoir ecartee de la copie du patch. */
+    icon::PerfValues macros() const noexcept { return macroCell.read(); }
     /** Oscilloscope de sortie de la partie visee (ARBITRAGES.md, slice 16.C) :
         une periode, publiee par le fil audio a chaque bloc, relue sans verrou. */
     ScopeFrame scope() const noexcept { return scopeCell.read(); }
@@ -272,6 +275,7 @@ private:
     std::atomic<float> loadMean { 0.0f }, loadPeak { 0.0f };
     std::atomic<float> outputGain { host::gainFactor (host::defaultGainDb) }; // gain de sortie, lineaire
     ::host::StatusCell<Live> liveCell;
+    ::host::StatusCell<icon::PerfValues> macroCell;
     ::host::StatusCell<ScopeFrame> scopeCell;
 };
 

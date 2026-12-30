@@ -175,7 +175,21 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
-## [0.81.0] - 2026-12-29
+## [0.82.0] - 2026-12-30
+
+### Ajouté
+
+- [29.A] CC de jeu lus sur le canal de la partie, comme les notes :
+  les CC 70 à 77 règlent les macros 1 à 8. Valeur absolue (0 à 127 sur
+  la plage), posée dans le moteur seul : le patch n'est pas marqué
+  retouché, `Cmd` + `S` ne l'écrit pas, un patch chargé l'oublie. La
+  page `PERF` montre la valeur jouée des macros. Jamais essayé avec la
+  DT2.
+- [29.B] Les CC 80 à 87 règlent le niveau des cases `FX1` à `FX8` de la
+  partie : 0 à 127 pour 0 à 1 ; 64 = 0 pour une case `FILT`, `GAIN` ou
+  `LFO` ; ignoré sur une case à `OFF`. Les envois passent par leur
+  case : les CC 88 à 90 restent libres. Jamais essayé.
+
 
 ### Ajouté
 

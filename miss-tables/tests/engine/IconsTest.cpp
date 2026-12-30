@@ -1702,3 +1702,19 @@ TEST_CASE("route vers un reglage de page d'effet : l'effet pour module", "[icons
     CHECK(icon::routeText(patch, 2).setting == "BIAS");
     CHECK(icon::routeText(patch, 3).module == "FX"); // une case reste dans le module FX
 }
+
+TEST_CASE("page PERF : la valeur jouee d'une macro l'emporte sur celle du patch (slice 29)", "[icons][perf][cc]")
+{
+    Patch patch = defaultPatch();
+    setRoute(patch, 0, source::macro1, param::ofFilter(0, flt::cutoff));
+    patch.params[param::ofMacro(0)] = 0.0f;
+    Screen base(Screen::maxWidth), other(Screen::maxWidth);
+    icon::drawPerf(base, other, &patch, nullptr);
+    icon::PerfValues heard{};
+    Screen same(Screen::maxWidth), moved(Screen::maxWidth);
+    icon::drawPerf(same, other, &patch, nullptr, &heard);
+    CHECK(lit(same, 0, 24, icon::caseWidth, 9) == lit(base, 0, 24, icon::caseWidth, 9));
+    heard[0][0] = 1.0f; // un CC a ouvert la macro, le patch dit toujours 0
+    icon::drawPerf(moved, other, &patch, nullptr, &heard);
+    CHECK(lit(moved, 0, 24, icon::caseWidth, 9) > lit(base, 0, 24, icon::caseWidth, 9));
+}
