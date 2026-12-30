@@ -1787,7 +1787,7 @@ mesure de la latence du retour.
 - **B** : même geste, sec stéréo intact, une heure de jeu sans xrun,
   sans erreur Overwitch et sans plantage, mr-brain actif.
 
-## Slice 27 : grille de pas, mode STEP (cadré le 2026-12-07, à coder après les sondes)
+## Slice 27 : grille de pas, mode STEP (cadré le 2026-12-07, jamais codée, remplacée le 2026-12-30 par la slice 40)
 
 Exemple : DT2 lancée à 152 BPM, track 3 sélectionnée, grille de 2 mesures.
 STEP allume la grille : les 16 pads montrent la mesure 1, pas 1 en haut à
@@ -3433,6 +3433,78 @@ Détail dans `SPEC.md`, « Ranger depuis la MK2 ». Choix posés en codant,
 **39.C** (faite le 2026-12-29) : `manual/21-synthe.md`, « Un patch par
 pattern » ; aide-mémoire, état, hub des projets ; `SPEC.md`. Écrit
 sans essai sur la DT2 : à relire après le premier essai.
+
+## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30, quatre points arbitrés, propositions 1 à 12 à confirmer, rien de codé)
+
+Le séquenceur lui-même est cadré dans `miss-tables/ARBITRAGES.md`
+(« Notes du 2026-12-30 », slice 33), qui fait foi pour ce que porte un
+pas, les verrous, la sauvegarde. Ici : les modes et les gestes de la
+MK2.
+
+**Arbitré le 2026-12-30** (réponses de l'utilisateur) :
+
+- **Le mode `MPC` est retiré.**
+- **Un mode `SEQ` le remplace dans la paire de PAD MODE** : les pads
+  sont les 16 pas d'une page de la séquence de la track sélectionnée.
+- **Le moteur du séquenceur est dans `miss-tables`** ; `mr-brain` relaie
+  les pads et affiche.
+- **`SEQ` vaut pour toute track sélectionnée** (16 tracks de la DT2,
+  2 parties). La slice 27 (grille `STEP`), jamais codée, est remplacée ;
+  les idées du 2026-12-26 (8 pages, GROUP = page) y sont reprises.
+
+**Propositions, à confirmer** :
+
+1. **Boutons** : PAD MODE entre en `SEQ` ; SHIFT + PAD MODE entre en
+   `KEYS` (le clavier d'aujourd'hui, à la place de `MPC`). Lecture de
+   « il prend le comportement du mode KEYS actuel » ; l'inverse est
+   possible (question 1).
+2. **Mode du lancement** : `KEYS`. `play.mode` n'accepte plus `MPC`.
+3. **Ce qui part avec `MPC`** : la table `mpc` de
+   `config/default.yaml`, le kit en tranches, la hauteur par tranche de
+   la page `STP` de la slice 27. Une track à machine SLICE se joue au
+   clavier `KEYS` comme les autres.
+4. **Pads = pas**, pas 1 en haut à gauche, une rangée par temps
+   (disposition de la slice 27).
+5. **Pages** : boutons GROUP A à H. LED pleine = page affichée,
+   clignotante = page en lecture, faible = page existante, éteinte =
+   au-delà de la longueur. SHIFT + GROUP n : la longueur s'arrête à la
+   page n ; une page nouvelle est la copie de la précédente.
+6. **Banque et compteur de phrases**, que GROUP porte hors de `SEQ` :
+   inaccessibles tant qu'on est en `SEQ`.
+7. **Clavier dans `SEQ`** : NAVIGATE tenu, comme en `ASEQ` (30.C).
+8. **Copier** : DUPLICATE tenu + pad source puis pads cibles (un pas) ;
+   DUPLICATE tenu + GROUP source puis GROUP cible (une page) ;
+   DUPLICATE + SELECT + pad de track (la séquence entière vers une
+   autre track). Coller d'un pattern à l'autre : la source est gardée
+   tant que DUPLICATE est tenu, le pattern changé sur la DT2.
+9. **Vider** : ERASE tenu + pad (verrous du pas), ERASE tenu + GROUP
+   (la page), ERASE en deux temps (la séquence), comme depuis la
+   v0.89.1.
+10. **Copier un `ARPG` ou une `ASEQ` vers `SEQ`** : depuis `ARPG` ou
+    `ASEQ`, DUPLICATE + PAD MODE. `mr-brain` fige ce qui joue sur la
+    longueur de la `SEQ` de la track et l'envoie à l'app, puis entre
+    en `SEQ`.
+11. **`FILL`** (condition des trigs) : bouton à choisir, tenu = fill
+    actif.
+12. **Fond** : les séquences continuent de jouer hors du mode `SEQ`,
+    comme une track de la DT2. Pas de bouton pour couper toutes les
+    `SEQ` d'un coup : MUTE + pad coupe une track.
+
+**Questions** :
+
+1. PAD MODE = `SEQ` et SHIFT + PAD MODE = `KEYS`, ou l'inverse ?
+2. Le bouton STEP, libéré par l'abandon de la slice 27 : `FILL`, le
+   mode ACID V de la slice 23, ou autre ?
+3. Les parties du synthé en `SEQ` : par la track sélectionnée (17 et
+   18, `SYN 1` et `SYN 2`), ou depuis le mode synthé de SCENE ?
+4. Tracks 13 et 14 : voir la question 2 de la slice 33 de
+   `miss-tables`.
+
+**Découpage proposé** : 40.A `MPC` retiré, `KEYS` sous SHIFT + PAD MODE
+(propositions 1 à 3), sans attendre `miss-tables` ; 40.B pads, LED et
+pages de `SEQ` (4 à 7, 12 ; après 33.B) ; 40.C copier, vider, copie
+d'un `ARPG` ou d'une `ASEQ` (8 à 10 ; après 33.E) ; 40.D relais des
+notes et des CC de l'app vers la DT2 (après 33.G) ; 40.E manuel.
 
 ## Modes : live et design
 

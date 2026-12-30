@@ -7,6 +7,10 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ### Modifié
 
+- Documentation : slice 40 cadrée le 2026-12-30 dans `ARBITRAGES.md`,
+  sans code : mode `MPC` retiré, mode `SEQ` (façade du séquenceur de
+  `miss-tables`, sa slice 33), qui remplace la grille `STEP` de la
+  slice 27. Quatre points arbitrés, douze propositions à confirmer.
 - Documentation : slice 36 cadrée le 2026-12-28 dans `ARBITRAGES.md`,
   sans code : modes exclusifs (`MPC`, `KEYS`, `ARPG`, `ASEQ`, synthé),
   SELECT, SOLO et MUTE temporaires, NAVIGATE sorti des modes, pads au
