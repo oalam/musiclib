@@ -109,6 +109,15 @@ public:
         source et la destination d'une route (icon::isRouteSource,
         icon::isRouteDest, slice 8.H). */
     void setParam (int id, float value);
+    /** Table de CC du patch vise (ARBITRAGES.md, slice 29.D). `id` : le rang
+        d'une case de page (icon). assignCc pose le reglage dans la premiere
+        entree libre et rend son numero de CC ; deja assigne, ou macro et
+        niveau de case (CC fixes, 70 a 77 et 80 a 87) : rend le numero sans
+        rien changer. releaseCc le retire et rend le numero libere. -1 :
+        table pleine, reglage hors table, ou rien a retirer. Une table
+        changee marque le patch retouche ; Cmd + S l'ecrit. */
+    int assignCc (int id);
+    int releaseCc (int id);
     /** Page affichee (SPEC.md, « 8.D : valeurs jouees ») : les 8 reglages dont
         le fil audio publie la valeur apres modulation. */
     void watch (const std::array<int, Live::cases>& ids);

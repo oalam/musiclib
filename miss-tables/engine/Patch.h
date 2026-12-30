@@ -33,6 +33,55 @@ namespace misstables
         int count = 0; // 0 : pas de liste, la forme `step` rend 0
     };
 
+    // CC de jeu (ARBITRAGES.md, slice 29) : ce qu'un CC recu sur le canal de
+    // la partie regle. Valeur absolue, de 0 a 127 sur toute la course du
+    // reglage ; c'est une valeur de jeu, le patch charge rend la sienne.
+    namespace ccmap
+    {
+        inline constexpr int firstMacro = 70; // 70 a 77 : macros 1 a 8 (29.A)
+        inline constexpr int firstCase = 80;  // 80 a 87 : niveau des cases FX1 a FX8 (29.B)
+        constexpr bool isMacro(int number) noexcept { return number >= firstMacro && number < firstMacro + numMacros; }
+        constexpr bool isCase(int number) noexcept { return number >= firstCase && number < firstCase + efx::cases; }
+        // Table du patch (29.C) : 16 entrees au plus, le plafond des VAL
+        // d'une track de la DT2. Numeros permis : 20 a 31 et 102 a 119.
+        inline constexpr int entries = 16;
+        constexpr bool allowed(int number) noexcept { return (number >= 20 && number <= 31) || (number >= 102 && number <= 119); }
+        constexpr bool known(int number) noexcept { return isMacro(number) || isCase(number) || allowed(number); }
+        // Cible d'une entree : rang d'un parametre du patch, busFirst + rang
+        // d'un reglage du bus, ou level (niveau du patch, cle "level").
+        inline constexpr int busFirst = param::count;
+        inline constexpr int level = busFirst + bus::count;
+        inline constexpr int targetCount = level + 1;
+        constexpr bool isBus(int target) noexcept { return target >= busFirst && target < level; }
+        // Valeur d'une case : de 0 a 1, ou de -1 a 1 (64 = 0) si elle est bipolaire.
+        constexpr float caseValue(int raw, bool bipolar) noexcept
+        {
+            if (!bipolar)
+                return static_cast<float>(raw) / 127.0f;
+            const float v = static_cast<float>(raw - 64) / 63.0f;
+            return v < -1.0f ? -1.0f : v;
+        }
+        // Rampe d'un reglage continu vers la valeur recue, en echantillons a
+        // 48 kHz (5,3 ms) : un verrou ne claque pas, l'attaque de la note
+        // garde sa valeur a 5 ms pres. A regler a l'ecoute.
+        inline constexpr int glideSamples = 256;
+
+        struct Entry
+        {
+            int number = -1; // -1 : entree libre
+            int target = -1;
+            bool operator==(const Entry&) const = default;
+        };
+    }
+    using CcTable = std::array<ccmap::Entry, ccmap::entries>;
+    // Table d'un patch sans objet "cc" : CC 20 frequence du filtre 1, CC 21
+    // sa resonance, CC 22 niveau du patch.
+    CcTable defaultCcTable();
+    // Nom d'une cible dans le fichier : celui du parametre, « bus. » + celui
+    // du reglage du bus, ou « level ». Vide, ou -1 : cible inconnue.
+    std::string ccTargetName(int target);
+    int findCcTarget(std::string_view name);
+
     struct Patch
     {
         std::string name;
@@ -52,7 +101,24 @@ namespace misstables
         // racine, en dB, facultative. Hors de `params` : un reglage
         // d'equilibre entre patchs, applique apres les inserts et GAIN.
         float levelDb = 0.0f;
+        // Table de CC (slice 29.C), objet "cc" facultatif : numero de CC vers
+        // nom de reglage. Absent : defaultCcTable().
+        std::optional<CcTable> cc;
     };
+
+    // La table que joue le patch : la sienne, sinon celle par defaut.
+    CcTable ccTableOf(const Patch& patch);
+    // Cible du CC `number` dans la table que joue le patch ; -1 : aucune.
+    int ccTargetOf(const Patch& patch, int number);
+    // Assigner un reglage depuis une page (slice 29.D) : pose `target` dans
+    // la premiere entree libre, sur le plus petit numero permis encore libre,
+    // et rend ce numero. Deja assigne : rend son numero, rien ne change. Un
+    // patch sans objet "cc" part de la table par defaut, qui devient la
+    // sienne. -1 : table pleine ou cible hors table.
+    int assignCc(Patch& patch, int target);
+    // Retire la cible de la table ; rend le numero libere, -1 si elle n'y
+    // etait pas.
+    int releaseCc(Patch& patch, int target);
 
     namespace patchlevel
     {
@@ -66,7 +132,8 @@ namespace misstables
     // Leve PatchError : JSON invalide, parametre inconnu, valeur hors plage,
     // table ou prereglage inconnu, plus de 8 matrices, route mal formee,
     // liste de formes mal formee, reglage du bus inconnu ou hors plage, liste
-    // de pas mal formee.
+    // de pas mal formee, table "cc" mal formee (numero hors de 20 a 31 et de
+    // 102 a 119, cible inconnue ou citee deux fois, plus de 16 entrees).
     // Edition des pas en jeu (slice 11.B). id : lfo::lengthId ou lfo::stepId ;
     // hors de lfo::stepIds : sans effet, lecture a 0.
     //  - nombre de pas : borne de 1 a lfo::maxSteps. Un pas ajoute garde la
@@ -120,7 +187,8 @@ namespace misstables
     // Le reste du texte
     // (listes de formes, bus, ordre des cles) est garde ; la
     // mise en page est refaite, une cle par ligne. Relu par parsePatch, le
-    // resultat rend les parametres de `edited`. Leve PatchError si `json` ne
-    // se lit pas.
+    // resultat rend les parametres de `edited`. L'objet "cc" est recrit en
+    // entier quand la table de CC differe (slice 29.C). Leve PatchError si
+    // `json` ne se lit pas.
     std::string updatePatchJson(std::string_view json, const Patch& edited, const std::filesystem::path& tableFolder = {});
 }

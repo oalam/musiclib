@@ -175,7 +175,32 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
-## [0.82.0] - 2026-12-30
+## [0.83.0] - 2026-12-30
+
+### Ajouté
+
+- [29.C] Table de CC du patch, objet `"cc"` : numéro de CC (20 à 31,
+  102 à 119) vers nom de réglage, 16 entrées au plus ; paramètre du
+  patch, réglage du bus (`bus.<nom>`) ou `level`. Sans objet : CC 20
+  `filter1.cutoff`, CC 21 `filter1.res`, CC 22 `level`. La valeur 0 à
+  127 parcourt la course de la case de page (octaves pour un réglage en
+  Hz) ; un réglage à crans prend le cran le plus proche. Un CC vers le
+  bus règle le bus qui joue, sans l'écrire dans un patch.
+- [29.C] Rampe des CC de jeu : un réglage continu, macros et niveaux de
+  cases compris, rejoint la valeur reçue en 256 échantillons (5,3 ms).
+  Jamais écouté.
+- [29.D] `C` tenue + touche d'encodeur : le réglage de la case entre
+  dans la table de CC du patch, le bandeau écrit son numéro ; avec
+  `Maj`, il en sort. Jamais essayé.
+
+### Modifié
+
+- [29.C] Les courbes des cases (octaves, durées) passent de
+  `host/Facade.cpp` à `engine/Params.h` (`courseOf`, `atCourse`) : une
+  seule règle pour les encodeurs et les CC. Les numéros de CC passent
+  de `host/Player.h` à `engine/Patch.h` (`ccmap`). Aucun rendu ne
+  change.
+
 
 ### Ajouté
 

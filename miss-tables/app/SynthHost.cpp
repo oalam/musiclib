@@ -472,6 +472,79 @@ void SynthHost::showBus()
         each.patch.bus = now;
 }
 
+namespace
+{
+    // Rang d'une case de page vers la cible d'une entree de la table de CC ; -1 : hors table.
+    int ccTargetOfCase (int id)
+    {
+        if (id >= 0 && id < param::count)
+            return id;
+        if (icon::isBus (id))
+            return ccmap::busFirst + (id - icon::busFirst);
+        return icon::isLevel (id) ? ccmap::level : -1;
+    }
+
+    // CC fixe d'un reglage (macro, niveau d'une case d'effet) ; -1 : aucun.
+    int fixedCcOf (int id)
+    {
+        if (id >= param::macroFirst && id < param::macroFirst + numMacros)
+            return ccmap::firstMacro + (id - param::macroFirst);
+        for (int c = 0; c < efx::cases; ++c)
+            if (id == param::ofFx (c, efx::value))
+                return ccmap::firstCase + c;
+        return -1;
+    }
+}
+
+int SynthHost::assignCc (int id)
+{
+    if (! partOn (focus))
+        return -1;
+    if (const int fixed = fixedCcOf (id); fixed >= 0)
+        return fixed;
+    auto& target = parts[index (focus)];
+    const CcTable before = ccTableOf (target.patch);
+    const bool own = target.patch.cc.has_value();
+    const int number = misstables::assignCc (target.patch, ccTargetOfCase (id));
+    if (number < 0 || ! target.patch.cc || (own && *target.patch.cc == before))
+        return number; // table pleine, hors table, ou deja assigne (la table par defaut reste celle par defaut)
+    target.dirty = true;
+    for (int i = 0; i < ccmap::entries; ++i)
+    {
+        const auto& entry = (*target.patch.cc)[(std::size_t) i];
+        if (own && entry == before[(std::size_t) i])
+            continue;
+        host::Event event { host::Event::Kind::ccEntry, i, (float) entry.number, host::nowMs() };
+        event.part = focus;
+        event.extra = entry.target;
+        push (event);
+    }
+    return number;
+}
+
+int SynthHost::releaseCc (int id)
+{
+    if (! partOn (focus) || fixedCcOf (id) >= 0)
+        return -1;
+    auto& target = parts[index (focus)];
+    const CcTable before = ccTableOf (target.patch);
+    const int number = misstables::releaseCc (target.patch, ccTargetOfCase (id));
+    if (number < 0)
+        return -1;
+    target.dirty = true;
+    for (int i = 0; i < ccmap::entries; ++i)
+    {
+        const auto& entry = (*target.patch.cc)[(std::size_t) i];
+        if (entry == before[(std::size_t) i])
+            continue;
+        host::Event event { host::Event::Kind::ccEntry, i, (float) entry.number, host::nowMs() };
+        event.part = focus;
+        event.extra = entry.target;
+        push (event);
+    }
+    return number;
+}
+
 void SynthHost::watch (const std::array<int, Live::cases>& ids)
 {
     watched = ids;

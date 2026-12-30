@@ -58,6 +58,18 @@ namespace misstables
         // Pas d'un LFO regle en jeu (slice 11.B) : id et valeur de
         // misstables::setStep (engine/Patch.h). Les voix qui sonnent lisent
         // la liste du patch de leur partie : le changement s'entend aussitot.
+        // CC de jeu (ARBITRAGES.md, slice 29) : `raw` de 0 a 127, pose sur
+        // toute la course du reglage. Macros (ccmap::isMacro), niveau d'une
+        // case d'effet (ccmap::isCase ; case a OFF : ignore), puis la table
+        // du patch (ccTargetOf). Un reglage continu rejoint la valeur en
+        // ccmap::glideSamples ; un reglage a crans prend le cran le plus
+        // proche, sans rampe. Un reglage du bus change le bus qui joue, pas
+        // celui que porte un patch. Rien n'est garde au patch suivant.
+        void controlChange(int part, int number, int raw);
+        // Entree de la table de CC du patch de la partie, changee en jeu
+        // (slice 29.D) : rang de 0 a ccmap::entries - 1, numero -1 = entree
+        // liberee. Un patch sans table part de celle par defaut.
+        void setCcEntry(int part, int index, int number, int target);
         void setStep(int id, float value) { setStep(0, id, value); }
         void setStep(int part, int id, float value);
         // Route reglee en jeu (ARBITRAGES.md, slice 8.H) : rang, source et
@@ -199,6 +211,15 @@ namespace misstables
             // parametres de la partie, ces reglages deplaces par leurs routes.
             std::array<float, param::count> fxParams{};
             bool fxSettingsRouted = false;
+            // Rampes des CC de jeu (slice 29.C) : reglages continus en route
+            // vers la valeur recue.
+            struct Glide
+            {
+                int id = -1; // -1 : libre
+                float target = 0.0f;
+                int left = 0; // echantillons restants
+            };
+            std::array<Glide, 32> glides{};
             float level = 1.0f;
             float pan = 0.0f;
             float patchGain = 1.0f;       // niveau du patch, lineaire : la cible
@@ -225,6 +246,8 @@ namespace misstables
         bool modulateFx(int part);
         // Voix, filtres, resonateur et effets d'une partie ; ecrit left, right
         // et les envois de la partie.
+        void glide(Part& target, int id, float value);
+        void advanceGlides(Part& target, int frames);
         void renderPart(int part, float* left, float* right, int frames, double ticksPerSample);
 
         int factor_;

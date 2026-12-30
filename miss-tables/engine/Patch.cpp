@@ -397,6 +397,33 @@ namespace misstables
             }
         }
 
+        // "cc": { "20": "filter1.cutoff", "21": "bus.delay.feedback", "22": "level" }
+        CcTable parseCc(const nlohmann::json& object)
+        {
+            if (!object.is_object())
+                throw PatchError("« cc » attend un objet : numero de CC vers nom de reglage");
+            if (object.size() > static_cast<std::size_t>(ccmap::entries))
+                throw PatchError("« cc » attend au plus 16 entrees");
+            CcTable table{};
+            std::size_t used = 0;
+            for (const auto& [key, value] : object.items())
+            {
+                int number = -1;
+                if (!key.empty() && key.size() <= 3 && key.find_first_not_of("0123456789") == std::string::npos)
+                    number = std::stoi(key);
+                if (!ccmap::allowed(number))
+                    throw PatchError("« cc » : numero hors de 20 a 31 et de 102 a 119 : " + key);
+                const int target = value.is_string() ? findCcTarget(value.get<std::string>()) : -1;
+                if (target < 0)
+                    throw PatchError("« cc » : reglage inconnu pour le CC " + key);
+                for (std::size_t i = 0; i < used; ++i)
+                    if (table[i].target == target || table[i].number == number)
+                        throw PatchError("« cc » : reglage ou numero cite deux fois : CC " + key);
+                table[used++] = {number, target};
+            }
+            return table;
+        }
+
         // "bus": { "delay.time": "1/8", "delay.feedback": 0.6, "reverb.time": 5 }
         // Les reglages absents prennent leur valeur par defaut.
         BusParams parseBus(const nlohmann::json& object)
@@ -484,6 +511,8 @@ namespace misstables
                 patch.bus = parseBus(root.at("bus"));
             if (root.contains("steps"))
                 parseSteps(root.at("steps"), patch);
+            if (root.contains("cc"))
+                patch.cc = parseCc(root.at("cc"));
             if (root.contains("level"))
             {
                 const auto& level = root.at("level");
@@ -512,6 +541,94 @@ namespace misstables
         }
     }
 
+
+    CcTable defaultCcTable()
+    {
+        CcTable table{};
+        table[0] = {20, param::ofFilter(0, flt::cutoff)};
+        table[1] = {21, param::ofFilter(0, flt::res)};
+        table[2] = {22, ccmap::level};
+        return table;
+    }
+
+    std::string ccTargetName(int target)
+    {
+        if (target >= 0 && target < param::count)
+            return paramTable()[static_cast<std::size_t>(target)].name;
+        if (ccmap::isBus(target))
+            return "bus." + busTable()[static_cast<std::size_t>(target - ccmap::busFirst)].name;
+        return target == ccmap::level ? "level" : std::string();
+    }
+
+    int findCcTarget(std::string_view name)
+    {
+        if (name == "level")
+            return ccmap::level;
+        if (name.substr(0, 4) == "bus.")
+        {
+            const int id = findBusParam(name.substr(4));
+            return id < 0 ? -1 : ccmap::busFirst + id;
+        }
+        return findParam(name);
+    }
+
+    CcTable ccTableOf(const Patch& patch)
+    {
+        return patch.cc ? *patch.cc : defaultCcTable();
+    }
+
+    int ccTargetOf(const Patch& patch, int number)
+    {
+        if (!ccmap::allowed(number))
+            return -1;
+        if (!patch.cc) // table par defaut, sans copie
+            return number == 20 ? param::ofFilter(0, flt::cutoff) : number == 21 ? param::ofFilter(0, flt::res) : number == 22 ? ccmap::level : -1;
+        for (const auto& entry : *patch.cc)
+            if (entry.number == number)
+                return entry.target;
+        return -1;
+    }
+
+    int assignCc(Patch& patch, int target)
+    {
+        if (target < 0 || target >= ccmap::targetCount)
+            return -1;
+        CcTable table = ccTableOf(patch);
+        for (const auto& entry : table)
+            if (entry.number >= 0 && entry.target == target)
+                return entry.number;
+        for (auto& entry : table)
+        {
+            if (entry.number >= 0)
+                continue;
+            for (int number = 0; number < 128; ++number)
+            {
+                bool taken = !ccmap::allowed(number);
+                for (const auto& other : table)
+                    taken = taken || other.number == number;
+                if (taken)
+                    continue;
+                entry = {number, target};
+                patch.cc = table;
+                return number;
+            }
+        }
+        return -1;
+    }
+
+    int releaseCc(Patch& patch, int target)
+    {
+        CcTable table = ccTableOf(patch);
+        for (auto& entry : table)
+            if (entry.number >= 0 && entry.target == target)
+            {
+                const int number = entry.number;
+                entry = {};
+                patch.cc = table;
+                return number;
+            }
+        return -1;
+    }
 
     void setStep(Patch& patch, int id, float value)
     {
@@ -707,6 +824,21 @@ namespace misstables
                     slot = info.values[index];
                 else
                     slot = shortest(v);
+            }
+            // Table de CC (slice 29.C) : recrite en entier quand elle differe
+            // de ce que le texte donne.
+            if (edited.cc != base.cc)
+            {
+                if (edited.cc)
+                {
+                    auto object = nlohmann::json::object();
+                    for (const auto& entry : *edited.cc)
+                        if (entry.number >= 0)
+                            object[std::to_string(entry.number)] = ccTargetName(entry.target);
+                    root["cc"] = std::move(object);
+                }
+                else
+                    root.erase("cc");
             }
             // Niveau du patch : ecrit quand il differe de ce que le texte donne.
             if (edited.levelDb != base.levelDb)

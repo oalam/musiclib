@@ -1,6 +1,6 @@
 #pragma once
 
-#include "engine/Params.h"
+#include "engine/Patch.h"
 #include "engine/Synth.h"
 #include "host/ClockFollower.h"
 #include "host/Parts.h"
@@ -33,8 +33,11 @@ namespace misstables::host
         // La profondeur passe par param (routeN.depth).
         // cc : un CC de jeu recu sur le canal d'une partie (slice 29), `note` =
         // son numero, `velocity` = sa valeur brute, de 0 a 127. Le Player en
-        // tire le reglage (cc::firstMacro, cc::firstCase).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc };
+        // tire la partie, le moteur le reglage (Synth::controlChange).
+        // ccEntry : une entree de la table de CC du patch change (slice
+        // 29.D), `note` = son rang (0 a 15), `velocity` = le numero de CC
+        // (-1 : entree liberee), `extra` = la cible (ccmap).
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -51,28 +54,6 @@ namespace misstables::host
 
     using EventQueue = ::host::SpscQueue<Event, 1024>;
 
-    // CC de jeu (ARBITRAGES.md, slice 29) : lus sur le canal de la partie,
-    // comme les notes. La valeur est absolue : 0 a 127 sur toute la plage du
-    // reglage ; -64 a 63 autour de 0 pour une case bipolaire (FILT, GAIN,
-    // LFO). C'est une valeur de jeu : elle va au moteur seul, la copie du
-    // patch que tient la fenetre ne change pas, et un patch charge l'oublie.
-    namespace cc
-    {
-        inline constexpr int firstMacro = 70; // 70 a 77 : macros 1 a 8 (29.A)
-        inline constexpr int firstCase = 80;  // 80 a 87 : niveau des cases FX1 a FX8 (29.B)
-        constexpr bool isMacro(int number) noexcept { return number >= firstMacro && number < firstMacro + numMacros; }
-        constexpr bool isCase(int number) noexcept { return number >= firstCase && number < firstCase + efx::cases; }
-        constexpr bool known(int number) noexcept { return isMacro(number) || isCase(number); }
-        // Valeur d'une case : de 0 a 1, ou de -1 a 1 (64 = 0) si elle est bipolaire.
-        constexpr float caseValue(int raw, bool bipolar) noexcept
-        {
-            if (!bipolar)
-                return static_cast<float>(raw) / 127.0f;
-            const float v = static_cast<float>(raw - 64) / 63.0f;
-            return v < -1.0f ? -1.0f : v;
-        }
-    }
-
     // Horloge monotone commune aux fils qui datent et au fil audio.
     double nowMs() noexcept;
 
@@ -80,8 +61,8 @@ namespace misstables::host
     // les canaux sont ecoutes. Note on de velocite 0 = note off ;
     // CC 120 et 123 = tout relacher. Pression par note et de canal, molette de
     // modulation (CC 1) et de hauteur : sources de modulation du patch.
-    // CC 70 a 77 et 80 a 87 : valeurs de jeu des macros et des cases d'effets
-    // (slice 29, cc::known).
+    // CC de jeu (slice 29, ccmap::known) : 70 a 77 macros, 80 a 87 cases
+    // d'effets, 20 a 31 et 102 a 119 table du patch.
     // Clock MIDI (0xF8) : mesure du tempo par le Player. Start (0xFA) : la
     // position de la clock repart de 0 (slice 7.D).
     // Faux : message ignore, out inchange.
@@ -128,7 +109,6 @@ namespace misstables::host
         void onClock(Synth& synth, double timeMs) noexcept;
         int partOf(const Synth& synth, const Event& e) const noexcept;
         void apply(Synth& synth, const Event& e) noexcept;
-        void applyCc(Synth& synth, int part, int number, int raw) noexcept;
 
         std::array<int, numParts> channels_ = defaultChannels;
         // Notes enfoncees parties a la partie 2, par canal (rang 0 a 15).

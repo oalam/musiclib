@@ -709,3 +709,52 @@ TEST_CASE("sauver ecrit un reglage de page d'effet au plus court", "[patch][fx]"
     REQUIRE(emptied.bus.has_value());
     CHECK(*emptied.bus == defaultBus());
 }
+
+// --- Slice 29.C : table de CC ------------------------------------------------
+
+TEST_CASE("table de CC : lue par nom, refusee si mal formee, ecrite quand elle change", "[patch][cc]")
+{
+    using namespace misstables;
+    const Patch plain = parsePatch(R"({"name": "t"})");
+    CHECK_FALSE(plain.cc.has_value());
+    CHECK(ccTargetOf(plain, 20) == param::ofFilter(0, flt::cutoff));
+    CHECK(ccTargetOf(plain, 21) == param::ofFilter(0, flt::res));
+    CHECK(ccTargetOf(plain, 22) == ccmap::level);
+    CHECK(ccTargetOf(plain, 23) == -1);
+
+    const std::string text = R"({"name": "t", "cc": {"20": "filter1.res", "102": "bus.reverb.time", "31": "level"}})";
+    const Patch patch = parsePatch(text);
+    REQUIRE(patch.cc.has_value());
+    CHECK(ccTargetOf(patch, 20) == param::ofFilter(0, flt::res));
+    CHECK(ccTargetOf(patch, 102) == ccmap::busFirst + bus::reverbTime);
+    CHECK(ccTargetOf(patch, 31) == ccmap::level);
+    CHECK(ccTargetOf(patch, 21) == -1); // la table du patch remplace celle par defaut
+
+    CHECK_THROWS_AS(parsePatch(R"({"cc": {"70": "filter1.res"}})"), PatchError);   // numero d'un bloc fixe
+    CHECK_THROWS_AS(parsePatch(R"({"cc": {"20": "nulle.part"}})"), PatchError);    // reglage inconnu
+    CHECK_THROWS_AS(parsePatch(R"({"cc": {"20": "filter1.res", "21": "filter1.res"}})"), PatchError); // cite deux fois
+    CHECK_THROWS_AS(parsePatch(R"({"cc": ["filter1.res"]})"), PatchError);
+
+    // Assigner : premiere entree libre, plus petit numero libre ; deja assigne : meme numero.
+    Patch edited = plain;
+    const int drive = findParam("fx.dist.mix");
+    REQUIRE(drive >= 0);
+    CHECK(assignCc(edited, drive) == 23);
+    CHECK(assignCc(edited, drive) == 23);
+    CHECK(assignCc(edited, ccmap::busFirst + bus::delayFeedback) == 24);
+    CHECK(assignCc(edited, -1) == -1);
+    const Patch back = parsePatch(updatePatchJson(R"({"name": "t"})", edited));
+    REQUIRE(back.cc.has_value());
+    CHECK(*back.cc == *edited.cc);
+    CHECK(ccTargetOf(back, 23) == drive);
+    // Retirer, puis table pleine au bout de 16 entrees.
+    CHECK(releaseCc(edited, drive) == 23);
+    CHECK(ccTargetOf(edited, 23) == -1);
+    Patch full = plain;
+    int placed = 0;
+    for (int id = 0; id < 40; ++id)
+        placed += assignCc(full, id) >= 0 ? 1 : 0;
+    CHECK(placed == ccmap::entries - 3); // 16 entrees, dont les 3 de la table par defaut
+    // Sans changement de table, le texte ne gagne pas d'objet "cc".
+    CHECK(updatePatchJson(R"({"name": "t"})", plain).find("\"cc\"") == std::string::npos);
+}

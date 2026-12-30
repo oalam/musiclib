@@ -235,6 +235,9 @@ namespace misstables::icon
         // Vrai (slice 14.D, groupe tenu sur le Digitone) : les 8 valeurs
         // chiffrees, en gros, a la place des dessins ; le nom dessous.
         bool values = false;
+        // Mention ecrite au bandeau a la place de la valeur de l'encodeur
+        // touche (slice 29.D : « CC 23 » a l'assignation d'un reglage).
+        std::string notice{};
     };
     // Valeur d'un reglage en clair, toujours ecrite (label se tait quand le
     // dessin suffit) : celle que montre l'encodeur touche.

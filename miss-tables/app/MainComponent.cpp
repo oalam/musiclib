@@ -254,6 +254,7 @@ namespace
         juce::AudioDeviceSelectorComponent selector;
     };
 
+    constexpr int ccKey = 0x08; // code macOS de la touche C : assigner un reglage a la table de CC (slice 29.D)
     constexpr int valuesKey = 0x09; // code macOS de la touche V : valeurs chiffrees (slice 14.D)
 
     /** Touche tenue : etat physique lu aupres de macOS par son code de touche ; ailleurs, le suivi de JUCE. */
@@ -480,9 +481,37 @@ void MainComponent::pollKeyboard()
     // Retour arriere tenue (NO du Digitone) + touche d'encodeur : le reglage revient a son defaut.
     const bool no = ! alt && ! option && keyDown (keys::mac::backspace, juce::KeyPress::backspaceKey);
 
+    // C tenue + touche d'encodeur (slice 29.D) : le reglage de la case entre dans la table de
+    // CC du patch, le bandeau dit son numero ; avec Maj, il en sort. Une fois par appui.
+    const bool assigning = ! alt && ! option && ! no && keyDown (ccKey, 'C');
+    if (! assigning && ! ccNotice.empty())
+    {
+        ccNotice.clear();
+        ccDone = -1;
+        screensStale = true;
+    }
+
     // Encodeurs : la touche tenue tourne. Les deux sens tenus ensemble s'annulent.
     for (int i = 0; i < keys::encoders; ++i)
     {
+        if (assigning)
+        {
+            const bool down = keyDown (keys::mac::turnRight[i], keys::turnRight[i]) || keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]);
+            if (down && ccDone != i)
+            {
+                ccDone = i;
+                touchTicks = 0;
+                facade.touch (i);
+                const int id = facade.page().ids[(size_t) i];
+                const int number = mods.isShiftDown() ? host.releaseCc (id) : host.assignCc (id);
+                ccNotice = number < 0 ? (mods.isShiftDown() ? "NO CC" : "CC FULL")
+                                      : (mods.isShiftDown() ? "CC OFF " : "CC ") + std::to_string (number);
+                screensStale = true;
+            }
+            else if (! down && ccDone == i)
+                ccDone = -1;
+            continue;
+        }
         const int steps = keys::stepsPerPoll
                         * ((keyDown (keys::mac::turnRight[i], keys::turnRight[i]) ? 1 : 0)
                            - (keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]) ? 1 : 0));
@@ -773,6 +802,7 @@ void MainComponent::timerCallback()
         icon::Marks marks = facade.marks();
         marks.part = part;
         marks.values = showValues;
+        marks.notice = ccNotice;
         for (int which = 0; which < numParts; ++which)
             marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
                                                               : (which == part ? std::string ("OFF") : std::string());

@@ -259,6 +259,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `Ctrl` + `Maj` + `Retour arrière` | en `EDIT` : les 8 cases de la page à leurs défauts |
 | `Ctrl` + `Entrée` | en `EDIT` : tirage au hasard des cases de la page, nouveau à chaque appui. Épargnés : `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case (`LVL`, `NLVL`), le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT` : les 8 valeurs chiffrées à la place des dessins |
+| `C` tenue + touche d'encodeur | en `EDIT` : le réglage de la case entre dans la table de CC du patch, le bandeau écrit son numéro (`CC 23`) ; avec `Maj`, il en sort |
 | `X` | menu des réglages des effets, à la place de SHIFT + `FX` de la boîte : la page du premier effet réglable de la chaîne (`FX.DIST`, `FX.COMB`...). Flèches haut, bas : l'effet suivant dans l'ordre des cases, puis la page `BUS` (`RISE`, `DRV`, `LCUT`). `KILL`, `LOFI` et `GAIN` n'ont pas de page. `X` de nouveau : retour aux 8 cases. Dans les deux modes |
 | `P` | page `PERF` : les macros 1 à 4 des deux parties, partie 1 sur l'écran gauche (encodeurs 1 à 4), partie 2 sur le droit (encodeurs 5 à 8) ; `P` de nouveau ou une flèche la quitte. La ligne du haut nomme la zone de chaque bouton d'écran de la MK2 ; une macro que le patch ne route nulle part reste vide |
 | `Cmd` + `S` | sauver |
@@ -412,7 +413,16 @@ partie, les CC 80 à 87 le niveau de ses cases d'effets `FX1` à `FX8`
 (64 = 0 pour une case `FILT`, `GAIN` ou `LFO`). Ce sont des valeurs de
 jeu, faites pour les verrous par pas de la DT2 (`VAL` d'une track
 MIDI) : elles ne sont pas écrites dans le patch, et un patch chargé les
-oublie. La clock et le Start valent pour les deux.
+oublie.
+
+Tout autre réglage se verrouille par la table de CC du patch : 16
+entrées au plus (une track de la DT2 n'a que 16 `VAL`), sur les CC 20 à
+31 et 102 à 119. Sans table, un patch répond au CC 20 (fréquence du
+filtre 1), au CC 21 (sa résonance) et au CC 22 (niveau du patch). Pour
+y mettre un réglage : `C` tenue, puis la touche de son encodeur ; le
+bandeau écrit le numéro à assigner au `VAL` de la DT2. La valeur 0 à
+127 parcourt toute la course de la case. Format dans le fichier :
+[Le patch](20-patch.md). La clock et le Start valent pour les deux.
 
 Une note garde la partie de son enfoncement. Si la partie 2 s'allume, ou
 si son canal change, pendant qu'une note est tenue, le relâchement

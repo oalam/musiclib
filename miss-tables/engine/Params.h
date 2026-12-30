@@ -298,4 +298,12 @@ namespace misstables
 
     // Indice d'un parametre par son nom, -1 s'il n'existe pas.
     int findParam(std::string_view name);
+
+    // Course d'un reglage, de 0 a 1 : la place d'une valeur sur la course
+    // d'une case de page, et retour. En octaves pour un reglage en Hz, en
+    // racine cubique pour une duree d'enveloppe (.attack, .decay, .release,
+    // .delay partant de 0), lineaire sinon. Une seule regle pour les
+    // encodeurs de la facade et pour les CC de jeu (slice 29.C).
+    double courseOf(const ParamInfo& info, double value);
+    double atCourse(const ParamInfo& info, double course);
 }

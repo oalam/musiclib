@@ -47,6 +47,7 @@ namespace misstables
             limiter_.prepare(sampleRate);
         }
         target.patch = patch;
+        target.glides.fill({}); // les valeurs de jeu sont oubliees (slice 29)
         target.on = true;
         target.patchGain = target.patchGainNow = patchGainOf(patch.levelDb);
         chooseBus();
@@ -85,7 +86,100 @@ namespace misstables
         if (!valid(part) || id < 0 || id >= param::count)
             return;
         const auto& info = paramTable()[static_cast<std::size_t>(id)];
-        parts_[static_cast<std::size_t>(part)].patch.params[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
+        Part& target = parts_[static_cast<std::size_t>(part)];
+        // Le dernier venu l'emporte : une rampe de CC en cours s'arrete.
+        for (auto& each : target.glides)
+            if (each.id == id)
+                each = {};
+        target.patch.params[static_cast<std::size_t>(id)] = std::clamp(value, info.min, info.max);
+    }
+
+    void Synth::glide(Part& target, int id, float value)
+    {
+        Part::Glide* slot = nullptr;
+        for (auto& each : target.glides)
+            if (each.id == id)
+                slot = &each;
+        for (auto& each : target.glides)
+            if (slot == nullptr && each.id < 0)
+                slot = &each;
+        if (slot == nullptr) // toutes prises : la valeur est posee d'un coup
+            target.patch.params[static_cast<std::size_t>(id)] = value;
+        else
+            *slot = {id, value, ccmap::glideSamples};
+    }
+
+    void Synth::advanceGlides(Part& target, int frames)
+    {
+        for (auto& each : target.glides)
+        {
+            if (each.id < 0)
+                continue;
+            float& now = target.patch.params[static_cast<std::size_t>(each.id)];
+            if (frames >= each.left)
+            {
+                now = each.target;
+                each = {};
+                continue;
+            }
+            now += (each.target - now) * static_cast<float>(frames) / static_cast<float>(each.left);
+            each.left -= frames;
+        }
+    }
+
+    void Synth::controlChange(int part, int number, int raw)
+    {
+        if (!valid(part))
+            return;
+        Part& target = parts_[static_cast<std::size_t>(part)];
+        raw = std::clamp(raw, 0, 127);
+        const double course = static_cast<double>(raw) / 127.0;
+        if (ccmap::isMacro(number))
+        {
+            glide(target, param::ofMacro(number - ccmap::firstMacro), static_cast<float>(course));
+            return;
+        }
+        if (ccmap::isCase(number))
+        {
+            const int slot = number - ccmap::firstCase;
+            const int type = static_cast<int>(target.patch.params[static_cast<std::size_t>(param::ofFx(slot, efx::type))]);
+            if (type == efx::off)
+                return; // case vide : rien a regler
+            const bool bipolar = type == efx::filt || type == efx::gain || type == efx::lfo;
+            glide(target, param::ofFx(slot, efx::value), ccmap::caseValue(raw, bipolar));
+            return;
+        }
+        const int id = ccTargetOf(target.patch, number);
+        if (id < 0)
+            return;
+        if (id == ccmap::level)
+        {
+            // Le gain rejoint deja sa cible en douceur (patchGainNow).
+            target.patchGain = patchGainOf(static_cast<float>(patchlevel::minDb + course * (patchlevel::maxDb - patchlevel::minDb)));
+            return;
+        }
+        const bool onBus = ccmap::isBus(id);
+        const auto& info = onBus ? busTable()[static_cast<std::size_t>(id - ccmap::busFirst)] : paramTable()[static_cast<std::size_t>(id)];
+        float value = static_cast<float>(atCourse(info, course));
+        if (!info.continuous || !info.values.empty())
+            value = std::round(value); // reglage a crans : le plus proche
+        value = std::clamp(value, info.min, info.max);
+        if (onBus)
+            busParams_[static_cast<std::size_t>(id - ccmap::busFirst)] = value; // le bus qui joue, pas celui d'un patch
+        else if (info.continuous)
+            glide(target, id, value);
+        else
+            setParam(part, id, value);
+    }
+
+    void Synth::setCcEntry(int part, int index, int number, int target)
+    {
+        if (!valid(part) || index < 0 || index >= ccmap::entries)
+            return;
+        Patch& patch = parts_[static_cast<std::size_t>(part)].patch;
+        if (!patch.cc)
+            patch.cc = defaultCcTable();
+        (*patch.cc)[static_cast<std::size_t>(index)] = number < 0 ? ccmap::Entry{} : ccmap::Entry{number, target};
     }
 
     void Synth::setStep(int part, int id, float value)
@@ -343,6 +437,7 @@ namespace misstables
     void Synth::renderPart(int part, float* left, float* right, int frames, double ticksPerSample)
     {
         Part& target = parts_[static_cast<std::size_t>(part)];
+        advanceGlides(target, frames);
         const auto& params = target.patch.params;
         const int n = frames * factor_;
         std::fill_n(bufferLeft_.begin(), n, 0.0f);

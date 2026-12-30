@@ -87,6 +87,8 @@ private:
     bool screensStale = true; // la page ou une valeur a change : a redessiner
     bool scopeWasLive = false; // l'oscilloscope tracait au dessin precedent : la queue du resonateur se dessine, puis un trait plat
     icon::PerfValues heardMacros {}; // macros jouees au dessin precedent (slice 29) : la page PERF suit un CC recu
+    std::string ccNotice; // mention du bandeau pendant que C est tenue (slice 29.D) : « CC 23 »
+    int ccDone = -1;      // encodeur deja traite pendant cet appui
     bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
     bool showValues = false;  // V tenue : les 8 valeurs chiffrees a la place des dessins (slice 14.D)
     std::uint32_t randomState = 0; // etat du tirage de Ctrl + Entree, avance a chaque appui

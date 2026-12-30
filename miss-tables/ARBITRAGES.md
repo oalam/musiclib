@@ -9521,7 +9521,7 @@ Fait le même jour côté `mr-brain` (v0.89.1), sans changement de l'app :
 sur la page PERF, `mr-brain` incruste le pattern de la DT2, `SAVED` ou
 `UNSAVED`, la partie visée et un témoin de notes.
 
-## Slice 29 : les CC de la DT2 règlent les macros, les effets, puis tout paramètre du patch (cadrée le 2026-12-29, arbitrée le 2026-12-30 ; 29.A et 29.B codées le 2026-12-30, v0.82.0, jamais essayées)
+## Slice 29 : les CC de la DT2 règlent les macros, les effets, puis tout paramètre du patch (cadrée le 2026-12-29, arbitrée le 2026-12-30 ; 29.A à 29.D codées le 2026-12-30, v0.83.0, jamais essayées)
 
 Exemple visé : track 13 de la DT2 en machine MIDI, `VAL3` assigné au
 CC 72. Trig du pas 5 tenu, encodeur de `VAL3` tourné à 110 : ce pas
@@ -9711,6 +9711,65 @@ change. 3. `VAL9` verrouillé à 127 sur un pas : ce pas seul sature.
 4. Changer de patch : les valeurs reviennent à celles du patch, la DT2
 les repose au premier trig. 5. `PATCH NOT SAVED` ne doit pas
 apparaître.
+
+### État de la 29.C et de la 29.D (codées le 2026-12-30, v0.83.0, 449 tests verts, jamais essayées)
+
+« oui toute la slice » (utilisateur, 2026-12-30) : la lecture de l'état
+précédent était trop courte, 29.C et 29.D ne sont pas suspendues.
+
+- **Table du patch** (proposition 10) : objet `"cc"`, lu et écrit par
+  `engine/Patch.cpp` ; 16 entrées, numéros 20 à 31 et 102 à 119. Cible :
+  un paramètre par son nom de `engine/Params.cpp` (`filter1.cutoff`, et
+  non `cutoff` comme dans l'exemple de la proposition), un réglage du
+  bus par `bus.<nom>`, le niveau du patch par `level`. Un objet `"cc"`
+  remplace la table par défaut en entier.
+- **Table par défaut** (proposition 11), arrêtée : CC 20
+  `filter1.cutoff`, CC 21 `filter1.res`, CC 22 `level`. CC 23 à 27 sans
+  cible.
+- **Course** (proposition 2) : celle de la case de page, par les mêmes
+  fonctions que les encodeurs (`courseOf`, `atCourse`, montées de
+  `host/Facade.cpp` dans `engine/Params.h`) : octaves pour un réglage en
+  Hz, racine cubique pour une durée. Réglage à crans : le plus proche.
+- **Bus** (proposition 9) : le CC écrit le bus qui joue
+  (`busParams_`), pas l'objet `"bus"` d'un patch du moteur. Le prochain
+  patch chargé rechoisit le bus.
+- **Rampe** (proposition 13) : aucune rampe n'existait pour les
+  encodeurs. Rampe propre aux CC : linéaire, 256 échantillons
+  (256 / 48 000 = 5,3 ms), avancée à chaque bloc ; 32 rampes par
+  partie, au-delà la valeur est posée d'un coup. Elle vaut aussi pour
+  les macros et les niveaux de cases de la 29.A et de la 29.B. Un
+  réglage posé depuis la fenêtre arrête la rampe.
+- **Assigner depuis une page** (proposition 12) : geste choisi sans
+  arbitrage, `C` tenue + touche d'encodeur, sur le modèle de `Retour
+  arrière` tenue + touche d'encodeur ; `Maj` en plus retire. Le bandeau
+  écrit `CC 23`, `CC OFF 23`, `CC FULL` ou `NO CC`. **Geste à
+  confirmer** ; rien depuis la MK2.
+
+**Questions du cadrage, tranchées par défaut sur le « proposé »** :
+valeur absolue ; une valeur reçue survit à un changement de pattern
+sans changement de patch ; le dernier venu l'emporte entre encodeur et
+CC ; canal 16 : les commandes de la MK2 l'emportent (elles sont lues
+avant). **Paramètres sans sens en cours de note** : acceptés dans la
+table, sans garde.
+
+**Limites connues** :
+
+- Une case de machine de la source se cite par son nom de table
+  (`findParam`), pas par le nom que lui donne son modèle.
+- Un CC vers une durée d'enveloppe ne vaut qu'à la note suivante (la
+  durée est lue à la note).
+- La rampe retarde de 5 ms un verrou posé avec sa note : l'attaque
+  part de l'ancienne valeur. À écouter sur un filtre ; `glideSamples`
+  se règle dans `engine/Patch.h`.
+- La page d'un réglage ne dit pas qu'il est dans la table, hors du
+  geste `C`.
+
+**Plan d'essai**, à la suite de celui de la 29.A : 6. `VAL5` sur le
+CC 20 : le filtre 1 suit, de fermé à ouvert. 7. `C` + touche de la case
+`MIX` de `FX.DIST` : le bandeau écrit `CC 23` ; `VAL6` sur le CC 23,
+verrou sur un pas. 8. `Cmd` + `S`, patch rechargé : le CC 23 vaut
+toujours. 9. CC vers `bus.delay.feedback` : la queue s'allonge, le
+témoin de retouche ne s'allume pas.
 
 ## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33, quatre points arbitrés, propositions à confirmer, rien de codé)
 

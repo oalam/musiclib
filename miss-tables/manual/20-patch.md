@@ -54,6 +54,14 @@ garde sa valeur par défaut.
   défauts, le bus prend le sien ; si les deux en portent, celui de la
   partie 1 ; si aucun n'en porte, le bus revient aux défauts. Le choix
   est refait à chaque patch chargé.
+- `cc` : objet facultatif, la table de CC du patch : numéro de CC vers
+  nom de réglage (`"cc": {"20": "filter1.cutoff", "23": "fx.dist.mix",
+  "24": "bus.delay.feedback", "25": "level"}`). 16 entrées au plus, sur
+  les numéros 20 à 31 et 102 à 119 ; un réglage du bus s'écrit `bus.` +
+  son nom. Un CC reçu sur le canal de la partie pose la valeur du
+  réglage, de 0 à 127 sur toute sa course, sans retoucher le patch.
+  Sans cet objet : CC 20 `filter1.cutoff`, CC 21 `filter1.res`, CC 22
+  `level`.
 - `level` : nombre facultatif, le niveau du patch en dB, de -24 à 12
   (`"level": 4`). Il sert à mettre deux patchs à égalité : il agit
   après les effets d'insert et la case `GAIN`, donc sans changer ce qui

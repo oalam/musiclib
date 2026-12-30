@@ -765,7 +765,7 @@ Deux parties, chacune avec son patch, jouées sur deux canaux MIDI.
   canal est lue aussi : elle pose la même valeur sur toutes les notes
   tenues de la partie.
 
-### CC de jeu (29.A et 29.B, codées le 2026-12-30, jamais essayées)
+### CC de jeu (slice 29, codée le 2026-12-30, jamais essayée)
 
 Exemple : track 13 de la DT2 en machine MIDI, `VAL3` assigné au CC 72.
 Trig du pas 5 tenu, `VAL3` tourné à 110 : ce pas seul joue avec la
@@ -776,6 +776,34 @@ renvoie la valeur de la track.
 |---|---|---|
 | 70 à 77 | macros 1 à 8 de la partie | 0 à 127 = 0 à 1 |
 | 80 à 87 | niveau des cases `FX1` à `FX8` de la partie (`fxN.value`) | 0 à 127 = 0 à 1 ; case `FILT`, `GAIN` ou `LFO` : 64 = 0, 0 = -1, 127 = +1 ; case à `OFF` : ignoré |
+| 20 à 31, 102 à 119 | table du patch, 16 entrées au plus (29.C) | 0 à 127 sur toute la course du réglage, celle de sa case de page : en octaves pour un réglage en Hz ; réglage à crans : le cran le plus proche |
+
+**Table du patch** : objet `"cc"` à la racine, numéro de CC vers nom de
+réglage. Un paramètre par son nom, un réglage du bus par `bus.` + son
+nom, le niveau du patch par `level`.
+
+```json
+"cc": { "20": "filter1.cutoff", "23": "fx.dist.mix", "24": "bus.delay.feedback", "25": "level" }
+```
+
+- Sans objet `"cc"`, la table par défaut : CC 20 `filter1.cutoff`,
+  CC 21 `filter1.res`, CC 22 `level`. Un objet `"cc"` la remplace en
+  entier.
+- Patch refusé, avec le motif : numéro hors de 20 à 31 et de 102 à 119,
+  réglage inconnu, réglage ou numéro cité deux fois, plus de 16 entrées.
+- Tout paramètre de la table est accepté, à crans compris (table
+  d'onde, type de machine) : un changement de machine en cours de note
+  peut claquer.
+- **Bus** : le CC règle le bus qui joue, sur le canal de l'une ou
+  l'autre partie. Il n'est écrit dans aucun patch ; le prochain patch
+  chargé rend le bus du patch qui fait foi.
+- **Assigner depuis une page** (29.D) : `C` tenue + touche d'un
+  encodeur. Le réglage de la case prend la première entrée libre, sur
+  le plus petit numéro libre ; le bandeau l'écrit (`FILTER1 FREQ CC
+  23`). Déjà assigné, macro ou niveau de case : le bandeau redit le
+  numéro. `CC FULL` : 16 entrées prises. Avec `Maj` : le réglage sort
+  de la table (`CC OFF 23`). La table changée marque le patch
+  retouché ; `Cmd` + `S` l'écrit.
 
 - **Canal** : comme les notes. Le canal de la partie 2 règle la
   partie 2 si elle est allumée, tout autre canal la partie 1.
@@ -789,9 +817,12 @@ renvoie la valeur de la track.
   celle du patch au repos.
 - **Envois** : `DLY`, `REV` et `CHOR` sont des cases ; leur niveau passe
   par le CC de leur case. Les CC 88 à 90 restent libres.
-- Pas de lissage : la valeur est posée à sa place dans le bloc.
-- La table est tenue dans `host/Player.h` (`cc::firstMacro`,
-  `cc::firstCase`). Rien à coder dans `mr-brain`, qui recopie déjà les
+- **Rampe** : un réglage continu rejoint la valeur reçue en
+  256 échantillons (256 / 48 000 = 5,3 ms, `ccmap::glideSamples`), à
+  régler à l'écoute. Un réglage à crans et un réglage du bus sont posés
+  d'un coup ; le niveau du patch glisse comme depuis la page `AMP`.
+- Les numéros sont tenus dans `engine/Patch.h` (`ccmap`), la réception
+  dans `Synth::controlChange`. Rien à coder dans `mr-brain`, qui recopie déjà les
   CC des canaux 13 et 14 (sa tranche 34.A).
 
 ## Effets (en service)
@@ -1109,6 +1140,7 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
 | `Ctrl` + `Retour arrière` | en `EDIT`, la page revient à l'état sauvé (le patch tel que lu ou écrit dans son fichier) ; avec `Maj`, la page aux défauts |
 | `Ctrl` + `Entrée` | en `EDIT`, tirage au hasard des cases de la page, nouveau à chaque appui ; épargne `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case et le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT`, les 8 valeurs chiffrées à la place des dessins |
+| `C` tenue + touche d'encodeur | en `EDIT`, le réglage de la case entre dans la table de CC du patch, le bandeau dit son numéro (slice 29.D) ; avec `Maj`, il en sort |
 | `X` | menu des réglages des effets (slice 26.B), à la place de SHIFT + `FX` : la page du premier effet réglable de la chaîne ; flèches haut, bas : l'effet suivant, puis `BUS` ; `X` de nouveau : retour aux 8 cases |
 | `Cmd` + `S` | écrit le patch dans son fichier |
 
@@ -1681,7 +1713,7 @@ ARBITRAGES.md, sous le même nom.
 | 26 | une case `FX` = un effet = son niveau ; les seconds (`COMB2`, `DIST2`...) quittent les cases pour une page de réglages par effet, écrite dans le patch quand elle s'écarte des défauts | | cadrée le 2026-12-28 (ARBITRAGES.md, « Slice 26 ») ; 7 points arbitrés le 2026-12-29 (menu de pages par SHIFT + `FX`, delay / réverbe / chorus des Elektron) ; chorus en envoi commun, 12 constantes ouvertes ; pages de réglages confirmées le même jour ; 26.A codée le 2026-12-29 (seconds sortis des cases, 12 constantes ouvertes, 409 tests verts, jamais écoutée) ; 26.B codée le 2026-12-29 (menu des réglages `FXSET`, 11 pages `FX.<effet>` et `BUS`, pictogrammes, écriture au plus court, touche `X` du Mac, 414 tests verts, jamais essayée) ; 26.C codée le 2026-12-29 (une route déplace un réglage de page continu, 416 tests verts, jamais écoutée) ; 26.D : les 40 patchs migrés le 2026-12-29 (`miss-tables-render --migrate`, rendu identique à l'octet), manuel repris le même jour ; 26.E codée le 2026-12-29 (page delay des Elektron, 8 cases ; les échos ne vont plus à la réverbe que par `delay.reverb`, 15 patchs changent de son) ; 26.F codée le 2026-12-29 (page réverbe des Elektron, 7 cases ; `lowcut` remplacé par `delay.hpf` et `reverb.hpf`, 11 patchs migrés, 6 changent de son, 427 tests verts, jamais écoutée) ; 26.G codée le 2026-12-29 (chorus en envoi commun dans le bus, page chorus des Elektron, 7 cases ; les 24 patchs à `CHOR` changent de son, 434 tests verts, jamais écoutée) ; reste SHIFT + bouton 8 côté `mr-brain` ; v0.79.0 |
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B (transformée inverse réelle de pffft) codée le 2026-12-29 sur la branche `slice-27b`, 398 tests verts, transformée 5,7 fois plus rapide sur le Mac, jamais écoutée ; 27.C (fondu vectorisé, `STRETCH` sans puissance par harmonique) codée le 2026-12-29 sur la même branche, 399 tests verts, `2 trait.` en x4 de 430,8 à 236,1 µs par bloc sur le Mac et de 14 487,8 à 8 114,9 µs sur le Pi 3, fondu sans gain sur le Pi 3 (cause à profiler), jamais écoutée ; 27.D (borne de bande du cycle en x2 et x4) écoutée par l'utilisateur le 2026-12-29 (« la différence n'est pas flagrante, ça vaut l'optimisation ») et codée le même jour, 400 tests verts, `2 trait.` en x4 à 152,4 µs par bloc sur le Mac et 4 762,0 µs sur le Pi 3 (14 487,8 avant la slice, 3,0 fois moins) ; slice ramenée sur `master` le 2026-12-29 par un commit de fusion repéré par le tag `miss-tables-slice-27-fusion` (annulable par `git revert -m 1`) ; v0.80.0 |
 | 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, jamais écoutée) ; 28.B codée le 2026-12-29 (patch demandé par son nom, SysEx `7D 04` et `7D 05`, jamais essayée) ; 28.C codée le 2026-12-29 (nom du patch en place rendu à `mr-brain`, SysEx `7D 06`, 430 tests verts, jamais essayée) ; v0.81.0 |
-| 29 | les CC de la DT2 règlent le synthé : macros (CC 70 à 77), niveau des cases d'effets et envois (CC 80 à 90), puis tout paramètre par une table `"cc"` du patch (16 entrées, le plafond des `VAL` de la DT2) ; valeurs de jeu, non écrites dans le patch | 0.82.0 | cadrée le 2026-12-29, arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 29 ») ; remplace la tranche 21.B ; 29.A et 29.B codées le 2026-12-30, jamais essayées ; 29.C et 29.D suspendues (question 8 de la slice 33) |
+| 29 | les CC de la DT2 règlent le synthé : macros (CC 70 à 77), niveau des cases d'effets et envois (CC 80 à 90), puis tout paramètre par une table `"cc"` du patch (16 entrées, le plafond des `VAL` de la DT2) ; valeurs de jeu, non écrites dans le patch | 0.82.0, 0.83.0 | cadrée le 2026-12-29, arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 29 ») ; remplace la tranche 21.B ; 29.A à 29.D codées le 2026-12-30, jamais essayées |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

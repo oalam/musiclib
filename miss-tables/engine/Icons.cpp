@@ -2798,7 +2798,8 @@ namespace misstables::icon
         const int touched = marks.touched >= 0 && marks.touched < 8 && page.ids[static_cast<std::size_t>(marks.touched)] >= 0 ? marks.touched : -1;
         const std::string held = touched < 0 ? std::string{}
                                              : longName(page.ids[static_cast<std::size_t>(touched)], page.names[static_cast<std::size_t>(touched)], patch)
-                                                   + "=" + valueText(page.ids[static_cast<std::size_t>(touched)], patch);
+                                                   + (marks.notice.empty() ? "=" + valueText(page.ids[static_cast<std::size_t>(touched)], patch)
+                                                                           : " " + marks.notice);
         const bool parts = marks.part >= 0;
         const auto part = [&](int which)
         {

@@ -10,6 +10,7 @@
 #include "engine/Source.h"
 #include "engine/TableBank.h"
 
+#include <cmath>
 #include <utility>
 
 namespace misstables
@@ -333,5 +334,48 @@ namespace misstables
             if (t[i].name == name)
                 return static_cast<int>(i);
         return -1;
+    }
+
+    namespace
+    {
+        enum class Curve { linear, octaves, time };
+
+        bool endsWith(std::string_view text, std::string_view tail)
+        {
+            return text.size() >= tail.size() && text.substr(text.size() - tail.size()) == tail;
+        }
+
+        Curve curveOf(const ParamInfo& info)
+        {
+            if (info.octaves)
+                return Curve::octaves;
+            if (info.min == 0.0f && (endsWith(info.name, ".attack") || endsWith(info.name, ".decay") || endsWith(info.name, ".release") || endsWith(info.name, ".delay")))
+                return Curve::time;
+            return Curve::linear;
+        }
+    }
+
+    double courseOf(const ParamInfo& info, double v)
+    {
+        const double min = info.min, max = info.max;
+        switch (curveOf(info))
+        {
+            case Curve::octaves: return std::log(v / min) / std::log(max / min);
+            case Curve::time:    return std::cbrt(v / max);
+            case Curve::linear:  break;
+        }
+        return (v - min) / (max - min);
+    }
+
+    double atCourse(const ParamInfo& info, double t)
+    {
+        const double min = info.min, max = info.max;
+        switch (curveOf(info))
+        {
+            case Curve::octaves: return min * std::pow(max / min, t);
+            case Curve::time:    return max * t * t * t;
+            case Curve::linear:  break;
+        }
+        return min + t * (max - min);
     }
 }

@@ -589,8 +589,17 @@ TEST_CASE("MIDI : les CC 70 a 77 et 80 a 87 sont des CC de jeu, les voisins sont
     REQUIRE(mh::fromMidi(0xb0 | 13, 87, 0, 5.0, e));
     CHECK(e.kind == Event::Kind::cc);
     CHECK(e.channel == 14);
-    for (int number : {69, 78, 79, 88, 20, 102})
+    REQUIRE(mh::fromMidi(0xb0 | 12, 20, 64, 5.0, e)); // table du patch (29.C)
+    CHECK(e.kind == Event::Kind::cc);
+    REQUIRE(mh::fromMidi(0xb0 | 12, 119, 64, 5.0, e));
+    for (int number : {69, 78, 79, 88, 19, 32, 101})
         CHECK_FALSE(mh::fromMidi(0xb0 | 12, static_cast<std::uint8_t>(number), 64, 5.0, e));
+}
+
+namespace
+{
+    // Un reglage continu rejoint la valeur recue en ccmap::glideSamples.
+    constexpr int glide = misstables::ccmap::glideSamples + blockSize;
 }
 
 TEST_CASE("CC 70 a 77 : la macro de la partie du canal prend la valeur, un patch charge l'oublie", "[host][player][cc]")
@@ -600,13 +609,13 @@ TEST_CASE("CC 70 a 77 : la macro de la partie du canal prend la valeur, un patch
     rig.synth.loadPatch(1, defaultPatch());
     const float before = rig.synth.param(1, param::ofMacro(2));
     rig.queue.push(midi(0xb0, 13, 72, 110));
-    rig.render(blockSize, 0.0);
+    rig.render(glide, 0.0);
     CHECK(rig.synth.param(0, param::ofMacro(2)) == Catch::Approx(110.0f / 127.0f));
     CHECK(rig.synth.param(1, param::ofMacro(2)) == before); // l'autre partie ne bouge pas
 
     rig.queue.push(midi(0xb0, 14, 77, 127));
     rig.queue.push(midi(0xb0, 14, 70, 0));
-    rig.render(blockSize, 0.0);
+    rig.render(glide, 0.0);
     CHECK(rig.synth.param(1, param::ofMacro(7)) == 1.0f);
     CHECK(rig.synth.param(1, param::ofMacro(0)) == 0.0f);
 
@@ -622,7 +631,7 @@ TEST_CASE("CC 80 a 87 : niveau de la case, de 0 a 1, de -1 a 1 pour une case bip
     const auto cc = [&](int number, int value)
     {
         rig.queue.push(midi(0xb0, 13, number, value));
-        rig.render(blockSize, 0.0);
+        rig.render(glide, 0.0);
     };
     rig.synth.setParam(0, param::ofFx(0, efx::type), static_cast<float>(efx::dist));
     rig.synth.setParam(0, param::ofFx(1, efx::type), static_cast<float>(efx::filt));
@@ -640,4 +649,72 @@ TEST_CASE("CC 80 a 87 : niveau de la case, de 0 a 1, de -1 a 1 pour une case bip
     REQUIRE(static_cast<int>(rig.synth.param(0, param::ofFx(2, efx::type))) == efx::off);
     cc(82, 100);
     CHECK(rig.synth.param(0, param::ofFx(2, efx::value)) == 0.0f);
+}
+
+TEST_CASE("CC de la table du patch : table par defaut, table du patch, rampe, cran, bus", "[host][player][cc]")
+{
+    using namespace misstables;
+    Rig rig;
+    const auto cc = [&](int number, int value, int frames = glide)
+    {
+        rig.queue.push(midi(0xb0, 13, number, value));
+        rig.render(frames, 0.0);
+    };
+    const int cutoff = param::ofFilter(0, flt::cutoff);
+    const int res = param::ofFilter(0, flt::res);
+
+    // Sans objet "cc" : CC 20 frequence du filtre 1, en octaves ; CC 21 resonance.
+    cc(20, 0);
+    CHECK(rig.synth.param(0, cutoff) == Catch::Approx(flt::minHz));
+    cc(20, 127);
+    CHECK(rig.synth.param(0, cutoff) == Catch::Approx(flt::maxHz));
+    cc(21, 127);
+    CHECK(rig.synth.param(0, res) == 1.0f);
+    cc(23, 127); // hors table : rien
+    // Rampe : apres un bloc, la resonance est en route, pas arrivee.
+    cc(21, 0, blockSize);
+    CHECK(rig.synth.param(0, res) < 1.0f);
+    CHECK(rig.synth.param(0, res) > 0.0f);
+    rig.render(glide, 0.0);
+    CHECK(rig.synth.param(0, res) == 0.0f);
+    // Le dernier venu l'emporte : un reglage pose a la main arrete la rampe.
+    cc(21, 127, blockSize);
+    rig.synth.setParam(0, res, 0.25f);
+    rig.render(glide, 0.0);
+    CHECK(rig.synth.param(0, res) == 0.25f);
+
+    // Table du patch : un reglage a crans prend le cran le plus proche, sans rampe.
+    Patch patch = parsePatch(R"({"name": "t", "cc": {"24": "fx.dist.type", "25": "bus.delay.feedback", "26": "filter1.res"}})");
+    rig.synth.loadPatch(0, patch);
+    const int type = findParam("fx.dist.type");
+    cc(24, 127, blockSize);
+    CHECK(rig.synth.param(0, type) == paramTable()[static_cast<std::size_t>(type)].max);
+    cc(20, 0); // la table par defaut ne vaut plus
+    CHECK(rig.synth.param(0, cutoff) == patch.params[static_cast<std::size_t>(cutoff)]);
+    // Bus : le bus qui joue change, le patch n'en porte toujours pas.
+    cc(25, 127, blockSize);
+    CHECK(rig.synth.bus(bus::delayFeedback) == Catch::Approx(busTable()[bus::delayFeedback].max));
+    CHECK(rig.synth.busOwner() == -1);
+    // Un patch charge rend les valeurs du patch et les defauts du bus.
+    cc(26, 127);
+    rig.synth.loadPatch(0, patch);
+    CHECK(rig.synth.param(0, res) == patch.params[static_cast<std::size_t>(res)]);
+    CHECK(rig.synth.bus(bus::delayFeedback) == defaultBus()[bus::delayFeedback]);
+}
+
+TEST_CASE("evenement ccEntry : une entree de la table change en jeu", "[host][player][cc]")
+{
+    using namespace misstables;
+    Rig rig;
+    const int res = param::ofFilter(1, flt::res);
+    Event e{Event::Kind::ccEntry, 3, 30.0f, 0.0};
+    e.extra = res;
+    rig.queue.push(e);
+    rig.queue.push(midi(0xb0, 13, 30, 127));
+    rig.render(glide, 0.0);
+    CHECK(rig.synth.param(0, res) == 1.0f);
+    // La table par defaut est devenue celle du patch : le CC 21 vaut toujours.
+    rig.queue.push(midi(0xb0, 13, 21, 127));
+    rig.render(glide, 0.0);
+    CHECK(rig.synth.param(0, param::ofFilter(0, flt::res)) == 1.0f);
 }
