@@ -267,8 +267,9 @@ class VirtualSysexIn:
 
 
 class SysexIn(VirtualSysexIn):
-    """Port d'entrée d'une autre app, ouvert par son nom, dont seuls les SysEx comptent
-    (34.D : les écrans dessinés par miss-tables)."""
+    """Port d'entrée d'une autre app, ouvert par son nom : ses SysEx (34.D : les écrans
+    dessinés par miss-tables), sans F0 ni F7, et ses notes et CC de canal (40.D), octets
+    bruts."""
 
     @classmethod
     def open(cls, hint: str) -> SysexIn:
@@ -278,6 +279,10 @@ class SysexIn(VirtualSysexIn):
         def callback(msg: Any) -> None:
             if msg.type == "sysex":
                 inbox.put(tuple(msg.data))
+            elif msg.type in ("note_on", "note_off", "control_change"):
+                # 40.D : notes et CC des séquences SEQ des tracks de la DT2, à relayer ;
+                # l'octet d'état (0x80 et plus) les distingue d'un SysEx (0x7D en tête)
+                inbox.put(tuple(msg.bytes()))
 
         try:
             return cls(mido.open_input(name, callback=callback), inbox)

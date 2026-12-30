@@ -531,6 +531,7 @@ class Engine:
         self._grid_sent: tuple[int, int] | None = None  # (track, page) demandés à l'app
         self._grid_asked = 0  # instant de la demande
         self._grid_down: dict[int, _GridHold] = {}  # pads de pas tenus
+        self._grid_locks: dict[int, int] = {}  # 40.D : CC verrouillés par ce geste, vidé au relâché
         self._last_note: dict[int, int] = {}  # track → dernière note partie des pads
         # 40.C : source de DUPLICATE ("step" ou "page", track, rang) ; ERASE bref armé
         self._grid_copy: tuple[str, int, int] | None = None
@@ -1239,6 +1240,9 @@ class Engine:
             return []
         if (part := self.synth_part) is not None:  # 34.C : la page affichée par l'app
             return [(now, m) for m in self._synth_turn(index, delta, part, now)]
+        if self.grid_mode and self._grid_down:
+            self._grid_lock(index, delta, now)
+            return []
         if self.faders.page[index - 1][1] == PITCH_BEND and "SHIFT" not in self._held_buttons:
             self.last_control = "PB: hold SHIFT"
             return []
@@ -2697,6 +2701,49 @@ class Engine:
 
     # --- mode SEQ (slice 40.B) : façade du séquenceur de miss-tables ---------------
 
+    def _grid_lock(self, index: int, delta: int, now: int) -> None:
+        """40.D : pad de pas tenu + encodeur sur une track de la DT2. Le CC de la case est
+        verrouillé sur les pads tenus, dans l'app ; rien ne part vers la DT2 et la valeur
+        de la track ne change pas. Le tour part de la valeur de la track, ou de celle
+        posée par ce geste (`mr-brain` ne connaît pas un verrou déjà posé sur le pas)."""
+        name, param = self.faders.page[index - 1]
+        if param == PITCH_BEND or param in self.faders.fixed or not self._reachable(self.track):
+            self.last_control = f"SEQ LOCK: no {name}"
+            return
+        steps = self.faders.steps(index, delta, now)
+        if steps == 0:
+            return
+        before = self._grid_locks.get(param, self.faders.value(self.track, param))
+        value = max(0, min(127, before + steps))
+        self._grid_locks[param] = value
+        self._remote.append(remote.seq_lock_cc(self.track - 1, param, value))
+        self.last_control = f"T{self.track:02d} LOCK {name} {value}"
+
+    def on_seq_relay(self, data: tuple[int, ...], now: int) -> list[Timed]:
+        """40.D : note ou CC de canal émis par l'app pour la séquence `SEQ` d'une track de
+        la DT2 (canal = track), relayé tel quel vers la DT2. Tracks 1 à 12 et 15 seulement
+        (`remote.RELAY_TRACKS`) ; un CC relayé est un verrou de pas, la valeur de la track
+        gardée par les faders ne change pas."""
+        if len(data) != 3 or data[1] > 127 or data[2] > 127:
+            return []
+        kind, channel = data[0] & 0xF0, data[0] & 0x0F
+        if channel + 1 not in remote.RELAY_TRACKS:
+            return []
+        if kind == 0x90 and data[2] > 0:
+            return self._journal_out([(now, NoteOn(channel, data[1], data[2]))], "seq")
+        if kind in (0x80, 0x90):
+            return [(now, NoteOff(channel, data[1]))]
+        if kind == 0xB0 and data[1] != self.faders.mute_cc:
+            return self._journal_out([(now, ControlChange(channel, data[1], data[2]))], "seq")
+        return []
+
+    def on_seq_free(self, track: int, cc: int, now: int) -> list[Timed]:
+        """40.D : le verrou d'un CC cesse (`7D 13` de l'app) : la valeur de la track, celle
+        des faders, est rendue à la DT2. `track` de 0 à 15."""
+        if track + 1 not in remote.RELAY_TRACKS or cc == self.faders.mute_cc:
+            return []
+        return [(now, ControlChange(track, cc, self.faders.value(track + 1, cc)))]
+
     def on_seq_page(self, page: remote.SeqPage, now: int) -> None:
         """L'app rend l'état de la page demandée (quand il change, redit chaque seconde)."""
         if page != self.grid:
@@ -2742,6 +2789,8 @@ class Engine:
             if hold is None:
                 return []
             del self._grid_down[pad]
+            if not self._grid_down:
+                self._grid_locks.clear()  # 40.D : le geste de verrou est fini
             if hold.sent is None:  # relâché avant la fin de la fenêtre
                 self._grid_fire(hold)
             self._remote.append(remote.seq_release(hold.track, hold.step))
@@ -2754,10 +2803,12 @@ class Engine:
                 return []
             step = self.grid_page * remote.SEQ_PAGE_STEPS + pad_step(pad)
             track = self.track - 1
-            if "ERASE" in self._held_buttons:  # 40.C : ERASE tenu + pad, le pas est vidé
+            if "ERASE" in self._held_buttons:
+                # 40.C, revu à la 33.D.2 de miss-tables : ERASE tenu + pad retire les verrous
+                # du pas, ou vide le pas s'il n'en porte pas (l'app tranche)
                 self._consumed.add(pad)
                 self._seq_erase_used = True
-                self._remote.append(remote.seq_clear(track, remote.CLEAR_STEP, step))
+                self._remote.append(remote.seq_clear(track, remote.CLEAR_LOCKS, step))
                 self.last_control = f"SEQ STEP {step + 1} CLEAR"
                 return []
             if "DUPLICATE" in self._held_buttons:  # 40.C : le premier pad est la source
@@ -2790,6 +2841,7 @@ class Engine:
                 self._remote.append(remote.seq_release(hold.track, hold.step))
             self._consumed.add(pad)  # pas de note au relâché dans le mode suivant
         self._grid_down.clear()
+        self._grid_locks.clear()
 
     def _grid_group(self, index: int, shift: bool) -> None:
         """GROUP n en SEQ : la page n. SHIFT + GROUP n : la séquence s'arrête à la fin de
@@ -3925,8 +3977,15 @@ class Engine:
                 elif page.head == page.page * remote.SEQ_PAGE_STEPS + step:
                     pads[index] = (LED_MAX, LED_MAX, LED_MAX)
                 else:
-                    trig = page.steps[step] == remote.STEP_TRIG
-                    pads[index] = color if trig else scale(color, dim)
+                    state = page.steps[step]
+                    if state == remote.STEP_LOCKED:  # trig verrouillé : éclairci vers le blanc
+                        pads[index] = (
+                            (color[0] + LED_MAX) // 2,
+                            (color[1] + LED_MAX) // 2,
+                            (color[2] + LED_MAX) // 2,
+                        )
+                    else:
+                        pads[index] = color if state == remote.STEP_TRIG else scale(color, dim)
             elif self.seq_mode and "NAVIGATE" not in held:
                 # les 16 pas, à la couleur de la track ; NAVIGATE tenu : le clavier
                 step = pad_step(pad)

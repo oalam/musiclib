@@ -13,6 +13,7 @@ from mr_brain.config import Config
 from mr_brain.engine import (
     KEYBOARD_GROUP,
     NOTE_OFF_MIN_NS,
+    ControlChange,
     Engine,
     NoteOff,
     NoteOn,
@@ -3643,7 +3644,7 @@ def test_seq_duplicate_copies_steps_pages_and_the_whole_sequence(cfg: Config) ->
 def test_seq_erase_clears_a_step_a_page_and_the_sequence_in_two_taps(cfg: Config) -> None:
     eng = _grid_ready(cfg, track=5)
     btn(eng, "ERASE", t=SECOND)
-    assert _hit(eng, 14, SECOND) == [(0x7D, 0x10, 4, 0, 1)]  # le pas 2
+    assert _hit(eng, 14, SECOND) == [(0x7D, 0x10, 4, 3, 1)]  # pas 2 : ses verrous, sinon le pas
     out = eng.handle(ButtonEvent("GROUP_B", True), SECOND)
     assert _sysex(out) == [(0x7D, 0x10, 4, 1, 1)] and eng.grid_page == 0  # la page B
     assert _sysex(eng.handle(ButtonEvent("ERASE", False), SECOND)) == []  # ERASE a servi
@@ -3687,3 +3688,36 @@ def test_freeze_needs_notes_and_a_running_transport(cfg: Config) -> None:
     btn(stopped, "DUPLICATE")
     assert _sysex(stopped.handle(ButtonEvent("PAD_MODE", True), 4 * MS)) == []
     assert stopped.mode == "ARPG" and stopped.last_control.startswith("SEQ COPY:")
+
+
+def test_seq_relay_sends_the_app_notes_and_locks_to_the_dt2_tracks(cfg: Config) -> None:
+    eng = Engine(cfg)
+    assert eng.on_seq_relay((0x90, 36, 110), MS) == [(MS, NoteOn(0, 36, 110))]  # track 1
+    assert eng.on_seq_relay((0x80, 36, 0), MS) == [(MS, NoteOff(0, 36))]
+    assert eng.on_seq_relay((0x9E, 60, 0), MS) == [(MS, NoteOff(14, 60))]  # track 15, vélocité 0
+    assert eng.on_seq_relay((0x9C, 60, 100), MS) == []  # track 13 : une partie du synthé
+    assert eng.on_seq_relay((0x9F, 40, 100), MS) == []  # track 16 : pas relayée
+    assert eng.on_seq_relay((0x90, 36), MS) == []
+    before = eng.faders.value(3, 74)
+    assert eng.on_seq_relay((0xB2, 74, 100), MS) == [(MS, ControlChange(2, 74, 100))]
+    assert eng.faders.value(3, 74) == before  # un verrou ne change pas la valeur de la track
+    assert eng.on_seq_free(2, 74, MS) == [(MS, ControlChange(2, 74, before))]  # fin du verrou
+    assert eng.on_seq_free(15, 74, MS) == []
+    assert eng.on_seq_relay((0xB2, eng.faders.mute_cc, 1), MS) == []  # jamais un mute
+
+
+def test_seq_pad_held_and_encoder_locks_a_cc_in_the_app(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    name, param = eng.faders.page[0]
+    before = eng.faders.value(5, param)
+    eng.handle(PadEvent(_index(14), True, 3000), SECOND)
+    eng.tick(SECOND + 100 * MS)  # la frappe est partie à la fin de la fenêtre de vélocité
+    out = eng.handle(EncoderEvent(1, 40, 0), SECOND + 500 * MS) + eng.tick(SECOND + 501 * MS)
+    locks = [d for d in _sysex(out) if d[1] == 0x12]
+    assert locks and locks[-1][:4] == (0x7D, 0x12, 4, param)
+    assert all(not isinstance(m, ControlChange) for _, m in out)  # rien vers la DT2
+    assert eng.faders.value(5, param) == before  # la valeur de la track ne bouge pas
+    assert eng.last_control == f"T05 LOCK {name} {locks[-1][4]}"
+    assert locks[-1][4] > before or before == 127
+    eng.handle(PadEvent(_index(14), False, 0), 2 * SECOND)
+    assert eng._grid_locks == {}

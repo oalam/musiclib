@@ -92,6 +92,11 @@ SYSEX_SEQ_COPY_TRACK = 0x0F  # 7D 0F <track source> <track cible> : la séquence
 SYSEX_SEQ_CLEAR = 0x10  # 7D 10 <track> <étendue> <rang>
 SYSEX_SEQ_WRITE = 0x11  # 7D 11 <track> <pas> <vélocité> <quarts de pas> <note>
 CLEAR_STEP, CLEAR_PAGE, CLEAR_ALL = 0, 1, 2  # étendue de `seq_clear`
+CLEAR_LOCKS = 3  # miss-tables 33.D.2 : verrous du pas retirés ; sans verrou, le pas est vidé
+SYSEX_SEQ_LOCK_CC = 0x12  # 7D 12 <track 0 à 15> <cc> <valeur> : verrou sur les pads tenus (40.D)
+SYSEX_SEQ_FREE_CC = 0x13  # 7D 13 <track> <cc>, de l'app : fin du verrou, valeur de track à rendre
+SEQ_DT_TRACKS = 16  # rangs 0 à 15 : les tracks de la DT2 ; 16 et 17 : les parties
+RELAY_TRACKS = frozenset((*range(1, 13), 15))  # tracks dont l'app joue la SEQ vers la DT2 (40.D)
 SYSEX_SEQ_PAGE = 0x0B  # 7D 0B <track> <page> <longueur - 1> <lecture> <pas> <16 états>
 SEQ_TRACKS = 18  # 0 à 15 : tracks de la DT2 ; 16 et 17 : parties du synthé
 SEQ_PAGES = 8
@@ -99,6 +104,7 @@ SEQ_PAGE_STEPS = 16
 STEP_BEYOND = 0  # au-delà de la longueur de la séquence
 STEP_EMPTY = 1
 STEP_TRIG = 2
+STEP_LOCKED = 3  # trig qui porte au moins un verrou (miss-tables 33.D.2)
 
 
 class SeqRangeError(ValueError):
@@ -167,9 +173,27 @@ def seq_copy_track(source: int, target: int) -> PatchSysex:
 def seq_clear(track: int, scope: int, index: int = 0) -> PatchSysex:
     """Vider : `CLEAR_STEP` (le pas `index`), `CLEAR_PAGE` (la page `index`), `CLEAR_ALL`
     (tous les pas de la séquence, la longueur reste)."""
-    if scope not in (CLEAR_STEP, CLEAR_PAGE, CLEAR_ALL):
+    if scope not in (CLEAR_STEP, CLEAR_PAGE, CLEAR_ALL, CLEAR_LOCKS):
         raise SeqRangeError(f"SEQ clear: scope {scope}")
     return _seq(SYSEX_SEQ_CLEAR, track, scope, index)
+
+
+def seq_lock_cc(track: int, cc: int, value: int) -> PatchSysex:
+    """40.D : pad de pas tenu + encodeur sur une track de la DT2 (0 à 15). L'app verrouille
+    le CC sur les pads tenus de la track et l'émet au passage du pas."""
+    if track >= SEQ_DT_TRACKS:
+        raise SeqRangeError(f"SEQ lock: track {track} is a synth part")
+    return _seq(SYSEX_SEQ_LOCK_CC, track, cc, value)
+
+
+def seq_free_cc(data: Sequence[int]) -> tuple[int, int] | None:
+    """`7D 13 <track> <cc>` reçu de l'app : le verrou du CC cesse, la valeur de la track
+    est à rendre à la DT2. Rend (track de 0 à 15, cc), ou rien."""
+    if len(data) != 4 or data[0] != SYSEX_ID or data[1] != SYSEX_SEQ_FREE_CC:
+        return None
+    if data[2] >= SEQ_DT_TRACKS or data[3] > 127:
+        return None
+    return data[2], data[3]
 
 
 def seq_write(track: int, step: int, velocity: int, quarters: int, note: int) -> PatchSysex:
@@ -188,7 +212,7 @@ class SeqPage:
     page: int  # 0 à 7
     length: int  # longueur de la séquence, de 1 à 128
     head: int | None  # pas en cours, de 0 à 127 dans la séquence ; None : à l'arrêt
-    steps: tuple[int, ...]  # 16 états : STEP_BEYOND, STEP_EMPTY ou STEP_TRIG
+    steps: tuple[int, ...]  # 16 états : STEP_BEYOND, STEP_EMPTY, STEP_TRIG ou STEP_LOCKED
 
 
 def seq_page(data: Sequence[int]) -> SeqPage | None:
@@ -197,7 +221,12 @@ def seq_page(data: Sequence[int]) -> SeqPage | None:
         return None
     track, page, length, running, head = data[2:7]
     steps = tuple(data[7:])
-    if track >= SEQ_TRACKS or page >= SEQ_PAGES or running > 1 or any(v > STEP_TRIG for v in steps):
+    if (
+        track >= SEQ_TRACKS
+        or page >= SEQ_PAGES
+        or running > 1
+        or any(v > STEP_LOCKED for v in steps)
+    ):
         return None
     return SeqPage(track, page, length + 1, head if running else None, steps)
 

@@ -470,6 +470,10 @@ def cmd_play(
                         engine.on_synth_patch(*place, now)  # 39.B : patch en place dans l'app
                     elif (seq_state := remote.seq_page(data)) is not None:
                         engine.on_seq_page(seq_state, now)  # 40.B : état de la page de SEQ
+                    elif data and data[0] >= 0x80:  # 40.D : note ou CC d'une SEQ, vers la DT2
+                        emit(engine.on_seq_relay(data, now))
+                    elif (freed := remote.seq_free_cc(data)) is not None:
+                        emit(engine.on_seq_free(*freed, now))  # 40.D : fin d'un verrou de CC
                     else:
                         synth_screens.feed(data, now)
             if trackz_in is not None:

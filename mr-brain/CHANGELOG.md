@@ -5,6 +5,31 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+## [0.94.0] - 2026-12-30
+
+### Ajouté
+
+- [40.D] Relais des séquences `SEQ` des tracks de la DT2 : les notes et
+  les CC que l'app `miss-tables` émet sur son port (canal = track, sa
+  33.G) partent vers la DT2, pour les tracks 1 à 12 et 15
+  (`remote.RELAY_TRACKS`, `Engine.on_seq_relay`). `SysexIn` lit aussi
+  les notes et les CC de canal.
+- [40.D] Verrou d'un CC : en `SEQ` sur une track de la DT2, pad de pas
+  tenu + encodeur envoie `7D 12` à l'app (`remote.seq_lock_cc`,
+  `Engine._grid_lock`) ; rien ne part vers la DT2, la valeur de la
+  track ne change pas. Fin d'un verrou (`7D 13` de l'app) : la valeur
+  de la track est rendue à la DT2 (`Engine.on_seq_free`).
+- 564 tests verts (3 nouveaux). Jamais essayé.
+
+## [0.93.0] - 2026-12-30
+
+### Modifié
+
+- [40] Compléments de la 40.B et de la 40.C pour les verrous de
+  `miss-tables` (sa 33.D.2) : état 3 d'un pas (trig verrouillé), pad à
+  la couleur de la track éclaircie vers le blanc ; ERASE tenu + pad
+  envoie l'étendue 3 de `7D 10` (verrous du pas, sinon le pas).
+
 ## [0.92.0] - 2026-12-30
 
 ### Ajouté

@@ -3434,7 +3434,7 @@ Détail dans `SPEC.md`, « Ranger depuis la MK2 ». Choix posés en codant,
 pattern » ; aide-mémoire, état, hub des projets ; `SPEC.md`. Écrit
 sans essai sur la DT2 : à relire après le premier essai.
 
-## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30 ; 40.A et 40.B arbitrées et codées le 2026-12-30, v0.91.0 ; 40.C codée le 2026-12-30, v0.92.0 ; jamais essayées ; proposition 11 à confirmer)
+## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30 ; 40.A et 40.B arbitrées et codées le 2026-12-30, v0.91.0 ; 40.C codée le 2026-12-30, v0.92.0 ; 40.D codée le 2026-12-30, v0.94.0 ; jamais essayées ; proposition 11 à confirmer)
 
 Le séquenceur lui-même est cadré dans `miss-tables/ARBITRAGES.md`
 (« Notes du 2026-12-30 », slice 33), qui fait foi pour ce que porte un
@@ -3640,6 +3640,42 @@ pages de `SEQ` (4 à 7, 12 ; après 33.B), 40.A et 40.B codées ensemble
 le 2026-12-30 ; 40.C copier, vider, copie
 d'un `ARPG` ou d'une `ASEQ` (8 à 10 ; après 33.E) ; 40.D relais des
 notes et des CC de l'app vers la DT2 (après 33.G) ; 40.E manuel.
+
+**Arbitré le 2026-12-30 pour la 40.D** (réponses de l'utilisateur) :
+
+- **Tracks relayées** : 1 à 12 et 15. La 16 (kick fantôme) n'est pas
+  jouée par `SEQ` ; les 13 et 14 sont les parties du synthé.
+- **Ordre** : la 40.D attend la 33.D (verrous) puis la 33.G de
+  `miss-tables`, pas de tranche réduite aux notes. La 33.D est cadrée
+  dans `miss-tables/ARBITRAGES.md` (« 33.D : verrous des parties »), à
+  arbitrer ; elle demande ici un complément de la 40.B (état 3 d'un
+  pas : trig verrouillé) et de la 40.C (ERASE + pad).
+
+**État de la 40.D (codée le 2026-12-30, v0.94.0, 564 tests verts,
+jamais essayée)**, après les compléments de la v0.93.0 (état 3,
+étendue 3 de `7D 10`) : `Engine.on_seq_relay`, `on_seq_free`,
+`_grid_lock`, `remote.seq_lock_cc`, `seq_free_cc`, `RELAY_TRACKS`,
+`SysexIn` ouvert aux notes et CC de canal.
+
+**Écarts et choix de la 40.D, à confirmer** :
+
+1. **Valeur de départ d'un verrou de CC** : la valeur de la track, ou
+   celle posée pendant ce geste. `mr-brain` ne connaît pas un verrou
+   déjà posé sur le pas : le reprendre repart de la valeur de la track.
+2. **Écrans** : pad tenu, les pages de la track ne montrent pas les
+   valeurs du pas ; le tour s'écrit sur la ligne de contrôle
+   (`T05 LOCK LVL 66`).
+3. **Non verrouillables** : pitch bend, réglages globaux (FX CONTROL
+   CH), track de l'AUTO CHANNEL ; le CC de mute n'est jamais relayé.
+4. **Écoute** : le tour ne s'entend pas tant que le pas n'est pas
+   joué.
+5. **Mute** : une note relayée vers une track mutée part quand même ;
+   la DT2 décide.
+6. **Journal de session** : notes et CC relayés notés avec l'origine
+   `seq`.
+7. **Encodeur tourné avant la fin de la fenêtre de vélocité** : la
+   frappe n'est pas encore dite à l'app, le verrou est perdu.
+8. **Heure** : relais au fil de la boucle (1 ms), par l'ordonnanceur.
 
 ## Modes : live et design
 

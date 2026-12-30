@@ -86,7 +86,7 @@ def test_seq_messages_to_the_app() -> None:
     with pytest.raises(remote.SeqRangeError):
         remote.seq_copy_track(0, 18)
     with pytest.raises(remote.SeqRangeError):
-        remote.seq_clear(0, 3)
+        remote.seq_clear(0, 4)
     with pytest.raises(remote.SeqRangeError):
         remote.seq_write(0, 0, 0, 4, 60)
     with pytest.raises(remote.SeqRangeError):
@@ -117,4 +117,18 @@ def test_seq_page_from_the_app() -> None:
     assert remote.seq_page((0x7D, 0x06, 1, 2, *b"pad/brume")) is None  # nom d'un patch
     assert remote.seq_page((0x7D, 0x0B, 18, 0, 15, 0, 0, *steps)) is None  # track 19
     assert remote.seq_page((0x7D, 0x0B, 0, 0, 15, 0, 0, *steps[:15])) is None  # 15 états
-    assert remote.seq_page((0x7D, 0x0B, 0, 0, 15, 0, 0, 3, *steps[1:])) is None  # état inconnu
+    locked = remote.seq_page((0x7D, 0x0B, 0, 0, 15, 0, 0, 3, *steps[1:]))  # miss-tables 33.D.2
+    assert locked is not None and locked.steps[0] == remote.STEP_LOCKED
+    assert remote.seq_page((0x7D, 0x0B, 0, 0, 15, 0, 0, 4, *steps[1:])) is None  # état inconnu
+
+
+def test_seq_cc_locks_of_the_dt2_tracks() -> None:
+    assert remote.seq_lock_cc(2, 74, 100).data == (0x7D, 0x12, 2, 74, 100)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_lock_cc(16, 74, 100)  # une partie du synthé
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_lock_cc(2, 74, 128)
+    assert remote.seq_free_cc((0x7D, 0x13, 2, 74)) == (2, 74)
+    assert remote.seq_free_cc((0x7D, 0x13, 16, 74)) is None
+    assert remote.seq_free_cc((0x7D, 0x13, 2)) is None
+    assert {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15} == remote.RELAY_TRACKS
