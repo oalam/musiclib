@@ -39,7 +39,7 @@ Rend des messages datés `(instant_ns, message)` que l'ordonnanceur envoie.
 - Session (`session.py`) : `snapshot` et `restore` des derniers réglages
   (banque, pattern, track, faders, mutes), sans rien envoyer à la DT2.
 - Slice 8 : mode unique (live et design fusionnés, `modes.py` retiré). Pads
-  en MPC (table `mpc` : tranche sur le canal de sa track) ou en clavier
+  en MPC (table `mpc`, retirés en 40.A) ou en clavier
   (disposition de la banque sur la track sélectionnée), PAD MODE bascule.
   Une banque courante (PC reçu ou GROUP seul), une quantize, menu et
   PATTERN + pad toujours disponibles. Les mentions live / design ci-dessus
@@ -232,7 +232,7 @@ MidiOut = (
 )
 MODIFIERS = ("MUTE", "SELECT", "SOLO")  # tenus, + pad : commande, pas de note (36.B)
 # slice 36.A : un seul mode à la fois, on en sort en entrant dans un autre
-Mode = Literal["MPC", "KEYS", "ARPG", "ASEQ", "SYNTH"]
+Mode = Literal["KEYS", "SEQ", "ARPG", "ASEQ", "SYNTH"]
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
 RANDOM_VELOCITY = 100  # note tenue de `play --random`
 SEQ_ACCENT = 0.5  # LED d'un pas accentué : blanc à mi-force, le pas lu reste le plus vif
@@ -277,6 +277,18 @@ LOOP_SETTINGS = {
 class _Attack:
     start: int
     peak: int
+
+
+@dataclass
+class _GridHold:
+    """Pad de pas tenu en `SEQ` (40.B) : la track et le pas dits à l'app à la frappe, gardés
+    jusqu'au relâché même si la page ou la track change."""
+
+    track: int  # 0 à 15
+    step: int  # 0 à 127 dans la séquence
+    start: int
+    peak: int  # pression la plus forte de la fenêtre de vélocité
+    sent: int | None = None  # pression dite à l'app ; None : frappe pas encore envoyée
 
 
 @dataclass
@@ -511,7 +523,14 @@ class Engine:
         self._consumed: set[int] = set()  # pads frappés avec un modificateur
         self.last_touch: tuple[int, int] | None = None  # (encodeur 1-8, instant) pour l'écran
         self.last_hit: tuple[int, int, int, int] | None = None  # (pad, note, vélocité, instant)
-        self.last_hit_mpc = False  # dernière frappe jouée en MPC (écran : label et cible)
+        # --- mode SEQ (slice 40.B) : façade du séquenceur de l'app miss-tables ---
+        self.grid_page = 0  # page affichée sur les pads (0 à 7, GROUP A à H)
+        self.grid: remote.SeqPage | None = None  # dernier état rendu par l'app
+        self._grid_seen: int | None = None  # instant de cet état
+        self._grid_sent: tuple[int, int] | None = None  # (track, page) demandés à l'app
+        self._grid_asked = 0  # instant de la demande
+        self._grid_down: dict[int, _GridHold] = {}  # pads de pas tenus
+        self._last_note: dict[int, int] = {}  # track → dernière note partie des pads
         # 36.B : SOLO tenu + pads = groupe de tracks que les encodeurs règlent ensemble ;
         # au relâché le groupe se vide et chaque valeur tournée revient
         self._latched: dict[int, int] = {}  # pads du groupe → track visée
@@ -561,14 +580,18 @@ class Engine:
         return f"SYN{self.overlay_part + 1}" if self.mode == "SYNTH" else self.mode
 
     @property
-    def mpc(self) -> bool:
-        """Pads en MPC (table `mpc`) ; False : clavier."""
-        return self.mode == "MPC"
+    def grid_mode(self) -> bool:
+        """Mode SEQ (40.B) : pads = les 16 pas d'une page de la séquence de la track
+        sélectionnée, tenue par l'app `miss-tables` ; GROUP A à H = la page."""
+        return self.mode == "SEQ"
 
     @property
-    def keyboard(self) -> bool:
-        """Pads en clavier (vue détaillée à l'écran) ; False : MPC."""
-        return not self.mpc
+    def grid_state(self) -> remote.SeqPage | None:
+        """État de la page affichée, s'il vient bien de la track et de la page demandées."""
+        page = self.grid
+        if page is None or not self.grid_mode:
+            return None
+        return page if (page.track, page.page) == (self.track - 1, self.grid_page) else None
 
     @property
     def arp_mode(self) -> bool:
@@ -971,6 +994,9 @@ class Engine:
                 self.last_control = "NOTES ?"
         elif mode == "KEYS":  # le mode est déjà affiché : seule la gamme
             self.last_control = self.layout.name
+        elif mode == "SEQ":  # la page est demandée à l'app au prochain tick (`_grid_sync`)
+            self._grid_sent = None
+            self.last_control = f"SEQ {track_label(self.track)} {GROUPS[self.grid_page]}"
         if self.arp_mode:
             self.repeat_held = False
             self._repeats.clear()
@@ -981,6 +1007,8 @@ class Engine:
         reste en fond, comme la séquence."""
         self._seq_down.clear()
         self._arp_residue.clear()
+        if old == "SEQ" and new != "SEQ":  # pads de pas tenus : relâchés pour l'app
+            self._grid_drop()
         held = self.arp_hold and bool(self._arp_notes)
         if old == "ARPG" and new not in ("ARPG", "ASEQ") and not held:
             self._leave_arp()
@@ -2482,11 +2510,11 @@ class Engine:
 
     def _latch(self, pad: int) -> None:
         """SOLO tenu : un tap ajoute la track n du pad n au groupe, un second la retire
-        (grille des tracks, jamais la table `mpc`)."""
+        (grille des tracks)."""
         if self._latched.pop(pad, None) is not None:
             self.last_control = f"PERF -T{pad:02d}"
             return
-        track = pad  # SOLO : pad n = track n, en MPC comme en clavier
+        track = pad  # SOLO : pad n = track n
         if self._reachable(track):
             self._latched[pad] = track
             self.last_control = f"PERF +T{track:02d}"
@@ -2656,6 +2684,114 @@ class Engine:
         self.patterns_path = path
         self._patch_due = None
         self._remote += [remote.patch_prepare(0, name) for name in table.names()]
+
+    # --- mode SEQ (slice 40.B) : façade du séquenceur de miss-tables ---------------
+
+    def on_seq_page(self, page: remote.SeqPage, now: int) -> None:
+        """L'app rend l'état de la page demandée (quand il change, redit chaque seconde)."""
+        if page != self.grid:
+            self.leds_dirty = True
+        self.grid, self._grid_seen = page, now
+
+    def _grid_tick(self, now: int, window: int) -> None:
+        """Page demandée à l'app quand la track ou la page change, redemandée tant qu'elle
+        ne rend rien (app relancée) ; frappes dont la fenêtre de vélocité est écoulée."""
+        for hold in self._grid_down.values():
+            if hold.sent is None and now - hold.start >= window:
+                self._grid_fire(hold)
+        if not self.grid_mode:
+            return
+        want = (self.track - 1, self.grid_page)
+        seen = self._grid_seen
+        silent = seen is None or now - seen > PATCH_FRESH_NS
+        if want != self._grid_sent or (silent and now - self._grid_asked > PATCH_FRESH_NS):
+            if want != self._grid_sent:
+                self.leds_dirty = True
+            self._grid_sent, self._grid_asked = want, now
+            self._remote.append(remote.seq_view(*want))
+
+    def _grid_note(self, track: int) -> int:
+        """Note d'un trig posé sur `track` : la dernière partie des pads sur cette track,
+        sinon la tonique de la banque à l'octave du clavier (le pad 1 de `KEYS`)."""
+        return self._last_note.get(track, pad_note(self.layout, 1))
+
+    def _grid_fire(self, hold: _GridHold) -> None:
+        vel = velocity(self.cfg.velocity, hold.peak)
+        note = self._grid_note(hold.track + 1)
+        hold.sent = 0
+        self._remote.append(remote.seq_press(hold.track, hold.step, vel, note))
+        self.last_control = f"SEQ STEP {hold.step + 1}"
+
+    def _grid_pad(self, pad: int, ev: PadEvent, now: int) -> list[Timed]:
+        """Pad en SEQ : un pas de la page affichée, joué par l'app. La frappe part à la fin
+        de la fenêtre de vélocité, avec la note de la track ; pad tenu, la pression suit,
+        à l'échelle de l'aftertouch, seulement quand elle monte (l'app garde la plus
+        forte) ; le relâché est dit à l'app, qui retire un pas déjà posé si l'appui est bref."""
+        hold = self._grid_down.get(pad)
+        if not ev.pressed:
+            if hold is None:
+                return []
+            del self._grid_down[pad]
+            if hold.sent is None:  # relâché avant la fin de la fenêtre
+                self._grid_fire(hold)
+            self._remote.append(remote.seq_release(hold.track, hold.step))
+            self.leds_dirty = True
+            return []
+        if hold is None:
+            if self.grid_state is None:
+                self._note("SEQ: NO SYNTH")  # l'app ne rend pas la page : rien à poser
+                self._consumed.add(pad)
+                return []
+            step = self.grid_page * remote.SEQ_PAGE_STEPS + pad_step(pad)
+            self._grid_down[pad] = _GridHold(self.track - 1, step, now, ev.pressure)
+            self.leds_dirty = True
+        elif hold.sent is None:
+            hold.peak = max(hold.peak, ev.pressure)
+        else:
+            cfg = self.cfg.aftertouch
+            span = cfg.full_scale - cfg.threshold
+            value = round(127 * min(1.0, max(0.0, (ev.pressure - cfg.threshold) / span)))
+            if value > hold.sent:
+                hold.sent = value
+                self._remote.append(remote.seq_pressure(hold.track, hold.step, value))
+        return self.tick(now)
+
+    def _grid_drop(self) -> None:
+        """Sortie de SEQ pads tenus : leur relâché est dit à l'app."""
+        for pad, hold in sorted(self._grid_down.items()):
+            if hold.sent is not None:
+                self._remote.append(remote.seq_release(hold.track, hold.step))
+            self._consumed.add(pad)  # pas de note au relâché dans le mode suivant
+        self._grid_down.clear()
+
+    def _grid_group(self, index: int, shift: bool) -> None:
+        """GROUP n en SEQ : la page n. SHIFT + GROUP n : la séquence s'arrête à la fin de
+        la page n (l'app copie la page précédente dans une page gagnée)."""
+        if shift:
+            self._remote.append(remote.seq_length(self.track - 1, index + 1))
+            self.grid_page = min(self.grid_page, index)
+            self.last_control = f"SEQ LEN {(index + 1) * remote.SEQ_PAGE_STEPS}"
+        else:
+            self.grid_page = index
+            self.last_control = f"SEQ PAGE {GROUPS[index]}"
+        self.leds_dirty = True
+
+    def _grid_groups(self, beat: bool) -> list[RGB]:
+        """LED GROUP en SEQ : page affichée pleine, pages de la séquence faibles, au-delà
+        éteintes ; la page en lecture clignote en blanc au temps."""
+        color = self.cfg.track_colors[self.track]
+        page = self.grid_state
+        pages = 0 if page is None else -(-page.length // remote.SEQ_PAGE_STEPS)
+        playing = None if page is None or page.head is None else page.head // remote.SEQ_PAGE_STEPS
+        groups: list[RGB] = []
+        for g in range(len(GROUPS)):
+            if g == playing and beat:
+                groups.append((LED_MAX, LED_MAX, LED_MAX))
+            elif g == self.grid_page:
+                groups.append(color)
+            else:
+                groups.append(scale(color, self.cfg.leds.dim) if g < pages else (0, 0, 0))
+        return groups
 
     def _recall_patches(self, label: str, bar: int | None) -> None:
         """Program Change reçu : « prépare » tout de suite, « applique » à la barre `bar`
@@ -3005,9 +3141,6 @@ class Engine:
 
     def _shift_octave(self, step: int) -> None:
         """Flèches de transport en clavier : ±1 octave, ±4 au plus, notes dans 0-127."""
-        if self.mpc:
-            self.last_control = "octave: keyboard only"
-            return
         new = self.octave + step
         if abs(new) > MAX_OCTAVE or not fits(shift_octave(self.layout, step)):
             self.last_control = f"octave limit {self.octave:+d}"
@@ -3279,6 +3412,9 @@ class Engine:
         if shift and name == "PLAY":
             self._recalibrate(1)
             return
+        if name.startswith("GROUP_") and self.grid_mode:  # 40.B : page, SHIFT : longueur
+            self._grid_group(GROUPS.index(name[-1]), shift)
+            return
         if shift and name.startswith("GROUP_"):
             self._recalibrate(GROUPS.index(name[-1]) * BLOCK_BARS + 1)
             return
@@ -3336,8 +3472,8 @@ class Engine:
             self._seq_down.clear()
         elif name == "PATTERN":
             self._pattern_pressed(now)
-        elif name == "PAD_MODE":  # 36.A, inversé le 2026-12-28 : KEYS, SHIFT + PAD MODE : MPC
-            self._enter("MPC" if shift else "KEYS")
+        elif name == "PAD_MODE":  # 40.A : KEYS, SHIFT + PAD MODE : SEQ (`MPC` retiré)
+            self._enter("SEQ" if shift else "KEYS")
         elif name == "GRID":
             i = QUANTIZE_CYCLE.index(self.quantize)
             self.quantize = QUANTIZE_CYCLE[(i + 1) % len(QUANTIZE_CYCLE)]
@@ -3379,10 +3515,14 @@ class Engine:
                 self._consumed.discard(pad)
                 self._released_at[pad] = now
             return []
-        seq_pad = self.seq_mode and not self._held_buttons & set(MODIFIERS)
+        if pad in self._grid_down:  # pad de pas tenu : à l'app jusqu'à son relâché
+            return self._grid_pad(pad, ev, now)
+        seq_pad = (self.seq_mode or self.grid_mode) and not self._held_buttons & set(MODIFIERS)
         if seq_pad and "NAVIGATE" in self._held_buttons:  # NAVIGATE tenu : le clavier (30.C)
             seq_pad = False
         if seq_pad and pad not in self._pressure:  # tenu d'avant l'entrée : sa note, pas un pas
+            if self.grid_mode:
+                return self._grid_pad(pad, ev, now)
             return self._seq_pad(pad, ev, now)
         if ev.pressed and pad not in self._pressure and self.arp_menu:  # banque de presets
             self._consumed.add(pad)
@@ -3471,6 +3611,7 @@ class Engine:
                 out += self._fire(pad, now)
         horizon = now + int(self.cfg.play.horizon_ms * 1e6)
         out += self._patch_tick(now, horizon)
+        self._grid_tick(now, window)
         out += self._loop_tick(now, horizon)  # avant l'arpège : il joue leurs réglages
         div = DIVISION_TICKS[self.division]
         for pad, rep in self._repeats.items():
@@ -3554,12 +3695,8 @@ class Engine:
         return None if t is None else int(t)
 
     def target(self, pad: int) -> tuple[int, int]:
-        """(canal 0-15, note) du pad : tranche de la table `mpc` sur le canal de sa track,
-        ou note du clavier sur la track sélectionnée (la 16 = AUTO CHANNEL). En mode
-        synthé (36.C) : le clavier, sur le canal de la partie visée."""
-        if self.mpc:
-            entry = self.cfg.mpc_pad(pad)
-            return entry.track - 1, entry.note
+        """(canal 0-15, note) du pad : note du clavier sur la track sélectionnée (la 16 =
+        AUTO CHANNEL). En mode synthé (36.C) : sur le canal de la partie visée."""
         if self.mode == "SYNTH":
             return self.cfg.synth.channels[self.overlay_part] - 1, pad_note(self.layout, pad)
         return self.track - 1, pad_note(self.layout, pad)
@@ -3570,7 +3707,7 @@ class Engine:
         vel = velocity(self.cfg.velocity, att.peak)
         self.last_played = (pad, note, vel)
         self.last_hit = (pad, note, vel, now)
-        self.last_hit_mpc = self.mpc
+        self._last_note[channel + 1] = note  # 40.B : la note d'un trig posé sur cette track
         ticks = self.clock.ticks_at(att.start)  # instant de la frappe, pas de la fin de fenêtre
         if ticks is None:  # transport arrêté : immédiat, pas de repeat
             self._sounding[pad] = (channel, note, now)
@@ -3610,8 +3747,6 @@ class Engine:
 
     def _pad_full(self, pad: int) -> tuple[RGB, bool]:
         """Couleur pleine du pad et s'il est allumé au repos (hors gamme du clavier éteint)."""
-        if self.mpc:
-            return self.cfg.mpc_pad(pad).color, True
         layout = self.layout
         return pad_color(self.cfg, layout, pad), in_scale(layout, pad)
 
@@ -3651,6 +3786,18 @@ class Engine:
                         pads[index] = full if beat else (0, 0, 0)
                     else:
                         pads[index] = full if pad == seq_shown else scale(full, dim)
+            elif self.grid_mode and "NAVIGATE" not in held:
+                # 40.B : trig plein, pas vide faible, au-delà éteint, pas lu blanc
+                page = self.grid_state
+                step = pad_step(pad)
+                color = self.cfg.track_colors[self.track]
+                if page is None or page.steps[step] == remote.STEP_BEYOND:
+                    pads[index] = (0, 0, 0)
+                elif page.head == page.page * remote.SEQ_PAGE_STEPS + step:
+                    pads[index] = (LED_MAX, LED_MAX, LED_MAX)
+                else:
+                    trig = page.steps[step] == remote.STEP_TRIG
+                    pads[index] = color if trig else scale(color, dim)
             elif self.seq_mode and "NAVIGATE" not in held:
                 # les 16 pas, à la couleur de la track ; NAVIGATE tenu : le clavier
                 step = pad_step(pad)
@@ -3690,7 +3837,9 @@ class Engine:
             else:
                 full, rest = self._pad_full(pad)
                 pads[index] = full if pad in lit else scale(full, dim if rest else 0)
-        if st is not None:  # un bouton de plus toutes les 8 mesures, les passés fixes
+        if self.grid_mode:  # 40.B : GROUP = pages de la séquence
+            groups = self._grid_groups(beat)
+        elif st is not None:  # un bouton de plus toutes les 8 mesures, les passés fixes
             color = self.cfg.leds.phrase
             groups = [color if g < st.blocks_lit else (0, 0, 0) for g in range(len(GROUPS))]
             # bloc en cours : clignote au temps, orange la dernière mesure avant un cap
@@ -3721,12 +3870,16 @@ class Engine:
             # 36.A : chaque bouton d'entrée plein dans son mode ; PATTERN clignote au temps
             # tant qu'un arpège ou une séquence joue en fond
             "PATTERN": LED_MAX if self.arp_mode or (self.background and beat) else low,
-            "NAVIGATE": LED_MAX if "NAVIGATE" in held else low if self.seq_mode else 0,
+            "NAVIGATE": LED_MAX
+            if "NAVIGATE" in held
+            else low
+            if self.seq_mode or self.grid_mode
+            else 0,
             # capture d'ASEQ : allumée tant qu'elle existe, clignote en attendant son retour
             "DUPLICATE": LED_MAX if snap and (beat or not self._snap_back) else 0,
             "SWING": LED_MAX if self.swing > 50 or (self.seq_mode and self.time_page) else 0,
             "PLAY": LED_MAX if st is not None and st.half_beat_on else 0,  # au tempo
-            "PAD_MODE": LED_MAX if self.mode in ("MPC", "KEYS") else low,
+            "PAD_MODE": LED_MAX if self.mode in ("KEYS", "SEQ") else low,
             "SCENE": LED_MAX if self.overlay_on else low,  # mode synthé
         }
         for name in MODIFIERS:
@@ -3742,9 +3895,9 @@ class Engine:
         buttons["AUTO_WRITE"] = LED_MAX if self.aiming else available
         if self.synth_part is not None:  # 38 : CONTROL tenu + encodeur, le `Ctrl` de l'app
             buttons["CONTROL"] = LED_MAX if "CONTROL" in held else low
-        if self.keyboard:  # pleine du côté où l'on est décalé
-            buttons["TRANSPORT_LEFT"] = LED_MAX if self.octave < 0 else low
-            buttons["TRANSPORT_RIGHT"] = LED_MAX if self.octave > 0 else low
+        # octave du clavier : pleine du côté où l'on est décalé
+        buttons["TRANSPORT_LEFT"] = LED_MAX if self.octave < 0 else low
+        buttons["TRANSPORT_RIGHT"] = LED_MAX if self.octave > 0 else low
         if self.transit:  # 35.B : les 8 types de scène, la dernière posée pleine
             for i in range(len(transit.SCENES)):
                 buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.transit_scene else low

@@ -3434,7 +3434,7 @@ Détail dans `SPEC.md`, « Ranger depuis la MK2 ». Choix posés en codant,
 pattern » ; aide-mémoire, état, hub des projets ; `SPEC.md`. Écrit
 sans essai sur la DT2 : à relire après le premier essai.
 
-## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30, quatre points arbitrés, propositions 1 à 12 à confirmer, rien de codé)
+## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30 ; 40.A et 40.B arbitrées et codées le 2026-12-30, v0.91.0, jamais essayées ; propositions 8 à 11 à confirmer)
 
 Le séquenceur lui-même est cadré dans `miss-tables/ARBITRAGES.md`
 (« Notes du 2026-12-30 », slice 33), qui fait foi pour ce que porte un
@@ -3531,9 +3531,70 @@ Aucun geste de la MK2 ne les émet, aucune LED ne lit l'état : c'est la
 - viser les parties par les tracks 13 et 14 (rangs 12 et 13) ou par les
   rangs 16 et 17 : l'app les confond.
 
+**Arbitré le 2026-12-30 pour la 40.A et la 40.B** (réponses de
+l'utilisateur) :
+
+- **Question 1** : PAD MODE reste `KEYS`, SHIFT + PAD MODE entre en
+  `SEQ`, à la place de `MPC` (l'inverse de la proposition 1). `MPC` est
+  retiré dans la foulée : propositions 2 et 3 confirmées.
+- **Propositions 4 à 7 et 12 confirmées en bloc**, avec ces
+  précisions : pads à la couleur de la track (trig plein, pas vide
+  faible, au-delà de la longueur éteint, pas en lecture blanc) ;
+  SELECT + pad change de track et redemande la page ; encodeurs et
+  écrans inchangés (pages de la track) jusqu'à la 33.C de
+  `miss-tables`.
+- **Longueur** : l'app n'avait pas de message pour la changer. Un SysEx
+  `7D 0C <track> <pages>` lui est ajouté (complément de sa 33.B,
+  v0.89.1) ; SHIFT + GROUP n l'envoie.
+- **Note d'un trig** : la dernière partie des pads de la MK2 sur la
+  track ; rien de joué : la tonique de la banque à l'octave du clavier
+  (le pad 1 de `KEYS`).
+- **Question 3** : réglée par l'arbitrage de la slice 33, les tracks 13
+  et 14 montrent les parties.
+
+**État de la 40.A et de la 40.B (codées le 2026-12-30, v0.91.0, 557
+tests verts, jamais essayées sur la MK2 ni avec l'app)** :
+
+- `Mode` = `KEYS`, `SEQ`, `ARPG`, `ASEQ`, `SYNTH` ; `Engine.grid_mode`,
+  `_grid_pad`, `_grid_tick`, `_grid_group`, `_grid_groups`,
+  `on_seq_page` ; `remote.seq_length` ; la CLI passe l'état `7D 0B` au
+  moteur.
+- Retirés : table `mpc` de `config/default.yaml`, `MpcPad`,
+  `Config.mpc_pad`, `Engine.mpc`, `Engine.keyboard`, la ligne « label,
+  track, tranche » de l'écran gauche.
+
+**Écarts et choix du code, à confirmer** :
+
+1. **Cadre de l'écran gauche** : il distinguait `KEYS` de `MPC` ; gardé
+   dans tous les modes, pour ne rien changer à ce qui s'affiche en
+   `KEYS`.
+2. **Sans l'app** (aucun état reçu pour la track et la page) : pads
+   éteints, un appui n'envoie rien et affiche `SEQ: NO SYNTH`. La page
+   est redemandée toutes les 3 s tant que l'app ne rend rien.
+3. **Pression** : à l'échelle de l'aftertouch (`aftertouch.threshold`,
+   `full_scale`), envoyée seulement quand elle monte.
+4. **Frappe** : envoyée à la fin de la fenêtre de vélocité
+   (`velocity.window_ms`), ou au relâché s'il vient avant ; les 250 ms
+   de l'appui bref sont comptées par l'app à la réception.
+5. **Page en lecture** : sa LED GROUP clignote en blanc au temps, y
+   compris quand c'est la page affichée.
+6. **SHIFT + GROUP n, page affichée au-delà de n** : la page n est
+   affichée.
+7. **Raccourcir puis rallonger** : l'app garde les pas d'une page
+   masquée ; une page gagnée n'est la copie de la précédente que si
+   elle ne porte aucun trig.
+8. **Sortie de `SEQ` pad tenu** : le relâché est dit à l'app, le pad ne
+   joue pas de note dans le mode suivant.
+9. **Octave** : les flèches de transport décalent le clavier dans tous
+   les modes (elles étaient refusées en `MPC`).
+10. **Manuel** : non repris (40.E) ; `manual/10-pads-mpc.md` et les
+    mentions de `MPC` des autres chapitres sont périmés. `docs/screens.py`
+    garde la vue `10-frappe`, devenue une frappe au clavier.
+
 **Découpage proposé** : 40.A `MPC` retiré, `KEYS` sous SHIFT + PAD MODE
 (propositions 1 à 3), sans attendre `miss-tables` ; 40.B pads, LED et
-pages de `SEQ` (4 à 7, 12 ; après 33.B) ; 40.C copier, vider, copie
+pages de `SEQ` (4 à 7, 12 ; après 33.B), 40.A et 40.B codées ensemble
+le 2026-12-30 ; 40.C copier, vider, copie
 d'un `ARPG` ou d'une `ASEQ` (8 à 10 ; après 33.E) ; 40.D relais des
 notes et des CC de l'app vers la DT2 (après 33.G) ; 40.E manuel.
 

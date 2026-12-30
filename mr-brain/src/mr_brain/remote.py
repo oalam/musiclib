@@ -85,6 +85,7 @@ SYSEX_SEQ_PRESS = 0x07  # 7D 07 <track> <pas> <vélocité 1 à 127> <note> : pad
 SYSEX_SEQ_PRESSURE = 0x08  # 7D 08 <track> <pas> <pression 0 à 127> : pad tenu, appuyé plus fort
 SYSEX_SEQ_RELEASE = 0x09  # 7D 09 <track> <pas> : pad relâché
 SYSEX_SEQ_VIEW = 0x0A  # 7D 0A <track> <page 0 à 7> : page affichée
+SYSEX_SEQ_LENGTH = 0x0C  # 7D 0C <track> <pages 1 à 8> : la séquence s'arrête à la fin de cette page
 SYSEX_SEQ_PAGE = 0x0B  # 7D 0B <track> <page> <longueur - 1> <lecture> <pas> <16 états>
 SEQ_TRACKS = 18  # 0 à 15 : tracks de la DT2 ; 16 et 17 : parties du synthé
 SEQ_PAGES = 8
@@ -127,6 +128,14 @@ def seq_view(track: int, page: int) -> PatchSysex:
     if not 0 <= page < SEQ_PAGES:
         raise SeqRangeError(f"SEQ view: page {page}")
     return _seq(SYSEX_SEQ_VIEW, track, page)
+
+
+def seq_length(track: int, pages: int) -> PatchSysex:
+    """Longueur de la séquence de `track`, en pages (1 à 8) : une page gagnée est la copie
+    de la précédente, raccourcir n'efface rien (l'app en décide)."""
+    if not 1 <= pages <= SEQ_PAGES:
+        raise SeqRangeError(f"SEQ length: {pages} pages")
+    return _seq(SYSEX_SEQ_LENGTH, track, pages)
 
 
 @dataclass(frozen=True, slots=True)

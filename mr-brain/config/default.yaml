@@ -35,7 +35,7 @@ aftertouch:                  # pad tenu : sa pression module la track (aftertouc
   interval_ms: 10            # au plus un message par canal sur ce délai
 
 play:
-  mode: KEYS                 # mode des pads au lancement : KEYS (clavier) ou MPC (kit)
+  mode: KEYS                 # mode des pads au lancement : KEYS (clavier) ; MPC retiré (40.A)
   quantize: "1/16"         # off, 1/16, 1/8 ; GRID fait défiler
   swing: 50                  # 50-75 %, SWING + encodeur maître
   repeat: "1/16"            # division de départ du note repeat
@@ -152,7 +152,7 @@ leds:
   phrase_warn: [255, 110, 0] # bloc en cours, dernière mesure avant un cap (orange)
   bank: [255, 255, 255]      # design : GROUP de la banque choisie, les autres en couleur de mode × dim
   perform_idle: [0, 0, 40]   # SOLO (perform verrouillé) : pad hors du groupe, bleu très faible
-  perform_on: [0, 255, 0]    # SOLO : pad du groupe (ou tenu), vert vif ; remplace MPC et clavier
+  perform_on: [0, 255, 0]    # SOLO : pad du groupe (ou tenu), vert vif ; remplace le clavier
   preset: [255, 255, 255]    # ARPG, PATTERN tenu : pad d'un preset occupé (× dim), le courant plein, vide éteint
 
 # Couleurs des rôles de note : tonique partout (B-H), tierce et quinte en gamme (C-H)
@@ -232,28 +232,3 @@ layouts:
   - {name: Pelog, short: PELO, kind: gamme, base: 60, intervals: [0, 1, 3, 7, 8], family: gamme}
   - {name: Whole tone, short: WHOL, kind: gamme, base: 60, intervals: [0, 2, 4, 6, 8, 10], family: gamme}
 
-# Mode MPC (slice 8, revu le 2026-11-13) : un pad par track, note 60 (la tranche 1 d'une
-# machine SLICE, le sample à sa hauteur sinon), sur le canal de la track.
-# Rangées du bas pour le finger drumming : BD RM SD HH, puis DL PC BR CY (la cymbale au-dessus
-# du hat) ; tracks 9 à 16 dans l'ordre au-dessus.
-# Pad 16 : track 16 = AUTO CHANNEL, il joue la track active de la DT2.
-# Couleurs par parenté (arbitrées le 2026-11-13, propres au mode MPC) : pads 1, 2, 9 rouges ;
-# 3, 6 orange ; 4, 7, 8 jaunes ; 10 bleu ; 11 à 14 cyan ; 5 vert, 15 blanc, 16 magenta.
-# Lecture MPC : pad 1 en bas à gauche, 16 en haut à droite. Label : 4 caractères au plus.
-mpc:
-  - {pad: 1, track: 1, note: 60, label: BD, color: [255, 0, 0]}
-  - {pad: 2, track: 2, note: 60, label: RM, color: [255, 0, 0]}
-  - {pad: 3, track: 3, note: 60, label: SD, color: [255, 80, 0]}
-  - {pad: 4, track: 5, note: 60, label: HH, color: [255, 200, 0]}
-  - {pad: 5, track: 8, note: 60, label: DL, color: [0, 255, 0]}
-  - {pad: 6, track: 4, note: 60, label: PC, color: [255, 80, 0]}
-  - {pad: 7, track: 7, note: 60, label: BR, color: [255, 200, 0]}
-  - {pad: 8, track: 6, note: 60, label: CY, color: [255, 200, 0]}
-  - {pad: 9, track: 9, note: 60, label: BS, color: [255, 0, 0]}
-  - {pad: 10, track: 10, note: 60, label: ST, color: [0, 60, 255]}
-  - {pad: 11, track: 11, note: 60, label: PD, color: [0, 200, 255]}
-  - {pad: 12, track: 12, note: 60, label: VX, color: [0, 200, 255]}
-  - {pad: 13, track: 13, note: 60, label: BL, color: [0, 200, 255]}
-  - {pad: 14, track: 14, note: 60, label: ML, color: [0, 200, 255]}
-  - {pad: 15, track: 15, note: 60, label: FX, color: [255, 255, 255]}
-  - {pad: 16, track: 16, note: 60, label: AUTO, color: [255, 0, 255]}

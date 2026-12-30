@@ -71,6 +71,10 @@ def test_seq_messages_to_the_app() -> None:
     assert remote.seq_pressure(17, 127, 90).data == (0x7D, 0x08, 17, 127, 90)
     assert remote.seq_release(0, 3).data == (0x7D, 0x09, 0, 3)
     assert remote.seq_view(12, 7).data == (0x7D, 0x0A, 12, 7)
+    assert remote.seq_length(13, 8).data == (0x7D, 0x0C, 13, 8)
+    for pages in (0, 9):
+        with pytest.raises(remote.SeqRangeError):
+            remote.seq_length(0, pages)
     with pytest.raises(remote.SeqRangeError):
         remote.seq_press(18, 0, 100, 48)  # track 19
     with pytest.raises(remote.SeqRangeError):

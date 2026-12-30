@@ -425,12 +425,8 @@ def cmd_play(
                 sched.at(t, m)  # un seul fil écrit sur le port, même pour l'immédiat
         if msgs and engine.last_played is not None:
             pad, note, vel = engine.last_played
-            if engine.last_hit_mpc:
-                e = cfg.mpc_pad(pad)
-                text = f"pad {pad} -> {e.label} T{e.track:02d} note {note} vel {vel}"
-            else:
-                where = track_label(engine.track)
-                text = f"{describe_note(engine.layout, pad, note)} {where} vel {vel}"
+            where = track_label(engine.track)
+            text = f"{describe_note(engine.layout, pad, note)} {where} vel {vel}"
             sheet = engine.sheet  # tonique et mode de la banque courante
             if sheet is not None:
                 key, bank = sheet
@@ -446,8 +442,8 @@ def cmd_play(
     elif not synth and synth_out is not None:
         target += f" + synthé ({cfg.sim.synth_port}) par les tracks MIDI 13 et 14"
     print(
-        f"play : {target}{' ; MK2 simulée' if sim else ''} ; pads en MPC ; "
-        "PAD MODE = clavier, SHIFT + PAD MODE = MPC ; GROUP = banque ; SHIFT + BROWSE = projet ; "
+        f"play : {target}{' ; MK2 simulée' if sim else ''} ; pads en clavier ; "
+        "PAD MODE = clavier, SHIFT + PAD MODE = SEQ ; GROUP = banque ; SHIFT + BROWSE = projet ; "
         "SHIFT + PLAY / GROUP n = recalage de la phrase ; Ctrl-C"
     )
     stop = _Stop()
@@ -472,6 +468,8 @@ def cmd_play(
                 for data in screens_in.drain():
                     if (place := remote.patch_in_place(data)) is not None:
                         engine.on_synth_patch(*place, now)  # 39.B : patch en place dans l'app
+                    elif (seq_state := remote.seq_page(data)) is not None:
+                        engine.on_seq_page(seq_state, now)  # 40.B : état de la page de SEQ
                     else:
                         synth_screens.feed(data, now)
             if trackz_in is not None:

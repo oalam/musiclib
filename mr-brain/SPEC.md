@@ -69,7 +69,7 @@ Le même code tourne sur le Mac (prototypage, travail) et sur le Pi
 2. **La MK2 est la seule interface.** Ni écran, ni clavier, ni front web,
    ni Wi-Fi sur scène. Le réseau ne sert qu'à la maison (git, SSH).
 3. **Un seul mode de jeu.** Pas de bascule live / design : les pads
-   changent de rôle (`MPC`, `KEYS`, `ARPG`, `ASEQ`, synthé : un seul
+   changent de rôle (`KEYS`, `SEQ`, `ARPG`, `ASEQ`, synthé : un seul
    à la fois depuis la 36.A), le reste garde le même comportement.
 4. **La DT2 ne reçoit que du MIDI ordinaire.** Notes, CC, pitch bend,
    aftertouch de canal : tout ce que joue le Pi s'entend et s'enregistre
@@ -102,7 +102,7 @@ polyphonique.
 
 | En service | À essayer | Cible |
 |---|---|---|
-| pads `MPC` et clavier, vélocité, aftertouch | boucle de gestes (REC), slice 22 | mode ACID V (23) |
+| pads au clavier, vélocité, aftertouch | boucle de gestes (REC), slice 22 | mode ACID V (23) |
 | horloge suivie, quantize, swing, note repeat | journal de session (25.A) | menu des réglages (24) |
 | compteur de phrases, banques suivies par Program Change | façade `trackz` avec l'app `miss-track` (28) | audio et rapport de session (25.B à 25.D) |
 | encodeurs en CC sur deux pages, valeurs apprises de la DT2, mutes, SOLO | fenêtre `--sim` et clock interne `--synth` (32) | départ d'effet par track (26, non arbitré) |
@@ -373,24 +373,25 @@ perd au plus 2 s de session.
 ### Modes (36.A, à essayer)
 
 Exemple : au lancement, `KEYS`. PATTERN : `ARPG`. SHIFT + PATTERN :
-`ASEQ`. SCENE : le synthé. SHIFT + PAD MODE : retour au kit.
+`ASEQ`. SCENE : le synthé. SHIFT + PAD MODE : `SEQ`. PAD MODE : retour
+au clavier.
 
 Un seul mode à la fois ; on en sort en entrant dans un autre.
 
 | Mode | Entrée | Pads |
 |---|---|---|
 | `KEYS`, au lancement | PAD MODE | clavier de la track sélectionnée |
-| `MPC` | SHIFT + PAD MODE | le kit |
+| `SEQ` | SHIFT + PAD MODE | les 16 pas d'une page de la séquence de la track, tenue par `miss-tables` |
 | `ARPG` | PATTERN | clavier, les notes tenues sont arpégées |
 | `ASEQ` | SHIFT + PATTERN | les 16 pas de la séquence |
 | synthé (`SYN1`, `SYN2` à l'écran) | SCENE | clavier de la partie visée de `miss-tables` |
 
 - **LED** : le bouton d'entrée du mode en cours est plein (PAD MODE en
-  `MPC` et `KEYS`, PATTERN en `ARPG` et `ASEQ`, SCENE au synthé), les
+  `KEYS` et `SEQ`, PATTERN en `ARPG` et `ASEQ`, SCENE au synthé), les
   autres faibles.
 - **Ce qui joue reste en fond** (arbitré le 2026-12-28) : un arpège
   maintenu (NOTE REPEAT en `ARPG`) ou la séquence d'`ASEQ` continue de
-  jouer quand on entre en `MPC`, en `KEYS` ou au synthé. Les pads du
+  jouer quand on entre en `KEYS`, en `SEQ` ou au synthé. Les pads du
   nouveau mode n'y ajoutent pas de note. PATTERN clignote au temps tant
   qu'il y a un fond. Un arpège sans maintien s'arrête à la sortie.
 - **Reprendre ou arrêter le fond** : PATTERN revient en `ARPG` avec les
@@ -400,39 +401,55 @@ Un seul mode à la fois ; on en sort en entrant dans un autre.
 - **En `ASEQ`**, PATTERN sans SHIFT : tenu, la config (`KEY`, `SCAL`,
   banque de séquences) ; bref (moins de 300 ms, sans réglage), passage
   en `ARPG`.
-- **PAD MODE et SHIFT + PAD MODE** : inversés le 2026-12-28 à la demande
-  de l'utilisateur (le cadrage posait PAD MODE = `MPC`). `KEYS` est le
-  mode du lancement (`play.mode` de la config, `KEYS` ou `MPC`).
+- **PAD MODE et SHIFT + PAD MODE** : arbitré le 2026-12-30 (40.A),
+  PAD MODE reste `KEYS`, `SEQ` prend la place de `MPC`, retiré avec sa
+  table `mpc` et son kit. `KEYS` est le mode du lancement (`play.mode`).
+  Une track à machine SLICE se joue au clavier.
 - **SELECT, MUTE et SOLO** ne sont pas des modes : ils ne valent que
   tenus.
 
-### Kit `MPC` (au chargement)
+### Mode `SEQ` (40.B, à essayer)
 
-Un pad par track, note 60 sur le canal de la track (la tranche 1 d'une
-machine SLICE, le sample à sa hauteur sinon). Lecture MPC, pad 1 en bas
-à gauche :
+Exemple : track 5 sélectionnée, SHIFT + PAD MODE. Les 16 pads montrent
+la page A de sa séquence, tenue par l'app `miss-tables` : pas 1 en haut
+à gauche, une rangée par temps. Un appui sur le pad du pas 7 y pose un
+trig, à la force de la frappe, sur la dernière note jouée sur la track.
+GROUP B : la page B. SHIFT + GROUP C : la séquence fait 3 pages, soit
+3 x 16 = 48 pas.
 
-```
- BL  T13   ML  T14   FX  T15   AUTO T16
- BS  T9    ST  T10   PD  T11   VX  T12
- DL  T8    PC  T4    BR  T7    CY  T6
- BD  T1    RM  T2    SD  T3    HH  T5
-```
-
-- Deux rangées du bas pour le finger drumming : kick et rumble à gauche,
-  snare et hat à droite.
-- **Pad 16 `AUTO`** : la track 16 est celle de l'AUTO CHANNEL, il joue
-  la track active de la DT2.
-- Couleurs par parenté, × `leds.dim` au repos, pleines à la frappe.
-- Table `mpc` de `config/default.yaml` : 16 entrées
-  `{pad, track, note, label, color}`, libres. Les autres tranches d'une
-  track se jouent au clavier.
-- À la frappe, l'écran gauche affiche le label et la cible.
+- **Le moteur est dans l'app** (`miss-tables`, slice 33) : `mr-brain`
+  relaie les pads en SysEx (`remote.py` : `seq_press`, `seq_pressure`,
+  `seq_release`, `seq_view`, `seq_length`) et lit l'état de la page
+  (`seq_page`) pour les LED. Sans l'app, les pads restent éteints et un
+  appui affiche `SEQ: NO SYNTH`.
+- **Track** : celle qui est sélectionnée ; SELECT + pad en change, la
+  page est redemandée. Les tracks 13 et 14 montrent les séquences des
+  parties 1 et 2 du synthé.
+- **Pad** : pas vide, un trig est posé ; pas posé, un appui de moins de
+  250 ms le retire ; pad tenu, la pression monte dans `AT` (l'app garde
+  la plus forte). La frappe part à la fin de la fenêtre de vélocité.
+- **Note du trig** : la dernière partie des pads de la MK2 sur cette
+  track (clavier `KEYS`, mode synthé, NAVIGATE tenu en `SEQ`) ; rien de
+  joué : la tonique de la banque à l'octave du clavier (le pad 1 de
+  `KEYS`).
+- **LED des pads**, à la couleur de la track : trig plein, pas vide
+  faible, au-delà de la longueur éteint, pas en lecture blanc.
+- **GROUP A à H** : la page. LED pleine = page affichée, faible = page
+  de la séquence, éteinte = au-delà de la longueur ; la page en lecture
+  clignote en blanc au temps. **SHIFT + GROUP n** : la séquence s'arrête
+  à la fin de la page n ; une page gagnée est la copie de la précédente,
+  raccourcir n'efface rien.
+- **Banque et recalage du compteur de phrases** (GROUP hors de `SEQ`) :
+  inaccessibles tant qu'on est en `SEQ`.
+- **NAVIGATE tenu** : les pads redeviennent le clavier, comme en `ASEQ`.
+- **Encodeurs et écrans** : inchangés (pages de la track) jusqu'à la
+  page `TRIG` de l'app (33.C de `miss-tables`).
+- **Fond** : les séquences jouent dans l'app, mode `SEQ` ou non.
+- Copier, vider, copie d'un `ARPG` ou d'une `ASEQ` : 40.C, à faire.
 
 ### Clavier `KEYS`
 
-**PAD MODE** entre en `KEYS`, **SHIFT + PAD MODE** revient en
-`MPC` (36.A, inversé le 2026-12-28). Le clavier joue la **track sélectionnée**, sur son canal.
+**PAD MODE** entre en `KEYS` (36.A). Le clavier joue la **track sélectionnée**, sur son canal.
 
 - **Disposition calée sur la banque** : celle de son mode (éolien →
   `Aeolian`, chromatique → `Chroma`), départ sur sa tonique dans l'octave
@@ -465,7 +482,7 @@ machine SLICE, le sample à sa hauteur sinon). Lecture MPC, pad 1 en bas
 - **Aftertouch de canal**, toujours actif : la pression d'un pad tenu
   part sur le canal de sa track. Il n'agit que si le preset de la DT2
   lui assigne des paramètres.
-  - `MPC` : chaque pad a le sien. Clavier : la pression la plus forte
+  - Clavier : la pression la plus forte
     des pads tenus l'emporte.
   - La frappe n'en envoie pas : `aftertouch.delay_ms` (120 ms) après la
     note, et seulement au-dessus de `threshold` (1800, baissé de 2350 le
@@ -1066,7 +1083,7 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
   cours ; un pointillé sépare les temps.
 - **Bandeau droit** : la phrase, `mesure / longueur`, les mesures avant
   le cap, le pattern suivant ou l'octave du clavier ; à droite
-  l'étiquette du mode (`MPC`, `KEYS`, `ARPG`, `ASEQ`, `SYN1` ou `SYN2`,
+  l'étiquette du mode (`KEYS`, `SEQ`, `ARPG`, `ASEQ`, `SYN1` ou `SYN2`,
   ou `MUTE`, `SELECT` et `SOLO` tant qu'ils sont tenus), le temps de jeu et le tempo.
 - **Barre de la phrase** : une case par mesure, un trait toutes les
   8 mesures, un pointillé toutes les 4.
@@ -1083,8 +1100,8 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 
 | Contrôle | Effet | Statut |
 |---|---|---|
-| Pad | kit `MPC`, clavier, arpège ou pas d'`ASEQ` selon le mode | en service |
-| PAD MODE | mode `KEYS` ; SHIFT + PAD MODE : mode `MPC` | à essayer (36.A) |
+| Pad | clavier, pas de `SEQ`, arpège ou pas d'`ASEQ` selon le mode | en service |
+| PAD MODE | mode `KEYS` ; SHIFT + PAD MODE : mode `SEQ` | à essayer (36.A, 40.B) |
 | PATTERN | mode `ARPG` ; SHIFT + PATTERN : mode `ASEQ` ; tenu : config de l'arpège, pad n = preset n, SHIFT + pad n = sauver ; en `ASEQ`, bref : `ARPG` | à essayer (36.A) |
 | NAVIGATE | en `ASEQ`, tenu + pads : clavier (changer les notes) | à essayer |
 | SHIFT + flèche sous BROWSE | en `ASEQ` : échange des deux voix ; ailleurs : sélection de projet | à essayer (36.A) |
@@ -1218,7 +1235,7 @@ Overwitch ».
 ```
 mr-brain/
 ├── SPEC.md, ARBITRAGES.md, SEQUENCEUR.md, README.md, CHANGELOG.md
-├── config/default.yaml           # matériel, dispositions, pages d'encodeurs, arpège, kit MPC
+├── config/default.yaml           # matériel, dispositions, pages d'encodeurs, arpège
 ├── projects/<set>.yaml           # généré par convert, commité, lu par le Pi
 ├── deploy/                       # service systemd, synchro, retour arrière, udev
 ├── manual/                       # manuel : une note par thème, captures, assemble.sh
@@ -1266,7 +1283,7 @@ et une version mineure dans `pyproject.toml`.
 | 5 | écrans, encodeurs, modes live et design | fait, modes remplacés par la 8 |
 | 6 | projets : front matter, `convert`, sélection, session | fait |
 | 7 | portage Pi : service, synchro git, retour arrière, extinction | en service ; critère « jouable en moins de 30 s » à remesurer |
-| 8 | mode unique, pads `MPC` | en service |
+| 8 | mode unique, pads `MPC` | en service ; `MPC` retiré par la 40.A |
 | 9 | perform SOLO (verrou retiré par la 36.B), PATTERN libéré, écrans du clavier | en service |
 | 10 | aftertouch | en service ; à essayer avec un preset qui l'assigne |
 | 11 à 21 | arpégiateur : motifs, presets, accords, progressions, ratchets, longueur libre, pas probabilistes, renversements | fait, validé à l'essai |
@@ -1287,6 +1304,7 @@ et une version mineure dans `pyproject.toml`.
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
 | 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) et 39.B (rangement depuis la MK2, v0.89.0) à essayer, avec l'app `miss-tables` de la slice 28 ; 39.C (manuel) faite (ARBITRAGES.md, « Slice 39 ») |
+| 40 | mode `MPC` retiré, mode `SEQ` : façade du séquenceur de `miss-tables` (sa slice 33) | 40.A et 40.B (v0.91.0) à essayer avec l'app ; 40.C (copier, vider), 40.D (relais vers la DT2), 40.E (manuel) à faire (ARBITRAGES.md, « Slice 40 ») |
 | 41 | AUTO WRITE tenu en mode synthé : viser la cible d'un LFO de l'app (32.B de `miss-tables`) | v0.90.0, à essayer (ARBITRAGES.md, « Slice 41 ») |
 
 ## Questions ouvertes

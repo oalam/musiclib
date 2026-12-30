@@ -65,14 +65,14 @@ def set_division(eng: Engine, name: str, t: int = 0) -> None:
     assert eng.division == name
 
 
-def keys(eng: Engine) -> None:
-    """PAD MODE : mode KEYS (36.A, inversé le 2026-12-28)."""
-    btn(eng, "PAD_MODE")
-    btn(eng, "PAD_MODE", False)
+def keys(eng: Engine, t: int = 0) -> None:
+    """PAD MODE : mode KEYS (36.A ; `MPC` retiré en 40.A)."""
+    btn(eng, "PAD_MODE", t=t)
+    btn(eng, "PAD_MODE", False, t=t)
 
 
-def mpc(eng: Engine, t: int = 0) -> None:
-    """SHIFT + PAD MODE : mode MPC (36.A, inversé le 2026-12-28)."""
+def grid(eng: Engine, t: int = 0) -> None:
+    """SHIFT + PAD MODE : mode SEQ (40.B)."""
     btn(eng, "SHIFT", t=t)
     btn(eng, "PAD_MODE", t=t)
     btn(eng, "PAD_MODE", False, t=t)
@@ -90,7 +90,7 @@ def design(
     """Moteur aux pads en clavier (SHIFT + PAD MODE) ; le nom rappelle l'ancien mode design."""
     eng = Engine(cfg, clock, project)
     keys(eng)
-    assert eng.keyboard
+    assert eng.mode == "KEYS"
     return eng
 
 
@@ -113,22 +113,18 @@ def test_short_hit_fires_on_release(cfg: Config) -> None:
     assert out == [(MS // 2, NoteOn(0, 60, 127)), (MS // 2 + NOTE_OFF_MIN_NS, NoteOff(0, 60))]
 
 
-def test_pad_mode_is_keys_shift_pad_mode_is_mpc_and_note_off_keeps_target(cfg: Config) -> None:
+def test_pad_mode_is_keys_shift_pad_mode_is_seq_and_note_off_keeps_target(cfg: Config) -> None:
+    """40.A : `MPC` retiré. PAD MODE = KEYS, SHIFT + PAD MODE = SEQ."""
     eng = Engine(cfg)
-    assert eng.mpc and eng.leds().buttons["PAD_MODE"] == LED_MAX
-    assert press(eng, 0) == [(3 * MS, NoteOn(0, 60, 127))]  # pad 1 = BD : T1, tranche 60
-    keys(eng)  # clavier pendant que le pad est tenu
-    assert eng.mode_name == "KEYS" and eng.leds().buttons["PAD_MODE"] == LED_MAX
-    mpc(eng)  # SHIFT + PAD MODE : MPC ; PAD MODE seul revient en KEYS
-    assert eng.mpc
-    keys(eng)
+    assert eng.mode == "KEYS" and eng.leds().buttons["PAD_MODE"] == LED_MAX
+    assert press(eng, 0) == [(3 * MS, NoteOn(0, 60, 127))]  # pad 1 : T1, chromatique C5
+    grid(eng)  # SEQ pendant que le pad est tenu : sa note s'arrête au relâché, sans pas posé
+    assert eng.mode_name == "SEQ" and eng.leds().buttons["PAD_MODE"] == LED_MAX
     assert eng.handle(PadEvent(PAD1, False, 0), 30 * MS) == [(30 * MS, NoteOff(0, 60))]
+    keys(eng)  # PAD MODE seul revient en KEYS
     eng.track = 9
     assert press(eng, 40 * MS) == [(43 * MS, NoteOn(8, 60, 127))]  # chromatique C5 sur T9
-    assert eng.last_control == "Chroma"  # le mode est à l'écran : seule la gamme en message
-    eng.last_control = ""
-    mpc(eng)
-    assert eng.mpc and eng.last_control == ""  # pas de « MPC » en double
+    assert eng.mode == "KEYS" and eng.last_control == "Chroma"  # seule la gamme en message
 
 
 def test_leds_lit_pad_and_active_group(cfg: Config) -> None:
@@ -361,19 +357,16 @@ def test_program_change_marks_faders_stale_once(cfg: Config) -> None:
     assert not eng.faders.view(1)[1].stale
 
 
-# --- slice 8 : MPC, mode unique ------------------------------------------------
+# --- slice 8 : mode unique (le kit `MPC` est retiré en 40.A) ---------------------
 
 
-def test_mpc_pads_play_slices_on_track_channels(cfg: Config) -> None:
+def test_group_chooses_the_bank_and_pads_stay_on_the_keyboard(cfg: Config) -> None:
     idx = {pad_label(i): i for i in range(16)}
     eng = Engine(cfg)
-    assert press(eng, 0, pad=idx[12]) == [(3 * MS, NoteOn(11, 60, 127))]  # pad 12 : T12, note 60
-    assert press(eng, SECOND, pad=idx[16])[-1] == (SECOND + 3 * MS, NoteOn(15, 60, 127))  # AUTO
-    leds = eng.leds()
-    assert leds.pads[idx[12]] == cfg.mpc_pad(12).color  # frappé : plein
-    assert leds.pads[idx[13]] == scale(cfg.mpc_pad(13).color, cfg.leds.dim)  # pad 13 au repos
-    btn(eng, "GROUP_C")  # banque choisie, les pads restent en MPC
-    assert eng.mpc and eng.bank == 2
+    eng.track = 12
+    assert press(eng, 0, pad=idx[12]) == [(3 * MS, NoteOn(11, 71, 127))]  # pad 12 : T12, B5
+    btn(eng, "GROUP_C")  # banque choisie, les pads restent au clavier
+    assert eng.mode == "KEYS" and eng.bank == 2
 
 
 def test_one_quantize_for_both_layouts(cfg: Config) -> None:
@@ -391,7 +384,7 @@ def test_control_no_longer_switches_mode(cfg: Config) -> None:
     btn(eng, "CONTROL")
     eng.tick(SECOND)
     btn(eng, "MASTER_PUSH")
-    assert eng.mpc and "CONTROL" not in eng.leds().buttons
+    assert eng.mode == "KEYS" and "CONTROL" not in eng.leds().buttons
 
 
 def test_modifier_held_shows_track_grid(cfg: Config) -> None:
@@ -403,7 +396,7 @@ def test_modifier_held_shows_track_grid(cfg: Config) -> None:
     assert pads[PAD7] == cfg.track_colors[7]  # pad n = track n pendant SELECT
     assert pads[PAD1] == (0, 0, 0)  # les autres éteints, comme sous MUTE
     btn(eng, "SELECT", False)
-    assert eng.leds().pads[PAD7] == scale(cfg.mpc_pad(7).color, cfg.leds.dim)  # pad 7 au repos
+    assert eng.leds().pads[PAD7] == scale(eng._pad_full(7)[0], cfg.leds.dim)  # pad 7 au repos
 
 
 def test_program_change_when_stopped_sets_current_pattern(cfg: Config) -> None:
@@ -580,13 +573,6 @@ def test_octave_bounded_by_midi_range(cfg: Config) -> None:
     assert fits(lay) and not fits(shift_octave(lay, 6)) and not fits(shift_octave(lay, -6))
 
 
-def test_transport_arrows_ignored_in_live(cfg: Config) -> None:
-    eng = Engine(cfg)
-    btn(eng, "TRANSPORT_LEFT")
-    assert eng.octave == 0
-    assert eng.leds().buttons.get("TRANSPORT_LEFT", 0) == 0
-
-
 # --- slice 6.B : contexte live suivi par Program Change -----------------------
 
 
@@ -691,9 +677,9 @@ def test_start_in_live_closes_selection(cfg: Config, project: Project) -> None:
     assert eng.selector is None
 
 
-def test_starts_in_mpc_without_bank(cfg: Config, project: Project) -> None:
+def test_starts_in_keys_without_bank(cfg: Config, project: Project) -> None:
     eng = Engine(cfg, project=project)
-    assert eng.mpc and eng.bank is None and eng.quantize == cfg.play.quantize
+    assert eng.mode == "KEYS" and eng.bank is None and eng.quantize == cfg.play.quantize
 
 
 # --- session : derniers réglages ---------------------------------------------------
@@ -786,14 +772,14 @@ def test_dt2_knob_on_track_channel_selects_track(cfg: Config) -> None:
 def test_shift_pad_plays_and_a_solo_tap_locks_nothing(cfg: Config) -> None:
     eng = Engine(cfg)
     btn(eng, "SHIFT")
-    assert press(eng, 0, pad=PAD7)[0][1] == NoteOn(6, 60, 127)  # plus de perform par SHIFT
+    assert press(eng, 0, pad=PAD7)[0][1] == NoteOn(0, 66, 127)  # plus de perform par SHIFT
     btn(eng, "SHIFT", False)
     eng.handle(PadEvent(PAD7, False, 0), 10 * MS)
     btn(eng, "SOLO")
     assert eng.mode_name == "SOLO"
     btn(eng, "SOLO", False)  # 36.B : SOLO ne vaut que tenu
-    assert eng.mode_name == "MPC"
-    assert press(eng, SECOND, pad=PAD7)[0][1] == NoteOn(6, 60, 127)
+    assert eng.mode_name == "KEYS"
+    assert press(eng, SECOND, pad=PAD7)[0][1] == NoteOn(0, 66, 127)
 
 
 def test_solo_held_groups_tracks_and_gives_everything_back(cfg: Config) -> None:
@@ -804,7 +790,7 @@ def test_solo_held_groups_tracks_and_gives_everything_back(cfg: Config) -> None:
     assert 0 < eng.leds().buttons["SOLO"] < LED_MAX
     btn(eng, "SOLO")
     assert eng.mode_name == "SOLO" and eng.leds().buttons["SOLO"] == LED_MAX
-    assert press(eng, 0, pad=PAD7) == []  # pad 7 : T7 (grille, pas la table mpc), pas de note
+    assert press(eng, 0, pad=PAD7) == []  # pad 7 : T7 (grille des tracks), pas de note
     eng.handle(PadEvent(PAD7, False, 0), MS)
     assert press(eng, 2 * MS, pad=PAD1) == []  # pad 1 : T1 ajoutée
     eng.handle(PadEvent(PAD1, False, 0), 3 * MS)
@@ -824,9 +810,9 @@ def test_solo_held_groups_tracks_and_gives_everything_back(cfg: Config) -> None:
         (650 * MS, ControlChange(0, 54, 64)),
         (650 * MS, ControlChange(6, 54, 64)),
     ]
-    assert eng.perform_tracks == [] and eng.fader_track == 9 and eng.mode_name == "MPC"
+    assert eng.perform_tracks == [] and eng.fader_track == 9 and eng.mode_name == "KEYS"
     assert eng.faders.view(7)[1].value == 64
-    assert press(eng, 700 * MS, pad=PAD7)[0][1] == NoteOn(6, 60, 127)
+    assert press(eng, 700 * MS, pad=PAD7)[0][1] == NoteOn(8, 66, 127)
     assert eng.handle(ButtonEvent("SOLO", True), SECOND) == []  # rien à rendre deux fois
     assert eng.handle(ButtonEvent("SOLO", False), SECOND) == []
 
@@ -1020,34 +1006,34 @@ def _ons(out: list[Timed]) -> list[int]:
 
 def test_pattern_enters_arpg_stays_there_and_pad_mode_goes_to_mpc(cfg: Config) -> None:
     eng = arp(cfg)
-    assert eng.mode_name == "ARPG" and eng.keyboard and not eng.arp_menu
+    assert eng.mode_name == "ARPG" and not eng.arp_menu
     assert eng.leds().buttons["PATTERN"] == LED_MAX
     btn(eng, "PATTERN", t=SECOND)  # 36.A : un appui bref ne sort plus du mode
     assert eng.arp and eng.arp_menu
     btn(eng, "PATTERN", False, t=SECOND + 100 * MS)
     assert eng.mode_name == "ARPG" and not eng.arp_menu
-    mpc(eng)
-    assert eng.mode_name == "MPC" and not eng.arp  # sans maintien : l'arpège s'arrête
+    keys(eng)
+    assert eng.mode_name == "KEYS" and not eng.arp  # sans maintien : l'arpège s'arrête
     assert 0 < eng.leds().buttons["PATTERN"] < LED_MAX
 
 
 def test_a_held_arpeggio_plays_on_in_the_background_of_another_mode(cfg: Config) -> None:
-    """36.A : arpège maintenu, puis MPC. Il continue, les pads jouent le kit, PATTERN
+    """36.A : arpège maintenu, puis KEYS. Il continue, les pads jouent le clavier, PATTERN
     clignote ; revenu en ARPG, le maintien coupé l'arrête."""
     eng = arp(cfg, running_clock(300))
     btn(eng, "NOTE_REPEAT")
     press(eng, 1 * TICK, pad=_index(1))
     eng.handle(PadEvent(_index(1), False, 0), 2 * TICK)
     root = eng.target(1)[1]
-    mpc(eng, 3 * TICK)
-    assert eng.mode_name == "MPC" and eng.arp and eng.background
+    keys(eng, 3 * TICK)
+    assert eng.mode_name == "KEYS" and eng.arp and eng.background
     assert not eng.repeat_active and eng.leds().buttons["NOTE_REPEAT"] == 0
     played = _arp_notes(eng, range(12, 48, 6))
     assert played and {note for _, note, _ in played} == {root}
-    kit = cfg.mpc_pad(1)
-    out = press(eng, 50 * TICK, pad=_index(1))  # le kit, pas une note de plus dans l'arpège
-    assert NoteOn(kit.track - 1, kit.note, 127) in [m for _, m in out]
-    eng.handle(PadEvent(_index(1), False, 0), 52 * TICK)
+    out = press(eng, 50 * TICK, pad=_index(2))  # le clavier, pas une note de plus dans l'arpège
+    assert NoteOn(eng.track - 1, eng.target(2)[1], 127) in [m for _, m in out]
+    eng.handle(PadEvent(_index(2), False, 0), 52 * TICK)
+    assert len(eng._arp_notes) == 1
     btn(eng, "PATTERN", t=60 * TICK)
     btn(eng, "PATTERN", False, t=60 * TICK)
     assert eng.mode_name == "ARPG" and eng.arp_hold and not eng.background
@@ -2011,8 +1997,8 @@ def test_navigate_enters_aseq_and_comes_back_with_the_notes_held(cfg: Config) ->
     assert _steps(eng, 3, 4) == {3: root, 4: root}  # l'arpège continue
     _nav(eng)
     assert eng.mode_name == "ASEQ"
-    mpc(eng)  # la séquence reste en fond
-    assert eng.mode_name == "MPC" and eng.aseq and eng.background
+    keys(eng)  # la séquence reste en fond
+    assert eng.mode_name == "KEYS" and eng.aseq and eng.background
     assert _steps(eng, 5, 6) == {5: root, 6: root}
     assert eng.leds().buttons["NAVIGATE"] == 0
 
@@ -2899,8 +2885,8 @@ def test_scene_tap_latches_the_synth_layer_and_leaves_the_track(cfg: Config) -> 
     assert eng.handle(ButtonEvent("BROWSE_RIGHT", True), SECOND) == [(SECOND, Remote(104, 1))]
     scene_tap(eng, 3 * SECOND)  # 36.A : SCENE ne sort pas du mode
     assert eng.mode == "SYNTH"
-    mpc(eng, 4 * SECOND)  # on en sort en entrant dans un autre
-    assert eng.mode == "MPC" and eng.synth_part is None
+    keys(eng, 4 * SECOND)  # on en sort en entrant dans un autre
+    assert eng.mode == "KEYS" and eng.synth_part is None
     assert eng.leds().buttons["PAD_MODE"] == LED_MAX
 
 
@@ -2913,7 +2899,7 @@ def test_scene_held_is_momentary_and_gives_the_mk2_back(cfg: Config) -> None:
     btn(eng, "SCENE")
     assert eng.handle(EncoderEvent(2, 5, 0), 50 * MS)[0] == (50 * MS, Remote(17, 5))
     btn(eng, "SCENE", False, 100 * MS)  # relâché tôt, mais un geste a été fait
-    assert eng.mode == "MPC" and eng.synth_part is None  # le mode d'avant revient
+    assert eng.mode == "KEYS" and eng.synth_part is None  # le mode d'avant revient
     out = eng.handle(EncoderEvent(2, 2 * CC_STEP, 0), SECOND)  # retour aux CC de la DT2
     assert isinstance(out[0][1], ControlChange)
     btn(eng, "SCENE", True, 2 * SECOND)  # appui long sans geste : le mode synthé reste
@@ -2924,9 +2910,9 @@ def test_scene_held_is_momentary_and_gives_the_mk2_back(cfg: Config) -> None:
     btn(eng, "SCENE", False, 5 * SECOND + 50 * MS)
     assert eng.mode == "SYNTH"
     btn(eng, "SCENE", True, 6 * SECOND)  # un mode choisi SCENE tenu reste au relâché
-    mpc(eng, 6 * SECOND)
+    keys(eng, 6 * SECOND)
     btn(eng, "SCENE", False, 7 * SECOND)
-    assert eng.mode == "MPC"
+    assert eng.mode == "KEYS"
 
 
 def test_shift_scene_swaps_the_part_of_the_layer(cfg: Config) -> None:
@@ -2935,7 +2921,7 @@ def test_shift_scene_swaps_the_part_of_the_layer(cfg: Config) -> None:
     eng = Engine(cfg)
     btn(eng, "SHIFT")
     scene_tap(eng)  # hors du mode synthé : SHIFT + SCENE ne fait rien
-    assert eng.mode == "MPC" and eng.overlay_part == 0
+    assert eng.mode == "KEYS" and eng.overlay_part == 0
     btn(eng, "SHIFT", False)
     scene_tap(eng, SECOND)
     btn(eng, "SHIFT", True, 2 * SECOND)
@@ -2944,7 +2930,7 @@ def test_shift_scene_swaps_the_part_of_the_layer(cfg: Config) -> None:
     btn(eng, "SCENE", False, 2 * SECOND + 50 * MS)
     btn(eng, "SHIFT", False, 2 * SECOND + 60 * MS)
     assert eng.mode_name == "SYN2" and eng.overlay_part == 1 and eng.last_control == "SYN2"
-    mpc(eng, 3 * SECOND)
+    keys(eng, 3 * SECOND)
     scene_tap(eng, 4 * SECOND)  # de retour : la dernière partie choisie
     assert eng.synth_part == 1
 
@@ -2975,7 +2961,7 @@ def test_pads_play_the_synth_part_in_synth_mode(cfg: Config) -> None:
     select(eng, PAD7)
     scene_tap(eng)
     note = eng.layout.base  # pad 1 : la base de la disposition
-    assert eng.keyboard and eng.target(1) == (12, note)
+    assert eng.target(1) == (12, note)
     assert press(eng, SECOND, pad=_index(1))[0][1] == NoteOn(12, note, 127)
     out = eng.handle(PadEvent(_index(1), False, 0), SECOND + 100 * MS)
     assert out == [(SECOND + 100 * MS, NoteOff(12, note))]
@@ -2984,11 +2970,11 @@ def test_pads_play_the_synth_part_in_synth_mode(cfg: Config) -> None:
     btn(eng, "SCENE", False, 2 * SECOND)
     btn(eng, "SHIFT", False, 2 * SECOND)
     assert eng.target(1) == (13, note)
-    mpc(eng, 3 * SECOND)
+    keys(eng, 3 * SECOND)
     btn(eng, "SCENE", True, 4 * SECOND)  # momentané depuis MPC : le pad joue le synthé
     assert press(eng, 4 * SECOND, pad=_index(1))[0][1] == NoteOn(13, note, 127)
     btn(eng, "SCENE", False, 5 * SECOND)
-    assert eng.mode == "MPC"
+    assert eng.mode == "KEYS"
     out = eng.handle(PadEvent(_index(1), False, 0), 6 * SECOND)
     assert out == [(6 * SECOND, NoteOff(13, note))]  # la note tenue garde sa cible
 
@@ -3060,7 +3046,7 @@ def test_browse_needs_the_synth_and_works_under_the_layer(cfg: Config) -> None:
     eng.handle(EncoderEvent(0, 1, 0), SECOND)
     eng.handle(ButtonEvent("BROWSE", False), SECOND + 50 * MS)
     btn(eng, "SCENE", False, SECOND + 100 * MS)
-    assert eng.mode == "MPC"  # le choix du patch compte pour un geste : momentané
+    assert eng.mode == "KEYS"  # le choix du patch compte pour un geste : momentané
 
 
 # --- slices 35.B et 35.C : transition miss-track sous SHIFT -------------------
@@ -3398,7 +3384,7 @@ def test_arp_flashes_the_pad_of_the_note_it_plays(cfg: Config) -> None:
     assert eng.leds_dirty and (eng.leds().pads[a], eng.leds().pads[b]) == (back[0], back[1])
     eng.tick(18 * TICK + MS)  # elle sonne : pad 3
     assert (eng.leds().pads[a], eng.leds().pads[b]) == (back[0], full[1])
-    eng.mode = "MPC"  # l'arpège en fond d'un autre mode ne marque pas les pads
+    eng.mode = "KEYS"  # l'arpège en fond d'un autre mode ne marque pas les pads
     assert eng.leds().pads[b] not in (full[1], back[1])
 
 
@@ -3458,3 +3444,152 @@ def test_arp_velocity_never_falls_under_the_strike_while_held(cfg: Config) -> No
     assert played(24) == 127
     eng.handle(PadEvent(pad, True, 600), 25 * TICK)  # il relâche : retour à la frappe
     assert played(30) == strike
+
+
+# --- slice 40.B : mode SEQ, façade du séquenceur de miss-tables --------------------
+
+
+def _seq_state(
+    track: int, page: int, length: int = 16, head: int | None = None, trigs: tuple[int, ...] = ()
+) -> remote.SeqPage:
+    """État rendu par l'app : `length` pas, trigs aux rangs `trigs` de la page."""
+    first = page * 16
+    steps = tuple(
+        remote.STEP_BEYOND
+        if first + i >= length
+        else remote.STEP_TRIG
+        if i in trigs
+        else remote.STEP_EMPTY
+        for i in range(16)
+    )
+    return remote.SeqPage(track, page, length, head, steps)
+
+
+def _sysex(out: list[Timed]) -> list[tuple[int, ...]]:
+    return [m.data for _, m in out if isinstance(m, remote.PatchSysex)]
+
+
+def test_seq_mode_asks_the_app_for_the_page_of_the_selected_track(cfg: Config) -> None:
+    eng = Engine(cfg)
+    eng.track = 5
+    grid(eng)
+    assert eng.mode_name == "SEQ" and eng.last_control == "SEQ T05 A"
+    assert _sysex(eng.tick(MS)) == [(0x7D, 0x0A, 4, 0)]  # track 5, page A
+    assert _sysex(eng.tick(2 * MS)) == []  # demandée une fois
+    eng.on_seq_page(_seq_state(4, 0), 3 * MS)
+    btn(eng, "SELECT", t=4 * MS)  # SELECT + pad 13 : la track change, la page est redemandée
+    eng.handle(PadEvent(_index(13), True, 2500), 4 * MS)
+    eng.handle(PadEvent(_index(13), False, 0), 5 * MS)
+    btn(eng, "SELECT", False, t=5 * MS)
+    assert _sysex(eng.tick(6 * MS)) == [(0x7D, 0x0A, 12, 0)]  # track 13 : la partie 1
+    assert eng.grid_state is None  # l'état en main est celui de la track 5
+    # l'app ne rend rien (relancée) : redemandée après 3 s
+    assert _sysex(eng.tick(4 * SECOND)) == [(0x7D, 0x0A, 12, 0)]
+    keys(eng, 5 * SECOND)
+    assert _sysex(eng.tick(9 * SECOND)) == []  # hors de SEQ : plus rien
+
+
+def test_seq_pad_sends_press_with_the_track_note_pressure_and_release(cfg: Config) -> None:
+    eng = Engine(cfg)
+    press(eng, 0, pad=_index(3))  # note jouée au clavier sur la track 1 : D5
+    eng.handle(PadEvent(_index(3), False, 0), 10 * MS)
+    grid(eng, 20 * MS)
+    eng.tick(21 * MS)
+    eng.on_seq_page(_seq_state(0, 0), 22 * MS)
+    pad = _index(13)  # en haut à gauche : pas 1
+    assert _sysex(eng.handle(PadEvent(pad, True, 3000), 30 * MS)) == []  # fenêtre de vélocité
+    assert _sysex(eng.tick(33 * MS)) == [(0x7D, 0x07, 0, 0, 127, 62)]
+    full = cfg.aftertouch.full_scale
+    assert _sysex(eng.handle(PadEvent(pad, True, full), 400 * MS)) == [(0x7D, 0x08, 0, 0, 127)]
+    assert _sysex(eng.handle(PadEvent(pad, True, full // 2), 500 * MS)) == []  # ne redescend pas
+    assert _sysex(eng.handle(PadEvent(pad, False, 0), 600 * MS)) == [(0x7D, 0x09, 0, 0)]
+    # appui plus court que la fenêtre : frappe et relâché partent ensemble, sans note MIDI
+    eng.handle(PadEvent(_index(2), True, 3000), 700 * MS)  # pas 14
+    out = eng.handle(PadEvent(_index(2), False, 0), 701 * MS)
+    assert _sysex(out) == [(0x7D, 0x07, 0, 13, 127, 62), (0x7D, 0x09, 0, 13)]
+    assert not [m for _, m in out if isinstance(m, NoteOn)]
+
+
+def test_seq_trig_note_defaults_to_the_bank_tonic_and_navigate_plays_the_keyboard(
+    cfg: Config,
+) -> None:
+    eng = Engine(cfg)
+    eng.track = 9
+    grid(eng)
+    eng.tick(MS)
+    eng.on_seq_page(_seq_state(8, 0), 2 * MS)
+    tonic = eng.target(1)[1]  # rien joué sur la track 9 : le pad 1 du clavier
+    eng.handle(PadEvent(_index(13), True, 3000), 10 * MS)
+    assert _sysex(eng.tick(13 * MS)) == [(0x7D, 0x07, 8, 0, 127, tonic)]
+    eng.handle(PadEvent(_index(13), False, 0), SECOND)
+    btn(eng, "NAVIGATE", t=2 * SECOND)  # NAVIGATE tenu : le clavier
+    out = press(eng, 2 * SECOND, pad=_index(5))
+    assert [m for _, m in out] == [NoteOn(8, tonic + 4, 127)]
+    eng.handle(PadEvent(_index(5), False, 0), 3 * SECOND)
+    btn(eng, "NAVIGATE", False, t=3 * SECOND)
+    eng.handle(PadEvent(_index(14), True, 3000), 4 * SECOND)  # pas 2 : la note jouée
+    assert _sysex(eng.tick(4 * SECOND + 3 * MS))[-1] == (0x7D, 0x07, 8, 1, 127, tonic + 4)
+
+
+def test_seq_pads_wait_for_the_app_and_leaving_releases_held_steps(cfg: Config) -> None:
+    eng = Engine(cfg)
+    grid(eng)
+    eng.tick(MS)
+    assert _sysex(press(eng, 10 * MS, pad=_index(13))) == []  # l'app n'a rien rendu
+    assert eng.last_control == "SEQ: NO SYNTH"
+    eng.handle(PadEvent(_index(13), False, 0), 20 * MS)
+    eng.on_seq_page(_seq_state(0, 0), 30 * MS)
+    press(eng, 40 * MS, pad=_index(13))
+    out = eng.handle(ButtonEvent("PAD_MODE", True), 50 * MS)  # sortie de SEQ, pad tenu
+    assert _sysex(out) == [(0x7D, 0x09, 0, 0)]
+    assert eng.handle(PadEvent(_index(13), False, 0), 60 * MS) == []  # pas de note au relâché
+
+
+def test_seq_group_buttons_are_pages_and_shift_group_sets_the_length(cfg: Config) -> None:
+    eng = Engine(cfg)
+    grid(eng)
+    eng.tick(MS)
+    btn(eng, "GROUP_C", t=2 * MS)
+    assert eng.grid_page == 2 and eng.bank is None  # la banque n'est pas touchée en SEQ
+    assert eng.last_control == "SEQ PAGE C"
+    assert _sysex(eng.tick(3 * MS)) == [(0x7D, 0x0A, 0, 2)]
+    eng.on_seq_page(_seq_state(0, 2, length=48), 4 * MS)
+    eng.handle(PadEvent(_index(14), True, 3000), 5 * MS)  # pas 2 de la page C : pas 34
+    assert _sysex(eng.tick(8 * MS)) == [(0x7D, 0x07, 0, 33, 127, eng.target(1)[1])]
+    eng.handle(PadEvent(_index(14), False, 0), 9 * MS)
+    btn(eng, "SHIFT", t=10 * MS)
+    out = eng.handle(ButtonEvent("GROUP_B", True), 10 * MS)  # la séquence s'arrête à la page B
+    btn(eng, "SHIFT", False, t=10 * MS)
+    assert eng.grid_page == 1 and eng.last_control == "SEQ LEN 32"
+    assert _sysex(out) == [(0x7D, 0x0C, 0, 2)]
+    assert _sysex(eng.tick(11 * MS)) == [(0x7D, 0x0A, 0, 1)]  # la page B, redemandée
+
+
+def test_seq_leds_show_steps_head_and_pages(cfg: Config) -> None:
+    eng = Engine(cfg, running_clock(300))
+    eng.track = 3
+    grid(eng)
+    eng.tick(MS)
+    color, dim = cfg.track_colors[3], cfg.leds.dim
+    assert eng.leds().pads == [(0, 0, 0)] * 16  # l'app n'a rien rendu
+    eng.on_seq_page(_seq_state(2, 0, length=24, head=17, trigs=(0, 5)), 2 * MS)
+    leds = eng.leds()
+    assert leds.pads[_index(13)] == color  # pas 1 : trig, plein
+    assert leds.pads[_index(14)] == scale(color, dim)  # pas 2 : vide, faible
+    assert leds.pads[_index(10)] == color  # pas 6
+    beat = eng.phrase_state is None or eng.phrase_state.half_beat_on
+    white = (LED_MAX, LED_MAX, LED_MAX)
+    assert leds.groups[0] == color  # page affichée
+    assert leds.groups[1] == (white if beat else scale(color, dim))  # page en lecture
+    assert leds.groups[2:] == [(0, 0, 0)] * 6  # au-delà de la longueur
+    assert leds.buttons["PAD_MODE"] == LED_MAX and leds.buttons["NAVIGATE"] == round(LED_MAX * dim)
+    btn(eng, "GROUP_B", t=3 * MS)
+    eng.tick(4 * MS)
+    eng.on_seq_page(_seq_state(2, 1, length=24, head=17, trigs=(3,)), 5 * MS)
+    leds = eng.leds()
+    assert leds.pads[_index(14)] == white  # pas 18 : la tête de lecture
+    assert leds.pads[_index(16)] == color  # pas 20 : trig
+    assert leds.pads[_index(9)] == scale(color, dim)  # pas 21, vide
+    assert leds.pads[_index(5)] == (0, 0, 0)  # pas 25 : au-delà de la longueur
+    keys(eng, 6 * MS)
+    assert eng.leds().groups != leds.groups  # hors de SEQ : GROUP revient au compteur

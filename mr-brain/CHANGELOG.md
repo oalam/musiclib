@@ -5,16 +5,40 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+## [0.91.0] - 2026-12-30
+
 ### Ajouté
+
+- [40.B] Mode `SEQ`, sous SHIFT + PAD MODE : les pads sont les 16 pas
+  d'une page de la séquence de la track sélectionnée, tenue par l'app
+  `miss-tables` (sa slice 33). Pad frappé, pression et relâché partent
+  en SysEx (`7D 07` à `7D 09`), avec la dernière note jouée sur la track
+  (à défaut, la tonique de la banque) ; l'état `7D 0B` rendu par l'app
+  allume les pads (trig plein, pas vide faible, pas en lecture blanc).
+  GROUP A à H = la page, SHIFT + GROUP n = longueur de n pages
+  (`remote.seq_length`, SysEx `7D 0C`) ; NAVIGATE tenu = le clavier.
+  Jamais essayé sur la MK2 ni avec l'app.
+
+### Retiré
+
+- [40.A] Mode `MPC` : la table `mpc` de `config/default.yaml`,
+  `MpcPad`, `Config.mpc_pad`, la ligne « label, track, tranche » de
+  l'écran gauche. `play.mode` n'accepte plus que `KEYS`. PAD MODE reste
+  `KEYS` ; les flèches d'octave valent dans tous les modes.
+- 557 tests verts. Manuel non repris (40.E).
+
+### Ajouté (avant arbitrage)
 
 - [40] Table des messages du séquenceur `SEQ` de l'app (33.B de
   `miss-tables`) recopiée dans `remote.py`, sans geste de la MK2 :
   `seq_press`, `seq_pressure`, `seq_release`, `seq_view` (SysEx `7D 07`
   à `7D 0A`), lecture de l'état de la page `seq_page` (`7D 0B`),
-  `SeqRangeError`. Rien ne les émet encore : la façade est la 40.B,
-  non arbitrée. 554 tests verts.
+  `SeqRangeError`. 554 tests verts.
 
 ### Modifié
+
+- Documentation : 40.A et 40.B arbitrées le 2026-12-30 (`ARBITRAGES.md`,
+  « Slice 40 »), `SPEC.md` repris (modes, section « Mode `SEQ` »).
 
 - Documentation : slice 40 cadrée le 2026-12-30 dans `ARBITRAGES.md`,
   sans code : mode `MPC` retiré, mode `SEQ` (façade du séquenceur de

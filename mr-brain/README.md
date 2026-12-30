@@ -70,8 +70,7 @@ couper ; SPEC « Synchro Mac / Pi des réglages appris »).
 
 `config/default.yaml` : canal, courbe de vélocité, seuils d'aftertouch, quantize, arpégiateur, ses motifs et ses presets (`arp`, `arp.motifs`, `arp.progressions`, `arp.presets` ; presets sauvés depuis la MK2 dans `state/arp-presets.json`), longueur de phrase, boucle de gestes (`play.loop_bars`), écran d'accueil
 (`play.splash_ms`), synchro avec le Pi (`pi`),
-couleurs, dispositions du clavier (B-H), table `mpc` des 16 pads (track, tranche,
-label, couleur).
+couleurs, dispositions du clavier (B-H).
 
 Manuel : [manual/](manual/_index.md), une note par thème, assemblé par
 `manual/assemble.sh` ; captures régénérées dans `manual/img/` par
@@ -95,7 +94,7 @@ la tonique et le mode affichés ; en design, celle choisie par GROUP.
 .venv/bin/mr-brain spike --raw --no-chase   # + rapports bruts en hexa
 .venv/bin/mr-brain play               # sélection de projet (maître : choisir, appui : charger ;
                                       # dernier joué présélectionné, SHIFT + BROWSE = y revenir),
-                                      # pads en MPC (table mpc), PAD MODE = MPC / clavier,
+                                      # pads au clavier, PAD MODE = clavier, SHIFT + PAD MODE = SEQ,
                                       # GROUP A-H = banque, boutons d'écran 1-5 = menu
                                       # (maître : régler l'entrée au focus,
                                       # appui : focus suivant),

@@ -93,7 +93,7 @@ class AftertouchConfig(BaseModel):
 class PlayConfig(BaseModel):
     """Réglages de départ de la session ; modifiables à la MK2, jamais réécrits."""
 
-    mode: Literal["MPC", "KEYS"] = "KEYS"  # mode des pads au lancement
+    mode: Literal["KEYS"] = "KEYS"  # mode des pads au lancement (`MPC` retiré, 40.A)
     quantize: Literal["off", "1/16", "1/8"] = "1/16"
     swing: int = Field(50, ge=50, le=75)
     repeat: Literal["1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32", "1/32T", "1/64"] = "1/16"
@@ -324,17 +324,6 @@ class Layout(BaseModel):
         return self
 
 
-class MpcPad(BaseModel):
-    """Un pad du mode MPC (slice 8) : la tranche `note` sur le canal de la track `track`.
-    Sur la track de l'AUTO CHANNEL, le pad joue la track active de la DT2 (2026-11-13)."""
-
-    pad: int = Field(ge=1, le=16)
-    track: int = Field(ge=1, le=16)
-    note: int = Field(ge=0, le=127)
-    label: str = Field(max_length=4)
-    color: RGB
-
-
 class PiConfig(BaseModel):
     """Synchro de `state/` avec le Pi, depuis le Mac (`state_sync.py`)."""
 
@@ -389,7 +378,6 @@ class Config(BaseModel):
     track_colors: dict[int, RGB]
     track_names: dict[int, Annotated[str, Field(max_length=5)]] = {}
     layouts: list[Layout]
-    mpc: list[MpcPad]
 
     @field_validator("track_names")
     @classmethod
@@ -414,8 +402,6 @@ class Config(BaseModel):
         names = [lay.name for lay in self.layouts]
         if len(set(names)) != len(names):
             raise ValueError("layouts : noms en double")
-        if sorted(p.pad for p in self.mpc) != list(range(1, 17)):
-            raise ValueError("mpc : les 16 pads, une fois chacun")
         missing = {lay.family for lay in self.layouts} - set(self.families)
         if missing:
             raise ValueError(f"families : couleur manquante pour {sorted(missing)}")
@@ -423,9 +409,6 @@ class Config(BaseModel):
         if len(set(modes)) != len(modes):
             raise ValueError("layouts : un mode au plus par disposition")
         return self
-
-    def mpc_pad(self, pad: int) -> MpcPad:
-        return next(p for p in self.mpc if p.pad == pad)
 
     def scale(self, mode: Mode) -> Layout:
         """Disposition qui porte les intervalles et la famille du mode `mode`."""

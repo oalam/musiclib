@@ -24,7 +24,7 @@ sur une ligne, sans valeur ; jauge en pointillé tant qu'elle est hors prise.
   mode de la banque du dernier PC en haut à droite du bandeau droit ; à un
   changement de banque, titre et description 2 s à la place du bandeau
   (le compte à rebours garde la priorité).
-- Slice 9 : le clavier reprend les deux bandeaux du MPC ; une frappe y
+- Slice 9 : le clavier reprend les deux bandeaux du MPC (retiré en 40.A) ; une frappe y
   montre sa note et son degré sous le pattern, `oct +1` à droite, le cadre
   reste. Menu et fiche de banque du design retirés de l'écran. Sous SOLO,
   la première track du groupe et ses faders (`x2` si plusieurs). Le mode
@@ -217,7 +217,7 @@ STEPS_PER_BAR = 16
 STEPS_PER_BEAT = 4
 TICKS_PER_STEP = 6  # 24 ticks par noire
 PATTERN_BARS = 4  # un tour de pattern de 64 pas
-TAG_W = 46  # étiquette du mode (MPC, KEYS, SOLO)
+TAG_W = 46  # étiquette du mode (KEYS, SEQ, SOLO)
 TAG_TOP = 25
 TAG_BOX: Box = (WIDTH - TAG_W + 2, 1, WIDTH - 3, 12)  # en haut à droite du bandeau droit
 REC_DOT: Box = (WIDTH - TAG_W - 9, 2, WIDTH - TAG_W - 1, 10)  # à gauche du mode
@@ -362,9 +362,9 @@ def _left_band(
 ) -> None:
     """Colonne DT2 (pattern, track) ; à sa droite la banque et sa tonalité, remplacées
     un instant par une alerte, le dernier geste ou la frappe ;
-    dessous les 16 mutes et la double croche en cours, toujours visibles. Même vue en MPC
-    et en clavier (revu le 2026-11-11). Progression d'accords qui joue (ARPG) : ses degrés
-    et l'accord en cours à la place de la banque."""
+    dessous les 16 mutes et la double croche en cours, toujours visibles.
+    Progression d'accords qui joue (ARPG) : ses degrés et l'accord en cours à la place de
+    la banque."""
     _dt2_column(d, engine)
     _mute_strip(d, engine)
     x = COLUMN + 2
@@ -375,11 +375,8 @@ def _left_band(
     if not text and message is not None and now - message[1] < MESSAGE_NS and newer:
         text = message[0]
     if not text and recent_hit and hit is not None:
-        if not engine.last_hit_mpc:
-            _hit_strip(img, engine, hit)
-            return
-        entry = engine.cfg.mpc_pad(hit[0])
-        text = f"{entry.label}  T{entry.track:02d}  {entry.note}  v{hit[2]}"
+        _hit_strip(img, engine, hit)
+        return
     if text:
         _bold(d, (x, 2), text, _fit(d, text, WIDTH - x - 4, (16, 12)), 1)
         return
@@ -447,7 +444,7 @@ def _right_band(d: ImageDraw.ImageDraw, engine: Engine, now: int) -> None:
     loop_bar = engine.loop_bar
     if not side and loop_bar is not None:  # mesure de la boucle de gestes
         side = f"L {loop_bar[0]} / {loop_bar[1]}"
-    if not side and engine.keyboard and engine.octave:
+    if not side and engine.octave:
         side = f"oct {engine.octave:+d}"
     minutes = engine.play_minutes(now)
     if minutes is not None:  # temps de jeu, calé à droite contre l'étiquette du mode
@@ -750,13 +747,12 @@ def left(
         _left_band(img, d, engine, now, message, warn)
     d.line((0, BAND, WIDTH - 1, BAND), fill=1)
     _faders(d, engine, now, 0)
-    if engine.keyboard:
-        d.rectangle((0, 0, WIDTH - 1, HEIGHT - 1), outline=1)
+    d.rectangle((0, 0, WIDTH - 1, HEIGHT - 1), outline=1)  # cadre du clavier, gardé sans `MPC`
     return img
 
 
 def right(engine: Engine, now: int) -> Image.Image:
-    """Écran droit : bandeau de phrase (MPC et clavier), faders 5-8."""
+    """Écran droit : bandeau de phrase, faders 5-8."""
     if engine.selector is not None:
         return _selection_right(engine)
     img = new_image()

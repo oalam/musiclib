@@ -51,13 +51,7 @@ def test_touched_column_is_inverted_above_its_encoder(cfg: Config) -> None:
     assert not render.right(eng, SECOND).getpixel(probe)
 
 
-def test_pad_hit_shown_in_both_layouts(cfg: Config) -> None:
-    mpc = Engine(cfg)
-    before = render.left(mpc, 0).tobytes()
-    mpc.handle(PadEvent(PAD1, True, 2500), 0)
-    mpc.tick(3 * MS)
-    assert render.left(mpc, 3 * MS).tobytes() != before  # MPC : label, track, tranche
-    assert render.left(mpc, 3 * MS + SECOND).tobytes() == before  # retombé sur les mutes
+def test_pad_hit_shown(cfg: Config) -> None:
     eng = design(cfg)
     before = render.left(eng, 0).tobytes()
     eng.handle(PadEvent(PAD1, True, 2500), 0)
@@ -144,25 +138,24 @@ def test_mute_strip_dotted_line_between_beats(cfg: Config) -> None:
 
 
 def test_mode_tag_always_shown(cfg: Config) -> None:
-    """MPC, KEYS ou SOLO en haut à droite de l'écran droit ; NOTE REPEAT tenu : sous
+    """KEYS, SEQ ou SOLO en haut à droite de l'écran droit ; NOTE REPEAT tenu : sous
     les divisions."""
     eng = Engine(cfg)
-    mpc = render.right(eng, 0).crop(render.TAG_BOX).tobytes()
+    tag = render.right(eng, 0).crop(render.TAG_BOX).tobytes()
     eng.handle(ButtonEvent("SOLO", True), 0)
     solo = render.right(eng, 0).crop(render.TAG_BOX).tobytes()
-    assert solo != mpc
+    assert solo != tag
     eng.handle(ButtonEvent("NOTE_REPEAT", True), 0)
     held = render.right(eng, 0).crop(render.TAG_BOX_REPEAT)
-    assert held.getpixel((1, 1)) and held.tobytes() != mpc
+    assert held.getpixel((1, 1)) and held.tobytes() != tag
     eng.handle(ButtonEvent("NOTE_REPEAT", False), 0)
     eng.handle(ButtonEvent("SOLO", False), 0)  # 36.B : SOLO ne vaut que tenu
-    assert eng.mode_name == "MPC"
-    assert render.right(eng, 0).crop(render.TAG_BOX).tobytes() == mpc
+    assert eng.mode_name == "KEYS"
+    assert render.right(eng, 0).crop(render.TAG_BOX).tobytes() == tag
 
 
 def test_design_left_is_framed(cfg: Config) -> None:
     corner = (0, HEIGHT - 1)
-    assert not render.left(Engine(cfg), 0).getpixel(corner)
     assert render.left(design(cfg), 0).getpixel(corner)
 
 
@@ -177,20 +170,6 @@ def test_dt2_column_pattern_inverted_and_track(cfg: Config) -> None:
 
 
 # --- slice 5.D : menu du design -----------------------------------------------
-
-
-def test_keyboard_uses_mpc_bands_with_frame(cfg: Config, project: Project) -> None:
-    """Slice 9 : le clavier reprend les bandeaux du MPC ; seul le cadre les distingue."""
-    mpc = Engine(cfg, project=project)
-    kbd = design(cfg, project=project)
-    left_mpc, left_kbd = render.left(mpc, 0), render.left(kbd, 0)
-    corner = (WIDTH - 1, 0)
-    assert left_kbd.getpixel(corner) and not left_mpc.getpixel(corner)  # cadre
-    inner = (1, 1, WIDTH - 1, render.BAND)
-    assert left_kbd.crop(inner).tobytes() == left_mpc.crop(inner).tobytes()
-    beside_tag = (0, 0, render.TAG_BOX[0] - 2, HEIGHT)  # hors étiquette du mode
-    right_kbd, right_mpc = render.right(kbd, 0), render.right(mpc, 0)
-    assert right_kbd.crop(beside_tag).tobytes() == right_mpc.crop(beside_tag).tobytes()
 
 
 def test_design_hit_shows_note_and_degree(cfg: Config, project: Project) -> None:
