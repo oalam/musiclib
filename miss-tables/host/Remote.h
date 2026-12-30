@@ -220,6 +220,15 @@ namespace misstables::host::remote
     inline constexpr std::uint8_t sysexSeqRelease = 0x09;
     inline constexpr std::uint8_t sysexSeqView = 0x0a;
     inline constexpr std::uint8_t sysexSeqPage = 0x0b;
+    // Slice 33.G, tracks de la DT2 :
+    //   F0 7D 12 <track 0 a 15> <cc> <valeur> F7  vers l'app : pad de pas tenu +
+    //     encodeur de mr-brain, le CC est verrouille sur les pads tenus de la track
+    //   F0 7D 13 <track> <cc> F7                  vers mr-brain : le verrou du CC
+    //     cesse, mr-brain rend a la DT2 la valeur de la track
+    // Les notes et les CC verrouilles partent en messages de canal (canal =
+    // track), sur le meme port.
+    inline constexpr std::uint8_t sysexSeqLockCc = 0x12;
+    inline constexpr std::uint8_t sysexSeqFreeCc = 0x13;
     inline constexpr std::uint8_t sysexSeqLength = 0x0c;
     inline constexpr std::uint8_t sysexSeqCopyStep = 0x0d;
     inline constexpr std::uint8_t sysexSeqCopyPage = 0x0e;
@@ -229,7 +238,7 @@ namespace misstables::host::remote
 
     struct SeqRequest
     {
-        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write };
+        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc };
         Kind kind = Kind::view;
         int track = 0;
         int step = 0;  // view : la page ; length : le nombre de pages
@@ -270,8 +279,10 @@ namespace misstables::host::remote
             out = {SeqRequest::Kind::copyPage, track, step, data[5], 0};
         else if (data[2] == sysexSeqCopyTrack && size == 6 && step < seq::tracks)
             out = {SeqRequest::Kind::copyTrack, track, step, 0, 0};
-        else if (data[2] == sysexSeqClear && size == 7 && step <= seq::Sequencer::clearAll)
+        else if (data[2] == sysexSeqClear && size == 7 && step <= seq::Sequencer::clearLocks)
             out = {SeqRequest::Kind::clear, track, step, data[5], 0};
+        else if (data[2] == sysexSeqLockCc && size == 7 && track < seq::dtTracks)
+            out = {SeqRequest::Kind::lockCc, track, step, data[5], 0};
         else if (data[2] == sysexSeqWrite && size == 9 && data[5] >= 1 && data[6] >= 1)
             out = {SeqRequest::Kind::write, track, step, data[5], data[7], data[6]};
         else

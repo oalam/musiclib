@@ -570,6 +570,19 @@ void MainComponent::turnPerf (int encoder, int steps)
     screensStale = true;
 }
 
+std::optional<Patch> MainComponent::stepPatch() const
+{
+    if (stepLocks.part < 0 || stepLocks.part != host.focused() || ! host.partOn (stepLocks.part))
+        return std::nullopt;
+    Patch shown = host.currentPatch();
+    for (int slot = 0; slot < host::seq::maxLocks; ++slot)
+        if (const int id = stepLocks.params[(size_t) slot]; (stepLocks.locked >> slot & 1u) != 0 && id >= 0 && id < param::count)
+            shown.params[(size_t) id] = stepLocks.values[(size_t) slot];
+    for (const auto& [id, value] : stepOverlay)
+        shown.params[(size_t) id] = value;
+    return shown;
+}
+
 void MainComponent::turnEncoder (int encoder, int steps, bool fine, bool alt, bool option)
 {
     if (perfPage) // clavier du Mac sur la page PERF : memes encodeurs
@@ -583,6 +596,21 @@ void MainComponent::turnEncoder (int encoder, int steps, bool fine, bool alt, bo
         touchTicks = 0;
         if (facade.touch (encoder))
             screensStale = true;
+    }
+    // Pad de pas tenu (slice 33.D.2) : le tour verrouille le reglage sur le pas, le
+    // patch ne change pas. Ctrl, Alt et les cases hors de la table des parametres
+    // (bus, routes, pas de LFO, effet d'une case) : sans effet pad tenu.
+    if (const auto shown = stepPatch())
+    {
+        if (alt || option)
+            return;
+        if (const auto change = facade.turn (encoder, steps, fine, *shown); change && change->id < param::count && lockable (change->id))
+        {
+            host.lockHeldSteps (change->id, change->value);
+            stepOverlay[change->id] = change->value;
+            screensStale = true;
+        }
+        return;
     }
     if (const auto change = facade.turn (encoder, steps, fine, host.currentPatch(), alt, option))
     {
@@ -826,6 +854,19 @@ void MainComponent::timerCallback()
         heardMacros = heard;
         screensStale = screensStale || perfPage;
     }
+    if (const auto locks = host.stepLocks(); locks != stepLocks)
+    {
+        // Plafond de verrous atteint pad tenu : mention au bandeau jusqu'au relache.
+        if (locks.part >= 0 && locks.refused != stepLocks.refused)
+            lockNotice = "LOCKS FULL";
+        if (locks.part < 0)
+        {
+            stepOverlay.clear();
+            lockNotice.clear();
+        }
+        stepLocks = locks;
+        screensStale = true;
+    }
     if (screensStale || live.sounding || wasSounding || scopeLive || scopeWasLive)
     {
         screensStale = false;
@@ -839,7 +880,19 @@ void MainComponent::timerCallback()
         icon::Marks marks = facade.marks();
         marks.part = part;
         marks.values = showValues;
-        marks.notice = ccNotice;
+        marks.notice = ccNotice.empty() ? lockNotice : ccNotice;
+        // Pad de pas tenu (slice 33.D.2) : les cases montrent les valeurs du pas.
+        const auto stepShown = stepPatch();
+        if (stepShown)
+            for (int i = 0; i < 8; ++i)
+            {
+                const int id = facade.page().ids[(size_t) i];
+                bool locked = stepOverlay.count (id) != 0;
+                for (int slot = 0; slot < host::seq::maxLocks && ! locked; ++slot)
+                    locked = id >= 0 && (stepLocks.locked >> slot & 1u) != 0 && stepLocks.params[(size_t) slot] == id;
+                if (locked)
+                    marks.locked = (std::uint8_t) (marks.locked | 1u << i);
+            }
         if (const int lfo = facade.aiming(); lfo >= 0)
             marks.aim = "LFO" + std::to_string (lfo + 1) + " DEST ?";
         for (int which = 0; which < numParts; ++which)
@@ -848,7 +901,7 @@ void MainComponent::timerCallback()
         if (perfPage)
             icon::drawPerf (screens[0], screens[1], &host.patchOf (0), host.partOn (1) ? &host.patchOf (1) : nullptr, &heardMacros);
         else if (host.partOn (part))
-            icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), &live, marks);
+            icon::drawPage (screens[0], screens[1], facade.page(), stepShown ? *stepShown : host.currentPatch(), &live, marks);
         else
             icon::drawPage (screens[0], screens[1], facade.page(), host.currentPatch(), nullptr, marks); // partie 2 eteinte : la page de depart
         if (browsing) // slice 21.E : la liste prend l'ecran gauche, la page reste a droite

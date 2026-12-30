@@ -256,11 +256,22 @@ TEST_CASE("SEQ : pad frappe, pression, relachement et page affichee, en SysEx", 
     CHECK(r.note == 60);
     const std::uint8_t page8Copy[] = {0xf0, 0x7d, 0x0e, 4, 0, 8, 0xf7};
     const std::uint8_t track18Copy[] = {0xf0, 0x7d, 0x0f, 12, 18, 0xf7};
-    const std::uint8_t scope3[] = {0xf0, 0x7d, 0x10, 4, 3, 0, 0xf7};
+    const std::uint8_t scope3[] = {0xf0, 0x7d, 0x10, 4, 3, 0, 0xf7}; // 33.D.2 : verrous du pas, sinon le pas
+    const std::uint8_t scope4[] = {0xf0, 0x7d, 0x10, 4, 4, 0, 0xf7};
     const std::uint8_t mute[] = {0xf0, 0x7d, 0x11, 16, 100, 0, 6, 60, 0xf7};
     CHECK_FALSE(seqFromSysex(page8Copy, 7, r));
     CHECK_FALSE(seqFromSysex(track18Copy, 6, r));
-    CHECK_FALSE(seqFromSysex(scope3, 7, r));
+    CHECK(seqFromSysex(scope3, 7, r));
+    CHECK_FALSE(seqFromSysex(scope4, 7, r));
+    // 33.G : CC verrouille sur les pads tenus d'une track de la DT2.
+    const std::uint8_t lockCc[] = {0xf0, 0x7d, 0x12, 2, 74, 100, 0xf7};
+    const std::uint8_t lockPart[] = {0xf0, 0x7d, 0x12, 16, 74, 100, 0xf7};
+    REQUIRE(seqFromSysex(lockCc, 7, r));
+    CHECK(r.kind == SeqRequest::Kind::lockCc);
+    CHECK(r.track == 2);
+    CHECK(r.step == 74);
+    CHECK(r.value == 100);
+    CHECK_FALSE(seqFromSysex(lockPart, 7, r));
     CHECK_FALSE(seqFromSysex(mute, 9, r));
     REQUIRE(seqFromSysex(view, 6, r));
 

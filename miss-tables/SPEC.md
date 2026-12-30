@@ -1063,6 +1063,27 @@ et `mr-brain` n'émet pas encore les messages (sa slice 40).
   de 1 à 128 pas en doubles croches, 8 pages de 16, 16 pas au départ.
   Un pas : de 1 à 4 notes, `VEL` (1 à 127), `LEN` en pas (0.0625 à
   128), `AT` (0 à 127, rendue à la note comme pression).
+- **Verrous** (33.D.1, v0.91.0, parties seulement) : un pas pose
+  verrouille des réglages du patch, 32 distincts au plus par séquence,
+  en unités du patch. Posés à l'échantillon du pas, avant la note, sans
+  rampe ; le trig suivant rend la valeur de jeu d'un réglage qu'il ne
+  verrouille pas ; Stop et Start les rendent toutes. Verrouillable :
+  tout réglage de la table des paramètres sauf `fxN.type`
+  (`lockable`). Dans le fichier : clé `locks` du pas,
+  `{ "filter1.cutoff": 2400 }`. Geste (33.D.2, v0.92.0) : pad de pas
+  tenu + encodeur d'une case de la page ; pad tenu, les cases montrent
+  les valeurs du pas, une case verrouillée a son nom en vidéo inverse ;
+  ERASE + pad retire les verrous du pas (`7D 10`, étendue 3), ou vide
+  le pas s'il n'en porte pas. État 3 de `7D 0B` : trig verrouillé.
+- **Tracks de la DT2** (33.G, v0.93.0) : les séquences des tracks 1 à
+  12 et 15 sont jouées ; notes et CC verrouillés sortent en messages de
+  canal (canal = track) sur le port virtuel de l'app, à l'heure de
+  l'échantillon du pas, et `mr-brain` les relaie. Verrou = un CC, posé
+  par `F0 7D 12 <track> <cc> <valeur> F7` (pad tenu + encodeur de
+  `mr-brain`) ; quand il cesse, l'app envoie `F0 7D 13 <track> <cc>
+  F7` et `mr-brain` rend la valeur de la track. Fichier :
+  `"locks": { "cc74": 100 }`. Tracks 13 et 14 : les parties ; track
+  16 : pas jouée.
 - **Lecture** (`Sequencer`, joué par `host/Player`) : un pas = 6 tics
   de la position de la clock ; le rendu est coupé à l'échantillon du
   pas. Seules les séquences des deux parties sont jouées.
@@ -1082,9 +1103,9 @@ et `mr-brain` n'émet pas encore les messages (sa slice 40).
   | `F0 7D 0D <track> <pas source> <pas cible> F7` | vers l'app | pas recopié (33.E, v0.90.0) |
   | `F0 7D 0E <track> <page source> <page cible> F7` | vers l'app | page recopiée ; la séquence s'allonge si la cible est au-delà |
   | `F0 7D 0F <track source> <track cible> F7` | vers l'app | séquence entière recopiée, longueur comprise |
-  | `F0 7D 10 <track> <étendue> <rang> F7` | vers l'app | vider : étendue 0 le pas, 1 la page, 2 tous les pas |
+  | `F0 7D 10 <track> <étendue> <rang> F7` | vers l'app | vider : étendue 0 le pas, 1 la page, 2 tous les pas, 3 les verrous du pas, sinon le pas (33.D.2) |
   | `F0 7D 11 <track> <pas> <vélocité> <quarts de pas> <note> F7` | vers l'app | note écrite sur un pas, accord de 4 notes au plus |
-  | `F0 7D 0B <track> <page> <longueur - 1> <lecture> <pas en cours> <16 états> F7` | vers `mr-brain` | état de la page, quand il change et chaque seconde ; état : 0 au-delà de la longueur, 1 vide, 2 trig |
+  | `F0 7D 0B <track> <page> <longueur - 1> <lecture> <pas en cours> <16 états> F7` | vers `mr-brain` | état de la page, quand il change et chaque seconde ; état : 0 au-delà de la longueur, 1 vide, 2 trig, 3 trig verrouillé |
 
   Track de 0 à 17, pas de 0 à 127. Les tracks 13 et 14 (rangs 12 et
   13) éditent et montrent les séquences des parties 1 et 2.

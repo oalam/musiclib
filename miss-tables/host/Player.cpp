@@ -80,8 +80,13 @@ namespace misstables::host
             case Event::Kind::seqCopyPage: sequencer_.copyPage(e.part, e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::seqCopyTrack: sequencer_.copyTrack(e.part, e.note); break;
             case Event::Kind::seqClear:    sequencer_.clear(e.part, e.note, static_cast<int>(e.velocity)); break;
+            case Event::Kind::seqLock:     sequencer_.lockHeld(e.part, e.note, e.velocity); break;
             case Event::Kind::seqWrite:    sequencer_.write(e.part, e.note, static_cast<int>(e.velocity), e.extra2, e.extra); break;
-            case Event::Kind::param:       synth.setParam(part, e.note, e.velocity); break;
+            case Event::Kind::param:
+                // Regle tenu par un verrou de pas (33.D) : la valeur de jeu attend le trig suivant.
+                if (!sequencer_.retouch(part, e.note, e.velocity))
+                    synth.setParam(part, e.note, e.velocity);
+                break;
             case Event::Kind::bus:         synth.setBus(e.note, e.velocity, e.part); break; // `part` : la partie visee (slice 28.A)
             case Event::Kind::level:       synth.setPatchLevel(part, e.velocity); break; // niveau du patch, en dB (slice 22.B)
             case Event::Kind::step:        synth.setStep(part, e.note, e.velocity); break;
@@ -163,8 +168,13 @@ namespace misstables::host
             synth.setTempo(lfo::fixedTempo);
         }
         int pos = 0;
+        SeqSink sink{synth, *this};
         for (;;)
         {
+            // `fromMs` date le debut du bloc precedent : l'echantillon `pos` de ce
+            // bloc s'entend un bloc plus tard. Les messages relayes partent a cette
+            // heure-la, pas a celle du calcul : pas de gigue de bloc.
+            relayMs_ = fromMs + static_cast<double>(frames + pos) * 1000.0 / sampleRate;
             if (!hasPending_)
                 hasPending_ = queue.pop(pending_);
             int until = frames;
@@ -183,10 +193,10 @@ namespace misstables::host
                             ticks_ = 0;
                             started_ = true;
                             synth.setPosition(0.0);
-                            sequencer_.start(synth);
+                            sequencer_.start(sink);
                         }
                         else if (pending_.kind == Event::Kind::stop)
-                            sequencer_.stop(synth, synth.position());
+                            sequencer_.stop(sink, synth.position());
                         else if (pending_.kind == Event::Kind::resume)
                             sequencer_.resume();
                         apply(synth, pending_);
@@ -205,7 +215,7 @@ namespace misstables::host
                 const double ahead = sequencer_.next() - synth.position();
                 if (ahead <= 0.0)
                 {
-                    sequencer_.fire(synth, synth.position());
+                    sequencer_.fire(sink, synth.position());
                     continue;
                 }
                 const double samples = std::ceil(ahead * 60.0 * sampleRate / (synth.tempo() * 24.0));

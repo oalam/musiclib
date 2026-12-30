@@ -10460,7 +10460,7 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 | 33.D | verrous des parties (propositions 13 à 15, 17, 18) | 33.B |
 | 33.E (codée le 2026-12-30, v0.90.0, sauf le collage d'un pattern à l'autre) | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
 | 33.F | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
-| 33.G | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
+| 33.G (codée le 2026-12-30, v0.93.0) | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
 | 33.H | multiplicateur de vitesse par track | 33.A |
 | 33.I | manuel de `miss-tables` et de `mr-brain` | |
 
@@ -10489,8 +10489,8 @@ de ligne ci-dessus) :
 
 **Encore ouvert** :
 
-1. **Question 5** (verrous de réglages à crans) : sans réponse. Ne
-   bloque que la 33.D.
+1. **Question 5** (verrous de réglages à crans) : répondue le
+   2026-12-30, voir « 33.D », proposition 13.
 2. **Nombre de notes d'un pas** : 4 dans le code de la 33.A, comme le
    Digitone (`NOT2` à `NOT4`). À confirmer.
 3. **Chemin du fichier** : l'app tient et écrit le fichier (proposition
@@ -10610,6 +10610,179 @@ d'un pattern à l'autre n'est pas codé (33.F).
 `SEQ` dans la DT2 autrement que par son LIVE REC, verrou de patch ou
 de sample par pas, annuler / rétablir, euclidien et hasard (ils restent
 dans `ASEQ`, qu'on copie).
+
+### 33.D : verrous des parties (cadrée le 2026-12-30 ; propositions 8, 13, 15 et 16 arbitrées, les autres à confirmer ; 33.D.1, 33.D.2 et 33.G codées le 2026-12-30, v0.91.0 à v0.93.0, jamais essayées)
+
+Exemple visé : track 13 choisie, mode `SEQ`, page `FILTER1` affichée
+par l'app. Pad du pas 7 tenu, l'encodeur de `FREQ` est tourné : la case
+passe en vidéo inverse et montre la valeur du pas. Pad relâché : la case
+revient à la valeur du patch. À la lecture, le pas 7 joue filtre ouvert,
+le trig suivant (pas 11) referme le filtre à la valeur du patch. Le pad
+du pas 7 est plus clair que les autres trigs : il porte un verrou.
+
+Les propositions 13 à 15, 17 et 18 de la slice 33 sont confirmées ; ce
+cadrage dit comment elles se font. **Propositions, à confirmer** :
+
+*Geste*
+
+1. **Aucun message nouveau pour poser un verrou.** `mr-brain` envoie
+   déjà le pad tenu (`7D 07`, `7D 09`) et les encodeurs (CC du canal
+   16). L'app sait qu'un pad de pas est tenu : un tour d'encodeur reçu
+   pendant ce temps va au pas, pas au patch.
+2. **Plusieurs pads tenus** : le verrou est posé sur chacun.
+3. **Valeur de départ du tour** : le verrou du pas s'il existe, sinon
+   la valeur de jeu du réglage. Mêmes crans et mêmes échelles (fin,
+   accéléré) que la case hors pad tenu.
+4. **Pad tenu sur un pas vide** : l'appui pose le trig (33.B), le tour
+   le verrouille. Un appui suivi d'un tour ne retire pas le trig au
+   relâché, même bref (fin de la proposition 6, non codée en 33.B).
+5. **Page changée pad tenu** : permise, pour verrouiller des réglages
+   de plusieurs pages sur le même pas.
+
+*Affichage*
+
+6. **Pad tenu** : les cases de la page montrent les valeurs du pas ; une
+   case verrouillée est en vidéo inverse (convention Elektron). Rendu
+   par l'app (écrans de la 21.D).
+7. **LED** : l'état `7D 0B` gagne la valeur 3, trig portant au moins un
+   verrou. Côté `mr-brain` (complément de sa 40.B) : pad à la couleur
+   de la track, éclairci vers le blanc.
+
+*Lecture*
+
+8. **À l'échantillon du pas, avant la note** : les verrous du pas sont
+   posés, puis la note part. Sans rampe (la rampe de 5,3 ms de la slice
+   29 n'est pas reprise ; arbitré le 2026-12-30), à écouter : une note
+   longue du pas précédent peut claquer.
+9. **Jusqu'au trig suivant** (proposition 13) : un trig qui ne
+   verrouille pas un réglage verrouillé par le précédent rend sa valeur
+   de jeu. Stop rend toutes les valeurs de jeu.
+10. **Valeur de jeu** : celle qu'on entend hors verrou, retouches
+    d'encodeur et CC de la slice 29 comprises. Un encodeur tourné sans
+    pad tenu pendant qu'un verrou court change la valeur de jeu,
+    entendue au trig suivant.
+11. **Les deux parties** : chacune ses verrous, sur ses propres
+    réglages. Le bus (commun aux deux parties) n'est pas verrouillable
+    dans cette tranche.
+
+*Ce qui se verrouille*
+
+12. **Tout réglage continu du patch**, macros et profondeurs de route
+    comprises, à sa pleine résolution (proposition 14).
+13. **Réglages à crans** (question 5) : verrouillables, cran exact,
+    sauf ceux qui changent la structure : effet d'une case `FX`, source
+    et cible d'une route, canal, pas d'un LFO. Arbitré le 2026-12-30.
+14. **Plafond** (proposition 17) : 32 réglages distincts par séquence.
+    Au-delà, le tour est refusé, bandeau `LOCKS FULL`.
+
+*Retirer*
+
+15. **ERASE tenu + pad** : un pas qui porte des verrous les perd et
+    garde son trig ; un pas sans verrou est vidé (ce que fait la 40.C).
+    Nouvelle étendue du message `7D 10`. Arbitré le 2026-12-30.
+16. **Un seul verrou** : pas de geste (arbitré le 2026-12-30). On retire
+    tous les verrous du pas par ERASE + pad ; à revoir à l'usage.
+
+*Copier, fichier*
+
+17. **Copies** (33.E) : pas, page et séquence emportent leurs verrous.
+    `7D 11` (figer un arpège) n'en écrit pas.
+18. **Fichier** : clé `locks` du pas dans `<projet>.seq.json`, par nom
+    de réglage et en unités du patch, par exemple
+    `{"filter1.cutoff": 2400.0}`. Nom inconnu ou valeur hors plage : le
+    fichier est refusé (lecture stricte de la 33.A).
+
+**État de la 33.D.1 (codée le 2026-12-30, v0.91.0, 492 tests verts,
+jamais essayée)** : modèle (`Step::locked` / `locks`,
+`Sequence::lockParams`, `seq::setLock`), lecture
+(`Sequencer::applyLocks`, `retouch`, `forget`), `lockable`
+(`engine/Params.h`), clé `locks` du fichier, `Sequencer::clearLocks`.
+Rien à entendre : aucun geste ne pose de verrou avant la 33.D.2, l'app
+ne lit aucun fichier avant la 33.F.
+
+**Écarts et choix de la 33.D.1, à confirmer** :
+
+1. **Propositions 9, 10, 12, 14, 17 et 18** codées telles qu'écrites,
+   sans attendre leur confirmation.
+2. **Hors de la table des paramètres, donc non verrouillables** : le
+   niveau du patch (`level`, case `VOL`), le bus, les routes (source,
+   cible), les pas d'un LFO, le canal, la table de CC. La profondeur
+   d'une route et les macros sont des paramètres : verrouillables.
+3. **Structure** (proposition 13) : seul `fxN.type` est exclu ; les
+   autres exclusions de la proposition ne sont pas des paramètres.
+   Type de machine, table, type de filtre, mode de voix restent
+   verrouillables.
+4. **Réglage à crans dans le fichier** : valeur entière exigée.
+5. **CC de la slice 29 pendant un verrou** : il s'entend tout de suite
+   et le trig suivant rend la valeur de jeu d'avant le CC (seuls les
+   tours d'encodeur passent par `retouch`).
+6. **Start** rend aussi les valeurs de jeu (il relâche les notes).
+7. **Patch chargé verrou en cours** : les valeurs gardées de l'ancien
+   patch sont oubliées ; le trig suivant garde celles du nouveau.
+8. **Place d'un réglage** : rendue quand plus aucun pas de la séquence
+   ne le verrouille ; `copyTrack` emporte la table.
+9. **Taille** : un pas passe de 12 à 144 octets, un jeu de 18
+   séquences de 27 Kio à 324 Kio (18 x 128 x 144 = 331 776 octets,
+   plus 18 x 68 d'en-têtes), une banque de 128 patterns à 41 Mio
+   (128 x 324 Kio). À resserrer si la 33.F charge toute la banque.
+10. **`7D 10` étendue 3** (ERASE + pad) : refusée par l'app tant que
+    la 33.D.2 n'ouvre pas le message.
+
+**État de la 33.D.2 (codée le 2026-12-30, v0.92.0, 493 tests verts,
+jamais essayée)**, propositions 1 à 7 codées sans confirmation :
+`Sequencer::lockHeld` / `locks`, `seq::LockView`, `stepLocked`,
+`icon::Marks::locked`, `MainComponent::stepPatch`. Côté `mr-brain`
+(v0.93.0) : état 3 éclairci vers le blanc, ERASE + pad en étendue 3.
+
+**Écarts et choix de la 33.D.2, à confirmer** :
+
+1. **Partie visée seulement** : le tour verrouille si le pad tenu est
+   sur la partie dont la page est affichée ; sinon il règle le patch.
+2. **Pad tenu, sans effet** : Ctrl et Alt, les cases hors de la table
+   des paramètres (bus, route, pas de LFO, `VOL`), l'effet d'une case.
+3. **Vidéo inverse** : la ligne du nom de la case seulement.
+4. **Plusieurs pads tenus** : les cases montrent le premier.
+5. **Changer de modèle sur un pas** (`source.model`) : les cases ne
+   sont pas remises aux défauts de la machine, comme le fait le geste
+   hors pad tenu.
+6. **Table d'onde verrouillée** : lue par l'app au moment du geste ;
+   relue d'un fichier après relance, une table jamais chargée dans la
+   session n'est pas garantie (33.F).
+7. **`LOCKS FULL`** : au bandeau, à la place de la valeur de l'encodeur
+   touché, jusqu'au relâché.
+
+**État de la 33.G (codée le 2026-12-30, v0.93.0, 494 tests verts,
+jamais essayée)**, avec la 40.D de `mr-brain` (v0.94.0).
+
+**Écarts et choix de la 33.G, à confirmer** :
+
+1. **La track 16 n'est pas jouée par l'app** (`seq::relayed`) ; sa
+   séquence s'édite et s'écrit quand même.
+2. **Fin d'un verrou** : l'app ne connaît pas la valeur de la track ;
+   elle envoie `7D 13` et `mr-brain` rend la valeur de ses faders.
+3. **Heure d'envoi** : celle où l'échantillon du pas s'entend (un bloc
+   après le calcul), à 1 ms près (fil qui dort 1 ms). Le retard de la
+   sortie audio n'est pas compensé : à régler à l'écoute.
+4. **Pression** (`AT`) : pas émise vers la DT2.
+5. **File de 256 messages** : pleine, les suivants sont perdus.
+6. **Stop** : notes relâchées, verrous rendus (`7D 13`).
+7. **Verrou d'un CC, valeur de départ du tour** : voir la 40.D ;
+   l'app ne rend pas à `mr-brain` les verrous du pas tenu d'une track
+   de la DT2.
+8. **Mute d'une track** : l'app joue toujours ; la DT2 décide de ce
+   qu'une track mutée fait d'une note reçue.
+
+**Hors périmètre de la 33.D** : verrou sans trig, verrou du patch entier
+par pas, verrous des tracks de la DT2 (33.G), page `TRIG` (33.C).
+
+**Découpage proposé** : 33.D.1 modèle, lecture, copies et fichier
+(tests sans MK2) ; 33.D.2 geste, affichage, état 3, retrait ; puis 33.G
+et la 40.D de `mr-brain` en entier (notes et CC).
+
+**Arbitré le 2026-12-30 pour la suite** (réponses de l'utilisateur) :
+la 33.G et la 40.D ne sont pas codées avant la 33.D, pas de tranche
+réduite aux notes ; le relais sert les tracks 1 à 12 et 15 de la DT2,
+pas la 16 (kick fantôme), pas les 13 et 14 (parties).
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 

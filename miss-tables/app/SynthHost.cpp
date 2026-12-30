@@ -26,6 +26,45 @@ SynthHost::SynthHost()
     // Port de sortie du meme nom : les ecrans de la fenetre, pour la MK2 de mr-brain (slice 21.D).
     virtualOut = juce::MidiOutput::createNewDevice (virtualPortName);
     reader = std::thread ([this] { readLoop(); }); // lecture des patchs demandes par leur nom (slice 28.B)
+    relayer = std::thread ([this] { relayLoop(); });
+}
+
+void SynthHost::relayLoop()
+{
+    using Kind = host::Player::Relay::Kind;
+    std::vector<host::Player::Relay> waiting;
+    waiting.reserve (256);
+    while (! relayQuit.load())
+    {
+        for (host::Player::Relay next; waiting.size() < 256 && player.popRelay (next);)
+            waiting.push_back (next);
+        const double now = host::nowMs(); // l'horloge des evenements du rendu
+        std::size_t kept = 0;
+        for (const auto& relay : waiting) // dans l'ordre de la file : un verrou part avant sa note
+        {
+            if (kept > 0 || relay.dueMs > now)
+            {
+                waiting[kept++] = relay;
+                continue;
+            }
+            if (virtualOut == nullptr)
+                continue;
+            const int channel = relay.track + 1;
+            if (relay.kind == Kind::noteOn)
+                virtualOut->sendMessageNow (juce::MidiMessage::noteOn (channel, relay.data1, (juce::uint8) relay.data2));
+            else if (relay.kind == Kind::noteOff)
+                virtualOut->sendMessageNow (juce::MidiMessage::noteOff (channel, relay.data1));
+            else if (relay.kind == Kind::cc)
+                virtualOut->sendMessageNow (juce::MidiMessage::controllerEvent (channel, relay.data1, relay.data2));
+            else
+            {
+                const std::uint8_t body[] = { host::remote::sysexId, host::remote::sysexSeqFreeCc, relay.track, relay.data1 };
+                virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body, (int) sizeof body));
+            }
+        }
+        waiting.resize (kept);
+        std::this_thread::sleep_for (std::chrono::milliseconds (1));
+    }
 }
 
 void SynthHost::sendScreenChunk (const std::uint8_t* data, int size)
@@ -45,6 +84,9 @@ SynthHost::~SynthHost()
     remoteWake.notify_one();
     if (reader.joinable())
         reader.join();
+    relayQuit.store (true);
+    if (relayer.joinable())
+        relayer.join();
     keys.removeListener (this);
     devices.removeChangeListener (this);
     devices.removeMidiInputDeviceCallback ({}, this);
@@ -188,7 +230,10 @@ void SynthHost::adopt (int part, Patch read, const juce::File& fileToLoad, bool 
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
         if (engine)
+        {
             synth->loadPatch ((int) index (part), target.patch);
+            player.forgetLocks ((int) index (part)); // verrous de pas en cours (33.D) : valeurs de l'ancien patch
+        }
         // Le moteur rechoisit le bus entre les deux patchs (slice 28.A) ; les
         // copies montrent ce qui sonne.
         showBus();
@@ -238,6 +283,7 @@ void SynthHost::applyReady (int part)
     {
         const juce::SpinLock::ScopedLockType lock (swapLock);
         synth->loadPatch ((int) index (part), *want.ready);
+        player.forgetLocks ((int) index (part));
     }
     adopted.push_back ({ (int) index (part), std::move (want.ready), want.file, {} });
     want.ready.reset();
@@ -392,6 +438,16 @@ void SynthHost::pushFocused (host::Event::Kind kind, int note, float value) noex
 {
     host::Event event { kind, note, value, host::nowMs() };
     event.part = focus;
+    push (event);
+}
+
+void SynthHost::lockHeldSteps (int id, float value) noexcept
+{
+    host::Event event;
+    event.kind = host::Event::Kind::seqLock;
+    event.part = -1; // les pads tenus des parties
+    event.note = id;
+    event.velocity = value;
     push (event);
 }
 
@@ -696,6 +752,7 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
             case Kind::copyTrack: event.kind = host::Event::Kind::seqCopyTrack; break;
             case Kind::clear:     event.kind = host::Event::Kind::seqClear; break;
             case Kind::write:     event.kind = host::Event::Kind::seqWrite; break;
+            case Kind::lockCc:    event.kind = host::Event::Kind::seqLock; break;
         }
         event.part = step.track;
         event.note = step.step;
@@ -772,6 +829,7 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         synth->scope (trace, liveFocus.load());
         scopeCell.publish (trace);
         seqCell.publish (player.sequencer().page());
+        lockCell.publish (player.sequencer().locks());
     }
     else
     {

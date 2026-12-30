@@ -6,6 +6,62 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.93.0] - 2026-12-30
+
+### Ajouté
+
+- [33.G] Les séquences des tracks 1 à 12 et 15 de la DT2 sont jouées
+  (`seq::relayed`) : notes et CC verrouillés partent en messages de
+  canal (canal = track) sur le port virtuel de l'app, datés à
+  l'échantillon du pas et envoyés à la milliseconde par un fil à part
+  (`Player::Relay`, `Player::popRelay`, `SynthHost::relayLoop`).
+  `mr-brain` les relaie vers la DT2 (sa 40.D).
+- [33.G] Verrou d'une track de la DT2 = un CC : SysEx `7D 12 <track>
+  <cc> <valeur>` de `mr-brain` (pad de pas tenu + encodeur) ; fin du
+  verrou dite à `mr-brain` par `7D 13 <track> <cc>`, qui rend la valeur
+  de la track. Dans le fichier : `"locks": { "cc74": 100 }`.
+- 494 tests verts (1 nouveau). Jamais essayé.
+
+## [0.92.0] - 2026-12-30
+
+### Ajouté
+
+- [33.D.2] Pad de pas tenu + encodeur : la case de la page est
+  verrouillée sur le pas, le patch ne change pas (`Sequencer::lockHeld`,
+  `Event::Kind::seqLock`). Pad tenu, les cases montrent les valeurs du
+  pas, le nom d'une case verrouillée en vidéo inverse
+  (`icon::Marks::locked`) ; plafond atteint : `LOCKS FULL` au bandeau.
+- [33.D.2] État 3 d'un pas dans `7D 0B` : trig qui porte un verrou.
+  Étendue 3 de `7D 10` : ERASE + pad retire les verrous du pas, ou vide
+  le pas s'il n'en porte pas.
+- 493 tests verts (1 nouveau). Jamais essayé.
+
+## [0.91.0] - 2026-12-30
+
+### Ajouté
+
+- [33.D.1] Verrous des parties dans le séquenceur `SEQ` : un pas
+  verrouille jusqu'à 32 réglages distincts par séquence
+  (`seq::maxLocks`, `Step::locked` / `locks`, `Sequence::lockParams`,
+  `seq::setLock`, `Sequencer::lock`). À la lecture, la valeur est posée
+  à l'échantillon du pas, avant la note, sans rampe ; le trig suivant
+  rend la valeur de jeu s'il ne verrouille pas le même réglage ; Stop et
+  Start les rendent toutes.
+- [33.D.1] Un réglage tourné en jeu pendant qu'un verrou le tient attend
+  le trig suivant (`Sequencer::retouch`) ; un patch chargé fait oublier
+  les valeurs gardées (`Player::forgetLocks`).
+- [33.D.1] `lockable(id)` (`engine/Params.h`) : tout réglage de la table
+  des paramètres sauf l'effet d'une case (`fxN.type`).
+- [33.D.1] Clé `locks` d'un pas dans `<projet>.seq.json`, par nom de
+  réglage et en unités du patch, pour `part1` et `part2` seulement ;
+  lecture stricte (nom inconnu, valeur hors plage ou entre deux crans,
+  plus de 32 réglages : fichier refusé).
+- [33.D.1] `Sequencer::clearLocks` : un pas perd ses verrous et garde
+  son trig, un pas sans verrou est vidé. Le message `7D 10` ne le
+  porte pas encore (33.D.2).
+- 492 tests verts (5 nouveaux). Rien à entendre : aucun geste ne pose
+  encore de verrou (33.D.2), l'app ne lit aucun fichier (33.F).
+
 ## [0.90.0] - 2026-12-30
 
 ### Ajouté

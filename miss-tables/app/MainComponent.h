@@ -1,5 +1,7 @@
 #pragma once
 
+#include <map>
+#include <optional>
 #include "app/SynthHost.h"
 #include "host/Facade.h"
 #include "screen/Screen.h"
@@ -87,6 +89,14 @@ private:
     bool screensStale = true; // la page ou une valeur a change : a redessiner
     bool scopeWasLive = false; // l'oscilloscope tracait au dessin precedent : la queue du resonateur se dessine, puis un trait plat
     icon::PerfValues heardMacros {}; // macros jouees au dessin precedent (slice 29) : la page PERF suit un CC recu
+    // Pad de pas tenu (slice 33.D.2) : verrous poses par ce geste, en avance sur
+    // l'etat que le fil audio publie ; videe au relache.
+    std::map<int, float> stepOverlay;
+    host::seq::LockView stepLocks;
+    std::string lockNotice; // « LOCKS FULL » : plafond de verrous atteint
+    /** Le patch tel que le pas tenu le joue : valeurs verrouillees a la place de
+        celles du patch. Rien : aucun pad de pas tenu sur la partie visee. */
+    std::optional<Patch> stepPatch() const;
     std::string ccNotice; // mention du bandeau pendant que C est tenue (slice 29.D) : « CC 23 »
     int ccDone = -1;      // encodeur deja traite pendant cet appui
     bool aimKeyHeld = false; // L tenue au passage precedent (slice 32.B)

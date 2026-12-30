@@ -16,6 +16,19 @@ namespace
         void noteOn(int part, int note, float velocity) { lines.push_back("on " + std::to_string(part) + " " + std::to_string(note) + " " + std::to_string(static_cast<int>(velocity * 127.0f + 0.5f))); }
         void noteOff(int part, int note) { lines.push_back("off " + std::to_string(part) + " " + std::to_string(note)); }
         void pressure(int part, int note, float value) { lines.push_back("at " + std::to_string(part) + " " + std::to_string(note) + " " + std::to_string(static_cast<int>(value * 127.0f + 0.5f))); }
+        // Tracks de la DT2 (33.G).
+        void trackOn(int track, int note, int velocity) { lines.push_back("t" + std::to_string(track + 1) + " on " + std::to_string(note) + " " + std::to_string(velocity)); }
+        void trackOff(int track, int note) { lines.push_back("t" + std::to_string(track + 1) + " off " + std::to_string(note)); }
+        void trackCc(int track, int cc, int value) { lines.push_back("t" + std::to_string(track + 1) + " cc " + std::to_string(cc) + " " + std::to_string(value)); }
+        void trackFree(int track, int cc) { lines.push_back("t" + std::to_string(track + 1) + " free " + std::to_string(cc)); }
+        // Reglages (33.D) : valeurs de jeu par partie et par rang, 10 x rang au depart.
+        float values[2][8] = {{0, 10, 20, 30, 40, 50, 60, 70}, {0, 10, 20, 30, 40, 50, 60, 70}};
+        float param(int part, int id) const { return values[part][id]; }
+        void setParam(int part, int id, float value)
+        {
+            values[part][id] = value;
+            lines.push_back("set " + std::to_string(part) + " " + std::to_string(id) + " " + std::to_string(static_cast<int>(value)));
+        }
     };
 
     seq::Step trig(int note, int velocity = 100, float length = 1.0f, int pressure = 0)
@@ -408,4 +421,184 @@ TEST_CASE("SEQ : copier un pas, une page, une sequence ; vider ; ecrire un accor
     REQUIRE(chord.velocity == 90);
     REQUIRE(chord.length == 1.5f);
     REQUIRE(chord.notes[3] == 71);
+}
+
+TEST_CASE("verrous : poses avant la note, rendus au trig suivant qui ne verrouille pas", "[host][seq][locks]")
+{
+    seq::Set set;
+    seq::Sequence& p1 = part(set, 0);
+    p1.steps[0] = trig(48);
+    p1.steps[4] = trig(50);
+    p1.steps[8] = trig(52);
+    REQUIRE(seq::setLock(p1, 0, 3, 99.0f));
+    REQUIRE(seq::setLock(p1, 4, 3, 77.0f));
+    REQUIRE(seq::setLock(p1, 4, 5, 11.0f));
+    seq::Sequencer s;
+    s.load(set);
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    run(s, log, 8.0 * 6.0);
+    const std::vector<std::string> expected{
+        "set 0 3 99", "on 0 48 100", "off 0 48",                // pas 1 : verrou puis note
+        "set 0 3 77", "set 0 5 11", "on 0 50 100", "off 0 50",  // pas 5 : le meme reglage change de valeur, sans retour au jeu
+        "set 0 3 30", "set 0 5 50", "on 0 52 100",              // pas 9 : sans verrou, les valeurs de jeu reviennent
+    };
+    REQUIRE(log.lines == expected);
+}
+
+TEST_CASE("verrous : Stop rend les valeurs de jeu, une retouche en jeu attend le trig suivant", "[host][seq][locks]")
+{
+    seq::Set set;
+    seq::Sequence& p2 = part(set, 1);
+    p2.steps[0] = trig(48);
+    p2.steps[4] = trig(50);
+    REQUIRE(seq::setLock(p2, 0, 2, 5.0f));
+    seq::Sequencer s;
+    s.load(set);
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    run(s, log, 0.0);
+    REQUIRE(log.values[1][2] == 5.0f);
+    REQUIRE_FALSE(s.retouch(1, 3, 1.0f)); // reglage libre : a l'appelant de le poser
+    REQUIRE_FALSE(s.retouch(0, 2, 1.0f)); // l'autre partie n'est pas verrouillee
+    REQUIRE(s.retouch(1, 2, 42.0f));      // verrouille : le verrou continue de s'entendre
+    REQUIRE(log.values[1][2] == 5.0f);
+    run(s, log, 4.0 * 6.0);
+    REQUIRE(log.values[1][2] == 42.0f);   // trig suivant sans verrou : la retouche s'entend
+
+    s.start(log);
+    s.top(100.0);
+    run(s, log, 100.0);
+    REQUIRE(log.values[1][2] == 5.0f);
+    s.stop(log, 101.0);
+    REQUIRE(log.values[1][2] == 42.0f);
+
+    // Patch charge verrou en cours : la valeur gardee n'est pas rendue.
+    s.start(log);
+    s.top(200.0);
+    run(s, log, 200.0);
+    s.forget(1);
+    log.values[1][2] = 8.0f; // valeur du nouveau patch
+    s.stop(log, 201.0);
+    REQUIRE(log.values[1][2] == 8.0f);
+}
+
+TEST_CASE("verrous : plafond de 32 reglages par sequence, place reprise quand plus aucun pas ne l'utilise", "[host][seq][locks]")
+{
+    seq::Sequence s;
+    for (int id = 0; id < seq::maxLocks; ++id)
+        REQUIRE(seq::setLock(s, 0, id, 1.0f));
+    REQUIRE_FALSE(seq::setLock(s, 1, 100, 1.0f));
+    REQUIRE(seq::setLock(s, 1, 7, 2.0f)); // reglage deja dans la table
+    s.steps[0].locked &= ~(1u << 5);       // le pas 1 ne verrouille plus le reglage 5
+    REQUIRE(seq::setLock(s, 1, 100, 3.0f));
+    REQUIRE(s.lockParams[5] == 100);
+    REQUIRE_FALSE(seq::setLock(s, seq::maxSteps, 0, 1.0f));
+    REQUIRE_FALSE(seq::setLock(s, 0, -1, 1.0f));
+}
+
+TEST_CASE("verrous : pose sur un pas pose d'une partie, copies avec le pas, ERASE + pad", "[host][seq][locks]")
+{
+    seq::Set set;
+    part(set, 0).steps[2] = trig(48);
+    set[0].steps[2] = trig(36);
+    seq::Sequencer s;
+    s.load(set);
+    REQUIRE(s.lock(12, 2, 4, 9.0f));        // track 13 = partie 1
+    REQUIRE_FALSE(s.lock(12, 3, 4, 9.0f));  // pas sans trig
+    REQUIRE(s.lock(0, 2, 4, 9.0f));         // track de la DT2 (33.G) : le CC 4
+    REQUIRE_FALSE(s.lock(0, 2, 128, 9.0f)); // CC hors plage
+    REQUIRE_FALSE(s.lock(12, 40, 4, 9.0f)); // au-dela de la longueur
+    s.copyStep(12, 2, 6);
+    const seq::Sequence& p1 = s.set()[static_cast<std::size_t>(seq::trackOfPart(0))];
+    REQUIRE(p1.steps[6] == p1.steps[2]);
+    REQUIRE(p1.steps[6].locked != 0);
+    s.copyTrack(12, 13);
+    REQUIRE(s.set()[static_cast<std::size_t>(seq::trackOfPart(1))] == p1);
+
+    s.clear(12, seq::Sequencer::clearLocks, 2); // verrous retires, le trig reste
+    REQUIRE(p1.steps[2].trig());
+    REQUIRE(p1.steps[2].locked == 0);
+    s.clear(12, seq::Sequencer::clearLocks, 2); // sans verrou : le pas est vide
+    REQUIRE_FALSE(p1.steps[2].trig());
+}
+
+TEST_CASE("verrous : pad tenu + encodeur, etat 3 de la page, le pas reste au relache bref", "[host][seq][locks]")
+{
+    seq::Set set;
+    part(set, 0).steps[2] = trig(48);
+    set[0].steps[2] = trig(36);
+    seq::Sequencer s;
+    s.load(set);
+    s.view(12, 0);
+    REQUIRE(s.locks().part == -1);
+    s.lockHeld(-1, 4, 9.0f); // aucun pad tenu : rien
+    REQUIRE(s.page().steps[2] == seq::stepTrig);
+
+    s.press(12, 2, 100, 48, 0.0);
+    s.press(12, 5, 100, 50, 0.0); // pas vide : l'appui pose le trig
+    REQUIRE(s.locks().part == 0);
+    REQUIRE(s.locks().locked == 0);
+    s.lockHeld(-1, 4, 9.0f);
+    const seq::LockView view = s.locks();
+    REQUIRE(view.locked == 1u);
+    REQUIRE(view.params[0] == 4);
+    REQUIRE(view.values[0] == 9.0f);
+    REQUIRE(s.page().steps[2] == seq::stepLocked);
+    REQUIRE(s.page().steps[5] == seq::stepLocked); // les deux pads tenus
+    s.release(12, 2, 100.0);                       // bref, mais suivi d'un reglage : le pas reste
+    s.release(12, 5, 100.0);
+    REQUIRE(s.page().steps[2] == seq::stepLocked);
+    REQUIRE(s.locks().part == -1);
+
+    // Track de la DT2 : pas de verrou de partie.
+    s.press(0, 2, 100, 36, 200.0);
+    REQUIRE(s.locks().part == -1);
+    s.lockHeld(-1, 4, 1.0f);
+    REQUIRE(s.set()[0].steps[2].locked == 0);
+    s.lockHeld(0, 74, 100.0f); // 33.G : CC 74 verrouille sur le pad tenu de la track 1
+    REQUIRE(s.set()[0].steps[2].locked == 1u);
+    s.lockHeld(0, 200, 1.0f);  // CC hors plage
+    REQUIRE(s.set()[0].steps[2].locked == 1u);
+    s.release(0, 2, 900.0);
+
+    // Plafond : le refus est compte.
+    s.press(12, 2, 100, 48, 1000.0);
+    for (int id = 10; id < 10 + seq::maxLocks; ++id)
+        s.lockHeld(-1, id, 1.0f);
+    REQUIRE(s.locks().refused == 1); // 32 places, une deja prise par le reglage 4
+}
+
+TEST_CASE("tracks de la DT2 : 1 a 12 et 15 jouees, notes, CC verrouille puis rendu", "[host][seq][relay]")
+{
+    REQUIRE(seq::relayed(0));
+    REQUIRE(seq::relayed(11));
+    REQUIRE_FALSE(seq::relayed(12));
+    REQUIRE_FALSE(seq::relayed(13));
+    REQUIRE(seq::relayed(14));
+    REQUIRE_FALSE(seq::relayed(15));
+
+    seq::Set set;
+    set[0].steps[0] = trig(36, 110);
+    set[0].steps[4] = trig(36, 90);
+    set[14].steps[0] = trig(60);
+    set[15].steps[0] = trig(40); // track 16 : pas jouee
+    REQUIRE(seq::setLock(set[0], 0, 74, 100.0f));
+    seq::Sequencer s;
+    s.load(set);
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    run(s, log, 4.0 * 6.0);
+    const std::vector<std::string> expected{
+        "t1 cc 74 100", "t1 on 36 110", "t15 on 60 100",
+        "t1 off 36", "t15 off 60",
+        "t1 free 74", "t1 on 36 90", // trig suivant sans verrou : mr-brain rend la valeur de la track
+    };
+    REQUIRE(log.lines == expected);
+    log.lines.clear();
+    s.stop(log, 25.0);
+    REQUIRE(log.lines == std::vector<std::string>{"t1 off 36"});
 }

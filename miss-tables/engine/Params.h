@@ -332,6 +332,12 @@ namespace misstables
     // Indice d'un parametre par son nom, -1 s'il n'existe pas.
     int findParam(std::string_view name);
 
+    // Vrai : un pas du sequenceur `SEQ` peut verrouiller ce reglage
+    // (ARBITRAGES.md, « 33.D », propositions 12 et 13) : tout reglage du
+    // patch, continu ou a crans, sauf l'effet d'une case (`fxN.type`), qui
+    // change la structure.
+    bool lockable(int id);
+
     // Course d'un reglage, de 0 a 1 : la place d'une valeur sur la course
     // d'une case de page, et retour. En octaves pour un reglage en Hz, en
     // racine cubique pour une duree d'enveloppe (.attack, .decay, .release,

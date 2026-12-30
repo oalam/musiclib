@@ -1,5 +1,7 @@
 #include "host/SequenceFile.h"
 
+#include "engine/Params.h"
+
 #include <catch2/catch_test_macros.hpp>
 
 #include <filesystem>
@@ -126,4 +128,58 @@ TEST_CASE("fichier des sequences : absent = banque vide, ecrit puis relu sur le 
     REQUIRE_FALSE(seq::loadBank(file, bank).empty());
     REQUIRE(bank.size() == 2); // la banque en place reste
     REQUIRE_FALSE(seq::saveBank(scratch("disk") / "absent" / "x.seq.json", bank));
+}
+
+TEST_CASE("fichier des sequences : verrous ecrits par nom de reglage et relus a l'identique", "[host][seqfile][locks]")
+{
+    const int cutoff = misstables::findParam("filter1.cutoff");
+    REQUIRE(cutoff >= 0);
+    REQUIRE(misstables::lockable(cutoff));
+    REQUIRE_FALSE(misstables::lockable(misstables::findParam("fx1.type")));
+    REQUIRE_FALSE(misstables::lockable(-1));
+
+    seq::Bank bank = sample();
+    auto& p1 = bank["A01"][static_cast<std::size_t>(seq::trackOfPart(0))];
+    const auto& info = misstables::paramTable()[static_cast<std::size_t>(cutoff)];
+    const float value = info.min + (info.max - info.min) * 0.42f;
+    REQUIRE(seq::setLock(p1, 0, cutoff, value));
+    const std::string text = seq::bankJson(bank);
+    REQUIRE(text.find("\"locks\"") != std::string::npos);
+    REQUIRE(text.find("\"filter1.cutoff\"") != std::string::npos);
+    seq::Bank read;
+    REQUIRE(seq::parseBank(text, read).empty());
+    const auto& back = read["A01"][static_cast<std::size_t>(seq::trackOfPart(0))];
+    REQUIRE(back.steps[0].locked == 1u);
+    REQUIRE(back.lockParams[0] == cutoff);
+    REQUIRE(back.steps[0].locks[0] == value);
+    REQUIRE(seq::bankJson(read) == text);
+
+    // Refus : reglage inconnu, effet d'une case, valeur hors plage, track de la DT2.
+    const auto refused = [](const std::string& track, const std::string& locks) {
+        seq::Bank out;
+        const std::string json = R"({"version":1,"patterns":{"A01":{"tracks":{")" + track
+                                 + R"(":{"length":16,"steps":{"1":{"notes":[48],"locks":)" + locks + "}}}}}}}";
+        return !seq::parseBank(json, out).empty() && out.empty();
+    };
+    REQUIRE_FALSE(refused("part1", "{}"));
+    REQUIRE(refused("part1", R"({"nope.cutoff":1})"));
+    REQUIRE(refused("part1", R"({"fx1.type":1})"));
+    REQUIRE(refused("part1", R"({"filter1.cutoff":1e9})"));
+    REQUIRE(refused("part1", R"({"filter1.cutoff":"open"})"));
+    REQUIRE(refused("3", R"({"filter1.cutoff":)" + std::to_string(value) + "}"));
+
+    // Tracks de la DT2 (33.G) : verrous en CC, "cc<numero>".
+    seq::Bank dt;
+    auto& t3 = dt["B02"][2];
+    t3.steps[0].notes[0] = 36;
+    t3.steps[0].count = 1;
+    REQUIRE(seq::setLock(t3, 0, 74, 100.0f));
+    const std::string ccText = seq::bankJson(dt);
+    REQUIRE(ccText.find("\"cc74\"") != std::string::npos);
+    seq::Bank ccRead;
+    REQUIRE(seq::parseBank(ccText, ccRead).empty());
+    REQUIRE(ccRead["B02"][2] == t3);
+    REQUIRE(refused("3", R"({"cc128":1})"));
+    REQUIRE(refused("3", R"({"cc74":128})"));
+    REQUIRE(refused("part1", R"({"cc74":1})"));
 }

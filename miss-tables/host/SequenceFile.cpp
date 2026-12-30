@@ -1,13 +1,19 @@
 #include "host/SequenceFile.h"
 
+#include "engine/Params.h"
+
 #include <nlohmann/json.hpp>
 
 #include <charconv>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
 #include <system_error>
+#include <utility>
+#include <vector>
 
 namespace misstables::host::seq
 {
@@ -55,7 +61,56 @@ namespace misstables::host::seq
             return value.get<int>();
         }
 
-        Step readStep(const json& node, const std::string& where)
+        // Verrou lu : rang du reglage et valeur, en unites du patch.
+        using Lock = std::pair<int, float>;
+
+        // `locks` d'un pas (33.D) : { "<nom du reglage>": valeur }. Nom
+        // inconnu, reglage non verrouillable, valeur hors plage ou entre deux
+        // crans : refus.
+        // `part` faux (33.G) : track de la DT2, { "cc<numero>": valeur }, de 0 a 127.
+        std::vector<Lock> readLocks(const json& node, const std::string& where, bool part)
+        {
+            if (!node.is_object())
+                throw Refusal(where + ": object expected");
+            std::vector<Lock> locks;
+            for (const auto& [name, value] : node.items())
+            {
+                if (!part)
+                {
+                    const int cc = name.starts_with("cc") ? number(std::string_view(name).substr(2), 0, 127) : -1;
+                    if (cc < 0)
+                        throw Refusal(where + ": \"" + name + "\": \"cc0\" to \"cc127\" expected on a DT2 track");
+                    locks.emplace_back(cc, static_cast<float>(integer(value, 0, 127, where + "." + name)));
+                    continue;
+                }
+                const int id = findParam(name);
+                if (id < 0 || !lockable(id))
+                    throw Refusal(where + ": \"" + name + "\" cannot be locked");
+                const ParamInfo& info = paramTable()[static_cast<std::size_t>(id)];
+                if (!value.is_number() || value.get<double>() < static_cast<double>(info.min) || value.get<double>() > static_cast<double>(info.max))
+                    throw Refusal(where + "." + name + ": number from " + std::to_string(info.min) + " to " + std::to_string(info.max) + " expected");
+                if (!info.continuous && std::floor(value.get<double>()) != value.get<double>())
+                    throw Refusal(where + "." + name + ": whole number expected");
+                locks.emplace_back(id, value.get<float>());
+            }
+            return locks;
+        }
+
+        // Le flottant sous son ecriture la plus courte qui le relit a
+        // l'identique : 0.42 et non 0.41999998688697815.
+        double shortest(float value)
+        {
+            char text[32];
+            for (int digits = 6; digits <= 9; ++digits)
+            {
+                std::snprintf(text, sizeof text, "%.*g", digits, static_cast<double>(value));
+                if (std::strtof(text, nullptr) == value)
+                    break;
+            }
+            return std::strtod(text, nullptr);
+        }
+
+        Step readStep(const json& node, const std::string& where, std::vector<Lock>& locks, bool part)
         {
             if (!node.is_object())
                 throw Refusal(where + ": object expected");
@@ -81,6 +136,8 @@ namespace misstables::host::seq
                         throw Refusal(where + ".len: number from 0.0625 to 128 expected");
                     step.length = value.get<float>();
                 }
+                else if (key == "locks")
+                    locks = readLocks(value, where + ".locks", part);
                 else
                     throw Refusal(where + ": unknown key \"" + key + "\"");
             }
@@ -89,7 +146,8 @@ namespace misstables::host::seq
             return step;
         }
 
-        Sequence readSequence(const json& node, const std::string& where)
+        // `part` : la sequence d'une partie du synthe, la seule a porter des verrous (33.D).
+        Sequence readSequence(const json& node, const std::string& where, bool part)
         {
             if (!node.is_object())
                 throw Refusal(where + ": object expected");
@@ -109,13 +167,17 @@ namespace misstables::host::seq
                     const int index = number(rank, 1, sequence.length);
                     if (index < 0)
                         throw Refusal(where + ".steps: step \"" + rank + "\" out of 1 to " + std::to_string(sequence.length));
-                    sequence.steps[static_cast<std::size_t>(index - 1)] = readStep(step, where + ".steps." + rank);
+                    std::vector<Lock> locks;
+                    sequence.steps[static_cast<std::size_t>(index - 1)] = readStep(step, where + ".steps." + rank, locks, part);
+                    for (const auto& [id, locked] : locks)
+                        if (!setLock(sequence, index - 1, id, locked))
+                            throw Refusal(where + ".steps." + rank + ".locks: more than " + std::to_string(maxLocks) + " locked parameters in the sequence");
                 }
             }
             return sequence;
         }
 
-        ordered writeStep(const Step& step)
+        ordered writeStep(const Sequence& sequence, const Step& step, bool part)
         {
             ordered node;
             auto notes = ordered::array();
@@ -125,6 +187,19 @@ namespace misstables::host::seq
             node["vel"] = static_cast<int>(step.velocity);
             node["len"] = std::round(static_cast<double>(step.length) * 10000.0) / 10000.0; // sans les decimales du flottant
             node["at"] = static_cast<int>(step.pressure);
+            auto locks = ordered::object();
+            for (int slot = 0; slot < maxLocks; ++slot)
+            {
+                const int id = sequence.lockParams[static_cast<std::size_t>(slot)];
+                if ((step.locked >> slot & 1u) == 0 || id < 0)
+                    continue;
+                if (!part)
+                    locks["cc" + std::to_string(id)] = static_cast<int>(step.locks[static_cast<std::size_t>(slot)] + 0.5f);
+                else if (id < static_cast<int>(paramTable().size()))
+                    locks[paramTable()[static_cast<std::size_t>(id)].name] = shortest(step.locks[static_cast<std::size_t>(slot)]);
+            }
+            if (!locks.empty())
+                node["locks"] = locks; // un pas sans verrou s'ecrit comme avant la 33.D
             return node;
         }
     }
@@ -171,7 +246,7 @@ namespace misstables::host::seq
                             const int index = trackOf(track);
                             if (index < 0)
                                 throw Refusal(name + ".tracks: \"" + track + "\" is not a track (1 to 16, part1, part2)");
-                            set[static_cast<std::size_t>(index)] = readSequence(sequence, name + "." + track);
+                            set[static_cast<std::size_t>(index)] = readSequence(sequence, name + "." + track, index >= dtTracks);
                         }
                     }
                 }
@@ -204,7 +279,7 @@ namespace misstables::host::seq
                 auto steps = ordered::object();
                 for (int i = 0; i < sequence.length && i < maxSteps; ++i)
                     if (sequence.steps[static_cast<std::size_t>(i)].trig())
-                        steps[std::to_string(i + 1)] = writeStep(sequence.steps[static_cast<std::size_t>(i)]);
+                        steps[std::to_string(i + 1)] = writeStep(sequence, sequence.steps[static_cast<std::size_t>(i)], track >= dtTracks);
                 ordered node;
                 node["length"] = sequence.length;
                 node["steps"] = steps;

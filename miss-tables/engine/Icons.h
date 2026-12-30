@@ -266,6 +266,9 @@ namespace misstables::icon
         // Visee d'un LFO armee (slice 32.B) : mention en video inverse au
         // bandeau de l'ecran droit, sur toutes les pages (« LFO1 DEST ? »).
         std::string aim{};
+        // Pad de pas tenu (slice 33.D.2) : bit i, la case i (0 a 7) est
+        // verrouillee sur ce pas ; son nom passe en video inverse.
+        std::uint8_t locked = 0;
     };
     // Valeur d'un reglage en clair, toujours ecrite (label se tait quand le
     // dessin suffit) : celle que montre l'encodeur touche.

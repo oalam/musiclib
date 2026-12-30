@@ -22,7 +22,9 @@
 // Tracks : "1" a "16" pour la DT2, "part1" et "part2" pour le synthe. Pas :
 // de "1" a la longueur ; un pas absent n'a pas de trig. `notes` : de 1 a 4
 // numeros MIDI ; `vel` de 1 a 127 ; `len` en pas, de 0.0625 a 128 ; `at` de 0
-// a 127. Une track absente, ou sans trig et de 16 pas, est la sequence de
+// a 127. `locks` (33.D, parties seulement, cle absente sans verrou) : valeur
+// par nom de reglage, en unites du patch, { "filter1.cutoff": 2400 } ; au
+// plus 32 reglages distincts par sequence. Une track absente, ou sans trig et de 16 pas, est la sequence de
 // depart : elle n'est pas ecrite.
 namespace misstables::host::seq
 {

@@ -7,6 +7,8 @@
 #include "host/Queue.h" // libs/host/
 #include "host/Sequence.h"
 
+#include <atomic>
+
 #include <array>
 #include <bitset>
 #include <cstdint>
@@ -43,9 +45,13 @@ namespace misstables::host
         // 33.B, host/Remote.h). `part` = la track (0 a 17), `note` = le pas
         // (0 a 127), la page (seqView) ou le nombre de pages (seqLength), `velocity` = la force ou la pression brute (0 a 127),
         // `extra` = la note du trig pose (seqPress).
+        // seqLock : pad de pas tenu + encodeur (slice 33.D.2), `note` = rang du
+        // parametre, `velocity` = la valeur verrouillee, `part` = -1. Track de
+        // la DT2 (slice 33.G) : `part` = la track (0 a 15), `note` = le numero
+        // de CC, `velocity` = sa valeur (0 a 127).
         // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
         // sequenceur `SEQ` (slice 33.A).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -126,8 +132,64 @@ namespace misstables::host
         // joue. setSequences : du fil audio, ou sous le verrou qui l'ecarte.
         void setSequences(const seq::Set& set) noexcept { sequencer_.load(set); }
         const seq::Sequencer& sequencer() const noexcept { return sequencer_; }
+        // Un patch vient d'etre charge dans la partie (33.D) : les verrous en
+        // cours ne rendront pas les valeurs de l'ancien. Comme setSequences :
+        // du fil audio, ou sous le verrou qui l'ecarte.
+        void forgetLocks(int part) noexcept { sequencer_.forget(part); }
+
+        // Notes et CC des sequences des tracks de la DT2 (slice 33.G), dates :
+        // le fil audio les empile, l'hote les depile (un seul fil lecteur) et
+        // les envoie a `dueMs` sur son port, ou mr-brain les relaie.
+        struct Relay
+        {
+            enum class Kind : std::uint8_t { noteOff, noteOn, cc, free }; // free : le verrou d'un CC cesse
+            Kind kind = Kind::noteOff;
+            std::uint8_t track = 0; // de 0 a 15
+            std::uint8_t data1 = 0; // note ou numero de CC
+            std::uint8_t data2 = 0; // velocite ou valeur
+            double dueMs = 0.0;     // horloge des evenements (celle de `fromMs`)
+        };
+        bool popRelay(Relay& out) noexcept
+        {
+            const auto tail = relayTail_.load(std::memory_order_relaxed);
+            if (tail == relayHead_.load(std::memory_order_acquire))
+                return false;
+            out = relays_[tail % relays_.size()];
+            relayTail_.store(tail + 1, std::memory_order_release);
+            return true;
+        }
 
     private:
+        // Ce que le sequenceur joue : les parties au moteur, les tracks de la DT2 a la file.
+        struct SeqSink
+        {
+            Synth& synth;
+            Player& player;
+            void noteOn(int part, int note, float velocity) noexcept { synth.noteOn(part, note, velocity); }
+            void noteOff(int part, int note) noexcept { synth.noteOff(part, note); }
+            void pressure(int part, int note, float value) noexcept { synth.pressure(part, note, value); }
+            float param(int part, int id) const noexcept { return synth.param(part, id); }
+            void setParam(int part, int id, float value) noexcept { synth.setParam(part, id, value); }
+            void trackOn(int track, int note, int velocity) noexcept { player.relay(Relay::Kind::noteOn, track, note, velocity); }
+            void trackOff(int track, int note) noexcept { player.relay(Relay::Kind::noteOff, track, note, 0); }
+            void trackCc(int track, int cc, int value) noexcept { player.relay(Relay::Kind::cc, track, cc, value); }
+            void trackFree(int track, int cc) noexcept { player.relay(Relay::Kind::free, track, cc, 0); }
+        };
+        // File pleine (hote arrete) : le message est perdu.
+        void relay(Relay::Kind kind, int track, int data1, int data2) noexcept
+        {
+            const auto head = relayHead_.load(std::memory_order_relaxed);
+            if (head - relayTail_.load(std::memory_order_acquire) >= relays_.size())
+                return;
+            relays_[head % relays_.size()] = {kind, static_cast<std::uint8_t>(track), static_cast<std::uint8_t>(data1 & 0x7f),
+                                              static_cast<std::uint8_t>(data2 < 0 ? 0 : data2 > 127 ? 127 : data2), relayMs_};
+            relayHead_.store(head + 1, std::memory_order_release);
+        }
+        std::array<Relay, 256> relays_{};
+        std::atomic<std::uint32_t> relayHead_{0};
+        std::atomic<std::uint32_t> relayTail_{0};
+        double relayMs_ = 0.0; // instant de la tranche en cours de rendu
+
         void onClock(Synth& synth, double timeMs) noexcept;
         int partOf(const Synth& synth, const Event& e) const noexcept;
         void apply(Synth& synth, const Event& e) noexcept;

@@ -362,6 +362,17 @@ namespace misstables
         return -1;
     }
 
+    bool lockable(int id)
+    {
+        const auto& t = paramTable();
+        if (id < 0 || id >= static_cast<int>(t.size()))
+            return false;
+        // `fxN.type` : l'effet d'une case.
+        const std::string& name = t[static_cast<std::size_t>(id)].name;
+        const bool caseType = name.size() > 7 && name.starts_with("fx") && name[2] >= '0' && name[2] <= '9' && name.ends_with(".type");
+        return !caseType;
+    }
+
     namespace
     {
         enum class Curve { linear, octaves, time };

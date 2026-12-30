@@ -129,6 +129,10 @@ public:
     /** Oscilloscope de sortie de la partie visee (ARBITRAGES.md, slice 16.C) :
         une periode, publiee par le fil audio a chaque bloc, relue sans verrou. */
     ScopeFrame scope() const noexcept { return scopeCell.read(); }
+    /** Verrous du pad de pas tenu (slice 33.D.2), et le reglage `id` (rang de la
+        table des parametres) verrouille a `value` sur les pads tenus. */
+    host::seq::LockView stepLocks() const noexcept { return lockCell.read(); }
+    void lockHeldSteps (int id, float value) noexcept;
     /** Vrai : des reglages faits en jeu ne sont pas dans le fichier. */
     bool modified() const noexcept { return modified (focus); }
     bool modified (int part) const noexcept { return parts[index (part)].dirty; }
@@ -263,6 +267,11 @@ private:
     std::vector<std::uint8_t> seqSent; // dernier etat de page envoye (slice 33.B)
     int seqTicks = 0;
     std::thread reader;
+    // Notes et CC des sequences des tracks de la DT2 (slice 33.G) : depiles du
+    // Player et envoyes a leur heure sur le port virtuel, a la milliseconde.
+    std::thread relayer;
+    std::atomic<bool> relayQuit { false };
+    void relayLoop();
     /** Partie dont le patch regle le bus (regle du moteur, slice 28.A), -1 : aucune. */
     int busOwner() const;
     /** Les copies des deux parties montrent le bus qui sonne. Verrou swapLock pris par l'appelant. */
@@ -293,6 +302,7 @@ private:
     ::host::StatusCell<icon::PerfValues> macroCell;
     ::host::StatusCell<ScopeFrame> scopeCell;
     ::host::StatusCell<host::seq::PageView> seqCell;
+    ::host::StatusCell<host::seq::LockView> lockCell;
 };
 
 } // namespace misstables

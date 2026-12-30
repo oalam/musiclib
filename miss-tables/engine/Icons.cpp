@@ -3123,6 +3123,16 @@ namespace misstables::icon
             if (!grouped[k])
                 drawCaseWith(i < 4 ? left : right, (i % 4) * caseWidth + (caseWidth - width) / 2, caseY, page.ids[k], page.names[k], patch, read, live, i == touched);
         }
+        // Cases verrouillees sur le pas tenu (slice 33.D.2) : la ligne du nom en video inverse.
+        for (int i = 0; i < 8; ++i)
+        {
+            if ((marks.locked >> i & 1) == 0)
+                continue;
+            screen::Screen& s = i < 4 ? left : right;
+            for (int y = caseY + nameY - 1; y < caseY + nameY + Screen::glyphHeight + 1; ++y)
+                for (int x = (i % 4) * caseWidth + 1; x < (i % 4 + 1) * caseWidth - 1; ++x)
+                    s.set(x, y, !s.get(x, y));
+        }
         // DEST d'un LFO touchee (slice 32, proposition 3) : la liste des
         // cibles sur l'ecran gauche, a la place des trois premieres cases ;
         // la cible en service au milieu, en video inverse, ses voisines
