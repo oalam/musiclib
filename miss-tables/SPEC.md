@@ -1161,6 +1161,7 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
 | `Ctrl` + `Entrée` | en `EDIT`, tirage au hasard des cases de la page, nouveau à chaque appui ; épargne `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case et le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT`, les 8 valeurs chiffrées à la place des dessins |
 | `C` tenue + touche d'encodeur | en `EDIT`, le réglage de la case entre dans la table de CC du patch, le bandeau dit son numéro (slice 29.D) ; avec `Maj`, il en sort |
+| `L` tenue + touche d'encodeur | en `EDIT`, viser en tournant (slice 32.B) : `L` pressée sur une page `LFOn` arme la visée du LFO affiché, le bandeau écrit `LFO1 DEST ?` ; les flèches changent de page ; la première touche d'encodeur fait de sa case la cible du LFO et la page du LFO revient. Une case qui n'est pas une cible proposée ne fait rien. `L` relâchée sans viser : rien ne change |
 | `X` | menu des réglages des effets (slice 26.B), à la place de SHIFT + `FX` : la page du premier effet réglable de la chaîne ; flèches haut, bas : l'effet suivant, puis `BUS` ; `X` de nouveau : retour aux 8 cases |
 | `Cmd` + `S` | écrit le patch dans son fichier |
 
@@ -1182,7 +1183,8 @@ chaque bloc ; la fenêtre le relit 30 fois par seconde.
   fichier (`updatePatchJson`), une clé par ligne, ordre gardé. `Reload`,
   le changement de patch et la fermeture jettent les réglages non sauvés
   sans demander.
-- **Pas d'un LFO** : case `LEN` de la page `LFOn` (1 à 64 pas) ; module
+- **Pas d'un LFO** : case `LEN` de la page `LFOnB` (1 à 64 pas ; la
+  page suit les LFO en forme `step`, slice 32) ; module
   `STEPS`, 8 pas par page, un cran par demi-ton, `Maj` par centième.
 - **Matrice** (8.G) : page `MATRIX` pour `POS` ; pages `MATRIXA`
   (sources `OP 1` et `OP 2`) et `MATRIXB` (sources `OP 3` et `OP 4`),
@@ -1248,7 +1250,7 @@ pareil.
 | `OPnMUT` | `MUT1` `AMT1` ; `MUT2` `AMT2` | la forme après le mutant 1 seul ; la forme, les deux mutants appliqués |
 | `OPnENV`, `AMP`, `ENVn` | `ATK` `DEC` `SUS` `REL` | tracé ADSR, poignées carrées aux cassures |
 | `FILTERn` | `CUT` `RES` | courbe de réponse par famille de type |
-| `LFOn` | `SHP` `PHS` | la forme sur un cycle, entre deux accolades, depuis la phase de départ ; les autres cases reprennent la page LFO des Elektron (cadran à deux sens `SPD`, cadres `MULT`, `FADE`, `MODE`) |
+| `LFOn` | `WAVE` `SPH` (`SHP` `PHS` avant la slice 32) | la forme sur un cycle, entre deux accolades, depuis la phase de départ ; les autres cases reprennent la page LFO des Elektron (cadran à deux sens `SPD`, cadres `MULT`, `FADE`, `MODE`) |
 | `FX.DIST` | `FREQ` `RES` | courbe du filtre de la saturation |
 
 - **Un écran = un objet** (slice 14.B) : les cases 1 à 4, sur l'écran
@@ -1366,6 +1368,7 @@ bouge.
 | 106 | patch dans la famille (le dossier du patch chargé), en boucle, chargé à chaque cran (21.E) | relative, un pas par cran de l'encodeur maître |
 | 107 | famille de patchs : premier patch du dossier voisin, `essais` laissé de côté (21.E) | relative : 1 = suivante, 127 = précédente |
 | 108 | page `PERF` : macros 1 à 4 de la partie 1 (encodeurs 1 à 4) et de la partie 2 (encodeurs 5 à 8) ; un CC 103 ou 104 la quitte (slice 23) | 127 |
+| 109 | visée de la cible d'un LFO (slice 32.B) : armée sur une page `LFOn` seulement ; tant qu'elle l'est, le premier CC d'encodeur (16 à 47) désigne sa case comme cible, les suivants sont ignorés jusqu'au relâché | 127 = armée (AUTO WRITE tenu), 0 = relâchée |
 
 - La table est tenue à la main ici, dans `host/Remote.h` et dans
   `mr-brain/src/mr_brain/remote.py`.

@@ -260,6 +260,7 @@ Exemple : fermer le filtre du patch `fx-dist`.
 | `Ctrl` + `Entrée` | en `EDIT` : tirage au hasard des cases de la page, nouveau à chaque appui. Épargnés : `MDL`, `TYP`, `MUT1`, `MUT2`, les niveaux en dernière case (`LVL`, `NLVL`), le nombre de pas d'un LFO |
 | `V` tenue | en `EDIT` : les 8 valeurs chiffrées à la place des dessins |
 | `C` tenue + touche d'encodeur | en `EDIT` : le réglage de la case entre dans la table de CC du patch, le bandeau écrit son numéro (`CC 23`) ; avec `Maj`, il en sort |
+| `L` tenue + touche d'encodeur | en `EDIT` : viser en tournant. `L` pressée sur une page `LFOn` arme la visée (`LFO1 DEST ?` au bandeau), les flèches changent de page, la première touche d'encodeur fait de sa case la cible du LFO et la page du LFO revient (« Modulation », « Viser en tournant ») |
 | `X` | menu des réglages des effets, à la place de SHIFT + `FX` de la boîte : la page du premier effet réglable de la chaîne (`FX.DIST`, `FX.COMB`...). Flèches haut, bas : l'effet suivant dans l'ordre des cases, puis la page `BUS` (`RISE`, `DRV`, `LCUT`). `KILL`, `LOFI` et `GAIN` n'ont pas de page. `X` de nouveau : retour aux 8 cases. Dans les deux modes |
 | `P` | page `PERF` : les macros 1 à 4 des deux parties, partie 1 sur l'écran gauche (encodeurs 1 à 4), partie 2 sur le droit (encodeurs 5 à 8) ; `P` de nouveau ou une flèche la quitte. La ligne du haut nomme la zone de chaque bouton d'écran de la MK2 ; une macro que le patch ne route nulle part reste vide |
 | `Cmd` + `S` | sauver |
@@ -513,7 +514,7 @@ Tant qu'une voix sonne, les écrans se redessinent 30 fois par seconde :
 | Case | Ce qui bouge |
 |---|---|
 | Enveloppe (`ATK` `DEC` `SUS` `REL` d'un opérateur, de `AMP`, de `ENV1` à `ENV3`) | une colonne inversée à la place courante du tracé |
-| LFO (`SHP`, `PHS`) | une colonne inversée parcourt la forme à la vitesse du LFO |
+| LFO (`WAVE`, `SPH`) | une colonne inversée parcourt la forme à la vitesse du LFO |
 | Réglage modulé par une route (forme d'onde, courbe de filtre, niveau, panoramique) | le dessin suit la valeur jouée |
 
 La valeur écrite en clair reste celle du patch : c'est elle que

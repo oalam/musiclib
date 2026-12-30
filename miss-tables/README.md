@@ -80,7 +80,7 @@ clavier passe des notes (`PLAY`) au réglage des 8 encodeurs (`EDIT` :
 `A Z E R T Y U I` monte, `Q S D F G H J K` descend, `Maj` affine, barre
 d'espace = note d'essai). `Cmd` + `S` écrit le patch dans son fichier.
 
-Pas d'un LFO en forme `step` : case `LEN` de la page `LFOn` pour leur
+Pas d'un LFO en forme `step` : case `LEN` de la page `LFOnB` pour leur
 nombre, module `STEPS` pour leurs valeurs (8 pas par page, un cran par
 demi-ton, `Maj` au centième).
 

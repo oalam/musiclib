@@ -109,6 +109,19 @@ TEST_CASE("remote : le CC 108 a 127 affiche la page PERF", "[remote]")
     CHECK_FALSE(remote::fromMidi(0xb0, remote::ccPerf, 127, c)); // autre canal
 }
 
+TEST_CASE("remote : le CC 109 arme et relache la visee d'un LFO (slice 32.B)", "[remote]")
+{
+    const std::uint8_t cc16 = 0xb0 | (remote::channel - 1);
+    remote::Command c;
+    REQUIRE(remote::fromMidi(cc16, remote::ccAim, 127, c));
+    CHECK(c.kind == remote::Command::Kind::aim);
+    CHECK(c.index == 1);
+    REQUIRE(remote::fromMidi(cc16, remote::ccAim, 0, c));
+    CHECK(c.kind == remote::Command::Kind::aim);
+    CHECK(c.index == 0);
+    CHECK_FALSE(remote::fromMidi(cc16, remote::ccAim, 64, c));
+}
+
 TEST_CASE("remote : un patch demande par son nom, prepare puis applique", "[remote]")
 {
     // Slice 28.B.

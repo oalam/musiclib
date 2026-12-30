@@ -60,14 +60,139 @@ mesure.**
 
 ![Page du LFO 1 du patch formes](img/19-icone-page-lfo.svg)
 
-La page reprend celle des LFO d'Elektron. `SHP` et `PHS` partagent un
+La page reprend case pour case celle des LFO du Digitone II :
+
+| Écran gauche | Écran droit |
+|---|---|
+| `SPD` `MULT` `FADE` `DEST` | `WAVE` `SPH` `MODE` `DEP` |
+
+`SPD` est un cadran à deux sens, l'aiguille en haut à zéro ; `MULT` un
+cadre qui écrit la base (`BPM` ou `FIX`) et le facteur ; `FADE` dessine
+sa rampe de fondu. `DEST` écrit dans un cadre la cible du LFO, le
+module puis le réglage. Sur l'écran de droite, `WAVE` et `SPH` (la
+forme et la phase de départ, `lfoN.shape` et `lfoN.phase`) partagent un
 dessin large, la forme entre deux accolades, à partir de la phase de
 départ : sa largeur vaut une mesure, la forme s'y répète selon `SPD` x
-`MULT` (ici 8 x 4 = 32, un quart de cycle, soit la première montée du
-triangle). `SPD` est un cadran à deux sens, l'aiguille en haut à zéro ;
-`MULT` un cadre qui écrit la base (`BPM` ou `FIX`) et le facteur. Sur
-l'écran de droite, `MODE` dessine le parcours du LFO après une note,
-`FADE` sa rampe de fondu, `LEN` écrit le nombre de pas.
+`MULT` (8 x 4 = 32 : un quart de cycle, la première montée du
+triangle). `MODE` dessine le parcours du LFO après une note, `DEP` est
+un cadran à deux sens comme `SPD` : la profondeur de la modulation.
+
+## Viser une cible depuis la page du LFO
+
+Un LFO ne s'entend que s'il bouge quelque chose : il lui faut une
+cible (le réglage qu'il fait aller et venir) et une profondeur (de
+combien). Sur une machine Elektron, ces deux réglages sont sur la page
+du LFO lui-même : on choisit la cible, on monte la profondeur, c'est
+fait. Ici la modulation passe par des routes (une source, une cible,
+une profondeur, 32 par patch), réglées dans le module `MOD` ; `DEST`
+et `DEP` sont un raccourci vers la route de ce LFO, sans quitter sa
+page.
+
+Exemple : faire balayer le filtre 1 par le LFO 1.
+
+1. Page `LFO1`. La case `DEST` montre `---` : ce LFO ne vise rien.
+2. Tourner l'encodeur 4 (`DEST`) d'un cran vers la droite : une route
+   s'ouvre, la case écrit une première cible, `OP1` `LVL`. Rien ne
+   s'entend encore, la profondeur est à 0.
+3. Continuer à tourner : la liste des cibles s'affiche sur l'écran de
+   gauche, à la place des trois premières cases, la cible en service
+   sur la ligne du milieu, en vidéo inverse. Elle défile module après
+   module : les quatre opérateurs, la source, la matrice, les filtres,
+   le résonateur, l'ampli, les enveloppes, les LFO, les routes, les
+   effets, les macros. S'arrêter sur `FILTER1` `FREQ`.
+4. Monter l'encodeur 8 (`DEP`) vers 40 : le filtre se met à bouger.
+   Chaque cran de `DEST` s'entend tout de suite, sans valider : on
+   peut chercher la cible à l'oreille, profondeur déjà montée.
+5. `Cmd` + `S` : le patch écrit une route de plus,
+   `{"source": "lfo1", "dest": "filter1.cutoff", "depth": 0.31}`.
+
+Ce que font les deux cases :
+
+- **`DEST` et `DEP` règlent la route principale du LFO** : la première
+  des 32 routes dont il est la source. Ce n'est pas un réglage de plus
+  dans le patch : la même route se voit et se règle dans `MOD`.
+- **Sans route, `DEST` en ouvre une** dans la première route libre, au
+  premier cran vers la droite. Les 32 routes prises, la case ne bouge
+  plus.
+- **Tout en bas de la liste, `---`** : la route est libérée, sa
+  profondeur remise à 0.
+- **`Ctrl` ou `Alt` tenue, `DEST` saute de module en module** : du
+  premier réglage d'`OP1` à celui d'`OP2`, puis `SRC`... Pour traverser
+  la liste vite.
+- **`DEP` va de -64 à 63.** Négative, la modulation part dans l'autre
+  sens. Sans cible, l'encodeur ne fait rien et le cadran est vide.
+- **`+2` sous le cadre de `DEST`** : deux autres routes partent du même
+  LFO. Elles restent dans `MOD` ; la page n'en montre qu'une.
+- **La liste ne propose que ce qu'une route peut bouger** : les
+  réglages continus. Les durées d'enveloppe, les réglages à crans
+  (formes, types, modes) et les réglages du bus n'y sont pas.
+
+Pièges :
+
+- **Vider la route principale fait monter la suivante.** Si le LFO a
+  deux routes, `DEST` ramenée à `---` libère la première ; la seconde
+  devient la principale et la case la montre aussitôt.
+- **La première cible proposée est le niveau de l'opérateur 1**, celle
+  d'une route neuve. Elle ne s'entend pas tant que `DEP` est à 0.
+- **Les enveloppes libres n'ont pas ces deux cases** : leurs routes se
+  règlent dans `MOD`.
+- **Les gestes de page** (hasard, retour aux valeurs sauvées) laissent
+  `DEST` et `DEP` en place.
+
+## Viser en tournant
+
+Chercher une cible dans une liste de plus de cent réglages est long
+quand on sait déjà laquelle on veut : elle est là, sur une autre page,
+sous un encodeur. Viser en tournant consiste à la montrer du doigt : on
+tient une touche sur la page du LFO, on va sur la page du réglage, on
+touche son encodeur. Le réglage devient la cible du LFO, sans passer
+par la liste de `DEST` ni par le module `MOD`.
+
+Exemple : faire battre la résonance du filtre 1 par le LFO 2.
+
+1. Page `LFO2` (zone `LFO`, flèche bas jusqu'au deuxième point).
+2. Tenir `L`. Le bandeau de l'écran droit écrit `LFO2 DEST ?`, en
+   vidéo inverse : la visée est armée.
+3. Sans lâcher `L`, aller sur la page `FILTER1` avec les flèches. La
+   mention reste au bandeau, sur toutes les pages.
+4. Presser la touche de l'encodeur `RES`. La page `LFO2` revient
+   d'elle-même : `DEST` écrit `FILTER1` `RES`.
+5. Lâcher `L`, monter `DEP` (encodeur 8) : la résonance bat.
+
+Sur la MK2, le bouton AUTO WRITE tient lieu de `L` : sa LED est faible
+en mode synthé, pleine tant qu'il est tenu. Les boutons d'écran et
+BROWSE ◀ ▶ changent de page, le premier encodeur tourné désigne la
+cible.
+
+Ce qui se passe :
+
+- **La visée ne s'arme que sur une page `LFOn`**, celle qui porte la
+  case `DEST` ; elle vise le LFO de cette page. `L` pressée ailleurs
+  ne fait rien.
+- **C'est la route principale du LFO qui est réglée**, la même que
+  celle de `DEST` et `DEP`. Sans route, la première route libre
+  s'ouvre, profondeur à 0. Avec une route, seule sa cible change : la
+  profondeur est gardée, la nouvelle cible s'entend tout de suite.
+- **Une seule cible par appui.** Après elle, les encodeurs ne font
+  plus rien tant que `L` (ou AUTO WRITE) est tenue ; il faut lâcher
+  pour doser `DEP`.
+- **L'encodeur désigne, il ne règle pas** : la valeur de la case visée
+  ne bouge pas.
+- **Lâcher sans avoir visé** ne change rien ; la page reste celle où
+  l'on est arrivé.
+
+Pièges :
+
+- **Une case qui n'est pas une cible ne répond pas.** Ce sont celles
+  que la liste de `DEST` ne propose pas : durées d'enveloppe, réglages
+  à crans (formes, types, modes), réglages du bus, cases de la matrice,
+  case vide. La mention `DEST ?` reste : la visée attend toujours, on
+  peut en essayer une autre.
+- **Les 32 routes prises**, un LFO sans route ne peut plus viser : en
+  libérer une dans `MOD`.
+- **En mode `PLAY` ou sur la page `PERF`**, `L` ne vise pas.
+- **La MK2 n'a pas d'encodeurs sensibles au toucher** : y tenir
+  l'encodeur `DEST` ne fait rien, c'est AUTO WRITE qu'il faut tenir.
 
 ![Vignette de lfo1.fade à -0,6](img/19-icone-lfo-fondu.svg)
 
@@ -380,8 +505,10 @@ petit séquenceur par voix, qui tourne tant que la note est tenue.
 
 Exemple : donner 12 pas au LFO 2 et monter le deuxième d'une quinte.
 
-1. Page `LFO2` : mettre `SHP` sur `step`, puis monter `LEN` (encodeur 7)
-   à 12. La vignette `SHP` dessine les 12 paliers, tous à zéro.
+1. Page `LFO2` : mettre `WAVE` sur `step`. Une page de plus apparaît
+   derrière elle, `LFO2B` : flèche bas, puis monter `LEN` (encodeur 1)
+   à 12. De retour sur `LFO2`, la vignette `WAVE` dessine les 12
+   paliers, tous à zéro.
 2. Flèche droite : le module `STEPS` montre la page `STEP2 1-8`, un pas
    par encodeur.
 3. Monter l'encodeur 2 de sept crans : la case écrit `+7`, la barre
@@ -390,7 +517,9 @@ Exemple : donner 12 pas au LFO 2 et monter le deuxième d'une quinte.
    la liste s'arrête à 12.
 5. `Cmd` + `S` : la liste est écrite dans l'objet `"steps"` du patch.
 
-- **`LEN`** : nombre de pas, 1 à 64, un cran par pas. Un pas ajouté
+- **`LEN`** : sur la page `LFOnB`, qui n'existe que pour un LFO en
+  forme `step` (les 8 cases de la page `LFOn` sont prises). Nombre de
+  pas, 1 à 64, un cran par pas. Un pas ajouté
   vaut 0. Raccourcir la liste ne jette pas les valeurs : la rallonger
   dans la même session les retrouve. Le fichier n'écrit que les pas
   comptés.

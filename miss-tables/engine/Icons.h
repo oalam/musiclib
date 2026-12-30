@@ -43,7 +43,20 @@ namespace misstables::icon
     // seul rang, Patch::levelDb, en dB. Hors de la table des parametres :
     // l'hote l'ecrit par Synth::setPatchLevel.
     inline constexpr int levelId = matrixFirst + mtx::pageIds;
-    inline constexpr int allCount = levelId + 1;
+    // DEST et DEP de la page LFOn (ARBITRAGES.md, slice 32) : deux vues sur
+    // la route principale du LFO, la premiere dont il est la source
+    // (mainRoute). Hors de la table des parametres et sans valeur propre
+    // dans le patch : la facade rend leurs changements sur la route
+    // (routeSourceFirst, routeDestFirst, param::ofRoute).
+    inline constexpr int lfoDestFirst = levelId + 1;
+    inline constexpr int lfoDepthFirst = lfoDestFirst + numLfos;
+    inline constexpr int allCount = lfoDepthFirst + numLfos;
+    constexpr bool isLfoDest(int id) { return id >= lfoDestFirst && id < lfoDepthFirst; }
+    constexpr bool isLfoDepth(int id) { return id >= lfoDepthFirst && id < lfoDepthFirst + numLfos; }
+    // Route principale du LFO `lfo` (0 a 3) : la premiere dont il est la
+    // source, -1 s'il n'en a pas. lfoRoutes : combien de routes partent de lui.
+    int mainRoute(const Patch& patch, int lfo);
+    int lfoRoutes(const Patch& patch, int lfo);
     constexpr bool isStep(int id) { return id >= stepFirst && id < matrixFirst; }
     constexpr bool isMatrix(int id) { return id >= matrixFirst && id < levelId; }
     constexpr bool isMatrixOut(int id) { return id >= matrixFirst + mtx::outFirst && id < levelId; }
@@ -78,6 +91,12 @@ namespace misstables::icon
         std::string source, module, setting;
     };
     RouteText routeText(const Patch& patch, int route);
+    // Module et reglage d'une destination (rang d'un parametre), source vide.
+    RouteText destText(const Patch& patch, int dest);
+    // Les reglages proposes a la route `route`, par module (destGroups) : sans
+    // sa propre profondeur, sans les cases que le modele de la source ne
+    // nomme pas. La liste de DEST (slice 32) les enchaine a plat.
+    std::vector<std::vector<int>> offeredDests(const Patch& patch, int route);
 
     // Declaration et valeur d'un reglage, du patch ou du bus (un patch sans
     // objet "bus" : les valeurs par defaut), ou d'un pas. id de 0 a allCount.
@@ -244,6 +263,9 @@ namespace misstables::icon
         // Mention ecrite au bandeau a la place de la valeur de l'encodeur
         // touche (slice 29.D : « CC 23 » a l'assignation d'un reglage).
         std::string notice{};
+        // Visee d'un LFO armee (slice 32.B) : mention en video inverse au
+        // bandeau de l'ecran droit, sur toutes les pages (« LFO1 DEST ? »).
+        std::string aim{};
     };
     // Valeur d'un reglage en clair, toujours ecrite (label se tait quand le
     // dessin suffit) : celle que montre l'encodeur touche.

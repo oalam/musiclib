@@ -89,6 +89,9 @@ private:
     icon::PerfValues heardMacros {}; // macros jouees au dessin precedent (slice 29) : la page PERF suit un CC recu
     std::string ccNotice; // mention du bandeau pendant que C est tenue (slice 29.D) : « CC 23 »
     int ccDone = -1;      // encodeur deja traite pendant cet appui
+    bool aimKeyHeld = false; // L tenue au passage precedent (slice 32.B)
+    bool remoteAim = false;  // AUTO WRITE tenu sur la MK2 (CC 109)
+    void aimAt (int encoder); // visee armee : la case de l'encodeur devient la cible du LFO
     bool wasSounding = false; // une voix sonnait au dessin precedent : un dernier dessin retire les curseurs
     bool showValues = false;  // V tenue : les 8 valeurs chiffrees a la place des dessins (slice 14.D)
     std::uint32_t randomState = 0; // etat du tirage de Ctrl + Entree, avance a chaque appui

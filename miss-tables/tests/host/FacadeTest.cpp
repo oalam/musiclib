@@ -126,18 +126,18 @@ TEST_CASE("facade : un reglage a choix avance d'un cran tous les 64 pas", "[faca
     Patch patch = defaultPatch();
     goTo(facade, "LFO");
     const int shape = param::ofLfo(0, lfo::shape);
-    REQUIRE(facade.page().ids[0] == shape);
-    CHECK_FALSE(facade.continuousAt(0, patch)); // a crans : les pas bruts de la MK2
+    REQUIRE(facade.page().ids[4] == shape); // WAVE, 5e case (slice 32)
+    CHECK_FALSE(facade.continuousAt(4, patch)); // a crans : les pas bruts de la MK2
     for (int i = 0; i < 7; ++i)
-        CHECK_FALSE(turn(facade, patch, 0, 8)); // 56 pas : pas encore un cran
-    CHECK(turn(facade, patch, 0, 8, true));    // le reglage fin ne ralentit pas un choix
+        CHECK_FALSE(turn(facade, patch, 4, 8)); // 56 pas : pas encore un cran
+    CHECK(turn(facade, patch, 4, 8, true));    // le reglage fin ne ralentit pas un choix
     CHECK(value(patch, shape) == static_cast<float>(lfo::triangle));
     for (int i = 0; i < 7; ++i)
-        turn(facade, patch, 0, 8);
-    CHECK_FALSE(turn(facade, patch, 0, -8)); // demi-tour : le cran entame est abandonne
+        turn(facade, patch, 4, 8);
+    CHECK_FALSE(turn(facade, patch, 4, -8)); // demi-tour : le cran entame est abandonne
     CHECK(value(patch, shape) == static_cast<float>(lfo::triangle));
     for (int i = 0; i < 100; ++i)
-        turn(facade, patch, 0, 8);
+        turn(facade, patch, 4, 8);
     CHECK(value(patch, shape) == static_cast<float>(lfo::shapeCount - 1)); // borne
 
     // Sans dossier de tables, une table se choisit parmi celles d'usine
@@ -208,28 +208,34 @@ TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Ctrl ; reg
     CHECK(rise->value == 12.0f); // borne
 }
 
-TEST_CASE("facade : la case LEN de la page LFO regle le nombre de pas, un cran par pas", "[facade][steps]")
+TEST_CASE("facade : la case LEN de la page LFOnB regle le nombre de pas, un cran par pas", "[facade][steps]")
 {
     Facade facade;
     Patch patch = defaultPatch();
     goTo(facade, "LFO");
+    CHECK(facade.marks().pages == 4); // aucun LFO a pas : pas de page LFOnB
+    patch.params[static_cast<std::size_t>(param::ofLfo(1, lfo::shape))] = static_cast<float>(lfo::step);
+    facade.follow(patch);
+    CHECK(facade.marks().pages == 5);
     facade.stepPage(1); // LFO2
-    REQUIRE(facade.page().ids[6] == icon::stepFirst + lfo::lengthId(1));
-    CHECK(facade.page().names[6] == "LEN");
+    facade.stepPage(1); // LFO2B (slice 32 : LEN a quitte la page LFO2)
+    REQUIRE(facade.page().module == "LFO2B");
+    REQUIRE(facade.page().ids[0] == icon::stepFirst + lfo::lengthId(1));
+    CHECK(facade.page().names[0] == "LEN");
 
     // Sans liste (0 pas) : rien vers la gauche, un cran vers la droite pose le premier pas.
-    CHECK_FALSE(facade.turn(6, -Facade::notch, false, patch));
-    CHECK_FALSE(facade.turn(6, Facade::notch - 1, false, patch));
-    auto change = facade.turn(6, 1, false, patch);
+    CHECK_FALSE(facade.turn(0, -Facade::notch, false, patch));
+    CHECK_FALSE(facade.turn(0, Facade::notch - 1, false, patch));
+    auto change = facade.turn(0, 1, false, patch);
     REQUIRE(change);
     CHECK(change->id == icon::stepFirst + lfo::lengthId(1));
     CHECK(change->value == 1.0f);
     setStep(patch, change->id - icon::stepFirst, change->value);
-    change = facade.turn(6, 3 * Facade::notch, true, patch); // Maj sans effet
+    change = facade.turn(0, 3 * Facade::notch, true, patch); // Maj sans effet
     REQUIRE(change);
     CHECK(change->value == 4.0f);
     setStep(patch, lfo::lengthId(1), 64.0f);
-    CHECK_FALSE(facade.turn(6, Facade::notch, false, patch));
+    CHECK_FALSE(facade.turn(0, Facade::notch, false, patch));
 }
 
 TEST_CASE("facade : le module STEPS suit les LFO en forme step, 8 pas par page", "[facade][steps]")
@@ -1100,4 +1106,176 @@ TEST_CASE("facade : le choix d'un effet saute OFF et les effets deja poses (slic
             CHECK(now != static_cast<int>(value(patch, param::ofFx(c, efx::type))));
     }
     CHECK(value(patch, typeId) == static_cast<float>(efx::filt)); // FILT (rang 1) est hors chaine depuis la slice 31 : butee sur lui
+}
+
+// ---- Slice 32 : DEST et DEP sur la page LFOn ------------------------------
+
+TEST_CASE("facade : DEST et DEP de la page LFO reglent la route principale du LFO (slice 32)", "[facade][lfo][routes]")
+{
+    Facade facade;
+    Patch patch = defaultPatch();
+    goTo(facade, "LFO");
+    REQUIRE(facade.page().ids[3] == icon::lfoDestFirst);
+    REQUIRE(facade.page().ids[7] == icon::lfoDepthFirst);
+    CHECK(facade.page().names[3] == "DEST");
+    CHECK(facade.page().names[7] == "DEP");
+    REQUIRE(icon::mainRoute(patch, 0) == -1);
+    CHECK(icon::valueText(icon::lfoDestFirst, patch) == "---");
+    CHECK(icon::longName(icon::lfoDestFirst, "DEST", patch) == "LFO1 DESTINATION");
+    CHECK(icon::longName(icon::lfoDepthFirst + 1, "DEP", patch) == "LFO2 DEPTH");
+
+    // Sans route : DEP ne fait rien, DEST vers le bas non plus.
+    CHECK_FALSE(turnRoute(facade, patch, 7, 256, false, false));
+    CHECK_FALSE(turnRoute(facade, patch, 3, -Facade::notch, false, false));
+    // Un cran vers le haut ouvre la premiere route libre : source LFO1, profondeur 0.
+    CHECK_FALSE(turnRoute(facade, patch, 3, Facade::notch - 1, false, false));
+    REQUIRE(turnRoute(facade, patch, 3, 1, false, false));
+    const int r = icon::mainRoute(patch, 0);
+    REQUIRE(r >= 0);
+    const auto route = static_cast<std::size_t>(r);
+    CHECK(patch.routes[route].source == source::lfo1);
+    CHECK(patch.params[static_cast<std::size_t>(param::ofRoute(r))] == 0.0f);
+    CHECK(icon::valueText(icon::lfoDestFirst, patch) != "---");
+
+    // Chaque cran change la cible, sans validation ; la liste traverse les modules.
+    const int first = patch.routes[route].dest;
+    REQUIRE(turnRoute(facade, patch, 3, Facade::notch, false, false));
+    CHECK(patch.routes[route].dest != first);
+    std::vector<int> modules;
+    for (int i = 0; i < 400; ++i)
+    {
+        turnRoute(facade, patch, 3, Facade::notch, false, false);
+        const int group = destGroupOf(patch.routes[route].dest);
+        if (std::find(modules.begin(), modules.end(), group) == modules.end())
+            modules.push_back(group);
+        REQUIRE(patch.routes[route].dest != param::ofRoute(r)); // jamais sa propre profondeur
+    }
+    CHECK(modules.size() > 4);
+    CHECK_FALSE(turnRoute(facade, patch, 3, Facade::notch, false, false)); // butee en haut
+
+    // DEP regle la profondeur de cette route, comme un reglage continu.
+    REQUIRE(turnRoute(facade, patch, 7, 256, false, false));
+    CHECK(patch.params[static_cast<std::size_t>(param::ofRoute(r))] > 0.0f);
+    CHECK(icon::valueOf(patch, icon::lfoDepthFirst) == patch.params[static_cast<std::size_t>(param::ofRoute(r))]);
+
+    // Une seconde route du meme LFO, posee dans MOD : la page le compte, DEST garde la premiere.
+    int other = -1;
+    for (int k = 0; k < numRoutes && other < 0; ++k)
+        if (patch.routes[static_cast<std::size_t>(k)].source == source::none)
+            other = k;
+    REQUIRE(other > r);
+    setRoute(patch, other, source::lfo1, param::ofFilter(0, flt::cutoff));
+    CHECK(icon::lfoRoutes(patch, 0) == 2);
+    CHECK(icon::mainRoute(patch, 0) == r);
+
+    // Tout en bas : « --- », la route principale est liberee ; la seconde devient la principale.
+    for (int i = 0; i < 600 && icon::mainRoute(patch, 0) == r; ++i)
+        turnRoute(facade, patch, 3, -Facade::notch, false, false);
+    CHECK(patch.routes[route].source == source::none);
+    CHECK(patch.params[static_cast<std::size_t>(param::ofRoute(r))] == 0.0f);
+    CHECK(icon::mainRoute(patch, 0) == other);
+
+    // La page LFO2 vise le LFO 2 ; les gestes de page (hasard, retour au patch sauve) ne touchent ni DEST ni DEP.
+    facade.stepPage(1);
+    CHECK(facade.page().ids[3] == icon::lfoDestFirst + 1);
+    for (const auto& change : facade.pageSaved(patch, defaultPatch()))
+        CHECK(change.id < icon::lfoDestFirst);
+}
+
+TEST_CASE("facade : viser en tournant, la case d'une autre page devient la cible du LFO (slice 32.B)", "[facade][lfo][routes]")
+{
+    // Applique les reglages d'une visee comme l'hote : source et cible par setRoute.
+    const auto apply = [](Patch& patch, const std::vector<Facade::Change>& changes)
+    {
+        for (const auto& change : changes)
+        {
+            const bool source = icon::isRouteSource(change.id);
+            REQUIRE((source || icon::isRouteDest(change.id)));
+            const int r = change.id - (source ? icon::routeSourceFirst : icon::routeDestFirst);
+            const Route now = patch.routes[static_cast<std::size_t>(r)];
+            setRoute(patch, r, source ? static_cast<int>(change.value) : now.source, source ? now.dest : static_cast<int>(change.value));
+        }
+    };
+    Facade facade;
+    Patch patch = defaultPatch();
+    const int cutoff = param::ofFilter(0, flt::cutoff);
+
+    // Hors d'une page LFOn : rien a armer.
+    goTo(facade, "FILTER");
+    CHECK_FALSE(facade.aim());
+    CHECK_FALSE(facade.aimHeld());
+    CHECK_FALSE(facade.aimAt(0, patch));
+
+    // Page LFO2 : la visee arme le LFO 2, et tient d'une page a l'autre.
+    goTo(facade, "LFO");
+    facade.stepPage(1);
+    REQUIRE(facade.page().ids[3] == icon::lfoDestFirst + 1);
+    REQUIRE(facade.aim());
+    CHECK_FALSE(facade.aim());
+    CHECK(facade.aiming() == 1);
+    // La case DEST elle-meme n'est pas une cible : la visee reste armee.
+    CHECK_FALSE(facade.aimAt(3, patch));
+    CHECK(facade.aiming() == 1);
+    goTo(facade, "FILTER");
+    CHECK(facade.aiming() == 1);
+    int encoder = -1;
+    for (int e = 0; e < 8 && encoder < 0; ++e)
+        if (facade.page().ids[static_cast<std::size_t>(e)] == cutoff)
+            encoder = e;
+    REQUIRE(encoder >= 0);
+
+    // Sans route : la premiere route libre s'ouvre sur le LFO 2, puis prend la cible.
+    REQUIRE(icon::mainRoute(patch, 1) == -1);
+    const auto opened = facade.aimAt(encoder, patch);
+    REQUIRE(opened);
+    REQUIRE(opened->size() == 2);
+    apply(patch, *opened);
+    const int r = icon::mainRoute(patch, 1);
+    REQUIRE(r >= 0);
+    CHECK(patch.routes[static_cast<std::size_t>(r)].dest == cutoff);
+    CHECK(patch.params[static_cast<std::size_t>(param::ofRoute(r))] == 0.0f);
+    // Retour a la page du LFO vise ; la touche encore tenue ne vise plus rien.
+    CHECK(facade.moduleName() == "LFO");
+    CHECK(facade.page().ids[3] == icon::lfoDestFirst + 1);
+    CHECK(facade.aiming() == -1);
+    CHECK(facade.aimHeld());
+    CHECK_FALSE(facade.aimAt(0, patch));
+    CHECK_FALSE(facade.aim());
+    REQUIRE(facade.endAim());
+    CHECK_FALSE(facade.aimHeld());
+    CHECK_FALSE(facade.endAim());
+
+    // Route deja ouverte : seule la cible change, la profondeur est gardee.
+    patch.params[static_cast<std::size_t>(param::ofRoute(r))] = 0.5f;
+    REQUIRE(facade.aim());
+    goTo(facade, "AMP");
+    std::optional<std::vector<Facade::Change>> moved;
+    for (int e = 0; e < 8 && !moved; ++e)
+        moved = facade.aimAt(e, patch);
+    REQUIRE(moved);
+    REQUIRE(moved->size() == 1);
+    CHECK(moved->front().id == icon::routeDestFirst + r);
+    apply(patch, *moved);
+    CHECK(patch.routes[static_cast<std::size_t>(r)].dest != cutoff);
+    CHECK(patch.params[static_cast<std::size_t>(param::ofRoute(r))] == 0.5f);
+    CHECK(facade.moduleName() == "LFO");
+    facade.endAim();
+    // Rejouee sur la cible deja en service : la visee aboutit sans rien ecrire.
+    const int dest = patch.routes[static_cast<std::size_t>(r)].dest;
+    REQUIRE(facade.aim());
+    goTo(facade, "AMP");
+    std::optional<std::vector<Facade::Change>> same;
+    for (int e = 0; e < 8 && !same; ++e)
+        if (facade.page().ids[static_cast<std::size_t>(e)] == dest)
+            same = facade.aimAt(e, patch);
+    REQUIRE(same);
+    CHECK(same->empty());
+    facade.endAim();
+
+    // Relachee sans viser : la page reste ou elle est.
+    goTo(facade, "LFO");
+    REQUIRE(facade.aim());
+    goTo(facade, "AMP");
+    REQUIRE(facade.endAim());
+    CHECK(facade.moduleName() == "AMP");
 }

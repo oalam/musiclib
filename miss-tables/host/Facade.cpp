@@ -38,6 +38,7 @@ namespace misstables::host
         add("RESO", {"RESO"});
         add("AMP", {"AMP"});
         add("ENV", {"ENV1", "ENV2", "ENV3"});
+        lfo_ = moduleCount();
         add("LFO", {"LFO1", "LFO2", "LFO3", "LFO4"});
         steps_ = moduleCount();
         modules_.push_back({"STEPS", {&icon::noStepPage()}, 0});
@@ -238,8 +239,19 @@ namespace misstables::host
         if (pages.empty())
             pages.push_back(&icon::noStepPage());
         const bool steps = replacePages(steps_, std::move(pages), false);
+        // Module LFO (slice 32) : la page LFOnB, qui porte le nombre de pas,
+        // ne suit que les LFO en forme step.
+        std::vector<const icon::Page*> lfoPages;
+        for (int l = 0; l < numLfos; ++l)
+        {
+            const std::string name = "LFO" + std::to_string(l + 1);
+            lfoPages.push_back(icon::findPage(name));
+            if (static_cast<int>(patch.params[static_cast<std::size_t>(param::ofLfo(l, lfo::shape))]) == lfo::step)
+                lfoPages.push_back(icon::findPage(name + "B"));
+        }
+        const bool lfos = replacePages(lfo_, std::move(lfoPages), false);
         const bool effects = replacePages(fxSet_, icon::effectPages(patch), false);
-        return source || steps || effects;
+        return source || steps || lfos || effects;
     }
 
     std::vector<Facade::Change> Facade::alongWith(const Change& change, const Patch& patch)
@@ -267,6 +279,8 @@ namespace misstables::host
         bool editable(int id, const Patch& patch)
         {
             if (id < 0 || id >= icon::allCount)
+                return false;
+            if (icon::isLfoDest(id) || icon::isLfoDepth(id)) // deux vues sur une route : hors des gestes de page
                 return false;
             if (icon::isRouteDepth(id))
                 return patch.routes[static_cast<std::size_t>(id - param::routeFirst)].source != source::none;
@@ -416,6 +430,16 @@ namespace misstables::host
         int id = page().ids[e];
         if (id < 0 || id >= icon::allCount)
             return std::nullopt;
+        // DEST et DEP d'un LFO (slice 32) : la route principale du LFO.
+        if (icon::isLfoDest(id))
+            return turnLfoDest(encoder, id - icon::lfoDestFirst, steps, alt || option, patch);
+        if (icon::isLfoDepth(id))
+        {
+            const int route = icon::mainRoute(patch, id - icon::lfoDepthFirst);
+            if (route < 0 || alt || option) // sans cible, rien a doser
+                return std::nullopt;
+            id = param::ofRoute(route);
+        }
         if (icon::isMatrix(id))
         {
             // Matrice (slice 8.G) : sans touche, la profondeur ou le niveau
@@ -601,6 +625,113 @@ namespace misstables::host
         return Change{id, next};
     }
 
+    // DEST de la page LFOn (ARBITRAGES.md, slice 32) : un cran tous les
+    // `notch` pas, applique a chaque cran. Sans route : le premier cran vers
+    // le haut ouvre la premiere route libre avec ce LFO pour source (sa cible
+    // de depart est celle d'une route neuve, a profondeur 0). Avec une route :
+    // la liste des cibles a plat, module apres module ; sous la premiere,
+    // « --- » : la route est liberee. `module` (Ctrl ou Alt) : de module en module.
+    std::optional<Facade::Change> Facade::turnLfoDest(int encoder, int lfo, int steps, bool module, const Patch& patch)
+    {
+        int& rest = rest_[static_cast<std::size_t>(encoder)];
+        if ((rest > 0) != (steps > 0)) // demi-tour : le cran entame est abandonne
+            rest = 0;
+        rest += steps;
+        const int notches = rest / notch;
+        rest -= notches * notch;
+        if (notches == 0)
+            return std::nullopt;
+        const int route = icon::mainRoute(patch, lfo);
+        if (route < 0)
+        {
+            if (notches < 0)
+                return std::nullopt;
+            for (int r = 0; r < numRoutes; ++r)
+                if (patch.routes[static_cast<std::size_t>(r)].source == source::none)
+                    return Change{icon::routeSourceFirst + r, static_cast<float>(source::lfo1 + lfo)};
+            return std::nullopt; // les 32 routes sont prises
+        }
+        if (module)
+            return turnRoute(route, notches, false, true, patch);
+        std::vector<int> flat;
+        for (const auto& ids : icon::offeredDests(patch, route))
+            flat.insert(flat.end(), ids.begin(), ids.end());
+        if (flat.empty())
+            return std::nullopt;
+        const int now = patch.routes[static_cast<std::size_t>(route)].dest;
+        const auto found = std::find(flat.begin(), flat.end(), now);
+        const int index = (found == flat.end() ? 0 : static_cast<int>(found - flat.begin())) + notches;
+        if (index < 0)
+            return Change{icon::routeSourceFirst + route, static_cast<float>(source::none)};
+        const int next = flat[static_cast<std::size_t>(std::min(index, static_cast<int>(flat.size()) - 1))];
+        if (next == now)
+            return std::nullopt;
+        return Change{icon::routeDestFirst + route, static_cast<float>(next)};
+    }
+
+    bool Facade::aim()
+    {
+        if (aim_ != Aim::idle)
+            return false;
+        for (const int id : page().ids)
+            if (icon::isLfoDest(id))
+            {
+                aim_ = Aim::armed;
+                aimLfo_ = id - icon::lfoDestFirst;
+                return true;
+            }
+        return false;
+    }
+
+    bool Facade::endAim()
+    {
+        if (aim_ == Aim::idle)
+            return false;
+        aim_ = Aim::idle;
+        return true;
+    }
+
+    std::optional<std::vector<Facade::Change>> Facade::aimAt(int encoder, const Patch& patch)
+    {
+        if (aim_ != Aim::armed || encoder < 0 || encoder >= 8)
+            return std::nullopt;
+        const int id = page().ids[static_cast<std::size_t>(encoder)];
+        if (id < 0)
+            return std::nullopt;
+        // La route principale du LFO ; a defaut, la premiere route libre.
+        const int main = icon::mainRoute(patch, aimLfo_);
+        int route = main;
+        for (int r = 0; route < 0 && r < numRoutes; ++r)
+            if (patch.routes[static_cast<std::size_t>(r)].source == source::none)
+                route = r;
+        if (route < 0)
+            return std::nullopt; // les 32 routes sont prises
+        bool offered = false;
+        for (const auto& ids : icon::offeredDests(patch, route))
+            offered = offered || std::find(ids.begin(), ids.end(), id) != ids.end();
+        if (!offered)
+            return std::nullopt;
+        std::vector<Change> changes;
+        if (main < 0)
+            changes.push_back({icon::routeSourceFirst + route, static_cast<float>(source::lfo1 + aimLfo_)});
+        // Une route neuve s'ouvre sur op1.level (setRoute) : rien a ecrire si c'est la cible visee.
+        if ((main < 0 ? param::ofOp(0, op::level) : patch.routes[static_cast<std::size_t>(route)].dest) != id)
+            changes.push_back({icon::routeDestFirst + route, static_cast<float>(id)});
+        // Retour a la page du LFO : DEST montre la cible, DEP est sous la main.
+        Module& m = modules_[static_cast<std::size_t>(lfo_)];
+        for (std::size_t p = 0; p < m.pages.size(); ++p)
+            if (std::find(m.pages[p]->ids.begin(), m.pages[p]->ids.end(), icon::lfoDestFirst + aimLfo_) != m.pages[p]->ids.end())
+            {
+                module_ = lfo_;
+                m.shown = static_cast<int>(p);
+                zoneLast_[static_cast<std::size_t>(zone())] = module_;
+            }
+        rest_.fill(0);
+        touched_ = -1;
+        aim_ = Aim::spent;
+        return changes;
+    }
+
     std::optional<Facade::Change> Facade::turnRoute(int route, int notches, bool source, bool module, const Patch& patch)
     {
         const Route& now = patch.routes[static_cast<std::size_t>(route)];
@@ -611,30 +742,7 @@ namespace misstables::host
                 return std::nullopt;
             return Change{icon::routeSourceFirst + route, static_cast<float>(next)};
         }
-        // Les reglages proposes a cette route, par module : sans sa propre
-        // profondeur, sans les cases que le modele de la source ne nomme pas.
-        const BlockInfo* model = sourceInfo(static_cast<int>(patch.params[static_cast<std::size_t>(param::srcModel)]));
-        const auto offered = [&](int id)
-        {
-            if (id == param::ofRoute(route))
-                return false;
-            if (!param::isSourceCase(id))
-                return true;
-            if (model == nullptr)
-                return false;
-            const int c = id - param::srcCaseFirst;
-            return model->machine() ? caseAt(*model, c) != nullptr
-                                    : c < 4 && static_cast<std::size_t>(c) < model->labels.size() && !model->labels[static_cast<std::size_t>(c)].empty();
-        };
-        std::vector<std::vector<int>> groups;
-        for (const DestGroup& group : destGroups())
-        {
-            std::vector<int> ids;
-            for (const int id : group.ids)
-                if (offered(id))
-                    ids.push_back(id);
-            groups.push_back(std::move(ids));
-        }
+        const std::vector<std::vector<int>> groups = icon::offeredDests(patch, route);
         const int count = static_cast<int>(groups.size());
         int group = destGroupOf(now.dest);
         if (group < 0)

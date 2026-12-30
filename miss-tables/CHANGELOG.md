@@ -6,6 +6,45 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.87.0] - 2026-12-30
+
+### Ajouté
+
+- [32.B] Viser en tournant : sur une page `LFOn`, `L` tenue (fenêtre du
+  Mac) ou AUTO WRITE tenu (MK2, CC 109 du canal 16) arme la visée du
+  LFO affiché ; on change de page, la première touche d'encodeur
+  désigne sa case comme cible de la route principale du LFO, ouverte
+  dans la première route libre s'il n'en a pas ; la profondeur d'une
+  route déjà ouverte est gardée. La page du LFO revient, `DEP` sous la
+  main. Le bandeau de l'écran droit écrit `LFO1 DEST ?` tant que la
+  visée attend sa cible. `Facade::aim`, `aimAt`, `endAim` ;
+  `remote::ccAim`. 462 tests verts, jamais essayé dans l'app.
+- [32.B] Manuel : « Modulation », section « Viser en tournant » ;
+  « L'app Mac », table des touches.
+
+## [0.86.0] - 2026-12-30
+
+### Ajouté
+
+- [32.A] Cases `DEST` et `DEP` sur la page `LFOn` : la cible et la
+  profondeur de la route principale du LFO (la première dont il est la
+  source), sans réglage nouveau dans le patch. `DEST` ouvre une route
+  libre au premier cran, défile à plat sur les cibles de tous les
+  modules, appliquée à chaque cran ; tout en bas, `---` libère la
+  route ; `Ctrl` ou `Alt` saute de module en module. Encodeur touché,
+  la liste des cibles s'affiche sur l'écran gauche. `+N` sous `DEST`
+  quand d'autres routes partent du même LFO.
+- [32.C] Manuel : « Modulation », section « Viser une cible depuis la
+  page du LFO ».
+
+### Modifié
+
+- [32.A] Page `LFOn` case pour case celle du Digitone II : `SPD` `MULT`
+  `FADE` `DEST` / `WAVE` `SPH` `MODE` `DEP` (`SHP` et `PHS` renommées).
+  `LEN` passe sur une page `LFOnB`, montrée seulement pour un LFO en
+  forme `step`. 460 tests verts, jamais essayé dans l'app ; 32.B (viser
+  en tournant) non codée.
+
 ## [0.85.0] - 2026-12-30
 
 ### Ajouté

@@ -10121,7 +10121,7 @@ changent le son, baisser la case ramène la courbe à plat. 5. Page
 lue sur un crête-mètre externe ; à 0 dB, le niveau d'avant. 6. Juger
 le retard de 1,1 ms au jeu sur les pads.
 
-## Slice 32 : cible et profondeur sur la page `LFOn` (cadrée et arbitrée le 2026-12-30 : propositions 1 à 7 confirmées, trois questions tranchées ; rien de codé)
+## Slice 32 : cible et profondeur sur la page `LFOn` (cadrée et arbitrée le 2026-12-30 : propositions 1 à 7 confirmées, trois questions tranchées ; 32.A et 32.C codées le 2026-12-30, v0.86.0, 32.B codée le 2026-12-30, v0.87.0, jamais essayées)
 
 Exemple visé : page `LFO1`, case `DEST` tournée : la liste des cibles
 défile à l'écran, rangée par module ; arrêtée sur `FILTER1 FREQ`, puis
@@ -10168,6 +10168,124 @@ fichier) :
 
 **Découpage proposé** : 32.A `DEST` et `DEP` sur la page, liste par
 module (propositions 1 à 6) ; 32.B viser en tournant ; 32.C manuel.
+
+### État de la slice 32 (32.A et 32.C codées le 2026-12-30, v0.86.0 ; 32.B codée le 2026-12-30, v0.87.0, 462 tests verts ; jamais essayées dans l'app)
+
+- **Page `LFOn`** (proposition 1) : `SPD` `MULT` `FADE` `DEST` /
+  `WAVE` `SPH` `MODE` `DEP`, d'après le relevé de `DIGITONE.md`
+  (« Page LFO : relevé de l'écran », 2026-12-26) ; rien de plus n'a été
+  relevé. `SHP` et `PHS` s'appellent `WAVE` et `SPH`.
+- **Deux vues sur une route** (proposition 2) : rangs de page
+  `icon::lfoDestFirst + lfo` et `icon::lfoDepthFirst + lfo`, hors de la
+  table des paramètres ; `icon::mainRoute` donne la première route dont
+  le LFO est la source. Aucun réglage nouveau dans le patch, aucun
+  changement du moteur ni de l'app : `Facade::turn` rend ses
+  changements sur la route (`routeSourceFirst`, `routeDestFirst`,
+  `param::ofRoute`), que l'hôte savait déjà appliquer.
+- **Liste** (proposition 3) : `icon::offeredDests`, les modules de
+  `destGroups()` mis bout à bout ; à l'encodeur touché, 5 lignes sur
+  l'écran gauche à la place des cases 1 à 3, la cible en service au
+  milieu en vidéo inverse. Cible appliquée à chaque cran.
+- **`---`** (proposition 4) : un cran sous la première cible libère la
+  route (`setRoute`, profondeur à 0).
+- **Autres routes** (proposition 5) : `+N` sous le cadre de `DEST`.
+- **`LEN`** (proposition 6) : page `LFOnB`, que le module `LFO` ne
+  montre que pour un LFO en forme `step` (`Facade::follow`).
+- **Manuel** (32.C) : « Modulation », section « Viser une cible depuis
+  la page du LFO » ; images du manuel refaites par `manual/icones.sh`
+  (10 fichiers changés : la page LFO, et les pages d'effets et du bus
+  qui suivent la chaîne et la case `CEIL` de la slice 31).
+
+**Écarts au cadrage, à confirmer** :
+
+- **Ordre des modules de la liste** : celui des routes (`OP1` à `OP4`,
+  `SRC`, `MATRIX`, `FILTER1`, `FILTER2`, `RESO`, `AMP`, `ENV`, `LFO`,
+  `ROUTE`, `FX`, `MACRO`, `VOICE`, `ACCENT`), pas « l'ordre des zones
+  de l'app » de la proposition 3. Une seule liste pour `MOD` et pour
+  `DEST`.
+- **Ouverture d'une route** : le premier cran de `DEST` ouvre la route
+  sur la cible d'une route neuve (`op1.level`, profondeur 0), le cran
+  suivant commence à défiler. Un changement ne porte qu'un réglage :
+  ouvrir sur une autre cible demanderait deux changements d'un coup.
+- **`Ctrl` ou `Alt` + `DEST`** : saut de module en module, ajouté.
+- **`LEN` sur une page à part, conditionnelle** : un LFO qui n'est pas
+  en forme `step` n'a plus de case `LEN`.
+- **Route principale vidée** : s'il reste une autre route de ce LFO,
+  elle devient la principale et la case la montre.
+
+**Limites connues** :
+
+- `mr-brain` n'est pas touché : la page et la liste arrivent par les
+  écrans de l'app ; l'encodeur touché de la MK2 doit faire apparaître
+  la liste, à vérifier sur la machine.
+- La table de CC du patch (`C` tenue + touche d'encodeur) ne prend ni
+  `DEST` ni `DEP`.
+- Un patch dont le LFO vise une cible hors liste (lue du fichier) :
+  le premier cran repart du début de la liste.
+
+### 32.B : viser en tournant (arbitrée et codée le 2026-12-30, v0.87.0, jamais essayée)
+
+Exemple : page `LFO1`, `L` tenue ; flèche vers `FILTER`, touche de
+l'encodeur `FREQ` : la page `LFO1` revient, `DEST` écrit `FILTER1`
+`FREQ`, il reste à monter `DEP`.
+
+**Arbitré le 2026-12-30** (trois questions posées avant de coder, plus
+une quatrième après constat) :
+
+- **Fenêtre du Mac : `L` tenue.** Aucun encodeur ne s'y « tient » ;
+  même modèle que `C` tenue (29.D) et `Retour arrière` tenue.
+- **Après la visée : retour à la page `LFOn`**, `DEST` montre la cible,
+  `DEP` est sous la main.
+- **MK2 comprise dans la tranche.** Constat fait en codant : la MK2 n'a
+  pas d'encodeurs sensibles au toucher (son rapport HID ne porte que
+  leur position), « `DEST` tenue » ne peut pas y être un encodeur
+  touché. Arbitré ensuite : **AUTO WRITE tenu**, bouton libre jusque-là
+  (`mr-brain`, slice 41), relayé par le CC 109 du canal 16 (127 à
+  l'appui, 0 au relâché).
+
+**Ce qui est codé** :
+
+- `Facade::aim` arme le LFO dont la page affichée porte la case `DEST`
+  (rien ailleurs) ; changer de module, de zone ou de page ne désarme
+  pas ; `Facade::aimAt(encodeur)` rend les réglages à écrire : la
+  source si le LFO n'a pas de route (première route libre), puis la
+  cible ; `Facade::endAim` au relâché.
+- Fenêtre : `L` (code de touche 0x25), en `EDIT`, hors page `PERF` ;
+  `remote::ccAim` = 109, `Command::Kind::aim`.
+- Bandeau de l'écran droit : `LFO1 DEST ?` en vidéo inverse tant que la
+  visée attend sa cible (`icon::Marks::aim`).
+
+**Choix faits en codant, à confirmer** :
+
+- **Une case refusée laisse la visée armée** : case vide, réglage hors
+  de la liste de `DEST` (durée d'enveloppe, réglage à crans, bus, case
+  de la matrice, `DEST` et `DEP` eux-mêmes), ou 32 routes prises sans
+  route pour ce LFO. Rien ne l'écrit à l'écran, la mention `DEST ?`
+  reste.
+- **Après la cible, plus rien ne tourne jusqu'au relâché** : la MK2
+  envoie chaque tour en deux échelles, la seconde aurait tourné une
+  case de la page du LFO revenue.
+- **La profondeur d'une route déjà ouverte est gardée** : viser avec
+  `DEP` montée s'entend aussitôt. Une route neuve s'ouvre à 0.
+- **Relâcher sans viser** laisse la page où elle est.
+- **Les enveloppes libres** n'ont pas la visée (LFO seuls, arbitrage de
+  la slice).
+
+**Plan d'essai de la 32.B** : 1. Page `LFO1`, `L` tenue : `LFO1 DEST ?`
+au bandeau. 2. Flèches jusqu'à `FILTER`, touche de `FREQ` : retour à
+`LFO1`, `DEST` = `FILTER1` `FREQ`. 3. `L` relâchée, `DEP` montée : le
+filtre bouge. 4. `L` tenue, page `AMP`, une case : la cible change, la
+profondeur reste. 5. `L` tenue, page `MATRIX`, une case : rien, la
+mention reste. 6. MK2 : les mêmes gestes avec AUTO WRITE, LED pleine
+tant qu'il est tenu.
+
+**Plan d'essai** : 1. Page `LFO1` d'un patch sans route : `DEST` à
+`---`, cadran `DEP` vide. 2. Un cran sur `DEST` : `OP1` `LVL`.
+3. Tourner : la liste défile sur l'écran gauche, s'arrêter sur
+`FILTER1` `FREQ`. 4. Monter `DEP` : le filtre bouge. 5. Module `MOD` :
+la route est là, mêmes valeurs. 6. `DEST` tout en bas : `---`, la route
+a disparu de `MOD`. 7. `WAVE` sur `step` : la page `LFO1B` apparaît
+avec `LEN`.
 
 ## Slice 33 : séquenceur `SEQ`, une séquence par track (cadrée le 2026-12-30, deux points arbitrés, propositions 1 à 24 à confirmer, rien de codé)
 

@@ -764,11 +764,11 @@ TEST_CASE("pages de pas : une barre par pas, vide au-dela du nombre de pas, curs
     CHECK(lit(playedLeft, x + icon::caseWidth, top, icon::width, half) > icon::width * half / 2);
     CHECK(lit(playedLeft, x, top, icon::width, icon::height) == lit(left, x, top, icon::width, icon::height));
 
-    // La page LFO porte le nombre de pas en 7e case.
-    const icon::Page* lfoPage = icon::findPage("LFO1");
+    // La page LFO1B porte le nombre de pas en 1re case (slice 32).
+    const icon::Page* lfoPage = icon::findPage("LFO1B");
     REQUIRE(lfoPage != nullptr);
-    CHECK(lfoPage->ids[6] == icon::stepFirst + lfo::lengthId(0));
-    CHECK(icon::valueOf(patch, lfoPage->ids[6]) == 3.0f);
+    CHECK(lfoPage->ids[0] == icon::stepFirst + lfo::lengthId(0));
+    CHECK(icon::valueOf(patch, lfoPage->ids[0]) == 3.0f);
 }
 
 TEST_CASE("pages de SRC : celles du modele, puis la page commune", "[icons][source]")
@@ -1747,4 +1747,50 @@ TEST_CASE("page FX.CLIP : THR double le seuil de la case qui porte CLIP", "[icon
     // La case ecrit son seuil en dBFS : 0,5 x -24 = -12 dB.
     CHECK(icon::valueText(param::ofFx(1, efx::value), moved) == "-12.0DB");
     CHECK(icon::effectPage(efx::eq)->module == "FX.EQ");
+}
+
+TEST_CASE("page LFO : DEST et DEP se lisent sur la route principale, la liste des cibles a l'encodeur touche (slice 32)", "[icons][lfo][routes]")
+{
+    const icon::Page* page = icon::findPage("LFO2");
+    REQUIRE(page != nullptr);
+    CHECK(page->ids[3] == icon::lfoDestFirst + 1);
+    CHECK(page->ids[7] == icon::lfoDepthFirst + 1);
+    Patch patch = defaultPatch();
+    CHECK(icon::valueOf(patch, icon::lfoDestFirst + 1) == -1.0f);
+    CHECK(icon::valueOf(patch, icon::lfoDepthFirst + 1) == 0.0f);
+    CHECK(icon::valueText(icon::lfoDepthFirst + 1, patch) == "---");
+
+    // Deux routes du LFO 2 : la premiere fait foi.
+    setRoute(patch, 5, source::lfo2, param::ofFilter(0, flt::cutoff));
+    patch.params[static_cast<std::size_t>(param::ofRoute(5))] = 0.5f;
+    setRoute(patch, 9, source::lfo2, param::ampLevel);
+    CHECK(icon::mainRoute(patch, 1) == 5);
+    CHECK(icon::lfoRoutes(patch, 1) == 2);
+    CHECK(icon::mainRoute(patch, 0) == -1);
+    CHECK(icon::valueOf(patch, icon::lfoDestFirst + 1) == static_cast<float>(param::ofFilter(0, flt::cutoff)));
+    CHECK(icon::valueOf(patch, icon::lfoDepthFirst + 1) == 0.5f);
+    const icon::RouteText text = icon::routeText(patch, 5);
+    CHECK(icon::valueText(icon::lfoDestFirst + 1, patch) == text.module + " " + text.setting);
+    CHECK(icon::valueText(icon::lfoDepthFirst + 1, patch) == "+32");
+    CHECK(icon::destText(patch, param::ofFilter(0, flt::cutoff)).setting == text.setting);
+
+    // La cible n'est jamais la profondeur de la route elle-meme.
+    for (const auto& ids : icon::offeredDests(patch, 5))
+        CHECK(std::find(ids.begin(), ids.end(), param::ofRoute(5)) == ids.end());
+
+    // Encodeur de DEST touche : la liste prend la place des trois premieres cases de l'ecran gauche.
+    Screen left(Screen::maxWidth), right(Screen::maxWidth), listLeft(Screen::maxWidth), listRight(Screen::maxWidth);
+    icon::drawPage(left, right, *page, patch);
+    icon::Marks marks;
+    marks.touched = 3;
+    icon::drawPage(listLeft, listRight, *page, patch, nullptr, marks);
+    const int rows = Screen::height - 18;
+    CHECK(lit(listLeft, 0, 18, 3 * icon::caseWidth, rows) != lit(left, 0, 18, 3 * icon::caseWidth, rows));
+    CHECK(lit(listLeft, 0, 18 + 2 * 9 - 1, 3 * icon::caseWidth - 4, 9) > (3 * icon::caseWidth - 4) * 9 / 2); // la ligne du milieu en video inverse
+    // Sans route, pas de liste.
+    const icon::Page* first = icon::findPage("LFO1");
+    Screen a(Screen::maxWidth), b(Screen::maxWidth), c(Screen::maxWidth), d(Screen::maxWidth);
+    icon::drawPage(a, b, *first, patch);
+    icon::drawPage(c, d, *first, patch, nullptr, marks);
+    CHECK(lit(c, 0, 18, 3 * icon::caseWidth, rows) == lit(a, 0, 18, 3 * icon::caseWidth, rows));
 }

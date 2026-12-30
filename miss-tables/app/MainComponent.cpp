@@ -255,6 +255,7 @@ namespace
     };
 
     constexpr int ccKey = 0x08; // code macOS de la touche C : assigner un reglage a la table de CC (slice 29.D)
+    constexpr int aimKey = 0x25;    // code macOS de la touche L : viser la cible du LFO affiche (slice 32.B)
     constexpr int valuesKey = 0x09; // code macOS de la touche V : valeurs chiffrees (slice 14.D)
 
     /** Touche tenue : etat physique lu aupres de macOS par son code de touche ; ailleurs, le suivi de JUCE. */
@@ -476,6 +477,14 @@ void MainComponent::pollKeyboard()
         showValues = values;
         screensStale = true;
     }
+    // L tenue (slice 32.B) : sur une page LFOn, arme la visee du LFO affiche ; la premiere
+    // touche d'encodeur, sur n'importe quelle page, designe la cible. Arme une fois par appui.
+    if (const bool aimDown = active && ! alt && ! option && ! perfPage && keyDown (aimKey, 'L'); aimDown != aimKeyHeld)
+    {
+        aimKeyHeld = aimDown;
+        if (aimDown ? facade.aim() : (! remoteAim && facade.endAim()))
+            screensStale = true;
+    }
     if (! active)
         return;
     // Retour arriere tenue (NO du Digitone) + touche d'encodeur : le reglage revient a son defaut.
@@ -494,6 +503,12 @@ void MainComponent::pollKeyboard()
     // Encodeurs : la touche tenue tourne. Les deux sens tenus ensemble s'annulent.
     for (int i = 0; i < keys::encoders; ++i)
     {
+        if (facade.aimHeld())
+        {
+            if (keyDown (keys::mac::turnRight[i], keys::turnRight[i]) || keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]))
+                aimAt (i);
+            continue;
+        }
         if (assigning)
         {
             const bool down = keyDown (keys::mac::turnRight[i], keys::turnRight[i]) || keyDown (keys::mac::turnLeft[i], keys::turnLeft[i]);
@@ -528,6 +543,17 @@ void MainComponent::pollKeyboard()
             continue;
         }
         turnEncoder (i, steps, mods.isShiftDown() && ! alt, alt, option);
+    }
+}
+
+void MainComponent::aimAt (int encoder)
+{
+    // Visee armee : la case de l'encodeur devient la cible du LFO, la page du LFO revient.
+    // Cible posee, ou case qui n'est pas une cible : rien d'autre ne tourne tant que la touche est tenue.
+    if (const auto changes = facade.aimAt (encoder, host.currentPatch()))
+    {
+        apply (*changes);
+        pageChanged();
     }
 }
 
@@ -616,6 +642,11 @@ void MainComponent::pollRemote()
                 // Le patch regarde peut avoir change de pages depuis le dernier passage (STEPS, SRC).
                 if (facade.follow (host.currentPatch()))
                     pageChanged();
+                if (facade.aimHeld()) // slice 32.B : AUTO WRITE tenu, le premier encodeur tourne designe la cible
+                {
+                    aimAt (command.index);
+                    break;
+                }
                 // Trois echelles pour un meme geste : fin (SHIFT), sinon les pas
                 // acceleres pour une case continue, les pas bruts pour une case a crans.
                 // CONTROL tenu (slice 25) : le Ctrl du clavier, pas bruts.
@@ -625,6 +656,11 @@ void MainComponent::pollRemote()
                     turnEncoder (command.index, command.steps, true, false, false);
                 else if ((command.scale == Scale::fast) == facade.continuousAt (command.index, host.currentPatch()))
                     turnEncoder (command.index, command.steps, false, false, false);
+                break;
+            case Kind::aim: // slice 32.B : AUTO WRITE tenu sur une page LFOn
+                remoteAim = command.index != 0;
+                if (remoteAim ? (! perfPage && facade.aim()) : (! aimKeyHeld && facade.endAim()))
+                    screensStale = true;
                 break;
             case Kind::browser: // slice 21.E : BROWSE tenu, la liste des patchs a l'ecran
                 browsing = command.index != 0;
@@ -803,6 +839,8 @@ void MainComponent::timerCallback()
         marks.part = part;
         marks.values = showValues;
         marks.notice = ccNotice;
+        if (const int lfo = facade.aiming(); lfo >= 0)
+            marks.aim = "LFO" + std::to_string (lfo + 1) + " DEST ?";
         for (int which = 0; which < numParts; ++which)
             marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
                                                               : (which == part ? std::string ("OFF") : std::string());

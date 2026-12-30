@@ -169,6 +169,29 @@ namespace misstables::host
         // Vrai sur une page du module MOD : Alt tenue n'y coupe pas l'edition.
         bool routing() const { return module_ == mod_; }
 
+        // Viser en tournant (ARBITRAGES.md, slice 32, 32.B) : DEST tenue, le
+        // premier encodeur tourne sur n'importe quelle page devient la cible
+        // du LFO. Aucun encodeur ne se tient, ni au clavier du Mac ni sur la
+        // MK2 : l'hote arme par une touche tenue (L, AUTO WRITE).
+        //  - aim : arme le LFO dont la page affichee porte la case DEST ;
+        //    rien sur une autre page. Vrai : l'etat a change.
+        //  - changer de module, de zone ou de page ne desarme pas.
+        //  - aimAt : la case de l'encodeur devient la cible de la route
+        //    principale du LFO, ouverte dans la premiere route libre s'il n'en
+        //    a pas (deux reglages : la source, puis la cible). La profondeur
+        //    d'une route deja ouverte est gardee. La facade revient a la page
+        //    du LFO et n'attend plus de cible : aimHeld reste vrai jusqu'a
+        //    endAim, l'hote ne tourne rien d'ici la. Sans valeur : la case
+        //    n'est pas une cible proposee (case vide, reglage hors de
+        //    icon::offeredDests, 32 routes prises), la visee reste armee.
+        //  - endAim (touche relachee) : fin de la visee, la page reste. Vrai :
+        //    l'etat a change.
+        bool aim();
+        bool endAim();
+        int aiming() const { return aim_ == Aim::armed ? aimLfo_ : -1; } // rang du LFO arme, -1 : aucun
+        bool aimHeld() const { return aim_ != Aim::idle; }
+        std::optional<std::vector<Change>> aimAt(int encoder, const Patch& patch);
+
         // Geste MDL (slice 13.A, point 5) : les reglages a ecrire avec
         // `change` quand il change le modele de la source et qu'une machine
         // est en jeu, soit chaque case qui n'est pas au defaut du nouveau
@@ -214,6 +237,7 @@ namespace misstables::host
         };
         std::vector<Module> modules_;
         int module_ = 0;
+        int lfo_ = 0;   // rang du module LFO : la page LFOnB (LEN) suit les LFO en forme step
         int steps_ = 0; // rang du module STEPS
         int source_ = 0; // rang du module SRC
         int mod_ = 0; // rang du module MOD
@@ -226,9 +250,13 @@ namespace misstables::host
         bool replacePages(int module, std::vector<const icon::Page*> pages, bool stayLast);
         std::array<int, 8> rest_{}; // pas en attente d'un cran, par encodeur
         int touched_ = -1; // encodeur touche, -1 : aucun
+        enum class Aim { idle, armed, spent }; // spent : cible posee, touche encore tenue
+        Aim aim_ = Aim::idle;
+        int aimLfo_ = 0; // LFO vise, de 0 a numLfos - 1
         TableCatalog catalog_;
 
         std::optional<Change> turnTable(int id, int notches, bool folder, float now);
         std::optional<Change> turnRoute(int route, int notches, bool source, bool module, const Patch& patch);
+        std::optional<Change> turnLfoDest(int encoder, int lfo, int steps, bool module, const Patch& patch);
     };
 }

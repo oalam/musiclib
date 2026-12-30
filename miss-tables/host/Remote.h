@@ -32,15 +32,16 @@ namespace misstables::host::remote
     inline constexpr int ccPatch = 106;      // valeur relative : patchs plus loin dans la famille, un par cran
     inline constexpr int ccFamily = 107;     // valeur relative : famille suivante ou precedente
     inline constexpr int ccPerf = 108;       // 127 : page PERF, les macros des deux parties (slice 23)
+    inline constexpr int ccAim = 109;        // 127 : visee armee (AUTO WRITE tenu), 0 : relachee (slice 32.B)
 
     struct Command
     {
-        enum class Kind { part, zone, page, turn, browser, patch, family, perf };
+        enum class Kind { part, zone, page, turn, browser, patch, family, perf, aim };
         // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case ;
         // alt : CONTROL tenu, ce que la case porte (l'effet d'une case FX), comme Ctrl au clavier.
         enum class Scale { raw, fast, fine, alt };
         Kind kind = Kind::part;
-        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7 ; browser : 1 ouverte, 0 fermee
+        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7 ; browser : 1 ouverte, 0 fermee ; aim : 1 armee, 0 relachee
         int steps = 0;     // page, family : +1 ou -1 ; turn : pas de la facade, signes ; patch : crans, signes
         Scale scale = Scale::raw; // turn
     };
@@ -101,6 +102,11 @@ namespace misstables::host::remote
         if (cc == ccPerf && value == 127)
         {
             out = {Command::Kind::perf, 0, 0, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccAim && (value == 0 || value == 127))
+        {
+            out = {Command::Kind::aim, value == 127 ? 1 : 0, 0, Command::Scale::raw};
             return true;
         }
         return false;
