@@ -1254,6 +1254,12 @@ namespace misstables::icon
         return patch.params[static_cast<std::size_t>(id)];
     }
 
+    int fxCaseOfType(int id)
+    {
+        const int at = id - param::fxFirst;
+        return at >= 0 && at < efx::cases * efx::count && at % efx::count == efx::type ? at / efx::count : -1;
+    }
+
     int effectTypeOf(int id)
     {
         const int c = fxCaseOf(id);

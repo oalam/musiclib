@@ -54,6 +54,11 @@ garde sa valeur par défaut.
   défauts, le bus prend le sien ; si les deux en portent, celui de la
   partie 1 ; si aucun n'en porte, le bus revient aux défauts. Le choix
   est refait à chaque patch chargé.
+- Cases d'effets : un patch qui ne cite pas `fxN.type` porte dans la
+  case `N` l'effet de la chaîne par défaut (`DIST`, `CHOR`, `DLY`,
+  `REV`, `FILT`, `LOFI`, `COMB`, `GAIN`), à 0. Il suffit donc d'écrire
+  les cases qui jouent, avec leur type et leur valeur
+  ([Les effets](18b-effets.md), « La chaîne par défaut »).
 - `cc` : objet facultatif, la table de CC du patch : numéro de CC vers
   nom de réglage (`"cc": {"20": "filter1.cutoff", "23": "fx.dist.mix",
   "24": "bus.delay.feedback", "25": "level"}`). 16 entrées au plus, sur

@@ -232,6 +232,31 @@ namespace misstables
             root["bus"][speed] = value;
         }
 
+        // Chaine d'effets par defaut (ARBITRAGES.md, slice 30) : une case que
+        // le patch ne cite pas, ou qu'un ancien patch cite a OFF, porte
+        // l'effet de la chaine, a 0 : hors circuit, le son du patch ne change
+        // pas. Une valeur ecrite sans type n'avait pas d'effet : elle est
+        // remise a 0.
+        void applyChain(Patch& patch, std::array<bool, efx::cases> cited)
+        {
+            std::array<int, efx::cases> types{};
+            for (int c = 0; c < efx::cases; ++c)
+            {
+                const auto k = static_cast<std::size_t>(c);
+                types[k] = static_cast<int>(patch.params[static_cast<std::size_t>(param::ofFx(c, efx::type))]);
+                cited[k] = cited[k] && types[k] != efx::off;
+            }
+            efx::fillChain(types, cited);
+            for (int c = 0; c < efx::cases; ++c)
+            {
+                const auto k = static_cast<std::size_t>(c);
+                if (cited[k])
+                    continue;
+                patch.params[static_cast<std::size_t>(param::ofFx(c, efx::type))] = static_cast<float>(types[k]);
+                patch.params[static_cast<std::size_t>(param::ofFx(c, efx::value))] = 0.0f;
+            }
+        }
+
         void parseParams(const json& params, Patch& patch, const std::filesystem::path& tableFolder)
         {
             // source.model d'abord, quel que soit l'ordre des cles : il nomme
@@ -243,11 +268,14 @@ namespace misstables
                 for (int c = 0; c < numSourceCases; ++c)
                     patch.params[static_cast<std::size_t>(param::ofSourceCase(c))] = srccase::def(source, c);
             std::array<bool, numSourceCases> written{};
+            std::array<bool, efx::cases> cited{};
             for (const auto& [name, value] : params.items())
             {
                 const int id = resolveParam(name, source);
                 if (id < 0)
                     throw PatchError("parametre inconnu : " + name);
+                for (int c = 0; c < efx::cases; ++c)
+                    cited[static_cast<std::size_t>(c)] = cited[static_cast<std::size_t>(c)] || id == param::ofFx(c, efx::type);
                 if (param::isSourceCase(id))
                 {
                     bool& seen = written[static_cast<std::size_t>(id - param::srcCaseFirst)];
@@ -257,6 +285,7 @@ namespace misstables
                 }
                 parseParam(name, value, id, patch, tableFolder);
             }
+            applyChain(patch, cited);
         }
 
         void parseParam(const std::string& name, const json& value, int id, Patch& patch, const std::filesystem::path& tableFolder)
@@ -952,6 +981,46 @@ namespace misstables
                 item["cells"] = std::move(cells);
                 item["out"] = std::move(out);
                 list[s] = std::move(item);
+            }
+            // Chaine d'effets par defaut (slice 30) : seules les cases qui
+            // s'en ecartent sont ecrites. Une case a 0 sur l'effet de la
+            // chaine quitte le fichier ; une case qui joue (valeur non nulle)
+            // ecrit toujours son type, pour ne pas dependre de la chaine. Si
+            // le texte ne rend pas les 8 cases de `edited` (un effet deplace
+            // par la regle des doublons), les 8 types sont ecrits.
+            {
+                const auto& infos = paramTable();
+                const auto typeName = [&infos](int c, float type) {
+                    const auto& names = infos[static_cast<std::size_t>(param::ofFx(c, efx::type))].values;
+                    const auto index = static_cast<std::size_t>(std::max(0.0f, type));
+                    return index < names.size() ? names[index] : std::string("OFF");
+                };
+                const auto key = [&infos](int c, efx::Param which) { return infos[static_cast<std::size_t>(param::ofFx(c, which))].name; };
+                const auto at = [&edited](int c, efx::Param which) { return edited.params[static_cast<std::size_t>(param::ofFx(c, which))]; };
+                for (int c = 0; c < efx::cases; ++c)
+                {
+                    const float type = at(c, efx::type);
+                    const float value = at(c, efx::value);
+                    if (value != 0.0f)
+                        root["params"][key(c, efx::type)] = typeName(c, type);
+                    else if (static_cast<int>(type) == efx::chain[static_cast<std::size_t>(c)] && root.contains("params"))
+                    {
+                        root["params"].erase(key(c, efx::type));
+                        root["params"].erase(key(c, efx::value));
+                    }
+                }
+                const Patch back = parsePatch(root.dump(), tableFolder);
+                bool same = true;
+                for (int c = 0; c < efx::cases; ++c)
+                    same = same && back.params[static_cast<std::size_t>(param::ofFx(c, efx::type))] == at(c, efx::type)
+                           && back.params[static_cast<std::size_t>(param::ofFx(c, efx::value))] == at(c, efx::value);
+                if (!same)
+                    for (int c = 0; c < efx::cases; ++c)
+                    {
+                        root["params"][key(c, efx::type)] = typeName(c, at(c, efx::type));
+                        if (at(c, efx::value) != 0.0f)
+                            root["params"][key(c, efx::value)] = shortest(at(c, efx::value));
+                    }
             }
             return root.dump(2) + "\n";
         }

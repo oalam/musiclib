@@ -86,6 +86,8 @@ namespace misstables::icon
     // Pour la case d'effet fxN.value : le rang de fxN.type, l'effet que la
     // case porte. -1 pour tout autre reglage.
     int effectTypeOf(int id);
+    // Rang de la case (0 a 7) dont `id` est le type (fxN.type) ; -1 sinon.
+    int fxCaseOfType(int id);
 
     // Famille de dessin d'un reglage (SPEC.md, « Les dessins, par famille »).
     enum class Kind

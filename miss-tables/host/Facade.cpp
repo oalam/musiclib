@@ -564,6 +564,29 @@ namespace misstables::host
             // Une table se choisit par dossier, dans le catalogue, pas par son rang dans la banque.
             if (isTable)
                 return turnTable(id, notches, alt, now);
+            // Type d'une case d'effet (slice 30) : OFF n'est plus un choix, et un effet
+            // deja pose dans une autre case est saute. Butee aux deux bouts.
+            if (const int slot = icon::fxCaseOfType(id); slot >= 0)
+            {
+                std::array<bool, efx::typeCount> taken{};
+                for (int c = 0; c < efx::cases; ++c)
+                    if (c != slot)
+                        taken[static_cast<std::size_t>(std::clamp(static_cast<int>(icon::valueOf(patch, param::ofFx(c, efx::type))), 0, efx::typeCount - 1))] = true;
+                int type = static_cast<int>(now);
+                const int way = notches > 0 ? 1 : -1;
+                for (int left = std::abs(notches); left > 0; --left)
+                {
+                    int probe = type + way;
+                    while (probe > efx::off && probe < efx::typeCount && taken[static_cast<std::size_t>(probe)])
+                        probe += way;
+                    if (probe <= efx::off || probe >= efx::typeCount)
+                        break;
+                    type = probe;
+                }
+                if (type == static_cast<int>(now))
+                    return std::nullopt;
+                return Change{id, static_cast<float>(type)};
+            }
             next = std::clamp(std::round(now) + static_cast<float>(notches), info.min, info.max);
         }
         else

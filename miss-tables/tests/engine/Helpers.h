@@ -46,9 +46,22 @@ namespace testing
     }
 
     // Patch a un seul operateur entendu (sinus), les autres a niveau de sortie nul.
+    // Les 8 cases d'effets a OFF : l'etat d'avant la chaine par defaut
+    // (slice 30), que le moteur accepte toujours. Pour les essais qui posent
+    // eux-memes un effet dans la case de leur choix.
+    inline misstables::Patch bare(misstables::Patch p)
+    {
+        for (int c = 0; c < misstables::efx::cases; ++c)
+        {
+            p.params[static_cast<std::size_t>(misstables::param::ofFx(c, misstables::efx::type))] = static_cast<float>(misstables::efx::off);
+            p.params[static_cast<std::size_t>(misstables::param::ofFx(c, misstables::efx::value))] = 0.0f;
+        }
+        return p;
+    }
+
     inline misstables::Patch singleSine()
     {
-        misstables::Patch p = misstables::defaultPatch();
+        misstables::Patch p = bare(misstables::defaultPatch());
         p.matrices.slots[0].state.out = {1.0f, 0.0f, 0.0f, 0.0f};
         return p;
     }

@@ -2,6 +2,7 @@
 
 #include "engine/Block.h"
 #include "engine/Source.h"
+#include "tests/engine/Helpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -1197,7 +1198,8 @@ TEST_CASE("nom long : chaque reglage d'une page a le sien, 24 signes au plus", "
     CHECK(icon::longName(icon::busFirst + bus::reverbTime, "REV", patch) == "REVERB TIME");
     CHECK(icon::longName(icon::stepFirst + lfo::lengthId(1), "LEN", patch) == "LFO2 STEPS");
     CHECK(icon::longName(icon::stepFirst + lfo::stepId(0, 11), "12", patch) == "LFO1 STEP 12");
-    CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", patch) == "FX3 OFF");
+    CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", patch) == "FX3 DLY"); // l'effet de la chaine par defaut (slice 30)
+    CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", testing::bare(patch)) == "FX3 OFF");
 }
 
 TEST_CASE("valeur en clair : de 0 a 127 et de -64 a 63 sans unite, l'unite gardee sinon", "[icons][marks]")
@@ -1621,7 +1623,10 @@ TEST_CASE("pages de reglages : chaque reglage d'effet hors case a sa case, chaqu
         CHECK((icon::effectPage(type) == nullptr) == none);
     }
     // Le menu d'un patch : l'ordre des cases, puis BUS.
-    Patch patch = defaultPatch();
+    // Chaine par defaut (slice 30) : DIST CHOR DLY REV FILT LOFI COMB GAIN, dont LOFI et GAIN sans page.
+    CHECK(icon::effectPages(defaultPatch()).size() == 7);
+    CHECK(icon::effectPages(defaultPatch()).front()->module == "FX.DIST");
+    Patch patch = testing::bare(defaultPatch());
     CHECK(icon::effectPages(patch).size() == 1);
     set(patch, param::ofFx(1, efx::type)) = static_cast<float>(efx::rev);
     set(patch, param::ofFx(5, efx::type)) = static_cast<float>(efx::gate);
@@ -1635,7 +1640,7 @@ TEST_CASE("pages de reglages : chaque reglage d'effet hors case a sa case, chaqu
 
 TEST_CASE("pages de reglages : pictogrammes du Digitone et valeurs en clair", "[icons][fx]")
 {
-    Patch patch = defaultPatch();
+    Patch patch = testing::bare(defaultPatch());
     // Chaque case pleine d'une page de reglages se dessine, et son dessin suit la valeur.
     for (const icon::Page& page : icon::pages())
     {

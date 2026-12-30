@@ -841,6 +841,21 @@ et `fx1.value` à `fx8.value`. Exemple :
 "fx.dist.type": "TUBE"
 ```
 
+- **Chaîne par défaut** (slice 30, codée le 2026-12-30, jamais
+  essayée) : `DIST` `CHOR` `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN`,
+  cases 1 à 8 (`efx::chain` ; `LOFI` et `COMB` céderont la place à `EQ`
+  et `CLIP`, slice 31). Une case que le patch ne cite pas porte l'effet
+  de la chaîne, à 0. Un effet ne se pose qu'une fois : une case dont
+  l'effet de chaîne est pris par une case citée prend le premier effet
+  de la chaîne encore absent, sinon le premier type absent dans l'ordre
+  des rangs. `OFF` n'est plus un choix : `Ctrl` + encodeur le saute,
+  ainsi que les effets déjà posés dans une autre case ; un ancien patch
+  qui l'écrit est lu comme une case non citée. Sauver n'écrit que les
+  cases qui jouent (valeur non nulle, type toujours écrit avec elle) ou
+  dont l'effet s'écarte de la chaîne ; une case à 0 sur l'effet de la
+  chaîne quitte le fichier. Rendu des 217 patchs inchangé à l'octet
+  près ; coût mesuré sur le banc : + 4,3 µs par bloc en moyenne
+  (101,8 - 97,5 sur 186 situations, soit 4,3 / 1 333 = 0,3 % d'un bloc).
 - Une case = un effet = son niveau, 0 pour hors circuit (slice 26.A) :
   elle met l'effet en circuit et lui donne sa place dans la chaîne. Ses
   autres réglages sont hors case, dans le patch (`fx.comb.note`,
@@ -877,7 +892,7 @@ et `fx1.value` à `fx8.value`. Exemple :
 | `FLNG` | flanger balayé sur la clock | `fx.flng.rate` : `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`, défaut `4B` |
 | `LFO` | module la case placée juste avant elle, calé sur la clock | `fx.lfo.rate` : de `8B` à `1/16`, 8 crans, défaut `1B` |
 
-Soit 14 valeurs après `OFF` (21 avant la slice 26). Les effets de boucle de `miss-track`
+Soit 14 effets (21 avant la slice 26) ; `OFF` reste une valeur du moteur, hors du choix. Les effets de boucle de `miss-track`
 (`FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN`) et `DUCK` n'existent pas dans une
 partie.
 

@@ -619,9 +619,12 @@ TEST_CASE("ancien patch : un second pose dans une case devient un reglage hors c
     const auto at = [&p](int id) { return p.params[static_cast<std::size_t>(id)]; };
     CHECK(at(param::ofFx(0, efx::type)) == static_cast<float>(efx::dist));
     CHECK(at(param::ofFx(0, efx::value)) == 0.5f);
-    for (int c = 1; c < efx::cases; ++c) // les cases des seconds sont liberees
+    // Les cases des seconds sont liberees : elles portent un effet de la
+    // chaine par defaut (slice 30), a 0, jamais DIST une seconde fois.
+    for (int c = 1; c < efx::cases; ++c)
     {
-        CHECK(at(param::ofFx(c, efx::type)) == static_cast<float>(efx::off));
+        CHECK(at(param::ofFx(c, efx::type)) != static_cast<float>(efx::off));
+        CHECK(at(param::ofFx(c, efx::type)) != static_cast<float>(efx::dist));
         CHECK(at(param::ofFx(c, efx::value)) == 0.0f);
     }
     // La loi du moteur d'avant : le cran de la valeur dans la liste.
@@ -656,11 +659,13 @@ TEST_CASE("ancien patch : le reglage ecrit sous son nouveau nom l'emporte, la pr
 {
     const Patch named = parsePatch(R"({ "params": { "fx.dist.type": "HARD", "fx1.type": "DIST2", "fx1.value": 0.95 } })");
     CHECK(named.params[param::fxDistType] == static_cast<float>(fx::dist::hard));
-    CHECK(named.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] == static_cast<float>(efx::off));
+    CHECK(named.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] == static_cast<float>(efx::dist)); // case liberee : la chaine par defaut, a 0
+    CHECK(named.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] == 0.0f);
 
     const Patch twice = parsePatch(R"({ "params": { "fx1.type": "COMB2", "fx1.value": 0.0, "fx2.type": "COMB2", "fx2.value": 0.99 } })");
     CHECK(twice.params[param::fxCombNote] == 0.0f); // do 2, la premiere case
-    CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] == static_cast<float>(efx::off));
+    CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] == static_cast<float>(efx::chor)); // la chaine par defaut, a 0
+    CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] == 0.0f);
 
     // Sans valeur ecrite, la case valait 0 : premier cran.
     const Patch bare = parsePatch(R"({ "params": { "fx1.type": "GATE2" } })");
@@ -757,4 +762,87 @@ TEST_CASE("table de CC : lue par nom, refusee si mal formee, ecrite quand elle c
     CHECK(placed == ccmap::entries - 3); // 16 entrees, dont les 3 de la table par defaut
     // Sans changement de table, le texte ne gagne pas d'objet "cc".
     CHECK(updatePatchJson(R"({"name": "t"})", plain).find("\"cc\"") == std::string::npos);
+}
+
+// --- Slice 30 : chaine d'effets par defaut ------------------------------------
+
+namespace
+{
+    std::array<int, misstables::efx::cases> casesOf(const misstables::Patch& p)
+    {
+        std::array<int, misstables::efx::cases> out{};
+        for (int c = 0; c < misstables::efx::cases; ++c)
+            out[static_cast<std::size_t>(c)] = static_cast<int>(p.params[static_cast<std::size_t>(misstables::param::ofFx(c, misstables::efx::type))]);
+        return out;
+    }
+}
+
+TEST_CASE("chaine par defaut : un patch qui ne cite aucune case la porte, a 0", "[patch][fx][chain]")
+{
+    using namespace misstables;
+    using E = std::array<int, efx::cases>;
+    const E chain{efx::dist, efx::chor, efx::dly, efx::rev, efx::filt, efx::lofi, efx::comb, efx::gain};
+    CHECK(casesOf(defaultPatch()) == chain);
+    const Patch plain = parsePatch(R"({"name": "t", "params": {"amp.level": 0.5}})");
+    CHECK(casesOf(plain) == chain);
+    for (int c = 0; c < efx::cases; ++c)
+        CHECK(plain.params[static_cast<std::size_t>(param::ofFx(c, efx::value))] == 0.0f);
+
+    // Une case citee prend l'effet du patch, les autres la chaine.
+    const Patch lofi = parsePatch(R"({"params": {"fx1.type": "LOFI", "fx1.value": 0.3}})");
+    // LOFI en case 1 : la case 6 de la chaine (LOFI) prend le premier effet de la chaine absent, DIST.
+    CHECK(casesOf(lofi) == E{efx::lofi, efx::chor, efx::dly, efx::rev, efx::filt, efx::dist, efx::comb, efx::gain});
+    CHECK(lofi.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] == 0.3f);
+
+    // Doublon : REV cite en case 1, la case 4 de la chaine prend DIST.
+    const Patch rev = parsePatch(R"({"params": {"fx1.type": "REV", "fx1.value": 0.4}})");
+    CHECK(casesOf(rev) == E{efx::rev, efx::chor, efx::dly, efx::dist, efx::filt, efx::lofi, efx::comb, efx::gain});
+
+    // Un effet hors chaine ne deplace rien ; plus aucun effet de la chaine absent : premier type absent.
+    const Patch many = parsePatch(R"({"params": {"fx1.type": "REV", "fx2.type": "DIST", "fx3.type": "CHOR", "fx5.type": "DLY",
+                                                 "fx6.type": "FILT", "fx7.type": "LOFI", "fx8.type": "COMB"}})");
+    CHECK(casesOf(many)[3] == efx::gain);
+
+    // Ancien patch : OFF ecrit en toutes lettres vaut « non citee » ; une valeur sans type n'a pas d'effet.
+    const Patch old = parsePatch(R"({"params": {"fx1.type": "OFF", "fx1.value": 0.7, "fx2.value": 0.6}})");
+    CHECK(casesOf(old) == chain);
+    CHECK(old.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] == 0.0f);
+    CHECK(old.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] == 0.0f);
+}
+
+TEST_CASE("chaine par defaut : seules les cases qui s'en ecartent sont ecrites", "[patch][fx][chain]")
+{
+    using namespace misstables;
+    const std::string text = R"({"name": "t"})";
+    const Patch base = parsePatch(text);
+    // Rien de touche : aucune cle fx.
+    CHECK(updatePatchJson(text, base).find("fx") == std::string::npos);
+
+    // Une case de la chaine qui joue ecrit son type avec sa valeur.
+    Patch edited = base;
+    edited.params[static_cast<std::size_t>(param::ofFx(5, efx::value))] = 0.4f; // LOFI, case 6
+    const std::string saved = updatePatchJson(text, edited);
+    CHECK(saved.find("\"fx6.type\": \"LOFI\"") != std::string::npos);
+    CHECK(saved.find("\"fx6.value\"") != std::string::npos);
+    CHECK(saved.find("fx1.") == std::string::npos);
+    CHECK(parsePatch(saved).params == edited.params);
+
+    // Revenue a 0 sur l'effet de la chaine : la case quitte le fichier.
+    Patch back = edited;
+    back.params[static_cast<std::size_t>(param::ofFx(5, efx::value))] = 0.0f;
+    CHECK(updatePatchJson(saved, back).find("fx6") == std::string::npos);
+
+    // Un autre effet pose a 0 : son type est ecrit, le texte relu rend les 8 cases.
+    Patch swapped = base;
+    swapped.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::flng);
+    const std::string other = updatePatchJson(text, swapped);
+    CHECK(other.find("\"fx1.type\": \"FLNG\"") != std::string::npos);
+    CHECK(parsePatch(other).params == swapped.params);
+
+    // Deux cases echangees a 0 : la regle des doublons ne les rendrait pas, les 8 types sont ecrits.
+    Patch crossed = base;
+    crossed.params[static_cast<std::size_t>(param::ofFx(0, efx::type))] = static_cast<float>(efx::rev);
+    crossed.params[static_cast<std::size_t>(param::ofFx(3, efx::type))] = static_cast<float>(efx::chor);
+    crossed.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] = static_cast<float>(efx::dist);
+    CHECK(parsePatch(updatePatchJson(text, crossed)).params == crossed.params);
 }

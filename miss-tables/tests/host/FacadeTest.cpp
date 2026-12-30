@@ -1,6 +1,7 @@
 #include "host/Facade.h"
 
 #include "engine/TableBank.h"
+#include "tests/engine/Helpers.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -162,7 +163,7 @@ TEST_CASE("facade : un reglage a choix avance d'un cran tous les 64 pas", "[faca
 TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Ctrl ; reglages du bus", "[facade]")
 {
     Facade facade;
-    Patch patch = defaultPatch();
+    Patch patch = testing::bare(defaultPatch());
     goTo(facade, "FX");
     const int valueId = param::ofFx(0, efx::value), typeId = param::ofFx(0, efx::type);
     REQUIRE(facade.page().ids[0] == valueId);
@@ -978,7 +979,7 @@ TEST_CASE("facade : huit zones, l'appui repete passe a l'exemplaire ou au module
 TEST_CASE("facade : le menu des reglages suit la chaine d'effets, la page BUS en dernier", "[facade][fx]")
 {
     Facade facade;
-    Patch patch = defaultPatch();
+    Patch patch = testing::bare(defaultPatch());
     const auto put = [&patch](int c, efx::Type type) { patch.params[static_cast<std::size_t>(param::ofFx(c, efx::type))] = static_cast<float>(type); };
     const auto walk = [&facade]
     {
@@ -1045,7 +1046,7 @@ TEST_CASE("facade : le menu des reglages suit la chaine d'effets, la page BUS en
 TEST_CASE("facade : la note du peigne avance d'un demi-ton par cran", "[facade][fx]")
 {
     Facade facade;
-    Patch patch = defaultPatch();
+    Patch patch = testing::bare(defaultPatch());
     patch.params[static_cast<std::size_t>(param::ofFx(2, efx::type))] = static_cast<float>(efx::comb);
     facade.follow(patch);
     facade.openFxPages();
@@ -1070,4 +1071,33 @@ TEST_CASE("facade : changer de zone relache l'encodeur touche", "[facade][zones]
     CHECK(facade.page().module == "MATRIX");
     facade.pressZone(1);
     CHECK(facade.page().module == "MATRIXA");
+}
+
+TEST_CASE("facade : le choix d'un effet saute OFF et les effets deja poses (slice 30)", "[facade][fx][chain]")
+{
+    Facade facade;
+    Patch patch = defaultPatch(); // DIST CHOR DLY REV FILT LOFI COMB GAIN
+    goTo(facade, "FX");
+    const int typeId = param::ofFx(0, efx::type);
+    const auto notch = [&](int steps)
+    {
+        const auto change = facade.turn(0, steps, false, patch, true);
+        if (change)
+            patch.params[static_cast<std::size_t>(change->id)] = change->value;
+        return change.has_value();
+    };
+    // Depuis DIST (rang 10), vers le haut : GATE, DROP, FLNG, LFO ; butee.
+    REQUIRE(notch(64));
+    CHECK(value(patch, typeId) == static_cast<float>(efx::gate));
+    while (notch(64)) {}
+    CHECK(value(patch, typeId) == static_cast<float>(efx::lfo));
+    // Vers le bas : les effets des autres cases sont sautes, OFF n'est jamais atteint.
+    while (notch(-64))
+    {
+        const int now = static_cast<int>(value(patch, typeId));
+        CHECK(now != efx::off);
+        for (int c = 1; c < efx::cases; ++c)
+            CHECK(now != static_cast<int>(value(patch, param::ofFx(c, efx::type))));
+    }
+    CHECK(value(patch, typeId) == static_cast<float>(efx::kill)); // FILT (rang 1) est en case 5 : butee sur KILL
 }

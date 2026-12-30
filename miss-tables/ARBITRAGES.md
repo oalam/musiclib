@@ -9894,6 +9894,60 @@ effets hors chaîne se posent en changeant le type d'une case, la case
 (propositions 1 à 5, 9) ; 30.B écriture, menu `FXSET`, manuel
 (propositions 6 à 8).
 
+### État de la slice 30 (codée le 2026-12-30, v0.84.0, 452 tests verts, jamais essayée dans l'app)
+
+- **Chaîne d'usine** (proposition 1) : `efx::chain` dans
+  `engine/Params.h`, `DIST` `CHOR` `DLY` `REV` `FILT` `LOFI` `COMB`
+  `GAIN`. C'est le défaut de `fxN.type` dans la table des paramètres :
+  `defaultPatch()` la porte.
+- **Lecture** (propositions 2 à 4) : `applyChain` dans
+  `engine/Patch.cpp`, `efx::fillChain` pour la règle des doublons. Une
+  case citée à `OFF` vaut « non citée ». Ajout : une valeur écrite sans
+  type (sans effet jusqu'ici) est remise à 0, sinon elle ferait jouer
+  l'effet de la chaîne.
+- **Son inchangé** (proposition 5), vérifié : les 217 patchs de
+  `patches/` (bibliothèque et `essais/`) rendus par
+  `miss-tables-render` avant et après, empreintes MD5 comparées :
+  0 différence sur 217.
+- **Écriture** (proposition 6), avec un écart : une case qui joue écrit
+  toujours son type, même si c'est celui de la chaîne. Sans cela, un
+  patch sauvé avec `LOFI` en case 6 deviendrait un `EQ` le jour où la
+  slice 31 change la chaîne. Si le texte ne rend pas les 8 cases (deux
+  effets échangés à 0), les 8 types sont écrits.
+- **Choix d'un effet** (proposition 4) : `Facade::turn` saute `OFF` et
+  les effets posés dans une autre case, butée aux deux bouts.
+- **Menu `FXSET`** (proposition 7) : rien à coder, il suit déjà les
+  cases ; il montre désormais 6 pages d'effets puis `BUS` sur un patch
+  sans case citée (`LOFI` et `GAIN` n'ont pas de page).
+- **Coût** (proposition 9), mesuré sur le Mac par `miss-tables-bench`,
+  186 situations : moyenne 97,5 µs avant, 101,8 µs après, soit
+  + 4,3 µs par bloc de 1 333 µs (0,3 %), dans toutes les situations.
+  La proposition disait « ne doit rien coûter » : ce n'est pas tout à
+  fait le cas, les inserts à 0 sont encore parcourus à chaque
+  échantillon. **Non optimisé** : sauter un insert au repos demande de
+  vérifier qu'il se rallume sans clic. À décider après mesure sur le
+  Pi 5.
+
+**Limites connues** :
+
+- `OFF` reste une valeur du moteur (`Synth::setParam`, anciens
+  essais) : une case mise à `OFF` par ce chemin est une case vide. La
+  fenêtre n'y mène plus.
+- Le moteur ne joue que la première case d'un effet posé deux fois.
+  La fenêtre n'en pose plus ; un fichier écrit à la main avec deux fois
+  le même effet garde la règle d'avant.
+- Les essais qui posaient un effet dans une case libre partent
+  maintenant d'un patch aux 8 cases à `OFF` (`testing::bare`).
+- Slice 29.B : le CC d'une case règle l'effet de la chaîne dès le
+  chargement ; les CC 80 à 87 ont toujours une cible.
+
+**Plan d'essai** : 1. Charger `bass/sub` : 8 effets à 0 sur la page
+`FX`, son inchangé. 2. Monter la case 1 : saturation. 3. `Ctrl` +
+encodeur de la case 1 : les effets des autres cases sont sautés, pas
+d'`OFF`. 4. `X` : 6 pages d'effets puis `BUS`. 5. `Cmd` + `S` puis
+relire le fichier : seule la case montée y est. 6. Charger un patch à
+`REV` en case 1 (`perc/shaker`) : `DIST` est passé en case 4.
+
 ## Slice 31 : effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS (cadrée et arbitrée le 2026-12-30 : propositions 1 à 9 confirmées, questions tranchées ; rien de codé)
 
 **Ce qui existe** : `DIST` a un type `HARD` (borne à -1 / +1), mais

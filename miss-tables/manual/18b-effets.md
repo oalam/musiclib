@@ -27,8 +27,8 @@ suréchantillonnage.
 
 ## Une case, un effet
 
-- `fxN.type` choisit l'effet que porte la case `N` (1 à 8), `OFF` par
-  défaut. `fxN.value` est son niveau : de 0 à 1, et de -1 à 1 pour
+- `fxN.type` choisit l'effet que porte la case `N` (1 à 8). Sans lui,
+  la case porte l'effet de la chaîne par défaut (ci-dessous), à 0. `fxN.value` est son niveau : de 0 à 1, et de -1 à 1 pour
   `FILT`, `GAIN` et `LFO`, dont le neutre est au centre.
 - **Le niveau est le réglage qu'on joue.** Ce n'est pas partout un
   dosage entre son direct et son traité : c'est le geste principal de
@@ -65,22 +65,53 @@ pointillé. Ici le patch `fx-souffle`, puis le patch `fx-dist` :
 
 ![Page FX du patch fx-dist](img/18b-icone-page-fx.svg)
 
+## La chaîne par défaut
+
+Exemple : `bass/sub` ne cite aucune case. Sa page `FX` montre `DIST`
+`CHOR` `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN`, toutes à 0 : il sonne
+comme sans effet, et tourner l'encodeur de la case 1 le sature
+aussitôt, sans avoir à choisir un effet.
+
+| Case | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| Effet | `DIST` | `CHOR` | `DLY` | `REV` | `FILT` | `LOFI` | `COMB` | `GAIN` |
+
+- **Une case à 0 est hors circuit** : le son du patch est le même, à
+  l'échantillon près, qu'avec une case vide.
+- **Le patch surcharge case par case.** Une case qu'il cite
+  (`fxN.type`) porte son effet ; les autres gardent ceux de la chaîne.
+- **Un effet ne se pose qu'une fois.** Si le patch met `REV` en case
+  1, la case 4 de la chaîne, qui portait `REV`, prend le premier effet
+  de la chaîne resté sans case : `DIST`.
+- **Il n'y a plus de case vide.** `OFF` n'est plus un choix ; un ancien
+  patch qui l'écrit est lu comme s'il ne citait pas la case.
+- **Le fichier reste court** : `Cmd` + `S` n'écrit que les cases qui
+  jouent (valeur non nulle, avec leur type) ou dont l'effet n'est pas
+  celui de la chaîne.
+
+Les cases 6 et 7 passeront à `EQ` et `CLIP` quand ces deux effets
+existeront.
+
 ## Poser un effet dans la fenêtre
 
-Un patch neuf a ses 8 cases sur `OFF`. Pour en remplir une au clavier
-du Mac, en mode `EDIT` (`Tab` bascule entre `PLAY` et `EDIT`) :
+Un patch neuf porte la chaîne par défaut. Pour changer l'effet d'une
+case au clavier du Mac, en mode `EDIT` (`Tab` bascule entre `PLAY` et
+`EDIT`) :
 
 1. Flèche droite jusqu'au module `FX`. Les écrans montrent 8 cases,
    `FX1` à `FX8`, chacune sur un encodeur : `A Z E R` pour les cases 1
    à 4, `T Y U I` pour les cases 5 à 8.
 2. **Choisir l'effet** : tenir `Ctrl` et tourner l'encodeur de la case.
-   `Ctrl` + `A` fait défiler les effets de la case 1 vers l'avant
-   (`FILT`, `KILL`, `LOFI`, `COMB`…), `Ctrl` + `Q` vers l'arrière, un
-   effet par cran. Le nom de l'effet s'écrit sous la case, et au
-   bandeau pendant qu'on tourne (`FX1 LOFI`).
+   `Ctrl` + `A` fait défiler les effets de la case 1 vers l'avant,
+   `Ctrl` + `Q` vers l'arrière, un effet par cran, dans l'ordre `FILT`,
+   `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`,
+   `DIST`, `GATE`, `DROP`, `FLNG`, `LFO`. Les effets déjà posés dans
+   une autre case sont sautés. Le nom de l'effet s'écrit sous la case,
+   et au bandeau pendant qu'on tourne (`FX1 KILL`).
 3. **Doser** : relâcher `Ctrl`, tourner le même encodeur. `A` monte la
    valeur, `Q` la baisse, `Maj` tenue pour le réglage fin.
-4. **Retirer l'effet** : `Ctrl` + `Q` jusqu'à `OFF`.
+4. **Mettre l'effet hors circuit** : ramener son niveau à 0. Une case
+   ne se vide plus.
 5. **Régler l'effet** : touche `X`. La page de réglages du premier
    effet de la chaîne s'affiche ; flèches haut et bas pour passer à
    l'effet suivant (voir « Les pages de réglages »). `X` de nouveau
@@ -101,12 +132,12 @@ la machine) :
 1. SCENE, puis le bouton d'écran 8 : la page `FX`, ses 8 cases sur les
    8 encodeurs.
 2. **Choisir l'effet** : tenir CONTROL et tourner l'encodeur de la
-   case, un effet par cran, 16 crans par tour. Vers la droite : `FILT`,
-   `KILL`, `LOFI`, `COMB`… Le nom s'écrit sous la case, sur l'écran de
+   case, un effet par cran, 16 crans par tour ; les effets déjà posés
+   ailleurs sont sautés. Le nom s'écrit sous la case, sur l'écran de
    la MK2 comme dans la fenêtre.
 3. **Doser** : relâcher CONTROL, tourner le même encodeur ; SHIFT tenu
    pour le réglage fin.
-4. **Retirer l'effet** : CONTROL tenu, vers la gauche jusqu'à `OFF`.
+4. **Mettre l'effet hors circuit** : ramener son niveau à 0.
 5. **Régler l'effet** : le bouton d'écran 8 une seconde fois ouvre le
    menu des réglages ; BROWSE ◀ ▶ passe d'un effet au suivant ; le
    bouton 8 revient aux 8 cases. Ce second appui tient lieu de
@@ -536,7 +567,7 @@ flanger balaie-t-il sans clic et sans gonfler le grave.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | effet porté par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`, `DIST`, `GATE`, `DROP`, `FLNG`, `LFO` | `OFF` |
+| `fxN.type` | effet porté par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`, `DIST`, `GATE`, `DROP`, `FLNG`, `LFO` (`OFF` : ancien patch seulement, lu comme une case non citée) | l'effet de la chaîne par défaut pour cette case |
 | `fxN.value` | niveau de la case `N` ; destination de route | 0 à 1 ; -1 à 1 pour `FILT`, `GAIN` et `LFO` | 0 |
 
 Réglages de page. Ils ne s'écrivent dans le patch que s'ils s'écartent

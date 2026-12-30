@@ -23,7 +23,7 @@ namespace
 
     std::array<float, param::count> params()
     {
-        return defaultPatch().params;
+        return testing::bare(defaultPatch()).params;
     }
 
     // Reglage hors case a crans (slice 26.A), donne comme la valeur de 0 a 1

@@ -2,6 +2,7 @@
 
 #include "engine/Config.h"
 
+#include <array>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -175,6 +176,17 @@ namespace misstables
         enum DistFilter { filterOff, filterPre, filterPost, distFilterCount };
         enum DistShape { shapeLow, shapeBand, shapeHigh, distShapeCount };
         inline constexpr int cases = 8;
+        // Chaine d'effets par defaut (ARBITRAGES.md, slice 30) : l'effet que
+        // porte chaque case d'un patch qui ne la cite pas, a 0 (hors
+        // circuit). Les cases 6 et 7 passeront a EQ et CLIP avec la slice 31.
+        inline constexpr std::array<int, cases> chain{dist, chor, dly, rev, filt, lofi, comb, gain};
+        // Pose la chaine dans les cases non citees. `types` : le type de
+        // chaque case, celui du patch pour une case citee ; `cited` : vrai si
+        // le patch cite la case. Un effet ne se pose qu'une fois : une case
+        // dont l'effet de chaine est deja pris prend le premier effet de la
+        // chaine encore absent, sinon le premier type absent dans l'ordre des
+        // rangs.
+        void fillChain(std::array<int, cases>& types, const std::array<bool, cases>& cited);
     }
 
     // Accent : une note dont la velocite atteint accent.threshold est

@@ -645,8 +645,8 @@ TEST_CASE("CC 80 a 87 : niveau de la case, de 0 a 1, de -1 a 1 pour une case bip
     CHECK(rig.synth.param(0, param::ofFx(1, efx::value)) == 0.0f);
     cc(81, 0);
     CHECK(rig.synth.param(0, param::ofFx(1, efx::value)) == -1.0f);
-    // Case 3 a OFF : le CC est ignore.
-    REQUIRE(static_cast<int>(rig.synth.param(0, param::ofFx(2, efx::type))) == efx::off);
+    // Case 3 a OFF (un etat que le moteur accepte encore) : le CC est ignore.
+    rig.synth.setParam(0, param::ofFx(2, efx::type), static_cast<float>(efx::off));
     cc(82, 100);
     CHECK(rig.synth.param(0, param::ofFx(2, efx::value)) == 0.0f);
 }

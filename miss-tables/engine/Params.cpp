@@ -198,7 +198,8 @@ namespace misstables
             {
                 const std::string prefix = "fx" + std::to_string(c + 1) + ".";
                 // Les valeurs viennent de la table des effets.
-                t.push_back({prefix + "type", 0.0f, static_cast<float>(effectTable().size()), 0.0f, false, blockNames(effectTable())});
+                // Defaut : l'effet de la chaine d'usine pour cette case (slice 30).
+                t.push_back({prefix + "type", 0.0f, static_cast<float>(effectTable().size()), static_cast<float>(efx::chain[static_cast<std::size_t>(c)]), false, blockNames(effectTable())});
                 t.push_back({prefix + "value", -1.0f, 1.0f, 0.0f, true}); // de 0 a 1 ; de -1 a 1 pour FILT, GAIN et LFO
             }
             t.push_back({"fx.filt.res", 0.0f, 1.0f, 0.2f, true});    // resonance de FILT
@@ -352,6 +353,40 @@ namespace misstables
             if (info.min == 0.0f && (endsWith(info.name, ".attack") || endsWith(info.name, ".decay") || endsWith(info.name, ".release") || endsWith(info.name, ".delay")))
                 return Curve::time;
             return Curve::linear;
+        }
+    }
+
+    void efx::fillChain(std::array<int, cases>& types, const std::array<bool, cases>& cited)
+    {
+        std::array<bool, typeCount> taken{};
+        std::array<bool, cases> placed = cited;
+        for (std::size_t c = 0; c < cases; ++c)
+            if (cited[c] && types[c] > off && types[c] < typeCount)
+                taken[static_cast<std::size_t>(types[c])] = true;
+        // D'abord les cases dont l'effet de chaine est libre.
+        for (std::size_t c = 0; c < cases; ++c)
+        {
+            const auto want = static_cast<std::size_t>(chain[c]);
+            if (placed[c] || taken[want])
+                continue;
+            types[c] = chain[c];
+            taken[want] = true;
+            placed[c] = true;
+        }
+        // Puis les autres : premier effet de la chaine absent, sinon premier type absent.
+        for (std::size_t c = 0; c < cases; ++c)
+        {
+            if (placed[c])
+                continue;
+            int pick = off;
+            for (const int each : chain)
+                if (pick == off && !taken[static_cast<std::size_t>(each)])
+                    pick = each;
+            for (int each = off + 1; each < typeCount && pick == off; ++each)
+                if (!taken[static_cast<std::size_t>(each)])
+                    pick = each;
+            types[c] = pick;
+            taken[static_cast<std::size_t>(pick)] = true;
         }
     }
 

@@ -181,7 +181,25 @@ entrée balise sa slice de SPEC.md entre crochets.
   la source en x2 et x4, hauteur modulée par marches, changement de
   copie sans fondu).
 
-## [0.83.0] - 2026-12-30
+## [0.84.0] - 2026-12-30
+
+### Modifié
+
+- [30] Chaîne d'effets par défaut : une case que le patch ne cite pas
+  porte `DIST`, `CHOR`, `DLY`, `REV`, `FILT`, `LOFI`, `COMB` ou `GAIN`
+  (cases 1 à 8), à 0, au lieu de `OFF`. Un effet ne se pose qu'une
+  fois : la case dont l'effet est pris par une case citée prend le
+  premier effet de la chaîne encore absent. Le rendu des 217 patchs de
+  `patches/` est inchangé à l'octet près. Jamais essayé dans l'app.
+- [30] `OFF` n'est plus un choix d'une case : `Ctrl` + encodeur le
+  saute, ainsi que les effets déjà posés dans une autre case. Un ancien
+  patch qui écrit `OFF` est lu comme une case non citée.
+- [30] Sauver n'écrit que les cases qui jouent (valeur non nulle, avec
+  leur type) ou dont l'effet s'écarte de la chaîne ; une case à 0 sur
+  l'effet de la chaîne quitte le fichier.
+- [30] Le menu `FXSET` parcourt les effets des 8 cases, puis `BUS`.
+  Charge : + 4,3 µs par bloc en moyenne sur le banc (0,3 % d'un bloc).
+
 
 ### Ajouté
 
