@@ -3500,6 +3500,37 @@ MK2.
 4. Tracks 13 et 14 : voir la question 2 de la slice 33 de
    `miss-tables`.
 
+**Arbitré le 2026-12-30 dans `miss-tables/ARBITRAGES.md`** (slice 33,
+réponses de l'utilisateur), à reprendre ici :
+
+- **Question 4** : en `SEQ`, les tracks 13 et 14 montrent la séquence
+  des parties 1 et 2.
+- **La boucle de gestes (REC de la MK2) est supprimée**, elle fait
+  doublon avec `SEQ`. Tranche à cadrer : ce qui part (code, boutons,
+  manuel) et ce que REC devient.
+- **`FILL`** : un bouton libre de la MK2 existe, à nommer (question 2).
+- **Le fichier `<projet>.seq.json`** est rangé dans `projects/`, à côté
+  de `patterns.yaml`, écrit par l'app : `mr-brain` doit lui en
+  annoncer le chemin (proposé pour la 33.F, non codé).
+
+Les propositions 1 à 12 et les questions 1 à 3 ci-dessus restent à
+confirmer.
+
+**Fait le 2026-12-30, avant arbitrage** : la table des messages de la
+33.B de `miss-tables` est recopiée dans `remote.py` (`seq_press`,
+`seq_pressure`, `seq_release`, `seq_view`, `seq_page`), avec ses tests.
+Aucun geste de la MK2 ne les émet, aucune LED ne lit l'état : c'est la
+40.B. Ce que la 40.B devra faire, d'après le code de l'app :
+
+- envoyer `seq_view(track, page)` à l'entrée en `SEQ`, au changement de
+  track et de page : l'app ne rend l'état que de la page demandée ;
+- joindre à `seq_press` la dernière note jouée sur la track (l'app ne
+  voit pas les notes des tracks de la DT2) ;
+- n'envoyer `seq_pressure` que pad tenu ; l'app ignore la pression des
+  250 premières millisecondes et garde ensuite la plus forte ;
+- viser les parties par les tracks 13 et 14 (rangs 12 et 13) ou par les
+  rangs 16 et 17 : l'app les confond.
+
 **Découpage proposé** : 40.A `MPC` retiré, `KEYS` sous SHIFT + PAD MODE
 (propositions 1 à 3), sans attendre `miss-tables` ; 40.B pads, LED et
 pages de `SEQ` (4 à 7, 12 ; après 33.B) ; 40.C copier, vider, copie

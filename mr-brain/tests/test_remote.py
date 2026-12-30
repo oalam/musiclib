@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from mr_brain import remote
 from mr_brain.remote import Remote
 
@@ -61,3 +63,38 @@ def test_patch_in_place_from_the_app() -> None:
     assert remote.patch_in_place((0x7D, 0x01, 0, 0, 1, 2)) is None  # tranche d'écran
     assert remote.patch_in_place((0x7D, 0x06, 2, 1)) is None  # partie 3
     assert remote.patch_in_place((0x7D, 0x06, 0, 3)) is None  # état inconnu
+
+
+def test_seq_messages_to_the_app() -> None:
+    """Slice 33.B de miss-tables : pads de pas et page affichée, SysEx `7D 07` à `7D 0A`."""
+    assert remote.seq_press(16, 35, 100, 48).data == (0x7D, 0x07, 16, 35, 100, 48)
+    assert remote.seq_pressure(17, 127, 90).data == (0x7D, 0x08, 17, 127, 90)
+    assert remote.seq_release(0, 3).data == (0x7D, 0x09, 0, 3)
+    assert remote.seq_view(12, 7).data == (0x7D, 0x0A, 12, 7)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_press(18, 0, 100, 48)  # track 19
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_press(0, 0, 0, 48)  # vélocité 0
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_press(0, 128, 100, 48)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_pressure(0, 0, 128)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_release(-1, 0)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_view(0, 8)
+
+
+def test_seq_page_from_the_app() -> None:
+    """Slice 33.B de miss-tables : l'état de la page, SysEx `7D 0B`."""
+    steps = (2, 1, 1, 2) + (0,) * 12
+    page = remote.seq_page((0x7D, 0x0B, 17, 1, 19, 1, 17, *steps))
+    assert page == remote.SeqPage(track=17, page=1, length=20, head=17, steps=steps)
+    stopped = remote.seq_page((0x7D, 0x0B, 0, 0, 127, 0, 0, *steps))
+    assert stopped is not None
+    assert stopped.length == 128
+    assert stopped.head is None
+    assert remote.seq_page((0x7D, 0x06, 1, 2, *b"pad/brume")) is None  # nom d'un patch
+    assert remote.seq_page((0x7D, 0x0B, 18, 0, 15, 0, 0, *steps)) is None  # track 19
+    assert remote.seq_page((0x7D, 0x0B, 0, 0, 15, 0, 0, *steps[:15])) is None  # 15 états
+    assert remote.seq_page((0x7D, 0x0B, 0, 0, 15, 0, 0, 3, *steps[1:])) is None  # état inconnu

@@ -5,6 +5,15 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+### Ajouté
+
+- [40] Table des messages du séquenceur `SEQ` de l'app (33.B de
+  `miss-tables`) recopiée dans `remote.py`, sans geste de la MK2 :
+  `seq_press`, `seq_pressure`, `seq_release`, `seq_view` (SysEx `7D 07`
+  à `7D 0A`), lecture de l'état de la page `seq_page` (`7D 0B`),
+  `SeqRangeError`. Rien ne les émet encore : la façade est la 40.B,
+  non arbitrée. 554 tests verts.
+
 ### Modifié
 
 - Documentation : slice 40 cadrée le 2026-12-30 dans `ARBITRAGES.md`,

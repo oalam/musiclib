@@ -79,6 +79,78 @@ def patch_in_place(data: Sequence[int]) -> tuple[int, int, str] | None:
     return data[2], data[3], bytes(data[4:]).decode("ascii", errors="replace")
 
 
+# Séquenceur `SEQ` de l'app (slice 33.B de miss-tables, `host/Remote.h`) : les pads
+# de pas et la page affichée vers l'app, l'état de la page en retour pour les LED.
+SYSEX_SEQ_PRESS = 0x07  # 7D 07 <track> <pas> <vélocité 1 à 127> <note> : pad de pas frappé
+SYSEX_SEQ_PRESSURE = 0x08  # 7D 08 <track> <pas> <pression 0 à 127> : pad tenu, appuyé plus fort
+SYSEX_SEQ_RELEASE = 0x09  # 7D 09 <track> <pas> : pad relâché
+SYSEX_SEQ_VIEW = 0x0A  # 7D 0A <track> <page 0 à 7> : page affichée
+SYSEX_SEQ_PAGE = 0x0B  # 7D 0B <track> <page> <longueur - 1> <lecture> <pas> <16 états>
+SEQ_TRACKS = 18  # 0 à 15 : tracks de la DT2 ; 16 et 17 : parties du synthé
+SEQ_PAGES = 8
+SEQ_PAGE_STEPS = 16
+STEP_BEYOND = 0  # au-delà de la longueur de la séquence
+STEP_EMPTY = 1
+STEP_TRIG = 2
+
+
+class SeqRangeError(ValueError):
+    """Track, pas, page ou valeur hors de la table des messages du séquenceur."""
+
+
+def _seq(kind: int, track: int, *values: int) -> PatchSysex:
+    if not 0 <= track < SEQ_TRACKS or any(not 0 <= v <= 127 for v in values):
+        raise SeqRangeError(f"SEQ message {kind:#04x}: track {track}, values {values}")
+    return PatchSysex((SYSEX_ID, kind, track, *values))
+
+
+def seq_press(track: int, step: int, velocity: int, note: int) -> PatchSysex:
+    """Pad du pas `step` (0 à 127 dans la séquence) frappé à `velocity` (1 à 127) ;
+    `note` : la dernière note jouée sur la track, celle d'un trig posé."""
+    if velocity < 1:
+        raise SeqRangeError(f"SEQ press: velocity {velocity}")
+    return _seq(SYSEX_SEQ_PRESS, track, step, velocity, note)
+
+
+def seq_pressure(track: int, step: int, value: int) -> PatchSysex:
+    """Pad de pas tenu, appuyé plus fort : l'app garde la pression la plus forte."""
+    return _seq(SYSEX_SEQ_PRESSURE, track, step, value)
+
+
+def seq_release(track: int, step: int) -> PatchSysex:
+    """Pad de pas relâché."""
+    return _seq(SYSEX_SEQ_RELEASE, track, step)
+
+
+def seq_view(track: int, page: int) -> PatchSysex:
+    """Page (0 à 7) de la séquence de `track` affichée sur les pads : l'app rend son état."""
+    if not 0 <= page < SEQ_PAGES:
+        raise SeqRangeError(f"SEQ view: page {page}")
+    return _seq(SYSEX_SEQ_VIEW, track, page)
+
+
+@dataclass(frozen=True, slots=True)
+class SeqPage:
+    """État de la page affichée, rendu par l'app pour les LED."""
+
+    track: int  # 0 à 17, la track demandée par `seq_view`
+    page: int  # 0 à 7
+    length: int  # longueur de la séquence, de 1 à 128
+    head: int | None  # pas en cours, de 0 à 127 dans la séquence ; None : à l'arrêt
+    steps: tuple[int, ...]  # 16 états : STEP_BEYOND, STEP_EMPTY ou STEP_TRIG
+
+
+def seq_page(data: Sequence[int]) -> SeqPage | None:
+    """SysEx de l'app (sans F0 ni F7) → état de la page ; None : autre message."""
+    if len(data) != 7 + SEQ_PAGE_STEPS or data[0] != SYSEX_ID or data[1] != SYSEX_SEQ_PAGE:
+        return None
+    track, page, length, running, head = data[2:7]
+    steps = tuple(data[7:])
+    if track >= SEQ_TRACKS or page >= SEQ_PAGES or running > 1 or any(v > STEP_TRIG for v in steps):
+        return None
+    return SeqPage(track, page, length + 1, head if running else None, steps)
+
+
 def relative(steps: int) -> int:
     """Pas signés (de -63 à 63, hors 0) en complément à deux sur 7 bits : 1 à 63 vers la
     droite, 65 à 127 vers la gauche."""
