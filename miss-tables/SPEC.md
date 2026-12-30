@@ -1046,8 +1046,57 @@ niveau son gain vaut 1 et la sortie ne change pas d'un bit.
   moteur : `GATE`, `DROP`, `FLNG` et la case `LFO` s'y calent. Sans
   clock, la position court seule à 120 BPM. Clock prise en route sans
   Start : le début de mesure est arbitraire jusqu'au prochain Start.
-- Stop (0xFC) et Continue (0xFB) sont ignorés.
+- Stop (0xFC) et Continue (0xFB) ne touchent ni au tempo ni à la
+  position : ils arrêtent et reprennent le séquenceur `SEQ` (ci-dessous).
 - Les LFO de voix et le temps du delay suivent le tempo, pas la position.
+
+## Séquenceur `SEQ` (33.A et 33.B codées le 2026-12-30, jamais essayées)
+
+Cadrage, arbitrages et tranches : `ARBITRAGES.md`, « Slice 33 ». En
+service dans le code : le modèle, la lecture, le fichier et les
+messages des pads. La page `TRIG`, les verrous et la sauvegarde par
+pattern sont à venir (33.C à 33.I) ; l'app ne lit encore aucun fichier
+et `mr-brain` n'émet pas encore les messages (sa slice 40).
+
+- **Modèle** (`host/Sequence.h`) : 18 séquences, une par track de la
+  DT2 (rangs 0 à 15) et une par partie (rangs 16 et 17). Une séquence :
+  de 1 à 128 pas en doubles croches, 8 pages de 16, 16 pas au départ.
+  Un pas : de 1 à 4 notes, `VEL` (1 à 127), `LEN` en pas (0.0625 à
+  128), `AT` (0 à 127, rendue à la note comme pression).
+- **Lecture** (`Sequencer`, joué par `host/Player`) : un pas = 6 tics
+  de la position de la clock ; le rendu est coupé à l'échantillon du
+  pas. Seules les séquences des deux parties sont jouées.
+- **Transport** : Start arme la lecture, le top qui suit porte le
+  pas 1 ; Stop relâche les notes des séquences et garde la place ;
+  Continue reprend au pas de l'arrêt. Sans Start, rien ne joue.
+- **Pads de pas** (33.B, `host/Remote.h`, recopié dans le `remote.py`
+  de `mr-brain`) : SysEx sur le port de l'app.
+
+  | SysEx | Sens | Contenu |
+  |---|---|---|
+  | `F0 7D 07 <track> <pas> <vélocité> <note> F7` | vers l'app | pad frappé : un pas vide reçoit un trig, à cette force et sur cette note |
+  | `F0 7D 08 <track> <pas> <pression> F7` | vers l'app | pad tenu : passé 250 ms, la pression la plus forte est gardée dans `AT` |
+  | `F0 7D 09 <track> <pas> F7` | vers l'app | pad relâché : un pas déjà posé, tenu moins de 250 ms, est retiré |
+  | `F0 7D 0A <track> <page> F7` | vers l'app | page affichée (0 à 7) |
+  | `F0 7D 0B <track> <page> <longueur - 1> <lecture> <pas en cours> <16 états> F7` | vers `mr-brain` | état de la page, quand il change et chaque seconde ; état : 0 au-delà de la longueur, 1 vide, 2 trig |
+
+  Track de 0 à 17, pas de 0 à 127. Les tracks 13 et 14 (rangs 12 et
+  13) éditent et montrent les séquences des parties 1 et 2.
+- **Fichier** (`host/SequenceFile`) : `<projet>.seq.json`, rangé à
+  côté du `patterns.yaml` de `mr-brain`, une entrée par pattern :
+
+  ```json
+  { "version": 1,
+    "patterns": {
+      "A01": { "tracks": {
+        "part1": { "length": 32,
+                   "steps": { "1": { "notes": [48], "vel": 100, "len": 1, "at": 0 },
+                              "20": { "notes": [48, 51, 55], "vel": 90, "len": 2.5, "at": 64 } } } } } } }
+  ```
+
+  Tracks `"1"` à `"16"`, `"part1"`, `"part2"` ; pas de `"1"` à la
+  longueur, un pas absent n'a pas de trig. Lecture stricte : une clé
+  inconnue ou une valeur hors plage refuse le fichier entier.
 
 ## Patchs et projet
 
@@ -1737,6 +1786,10 @@ ARBITRAGES.md, sous le même nom.
 | 27 | calcul de cycle vectorisé : transformée inverse réelle et vectorisée, fondu des deux cycles et `STRETCH` / `FORMANT` sans puissance par harmonique ; borne de bande du cycle en x2 et x4 après écoute | | cadrée le 2026-12-29 après le banc du Pi 3 (ARBITRAGES.md, « Slice 27 ») ; arbitré le même jour : pffft, références refaites au seuil de -100 dB, borne de bande après écoute ; pas d'entraînement `miss-match` en cours, références refaites à la 27.B ; question 5 (mesure sur ARM) ouverte ; 27.A (mode `morph` du banc, compte des cycles) codée le 2026-12-29, 406 tests verts, mesurée sur le Mac et le Pi 3 ; 27.B (transformée inverse réelle de pffft) codée le 2026-12-29 sur la branche `slice-27b`, 398 tests verts, transformée 5,7 fois plus rapide sur le Mac, jamais écoutée ; 27.C (fondu vectorisé, `STRETCH` sans puissance par harmonique) codée le 2026-12-29 sur la même branche, 399 tests verts, `2 trait.` en x4 de 430,8 à 236,1 µs par bloc sur le Mac et de 14 487,8 à 8 114,9 µs sur le Pi 3, fondu sans gain sur le Pi 3 (cause à profiler), jamais écoutée ; 27.D (borne de bande du cycle en x2 et x4) écoutée par l'utilisateur le 2026-12-29 (« la différence n'est pas flagrante, ça vaut l'optimisation ») et codée le même jour, 400 tests verts, `2 trait.` en x4 à 152,4 µs par bloc sur le Mac et 4 762,0 µs sur le Pi 3 (14 487,8 avant la slice, 3,0 fois moins) ; slice ramenée sur `master` le 2026-12-29 par un commit de fusion repéré par le tag `miss-tables-slice-27-fusion` (annulable par `git revert -m 1`) ; v0.80.0 |
 | 28 | bus choisi entre les deux parties (un seul porteur fait foi, partie 1 en cas de conflit, défauts sinon) ; patch chargé par son nom et nom rendu à `mr-brain`, pour ses patchs par pattern | | cadrée et arbitrée le 2026-12-29 (ARBITRAGES.md, « Slice 28 ») ; 28.A codée le 2026-12-29 (règle du bus, jamais écoutée) ; 28.B codée le 2026-12-29 (patch demandé par son nom, SysEx `7D 04` et `7D 05`, jamais essayée) ; 28.C codée le 2026-12-29 (nom du patch en place rendu à `mr-brain`, SysEx `7D 06`, 430 tests verts, jamais essayée) ; v0.81.0 |
 | 29 | les CC de la DT2 règlent le synthé : macros (CC 70 à 77), niveau des cases d'effets et envois (CC 80 à 90), puis tout paramètre par une table `"cc"` du patch (16 entrées, le plafond des `VAL` de la DT2) ; valeurs de jeu, non écrites dans le patch | 0.82.0, 0.83.0 | cadrée le 2026-12-29, arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 29 ») ; remplace la tranche 21.B ; 29.A à 29.D codées le 2026-12-30, jamais essayées |
+| 30 | chaîne d'effets par défaut, plus de case à `OFF` | 0.84.0 | codée le 2026-12-30, jamais essayée |
+| 31 | effets `CLIP` et `EQ`, plafond de sortie en crête vraie | 0.85.0 | 31.A à 31.D codées le 2026-12-30, jamais écoutées ; 31.E à cadrer |
+| 32 | cible et profondeur sur la page `LFOn`, viser en tournant | 0.86.0, 0.87.0 | codée le 2026-12-30, jamais essayée |
+| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0, 0.89.0 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.C à 33.I à venir |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

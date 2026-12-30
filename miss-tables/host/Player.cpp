@@ -69,6 +69,12 @@ namespace misstables::host
             case Event::Kind::bend:        synth.setBend(part, e.velocity); break;
             case Event::Kind::clock:       break; // traite dans render
             case Event::Kind::start:       break; // idem
+            case Event::Kind::stop:        break; // idem
+            case Event::Kind::resume:      break; // idem
+            case Event::Kind::seqPress:    sequencer_.press(e.part, e.note, static_cast<int>(e.velocity), e.extra, e.timeMs); break;
+            case Event::Kind::seqPressure: sequencer_.pressure(e.part, e.note, static_cast<int>(e.velocity), e.timeMs); break;
+            case Event::Kind::seqRelease:  sequencer_.release(e.part, e.note, e.timeMs); break;
+            case Event::Kind::seqView:     sequencer_.view(e.part, e.note); break;
             case Event::Kind::param:       synth.setParam(part, e.note, e.velocity); break;
             case Event::Kind::bus:         synth.setBus(e.note, e.velocity, e.part); break; // `part` : la partie visee (slice 28.A)
             case Event::Kind::level:       synth.setPatchLevel(part, e.velocity); break; // niveau du patch, en dB (slice 22.B)
@@ -108,6 +114,10 @@ namespace misstables::host
             out = {Event::Kind::clock, 0, 0.0f, timeMs};
         else if (status == 0xfa)
             out = {Event::Kind::start, 0, 0.0f, timeMs};
+        else if (status == 0xfc)
+            out = {Event::Kind::stop, 0, 0.0f, timeMs};
+        else if (status == 0xfb)
+            out = {Event::Kind::resume, 0, 0.0f, timeMs};
         else
             return false;
         return true;
@@ -135,6 +145,7 @@ namespace misstables::host
             position += (timeMs - follower_.timeOf(follower_.position())) / follower_.samplesPerTick();
         }
         synth.setPosition(position);
+        sequencer_.top(position); // lecture armee par Start ou Continue : elle part de ce top
         lastClockMs_ = timeMs;
     }
 
@@ -166,7 +177,12 @@ namespace misstables::host
                             ticks_ = 0;
                             started_ = true;
                             synth.setPosition(0.0);
+                            sequencer_.start(synth);
                         }
+                        else if (pending_.kind == Event::Kind::stop)
+                            sequencer_.stop(synth, synth.position());
+                        else if (pending_.kind == Event::Kind::resume)
+                            sequencer_.resume();
                         apply(synth, pending_);
                         hasPending_ = false;
                         continue;
@@ -176,7 +192,20 @@ namespace misstables::host
             }
             if (pos >= frames)
                 break;
-            const int n = std::min(until - pos, blockSize);
+            int n = std::min(until - pos, blockSize);
+            if (sequencer_.running())
+            {
+                // Le prochain pas, ou le prochain relachement, coupe la tranche a son echantillon.
+                const double ahead = sequencer_.next() - synth.position();
+                if (ahead <= 0.0)
+                {
+                    sequencer_.fire(synth, synth.position());
+                    continue;
+                }
+                const double samples = std::ceil(ahead * 60.0 * sampleRate / (synth.tempo() * 24.0));
+                if (samples < static_cast<double>(n))
+                    n = std::max(1, static_cast<int>(samples));
+            }
             synth.process(left + pos, right + pos, n);
             pos += n;
         }

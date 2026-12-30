@@ -184,3 +184,81 @@ TEST_CASE("remote : le nom du patch en place, rendu a mr-brain", "[remote]")
     CHECK(patchNameSysex(0, stateOff, "").size() == 4);
     CHECK(patchNameSysex(0, stateSaved, "../x").size() == 4); // nom irrecevable : vide
 }
+
+// --- Slice 33.B : pads de pas et page du sequenceur --------------------------
+
+TEST_CASE("SEQ : pad frappe, pression, relachement et page affichee, en SysEx", "[host][remote][seq]")
+{
+    using misstables::host::remote::SeqRequest;
+    using misstables::host::remote::seqFromSysex;
+    SeqRequest r;
+    const std::uint8_t press[] = {0xf0, 0x7d, 0x07, 16, 35, 100, 48, 0xf7};
+    REQUIRE(seqFromSysex(press, 8, r));
+    CHECK(r.kind == SeqRequest::Kind::press);
+    CHECK(r.track == 16);
+    CHECK(r.step == 35);
+    CHECK(r.value == 100);
+    CHECK(r.note == 48);
+
+    const std::uint8_t pressure[] = {0xf0, 0x7d, 0x08, 17, 127, 90, 0xf7};
+    REQUIRE(seqFromSysex(pressure, 7, r));
+    CHECK(r.kind == SeqRequest::Kind::pressure);
+    CHECK(r.step == 127);
+    CHECK(r.value == 90);
+
+    const std::uint8_t release[] = {0xf0, 0x7d, 0x09, 0, 3, 0xf7};
+    REQUIRE(seqFromSysex(release, 6, r));
+    CHECK(r.kind == SeqRequest::Kind::release);
+    CHECK(r.track == 0);
+
+    const std::uint8_t view[] = {0xf0, 0x7d, 0x0a, 12, 7, 0xf7};
+    REQUIRE(seqFromSysex(view, 6, r));
+    CHECK(r.kind == SeqRequest::Kind::view);
+    CHECK(r.track == 12);
+    CHECK(r.step == 7);
+
+    const SeqRequest before = r;
+    const std::uint8_t track18[] = {0xf0, 0x7d, 0x09, 18, 3, 0xf7};
+    const std::uint8_t page8[] = {0xf0, 0x7d, 0x0a, 0, 8, 0xf7};
+    const std::uint8_t silent[] = {0xf0, 0x7d, 0x07, 16, 35, 0, 48, 0xf7}; // velocite 0
+    const std::uint8_t shortPress[] = {0xf0, 0x7d, 0x07, 16, 35, 100, 0xf7};
+    const std::uint8_t other[] = {0xf0, 0x7d, 0x05, 0, 0xf7, 0xf7};
+    CHECK_FALSE(seqFromSysex(track18, 6, r));
+    CHECK_FALSE(seqFromSysex(page8, 6, r));
+    CHECK_FALSE(seqFromSysex(silent, 8, r));
+    CHECK_FALSE(seqFromSysex(shortPress, 7, r));
+    CHECK_FALSE(seqFromSysex(other, 6, r));
+    CHECK(r.kind == before.kind);
+    CHECK(r.track == before.track);
+}
+
+TEST_CASE("SEQ : l'etat de la page rendu a mr-brain", "[host][remote][seq]")
+{
+    namespace seq = misstables::host::seq;
+    seq::PageView view;
+    CHECK(misstables::host::remote::seqPageSysex(view).empty()); // aucune page demandee
+
+    view.track = 17;
+    view.page = 1;
+    view.length = 128;
+    view.head = 127;
+    view.steps[0] = seq::stepTrig;
+    view.steps[1] = seq::stepEmpty;
+    const auto body = misstables::host::remote::seqPageSysex(view);
+    REQUIRE(body.size() == 7 + 16);
+    CHECK(body[0] == 0x7d);
+    CHECK(body[1] == 0x0b);
+    CHECK(body[2] == 17);
+    CHECK(body[3] == 1);
+    CHECK(body[4] == 127); // longueur - 1
+    CHECK(body[5] == 1);
+    CHECK(body[6] == 127);
+    CHECK(body[7] == 2);
+    CHECK(body[8] == 1);
+    CHECK(body[9] == 0);
+
+    view.head = -1;
+    const auto stopped = misstables::host::remote::seqPageSysex(view);
+    CHECK(stopped[5] == 0);
+    CHECK(stopped[6] == 0);
+}

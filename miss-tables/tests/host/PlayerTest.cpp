@@ -78,8 +78,13 @@ TEST_CASE("MIDI : note on, note off, velocite 0, tout relacher, le reste ignore"
     REQUIRE(mh::fromMidi(0xe0, 127, 127, 0.0, e));
     REQUIRE(e.velocity == 1.0f);
 
+    REQUIRE(mh::fromMidi(0xfc, 0, 0, 0.0, e)); // Stop et Continue : transport du sequenceur (33.A)
+    REQUIRE(e.kind == Event::Kind::stop);
+    REQUIRE(mh::fromMidi(0xfb, 0, 0, 0.0, e));
+    REQUIRE(e.kind == Event::Kind::resume);
+
     REQUIRE_FALSE(mh::fromMidi(0xb0, 7, 64, 9.0, e));  // autre CC
-    REQUIRE_FALSE(mh::fromMidi(0xfc, 0, 0, 9.0, e));   // stop (le Start 0xFA est lu depuis la 7.D)
+    REQUIRE_FALSE(mh::fromMidi(0xfe, 0, 0, 9.0, e));   // active sensing (Start, Stop et Continue sont lus : 7.D, 33.A)
     REQUIRE(e.timeMs == before.timeMs);
 }
 
@@ -717,4 +722,128 @@ TEST_CASE("evenement ccEntry : une entree de la table change en jeu", "[host][pl
     rig.queue.push(midi(0xb0, 13, 21, 127));
     rig.render(glide, 0.0);
     CHECK(rig.synth.param(0, param::ofFilter(0, flt::res)) == 1.0f);
+}
+
+// --- Slice 33.A : sequenceur SEQ --------------------------------------------
+
+namespace
+{
+    mh::seq::Step seqTrig(int note, float length)
+    {
+        mh::seq::Step s;
+        s.notes[0] = static_cast<std::uint8_t>(note);
+        s.count = 1;
+        s.length = length;
+        return s;
+    }
+}
+
+TEST_CASE("SEQ : sans Start rien ne joue ; apres Start, chaque pas sonne a son echantillon", "[host][player][seq]")
+{
+    Rig rig;
+    mh::seq::Set set;
+    auto& part1 = set[static_cast<std::size_t>(mh::seq::trackOfPart(0))];
+    part1.steps[0] = seqTrig(48, 0.5f);
+    part1.steps[4] = seqTrig(60, 0.5f);
+    rig.player.setSequences(set);
+
+    // La clock tourne sans Start : silence.
+    for (int i = 0; i < 24; ++i)
+        rig.queue.push({Event::Kind::clock, 0, 0.0f, tickMs * i});
+    rig.render(24 * tickSamples, 0.0);
+    CHECK(firstSound(rig.left) == -1);
+    CHECK_FALSE(rig.player.sequencer().running());
+
+    // Start, puis une noire et demie de tops a 160 BPM : le pas 1 part au
+    // premier top (100 echantillons dans le bloc), le pas 5 une noire plus
+    // loin, 24 x 750 = 18 000 echantillons apres.
+    const double t0 = 1000.0;
+    const int lead = 100;
+    const double first = t0 + lead / 48.0;
+    rig.queue.push({Event::Kind::start, 0, 0.0f, t0});
+    for (int i = 0; i < 25; ++i) // la file est lue dans l'ordre : pas de top au-dela de ce qui est rendu
+        rig.queue.push({Event::Kind::clock, 0, 0.0f, first + tickMs * i});
+    rig.render(lead + 2 * tickSamples, t0);
+    CHECK(rig.player.sequencer().running());
+    CHECK(firstSound(rig.left) >= lead);
+    CHECK(firstSound(rig.left) <= lead + 2); // la table part de zero
+    CHECK(rig.synth.activeVoices(0) == 1);
+
+    // La note du pas 1 est relachee, celle du pas 5 n'est pas encore jouee :
+    // le son repart au pas 5.
+    const int done = lead + 2 * tickSamples;
+    rig.render(22 * tickSamples - 200, t0 + done / 48.0);
+    const int played = done + 22 * tickSamples - 200;
+    CHECK(rig.player.sequencer().head(mh::seq::trackOfPart(0)) == 4); // pas 5 a venir
+    // Le pas 5 tombe 200 echantillons plus loin : pas avant, a 10 echantillons pres.
+    rig.render(190, t0 + played / 48.0);
+    CHECK(rig.player.sequencer().head(mh::seq::trackOfPart(0)) == 4);
+    rig.render(210, t0 + (played + 190) / 48.0);
+    CHECK(rig.player.sequencer().head(mh::seq::trackOfPart(0)) == 5);
+    CHECK(firstSound(rig.left) <= 20);
+    CHECK(rig.synth.activeVoices(0) >= 1);
+
+    // Stop : la note de la sequence est relachee, la lecture s'arrete.
+    rig.queue.push({Event::Kind::stop, 0, 0.0f, t0 + (played + 400) / 48.0});
+    rig.render(64, t0 + (played + 400) / 48.0);
+    CHECK_FALSE(rig.player.sequencer().running());
+}
+
+TEST_CASE("SEQ : la sequence de la partie 2 joue son patch, eteinte elle se tait", "[host][player][seq]")
+{
+    Rig rig;
+    mh::seq::Set set;
+    set[static_cast<std::size_t>(mh::seq::trackOfPart(1))].steps[0] = seqTrig(48, 4.0f);
+    rig.player.setSequences(set);
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 0.0});
+    rig.queue.push({Event::Kind::clock, 0, 0.0f, 0.0});
+    rig.render(256, 0.0);
+    CHECK(rig.synth.activeVoices() == 0); // partie 2 eteinte
+
+    rig.synth.loadPatch(1, misstables::defaultPatch());
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 1000.0});
+    rig.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0});
+    rig.render(256, 1000.0);
+    CHECK(rig.synth.activeVoices(1) == 1);
+    CHECK(rig.synth.activeVoices(0) == 0);
+}
+
+TEST_CASE("SEQ : un trig pose par un pad de pas se joue au tour suivant", "[host][player][seq][pads]")
+{
+    Rig rig;
+    Event press;
+    press.kind = Event::Kind::seqPress;
+    press.part = 12;       // track 13 : la partie 1
+    press.note = 0;        // pas 1
+    press.velocity = 100.0f;
+    press.extra = 57;
+    press.timeMs = 0.0;
+    rig.queue.push(press);
+    Event view;
+    view.kind = Event::Kind::seqView;
+    view.part = 12;
+    view.note = 0;
+    rig.queue.push(view);
+    rig.render(64, 0.0);
+    CHECK(rig.player.sequencer().set()[16].steps[0].notes[0] == 57);
+    CHECK(rig.player.sequencer().page().steps[0] == mh::seq::stepTrig);
+    CHECK(firstSound(rig.left) == -1); // transport a l'arret
+
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 100.0});
+    rig.queue.push({Event::Kind::clock, 0, 0.0f, 100.0});
+    rig.render(256, 100.0);
+    CHECK(rig.synth.activeVoices(0) == 1);
+    CHECK(rig.player.sequencer().page().head == 0);
+
+    // Appui bref sur le pas pose : retire.
+    press.timeMs = 200.0;
+    rig.queue.push(press);
+    Event release;
+    release.kind = Event::Kind::seqRelease;
+    release.part = 12;
+    release.note = 0;
+    release.timeMs = 201.0;
+    rig.queue.push(release);
+    rig.render(128, 200.0);
+    CHECK(rig.player.sequencer().page().steps[0] == mh::seq::stepEmpty);
 }

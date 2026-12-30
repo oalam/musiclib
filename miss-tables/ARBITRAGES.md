@@ -9771,7 +9771,7 @@ verrou sur un pas. 8. `Cmd` + `S`, patch rechargé : le CC 23 vaut
 toujours. 9. CC vers `bus.delay.feedback` : la queue s'allonge, le
 témoin de retouche ne s'allume pas.
 
-## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33 ; slices 30, 31 et 32 arbitrées le même jour, slice 33 à confirmer ; slice 30 codée, slice 31 codée de 31.A à 31.D)
+## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33 ; slices 30 à 33 arbitrées le même jour ; slice 30 codée, slice 31 codée de 31.A à 31.D, slice 32 codée, slice 33 codée en 33.A et 33.B)
 
 Notes de l'utilisateur, telles quelles :
 
@@ -10287,7 +10287,7 @@ la route est là, mêmes valeurs. 6. `DEST` tout en bas : `---`, la route
 a disparu de `MOD`. 7. `WAVE` sur `step` : la page `LFO1B` apparaît
 avec `LEN`.
 
-## Slice 33 : séquenceur `SEQ`, une séquence par track (cadrée le 2026-12-30, deux points arbitrés, propositions 1 à 24 à confirmer, rien de codé)
+## Slice 33 : séquenceur `SEQ`, une séquence par track (cadrée et arbitrée le 2026-12-30 : propositions 1 à 24 confirmées, questions 1 à 4 et 6 à 9 répondues, question 5 ouverte ; 33.A et 33.B codées le 2026-12-30, v0.88.0 et v0.89.0, jamais essayées)
 
 Exemple visé : partie 1 du synthé choisie, mode `SEQ`. Les 16 pads
 montrent la page 1, une mesure. Un appui sur les pads des pas 1, 4, 7
@@ -10313,7 +10313,7 @@ longueur et multiplicateur par track.
 gestes de la slice 27 qui tenaient sont repris tels quels (pads = pas
 par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 
-**Propositions, à confirmer** :
+**Propositions, confirmées le 2026-12-30** (réponses de l'utilisateur en fin de ligne, gardées telles quelles) :
 
 *La séquence*
 
@@ -10454,8 +10454,8 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 
 | Tranche | Contenu | Dépend de |
 |---|---|---|
-| 33.A | séquence d'une partie dans l'app : pages, longueur, pas (`NOTE`, `VEL`, `LEN`, `AT`), lecture sur la clock, fichier lu et écrit ; tests sans MK2 | |
-| 33.B | messages avec `mr-brain` : pads, LED, page affichée (proposition 24) | 33.A |
+| 33.A (codée le 2026-12-30) | séquence d'une partie dans l'app : pages, longueur, pas (`NOTE`, `VEL`, `LEN`, `AT`), lecture sur la clock, fichier lu et écrit ; tests sans MK2 | |
+| 33.B (codée le 2026-12-30, côté app et table de `remote.py`) | messages avec `mr-brain` : pads, LED, page affichée (proposition 24) | 33.A |
 | 33.C | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
 | 33.D | verrous des parties (propositions 13 à 15, 17, 18) | 33.B |
 | 33.E | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
@@ -10463,6 +10463,130 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 | 33.G | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
 | 33.H | multiplicateur de vitesse par track | 33.A |
 | 33.I | manuel de `miss-tables` et de `mr-brain` | |
+
+**Arbitré le 2026-12-30** (réponses de l'utilisateur, écrites en fin
+de ligne ci-dessus) :
+
+- **Propositions 1 à 24 : confirmées.**
+- **Accords** (proposition 9, question 4) : un trig peut porter
+  plusieurs notes. Le geste reste à cadrer avec la 33.B ; piste de
+  l'utilisateur : comme au point 8, pad du pas tenu, clavier sous
+  NAVIGATE, chaque note frappée s'ajoute au pas.
+- **Question 1** : confirmée, l'app émet et `mr-brain` relaie.
+- **Question 2** : confirmée, en `SEQ` les tracks 13 et 14 montrent la
+  séquence des parties 1 et 2.
+- **Question 3** : valeurs posées à la frappe et retouchées pad tenu.
+  Pas d'enregistrement en jouant.
+- **Question 6** : le fichier est rangé dans `mr-brain/projects/`, à
+  côté de `patterns.yaml`.
+- **Question 7** : pas d'édition sans MK2. L'app seule joue ce que le
+  fichier contient.
+- **Question 8** : la slice 29 est gardée telle quelle, « pour plus
+  tard au cas où ». Rien n'est retiré.
+- **Question 9** : la boucle de gestes de `mr-brain` (REC de la MK2)
+  est supprimée, elle fait doublon. À cadrer dans `mr-brain` (sa
+  slice 40).
+
+**Encore ouvert** :
+
+1. **Question 5** (verrous de réglages à crans) : sans réponse. Ne
+   bloque que la 33.D.
+2. **Nombre de notes d'un pas** : 4 dans le code de la 33.A, comme le
+   Digitone (`NOT2` à `NOT4`). À confirmer.
+3. **Chemin du fichier** : l'app tient et écrit le fichier (proposition
+   21), mais il est rangé chez `mr-brain` (question 6) : l'app doit
+   apprendre son chemin. Proposé pour la 33.F : `mr-brain` l'annonce à
+   l'app par un SysEx, avec le pattern. Rien n'est codé de ce côté.
+
+**État de la 33.A (codée le 2026-12-30, v0.88.0, jamais essayée)** :
+
+- `host/Sequence.h` : le pas (`notes`, `velocity`, `length`,
+  `pressure`), la séquence (longueur de 1 à 128, 8 pages de 16), le jeu
+  de 18 séquences, et le lecteur `Sequencer`. Seules les séquences des
+  deux parties sont jouées (rangs 16 et 17) ; celles des tracks de la
+  DT2 sont gardées et écrites, jouées à partir de la 33.G.
+- `host/Player` : le lecteur tourne dans le rendu. Un pas vaut 6 tics
+  (24 tops par noire / 4) ; la tranche de rendu est coupée à
+  l'échantillon du pas ou du relâchement. Stop (0xFC) et Continue
+  (0xFB) sont lus du port.
+- `host/SequenceFile` : `<projet>.seq.json`, lu et écrit (à côté, puis
+  renommé). Lecture stricte : une clé inconnue ou une valeur hors plage
+  refuse le fichier entier, la banque en place reste.
+- **Ce que la tranche ne fait pas** : l'app ne lit encore aucun
+  fichier (point ouvert 3). Les pas se posent par les messages de la
+  33.B, que `mr-brain` n'émet pas encore.
+- 477 tests verts (462 + 15), app reconstruite.
+
+**État de la 33.B (codée le 2026-12-30, v0.89.0, jamais essayée)** :
+
+Exemple : `mr-brain` envoie `F0 7D 0A 0C 00 F7` (track 13, page 1),
+puis `F0 7D 07 0C 06 64 30 F7` (pad du pas 7 frappé à 100, note 48).
+La séquence de la partie 1 porte un trig au pas 7 ; l'app rend
+`F0 7D 0B 0C 00 0F 00 00` suivi de 16 états, le septième à 2.
+
+| SysEx | Sens | Contenu |
+|---|---|---|
+| `7D 07 <track> <pas> <vélocité> <note>` | vers l'app | pad de pas frappé ; vélocité de 1 à 127 |
+| `7D 08 <track> <pas> <pression>` | vers l'app | pad tenu, appuyé plus fort |
+| `7D 09 <track> <pas>` | vers l'app | pad relâché |
+| `7D 0A <track> <page>` | vers l'app | page affichée, de 0 à 7 |
+| `7D 0B <track> <page> <longueur - 1> <lecture> <pas en cours> <16 états>` | vers `mr-brain` | état de la page ; état d'un pas : 0 au-delà de la longueur, 1 vide, 2 trig |
+
+- Track de 0 à 15 pour la DT2, 16 et 17 pour les parties ; pas de 0 à
+  127 dans la séquence (page x 16 + rang du pad).
+- Les gestes sont joués par le fil audio, à leur place dans la file des
+  évènements (`Sequencer::press`, `pressure`, `release`, `view`).
+- L'état est publié à chaque bloc et envoyé par le minuteur de la
+  fenêtre quand il change, redit chaque seconde.
+- Côté `mr-brain` : la table est recopiée dans `remote.py`, avec ses
+  tests. Aucun geste de la MK2 ne l'émet : c'est sa 40.B, dont les
+  propositions ne sont pas confirmées.
+- 485 tests verts (477 + 8), app reconstruite.
+
+**Écarts et choix de la 33.B, à confirmer** :
+
+1. **La note du trig vient de `mr-brain`**, jointe au message du pad :
+   l'app ne voit pas les notes jouées sur les tracks de la DT2.
+2. **Appui bref** : moins de 250 ms. Un pas posé par l'appui lui-même
+   reste, même bref.
+3. **Pression** : ignorée pendant les 250 premières millisecondes (la
+   frappe), puis la plus forte est gardée ; elle ne redescend pas. La
+   remettre à 0 passera par la page `TRIG` (33.C).
+4. **« Suivi d'un réglage, il reste »** (proposition 6) : non codé, il
+   n'y a pas encore de réglage par pas (33.C, 33.D).
+5. **Tracks 13 et 14** : l'app les fait suivre aux séquences des
+   parties, quels que soient les canaux réglés des parties.
+6. **Pads au-delà de la longueur** : sans effet.
+7. **LED** : l'app rend des états, pas des couleurs ; le pas en cours
+   est relu au rythme du minuteur de la fenêtre, pas à l'échantillon.
+8. **Accords** : un appui pose une note. Le geste des accords reste à
+   cadrer.
+9. **Séquences perdues à la fermeture** : rien n'est écrit avant la
+   33.F.
+
+**Écarts et choix de la 33.A, à confirmer** :
+
+1. **Start** : le pas 1 part au premier top qui suit le Start, pas au
+   Start lui-même (règle de la clock MIDI, celle de la position du
+   moteur depuis la 7.D).
+2. **Sans Start, rien ne joue** : une app lancée transport en marche
+   attend le Start suivant.
+3. **Continue** reprend au pas de l'arrêt (la proposition 4 ne parle
+   que de Start et de Stop).
+4. **Stop** relâche les notes des séquences, pas celles tenues au
+   clavier.
+5. **`LEN` dans le fichier** : en pas, de 0.0625 à 128 (1 = une double
+   croche). Les crans du Digitone et `INF` viennent avec la page `TRIG`
+   (33.C).
+6. **`VEL` et `AT` dans le fichier** : de 1 à 127 et de 0 à 127.
+7. **Une note encore tenue** par la séquence est relâchée avant d'être
+   rejouée ; au-delà de 32 notes tenues, celle qui finit le plus tôt
+   cède.
+8. **Position qui saute** (recalage, reprise) : seul le dernier pas dû
+   est joué, les pas sautés ne sont pas rattrapés.
+9. **Noms des tracks dans le fichier** : `"1"` à `"16"`, `"part1"`,
+   `"part2"`. Une séquence de départ (16 pas, aucun trig) n'est pas
+   écrite.
 
 **Hors périmètre** : lire ou effacer les trigs de la DT2, graver une
 `SEQ` dans la DT2 autrement que par son LIVE REC, verrou de patch ou

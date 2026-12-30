@@ -6,6 +6,51 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.89.0] - 2026-12-30
+
+### Ajouté
+
+- [33.B] Pads de pas du séquenceur `SEQ`, depuis `mr-brain` : SysEx
+  `7D 07` (pad frappé : track, pas, vélocité, note), `7D 08` (pression
+  du pad tenu), `7D 09` (relâché), `7D 0A` (page affichée). Un appui sur
+  un pas vide pose un trig à la force de la frappe, sur la note jointe ;
+  un appui de moins de 250 ms sur un pas posé le retire ; pad tenu, la
+  pression la plus forte est gardée dans `AT`. Les tracks 13 et 14
+  éditent les séquences des parties 1 et 2.
+- [33.B] État de la page affichée rendu à `mr-brain` pour ses LED,
+  SysEx `7D 0B` (longueur, pas en cours, 16 états), envoyé quand il
+  change et redit chaque seconde. `Sequencer::press`, `pressure`,
+  `release`, `view`, `page` ; `remote::seqFromSysex`, `seqPageSysex` ;
+  `SynthHost::sendSeqPage`.
+- 485 tests verts (8 nouveaux). `mr-brain` n'émet encore aucun de ces
+  messages (sa 40.B) : jamais essayé, rien à entendre sans lui.
+
+## [0.88.0] - 2026-12-30
+
+### Ajouté
+
+- [33.A] Séquenceur `SEQ`, première tranche : modèle et lecture, sans
+  la MK2. `host/Sequence.h` : un pas porte de 1 à 4 notes, `VEL`, `LEN`
+  (en pas) et `AT` ; une séquence par track (16 de la DT2, 2 parties),
+  de 1 à 128 pas, 8 pages de 16. Le `Player` joue les séquences des
+  deux parties dans le rendu, chaque pas à son échantillon sur la
+  position de la clock (6 tics par pas). Start : le top qui suit porte
+  le pas 1 ; Stop (0xFC) relâche les notes des séquences ; Continue
+  (0xFB) reprend au pas de l'arrêt. Sans Start, rien ne joue.
+- [33.A] Fichier `<projet>.seq.json` (`host/SequenceFile`), une entrée
+  par pattern de `A01` à `H16` : lecture stricte, écriture à côté puis
+  renommage.
+- 477 tests verts (15 nouveaux : `[seq]`, `[seqfile]`). L'app ne lit
+  encore aucun fichier et ne reçoit aucun pas : rien à entendre avant
+  la 33.B ou la 33.F. Jamais essayé.
+
+### Modifié
+
+- Documentation : slice 33 arbitrée le 2026-12-30 dans `ARBITRAGES.md`
+  (propositions 1 à 24 confirmées, accords par pas, fichier rangé dans
+  `mr-brain/projects/`, pas d'édition sans MK2, slice 29 gardée, boucle
+  de gestes de `mr-brain` à retirer) ; trois points encore ouverts.
+
 ## [0.87.0] - 2026-12-30
 
 ### Ajouté

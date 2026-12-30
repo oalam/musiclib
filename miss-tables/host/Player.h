@@ -5,6 +5,7 @@
 #include "host/ClockFollower.h"
 #include "host/Parts.h"
 #include "host/Queue.h" // libs/host/
+#include "host/Sequence.h"
 
 #include <array>
 #include <bitset>
@@ -37,7 +38,14 @@ namespace misstables::host
         // ccEntry : une entree de la table de CC du patch change (slice
         // 29.D), `note` = son rang (0 a 15), `velocity` = le numero de CC
         // (-1 : entree liberee), `extra` = la cible (ccmap).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry };
+        // seqPress, seqPressure, seqRelease, seqView : gestes des pads de pas
+        // et page affichee, venus de mr-brain (slice 33.B, host/Remote.h).
+        // `part` = la track (0 a 17), `note` = le pas (0 a 127) ou la page
+        // (seqView), `velocity` = la force ou la pression brute (0 a 127),
+        // `extra` = la note du trig pose (seqPress).
+        // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
+        // sequenceur `SEQ` (slice 33.A).
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -64,7 +72,8 @@ namespace misstables::host
     // CC de jeu (slice 29, ccmap::known) : 70 a 77 macros, 80 a 87 cases
     // d'effets, 20 a 31 et 102 a 119 table du patch.
     // Clock MIDI (0xF8) : mesure du tempo par le Player. Start (0xFA) : la
-    // position de la clock repart de 0 (slice 7.D).
+    // position de la clock repart de 0 (slice 7.D). Stop (0xFC) et Continue
+    // (0xFB) : arret et reprise du sequenceur `SEQ` (slice 33.A).
     // Faux : message ignore, out inchange.
     bool fromMidi(std::uint8_t status, std::uint8_t data1, std::uint8_t data2, double timeMs, Event& out) noexcept;
 
@@ -105,6 +114,15 @@ namespace misstables::host
         void setChannel(int part, int channel) noexcept;
         int channel(int part) const noexcept { return part >= 0 && part < numParts ? channels_[static_cast<std::size_t>(part)] : 0; }
 
+        // Sequenceur `SEQ` (ARBITRAGES.md, slice 33.A) : les sequences des deux
+        // parties sont jouees dans le rendu, chaque pas pose a son
+        // echantillon sur la position de la clock. Start : le top qui suit
+        // porte le pas 1 ; Stop relache les notes des sequences, pas celles du
+        // clavier ; Continue reprend au pas de l'arret. Sans Start, rien ne
+        // joue. setSequences : du fil audio, ou sous le verrou qui l'ecarte.
+        void setSequences(const seq::Set& set) noexcept { sequencer_.load(set); }
+        const seq::Sequencer& sequencer() const noexcept { return sequencer_; }
+
     private:
         void onClock(Synth& synth, double timeMs) noexcept;
         int partOf(const Synth& synth, const Event& e) const noexcept;
@@ -118,6 +136,7 @@ namespace misstables::host
         ::host::ClockFollower follower_; // tempo : droite de regression sur les derniers tops
         std::int64_t ticks_ = 0; // rang du prochain top
         bool started_ = false;   // Start recu, top 0 attendu
+        seq::Sequencer sequencer_;
         Event pending_{};
         bool hasPending_ = false;
     };

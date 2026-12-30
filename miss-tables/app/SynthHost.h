@@ -177,6 +177,10 @@ public:
         redit toutes les `ticksPerSecond` passes. Fil des messages, a chaque passage du minuteur. */
     void sendPatchNames (int ticksPerSecond);
 
+    /** Etat de la page du sequenceur que mr-brain affiche (slice 33.B), pour ses LED :
+        envoye quand il change, redit toutes les `ticksPerSecond` passes. Fil des messages. */
+    void sendSeqPage (int ticksPerSecond);
+
     /** Une tranche d'ecran vers mr-brain (slice 21.D), en SysEx sur le port
         de sortie de l'app. Fil des messages. Sans port : rien. */
     void sendScreenChunk (const std::uint8_t* data, int size);
@@ -256,6 +260,8 @@ private:
     bool remoteQuit = false;
     std::array<std::vector<std::uint8_t>, numParts> namesSent; // dernier message de chaque partie (slice 28.C)
     int nameTicks = 0;
+    std::vector<std::uint8_t> seqSent; // dernier etat de page envoye (slice 33.B)
+    int seqTicks = 0;
     std::thread reader;
     /** Partie dont le patch regle le bus (regle du moteur, slice 28.A), -1 : aucune. */
     int busOwner() const;
@@ -286,6 +292,7 @@ private:
     ::host::StatusCell<Live> liveCell;
     ::host::StatusCell<icon::PerfValues> macroCell;
     ::host::StatusCell<ScopeFrame> scopeCell;
+    ::host::StatusCell<host::seq::PageView> seqCell;
 };
 
 } // namespace misstables

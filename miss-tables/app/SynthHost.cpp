@@ -318,6 +318,20 @@ void SynthHost::sendPatchNames (int ticksPerSecond)
     }
 }
 
+void SynthHost::sendSeqPage (int ticksPerSecond)
+{
+    if (virtualOut == nullptr)
+        return;
+    const bool all = ++seqTicks >= ticksPerSecond; // redite : mr-brain a pu etre relance
+    if (all)
+        seqTicks = 0;
+    auto body = host::remote::seqPageSysex (seqCell.read());
+    if (body.empty() || (! all && body == seqSent))
+        return;
+    virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+    seqSent = std::move (body);
+}
+
 bool SynthHost::adoptRemote (juce::String& error)
 {
     std::vector<Adopted> taken;
@@ -665,6 +679,22 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
         requestPatch (request);
         return;
     }
+    // Pad de pas ou page du sequenceur (slice 33.B) : joue par le fil audio, a sa place dans la file.
+    if (host::remote::SeqRequest step; message.isSysEx() && host::remote::seqFromSysex (data, size, step))
+    {
+        using Kind = host::remote::SeqRequest::Kind;
+        host::Event event;
+        event.kind = step.kind == Kind::press ? host::Event::Kind::seqPress
+                   : step.kind == Kind::pressure ? host::Event::Kind::seqPressure
+                   : step.kind == Kind::release ? host::Event::Kind::seqRelease : host::Event::Kind::seqView;
+        event.part = step.track;
+        event.note = step.step;
+        event.velocity = (float) step.value;
+        event.extra = step.note;
+        event.timeMs = host::nowMs();
+        push (event);
+        return;
+    }
     // Commande de la MK2 (slice 21.A) : pour la fenetre, pas pour le moteur.
     if (host::remote::Command command; size == 3 && host::remote::fromMidi (data[0], data[1], data[2], command))
     {
@@ -730,6 +760,7 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         ScopeFrame trace;
         synth->scope (trace, liveFocus.load());
         scopeCell.publish (trace);
+        seqCell.publish (player.sequencer().page());
     }
     else
     {

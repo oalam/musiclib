@@ -1,5 +1,7 @@
 #pragma once
 
+#include "host/Sequence.h"
+
 #include <cstdint>
 #include <filesystem>
 #include <string>
@@ -195,6 +197,72 @@ namespace misstables::host::remote
         std::vector<std::uint8_t> body{sysexId, sysexPatchName, static_cast<std::uint8_t>(part & 1), static_cast<std::uint8_t>(state & 3)};
         if (validPatchName(name))
             body.insert(body.end(), name.begin(), name.end());
+        return body;
+    }
+
+    // Slice 33.B : sequenceur `SEQ`. mr-brain dit a l'app les pads de pas et
+    // la page qu'il affiche ; l'app lui rend l'etat de cette page pour les LED.
+    //   F0 7D 07 <track> <pas> <velocite 1 a 127> <note> F7 : pad de pas frappe
+    //   F0 7D 08 <track> <pas> <pression 0 a 127> F7        : pad tenu, appuye plus fort
+    //   F0 7D 09 <track> <pas> F7                           : pad relache
+    //   F0 7D 0A <track> <page 0 a 7> F7                    : page affichee
+    // Track : de 0 a 15 pour la DT2, 16 et 17 pour les parties. Pas : de 0 a
+    // 127 dans la sequence. Note : la derniere jouee sur la track, que
+    // mr-brain connait pour les 18 tracks.
+    inline constexpr std::uint8_t sysexSeqPress = 0x07;
+    inline constexpr std::uint8_t sysexSeqPressure = 0x08;
+    inline constexpr std::uint8_t sysexSeqRelease = 0x09;
+    inline constexpr std::uint8_t sysexSeqView = 0x0a;
+    inline constexpr std::uint8_t sysexSeqPage = 0x0b;
+
+    struct SeqRequest
+    {
+        enum class Kind { press, pressure, release, view };
+        Kind kind = Kind::view;
+        int track = 0;
+        int step = 0;  // view : la page
+        int value = 0; // press : la velocite ; pressure : la pression
+        int note = 0;  // press seulement
+    };
+
+    // Un SysEx entier, F0 et F7 compris. Faux : ce n'en est pas un (autre
+    // message, taille, track, page ou velocite hors plage), out inchange.
+    inline bool seqFromSysex(const std::uint8_t* data, int size, SeqRequest& out) noexcept
+    {
+        if (data == nullptr || size < 6 || data[0] != 0xf0 || data[size - 1] != 0xf7 || data[1] != sysexId)
+            return false;
+        for (int i = 3; i < size - 1; ++i)
+            if (data[i] > 127)
+                return false;
+        if (data[3] >= seq::tracks)
+            return false;
+        const int track = data[3], step = data[4];
+        if (data[2] == sysexSeqPress && size == 8 && data[5] >= 1)
+            out = {SeqRequest::Kind::press, track, step, data[5], data[6]};
+        else if (data[2] == sysexSeqPressure && size == 7)
+            out = {SeqRequest::Kind::pressure, track, step, data[5], 0};
+        else if (data[2] == sysexSeqRelease && size == 6)
+            out = {SeqRequest::Kind::release, track, step, 0, 0};
+        else if (data[2] == sysexSeqView && size == 6 && step < seq::maxPages)
+            out = {SeqRequest::Kind::view, track, step, 0, 0};
+        else
+            return false;
+        return true;
+    }
+
+    // L'etat de la page affichee, de l'app vers mr-brain, quand il change :
+    //   F0 7D 0B <track> <page> <longueur - 1> <lecture 0 ou 1> <pas en cours> <16 etats> F7
+    // Longueur de 1 a 128 ; pas en cours de 0 a 127 dans la sequence, lu
+    // seulement si lecture = 1 ; etat d'un pas : 0 au-dela de la longueur,
+    // 1 vide, 2 trig. Corps du SysEx, sans F0 ni F7 ; vide sans page demandee.
+    inline std::vector<std::uint8_t> seqPageSysex(const seq::PageView& view)
+    {
+        if (view.track < 0)
+            return {};
+        std::vector<std::uint8_t> body{sysexId, sysexSeqPage, static_cast<std::uint8_t>(view.track), static_cast<std::uint8_t>(view.page),
+                                       static_cast<std::uint8_t>((view.length < 1 ? 1 : view.length) - 1),
+                                       static_cast<std::uint8_t>(view.head >= 0 ? 1 : 0), static_cast<std::uint8_t>(view.head >= 0 ? view.head : 0)};
+        body.insert(body.end(), view.steps.begin(), view.steps.end());
         return body;
     }
 }

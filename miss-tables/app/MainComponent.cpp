@@ -806,6 +806,7 @@ void MainComponent::timerCallback()
         grabKeyboardFocus();
     pollRemote();
     host.sendPatchNames (timerHz); // slice 28.C
+    host.sendSeqPage (timerHz);    // slice 33.B
     pollKeyboard();
     host.collectTables();
     // Module STEPS (slice 11.B) : ses pages suivent le patch regarde (forme des LFO, nombre de pas).
