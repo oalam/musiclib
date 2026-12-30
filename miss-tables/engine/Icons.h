@@ -204,10 +204,14 @@ namespace misstables::icon
     const std::vector<const Page*>& sourcePages(int model);
     // Pages de reglages des effets (ARBITRAGES.md, slice 26.B), dans pages() :
     // FX.FILT, FX.COMB, FX.NOISE, FX.DIST, FX.GATE, FX.DROP, FX.FLNG, FX.LFO,
-    // FX.DLY, FX.REV, FX.CHOR. effectPage : la page d'un type d'effet
+    // FX.DLY, FX.REV, FX.CHOR, FX.EQ. FX.CLIP est hors de pages() (clipPage). effectPage : la page d'un type d'effet
     // (efx::Type), nullptr pour OFF et pour KILL, LOFI et GAIN, qui n'ont
     // qu'un niveau.
     const Page* effectPage(int type);
+    // Page FX.CLIP (slice 31.A) quand CLIP est dans la case c (0 a 7) : THR
+    // double le seuil, c'est-a-dire la valeur de cette case ; puis KNEE, SHP,
+    // ASYM, MIX et GAIN. Hors de pages(), une page par case.
+    const Page& clipPage(int c);
     // Le menu des reglages d'un patch : la page de chaque effet pose dans une
     // case, dans l'ordre des cases (un effet pose deux fois : sa premiere
     // case ; un effet sans page est saute), puis la page BUS, toujours la.

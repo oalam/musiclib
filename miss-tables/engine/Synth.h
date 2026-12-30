@@ -11,6 +11,7 @@
 #include "engine/Source.h"
 #include "engine/Voice.h"
 
+#include "fx/Ceiling.h"
 #include "fx/Reverb.h"
 
 #include <array>
@@ -152,6 +153,14 @@ namespace misstables
                 part.controls.fastLfoHz = hz < 0.0 ? 0.0 : hz;
         }
 
+        // Plafond de sortie (ARBITRAGES.md, slice 31.C). Ferme (le defaut) :
+        // le limiteur au plein niveau, sans retard, la sortie du rendu hors
+        // ligne. Ouvert : le plafond en crete vraie regle par bus.ceiling
+        // (-6 dBFS par defaut) prend sa place, et la sortie est retardee de
+        // fx::Ceiling::latency() echantillons. A poser avant de jouer.
+        void setOutputCeiling(bool on) { ceilingOn_ = on; }
+        bool outputCeiling() const { return ceilingOn_; }
+
         // frames <= blockSize (borne sinon). Ecrit left et right.
         void process(float* left, float* right, int frames);
 
@@ -264,7 +273,9 @@ namespace misstables
         void chooseBus();
         std::array<float, blockSize> scratchLeft_{}; // sortie de la partie 2, avant le melange
         std::array<float, blockSize> scratchRight_{};
-        fx::Limiter limiter_; // toujours en circuit : gain 1 sous le plein niveau
+        fx::Limiter limiter_; // sans plafond : toujours en circuit, gain 1 sous le plein niveau
+        fx::Ceiling ceiling_; // avec plafond (slice 31.C) : a la place du limiteur
+        bool ceilingOn_ = false;
         std::array<float, blockSize * maxOversampling> bufferLeft_{};
         std::array<float, blockSize * maxOversampling> bufferRight_{};
     };

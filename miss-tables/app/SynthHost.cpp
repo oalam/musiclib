@@ -12,6 +12,7 @@ namespace misstables
 SynthHost::SynthHost()
     : synth (std::make_unique<Synth> (factor))
 {
+    synth->setOutputCeiling (true); // plafond de sortie en crete vraie (slice 31.C) ; le rendu hors ligne s'en passe
     restoreAudio();
     devices.addAudioCallback (this);
     devices.addMidiInputDeviceCallback ({}, this); // toutes les entrees cochees dans « Audio / MIDI... »
@@ -606,6 +607,7 @@ void SynthHost::testNote (bool down)
 void SynthHost::setOversampling (int factorToUse)
 {
     auto fresh = std::make_unique<Synth> (factorToUse);
+    fresh->setOutputCeiling (true);
     for (int part = 0; part < (secondOn ? 2 : 1); ++part)
     {
         Patch own = parts[index (part)].patch; // la copie montre le bus qui sonne : le moteur recoit celui du patch

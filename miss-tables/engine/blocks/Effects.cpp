@@ -30,6 +30,10 @@ namespace misstables
             // LFO de case (slice 7.E) : pas un insert, il module la valeur de
             // la case placee juste avant la sienne.
             {{"LFO", {"DEPTH"}}, true},
+            // Slice 31 : ecreteur (la case regle le seuil, de 0 a -24 dBFS) et
+            // egaliseur a trois bandes (la case dose la courbe), deux inserts.
+            {{"CLIP", {"THRESHOLD"}}, false},
+            {{"EQ", {"AMOUNT"}}, false},
         };
         return table;
     }

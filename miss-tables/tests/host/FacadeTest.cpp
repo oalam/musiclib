@@ -1076,7 +1076,7 @@ TEST_CASE("facade : changer de zone relache l'encodeur touche", "[facade][zones]
 TEST_CASE("facade : le choix d'un effet saute OFF et les effets deja poses (slice 30)", "[facade][fx][chain]")
 {
     Facade facade;
-    Patch patch = defaultPatch(); // DIST CHOR DLY REV FILT LOFI COMB GAIN
+    Patch patch = defaultPatch(); // DIST LOFI EQ CLIP CHOR DLY REV GAIN
     goTo(facade, "FX");
     const int typeId = param::ofFx(0, efx::type);
     const auto notch = [&](int steps)
@@ -1086,7 +1086,7 @@ TEST_CASE("facade : le choix d'un effet saute OFF et les effets deja poses (slic
             patch.params[static_cast<std::size_t>(change->id)] = change->value;
         return change.has_value();
     };
-    // Depuis DIST (rang 10), vers le haut : GATE, DROP, FLNG, LFO ; butee.
+    // Depuis DIST (rang 10), vers le haut : GATE, DROP, FLNG, LFO ; butee (CLIP et EQ sont poses).
     REQUIRE(notch(64));
     CHECK(value(patch, typeId) == static_cast<float>(efx::gate));
     while (notch(64)) {}
@@ -1099,5 +1099,5 @@ TEST_CASE("facade : le choix d'un effet saute OFF et les effets deja poses (slic
         for (int c = 1; c < efx::cases; ++c)
             CHECK(now != static_cast<int>(value(patch, param::ofFx(c, efx::type))));
     }
-    CHECK(value(patch, typeId) == static_cast<float>(efx::kill)); // FILT (rang 1) est en case 5 : butee sur KILL
+    CHECK(value(patch, typeId) == static_cast<float>(efx::filt)); // FILT (rang 1) est hors chaine depuis la slice 31 : butee sur lui
 }

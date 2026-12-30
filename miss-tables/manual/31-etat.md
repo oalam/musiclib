@@ -59,6 +59,8 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 13.B (socle) | pages du module `SRC` selon le modèle : page du modèle sous ses libellés, puis page commune (`MDL`, `PIT`, `LVL` en dernière case) | « Source » |
 | 13.A | prise à machines : 32 cases de réglage par source (`source.m5` à `source.m32`), porte donnée au modèle | « Source », « Les 32 cases » |
 | 26.A à 26.D | une case = un effet = son niveau ; une page de réglages par effet (`FX.DIST`, `FX.DLY`...), menu qui suit la chaîne ; routes vers les réglages de page ; anciens patchs convertis | « Effets », « Les pages de réglages » ; « Écrire un patch », « Anciens patchs » |
+| 30 | chaîne d'effets par défaut, plus de case vide | « Effets », « La chaîne par défaut » |
+| 31.A à 31.D | écrêteur `CLIP` et égaliseur `EQ` (cases 4 et 3 de la chaîne, rangée `DIST` `LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN`), plafond de sortie de l'app en crête vraie, -6 dBFS par défaut, réglable par `CEIL` sur la page `BUS` ; jamais écoutés | « Effets », « L'écrêteur `CLIP` », « L'égaliseur `EQ` », « Le plafond de sortie » |
 
 À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
 

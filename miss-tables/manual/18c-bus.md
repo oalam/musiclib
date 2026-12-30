@@ -26,7 +26,7 @@ Trajet :
 ```
 partie (après ses effets et GAIN) = P
 
-P ------------------------------------------------> (+) -> overdrive -> limiteur -> sortie
+P ------------------------------------------------> (+) -> overdrive -> plafond -> sortie
 P x CHOR -> HPF -> chorus -> voix C -> largeur, VOL -> (+)
 P x DLY + C x chorus.delay -> delay (HPF, LPF dans la boucle) -> échos D -> largeur, VOL -> (+)
 P x REV + D x delay.reverb + C x chorus.reverb -> HPF, LPF -> pré-délai -> réverbe -> VOL -> (+)
@@ -45,7 +45,7 @@ dernière.
 | `FX.DLY` | une case `DLY` est posée | `TIME` `X` `WID` `FDBK` à gauche, `HPF` `LPF` `REV` `VOL` à droite : case pour case la page delay des machines Elektron (voir « Le delay ») |
 | `FX.REV` | une case `REV` est posée | `PRE` `DEC` `FREQ` `GAIN` à gauche, `HPF` `LPF` – `VOL` à droite : case pour case la page réverbe des machines Elektron (voir « La réverbe ») |
 | `FX.CHOR` | une case `CHOR` est posée | `DEP` `SPD` `HPF` `WID` à gauche, `DEL` `REV` – `VOL` à droite : case pour case la page chorus des machines Elektron (voir « Le chorus ») |
-| `BUS` | toujours, en dernier | `RISE` : la montée des échos ; `DRV` : l'overdrive |
+| `BUS` | toujours, en dernier | `RISE` : la montée des échos ; `DRV` : l'overdrive ; `CEIL` : le plafond de sortie |
 
 Exemple : allonger les échos du patch `fx-delay`. Touche `X` : la page
 `FX.DLY` s'affiche, le patch portant une case `DLY`. Encodeur 4
@@ -66,12 +66,15 @@ cases :
 
 Les pages `FX.DLY` et `FX.REV` sont complètes. La case 7 de `FX.REV`
 est vide, comme sur les machines Elektron. La page `BUS` ne garde que
-ce qui n'a pas de place sur leurs pages : `RISE` et `DRV`.
+ce qui n'a pas de place sur leurs pages : `RISE`, `DRV`, et en
+dernière case `CEIL`, le plafond de sortie (« Effets », « Le plafond
+de sortie »).
 
 Ces pages ne font rien entendre à elles seules : elles règlent un delay
 et une réverbe dans lesquels rien n'entre tant qu'aucune case d'une
 partie n'envoie (voir « Les deux envois »). C'est pourquoi `FX.DLY` et
-`FX.REV` n'apparaissent qu'avec leur case. Seul `DRV` agit sans envoi.
+`FX.REV` n'apparaissent qu'avec leur case. Seuls `DRV` et `CEIL`
+agissent sans envoi.
 
 Ces réglages sont communs aux deux parties : la page `FX.DLY` montre
 le même delay, qu'on regarde la partie 1 ou la partie 2. Ils ne sont
@@ -331,7 +334,7 @@ même s'il porte un objet `"bus"`.
 
 - **Un envoi fort dans une réinjection forte sature.** Le retour du
   delay est borné, mais la somme des échos peut dépasser le plein
-  niveau et faire plonger le limiteur de sortie. `DLY` 0.4 à 0.5 et
+  niveau et faire plonger le plafond de sortie. `DLY` 0.4 à 0.5 et
   `delay.feedback` 0.5 à 0.6 sont un point de départ.
 - **La réverbe est mono à l'entrée** : la position stéréo d'un son n'y
   survit pas, la queue est large mais centrée.
@@ -404,4 +407,5 @@ musicaux ou deviennent-ils aigres.
 | `bus.chorus.delay` | envoi des voix au delay (`DEL`) | 0 à 1 | 0 |
 | `bus.chorus.reverb` | envoi des voix à la réverbe (`REV`) | 0 à 1 | 0 |
 | `bus.chorus.volume` | niveau des voix (`VOL`) | 0 à 1 | 0.5 |
-| `bus.drive` | overdrive de toute la sortie, avant le limiteur (0 : hors circuit ; page `BUS`, `DRV`) | 0 à 1 | 0 |
+| `bus.drive` | overdrive de toute la sortie, avant le plafond (0 : hors circuit ; page `BUS`, `DRV`) | 0 à 1 | 0 |
+| `bus.ceiling` | plafond de sortie de l'app, en dBFS, en crête vraie (page `BUS`, `CEIL`) ; sans effet sur le rendu hors ligne | -12 à 0 | -6 |

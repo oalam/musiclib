@@ -33,6 +33,7 @@ namespace misstables
             {"chorus.delay", 0.0f, 1.0f, 0.0f, true},   // DEL : envoi des voix au delay
             {"chorus.reverb", 0.0f, 1.0f, 0.0f, true},  // REV : envoi des voix a la reverbe
             {"chorus.volume", 0.0f, 1.0f, fx::chorus::mix, true}, // VOL : niveau des voix
+            {"ceiling", bus::ceilingMinDb, 0.0f, bus::ceilingDb, true}, // CEIL : crete vraie permise en sortie, en dBFS
         };
         return table;
     }

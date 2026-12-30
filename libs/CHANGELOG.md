@@ -8,6 +8,16 @@ suit `CMakeLists.txt`. Les entrées balisent la slice de
 
 ### Ajouté
 
+- [31.A] `fx::Clip` : écrêteur à seuil réglé, coude, trois formes,
+  seuils asymétriques, mélange et rattrapage ; calcul x4 par les
+  demi-bandes de `Dist`.
+- [31.B] `fx::Eq` : étagère basse, cloche, étagère haute et gain,
+  dosés par un seul niveau ; `Eq::responseDb` pour les dessins.
+- [31.C] `fx::Ceiling` : plafond en crête vraie (interpolation x4,
+  anticipation de 48 échantillons, retard de 54), gain 1 exact sous le
+  plafond ; `Ceiling::truePeak` pour les essais. `miss-track` n'appelle
+  aucune des trois classes.
+
 - [26.A] `fx::Chorus::updateHz` : la vitesse donnée en Hz ; `update`
   l'appelle, aucun son ne change. `fx::dist::names` : noms courts des
   12 types de `DIST`, pour les patchs et les écrans de `miss-tables`.

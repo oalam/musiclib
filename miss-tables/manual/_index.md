@@ -28,7 +28,7 @@ conventions d'écriture en tête, des listes en annexe.
 |                    | [[16-filtres]]          | filtres                                                                                 |
 |                    | [[17-resonateur]]       | résonateur                                                                              |
 |                    | [[18-ampli]]            | enveloppe et niveau de la voix                                                          |
-|                    | [[18b-effets]]          | effets de la partie : 8 cases, limiteur de sortie                                       |
+|                    | [[18b-effets]]          | effets de la partie : 8 cases, `CLIP`, `EQ`, plafond de sortie                                   |
 |                    | [[18c-bus]]             | bus commun : delay, réverbe, envois `DLY` et `REV`                                      |
 |                    | [[19-modulation]]       | routes, enveloppes, LFO, macros                                                         |
 | Fichiers et outils | [[20-patch]]            | écrire un patch                                                                         |
@@ -45,7 +45,7 @@ conventions d'écriture en tête, des listes en annexe.
 |                    | [[46-impl-resonateur]]  | implémentation : modèles de Rings, pont de cadence                                      |
 |                    | [[47-impl-modulation]]  | implémentation : courbes d'enveloppe, vitesse des LFO, finesse par destination          |
 |                    | [[48-impl-cadences]]    | implémentation : qui tourne à quelle cadence, retour à 48 kHz                           |
-|                    | [[49-impl-effets]]      | implémentation : formules des effets de la partie, bus, limiteur                             |
+|                    | [[49-impl-effets]]      | implémentation : formules des effets de la partie, bus, plafond                              |
 
 ## Fabriquer le fichier final
 

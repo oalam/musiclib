@@ -6,6 +6,38 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.85.0] - 2026-12-30
+
+### Ajouté
+
+- [31.A] Effet `CLIP`, écrêteur à seuil réglé, calculé à 4 fois la
+  cadence : la case règle le seuil, de 0 (hors circuit) à -24 dBFS.
+  Page `FX.CLIP` : `THR` (la case elle-même), `KNEE`, `SHP` (`HARD`,
+  `SOFT`, `TANH`), `ASYM`, `MIX`, `GAIN` (0 à +24 dB). Réglages
+  `fx.clip.*`.
+- [31.B] Effet `EQ`, égaliseur à trois bandes (étagère basse, cloche,
+  étagère haute) et gain de sortie : la case dose la courbe. Page
+  `FX.EQ`, réglages `fx.eq.*`, gains de -12 à +12 dB, à 0 par défaut.
+- [31.C] Plafond de sortie en crête vraie, à la place du limiteur dans
+  l'app : `bus.ceiling`, de -12 à 0 dBFS, -6 par défaut, case `CEIL`
+  de la page `BUS`. Anticipation de 1 ms, sortie retardée de 54
+  échantillons. `Synth::setOutputCeiling` ; le rendu hors ligne garde
+  le limiteur au plein niveau.
+- [31.D] Manuel : sections `CLIP`, `EQ` et plafond de sortie dans
+  « Effets », `CEIL` dans « Bus », formules dans « Implémentation :
+  effets ».
+
+### Modifié
+
+- [31] Chaîne d'effets par défaut rangée dans l'ordre du signal :
+  `DIST` `LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN` (avant : `DIST`
+  `CHOR` `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN`). `FILT` et `COMB`
+  sortent de la chaîne et se posent en changeant le type d'une case.
+  Les CC 80 à 87 suivent les cases : CC 81 règle `LOFI`, CC 84 à 86
+  les envois. Rendu des 217 patchs de `patches/`
+  inchangé à l'octet près. 458 tests verts. Jamais écouté ni essayé
+  dans l'app ; 31.E (niveaux de la banque) reste à cadrer.
+
 ### Modifié
 
 - Documentation : slices 30, 31 et 32 arbitrées le 2026-12-30 dans

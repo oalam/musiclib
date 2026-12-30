@@ -92,8 +92,10 @@ TEST_CASE("la table des effets suit l'enumeration et la liste des valeurs de fxN
     REQUIRE(info.values.size() == static_cast<std::size_t>(efx::typeCount));
     CHECK(info.values[0] == "OFF");
     CHECK(info.values[efx::noise] == "NOISE");
-    // Slice 26 : plus de second dans la liste, 14 effets apres OFF.
-    CHECK(info.values.size() == 15);
+    // Slice 26 : plus de second dans la liste ; slice 31 : CLIP et EQ, 16 effets apres OFF.
+    CHECK(info.values.size() == 17);
+    CHECK(info.values[efx::clip] == "CLIP");
+    CHECK(info.values[efx::eq] == "EQ");
     CHECK(std::find(info.values.begin(), info.values.end(), "COMB2") == info.values.end());
     CHECK(findParam("fx8.value") == param::ofFx(7, efx::value));
     CHECK(findParam("fx.filt.res") == param::fxFiltRes);
@@ -774,4 +776,63 @@ TEST_CASE("une route regle un reglage de page d'effet", "[fx][synth]")
     routeTo(p, 1, source::macro2, param::ofFx(0, efx::value), -0.5f); // plage de la case : 1 pour NOISE, bornee a 0
     p.params[static_cast<std::size_t>(param::ofMacro(1))] = 1.0f;
     CHECK(level(p) < 0.8f * loud);
+}
+
+// ---- Slice 31 : CLIP et EQ ----------------------------------------------
+
+TEST_CASE("CLIP : la case regle le seuil, a 0 le son sort intact", "[fx][clip]")
+{
+    const auto dry = dryTone();
+    auto p = params();
+    put(p, 0, efx::clip, 0.0f);
+    p[param::fxClipKnee] = 0.5f; // des reglages de page sans seuil : sans effet
+    p[param::fxClipGain] = 1.0f;
+    CHECK(through(p).left == dry);
+
+    // Le son d'essai monte a 0,5 ; seuil a -12 dBFS (0,25) puis -24 dBFS (0,063).
+    const auto peak = [](const std::vector<float>& x) {
+        float top = 0.0f;
+        for (std::size_t n = 4800; n < x.size(); ++n)
+            top = std::max(top, std::abs(x[n]));
+        return top;
+    };
+    put(p, 0, efx::clip, 0.5f);
+    p[param::fxClipKnee] = 0.0f;
+    p[param::fxClipGain] = 0.0f;
+    const float half = peak(through(p).left);
+    CHECK(half > 0.22f);
+    CHECK(half < 0.25f * 1.2f); // la descente x4 ondule au-dessus du seuil
+    put(p, 0, efx::clip, 1.0f);
+    CHECK(peak(through(p).left) < 0.0631f * 1.2f);
+    // GAIN de rattrapage : + 12 dB a mi-course.
+    p[param::fxClipGain] = 0.5f;
+    CHECK(peak(through(p).left) > 0.0631f * 3.0f);
+}
+
+TEST_CASE("EQ : la case dose la courbe de la page, a 0 le son sort intact", "[fx][eq]")
+{
+    const auto dry = dryTone();
+    auto p = params();
+    put(p, 0, efx::eq, 0.0f);
+    p[param::fxEqLowGain] = 12.0f;
+    CHECK(through(p).left == dry);
+
+    // Courbe plate par defaut : la case montee seule ne change rien d'audible.
+    p[param::fxEqLowGain] = 0.0f;
+    put(p, 0, efx::eq, 1.0f);
+    const auto flat = through(p).left;
+    CHECK(testing::tone(flat, 110.0, sampleRate, 4800) == Approx(testing::tone(dry, 110.0, sampleRate, 4800)).epsilon(0.01));
+
+    // Grave + 12 dB, aigu - 12 dB : le 110 Hz monte, le 5 kHz descend ; a mi-course, la moitie des dB.
+    p[param::fxEqLowGain] = 12.0f;
+    p[param::fxEqLowFreq] = 400.0f;
+    p[param::fxEqHighGain] = -12.0f;
+    p[param::fxEqHighFreq] = 2000.0f;
+    const auto full = through(p).left;
+    const float low = testing::tone(dry, 110.0, sampleRate, 4800), high = testing::tone(dry, 5000.0, sampleRate, 4800);
+    CHECK(20.0f * std::log10(testing::tone(full, 110.0, sampleRate, 4800) / low) == Approx(11.0f).margin(1.5f));
+    CHECK(20.0f * std::log10(testing::tone(full, 5000.0, sampleRate, 4800) / high) == Approx(-11.0f).margin(1.5f));
+    put(p, 0, efx::eq, 0.5f);
+    const auto part = through(p).left;
+    CHECK(20.0f * std::log10(testing::tone(part, 110.0, sampleRate, 4800) / low) == Approx(5.5f).margin(1.0f));
 }

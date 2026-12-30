@@ -36,6 +36,8 @@ namespace misstables
         drop_.prepare(rate);
         flanger_.prepare(rate);
         dist_.prepare(rate);
+        clip_.prepare(rate);
+        eq_.prepare(rate);
         rate_ = rate;
     }
 
@@ -143,6 +145,12 @@ namespace misstables
                 f.set(cutoff, q, rate_);
         }
 
+        // CLIP : la valeur de la case est le seuil. EQ : elle dose la courbe.
+        clip_.update(values_[efx::clip], params[param::fxClipKnee], rank(params[param::fxClipShape], fx::clip::shapes),
+                     params[param::fxClipAsym], params[param::fxClipMix], params[param::fxClipGain]);
+        eq_.update({values_[efx::eq], params[param::fxEqLowFreq], params[param::fxEqLowGain], params[param::fxEqMidFreq], params[param::fxEqMidGain],
+                    params[param::fxEqMidQ], params[param::fxEqHighFreq], params[param::fxEqHighGain], params[param::fxEqGain]});
+
         const float gain = values_[efx::gain];
         gainOn_ = gain != 0.0f;
         gain_ = static_cast<float>(std::pow(10.0, gainDb * static_cast<double>(gain) / 20.0));
@@ -201,6 +209,8 @@ namespace misstables
                         if (distPlace_ == efx::filterPost)
                             distFilter(l, r);
                         break;
+                    case efx::clip: clip_.process(l, r); break;
+                    case efx::eq: eq_.process(l, r); break;
                     default: break; // GAIN, DLY, REV, CHOR : apres les inserts, quelle que soit leur case ; LFO : pas un insert
                 }
             }

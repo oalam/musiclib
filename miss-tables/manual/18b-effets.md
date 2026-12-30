@@ -22,7 +22,7 @@ Exemple, une basse salie dont on retire l'extrême grave :
 
 Trajet : somme des voix, puis les cases dans l'ordre, puis `GAIN`, puis
 les envois au bus delay / réverbe (voir « Bus : delay et réverbe »),
-puis le limiteur de sortie. Tout cela tourne à 48 kHz, après le retour du
+puis le plafond de sortie. Tout cela tourne à 48 kHz, après le retour du
 suréchantillonnage.
 
 ## Une case, un effet
@@ -68,20 +68,20 @@ pointillé. Ici le patch `fx-souffle`, puis le patch `fx-dist` :
 ## La chaîne par défaut
 
 Exemple : `bass/sub` ne cite aucune case. Sa page `FX` montre `DIST`
-`CHOR` `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN`, toutes à 0 : il sonne
+`LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN`, toutes à 0 : il sonne
 comme sans effet, et tourner l'encodeur de la case 1 le sature
 aussitôt, sans avoir à choisir un effet.
 
 | Case | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|
-| Effet | `DIST` | `CHOR` | `DLY` | `REV` | `FILT` | `LOFI` | `COMB` | `GAIN` |
+| Effet | `DIST` | `LOFI` | `EQ` | `CLIP` | `CHOR` | `DLY` | `REV` | `GAIN` |
 
 - **Une case à 0 est hors circuit** : le son du patch est le même, à
   l'échantillon près, qu'avec une case vide.
 - **Le patch surcharge case par case.** Une case qu'il cite
   (`fxN.type`) porte son effet ; les autres gardent ceux de la chaîne.
 - **Un effet ne se pose qu'une fois.** Si le patch met `REV` en case
-  1, la case 4 de la chaîne, qui portait `REV`, prend le premier effet
+  1, la case 7 de la chaîne, qui portait `REV`, prend le premier effet
   de la chaîne resté sans case : `DIST`.
 - **Il n'y a plus de case vide.** `OFF` n'est plus un choix ; un ancien
   patch qui l'écrit est lu comme s'il ne citait pas la case.
@@ -89,8 +89,20 @@ aussitôt, sans avoir à choisir un effet.
   jouent (valeur non nulle, avec leur type) ou dont l'effet n'est pas
   celui de la chaîne.
 
-Les cases 6 et 7 passeront à `EQ` et `CLIP` quand ces deux effets
-existeront.
+La chaîne se lit dans l'ordre du signal : les inserts d'abord
+(`DIST`, `LOFI`, `EQ`, `CLIP`), puis les trois envois au bus (`CHOR`,
+`DLY`, `REV`), puis `GAIN`. Pour les envois c'est un rangement, pas un
+câblage : ils sont pris après les inserts et après `GAIN`, quelle que
+soit leur case, et `CLIP` n'écrête donc jamais les échos ni la
+réverbe. Avant l'arrivée d'`EQ` et de `CLIP`, la chaîne était `DIST`
+`CHOR` `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN` ; un patch sauvé
+entre-temps garde ses cases : une case qui joue écrit toujours son
+type. `FILT` n'est plus dans la chaîne : le filtre de chaque note est
+sur la page `FILTER`, celui de la saturation sur la page `FX.DIST`, et
+`EQ` corrige le timbre de la partie. Il reste utile pour balayer toute
+la partie d'un seul potard, passe-bas d'un côté, passe-haut de
+l'autre : on le pose alors en changeant le type d'une case. `LOFI`, `COMB` et les autres effets hors
+chaîne se posent en changeant le type d'une case.
 
 ## Poser un effet dans la fenêtre
 
@@ -190,7 +202,9 @@ Ce que le menu montre :
 | `FX.DLY` | `TIME` `X` `WID` `FDBK` | `HPF` `LPF` `REV` `VOL` |
 | `FX.REV` | `PRE` `DEC` `FREQ` `GAIN` | `HPF` `LPF` – `VOL` |
 | `FX.CHOR` | `DEP` `SPD` `HPF` `WID` | `DEL` `REV` – `VOL` |
-| `BUS` | `RISE` `DRV` | |
+| `FX.EQ` | `LO.F` `LO.G` `MD.F` `MD.G` | `MD.Q` `HI.F` `HI.G` `GAIN` |
+| `FX.CLIP` | `THR` `KNEE` `SHP` `ASYM` | – – `MIX` `GAIN` |
+| `BUS` | `RISE` `DRV` | – – – `CEIL` |
 
 Les pages du delay, de la réverbe et du chorus reprennent case pour
 case celles des machines Elektron. Ces trois effets sont des envois
@@ -213,20 +227,24 @@ idée d'une page à l'autre :
 | Dessin | Ce qu'il dit | Cases |
 |---|---|---|
 | losanges emboîtés | une réinjection, de plus en plus nombreux | `FDBK`, `FBK`, `FMAX` |
-| bosse qui se déplace | une fréquence, du grave à gauche à l'aigu à droite | `LOW`, `HIGH`, `FHPF` |
-| bosse qui s'élargit | une résonance ou une ouverture | `RES`, `OPEN` |
+| bosse qui se déplace | une fréquence, du grave à gauche à l'aigu à droite | `LOW`, `HIGH`, `FHPF`, `LO.F`, `MD.F`, `HI.F` |
+| bosse qui s'élargit | une résonance ou une ouverture | `RES`, `OPEN`, `KNEE`, `MD.Q` |
 | curseur entre deux bornes | un dosage entre deux sons | `MIX` |
-| fader dans son cadre | une quantité | `RISE`, `RCH` ; rempli de points pour `LVL` du souffle |
+| fader dans son cadre | une quantité | `RISE`, `RCH`, `GAIN` de `CLIP`, `CEIL` ; rempli de points pour `LVL` du souffle |
+| curseur autour du milieu | un réglage à deux sens, neutre au centre | `BIAS`, `ASYM`, `LO.G`, `MD.G`, `HI.G`, `GAIN` d'`EQ` |
 | pente qui s'allonge | une durée de bord | `EDGE` |
 | nuage de points | une densité | `MAX` |
 | cadran à aiguille | un réglage sans image propre | `LONG`, `SHRT` |
 | nombre dans un cadre ouvert | un cran calé sur la clock | `DIV`, `RATE` |
 | mot sur une pilule | un choix court | `WAVE`, `FLT`, `SHP` |
 
+`THR`, sur la page `FX.CLIP`, reprend le dessin de la case `CLIP` : le
+sinus écrêté.
+
 **Lire les valeurs.** Sous le dessin, le nom de la case ; la valeur
 s'écrit à côté quand elle a une unité : la note du peigne à l'anglaise
-(`F2`, `A#2`), les fréquences en Hz, les durées en ms, la montée en
-dB. Les réglages sans unité s'écrivent de 0 à 127 quand on tourne
+(`F2`, `A#2`), les fréquences en Hz, les durées en ms, la montée, les
+gains et le seuil de `CLIP` en dB. Les réglages sans unité s'écrivent de 0 à 127 quand on tourne
 l'encodeur, comme sur les machines Elektron.
 
 ## Les effets
@@ -244,6 +262,8 @@ l'encodeur, comme sur les machines Elektron.
 | `DROP` | trous : des doubles croches entières sont coupées | part de trous | `FX.DROP` : part de trous à fond de course, bords |
 | `FLNG` | flanger dont le balayage suit la clock | part du son retardé et réinjection | `FX.FLNG` : durée du balayage, réinjection, retards, mélange |
 | `LFO` | fait aller et venir le niveau de la case placée juste avant lui, sur la clock | profondeur, de -1 à 1 | `FX.LFO` : période, forme, portée |
+| `CLIP` | écrêteur : coupe ce qui dépasse un seuil (voir « L'écrêteur `CLIP` ») | le seuil, de 0 dBFS (hors circuit) à -24 dBFS | `FX.CLIP` : coude, forme, asymétrie, mélange, rattrapage |
+| `EQ` | égaliseur à trois bandes (voir « L'égaliseur `EQ` ») | dosage de la courbe de la page | `FX.EQ` : fréquence et gain du grave, du médium, de l'aigu, finesse du médium, niveau de sortie |
 | `GAIN` | niveau de la partie, après les effets | de -12 à +12 dB | aucune |
 | `DLY` | envoi au delay du bus | niveau de l'envoi | `FX.DLY` : temps, ping-pong, largeur, réinjection, filtres, envoi à la réverbe, niveau |
 | `REV` | envoi à la réverbe du bus | niveau de l'envoi | `FX.REV` : pré-délai, durée, amorti des aigus, filtres de l'entrée, niveau du retour |
@@ -389,22 +409,149 @@ et `MIX` en dernière. Son filtre est à droite : `FLT` et `SHP`
 (passe-bas, passe-bande ou passe-haut selon `SHP`), en pointillé quand
 `FLT` est sur `OFF`.
 
-## Le limiteur de sortie
+## L'écrêteur `CLIP`
 
-Après les effets, un limiteur tient la sortie sous le plein niveau. Il
-est toujours en circuit. Tant que le son reste dessous, il ne fait
-rien : la sortie est la même au bit près. Quand une crête dépasse, il
-baisse le gain d'un coup, puis le laisse remonter lentement (1 dB en
-1,1 s) : la première crête sort aplatie, les suivantes passent entières
-mais plus bas.
+Écrêter, c'est couper ce qui dépasse : on fixe une hauteur, et toute
+crête plus haute est rabotée à cette hauteur. Le son devient plus
+dense (les crêtes ne prennent plus de place) et plus dur (un sommet
+plat ajoute des harmoniques). C'est le geste du kick de techno qu'on
+« tape dans le clipper » pour le rendre plus fort sans que sa crête
+monte.
 
-Conséquence : 16 voix tenues au niveau par défaut dépassent le plein
-niveau et font baisser tout le son de plusieurs dB, pendant plusieurs
-secondes. Ce n'est plus un écrêtage, c'est un volume qui plonge. Le
-remède est dans le patch : `amp.level` plus bas, ou `GAIN` négatif.
+La différence avec `DIST` : la saturation pousse le son dans une forme
+et rattrape le niveau, on règle un caractère. L'écrêteur ne touche
+pas ce qui passe sous le seuil et ne rattrape rien : on règle une
+hauteur, en dB.
+
+Exemple : un kick dont la crête sort à -3 dBFS, à tenir à -9 dBFS.
+
+1. Page `FX`, monter la case 4 (`CLIP` dans la chaîne par défaut)
+   jusqu'à lire `-9.0DB` : c'est le seuil. Le dessin de la case montre
+   un sinus dont les sommets s'aplatissent.
+2. `X` jusqu'à la page `FX.CLIP`. `THR` est le même réglage que la
+   case : les deux bougent ensemble.
+3. `KNEE` vers 40 : le sommet s'arrondit, le son est moins dur.
+4. `GAIN` vers 32 (+6 dB) : le kick écrêté remonte à -3 dBFS, plus
+   dense qu'au départ.
+
+| Case de la page | Ce qu'elle règle | Écriture |
+|---|---|---|
+| `THR` | le seuil : la valeur de la case d'effet, de 0 (hors circuit) à -24 dBFS, en parts égales de dB (mi-course : -12 dBFS) | en dBFS |
+| `KNEE` | le coude : à 0 l'écrêtage est dur, un angle vif ; plus haut, l'arrondi commence sous le seuil (à 64, à la moitié du seuil) | 0 à 127 |
+| `SHP` | la forme de l'arrondi : `HARD` rejoint le seuil le plus tôt, `SOFT` plus tard, `TANH` s'en approche sans jamais le toucher | pilule |
+| `ASYM` | l'asymétrie : à droite le seuil du bas descend (jusqu'à 12 dB sous celui du haut), à gauche celui du haut ; au milieu les deux sont égaux | -64 à 63 |
+| `MIX` | part du son écrêté ; à 0 le son direct seul | 0 à 127 |
+| `GAIN` | rattrapage après l'écrêtage, de 0 à +24 dB | en dB |
+
+- **Coude à 0, les trois formes donnent le même son** : `SHP` ne
+  s'entend que si `KNEE` est ouvert.
+- **Le seuil est une hauteur absolue**, pas une dose : un son faible
+  passe sous le seuil sans être touché. Sur un patch qui sort bas,
+  il faut descendre la case loin avant d'entendre quoi que ce soit.
+- **`ASYM` ajoute du continu** : un son raboté d'un seul côté n'est
+  plus centré. Rien ne le retire après `CLIP` ; à doser à l'oreille.
+- **Le calcul se fait à 4 fois la cadence**, comme `DIST`, pour que
+  les harmoniques de l'angle ne se replient pas dans le grave. En
+  circuit, l'effet retarde la partie de 35 échantillons (0,7 ms).
+- **Ce n'est pas le plafond de sortie.** Le retour à 48 kHz laisse de
+  petits dépassements au-dessus du seuil (jusqu'à 1 dB sur un sommet
+  plat). La crête de la sortie est tenue plus loin, par le plafond.
+
+## L'égaliseur `EQ`
+
+Un égaliseur monte ou baisse des zones du spectre : plus de grave,
+moins de médium, plus d'air. C'est la tranche de console, avec ses
+trois boutons grave, médium, aigu. Ici il agit sur la partie entière,
+après les voix, et sert à faire tenir un patch à côté des autres : un
+pad dont on retire le bas pour laisser la basse, une basse dont on
+creuse le médium.
+
+Trois bandes : une **étagère basse** (tout ce qui est sous `LO.F`
+monte ou baisse du même nombre de dB), une **cloche** médium (une
+bosse ou un creux autour de `MD.F`, plus ou moins large selon `MD.Q`),
+une **étagère haute** (tout ce qui est au-dessus de `HI.F`).
+
+Exemple : retirer le bas d'un pad et lui donner de l'air.
+
+1. Page `FX`, monter la case 3 (`EQ`) à fond : rien ne change encore,
+   la courbe de la page est plate par défaut. Le dessin de la case
+   montre une ligne droite.
+2. `X` jusqu'à la page `FX.EQ`. `LO.F` vers 250 Hz, `LO.G` à -9 dB :
+   le bas s'efface, la ligne du dessin plonge à gauche.
+3. `HI.F` vers 8 kHz, `HI.G` à +4 dB : la ligne remonte à droite.
+4. Revenir à la case 3 et la baisser à mi-course : la courbe est
+   jouée à moitié (-4,5 dB en bas, +2 dB en haut). La case est le
+   dosage de toute la courbe, c'est elle qu'on tourne en jouant.
+
+| Case de la page | Ce qu'elle règle | Plage | Défaut |
+|---|---|---|---|
+| `LO.F` | pied de l'étagère basse | 40 à 800 Hz | 120 Hz |
+| `LO.G` | gain du grave | -12 à +12 dB | 0 |
+| `MD.F` | centre de la cloche | 200 Hz à 8 kHz | 1 kHz |
+| `MD.G` | gain de la cloche | -12 à +12 dB | 0 |
+| `MD.Q` | finesse de la cloche : 0,3 très large, 8 très étroite | 0,3 à 8 | 0,7 |
+| `HI.F` | pied de l'étagère haute | 1,5 à 16 kHz | 6 kHz |
+| `HI.G` | gain de l'aigu | -12 à +12 dB | 0 |
+| `GAIN` | niveau de sortie de l'effet, pour rattraper ce que la courbe ajoute ou retire | -12 à +12 dB | 0 |
+
+- **La case dose tout** : les quatre gains en dB sont multipliés par
+  la valeur de la case. À 0 l'effet est hors circuit, à fond la page
+  est jouée entière. Une route ou un CC vers la case fait donc
+  apparaître et disparaître la correction.
+- **Monter la case ne suffit pas** : tant que les gains de la page
+  sont à 0, la courbe est plate. C'est le même piège que la page
+  `BUS` sans envoi.
+- **Sa place dans la chaîne compte.** Avant `DIST`, l'égaliseur
+  choisit ce qui sature ; après, il corrige le résultat. Dans la
+  chaîne par défaut il est en case 3, après `DIST` et `LOFI`, avant
+  `CLIP`.
+
+## Le plafond de sortie
+
+Tout à la fin, après les deux parties, les échos, la réverbe et
+l'overdrive du bus, un plafond tient la crête de la sortie sous une
+hauteur réglée : **-6 dBFS par défaut**. C'est un garde-fou pour la
+sono : quoi qu'on joue, quel que soit le patch, la sortie de l'app ne
+passe pas cette hauteur. Il remplace le limiteur au plein niveau des
+versions d'avant.
+
+Exemple : un accord de 16 voix sur `pad/nappe` dépasse -6 dBFS. Le
+plafond baisse tout le son juste avant la crête, de ce qu'il faut pour
+qu'elle sorte à -6 dBFS, puis laisse le volume remonter lentement
+(1 dB en 1,1 s environ). Une note seule, loin sous le plafond, sort
+telle quelle.
+
+- **Il ne fait que baisser.** Un son faible n'est pas remonté : ce
+  n'est pas un volume automatique. Pour mettre deux patchs à égalité,
+  il y a la case `VOL` de la page `AMP` (clé `level` du patch).
+- **Il mesure la crête vraie**, celle de l'onde entre deux
+  échantillons, pas seulement celle des échantillons : c'est elle que
+  le convertisseur de la carte son rend.
+- **Il regarde 1 ms en avance** : le gain descend en ligne droite
+  avant la crête, il ne claque pas et n'aplatit pas le sommet. Le
+  prix : la sortie de l'app est retardée de 54 échantillons (1,1 ms).
+- **Sous le plafond, rien ne change** : le gain vaut exactement 1, le
+  son sort au bit près, seulement retardé.
+- **Il se règle** : case `CEIL` de la page `BUS`, de -12 à 0 dBFS
+  (`bus.ceiling`). C'est un réglage du bus : il voyage avec le patch
+  qui porte le bus (« Bus », « Où vivent ces réglages »).
+- **Le rendu hors ligne ne passe pas par lui.** `miss-tables-render`
+  garde le limiteur au plein niveau : les fichiers rendus et les
+  niveaux relevés dans ce manuel ne bougent pas.
+
+Conséquence, comme avant mais 6 dB plus tôt : un patch qui tape
+souvent le plafond voit son volume plonger pendant plusieurs
+secondes. Ce n'est pas un écrêtage, c'est un volume qui baisse. Le
+remède est dans le patch : `VOL` ou `amp.level` plus bas, `GAIN`
+négatif, ou `CLIP` sur les crêtes.
 
 ## Pièges
 
+- **`EQ` monté sans courbe ne fait rien.** Ses gains sont à 0 par
+  défaut : la case dose une courbe plate. Régler d'abord la page
+  `FX.EQ`.
+- **`CLIP` ne s'entend pas sur un son faible.** Son seuil est une
+  hauteur en dBFS, pas une dose : sous le seuil, le son passe intact.
 - **`LOFI` dépend du niveau qui entre.** Une note seule sature peu, un
   accord sature beaucoup. Placer `GAIN` ne change rien à cela : il agit
   toujours après les effets. Baisser `amp.level` adoucit la saturation.
@@ -567,7 +714,7 @@ flanger balaie-t-il sans clic et sans gonfler le grave.
 
 | Nom | Rôle | Plage | Défaut |
 |---|---|---|---|
-| `fxN.type` | effet porté par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`, `DIST`, `GATE`, `DROP`, `FLNG`, `LFO` (`OFF` : ancien patch seulement, lu comme une case non citée) | l'effet de la chaîne par défaut pour cette case |
+| `fxN.type` | effet porté par la case `N` (1 à 8) | `OFF`, `FILT`, `KILL`, `LOFI`, `COMB`, `CHOR`, `NOISE`, `GAIN`, `DLY`, `REV`, `DIST`, `GATE`, `DROP`, `FLNG`, `LFO`, `CLIP`, `EQ` (`OFF` : ancien patch seulement, lu comme une case non citée) | l'effet de la chaîne par défaut pour cette case |
 | `fxN.value` | niveau de la case `N` ; destination de route | 0 à 1 ; -1 à 1 pour `FILT`, `GAIN` et `LFO` | 0 |
 
 Réglages de page. Ils ne s'écrivent dans le patch que s'ils s'écartent
@@ -605,6 +752,22 @@ route.
 | `fx.lfo.rate` | `FX.LFO` `RATE` | période de la case `LFO` : 8, 4, 2, 1 mesures, 1/2 à 1/16 de mesure | `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`, `1/8`, `1/16` | `1B` | non |
 | `fx.lfo.wave` | `FX.LFO` `WAVE` | forme de la case `LFO` | `TRI`, `SAW`, `SQR`, `RND` | `TRI` | non |
 | `fx.lfo.reach` | `FX.LFO` `RCH` | portée de la case `LFO` à fond, en part de la course de sa cible | 0 à 1 | 0.5 | oui |
+| `fx.clip.knee` | `FX.CLIP` `KNEE` | coude : 0 écrêtage dur, 1 arrondi dès le zéro | 0 à 1 | 0 | oui |
+| `fx.clip.shape` | `FX.CLIP` `SHP` | forme de l'arrondi | `HARD`, `SOFT`, `TANH` | `HARD` | non |
+| `fx.clip.asym` | `FX.CLIP` `ASYM` | asymétrie : positif, le seuil du bas descend, jusqu'à 12 dB ; négatif, celui du haut | -1 à 1 | 0 | oui |
+| `fx.clip.mix` | `FX.CLIP` `MIX` | part du son écrêté (0 : direct seul) | 0 à 1 | 1 | oui |
+| `fx.clip.gain` | `FX.CLIP` `GAIN` | rattrapage après l'écrêtage : 0 à 1 pour 0 à +24 dB | 0 à 1 | 0 | oui |
+| `fx.eq.low.freq` | `FX.EQ` `LO.F` | pied de l'étagère basse, en Hz | 40 à 800 | 120 | oui, en octaves |
+| `fx.eq.low.gain` | `FX.EQ` `LO.G` | gain du grave, en dB | -12 à 12 | 0 | oui |
+| `fx.eq.mid.freq` | `FX.EQ` `MD.F` | centre de la cloche, en Hz | 200 à 8 000 | 1 000 | oui, en octaves |
+| `fx.eq.mid.gain` | `FX.EQ` `MD.G` | gain de la cloche, en dB | -12 à 12 | 0 | oui |
+| `fx.eq.mid.q` | `FX.EQ` `MD.Q` | finesse de la cloche (Q) | 0.3 à 8 | 0.7 | oui, en octaves |
+| `fx.eq.high.freq` | `FX.EQ` `HI.F` | pied de l'étagère haute, en Hz | 1 500 à 16 000 | 6 000 | oui, en octaves |
+| `fx.eq.high.gain` | `FX.EQ` `HI.G` | gain de l'aigu, en dB | -12 à 12 | 0 | oui |
+| `fx.eq.gain` | `FX.EQ` `GAIN` | niveau de sortie de l'effet, en dB | -12 à 12 | 0 | oui |
+
+Le seuil de `CLIP` (`THR`) n'a pas de nom propre : c'est le
+`fxN.value` de la case qui porte `CLIP`.
 
 Les réglages du delay et de la réverbe (pages `FX.DLY`, `FX.REV` et
 `BUS`) sont dans la note « Bus : delay et réverbe ».

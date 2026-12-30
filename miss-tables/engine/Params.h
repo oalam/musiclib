@@ -171,15 +171,21 @@ namespace misstables
         enum Param { type, value, count };
         enum Type { off, filt, kill, lofi, comb, chor, noise, gain, dly, rev, dist,
                     gate, drop, flng, // 7.D : effets cales sur la clock
-                    lfo, typeCount }; // 7.E : LFO de case, module la case d'avant
+                    lfo,              // 7.E : LFO de case, module la case d'avant
+                    clip, eq, typeCount }; // 31 : ecreteur a seuil, egaliseur a trois bandes
         // Filtre de DIST (slice 7.F.2) : sa place (fx.dist.filter) et sa forme (fx.dist.shape).
         enum DistFilter { filterOff, filterPre, filterPost, distFilterCount };
         enum DistShape { shapeLow, shapeBand, shapeHigh, distShapeCount };
         inline constexpr int cases = 8;
         // Chaine d'effets par defaut (ARBITRAGES.md, slice 30) : l'effet que
         // porte chaque case d'un patch qui ne la cite pas, a 0 (hors
-        // circuit). Les cases 6 et 7 passeront a EQ et CLIP avec la slice 31.
-        inline constexpr std::array<int, cases> chain{dist, chor, dly, rev, filt, lofi, comb, gain};
+        // circuit). Rangee dans l'ordre du signal depuis la slice 31 : les
+        // inserts a gauche, les envois au bus (CHOR, DLY, REV, pris apres
+        // les inserts quelle que soit leur case) a droite, GAIN en dernier.
+        // FILT n'y est plus : il double la page FILTER de la voix et le
+        // filtre de DIST ; il se pose en changeant le type d'une case.
+        // Avant elle : DIST CHOR DLY REV FILT LOFI COMB GAIN.
+        inline constexpr std::array<int, cases> chain{dist, lofi, eq, clip, chor, dly, rev, gain};
         // Pose la chaine dans les cases non citees. `types` : le type de
         // chaque case, celui du patch pour une case citee ; `cited` : vrai si
         // le patch cite la case. Un effet ne se pose qu'une fois : une case
@@ -288,11 +294,26 @@ namespace misstables
         inline constexpr int fxFlngHpf = fxCombMax + 9;
         inline constexpr int fxFlngMix = fxCombMax + 10;
         inline constexpr int fxLfoReach = fxCombMax + 11;
-        inline constexpr int count = fxLfoReach + 1;
+        // Slice 31, a la suite : reglages de page de CLIP (le seuil est la
+        // valeur de sa case) et d'EQ.
+        inline constexpr int fxClipKnee = fxLfoReach + 1;
+        inline constexpr int fxClipShape = fxClipKnee + 1;
+        inline constexpr int fxClipAsym = fxClipKnee + 2;
+        inline constexpr int fxClipMix = fxClipKnee + 3;
+        inline constexpr int fxClipGain = fxClipKnee + 4;
+        inline constexpr int fxEqLowFreq = fxClipGain + 1;
+        inline constexpr int fxEqLowGain = fxEqLowFreq + 1;
+        inline constexpr int fxEqMidFreq = fxEqLowFreq + 2;
+        inline constexpr int fxEqMidGain = fxEqLowFreq + 3;
+        inline constexpr int fxEqMidQ = fxEqLowFreq + 4;
+        inline constexpr int fxEqHighFreq = fxEqLowFreq + 5;
+        inline constexpr int fxEqHighGain = fxEqLowFreq + 6;
+        inline constexpr int fxEqGain = fxEqLowFreq + 7;
+        inline constexpr int count = fxEqGain + 1;
         // Reglage de page d'un effet (ARBITRAGES.md, slice 26) : tout fx.* hors
         // des 8 cases. Sauver ne l'ecrit que s'il s'ecarte de son defaut.
         // fx.chor.rate n'en est plus un (slice 26.G) : le chorus est au bus.
-        constexpr bool isFxSetting(int id) { return ((id >= fxFiltRes && id <= fxLfoWave) || (id >= fxCombNote && id <= fxLfoReach)) && id != fxChorRate; }
+        constexpr bool isFxSetting(int id) { return ((id >= fxFiltRes && id <= fxLfoWave) || (id >= fxCombNote && id <= fxEqGain)) && id != fxChorRate; }
 
         constexpr int ofOp(int o, op::Param p) { return o * perOp + static_cast<int>(p); }
         constexpr int ofEnv(int e, env::Param p) { return envFirst + e * env::count + static_cast<int>(p); }

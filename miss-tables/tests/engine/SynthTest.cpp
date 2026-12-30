@@ -812,3 +812,61 @@ TEST_CASE("le niveau du patch monte la sortie de la partie de ses dB")
     CHECK(peakAt(6.0f) == Catch::Approx(flat * std::pow(10.0f, 6.0f / 20.0f)).epsilon(0.01));
     CHECK(peakAt(-12.0f) == Catch::Approx(flat * std::pow(10.0f, -12.0f / 20.0f)).epsilon(0.01));
 }
+
+// ---- Slice 31.C : plafond de sortie -------------------------------------
+
+namespace
+{
+    // 16 voix a plein niveau, rendues avec ou sans plafond ; rend le canal gauche.
+    std::vector<float> loud(bool ceiling, float db = bus::ceilingDb)
+    {
+        Synth synth;
+        synth.setOutputCeiling(ceiling);
+        synth.loadPatch(testing::singleSine());
+        synth.setBus(bus::ceiling, db);
+        for (int n = 0; n < numVoices; ++n)
+            synth.noteOn(40 + n, 1.0f);
+        return testing::run(synth, 400);
+    }
+}
+
+TEST_CASE("plafond de sortie : ferme par defaut, la sortie est celle du limiteur", "[ceiling]")
+{
+    Synth plain;
+    CHECK_FALSE(plain.outputCeiling());
+    CHECK(defaultBus()[bus::ceiling] == -6.0f);
+    const auto& info = busTable()[bus::ceiling];
+    CHECK(info.min == -12.0f);
+    CHECK(info.max == 0.0f);
+    // Le reglage du bus ne change rien tant que le plafond est ferme (rendu hors ligne).
+    CHECK(loud(false, -12.0f) == loud(false, 0.0f));
+}
+
+TEST_CASE("plafond de sortie : ouvert, la crete vraie reste sous bus.ceiling", "[ceiling]")
+{
+    const auto free = loud(false);
+    const auto capped = loud(true);
+    const auto late = static_cast<std::size_t>(4800);
+    CHECK(fx::Ceiling::truePeak(free.data() + late, static_cast<int>(free.size() - late)) > 0.55f); // sans plafond : au-dessus de -6 dBFS
+    CHECK(fx::Ceiling::truePeak(capped.data(), static_cast<int>(capped.size())) < 0.5012f * 1.03f); // -6 dBFS
+    CHECK(fx::Ceiling::truePeak(capped.data() + late, static_cast<int>(capped.size() - late)) > 0.2f);
+    const auto lower = loud(true, -12.0f);
+    CHECK(fx::Ceiling::truePeak(lower.data(), static_cast<int>(lower.size())) < 0.2512f * 1.03f);
+}
+
+TEST_CASE("plafond de sortie : sous le plafond, le son n'est que retarde", "[ceiling]")
+{
+    const auto quiet = [](bool ceiling)
+    {
+        Synth synth;
+        synth.setOutputCeiling(ceiling);
+        synth.loadPatch(testing::singleSine());
+        synth.noteOn(57, 0.8f);
+        return testing::run(synth, 100);
+    };
+    const auto direct = quiet(false);
+    const auto delayed = quiet(true);
+    const auto late = static_cast<std::size_t>(fx::Ceiling::latency());
+    for (std::size_t n = late; n < delayed.size(); ++n)
+        REQUIRE(delayed[n] == direct[n - late]);
+}

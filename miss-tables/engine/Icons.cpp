@@ -756,6 +756,49 @@ namespace misstables::icon
             }
         }
 
+        // CLIP (slice 31.A) : un sinus ecrete. Le seuil descend avec la case
+        // (dessine de la crete a un cinquieme de la crete), le coude, la
+        // forme et l'asymetrie sont ceux de la page. A 0 : sinus pointille.
+        void drawClip(const Pen& pen, const Patch& patch, float amount)
+        {
+            for (int i = 0; i < pen.w; i += 3) // axe du zero
+                pen.set(i, H / 2);
+            if (amount <= 0.0f)
+                return pen.curve([](float x) { return 0.5f + 0.45f * std::sin(2.0f * pi * x); }, true);
+            const float knee = value(patch, param::fxClipKnee), asym = value(patch, param::fxClipAsym);
+            const int shape = rank(patch, param::fxClipShape, fx::clip::shapes);
+            const float threshold = 1.0f - 0.8f * std::clamp(amount, 0.0f, 1.0f);
+            const float lowered = threshold * (1.0f - 0.75f * std::abs(std::clamp(asym, -1.0f, 1.0f))); // 12 dB a fond
+            const float high = asym < 0.0f ? lowered : threshold, low = asym > 0.0f ? lowered : threshold;
+            pen.curve([=](float x)
+                      {
+                          const float s = std::sin(2.0f * pi * x);
+                          const float y = s >= 0.0f ? high * fx::clip::curve(s / high, knee, shape) : -low * fx::clip::curve(-s / low, knee, shape);
+                          return 0.5f + 0.45f * y;
+                      });
+        }
+
+        // Les reglages d'EQ d'un patch, doses par amount.
+        fx::Eq::Settings eqOf(const Patch& patch, float amount)
+        {
+            return {amount, value(patch, param::fxEqLowFreq), value(patch, param::fxEqLowGain), value(patch, param::fxEqMidFreq), value(patch, param::fxEqMidGain),
+                    value(patch, param::fxEqMidQ), value(patch, param::fxEqHighFreq), value(patch, param::fxEqHighGain), value(patch, param::fxEqGain)};
+        }
+
+        // EQ (slice 31.B) : la courbe jouee, de 20 Hz a 20 kHz, +/- 15 dB de
+        // haut en bas. A 0 : la ligne plate, en pointille.
+        void drawEq(const Pen& pen, const Patch& patch, float amount)
+        {
+            if (amount <= 0.0f)
+                return pen.curve([](float) { return 0.5f; }, true);
+            const fx::Eq::Settings settings = eqOf(patch, std::clamp(amount, 0.0f, 1.0f));
+            pen.curve([&settings](float x)
+                      {
+                          const double hz = 20.0 * std::pow(1000.0, static_cast<double>(x));
+                          return 0.5f + static_cast<float>(fx::Eq::responseDb(settings, hz, sampleRate)) / 30.0f;
+                      });
+        }
+
         // La case d'effet c : le dessin de l'effet qu'elle porte.
         void drawEffect(const Pen& pen, const Patch& patch, int c)
         {
@@ -786,6 +829,8 @@ namespace misstables::icon
                 case efx::dly: fi::echoes(pen, std::max(0.0f, v), value(patch, busFirst + bus::delayFeedback), echoStep(patch), false); break;
                 case efx::rev: fi::rev(pen, std::max(0.0f, v)); break;
                 case efx::dist: drawDist(pen, rank(patch, param::fxDistType, fx::dist::types), v, value(patch, param::fxDistBias)); break;
+                case efx::clip: drawClip(pen, patch, v); break;
+                case efx::eq: drawEq(pen, patch, v); break;
                 default: drawLevel(pen, std::clamp(std::abs(v), 0.0f, 1.0f)); break; // effet sans dessin : sa valeur en barre
             }
         }
@@ -1298,8 +1343,13 @@ namespace misstables::icon
             return Kind::choice;
         if (id == param::fxFiltRes || id == param::fxNoiseLevel || id == param::fxNoiseRes || id == param::fxDistMix || id == param::fxDistRes || id == param::fxFlngFeedback)
             return Kind::level;
-        if (id == param::fxDistBias)
+        if (id == param::fxDistBias || id == param::fxClipAsym // un reglage a deux sens : le curseur autour du milieu
+            || id == param::fxEqLowGain || id == param::fxEqMidGain || id == param::fxEqHighGain || id == param::fxEqGain)
             return Kind::pan;
+        if (id == param::fxClipShape)
+            return Kind::choice;
+        if (id >= param::fxClipKnee && id <= param::fxEqGain) // pictogrammes de settingSign
+            return Kind::level;
         if (id == param::fxDistFilter || id == param::fxDistShape || id == param::filterRouting || id == param::fxLfoWave)
             return Kind::choice;
         // Pages de reglages des effets (slice 26.B) : les anciens seconds
@@ -1458,8 +1508,14 @@ namespace misstables::icon
                 sign = Sign::width;
             else if (id == param::fxNoiseLow || id == param::fxNoiseHigh || id == param::fxFlngHpf)
                 sign = Sign::peak;
-            else if (id == param::fxDistMix || id == param::fxFlngMix)
+            else if (id == param::fxDistMix || id == param::fxFlngMix || id == param::fxClipMix)
                 sign = Sign::mix;
+            else if (id == param::fxClipKnee || id == param::fxEqMidQ)
+                sign = Sign::width;
+            else if (id == param::fxClipGain || id == busFirst + bus::ceiling)
+                sign = Sign::fader;
+            else if (id == param::fxEqLowFreq || id == param::fxEqMidFreq || id == param::fxEqHighFreq)
+                sign = Sign::peak;
             else if (id == param::fxNoiseRise || id == param::fxLfoReach)
                 sign = Sign::fader;
             else if (id == param::fxGateEdge)
@@ -1970,6 +2026,9 @@ namespace misstables::icon
             // DIST : le type en clair, la courbe seule ne le nomme pas.
             if (static_cast<int>(value(patch, param::ofFx(c, efx::type))) == efx::dist)
                 return fx::dist::names[static_cast<std::size_t>(rank(patch, param::fxDistType, fx::dist::types))];
+            // CLIP : le seuil en dBFS, c'est lui que la case regle.
+            if (static_cast<int>(value(patch, param::ofFx(c, efx::type))) == efx::clip)
+                return v <= 0.0f ? std::string("OFF") : shown(number("%.1fDB", fx::clip::floorDb * static_cast<double>(std::min(v, 1.0f))));
             return {};
         }
         if (isBus(id))
@@ -1988,11 +2047,20 @@ namespace misstables::icon
                 case bus::chorusDepth: return shown(number("%.1fMS", static_cast<double>(v)));
                 case bus::chorusSpeed: return shown(number("%.2fHZ", static_cast<double>(v)));
                 case bus::chorusHpf: return v <= 0.0f ? std::string("OFF") : shown(hertz(v));
+                case bus::ceiling: return shown(number("%+.1fDB", static_cast<double>(v)));
                 default: return {};
             }
         }
-        if (id == param::fxDistFreq || id == param::fxNoiseLow || id == param::fxNoiseHigh || id == param::fxFlngHpf)
+        if (id == param::fxDistFreq || id == param::fxNoiseLow || id == param::fxNoiseHigh || id == param::fxFlngHpf
+            || id == param::fxEqLowFreq || id == param::fxEqMidFreq || id == param::fxEqHighFreq)
             return shown(hertz(v));
+        // CLIP et EQ (slice 31) : les dB en clair.
+        if (id == param::fxEqLowGain || id == param::fxEqMidGain || id == param::fxEqHighGain || id == param::fxEqGain)
+            return shown(number("%+.1fDB", static_cast<double>(v)));
+        if (id == param::fxEqMidQ)
+            return shown(number("%.2f", static_cast<double>(v)));
+        if (id == param::fxClipGain)
+            return shown(number("%+.1fDB", fx::clip::gainDb * static_cast<double>(v)));
         // Pages de reglages des effets (slice 26.B) : l'unite reelle quand elle parle.
         if (id == param::fxCombNote)
         {
@@ -2112,8 +2180,12 @@ namespace misstables::icon
             return shown(number("%.0f", std::round(static_cast<double>(std::clamp(v, 0.0f, 1.0f)) * 127.0)));
         }
         // Case d'effet : sa dose, le repos n'ecrit que le type de DIST.
-        if (fxCaseOf(id) >= 0)
+        if (const int c = fxCaseOf(id); c >= 0)
+        {
+            if (static_cast<int>(value(patch, param::ofFx(c, efx::type))) == efx::clip) // CLIP : son seuil en dBFS
+                return label(id, patch);
             return shown(elektron(id, patch));
+        }
         if (std::string text = label(id, patch); !text.empty())
             return text;
         const ParamInfo& info = infoOf(id);
@@ -2216,7 +2288,7 @@ namespace misstables::icon
                                                                              "DELAY PINGPONG", "DELAY WIDTH", "DELAY HPF", "DELAY LPF", "DELAY REVERB SEND", "DELAY VOLUME",
                                                                              "REVERB PREDELAY", "REVERB SHELF FREQ", "REVERB SHELF GAIN", "REVERB LPF", "REVERB VOLUME",
                                                                              "CHORUS DEPTH", "CHORUS SPEED", "CHORUS HPF", "CHORUS WIDTH", "CHORUS DELAY SEND", "CHORUS REVERB SEND",
-                                                                             "CHORUS VOLUME"};
+                                                                             "CHORUS VOLUME", "OUTPUT CEILING"};
             return std::string(titles[static_cast<std::size_t>(id - busFirst)]);
         }
         if (const int c = fxCaseOf(id); c >= 0)
@@ -2548,7 +2620,14 @@ namespace misstables::icon
             // Le bus, derniere page du menu des reglages : la montee du delay
             // et l'overdrive. Le coupe-bas commun a laisse la place aux HPF
             // du delay et de la reverbe (slice 26.F).
-            fxPage("BUS", {busFirst + bus::delayRise, busFirst + bus::drive, -1, -1, -1, -1, -1, -1}, {"RISE", "DRV", "", "", "", "", "", ""});
+            // EQ (slice 31.B) : les trois bandes de gauche a droite, le gain
+            // de sortie en derniere case.
+            fxPage("FX.EQ", {param::fxEqLowFreq, param::fxEqLowGain, param::fxEqMidFreq, param::fxEqMidGain,
+                             param::fxEqMidQ, param::fxEqHighFreq, param::fxEqHighGain, param::fxEqGain},
+                   {"LO.F", "LO.G", "MD.F", "MD.G", "MD.Q", "HI.F", "HI.G", "GAIN"});
+            // Le plafond de sortie en derniere case (slice 31.C).
+            fxPage("BUS", {busFirst + bus::delayRise, busFirst + bus::drive, -1, -1, -1, -1, -1, busFirst + bus::ceiling},
+                   {"RISE", "DRV", "", "", "", "", "", "CEIL"});
             return t;
         }();
         return table;
@@ -2652,6 +2731,19 @@ namespace misstables::icon
         return nullptr;
     }
 
+    const Page& clipPage(int c)
+    {
+        static const std::vector<Page> table = []
+        {
+            std::vector<Page> t;
+            for (int each = 0; each < efx::cases; ++each)
+                t.push_back({"FX.CLIP", {param::ofFx(each, efx::value), param::fxClipKnee, param::fxClipShape, param::fxClipAsym, -1, -1, param::fxClipMix, param::fxClipGain},
+                             {"THR", "KNEE", "SHP", "ASYM", "", "", "MIX", "GAIN"}, {}});
+            return t;
+        }();
+        return table[static_cast<std::size_t>(std::clamp(c, 0, efx::cases - 1))];
+    }
+
     const Page* effectPage(int type)
     {
         switch (type)
@@ -2667,6 +2759,9 @@ namespace misstables::icon
             case efx::drop: return findPage("FX.DROP");
             case efx::flng: return findPage("FX.FLNG");
             case efx::lfo: return findPage("FX.LFO");
+            case efx::eq: return findPage("FX.EQ");
+            case efx::clip: // la case de CLIP dans la chaine d'usine
+                return &clipPage(static_cast<int>(std::find(efx::chain.begin(), efx::chain.end(), static_cast<int>(efx::clip)) - efx::chain.begin()));
             default: return nullptr; // OFF, et KILL, LOFI, GAIN : un niveau, rien d'autre a regler
         }
     }
@@ -2682,7 +2777,9 @@ namespace misstables::icon
             if (seen[static_cast<std::size_t>(type)])
                 continue;
             seen[static_cast<std::size_t>(type)] = true;
-            if (const Page* page = effectPage(type))
+            if (type == efx::clip) // sa page double le seuil : celui de cette case
+                out.push_back(&clipPage(c));
+            else if (const Page* page = effectPage(type))
                 out.push_back(page);
         }
         out.push_back(findPage("BUS"));

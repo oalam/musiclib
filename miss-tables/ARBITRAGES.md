@@ -9771,7 +9771,7 @@ verrou sur un pas. 8. `Cmd` + `S`, patch rechargé : le CC 23 vaut
 toujours. 9. CC vers `bus.delay.feedback` : la queue s'allonge, le
 témoin de retouche ne s'allume pas.
 
-## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33 ; slices 30, 31 et 32 arbitrées le même jour, slice 33 à confirmer ; slice 30 codée)
+## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33 ; slices 30, 31 et 32 arbitrées le même jour, slice 33 à confirmer ; slice 30 codée, slice 31 codée de 31.A à 31.D)
 
 Notes de l'utilisateur, telles quelles :
 
@@ -9948,7 +9948,7 @@ d'`OFF`. 4. `X` : 6 pages d'effets puis `BUS`. 5. `Cmd` + `S` puis
 relire le fichier : seule la case montée y est. 6. Charger un patch à
 `REV` en case 1 (`perc/shaker`) : `DIST` est passé en case 4.
 
-## Slice 31 : effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS (cadrée et arbitrée le 2026-12-30 : propositions 1 à 9 confirmées, questions tranchées ; rien de codé)
+## Slice 31 : effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS (cadrée et arbitrée le 2026-12-30 : propositions 1 à 9 confirmées, questions tranchées ; 31.A à 31.D codées le 2026-12-30, v0.85.0, jamais écoutées ; 31.E à cadrer)
 
 **Ce qui existe** : `DIST` a un type `HARD` (borne à -1 / +1), mais
 c'est une saturation : drive de 0 à +36 dB, niveau de sortie compensé
@@ -10041,6 +10041,85 @@ level, oui ») :
 **Découpage proposé** : 31.A `CLIP` ; 31.B `EQ` ; 31.C plafond de
 sortie réglable, en crête vraie ; 31.D manuel ; 31.E niveaux de la
 banque (proposition 9).
+
+### État de la slice 31 (31.A à 31.D codées le 2026-12-30, v0.85.0, 458 tests verts, jamais écoutées ni essayées dans l'app ; 31.E non cadrée)
+
+- **`CLIP`** (31.A, propositions 1, 2, 5) : `fx::Clip` dans `libs/fx`,
+  type `CLIP` en fin de table (rang 15). La case règle le seuil :
+  -24 dB x valeur. Page `FX.CLIP` : `THR` `KNEE` `SHP` `ASYM` – –
+  `MIX` `GAIN`. `THR` est la valeur de la case elle-même : la page est
+  hors de `icon::pages()`, une par case (`icon::clipPage`), et le menu
+  `FXSET` prend celle de la case qui porte `CLIP`. Formes : `HARD`
+  (cubique), `SOFT` (parabole), `TANH` ; à `KNEE` 0 les trois sont le
+  même écrêtage dur. `ASYM` abaisse un seuil de 12 dB au plus.
+  Suréchantillonnage x4 par les demi-bandes de `DIST`, retard de 35
+  échantillons en circuit.
+- **`EQ`** (31.B, propositions 3 à 5) : `fx::Eq`, type `EQ` (rang 16),
+  étagère basse, cloche, étagère haute, gain de sortie ; la case
+  multiplie tous les dB. Page `FX.EQ`.
+- **Chaîne d'usine**, arbitrée le 2026-12-30 après le code (« le
+  rangement : DIST FILT EQ CLIP CHOR DLY REV GAIN », puis « on met
+  LOFI » à la place de `FILT`, jugé redondant avec la page `FILTER`) :
+  `DIST` `LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN`, les inserts à
+  gauche, les envois au bus à droite, `GAIN` en dernier. `FILT` reste
+  un type, posé à la main. Elle remplace
+  l'ordre de la proposition 1 de la slice 30 (`DIST` `CHOR` `DLY` `REV`
+  `FILT` `EQ` `CLIP` `GAIN`). C'est un rangement d'écran : les envois
+  sont pris après les inserts et `GAIN` quelle que soit leur case, le
+  son ne change pas. Les CC 80 à 87 suivent les cases (CC 81 : `LOFI`,
+  CC 84 à 86 : `CHOR`, `DLY`, `REV`). Un patch qui cite `REV` en case 1
+  voit `DIST` passer en case 7.
+- **Plafond** (31.C, propositions 6 et 7) : `fx::Ceiling`, réglage
+  `bus.ceiling` (-12 à 0 dBFS, -6 par défaut), case `CEIL` en dernière
+  place de la page `BUS`. Crête vraie par interpolation x4 (12
+  coefficients par phase), anticipation de 48 échantillons, sortie
+  retardée de 54 échantillons (1,1 ms), remontée de 10 s comme le
+  limiteur. `Synth::setOutputCeiling` : fermé par défaut (limiteur
+  d'avant, rendu hors ligne), ouvert par l'app.
+- **Son inchangé**, vérifié : les 217 patchs de `patches/` rendus par
+  `miss-tables-render` construit avant et après, fichiers comparés à
+  l'octet : 0 différence sur 217.
+- **Coût**, mesuré sur le Mac par bloc de 64 échantillons (1 333 µs) :
+  plafond 1,1 µs sous le seuil et 2,3 µs au travail ; `CLIP` 5,8 µs en
+  circuit ; `EQ` 0,35 µs en circuit. À 0, `CLIP` et `EQ` ne calculent
+  rien. Le banc `miss-tables-bench` n'a pas été relancé.
+- **Manuel** (31.D) : « Effets » (sections `CLIP`, `EQ`, plafond de
+  sortie, tables), « Bus », « Implémentation : effets », « Écrire un
+  patch », « État ». Les images des deux pages ne sont pas générées.
+
+**Écarts au cadrage, à confirmer** :
+
+- **Noms des cases de `FX.EQ`** : `MD.F` `MD.G` `MD.Q` au lieu de
+  `MID.F` `MID.G` `MID.Q`. Un nom de case tient en 24 pixels, `MID.F`
+  en demande 29.
+- **Courbe d'`EQ` plate par défaut** (gains à 0) : monter la case seule
+  ne s'entend pas, il faut régler la page. Autre choix possible : une
+  courbe d'usine non plate.
+- **`CLIP` n'a pas de retrait du continu** : `ASYM` décentre le son.
+- **Le seuil de `CLIP` n'est pas une crête garantie** : la descente x4
+  laisse jusqu'à 1 dB de dépassement sur un sommet plat. La crête est
+  tenue par le plafond de sortie.
+- **Formes `HARD` et `SOFT` proches** à l'oreille probable (cubique
+  contre parabole) ; `TANH` s'en distingue. À juger à l'écoute.
+
+**Limites connues** :
+
+- Le plafond retarde la sortie de l'app de 1,1 ms, en plus de la
+  carte son.
+- `mr-brain` n'est pas touché : la page `BUS` et les deux pages
+  nouvelles arrivent par les écrans de l'app.
+- Un patch qui porte un bus pour sa réverbe porte aussi `ceiling` :
+  la sauvegarde ne l'écrit que s'il s'écarte de -6.
+
+**Plan d'essai** : 1. Charger `bass/sub`, page `FX` : `DIST` `LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN`,
+à 0, son inchangé. 2. Monter la case 4 : la valeur
+s'écrit en dB, le son s'écrête passé le niveau du patch. 3. `X` jusqu'à
+`FX.CLIP` : `THR` bouge avec la case ; `KNEE`, `SHP`, `ASYM`, `GAIN`
+s'entendent. 4. Case 3 à fond, page `FX.EQ` : `LO.G` et `HI.G`
+changent le son, baisser la case ramène la courbe à plat. 5. Page
+`BUS`, `CEIL` : jouer un accord fort, la sortie ne passe pas la valeur
+lue sur un crête-mètre externe ; à 0 dB, le niveau d'avant. 6. Juger
+le retard de 1,1 ms au jeu sur les pads.
 
 ## Slice 32 : cible et profondeur sur la page `LFOn` (cadrée et arbitrée le 2026-12-30 : propositions 1 à 7 confirmées, trois questions tranchées ; rien de codé)
 

@@ -1,6 +1,8 @@
 #include "engine/Params.h"
 
 #include "fx/Chorus.h"
+#include "fx/Clip.h"
+#include "fx/Eq.h"
 
 #include "engine/Block.h"
 #include "engine/Filters.h"
@@ -189,6 +191,25 @@ namespace misstables
             t.push_back({"fx.flng.hpf", 20.0f, 2000.0f, static_cast<float>(fx::Flanger::feedbackHz), true, {}, true}); // Hz
             t.push_back({"fx.flng.mix", 0.0f, 1.0f, fx::flanger::mix, true});
             t.push_back({"fx.lfo.reach", 0.0f, 1.0f, fx::lfo::reach, true});
+            // CLIP (slice 31.A) : le seuil est la valeur de la case. Coude a 0 :
+            // ecretage dur ; rattrapage de 0 a 1 pour 0 a +24 dB.
+            t.push_back({"fx.clip.knee", 0.0f, 1.0f, 0.0f, true});
+            choice("fx.clip.shape", fx::clip::names, fx::clip::hard);
+            t.push_back({"fx.clip.asym", -1.0f, 1.0f, 0.0f, true}); // > 0 : seuil du bas abaisse, jusqu'a 12 dB ; < 0 : celui du haut
+            t.push_back({"fx.clip.mix", 0.0f, 1.0f, 1.0f, true});
+            t.push_back({"fx.clip.gain", 0.0f, 1.0f, 0.0f, true});
+            // EQ (slice 31.B) : etagere basse, cloche, etagere haute, gain de
+            // sortie ; gains en dB, a 0 par defaut (courbe plate), doses par
+            // la valeur de la case.
+            const float span = static_cast<float>(fx::eq::gainDb);
+            t.push_back({"fx.eq.low.freq", 40.0f, 800.0f, 120.0f, true, {}, true});      // Hz
+            t.push_back({"fx.eq.low.gain", -span, span, 0.0f, true});
+            t.push_back({"fx.eq.mid.freq", 200.0f, 8000.0f, 1000.0f, true, {}, true});   // Hz
+            t.push_back({"fx.eq.mid.gain", -span, span, 0.0f, true});
+            t.push_back({"fx.eq.mid.q", 0.3f, 8.0f, 0.7f, true, {}, true});              // course en octaves : fine pres des cloches larges
+            t.push_back({"fx.eq.high.freq", 1500.0f, 16000.0f, 6000.0f, true, {}, true}); // Hz
+            t.push_back({"fx.eq.high.gain", -span, span, 0.0f, true});
+            t.push_back({"fx.eq.gain", -span, span, 0.0f, true});
         }
 
         // Effets de la partie (SPEC.md, slice 7.B).
@@ -252,7 +273,11 @@ namespace misstables
                 {"fx.noise.high", "FX Noise High Frequency"}, {"fx.noise.rise", "FX Noise Rise"}, {"fx.gate.open", "Gate Open"},
                 {"fx.gate.edge", "Gate Edge"}, {"fx.drop.max", "Drop Max"}, {"fx.flng.long", "Flanger Long Delay"},
                 {"fx.flng.short", "Flanger Short Delay"}, {"fx.flng.hpf", "Flanger Feedback HPF"}, {"fx.flng.mix", "Flanger Mix"},
-                {"fx.lfo.reach", "FX LFO Reach"}};
+                {"fx.lfo.reach", "FX LFO Reach"}, {"fx.clip.knee", "Clip Knee"}, {"fx.clip.shape", "Clip Shape"},
+                {"fx.clip.asym", "Clip Asymmetry"}, {"fx.clip.mix", "Clip Mix"}, {"fx.clip.gain", "Clip Makeup Gain"},
+                {"fx.eq.low.freq", "EQ Low Frequency"}, {"fx.eq.low.gain", "EQ Low Gain"}, {"fx.eq.mid.freq", "EQ Mid Frequency"},
+                {"fx.eq.mid.gain", "EQ Mid Gain"}, {"fx.eq.mid.q", "EQ Mid Q"}, {"fx.eq.high.freq", "EQ High Frequency"},
+                {"fx.eq.high.gain", "EQ High Gain"}, {"fx.eq.gain", "EQ Output Gain"}};
             for (const auto& [key, title] : whole)
                 if (name == key)
                     return std::string(title);

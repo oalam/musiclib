@@ -143,7 +143,7 @@ par partie
 
 commun
 
-  P ----------------------------------------------> (+) -> overdrive (bus.drive) -> limiteur -> sortie
+  P ----------------------------------------------> (+) -> overdrive (bus.drive) -> limiteur (app : plafond bus.ceiling) -> sortie
   P x envoi CHOR -> chorus -> C -------------------> (+)
   P x envoi DLY + C x chorus.delay -> delay -> D --> (+)
   P x envoi REV + D x delay.reverb + C x chorus.reverb -> réverbe -> (+)
@@ -842,9 +842,11 @@ et `fx1.value` à `fx8.value`. Exemple :
 ```
 
 - **Chaîne par défaut** (slice 30, codée le 2026-12-30, jamais
-  essayée) : `DIST` `CHOR` `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN`,
-  cases 1 à 8 (`efx::chain` ; `LOFI` et `COMB` céderont la place à `EQ`
-  et `CLIP`, slice 31). Une case que le patch ne cite pas porte l'effet
+  essayée) : `DIST` `LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN`,
+  cases 1 à 8 (`efx::chain`, rangée dans l'ordre du signal par la
+  slice 31 : inserts, envois au bus, `GAIN` ; `FILT` en est sorti, il
+  doublait la page `FILTER` ; avant elle `DIST` `CHOR`
+  `DLY` `REV` `FILT` `LOFI` `COMB` `GAIN`). Une case que le patch ne cite pas porte l'effet
   de la chaîne, à 0. Un effet ne se pose qu'une fois : une case dont
   l'effet de chaîne est pris par une case citée prend le premier effet
   de la chaîne encore absent, sinon le premier type absent dans l'ordre
@@ -891,8 +893,10 @@ et `fx1.value` à `fx8.value`. Exemple :
 | `DROP` | trous tirés par double croche, motif fixe | |
 | `FLNG` | flanger balayé sur la clock | `fx.flng.rate` : `8B`, `4B`, `2B`, `1B`, `1/2`, `1/4`, défaut `4B` |
 | `LFO` | module la case placée juste avant elle, calé sur la clock | `fx.lfo.rate` : de `8B` à `1/16`, 8 crans, défaut `1B` |
+| `CLIP` | écrêteur x4 ; la case règle le seuil, de 0 (hors circuit) à -24 dBFS (slice 31.A) | `fx.clip.knee`, `fx.clip.shape` (`HARD`, `SOFT`, `TANH`), `fx.clip.asym`, `fx.clip.mix`, `fx.clip.gain` (0 à 1 : 0 à +24 dB) |
+| `EQ` | égaliseur à trois bandes ; la case dose la courbe (slice 31.B) | `fx.eq.low.freq` / `.gain`, `fx.eq.mid.freq` / `.gain` / `.q`, `fx.eq.high.freq` / `.gain`, `fx.eq.gain` ; gains de -12 à +12 dB, 0 par défaut |
 
-Soit 14 effets (21 avant la slice 26) ; `OFF` reste une valeur du moteur, hors du choix. Les effets de boucle de `miss-track`
+Soit 16 effets (21 avant la slice 26, 14 avant la slice 31) ; `OFF` reste une valeur du moteur, hors du choix. Les effets de boucle de `miss-track`
 (`FRZ`, `RTRG`, `SPD`, `SCAT`, `GRAIN`) et `DUCK` n'existent pas dans une
 partie.
 
@@ -1003,6 +1007,7 @@ quand l'envoi est à 0 et que sa crête passe sous -100 dBFS.
 | `chorus.volume` | niveau des voix | 0 à 1 | 0,5 |
 | `lowcut` (ancien, lu seulement) | coupe-bas commun d'avant la slice 26.F : posé sur `delay.hpf` et `reverb.hpf`, sauf celui que le patch cite ; jamais écrit | 0 à 1 000 | |
 | `drive` | overdrive de la somme (parties, échos, réverbe), type `OVDR`, avant le limiteur ; 0 = hors circuit, sortie inchangée | 0 à 1 | 0 |
+| `ceiling` | plafond de sortie en crête vraie, en dBFS (slice 31.C) : lu par `Synth` quand `setOutputCeiling` est ouvert (l'app), à la place du limiteur ; sortie retardée de 54 échantillons ; sans effet sur le rendu hors ligne | -12 à 0 | -6 |
 
 **Niveau du patch** (slice 22.B) : clé `level` à la racine du patch, en
 dB, de -24 à 12, 0 sans la clé. Hors de `params`. Il s'applique après

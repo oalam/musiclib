@@ -58,12 +58,15 @@ target_compile_options(oalam-screen PRIVATE ${OALAM_LIBS_WARNINGS})
 # fx : les effets de miss-track, une classe par effet, repris par miss-tables
 # (SPEC.md de miss-tables, « Slice 7 : effets »).
 add_library(oalam-fx STATIC
+    fx/Ceiling.cpp
     fx/Chorus.cpp
+    fx/Clip.cpp
     fx/Comb.cpp
     fx/Delay.cpp
     fx/Dist.cpp
     fx/DjFilter.cpp
     fx/Duck.cpp
+    fx/Eq.cpp
     fx/Flanger.cpp
     fx/Gate.cpp
     fx/Lofi.cpp
@@ -86,7 +89,10 @@ if(OALAM_LIBS_BUILD_TESTS)
 
     enable_testing()
     add_executable(oalam-libs-tests
+        tests/fx/CeilingTest.cpp
+        tests/fx/ClipTest.cpp
         tests/fx/DistTest.cpp
+        tests/fx/EqTest.cpp
         tests/fx/FxTest.cpp
         tests/fx/LfoTest.cpp
         tests/host/ClockFollowerTest.cpp

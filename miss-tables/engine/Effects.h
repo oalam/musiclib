@@ -3,9 +3,11 @@
 #include "engine/Block.h"
 #include "engine/Params.h"
 
+#include "fx/Clip.h"
 #include "fx/Comb.h"
 #include "fx/Dist.h"
 #include "fx/DjFilter.h"
+#include "fx/Eq.h"
 #include "fx/Flanger.h"
 #include "fx/Gate.h"
 #include "fx/Lfo.h"
@@ -85,6 +87,9 @@ namespace misstables
         int distPlace_ = efx::filterOff;
         int distShape_ = efx::shapeLow;
         std::array<float, 4> distSet_{0.0f, 0.0f, 1.0f, 0.0f}; // drive, type, melange, biais du dernier reglage
+        // CLIP et EQ (slice 31).
+        fx::Clip clip_;
+        fx::Eq eq_;
         bool gainOn_ = false;
         float gain_ = 1.0f;
     };

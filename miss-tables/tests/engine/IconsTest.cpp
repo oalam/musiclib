@@ -1198,7 +1198,7 @@ TEST_CASE("nom long : chaque reglage d'une page a le sien, 24 signes au plus", "
     CHECK(icon::longName(icon::busFirst + bus::reverbTime, "REV", patch) == "REVERB TIME");
     CHECK(icon::longName(icon::stepFirst + lfo::lengthId(1), "LEN", patch) == "LFO2 STEPS");
     CHECK(icon::longName(icon::stepFirst + lfo::stepId(0, 11), "12", patch) == "LFO1 STEP 12");
-    CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", patch) == "FX3 DLY"); // l'effet de la chaine par defaut (slice 30)
+    CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", patch) == "FX3 EQ"); // l'effet de la chaine par defaut (slices 30 et 31)
     CHECK(icon::longName(param::ofFx(2, efx::value), "FX3", testing::bare(patch)) == "FX3 OFF");
 }
 
@@ -1285,7 +1285,7 @@ TEST_CASE("ordre des cases : un ecran = un objet, le niveau en derniere case", "
     CHECK(names("FILTER1") == "CUT RES TYP ENV / MRPH DRV - ROUT ");
     CHECK(names("FILTER1B") == "DEL - - KEY / BASE WDTH BWRT RSET ");
     CHECK(names("FILTER2") == "CUT RES TYP ENV / MRPH DRV KEY ROUT ");
-    CHECK(names("BUS") == "RISE DRV - - / - - - - "); // slice 26.F : le coupe-bas commun est parti aux HPF du delay et de la reverbe
+    CHECK(names("BUS") == "RISE DRV - - / - - - CEIL "); // slice 26.F : le coupe-bas commun est parti aux HPF du delay et de la reverbe
     // Un dessin large ne passe pas d'un ecran a l'autre, et ne couvre que des cases pleines.
     for (const icon::Page& page : icon::pages())
         for (const icon::Page::Group& group : page.groups)
@@ -1615,6 +1615,8 @@ TEST_CASE("pages de reglages : chaque reglage d'effet hors case a sa case, chaqu
         for (const icon::Page& page : icon::pages())
             if (page.module.rfind("FX.", 0) == 0)
                 found = found || std::find(page.ids.begin(), page.ids.end(), id) != page.ids.end();
+        const auto& clip = icon::clipPage(0).ids; // FX.CLIP est hors de pages() : une page par case (slice 31.A)
+        found = found || std::find(clip.begin(), clip.end(), id) != clip.end();
         CHECK(found);
     }
     for (int type = efx::off; type < efx::typeCount; ++type)
@@ -1623,7 +1625,7 @@ TEST_CASE("pages de reglages : chaque reglage d'effet hors case a sa case, chaqu
         CHECK((icon::effectPage(type) == nullptr) == none);
     }
     // Le menu d'un patch : l'ordre des cases, puis BUS.
-    // Chaine par defaut (slice 30) : DIST CHOR DLY REV FILT LOFI COMB GAIN, dont LOFI et GAIN sans page.
+    // Chaine par defaut (slices 30 et 31) : DIST LOFI EQ CLIP CHOR DLY REV GAIN, dont LOFI et GAIN sans page.
     CHECK(icon::effectPages(defaultPatch()).size() == 7);
     CHECK(icon::effectPages(defaultPatch()).front()->module == "FX.DIST");
     Patch patch = testing::bare(defaultPatch());
@@ -1722,4 +1724,27 @@ TEST_CASE("page PERF : la valeur jouee d'une macro l'emporte sur celle du patch 
     heard[0][0] = 1.0f; // un CC a ouvert la macro, le patch dit toujours 0
     icon::drawPerf(moved, other, &patch, nullptr, &heard);
     CHECK(lit(moved, 0, 24, icon::caseWidth, 9) > lit(base, 0, 24, icon::caseWidth, 9));
+}
+
+TEST_CASE("page FX.CLIP : THR double le seuil de la case qui porte CLIP", "[icons][fx][clip]")
+{
+    // Chaine d'usine : CLIP en case 4. La page suit la case du patch.
+    const auto pageOf = [](const Patch& patch) -> const icon::Page*
+    {
+        for (const icon::Page* page : icon::effectPages(patch))
+            if (page->module == "FX.CLIP")
+                return page;
+        return nullptr;
+    };
+    const icon::Page* stock = pageOf(defaultPatch());
+    REQUIRE(stock != nullptr);
+    CHECK(stock->ids[0] == param::ofFx(3, efx::value));
+    CHECK(stock->names[0] == "THR");
+    CHECK(stock->ids[7] == param::fxClipGain);
+    const Patch moved = parsePatch(R"({"params": {"fx2.type": "CLIP", "fx2.value": 0.5}})");
+    REQUIRE(pageOf(moved) != nullptr);
+    CHECK(pageOf(moved)->ids[0] == param::ofFx(1, efx::value));
+    // La case ecrit son seuil en dBFS : 0,5 x -24 = -12 dB.
+    CHECK(icon::valueText(param::ofFx(1, efx::value), moved) == "-12.0DB");
+    CHECK(icon::effectPage(efx::eq)->module == "FX.EQ");
 }

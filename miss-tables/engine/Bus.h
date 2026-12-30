@@ -30,7 +30,9 @@ namespace misstables
                      delayPing, delayWidth, delayHpf, delayLpf, delayReverb, delayVolume,
                      reverbPre, reverbFreq, reverbGain, reverbLpf, reverbVolume,
                      // Chorus en envoi commun (slice 26.G).
-                     chorusDepth, chorusSpeed, chorusHpf, chorusWidth, chorusDelay, chorusReverb, chorusVolume, count };
+                     chorusDepth, chorusSpeed, chorusHpf, chorusWidth, chorusDelay, chorusReverb, chorusVolume,
+                     // Plafond de sortie, en dBFS (slice 31.C) : lu par Synth, pas par FxBus.
+                     ceiling, count };
 
         // Jusqu'a la slice 26.G le chorus etait un insert de la partie, sa
         // vitesse un reglage de la partie. Un ancien patch est encore lu : sa
@@ -54,6 +56,9 @@ namespace misstables
         // Ligne du delay : une mesure entiere a 60 BPM. En dessous, le temps
         // est borne a la ligne.
         inline constexpr double delayMaxSeconds = 4.0;
+        // Plafond de sortie (ARBITRAGES.md, slice 31.C) : de -12 a 0 dBFS, -6 par defaut.
+        inline constexpr float ceilingMinDb = -12.0f;
+        inline constexpr float ceilingDb = -6.0f;
         // Temps du delay en secondes : steps / 128 d'une mesure de 4 temps.
         inline double delaySeconds(float steps, double tempo) { return static_cast<double>(steps) / timeSteps * 240.0 / tempo; }
     }
@@ -65,7 +70,7 @@ namespace misstables
     // delay.ping, delay.width, delay.hpf, delay.lpf, delay.reverb, delay.volume,
     // reverb.pre, reverb.freq, reverb.gain, reverb.lpf, reverb.volume,
     // chorus.depth, chorus.speed, chorus.hpf, chorus.width, chorus.delay,
-    // chorus.reverb, chorus.volume).
+    // chorus.reverb, chorus.volume, ceiling).
     const std::vector<ParamInfo>& busTable();
     BusParams defaultBus();
     // Slice 28.A : un patch « porte un bus » si son objet "bus" existe et

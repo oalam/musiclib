@@ -10,7 +10,8 @@ ce que fait chaque dixième de sa course ; le mode d'emploi est dans
 
 - `libs/fx/` : une classe par effet, partagée avec `miss-track`
   (`Lofi`, `DjFilter`, `Kill`, `Comb`, `Chorus`, `Noise`, `Dist`,
-  `Gate`, `Drop`, `Flanger`, `Limiter`). Le
+  `Gate`, `Drop`, `Flanger`, `Limiter`), et depuis la slice 31
+  `Clip`, `Eq` et `Ceiling`. Le
   son d'un effet est donc le même dans les deux projets.
 - `engine/Effects` : `PartFx` lit les 8 cases, lisse les valeurs, range
   les effets dans l'ordre des cases et applique `GAIN`.
@@ -29,8 +30,9 @@ ce que fait chaque dixième de sa course ; le mode d'emploi est dans
 - `engine/Bus` : `FxBus`, le delay et la réverbe communs
   (`fx::Delay`, `fx::Reverb` de `libs/fx/`), et la table des réglages
   `bus.*`.
-- `engine/Synth` : `PartFx`, puis `FxBus`, puis le limiteur, après la
-  décimation et la marge de sortie (x 0,25).
+- `engine/Synth` : `PartFx`, puis `FxBus`, puis le limiteur ou le
+  plafond (`setOutputCeiling`), après la décimation et la marge de
+  sortie (x 0,25).
 
 ## Cadences
 
@@ -160,11 +162,58 @@ niveau de la queue.
 
 ## Limiteur
 
+Celui du rendu hors ligne et des essais ; l'app joue le plafond
+(section suivante).
+
 Gain commun aux deux canaux. À chaque échantillon : le gain remonte de
 1 / (10 s x 48 000) ; si la crête multipliée par le gain dépasse 1, le
 gain devient 1 / crête. Sans avance sur le signal : la crête qui
 déclenche sort à 1 exactement, donc aplatie. Sous le plein niveau le
 gain vaut 1 et la multiplication ne change aucun bit.
+
+## Plafond de sortie
+
+`fx::Ceiling`, à la place du limiteur quand `Synth::setOutputCeiling`
+est ouvert (l'app l'ouvre, `miss-tables-render` non).
+
+- **Crête vraie** : chaque voie est interpolée x4 par un sinus
+  cardinal fenêtré (fenêtre de Blackman, 4 x 12 + 1 = 49 points, soit
+  12 coefficients par phase). La phase 0 est l'échantillon lui-même ;
+  les 3 autres donnent les points entre deux échantillons. La crête
+  d'un instant est la plus forte des 4 valeurs des deux voies.
+- **Gain demandé** : plafond / crête si la crête dépasse, 1 sinon.
+- **Tenue** : minimum glissant du gain demandé sur 50 échantillons,
+  puis remontée bornée à 1 / (10 s x 48 000) par échantillon.
+- **Descente en ligne droite** : moyenne des 48 dernières valeurs
+  tenues. Le son, lui, sort retardé de 48 + 6 = 54 échantillons (6 :
+  le retard de l'interpolation) : quand la crête sort, le gain est
+  déjà arrivé à sa valeur.
+- **Gain 1 exact** : un compteur dit si une valeur tenue est sous 1 ;
+  sinon le gain vaut 1 sans calcul et la somme glissante est remise à
+  48, elle ne dérive pas.
+
+Coût mesuré sur le Mac, bloc de 64 échantillons : 1,1 µs sous le
+plafond, 2,3 µs au travail (1 333 µs par bloc : 0,1 à 0,2 %).
+
+## `CLIP` et `EQ`
+
+- **`CLIP`** (`fx::Clip`) : seuil = 10^(-24 x valeur / 20). Signal
+  ramené au seuil (u = |x| / seuil), courbe, puis retour. Sous
+  1 - `knee` rien ne change ; au-delà, avec
+  e = (u - (1 - knee)) / knee : `HARD` e - 4 e³ / 27 jusqu'à e = 1,5,
+  `SOFT` e - e² / 4 jusqu'à e = 2, `TANH` tanh(e) ; sortie
+  (1 - knee) + knee x forme, jamais au-dessus de 1. Pente 1 à l'entrée
+  du coude dans les trois cas. `asym` abaisse un des deux seuils de
+  12 dB x |asym|. Montée et descente x4 par les demi-bandes de `Dist`
+  (retard 35 échantillons), fondu de 5 ms à l'entrée et à la sortie du
+  circuit. Coût : 5,8 µs par bloc en circuit.
+- **`EQ`** (`fx::Eq`) : trois filtres à deux pôles en série (formules
+  du « Audio EQ Cookbook » : étagère basse, cloche, étagère haute, Q
+  des étagères 0,707), forme directe II transposée, puis un gain. Tous
+  les dB sont multipliés par la valeur de la case ; les coefficients
+  ne sont recalculés que si un réglage a bougé. Coût : 0,35 µs par
+  bloc en circuit. `Eq::responseDb` donne la courbe jouée : le dessin
+  de la case s'en sert.
 
 ## Ce que cela change pour le sound design
 

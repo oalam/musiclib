@@ -31,7 +31,7 @@ Le schéma se lit de gauche à droite :
 | 5. Ampli | donne à la note sa forme dans le temps et sa force | « Ampli » |
 | 6. Résonateur | fait sonner le tout comme une corde ou une plaque | « Résonateur » |
 | 7. Mélange | les voix d'une partie sont additionnées dans une paire stéréo | « La sortie audio », plus bas |
-| 8. Effets et bus | la somme passe dans les 8 cases d'effets de la partie, puis envoie au delay et à la réverbe communs ; un limiteur tient la sortie | « Effets », « Bus : delay et réverbe » |
+| 8. Effets et bus | la somme passe dans les 8 cases d'effets de la partie, puis envoie au delay et à la réverbe communs ; un plafond tient la sortie | « Effets », « Bus : delay et réverbe » |
 
 En pointillé, la modulation : elle ne porte pas de son, elle fait bouger
 les réglages des blocs pendant la note (« Modulation »).
@@ -217,9 +217,11 @@ opérateur ou par filtre.
   x4 ne change que le calcul interne : la sortie reste à 48 kHz.
 - **Marge de sortie** : le mélange est multiplié par 0,25 (-12 dB), pour
   que plusieurs voix à plein niveau n'écrêtent pas d'office. Un
-  limiteur tient ensuite la sortie sous 0 dBFS : un patch poussé
-  (résonance forte, drive, 16 voix) ne fait plus écrêter la carte son,
-  mais son volume plonge (« Effets », « Le limiteur de sortie »).
+  plafond tient ensuite la sortie de l'app sous -6 dBFS (réglable) :
+  un patch poussé (résonance forte, drive, 16 voix) ne fait plus
+  écrêter la carte son, mais son volume plonge (« Effets », « Le
+  plafond de sortie »). Le rendu hors ligne garde un limiteur à
+  0 dBFS.
   `miss-tables-render` affiche la crête d'un rendu.
 - **Dans l'app Mac** : la paire sort sur les deux premiers canaux de la
   carte choisie dans `AUDIO / MIDI` ; les autres canaux de la carte
@@ -303,7 +305,7 @@ Les notes de lecture sont dans HYDRASYNTH.md, DUAL-VCO.md et VEILLE.md.
   tant que la touche est tenue (« Modulation », « Le LFO à pas »).
 - **Effets et espace** : 8 cases d'effets par partie (saturations,
   filtre, peigne, chorus, porte et flanger calés sur la clock), un delay
-  et une réverbe communs, un limiteur en sortie (« Effets », « Bus :
+  et une réverbe communs, un plafond en sortie (« Effets », « Bus :
   delay et réverbe »).
 - **Deux instruments à la fois** : deux parties, un patch et un canal
   MIDI chacune, dans le même réservoir de 16 voix (« Jouer le synthé sur

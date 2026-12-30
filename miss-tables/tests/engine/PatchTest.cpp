@@ -664,7 +664,7 @@ TEST_CASE("ancien patch : le reglage ecrit sous son nouveau nom l'emporte, la pr
 
     const Patch twice = parsePatch(R"({ "params": { "fx1.type": "COMB2", "fx1.value": 0.0, "fx2.type": "COMB2", "fx2.value": 0.99 } })");
     CHECK(twice.params[param::fxCombNote] == 0.0f); // do 2, la premiere case
-    CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] == static_cast<float>(efx::chor)); // la chaine par defaut, a 0
+    CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::type))] == static_cast<float>(efx::lofi)); // la chaine par defaut, a 0
     CHECK(twice.params[static_cast<std::size_t>(param::ofFx(1, efx::value))] == 0.0f);
 
     // Sans valeur ecrite, la case valait 0 : premier cran.
@@ -781,7 +781,7 @@ TEST_CASE("chaine par defaut : un patch qui ne cite aucune case la porte, a 0", 
 {
     using namespace misstables;
     using E = std::array<int, efx::cases>;
-    const E chain{efx::dist, efx::chor, efx::dly, efx::rev, efx::filt, efx::lofi, efx::comb, efx::gain};
+    const E chain{efx::dist, efx::lofi, efx::eq, efx::clip, efx::chor, efx::dly, efx::rev, efx::gain}; // slice 31 : inserts, puis envois, puis GAIN
     CHECK(casesOf(defaultPatch()) == chain);
     const Patch plain = parsePatch(R"({"name": "t", "params": {"amp.level": 0.5}})");
     CHECK(casesOf(plain) == chain);
@@ -790,17 +790,17 @@ TEST_CASE("chaine par defaut : un patch qui ne cite aucune case la porte, a 0", 
 
     // Une case citee prend l'effet du patch, les autres la chaine.
     const Patch lofi = parsePatch(R"({"params": {"fx1.type": "LOFI", "fx1.value": 0.3}})");
-    // LOFI en case 1 : la case 6 de la chaine (LOFI) prend le premier effet de la chaine absent, DIST.
-    CHECK(casesOf(lofi) == E{efx::lofi, efx::chor, efx::dly, efx::rev, efx::filt, efx::dist, efx::comb, efx::gain});
+    // LOFI en case 1 : la case 2 de la chaine (LOFI) prend le premier effet de la chaine absent, DIST.
+    CHECK(casesOf(lofi) == E{efx::lofi, efx::dist, efx::eq, efx::clip, efx::chor, efx::dly, efx::rev, efx::gain});
     CHECK(lofi.params[static_cast<std::size_t>(param::ofFx(0, efx::value))] == 0.3f);
 
-    // Doublon : REV cite en case 1, la case 4 de la chaine prend DIST.
+    // Doublon : REV cite en case 1, la case 7 de la chaine prend DIST.
     const Patch rev = parsePatch(R"({"params": {"fx1.type": "REV", "fx1.value": 0.4}})");
-    CHECK(casesOf(rev) == E{efx::rev, efx::chor, efx::dly, efx::dist, efx::filt, efx::lofi, efx::comb, efx::gain});
+    CHECK(casesOf(rev) == E{efx::rev, efx::lofi, efx::eq, efx::clip, efx::chor, efx::dly, efx::dist, efx::gain});
 
-    // Un effet hors chaine ne deplace rien ; plus aucun effet de la chaine absent : premier type absent.
+    // La case 4 (CLIP, deja pris) prend le dernier effet de la chaine encore absent.
     const Patch many = parsePatch(R"({"params": {"fx1.type": "REV", "fx2.type": "DIST", "fx3.type": "CHOR", "fx5.type": "DLY",
-                                                 "fx6.type": "FILT", "fx7.type": "LOFI", "fx8.type": "COMB"}})");
+                                                 "fx6.type": "LOFI", "fx7.type": "EQ", "fx8.type": "CLIP"}})");
     CHECK(casesOf(many)[3] == efx::gain);
 
     // Ancien patch : OFF ecrit en toutes lettres vaut « non citee » ; une valeur sans type n'a pas d'effet.
@@ -820,10 +820,10 @@ TEST_CASE("chaine par defaut : seules les cases qui s'en ecartent sont ecrites",
 
     // Une case de la chaine qui joue ecrit son type avec sa valeur.
     Patch edited = base;
-    edited.params[static_cast<std::size_t>(param::ofFx(5, efx::value))] = 0.4f; // LOFI, case 6
+    edited.params[static_cast<std::size_t>(param::ofFx(2, efx::value))] = 0.4f; // EQ, case 3
     const std::string saved = updatePatchJson(text, edited);
-    CHECK(saved.find("\"fx6.type\": \"LOFI\"") != std::string::npos);
-    CHECK(saved.find("\"fx6.value\"") != std::string::npos);
+    CHECK(saved.find("\"fx3.type\": \"EQ\"") != std::string::npos);
+    CHECK(saved.find("\"fx3.value\"") != std::string::npos);
     CHECK(saved.find("fx1.") == std::string::npos);
     CHECK(parsePatch(saved).params == edited.params);
 

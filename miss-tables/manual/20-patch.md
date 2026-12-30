@@ -55,8 +55,8 @@ garde sa valeur par défaut.
   partie 1 ; si aucun n'en porte, le bus revient aux défauts. Le choix
   est refait à chaque patch chargé.
 - Cases d'effets : un patch qui ne cite pas `fxN.type` porte dans la
-  case `N` l'effet de la chaîne par défaut (`DIST`, `CHOR`, `DLY`,
-  `REV`, `FILT`, `LOFI`, `COMB`, `GAIN`), à 0. Il suffit donc d'écrire
+  case `N` l'effet de la chaîne par défaut (`DIST`, `LOFI`, `EQ`,
+  `CLIP`, `CHOR`, `DLY`, `REV`, `GAIN`), à 0. Il suffit donc d'écrire
   les cases qui jouent, avec leur type et leur valeur
   ([Les effets](18b-effets.md), « La chaîne par défaut »).
 - `cc` : objet facultatif, la table de CC du patch : numéro de CC vers

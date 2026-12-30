@@ -45,6 +45,7 @@ namespace misstables
         {
             bus_.prepare(sampleRate);
             limiter_.prepare(sampleRate);
+            ceiling_.prepare(sampleRate);
         }
         target.patch = patch;
         target.glides.fill({}); // les valeurs de jeu sont oubliees (slice 29)
@@ -561,6 +562,15 @@ namespace misstables
         position_ += static_cast<double>(frames) * ticksPerSample;
         // Bus delay / reverbe commun, puis le limiteur de sortie.
         bus_.process(left, right, first.delaySend.data(), first.reverbSend.data(), frames, busParams_, parts_[0].controls.tempo, first.chorusSend.data());
+        if (ceilingOn_)
+        {
+            // Plafond en crete vraie (slice 31.C), regle par bus.ceiling.
+            const float db = std::clamp(busParams_[bus::ceiling], bus::ceilingMinDb, 0.0f);
+            const float ceiling = static_cast<float>(std::pow(10.0, static_cast<double>(db) / 20.0));
+            for (int i = 0; i < frames; ++i)
+                ceiling_.process(left[i], right[i], ceiling);
+            return;
+        }
         for (int i = 0; i < frames; ++i)
             limiter_.process(left[i], right[i], true);
     }
