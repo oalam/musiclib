@@ -69,6 +69,7 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 | SCENE tenu + geste * | calque le temps de l'appui | « Le synthé » |
 | SHIFT + SCENE * | calque : l'autre partie | « Le synthé » |
 | CONTROL tenu + encodeur * | synthé : ce que la case porte (l'effet d'une case `FX`) | « Le synthé » |
+| AUTO WRITE tenu + encodeur * | synthé : sur une page `LFOn`, la case d'une autre page devient la cible du LFO | « Le synthé » |
 | BROWSE tenu + encodeur maître * | synthé : patch précédent, suivant | « Le synthé » |
 | BROWSE tenu + flèches sous l'encodeur maître * | synthé : famille de patchs | « Le synthé » |
 | BROWSE tenu + appui sur l'encodeur maître * | synthé : range les patchs des deux parties pour le pattern en cours | « Le synthé » |
@@ -169,7 +170,7 @@ Pages de la track :
 
 ## Boutons sans rôle
 
-STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE : LED éteintes,
+STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL : LED éteintes,
 sans effet.
 
 ## Commandes

@@ -20,6 +20,7 @@ CC_BROWSER = 105  # 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermée (3
 CC_PATCH = 106  # valeur relative : patch suivant ou précédent dans la famille, un cran chacun
 CC_FAMILY = 107  # valeur relative : famille suivante ou précédente
 CC_PERF = 108  # 127 : page PERF, les macros 1 à 4 des deux parties (slice 37)
+CC_AIM = 109  # 127 : visée d'un LFO armée (AUTO WRITE tenu), 0 : relâchée (slice 41)
 MAX_STEPS = 63  # pas par message, dans un sens ou dans l'autre
 CC_ENCODER_FAST = 24  # 24 à 31 : les mêmes, pas accélérés (réglage continu)
 CC_ENCODER_FINE = 32  # 32 à 39 : les mêmes, SHIFT tenu, pas bruts (réglage fin)
@@ -121,6 +122,13 @@ def turn(encoder: int, steps: int, base: int = CC_ENCODER) -> list[Remote]:
 def browser(opened: bool) -> Remote:
     """Liste des patchs de la partie visée : ouverte tant que BROWSE est tenu."""
     return Remote(CC_BROWSER, 127 if opened else 0)
+
+
+def aim(armed: bool) -> Remote:
+    """Visée de la cible d'un LFO (32.B de miss-tables) : armée tant qu'AUTO WRITE est
+    tenu. L'app n'arme que sur une page `LFOn` ; le premier encodeur tourné, sur
+    n'importe quelle page, désigne la cible."""
+    return Remote(CC_AIM, 127 if armed else 0)
 
 
 def patch(steps: int) -> list[Remote]:

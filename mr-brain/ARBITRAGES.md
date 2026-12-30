@@ -4692,6 +4692,30 @@ textes) et le rechargement de la police à chaque texte. L'aftertouch n'y
 v0.30.2 : polices et tracés en cache (`render._CachedFont`), 1,8 + 2,2 ms,
 pixels identiques. Non mesuré : le temps d'écriture HID d'une trame d'écran.
 
+## Slice 41 : AUTO WRITE tenu, viser la cible d'un LFO de l'app (arbitrée et codée le 2026-12-30, v0.90.0, jamais essayée)
+
+Exemple : mode synthé, bouton d'écran 7 jusqu'à la page `LFO1`, AUTO
+WRITE tenu, bouton d'écran 4 (`FILTER`), encodeur de `FREQ` tourné : le
+LFO 1 vise la fréquence du filtre, la page `LFO1` revient.
+
+Le geste est cadré dans `miss-tables/ARBITRAGES.md` (« Slice 32 »,
+32.B), qui fait foi : « `DEST` tenue, le premier encodeur tourné sur
+n'importe quelle page devient la cible ».
+
+- **Constat** : la MK2 n'a pas d'encodeurs sensibles au toucher, son
+  rapport HID ne porte que leur position (`hid_mk2.py`). « `DEST`
+  tenue » demande un bouton.
+- **Arbitré le 2026-12-30** : AUTO WRITE tenu, bouton libre jusque-là.
+- **Codé** : CC 109 du canal 16, 127 à l'appui et 0 au relâché
+  (`remote.aim`), précédé du CC 102 de la partie visée, comme BROWSE.
+  `mr-brain` ne sait pas quelle page l'app montre : c'est l'app qui
+  arme ou non. Les encodeurs partent comme d'habitude, l'app en fait
+  la cible. LED faible en mode synthé, pleine bouton tenu.
+- **Hors du mode synthé** : rien, `AIM: no synth` à l'écran.
+- **À confirmer** : rien ne dit sur l'écran de la MK2 qu'une case a été
+  refusée (la mention `DEST ?` de l'app reste au bandeau des écrans
+  relayés).
+
 ## Constats pan (slice 26 option A, 2026-11-30, DT2 sur le Mac)
 
 DT2 en `USB AUDIO/MIDI` sur le Mac, pattern de test, track 1 seule,

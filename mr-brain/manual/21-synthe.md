@@ -117,6 +117,7 @@ Calque allumé :
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : 1,86 tour pour toute la plage tourné lentement, un demi tour tourné vite, la même accélération que pour les CC de la DT2. Réglage à choix : 16 crans par tour, sans accélération |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu ; `TUNE` et `PIT` au centième |
 | CONTROL tenu + encodeur | ce que la case porte, un cran à la fois, 16 crans par tour : l'effet d'une case `FX`, le dossier de tables sur `TBL`, l'octave sur `TUNE` et `PIT`, la source d'une route de la matrice. Sans effet ailleurs (app `miss-tables` v0.78.0 ou plus) |
+| AUTO WRITE tenu + encodeur | viser en tournant : sur une page `LFOn`, AUTO WRITE tenu arme la visée (`LFO1 DEST ?` au bandeau) ; un bouton d'écran ou BROWSE ◀ ▶ change de page, le premier encodeur tourné fait de sa case la cible du LFO, la page du LFO revient. Relâcher pour doser `DEP` (app `miss-tables` v0.87.0 ou plus) |
 | BROWSE ◀ ▶ | page précédente, suivante (`OP1`, `OP1ENV`, `OP1MUT`) |
 
 - **Poser un effet** : bouton d'écran 8 (page `FX`), CONTROL tenu,
@@ -374,8 +375,13 @@ pareil peut venir de là plutôt que de la règle du bus : noter son nom.
   sur la MK2.
 - **Le kit sur la track 13.** PAD MODE revient au kit `MPC`, dont les
   pads visent d'autres tracks : pour le synthé, rester en clavier.
-- **Les boutons `ALL` et `AUTO WRITE`** ne choisissent plus rien : les
-  tracks 17 et 18 (`SYN 1`, `SYN 2`) ont été retirées en v0.70.0.
+- **Le bouton `ALL`** ne choisit plus rien : les tracks 17 et 18
+  (`SYN 1`, `SYN 2`) ont été retirées en v0.70.0. `AUTO WRITE` sert
+  depuis la v0.90.0 à viser la cible d'un LFO.
+- **AUTO WRITE tenu hors d'une page `LFOn`** : rien ne s'arme, les
+  encodeurs règlent leurs cases comme d'habitude. La MK2 n'a pas
+  d'encodeurs sensibles au toucher : tenir l'encodeur `DEST` ne vise
+  rien.
 
 ## Recettes
 

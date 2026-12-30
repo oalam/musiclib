@@ -64,6 +64,19 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
   vélocité 100 ; avec la courbe actuelle (`full_scale` 3000, `gamma`
   0,4), 2080 donne 108. Valeur inchangée.
 
+## [0.90.0] - 2026-12-30
+
+### Ajouté
+
+- [41] AUTO WRITE tenu en mode synthé : viser la cible d'un LFO de
+  l'app `miss-tables` (sa slice 32.B, v0.87.0 ou plus). Le bouton
+  envoie le CC 109 du canal 16, 127 à l'appui et 0 au relâché, après
+  le CC 102 de la partie visée ; l'app arme la visée si elle montre une
+  page `LFOn`, le premier encodeur tourné sur n'importe quelle page
+  désigne la cible. LED faible en mode synthé, pleine tant que le
+  bouton est tenu, éteinte ailleurs. `remote.aim`, `Engine.aiming`.
+  552 tests verts, jamais essayé sur la machine.
+
 ## [0.89.2] - 2026-12-29
 
 ### Corrigé

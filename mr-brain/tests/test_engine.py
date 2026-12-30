@@ -3025,6 +3025,27 @@ def test_browse_held_opens_the_patch_list_and_the_master_scrolls(cfg: Config) ->
     assert eng.handle(EncoderEvent(0, 1, 0), 8 * MS) == []  # l'encodeur maître rend le menu
 
 
+def test_auto_write_held_arms_the_lfo_aim(cfg: Config) -> None:
+    """Slice 41 : AUTO WRITE tenu en mode synthé, le CC 109 arme la visée dans l'app."""
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    assert eng.leds().buttons["AUTO_WRITE"] == 0
+    assert eng.handle(ButtonEvent("AUTO_WRITE", True), -2 * SECOND) == []  # hors synthé : rien
+    assert not eng.aiming and eng.last_control == "AIM: no synth"
+    eng.handle(ButtonEvent("AUTO_WRITE", False), -2 * SECOND + MS)
+    scene_tap(eng, -SECOND)  # calque du synthé, partie 1
+    assert 0 < eng.leds().buttons["AUTO_WRITE"] < LED_MAX
+    out = eng.handle(ButtonEvent("AUTO_WRITE", True), MS)
+    assert out == [(MS, Remote(102, 0)), (MS, Remote(109, 127))]  # la partie redite, la visée
+    assert eng.aiming and eng.leds().buttons["AUTO_WRITE"] == LED_MAX
+    # les encodeurs partent comme d'habitude : l'app en fait la cible
+    turned = eng.handle(EncoderEvent(3, 1, 0), 2 * MS)
+    assert (2 * MS, Remote(18, 1)) in turned
+    assert eng.handle(ButtonEvent("AUTO_WRITE", False), 3 * MS) == [(3 * MS, Remote(109, 0))]
+    assert not eng.aiming
+
+
 def test_browse_needs_the_synth_and_works_under_the_layer(cfg: Config) -> None:
     from mr_brain.remote import Remote
 

@@ -28,6 +28,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 34.E | choix du patch à BROWSE tenu, avec l'app `miss-tables` v0.72.0 | « Le synthé » |
 | 35.A | calque du synthé au bouton SCENE, bref ou tenu | « Le synthé » |
 | 39.A, 39.B | patchs du synthé par pattern de la DT2 : rappel à la barre, rangement à BROWSE tenu + appui sur l'encodeur maître, avec l'app `miss-tables` de la slice 28 | « Le synthé » |
+| 41 | AUTO WRITE tenu en mode synthé : viser la cible d'un LFO, avec l'app `miss-tables` v0.87.0 ou plus ; jamais essayé | « Le synthé » |
 | 35.B, 35.C | transition `miss-track` sous SHIFT depuis `play`, avec verrou | « Façade de miss-track » |
 
 À essayer (codé, tests verts, pas encore validé sur la machine) : la

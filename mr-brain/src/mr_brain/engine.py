@@ -500,6 +500,7 @@ class Engine:
         self._shift_tap: int | None = None  # verrou : date de l'appui de SHIFT, None s'il a servi
         self._part_sent: int | None = None  # partie visée dite à l'app, None : aucune
         self.browsing = False  # 34.E : BROWSE tenu, liste des patchs ouverte dans l'app
+        self.aiming = False  # 41 : AUTO WRITE tenu, visée de la cible d'un LFO dans l'app
         self.overlay_part = 0  # partie visée en mode synthé, la dernière choisie
         # appui de SCENE : (mode d'avant, geste fait). Sans geste, le mode synthé reste au
         # relâché ; après un geste, le mode d'avant revient (momentané).
@@ -3139,6 +3140,10 @@ class Engine:
                 self.browsing = False
                 self._remote.append(remote.browser(False))
                 self.leds_dirty = True
+            if name == "AUTO_WRITE" and self.aiming:  # 41 : fin de la visée
+                self.aiming = False
+                self._remote.append(remote.aim(False))
+                self.leds_dirty = True
             if name == "REC" and not self._rec_used:
                 self._rec_toggle(now)
             if name == "NAVIGATE":
@@ -3207,6 +3212,18 @@ class Engine:
             if shift and self.seq_mode and self._snap is not None:  # la capture est oubliée
                 self._snap, self._snap_back = None, False
                 self._note("SNAP OFF")
+            return
+        if name == "AUTO_WRITE":  # 41 : viser la cible du LFO affiché, le temps de l'appui
+            part = self.synth_part
+            if part is None:
+                self.last_control = "AIM: no synth"
+                return
+            self.aiming = True
+            self._scene_gesture()
+            self._remote += [remote.part(part), remote.aim(True)]
+            self._part_sent = part
+            self.last_control = f"SYN{part + 1} LFO AIM"
+            self.leds_dirty = True
             return
         if name == "BROWSE":  # 34.E : liste des patchs de la partie visée, le temps de l'appui
             part = self.synth_part
@@ -3720,6 +3737,9 @@ class Engine:
         buttons["BROWSE"] = LED_MAX if self.browsing else low if self.synth_part is not None else 0
         for name in ("MASTER_LEFT", "MASTER_RIGHT"):
             buttons[name] = (LED_MAX if name in held else low) if self.browsing else 0
+        # 41 : AUTO WRITE disponible sur le synthé, plein tant que la visée est tenue
+        available = low if self.synth_part is not None else 0
+        buttons["AUTO_WRITE"] = LED_MAX if self.aiming else available
         if self.synth_part is not None:  # 38 : CONTROL tenu + encodeur, le `Ctrl` de l'app
             buttons["CONTROL"] = LED_MAX if "CONTROL" in held else low
         if self.keyboard:  # pleine du côté où l'on est décalé

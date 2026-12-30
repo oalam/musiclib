@@ -749,7 +749,8 @@ et 8. À la mesure 9 la boucle reprend seule, avec les mêmes gestes.
 Les deux parties de l'app `miss-tables` se jouent par les tracks 13 et
 14 de la DT2, passées en machine MIDI. Les tracks 17 et 18 de la
 slice 33 (`SYN 1`, `SYN 2`) sont retirées depuis la v0.70.0 ; les
-boutons `ALL` et `AUTO WRITE` sont libres.
+bouton `ALL` est libre ; `AUTO WRITE` vise la cible d'un LFO depuis la
+slice 41.
 
 **Relais des tracks MIDI 13 et 14 (34.A, à essayer).** En `play`, avec
 le port `miss-tables` ouvert :
@@ -1114,7 +1115,8 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SCENE | bref : mode synthé ; tenu + geste : synthé le temps de l'appui ; SHIFT + SCENE : l'autre partie | à essayer |
 | BROWSE tenu | en mode synthé : liste des patchs ; + encodeur maître : patch ; + flèches sous l'encodeur maître : famille ; + appui sur l'encodeur maître : ranger les patchs du pattern ; + ERASE : retirer l'entrée | à essayer |
 | CONTROL tenu + encodeur | en mode synthé : le `Ctrl` + encodeur de l'app, change ce que la case porte (l'effet d'une case `FX`) ; CC 40 à 47 du canal 16 (slice 38) | à essayer |
-| STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL, AUTO WRITE, ENTER | non affectés, LED éteintes | |
+| AUTO WRITE tenu | en mode synthé : viser la cible d'un LFO de l'app (32.B de `miss-tables`) ; armé sur une page `LFOn`, puis bouton d'écran ou BROWSE ◀ ▶ pour changer de page, le premier encodeur tourné désigne la cible ; CC 109 du canal 16, 127 à l'appui, 0 au relâché (slice 41) | à essayer |
+| STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL, ENTER | non affectés, LED éteintes | |
 
 Boutons promis par les cibles : STEP (grille de pas), SAMPLING
 proposé pour le départ d'effet, SHIFT + appui sur l'encodeur maître pour
@@ -1285,6 +1287,7 @@ et une version mineure dans `pyproject.toml`.
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
 | 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) et 39.B (rangement depuis la MK2, v0.89.0) à essayer, avec l'app `miss-tables` de la slice 28 ; 39.C (manuel) faite (ARBITRAGES.md, « Slice 39 ») |
+| 41 | AUTO WRITE tenu en mode synthé : viser la cible d'un LFO de l'app (32.B de `miss-tables`) | v0.90.0, à essayer (ARBITRAGES.md, « Slice 41 ») |
 
 ## Questions ouvertes
 

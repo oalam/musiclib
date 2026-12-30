@@ -40,6 +40,8 @@ def test_patch_browser_messages() -> None:
     """Choix du patch (34.E) : liste ouverte ou fermée, patch et famille en relatif."""
     assert remote.browser(True) == Remote(105, 127)
     assert remote.browser(False) == Remote(105, 0)
+    assert remote.aim(True) == Remote(109, 127)
+    assert remote.aim(False) == Remote(109, 0)
     assert remote.patch(2) == [Remote(106, 2)]
     assert remote.patch(-1) == [Remote(106, 127)]
     assert remote.family(1) == Remote(107, 1)
