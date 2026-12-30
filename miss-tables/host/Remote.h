@@ -235,10 +235,17 @@ namespace misstables::host::remote
     inline constexpr std::uint8_t sysexSeqCopyTrack = 0x0f;
     inline constexpr std::uint8_t sysexSeqClear = 0x10;
     inline constexpr std::uint8_t sysexSeqWrite = 0x11;
+    // Slice 33.H, page `SETUP` :
+    //   F0 7D 18 <track> <vitesse 0 a 6> F7   : multiplicateur, rang de seq::speedTicks
+    //   F0 7D 19 <track> <longueur - 1> F7    : longueur au pas pres, de 1 a 128
+    // Slice 33.C : F0 7D 1A <track, ignoree> <0 ou 1> F7, `FILL` tenu sur la MK2.
+    inline constexpr std::uint8_t sysexSeqFill = 0x1a;
+    inline constexpr std::uint8_t sysexSeqSpeed = 0x18;
+    inline constexpr std::uint8_t sysexSeqSteps = 0x19;
 
     struct SeqRequest
     {
-        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc };
+        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc, speed, steps, fill };
         Kind kind = Kind::view;
         int track = 0;
         int step = 0;  // view : la page ; length : le nombre de pages
@@ -283,11 +290,71 @@ namespace misstables::host::remote
             out = {SeqRequest::Kind::clear, track, step, data[5], 0};
         else if (data[2] == sysexSeqLockCc && size == 7 && track < seq::dtTracks)
             out = {SeqRequest::Kind::lockCc, track, step, data[5], 0};
+        else if (data[2] == sysexSeqSpeed && size == 6 && step < seq::speeds)
+            out = {SeqRequest::Kind::speed, track, step, 0, 0};
+        else if (data[2] == sysexSeqFill && size == 6 && step <= 1)
+            out = {SeqRequest::Kind::fill, track, step, 0, 0};
+        else if (data[2] == sysexSeqSteps && size == 6)
+            out = {SeqRequest::Kind::steps, track, step + 1, 0, 0};
         else if (data[2] == sysexSeqWrite && size == 9 && data[5] >= 1 && data[6] >= 1)
             out = {SeqRequest::Kind::write, track, step, data[5], data[7], data[6]};
         else
             return false;
         return true;
+    }
+
+    // Slice 33.F : sauvegarde par pattern. mr-brain tient le projet et recoit
+    // les Program Change de la DT2 ; l'app tient le fichier des sequences.
+    //   F0 7D 14 <chemin en ASCII> F7   vers l'app : fichier `<projet>.seq.json`
+    //   F0 7D 15 <programme 0 a 127> F7 vers l'app : pattern en cours (0 = A01),
+    //     date par mr-brain a la barre ou la DT2 change ; son entree est chargee
+    //   F0 7D 16 <0 ou 1> F7            vers l'app : 0 range les sequences en
+    //     place sous le pattern en cours et ecrit le fichier, 1 retire l'entree
+    //   F0 7D 17 <etat> <programme, 7F sans pattern> F7 vers mr-brain : etat
+    //     (seq::Store::State : 0 pas de fichier, 1 SAVED, 2 UNSAVED, 3 fichier refuse)
+    inline constexpr std::uint8_t sysexSeqFile = 0x14;
+    inline constexpr std::uint8_t sysexSeqPattern = 0x15;
+    inline constexpr std::uint8_t sysexSeqStore = 0x16;
+    inline constexpr std::uint8_t sysexSeqState = 0x17;
+    inline constexpr int pathMax = 512;
+
+    struct SeqFileRequest
+    {
+        enum class Kind { file, pattern, store, erase };
+        Kind kind = Kind::file;
+        int program = 0;  // pattern seulement
+        std::string path; // file seulement : chemin absolu
+    };
+
+    // Un SysEx entier, F0 et F7 compris. Faux : ce n'en est pas un, ou chemin
+    // vide, relatif, trop long, hors ASCII imprimable ; out inchange.
+    inline bool seqFileFromSysex(const std::uint8_t* data, int size, SeqFileRequest& out)
+    {
+        if (data == nullptr || size < 5 || data[0] != 0xf0 || data[size - 1] != 0xf7 || data[1] != sysexId)
+            return false;
+        if (data[2] == sysexSeqPattern && size == 5 && data[3] <= 127)
+        {
+            out = {SeqFileRequest::Kind::pattern, data[3], {}};
+            return true;
+        }
+        if (data[2] == sysexSeqStore && size == 5 && data[3] <= 1)
+        {
+            out = {data[3] == 0 ? SeqFileRequest::Kind::store : SeqFileRequest::Kind::erase, 0, {}};
+            return true;
+        }
+        if (data[2] != sysexSeqFile || size - 4 > pathMax || data[3] != '/')
+            return false;
+        for (int i = 3; i < size - 1; ++i)
+            if (data[i] < 0x20 || data[i] > 0x7e)
+                return false;
+        out = {SeqFileRequest::Kind::file, 0, std::string(reinterpret_cast<const char*>(data + 3), static_cast<std::size_t>(size - 4))};
+        return true;
+    }
+
+    // Corps du SysEx, sans F0 ni F7. `program` < 0 : aucun pattern annonce.
+    inline std::vector<std::uint8_t> seqStateSysex(int state, int program)
+    {
+        return {sysexId, sysexSeqState, static_cast<std::uint8_t>(state & 3), static_cast<std::uint8_t>(program < 0 || program > 127 ? 0x7f : program)};
     }
 
     // L'etat de la page affichee, de l'app vers mr-brain, quand il change :

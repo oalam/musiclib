@@ -657,6 +657,37 @@ Texte du manuel : `SPD` à deux sens (négatif : cycle à l'envers),
 `RND`, modes `FRE`, `TRG`, `HLD`, `ONE`, `HLF`. La figure « LFO
 waveforms and trig modes » (page 59) n'a pas été relevée.
 
+### Pages TRIG, retrig, micro timing, PAGE SETUP : relevé du texte (2026-12-30)
+
+Source : manuel du Digitone II, OS 1.12 (PDF cité en tête), chapitres
+10.8 à 10.12 et 11.2 à 11.3, pages 48 à 58. Le texte seul a été relevé
+(extraction du PDF) : les figures des écrans, donc la place exacte des
+cases et leurs pictogrammes, restent à relever avant de dessiner.
+
+| Page | Cases, dans l'ordre du texte | Ce que le manuel dit |
+|---|---|---|
+| TRIG PAGE 1 | `NOTE`, `VEL`, `LEN`, `PROB`, `LFO.T`, `FLT.T`, `FILL`, `COND` | `PROB` : 100 % par défaut, tiré à chaque passage ; `LFO.T` / `FLT.T` : le trig relance ou non le LFO, l'enveloppe du filtre ; `FILL` : `ON` joue en mode FILL, `OFF` hors du mode ; `COND` : encodeur H |
+| TRIG PAGE 2 | `RTRG`, `VFAD`, `LEN`, `RATE`, `PTIM`, `PORT` | `RTRG` : encodeur A, retrig en service ou non ; `VFAD` de -64 (fondu sortant complet) à 64 (fondu entrant complet) ; `LEN` de 0,125 à `INF`, en pas ; `RATE` : 1/16 = un coup par pas, 1/32 = deux ; `PTIM` / `PORT` : portamento |
+
+- **Cadences du retrig** (mode de trig RETRIGS, touches 1 à 16) : 1/1,
+  1/2, 1/3, 1/4, 1/5, 1/6, 1/8, 1/12, 1/16, 1/20, 1/24, 1/32, 1/40,
+  1/48, 1/64, 1/80. Pas de retrig sur les tracks MIDI.
+- **Conditions** (`COND`) : `PRE`, `/PRE`, `NEI`, `/NEI`, `1ST`, `/1ST`,
+  `LST`, `/LST`, `A:B`, `/A:B`. `PRE` lit le dernier résultat évalué de
+  la track (les `PRE` ne comptent pas) ; `NEI` celui de la track
+  d'avant, faux si elle n'a pas de trig conditionnel ; `A:B` : joue au
+  tour A d'un cycle de B tours (track ou pattern). `FILL` n'est pas dans
+  `COND` : c'est une case à part.
+- **Mode FILL** : `[YES] + [PAGE]` pour un cycle, `[PAGE]` tenu hors de
+  GRID RECORDING, verrouillable.
+- **Micro timing** : touche de trig tenue + flèches gauche / droite,
+  fenêtre surgissante ; pas de case. La plage n'est pas dans le texte
+  (± 23/384 de mémoire, à vérifier).
+- **PAGE SETUP** (`[FUNC] + [PAGE]`) : `LENGTH`, `SPEED` (`1/8X`,
+  `1/4X`, `1/2X`, `3/4X`, `1X`, `3/2X`, `2X`), par pattern ou par track ;
+  en mode par track, `CHANGE` et `RESET` pour le pattern. Longueur de
+  track de 2/16 à 128/128.
+
 Repris dans `miss-tables` le 2026-12-26 (v0.60.0) : `SPD`, `MULT`,
 `FADE`, `MODE`, `WAVE` / `SPH`. `DEST` et `DEP` n'existent pas sur la
 page `LFOn` (les routes sont à part, slice 8.H) ; le dessin de `DEST`

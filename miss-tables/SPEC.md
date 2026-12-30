@@ -1050,13 +1050,43 @@ niveau son gain vaut 1 et la sortie ne change pas d'un bit.
   position : ils arrêtent et reprennent le séquenceur `SEQ` (ci-dessous).
 - Les LFO de voix et le temps du delay suivent le tempo, pas la position.
 
-## Séquenceur `SEQ` (33.A et 33.B codées le 2026-12-30, jamais essayées)
+## Séquenceur `SEQ` (33.A, 33.B, 33.D à 33.H codées le 2026-12-30, jamais essayées)
 
 Cadrage, arbitrages et tranches : `ARBITRAGES.md`, « Slice 33 ». En
 service dans le code : le modèle, la lecture, le fichier et les
-messages des pads. La page `TRIG`, les verrous et la sauvegarde par
-pattern sont à venir (33.C à 33.I) ; l'app ne lit encore aucun fichier
-et `mr-brain` n'émet pas encore les messages (sa slice 40).
+messages des pads, les verrous, la sauvegarde par pattern (33.F) et le
+multiplicateur de vitesse (33.H), les valeurs de la page `TRIG` dans la
+lecture et le fichier (33.C.1). Les pages `TRIG` et `SETUP` elles-mêmes
+(33.C.2) et le manuel (33.I) sont à venir.
+
+- **Valeurs de trig** (33.C.1, v0.96.0) : par pas, probabilité,
+  condition (`PRE`, `NEI`, `1ST`, `LST`, `A:B` et leurs contraires),
+  `FILL` (`F0 7D 1A 00 <0 ou 1> F7`, bouton STEP de la MK2 tenu),
+  micro-décalage en 24es de pas, retrig (cadence 1/1 à 1/80, durée,
+  fondu de vélocité). Posées par le fichier seulement tant que la page
+  n'existe pas. Écarts : `ARBITRAGES.md`, « 33.C ».
+
+- **Sauvegarde par pattern** (33.F, v0.94.0, `seq::Store`) : `mr-brain`
+  annonce le fichier du projet puis, à chaque Program Change de la DT2,
+  le pattern, à la barre du changement. L'entrée du pattern est
+  chargée ; sans entrée, les séquences en place restent. Le geste
+  d'enregistrement de `mr-brain` (BROWSE tenu + encodeur maître) range
+  les séquences en place et écrit le fichier. Un pattern quitté
+  retouché est gardé en mémoire jusqu'à l'enregistrement suivant ; il
+  est perdu si l'app ferme avant. Un fichier refusé à la lecture n'est
+  jamais écrasé.
+
+  | SysEx | Sens | Contenu |
+  |---|---|---|
+  | `F0 7D 14 <chemin ASCII> F7` | vers l'app | fichier `<projet>.seq.json`, chemin absolu |
+  | `F0 7D 15 <programme> F7` | vers l'app | pattern en cours, 0 = `A01`, 127 = `H16` |
+  | `F0 7D 16 <0 ou 1> F7` | vers l'app | 0 : ranger et écrire ; 1 : retirer l'entrée |
+  | `F0 7D 17 <état> <programme> F7` | vers `mr-brain` | 0 pas de fichier, 1 `SAVED`, 2 `UNSAVED`, 3 fichier refusé ; programme `7F` sans pattern |
+- **Vitesse et longueur** (33.H, v0.95.0) : par track, `1/8X`, `1/4X`,
+  `1/2X`, `3/4X`, `1X`, `3/2X`, `2X` (un pas = 48 à 3 tics), et la
+  longueur au pas près. `F0 7D 18 <track> <vitesse 0 à 6> F7`,
+  `F0 7D 19 <track> <longueur - 1> F7`. Clé `speed` de la track dans le
+  fichier.
 
 - **Modèle** (`host/Sequence.h`) : 18 séquences, une par track de la
   DT2 (rangs 0 à 15) et une par partie (rangs 16 et 17). Une séquence :
@@ -1816,7 +1846,7 @@ ARBITRAGES.md, sous le même nom.
 | 30 | chaîne d'effets par défaut, plus de case à `OFF` | 0.84.0 | codée le 2026-12-30, jamais essayée |
 | 31 | effets `CLIP` et `EQ`, plafond de sortie en crête vraie | 0.85.0 | 31.A à 31.D codées le 2026-12-30, jamais écoutées ; 31.E à cadrer |
 | 32 | cible et profondeur sur la page `LFOn`, viser en tournant | 0.86.0, 0.87.0 | codée le 2026-12-30, jamais essayée |
-| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0, 0.89.0 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.C à 33.I à venir |
+| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0 à 0.96.0 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.D, 33.E, 33.G codées ; 33.F (sauvegarde par pattern, v0.94.0) et 33.H (vitesse par track, v0.95.0) codées le 2026-12-30, jamais essayées ; 33.C.1 (valeurs de trig : modèle, lecture, fichier, v0.96.0) codée ; 33.C.2 (pages `TRIG` et `SETUP`) et 33.I à venir |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

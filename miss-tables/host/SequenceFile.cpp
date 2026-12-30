@@ -138,6 +138,52 @@ namespace misstables::host::seq
                 }
                 else if (key == "locks")
                     locks = readLocks(value, where + ".locks", part);
+                else if (key == "prob")
+                    step.prob = static_cast<std::uint8_t>(integer(value, 0, 100, where + ".prob"));
+                else if (key == "micro")
+                    step.micro = static_cast<std::int8_t>(integer(value, -microMax, microMax, where + ".micro"));
+                else if (key == "cond")
+                {
+                    const int cond = value.is_string() ? condFromName(value.get<std::string>()) : -1;
+                    if (cond <= condNone)
+                        throw Refusal(where + ".cond: trig condition expected (PRE, /NEI, 1ST, 3:4...)");
+                    step.cond = static_cast<std::uint8_t>(cond);
+                }
+                else if (key == "fill")
+                {
+                    if (value != "ON" && value != "OFF")
+                        throw Refusal(where + ".fill: \"ON\" or \"OFF\" expected");
+                    step.fill = static_cast<std::uint8_t>(value == "ON" ? fillOn : fillOff);
+                }
+                else if (key == "retrig")
+                {
+                    if (!value.is_object())
+                        throw Refusal(where + ".retrig: object expected");
+                    step.retrig = 1;
+                    for (const auto& [name, field] : value.items())
+                    {
+                        if (name == "rate")
+                        {
+                            int rate = -1;
+                            for (int i = 0; i < retrigRates && field.is_string(); ++i)
+                                if (field.get<std::string>() == "1/" + std::to_string(retrigDens[static_cast<std::size_t>(i)]))
+                                    rate = i;
+                            if (rate < 0)
+                                throw Refusal(where + ".retrig.rate: 1/1 to 1/80 expected");
+                            step.retrigRate = static_cast<std::uint8_t>(rate);
+                        }
+                        else if (name == "vfad")
+                            step.retrigFade = static_cast<std::int8_t>(integer(field, -64, 64, where + ".retrig.vfad"));
+                        else if (name == "len")
+                        {
+                            if (!field.is_number() || field.get<double>() < static_cast<double>(minLength) || field.get<double>() > static_cast<double>(maxLength))
+                                throw Refusal(where + ".retrig.len: number from 0.0625 to 128 expected");
+                            step.retrigLength = field.get<float>();
+                        }
+                        else
+                            throw Refusal(where + ".retrig: unknown key \"" + name + "\"");
+                    }
+                }
                 else
                     throw Refusal(where + ": unknown key \"" + key + "\"");
             }
@@ -154,9 +200,19 @@ namespace misstables::host::seq
             Sequence sequence;
             if (node.contains("length"))
                 sequence.length = integer(node["length"], 1, maxSteps, where + ".length");
+            if (node.contains("speed"))
+            {
+                int speed = -1;
+                for (int i = 0; i < speeds && node["speed"].is_string(); ++i)
+                    if (node["speed"].get<std::string>() == speedNames[static_cast<std::size_t>(i)])
+                        speed = i;
+                if (speed < 0)
+                    throw Refusal(where + ".speed: one of 1/8X, 1/4X, 1/2X, 3/4X, 1X, 3/2X, 2X expected");
+                sequence.speed = static_cast<std::uint8_t>(speed);
+            }
             for (const auto& [key, value] : node.items())
             {
-                if (key == "length")
+                if (key == "length" || key == "speed")
                     continue;
                 if (key != "steps")
                     throw Refusal(where + ": unknown key \"" + key + "\"");
@@ -187,6 +243,22 @@ namespace misstables::host::seq
             node["vel"] = static_cast<int>(step.velocity);
             node["len"] = std::round(static_cast<double>(step.length) * 10000.0) / 10000.0; // sans les decimales du flottant
             node["at"] = static_cast<int>(step.pressure);
+            if (step.prob < 100)
+                node["prob"] = static_cast<int>(step.prob);
+            if (!condName(step.cond).empty())
+                node["cond"] = condName(step.cond);
+            if (step.fill == fillOn || step.fill == fillOff)
+                node["fill"] = step.fill == fillOn ? "ON" : "OFF";
+            if (step.micro != 0)
+                node["micro"] = static_cast<int>(step.micro);
+            if (step.retrig != 0)
+            {
+                ordered retrig;
+                retrig["rate"] = "1/" + std::to_string(retrigDens[step.retrigRate < retrigRates ? step.retrigRate : retrigRateDefault]);
+                retrig["len"] = std::round(static_cast<double>(step.retrigLength) * 10000.0) / 10000.0;
+                retrig["vfad"] = static_cast<int>(step.retrigFade);
+                node["retrig"] = retrig;
+            }
             auto locks = ordered::object();
             for (int slot = 0; slot < maxLocks; ++slot)
             {
@@ -282,6 +354,8 @@ namespace misstables::host::seq
                         steps[std::to_string(i + 1)] = writeStep(sequence, sequence.steps[static_cast<std::size_t>(i)], track >= dtTracks);
                 ordered node;
                 node["length"] = sequence.length;
+                if (sequence.speed != speedDefault && sequence.speed < speeds)
+                    node["speed"] = speedNames[sequence.speed];
                 node["steps"] = steps;
                 tracksNode[trackName(track)] = node;
             }
@@ -330,5 +404,99 @@ namespace misstables::host::seq
         {
             return false;
         }
+    }
+
+    std::string condName(int cond)
+    {
+        static constexpr const char* fixed[] = {"", "PRE", "/PRE", "NEI", "/NEI", "1ST", "/1ST", "LST", "/LST"};
+        if (cond > condNone && cond < condRatio)
+            return fixed[cond];
+        int a = 0, b = 0;
+        bool negated = false;
+        if (!ratioOf(cond, a, b, negated))
+            return {};
+        return (negated ? "/" : "") + std::to_string(a) + ":" + std::to_string(b);
+    }
+
+    int condFromName(std::string_view name) noexcept
+    {
+        for (int cond = condNone + 1; cond < conds; ++cond)
+            if (condName(cond) == name)
+                return cond;
+        return -1;
+    }
+
+    std::string patternName(int program)
+    {
+        if (program < 0 || program > 127)
+            return {};
+        const int rank = program % 16 + 1;
+        return {static_cast<char>('A' + program / 16), static_cast<char>('0' + rank / 10), static_cast<char>('0' + rank % 10)};
+    }
+
+    const Set* Store::opened(std::filesystem::path file, Bank bank, std::string error, const Set& inPlace, std::uint32_t edits)
+    {
+        file_ = std::move(file);
+        error_ = std::move(error);
+        loaded_ = error_.empty();
+        bank_ = loaded_ ? std::move(bank) : Bank{};
+        kept_.clear();
+        mark_ = edits;
+        const auto entry = bank_.find(patternName(program_));
+        clean_ = entry != bank_.end() || blank(inPlace);
+        return entry != bank_.end() ? &entry->second : nullptr;
+    }
+
+    const Set* Store::arrive(int program, const Set& inPlace, std::uint32_t edits)
+    {
+        if (program < 0 || program > 127 || (program == program_ && loaded_))
+            return nullptr;
+        // Le pattern quitte, retouche et non enregistre : garde en memoire.
+        if (loaded_ && program_ >= 0 && edits != mark_)
+        {
+            bank_[patternName(program_)] = inPlace;
+            kept_[patternName(program_)] = true;
+        }
+        program_ = program;
+        mark_ = edits;
+        const auto entry = bank_.find(patternName(program));
+        if (!loaded_ || entry == bank_.end())
+        {
+            clean_ = blank(inPlace);
+            return nullptr;
+        }
+        clean_ = kept_.find(entry->first) == kept_.end();
+        return &entry->second;
+    }
+
+    bool Store::store(const Set& inPlace, std::uint32_t edits)
+    {
+        if (!loaded_ || program_ < 0)
+            return false;
+        bank_[patternName(program_)] = inPlace;
+        kept_.clear(); // le fichier ecrit porte toute la banque
+        clean_ = true;
+        mark_ = edits;
+        return true;
+    }
+
+    bool Store::erase(const Set& inPlace, std::uint32_t edits)
+    {
+        if (!loaded_ || program_ < 0)
+            return false;
+        bank_.erase(patternName(program_));
+        kept_.clear();
+        clean_ = blank(inPlace);
+        mark_ = edits;
+        return true;
+    }
+
+    Store::State Store::state(std::uint32_t edits) const noexcept
+    {
+        if (!error_.empty())
+            return State::error;
+        if (!loaded_)
+            return State::noFile;
+        return clean_ && edits == mark_ ? State::saved : State::unsaved;
     }
 }

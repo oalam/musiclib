@@ -320,3 +320,48 @@ TEST_CASE("SEQ : l'etat de la page rendu a mr-brain", "[host][remote][seq]")
     CHECK(stopped[5] == 0);
     CHECK(stopped[6] == 0);
 }
+
+TEST_CASE("telecommande : fichier, pattern et enregistrement des sequences (33.F)", "[host][remote]")
+{
+    using misstables::host::remote::SeqFileRequest;
+    using misstables::host::remote::seqFileFromSysex;
+    SeqFileRequest r;
+    const std::uint8_t file[] = {0xf0, 0x7d, 0x14, '/', 'p', '/', 'a', '.', 's', 'e', 'q', '.', 'j', 's', 'o', 'n', 0xf7};
+    REQUIRE(seqFileFromSysex(file, sizeof file, r));
+    CHECK(r.kind == SeqFileRequest::Kind::file);
+    CHECK(r.path == "/p/a.seq.json");
+    const std::uint8_t relative[] = {0xf0, 0x7d, 0x14, 'p', '/', 'a', 0xf7};
+    CHECK_FALSE(seqFileFromSysex(relative, sizeof relative, r));
+    const std::uint8_t pattern[] = {0xf0, 0x7d, 0x15, 17, 0xf7};
+    REQUIRE(seqFileFromSysex(pattern, sizeof pattern, r));
+    CHECK(r.kind == SeqFileRequest::Kind::pattern);
+    CHECK(r.program == 17);
+    const std::uint8_t store[] = {0xf0, 0x7d, 0x16, 0, 0xf7};
+    REQUIRE(seqFileFromSysex(store, sizeof store, r));
+    CHECK(r.kind == SeqFileRequest::Kind::store);
+    const std::uint8_t erase[] = {0xf0, 0x7d, 0x16, 1, 0xf7};
+    REQUIRE(seqFileFromSysex(erase, sizeof erase, r));
+    CHECK(r.kind == SeqFileRequest::Kind::erase);
+    const std::uint8_t other[] = {0xf0, 0x7d, 0x16, 2, 0xf7};
+    CHECK_FALSE(seqFileFromSysex(other, sizeof other, r));
+    CHECK(misstables::host::remote::seqStateSysex(2, 17) == std::vector<std::uint8_t>{0x7d, 0x17, 2, 17});
+    CHECK(misstables::host::remote::seqStateSysex(0, -1) == std::vector<std::uint8_t>{0x7d, 0x17, 0, 0x7f});
+}
+
+TEST_CASE("telecommande : vitesse et longueur au pas pres d'une sequence (33.H)", "[host][remote]")
+{
+    using misstables::host::remote::SeqRequest;
+    using misstables::host::remote::seqFromSysex;
+    SeqRequest r;
+    const std::uint8_t speed[] = {0xf0, 0x7d, 0x18, 16, 6, 0xf7};
+    REQUIRE(seqFromSysex(speed, sizeof speed, r));
+    CHECK(r.kind == SeqRequest::Kind::speed);
+    CHECK(r.step == 6);
+    const std::uint8_t tooFast[] = {0xf0, 0x7d, 0x18, 16, 7, 0xf7};
+    CHECK_FALSE(seqFromSysex(tooFast, sizeof tooFast, r));
+    const std::uint8_t steps[] = {0xf0, 0x7d, 0x19, 3, 127, 0xf7};
+    REQUIRE(seqFromSysex(steps, sizeof steps, r));
+    CHECK(r.kind == SeqRequest::Kind::steps);
+    CHECK(r.track == 3);
+    CHECK(r.step == 128);
+}

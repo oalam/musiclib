@@ -6,6 +6,55 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.96.0] - 2026-12-30
+
+### Ajouté
+
+- [33.C.1] Valeurs de la page `TRIG` dans le modèle, la lecture et le
+  fichier, sans la page elle-même : probabilité (`prob`), condition
+  (`cond` : `PRE`, `NEI`, `1ST`, `LST`, `A:B` et leurs contraires),
+  `FILL` (`ON` / `OFF`, tenu par `7D 1A`), micro-décalage (`micro`, en
+  24es de pas), retrig (`retrig` : cadence de 1/1 à 1/80, durée, fondu
+  de vélocité). `Sequencer::passes`, `setFill`, `seq::condName`.
+- Relevé des pages TRIG, du retrig, du micro timing et du menu PAGE
+  SETUP du manuel du Digitone II (`DIGITONE.md`).
+- 508 tests verts (4 nouveaux). Jamais essayé ; rien ne pose ces
+  valeurs depuis la MK2 avant la 33.C.2 (pages `TRIG` et `SETUP`).
+
+## [0.95.0] - 2026-12-30
+
+### Ajouté
+
+- [33.H] Multiplicateur de vitesse par track, les sept valeurs du menu
+  PAGE SETUP du Digitone II (`1/8X` à `2X`, `seq::speedTicks`) : un pas
+  vaut 48, 24, 12, 8, 6, 4 ou 3 tics, chaque track avance sur son propre
+  curseur (`Sequencer::advance`), calée sur le Start. Une durée (`LEN`)
+  se compte en pas de la track.
+- [33.H] Longueur au pas près (`Sequencer::setLength`, 1 à 128).
+  SysEx `7D 18 <track> <vitesse>` et `7D 19 <track> <longueur - 1>`.
+  Fichier : clé `speed` de la track (`"3/4X"`), absente à `1X`.
+- 504 tests verts (4 nouveaux). Jamais essayé ; aucun geste de la MK2
+  n'émet encore ces messages (page `SETUP`, avec la 33.C).
+
+## [0.94.0] - 2026-12-30
+
+### Ajouté
+
+- [33.F] Sauvegarde par pattern : l'app lit `<projet>.seq.json` au
+  chemin que `mr-brain` annonce (`7D 14`), charge l'entrée du pattern
+  annoncé à la barre du changement (`7D 15 <programme>`), range les
+  séquences en place et écrit le fichier (`7D 16 0`) ou retire l'entrée
+  (`7D 16 1`). Pattern sans entrée : les séquences en place restent.
+- [33.F] Témoin : `7D 17 <état> <programme>` vers `mr-brain` (pas de
+  fichier, `SAVED`, `UNSAVED`, fichier refusé), quand il change et
+  chaque seconde. Une séquence retouchée marque le pattern `UNSAVED`
+  (`Sequencer::edits`).
+- [33.F] `seq::Store` (`host/SequenceFile`) : la banque en mémoire. Un
+  pattern quitté retouché sans être enregistré est gardé en mémoire et
+  écrit au prochain enregistrement. Un fichier que la lecture stricte
+  refuse n'est jamais écrasé.
+- 500 tests verts (6 nouveaux). Jamais essayé.
+
 ## [0.93.0] - 2026-12-30
 
 ### Ajouté

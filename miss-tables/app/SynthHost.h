@@ -5,6 +5,7 @@
 #include "host/Player.h"
 #include "host/Remote.h"
 #include "host/ScreenLink.h"
+#include "host/SequenceFile.h"
 #include "host/Session.h"
 #include "host/StatusCell.h" // libs/host/
 
@@ -184,6 +185,10 @@ public:
     /** Etat de la page du sequenceur que mr-brain affiche (slice 33.B), pour ses LED :
         envoye quand il change, redit toutes les `ticksPerSecond` passes. Fil des messages. */
     void sendSeqPage (int ticksPerSecond);
+    /** Sauvegarde par pattern (slice 33.F) : etat `SAVED` / `UNSAVED` des sequences et
+        pattern en cours vers mr-brain, envoye quand il change, redit toutes les
+        `ticksPerSecond` passes. Fil des messages. */
+    void sendSeqState (int ticksPerSecond);
 
     /** Une tranche d'ecran vers mr-brain (slice 21.D), en SysEx sur le port
         de sortie de l'app. Fil des messages. Sans port : rien. */
@@ -266,6 +271,20 @@ private:
     int nameTicks = 0;
     std::vector<std::uint8_t> seqSent; // dernier etat de page envoye (slice 33.B)
     int seqTicks = 0;
+    // Sauvegarde par pattern (slice 33.F), sous remoteLock : la banque du projet, lue et
+    // ecrite par le fil de lecture.
+    void requestSeq (const host::remote::SeqFileRequest& request);
+    struct SeqJob
+    {
+        bool write = false;
+        std::filesystem::path file;
+        host::seq::Bank bank; // write seulement
+    };
+    host::seq::Store seqStore;
+    std::deque<SeqJob> seqJobs;
+    std::filesystem::path seqReading; // lecture en file ou en cours
+    std::vector<std::uint8_t> seqStateSent;
+    int seqStateTicks = 0;
     std::thread reader;
     // Notes et CC des sequences des tracks de la DT2 (slice 33.G) : depiles du
     // Player et envoyes a leur heure sur le port virtuel, a la milliseconde.
@@ -294,6 +313,7 @@ private:
     double lastCallbackMs = 0.0;
 
     std::atomic<bool> rateIs48k { true };
+    std::atomic<std::uint32_t> seqEdits { 0 }; // compte de retouches du sequenceur (slice 33.F)
     std::atomic<int> liveFocus { 0 }; // partie dont le fil audio publie l'etat joue
     std::array<std::atomic<int>, numParts> voices {};
     std::atomic<float> loadMean { 0.0f }, loadPeak { 0.0f };

@@ -51,7 +51,7 @@ namespace misstables::host
         // de CC, `velocity` = sa valeur (0 a 127).
         // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
         // sequenceur `SEQ` (slice 33.A).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock, seqSpeed, seqSteps, seqFill };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)

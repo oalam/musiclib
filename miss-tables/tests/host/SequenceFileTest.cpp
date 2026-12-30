@@ -6,6 +6,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <memory>
 
 namespace seq = misstables::host::seq;
 
@@ -106,7 +107,8 @@ TEST_CASE("fichier des sequences : un fichier fautif est refuse en entier, la ba
     REQUIRE(refused(R"({ "version": 1, "patterns": { "A01": { "tracks": { "1": { "steps": { "1": { "notes": [1, 2, 3, 4, 5] } } } } } } })"));
     REQUIRE(refused(R"({ "version": 1, "patterns": { "A01": { "tracks": { "1": { "steps": { "1": { "notes": [128] } } } } } } })"));
     REQUIRE(refused(R"({ "version": 1, "patterns": { "A01": { "tracks": { "1": { "steps": { "1": { "notes": [60], "vel": 0 } } } } } } })"));
-    REQUIRE(refused(R"({ "version": 1, "patterns": { "A01": { "tracks": { "1": { "steps": { "1": { "notes": [60], "prob": 50 } } } } } } })")); // cle inconnue (33.C)
+    REQUIRE(refused(R"({ "version": 1, "patterns": { "A01": { "tracks": { "1": { "steps": { "1": { "notes": [60], "swing": 50 } } } } } } })")); // cle inconnue
+    REQUIRE(refused(R"({ "version": 1, "patterns": { "A01": { "tracks": { "1": { "steps": { "1": { "notes": [60], "prob": 101 } } } } } } })"));
 
     REQUIRE(seq::parseBank(R"({ "version": 1, "patterns": {} })", bank).empty());
     REQUIRE(bank.empty());
@@ -182,4 +184,112 @@ TEST_CASE("fichier des sequences : verrous ecrits par nom de reglage et relus a 
     REQUIRE(refused("3", R"({"cc128":1})"));
     REQUIRE(refused("3", R"({"cc74":128})"));
     REQUIRE(refused("part1", R"({"cc74":1})"));
+}
+
+TEST_CASE("sauvegarde par pattern : nom du pattern d'un Program Change", "[host][seqfile]")
+{
+    CHECK(seq::patternName(0) == "A01");
+    CHECK(seq::patternName(17) == "B02");
+    CHECK(seq::patternName(127) == "H16");
+    CHECK(seq::patternName(128).empty());
+    CHECK(seq::validPattern(seq::patternName(73)));
+}
+
+TEST_CASE("sauvegarde par pattern : charge l'entree, garde les sequences d'un pattern sans entree", "[host][seqfile]")
+{
+    using State = seq::Store::State;
+    auto store = std::make_unique<seq::Store>();
+    auto inPlace = std::make_unique<seq::Set>();
+    CHECK(store->state(0) == State::noFile);
+    CHECK_FALSE(store->store(*inPlace, 0)); // pas de fichier : rien n'est range
+
+    // Pattern annonce avant la fin de la lecture : charge a l'ouverture.
+    CHECK(store->arrive(0, *inPlace, 0) == nullptr);
+    CHECK(store->wants("/tmp/x.seq.json"));
+    const seq::Set* a1 = store->opened("/tmp/x.seq.json", sample(), {}, *inPlace, 0);
+    REQUIRE(a1 != nullptr);
+    CHECK((*a1)[static_cast<std::size_t>(seq::trackOfPart(0))].length == 32);
+    CHECK_FALSE(store->wants("/tmp/x.seq.json"));
+    *inPlace = *a1;
+    CHECK(store->state(0) == State::saved);
+    CHECK(store->state(1) == State::unsaved); // une retouche
+
+    // A02 n'a pas d'entree : rien a charger, les sequences de A01 restent et ne sont pas rangees sous A02.
+    CHECK(store->arrive(1, *inPlace, 0) == nullptr);
+    CHECK(store->program() == 1);
+    CHECK(store->state(0) == State::unsaved);
+    CHECK(store->arrive(1, *inPlace, 0) == nullptr); // redite : sans effet
+    REQUIRE(store->store(*inPlace, 0));
+    CHECK(store->state(0) == State::saved);
+    CHECK(store->bank().count("A02") == 1);
+    REQUIRE(store->erase(*inPlace, 0));
+    CHECK(store->bank().count("A02") == 0);
+    CHECK(store->state(0) == State::unsaved);
+}
+
+TEST_CASE("sauvegarde par pattern : un pattern quitte retouche est garde en memoire", "[host][seqfile]")
+{
+    using State = seq::Store::State;
+    auto store = std::make_unique<seq::Store>();
+    auto inPlace = std::make_unique<seq::Set>();
+    store->opened("/tmp/x.seq.json", sample(), {}, *inPlace, 0);
+    const seq::Set* a1 = store->arrive(0, *inPlace, 0);
+    REQUIRE(a1 != nullptr);
+    *inPlace = *a1;
+    (*inPlace)[0].steps[3].count = 1; // retouche, compte 1
+    CHECK(store->arrive(1, *inPlace, 1) == nullptr);
+    const seq::Set* back = store->arrive(0, *inPlace, 1);
+    REQUIRE(back != nullptr);
+    CHECK((*back)[0].steps[3].trig());
+    CHECK(store->state(1) == State::unsaved); // garde, pas encore ecrit
+    *inPlace = *back;
+    REQUIRE(store->store(*inPlace, 1));
+    CHECK(store->state(1) == State::saved);
+}
+
+TEST_CASE("sauvegarde par pattern : un fichier refuse n'est jamais ecrase", "[host][seqfile]")
+{
+    auto store = std::make_unique<seq::Store>();
+    auto inPlace = std::make_unique<seq::Set>();
+    store->arrive(0, *inPlace, 0);
+    CHECK(store->opened("/tmp/x.seq.json", {}, "x.seq.json: bad", *inPlace, 0) == nullptr);
+    CHECK(store->state(0) == seq::Store::State::error);
+    CHECK_FALSE(store->store(*inPlace, 0));
+    CHECK(store->wants("/tmp/x.seq.json")); // une nouvelle annonce le relit
+}
+
+TEST_CASE("fichier des sequences : multiplicateur de vitesse ecrit et relu (33.H)", "[host][seqfile]")
+{
+    seq::Bank bank = sample();
+    bank["A01"][static_cast<std::size_t>(seq::trackOfPart(0))].speed = 3;
+    const std::string text = seq::bankJson(bank);
+    CHECK(text.find("\"speed\": \"3/4X\"") != std::string::npos);
+    seq::Bank read;
+    REQUIRE(seq::parseBank(text, read).empty());
+    CHECK(read == bank);
+    CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"speed":"3X","steps":{}}}}}})", read).empty());
+}
+
+TEST_CASE("fichier des sequences : valeurs de la page TRIG ecrites et relues (33.C)", "[host][seqfile]")
+{
+    seq::Bank bank = sample();
+    auto& step = bank["A01"][static_cast<std::size_t>(seq::trackOfPart(0))].steps[0];
+    step.prob = 50;
+    step.cond = static_cast<std::uint8_t>(seq::condFromName("/3:4"));
+    step.fill = seq::fillOff;
+    step.micro = -7;
+    step.retrig = 1;
+    step.retrigRate = 7;
+    step.retrigFade = -32;
+    step.retrigLength = 2.5f;
+    const std::string text = seq::bankJson(bank);
+    CHECK(text.find("\"cond\": \"/3:4\"") != std::string::npos);
+    CHECK(text.find("\"rate\": \"1/12\"") != std::string::npos);
+    seq::Bank read;
+    REQUIRE(seq::parseBank(text, read).empty());
+    CHECK(read == bank);
+    CHECK(seq::condName(seq::condNotPre) == "/PRE");
+    CHECK(seq::condName(seq::condNone).empty());
+    CHECK(seq::condFromName("9:9") == -1);
+    CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"steps":{"1":{"notes":[48],"cond":"FILL"}}}}}}})", read).empty());
 }

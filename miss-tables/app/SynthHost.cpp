@@ -295,9 +295,48 @@ void SynthHost::readLoop()
     std::unique_lock<std::mutex> lock (remoteLock);
     for (;;)
     {
-        remoteWake.wait (lock, [this] { return remoteQuit || ! toRead.empty(); });
+        remoteWake.wait (lock, [this] { return remoteQuit || ! toRead.empty() || ! seqJobs.empty(); });
         if (remoteQuit)
             return;
+        // Fichier des sequences (slice 33.F) : lu ou ecrit hors du verrou.
+        if (! seqJobs.empty())
+        {
+            SeqJob job = std::move (seqJobs.front());
+            seqJobs.pop_front();
+            lock.unlock();
+            if (job.write)
+            {
+                const bool written = host::seq::saveBank (job.file, job.bank);
+                lock.lock();
+                if (! written)
+                {
+                    seqStore.failed();
+                    adopted.push_back ({ 0, std::nullopt, {}, "sequences: cannot write " + juce::String (job.file.filename().string()) });
+                }
+                continue;
+            }
+            host::seq::Bank bank;
+            std::string error = host::seq::loadBank (job.file, bank);
+            auto inPlace = std::make_unique<host::seq::Set>(); // 324 Kio : pas sur la pile du fil
+            lock.lock();
+            seqReading.clear();
+            std::uint32_t edits = 0;
+            {
+                const juce::SpinLock::ScopedLockType swap (swapLock);
+                *inPlace = player.sequencer().set();
+                edits = player.sequencer().edits();
+            }
+            if (! error.empty())
+                adopted.push_back ({ 0, std::nullopt, {}, "sequences: " + juce::String (error) });
+            if (const auto* next = seqStore.opened (job.file, std::move (bank), std::move (error), *inPlace, edits))
+            {
+                const juce::SpinLock::ScopedLockType swap (swapLock);
+                player.setSequences (*next);
+            }
+            continue;
+        }
+        if (toRead.empty())
+            continue;
         const ReadJob job = toRead.front();
         toRead.pop_front();
         const int part = job.part;
@@ -362,6 +401,66 @@ void SynthHost::sendPatchNames (int ticksPerSecond)
         virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
         namesSent[index (part)] = std::move (body);
     }
+}
+
+// Slice 33.F : fichier, pattern, enregistrement des sequences. Fil du port MIDI.
+void SynthHost::requestSeq (const host::remote::SeqFileRequest& request)
+{
+    using Kind = host::remote::SeqFileRequest::Kind;
+    const std::lock_guard<std::mutex> lock (remoteLock);
+    if (request.kind == Kind::file)
+    {
+        const std::filesystem::path file (request.path);
+        if (seqStore.wants (file) && file != seqReading)
+        {
+            seqReading = file;
+            seqJobs.push_back ({ false, file, {} });
+            remoteWake.notify_one();
+        }
+        return;
+    }
+    auto inPlace = std::make_unique<host::seq::Set>(); // 324 Kio : pas sur la pile du fil
+    std::uint32_t edits = 0;
+    {
+        const juce::SpinLock::ScopedLockType swap (swapLock);
+        *inPlace = player.sequencer().set();
+        edits = player.sequencer().edits();
+    }
+    if (request.kind == Kind::pattern)
+    {
+        if (const auto* next = seqStore.arrive (request.program, *inPlace, edits))
+        {
+            const juce::SpinLock::ScopedLockType swap (swapLock);
+            player.setSequences (*next);
+        }
+        return;
+    }
+    const bool done = request.kind == Kind::store ? seqStore.store (*inPlace, edits) : seqStore.erase (*inPlace, edits);
+    if (! done)
+    {
+        adopted.push_back ({ 0, std::nullopt, {}, "sequences: no project file, or no pattern yet" });
+        return;
+    }
+    seqJobs.push_back ({ true, seqStore.file(), seqStore.bank() });
+    remoteWake.notify_one();
+}
+
+void SynthHost::sendSeqState (int ticksPerSecond)
+{
+    if (virtualOut == nullptr)
+        return;
+    const bool all = ++seqStateTicks >= ticksPerSecond; // redite : mr-brain a pu etre relance
+    if (all)
+        seqStateTicks = 0;
+    std::vector<std::uint8_t> body;
+    {
+        const std::lock_guard<std::mutex> lock (remoteLock);
+        body = host::remote::seqStateSysex ((int) seqStore.state (seqEdits.load()), seqStore.program());
+    }
+    if (! all && body == seqStateSent)
+        return;
+    virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+    seqStateSent = std::move (body);
 }
 
 void SynthHost::sendSeqPage (int ticksPerSecond)
@@ -735,6 +834,12 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
         requestPatch (request);
         return;
     }
+    // Fichier, pattern ou enregistrement des sequences (slice 33.F).
+    if (host::remote::SeqFileRequest request; message.isSysEx() && host::remote::seqFileFromSysex (data, size, request))
+    {
+        requestSeq (request);
+        return;
+    }
     // Pad de pas ou page du sequenceur (slice 33.B) : joue par le fil audio, a sa place dans la file.
     if (host::remote::SeqRequest step; message.isSysEx() && host::remote::seqFromSysex (data, size, step))
     {
@@ -753,6 +858,9 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
             case Kind::clear:     event.kind = host::Event::Kind::seqClear; break;
             case Kind::write:     event.kind = host::Event::Kind::seqWrite; break;
             case Kind::lockCc:    event.kind = host::Event::Kind::seqLock; break;
+            case Kind::fill:      event.kind = host::Event::Kind::seqFill; break;
+            case Kind::speed:     event.kind = host::Event::Kind::seqSpeed; break;
+            case Kind::steps:     event.kind = host::Event::Kind::seqSteps; break;
         }
         event.part = step.track;
         event.note = step.step;
@@ -830,6 +938,7 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         scopeCell.publish (trace);
         seqCell.publish (player.sequencer().page());
         lockCell.publish (player.sequencer().locks());
+        seqEdits.store (player.sequencer().edits(), std::memory_order_relaxed);
     }
     else
     {

@@ -76,6 +76,9 @@ namespace misstables::host
             case Event::Kind::seqRelease:  sequencer_.release(e.part, e.note, e.timeMs); break;
             case Event::Kind::seqView:     sequencer_.view(e.part, e.note); break;
             case Event::Kind::seqLength:   sequencer_.setPages(e.part, e.note); break;
+            case Event::Kind::seqFill:     sequencer_.setFill(e.note != 0); break;
+            case Event::Kind::seqSpeed:    sequencer_.setSpeed(e.part, e.note); break;
+            case Event::Kind::seqSteps:    sequencer_.setLength(e.part, e.note); break;
             case Event::Kind::seqCopyStep: sequencer_.copyStep(e.part, e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::seqCopyPage: sequencer_.copyPage(e.part, e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::seqCopyTrack: sequencer_.copyTrack(e.part, e.note); break;

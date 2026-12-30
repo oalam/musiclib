@@ -2,6 +2,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <memory>
+
 #include <string>
 #include <vector>
 
@@ -601,4 +603,161 @@ TEST_CASE("tracks de la DT2 : 1 a 12 et 15 jouees, notes, CC verrouille puis ren
     log.lines.clear();
     s.stop(log, 25.0);
     REQUIRE(log.lines == std::vector<std::string>{"t1 off 36"});
+}
+
+TEST_CASE("sequenceur : le compte de retouches avance aux gestes, pas au chargement (33.F)", "[host][seq]")
+{
+    auto sequencer = std::make_unique<seq::Sequencer>();
+    CHECK(seq::blank(sequencer->set()));
+    CHECK(sequencer->edits() == 0);
+    sequencer->press(16, 3, 100, 48, 0.0);
+    CHECK(sequencer->edits() == 1);
+    CHECK_FALSE(seq::blank(sequencer->set()));
+    sequencer->release(16, 3, 1000.0); // appui long : le pas reste, rien ne change
+    CHECK(sequencer->edits() == 1);
+    sequencer->setPages(16, 2);
+    CHECK(sequencer->edits() == 2);
+    auto set = std::make_unique<seq::Set>();
+    sequencer->load(*set);
+    CHECK(sequencer->edits() == 2);
+    CHECK(seq::blank(sequencer->set()));
+}
+
+TEST_CASE("lecture : multiplicateur de vitesse par track (33.H)", "[host][seq]")
+{
+    auto set = std::make_unique<seq::Set>();
+    auto& fast = part(*set, 0);
+    fast.speed = 6; // 2X : un pas = 3 tics
+    fast.steps[0] = trig(48, 100, 1.0f);
+    fast.steps[1] = trig(50, 100, 1.0f);
+    auto& slow = part(*set, 1);
+    slow.speed = 2; // 1/2X : un pas = 12 tics
+    slow.steps[0] = trig(60, 100, 0.5f);
+    slow.steps[1] = trig(62, 100, 1.0f);
+    auto s = std::make_unique<seq::Sequencer>();
+    s->load(*set);
+    Log log;
+    s->start(log);
+    s->top(0.0);
+    run(*s, log, 12.0);
+    const std::vector<std::string> expected{
+        "on 0 48 100", "on 1 60 100",  // tic 0
+        "off 0 48", "on 0 50 100",     // tic 3 : pas 2 de la partie rapide
+        "off 1 60", "off 0 50",        // tic 6 : un demi-pas a 1/2X, un pas a 2X
+        "on 1 62 100"};                // tic 12 : pas 2 de la partie lente
+    REQUIRE(log.lines == expected);
+    CHECK(s->playing(seq::trackOfPart(0)) == 4);
+    CHECK(s->playing(seq::trackOfPart(1)) == 1);
+}
+
+TEST_CASE("sequenceur : longueur au pas pres et vitesse par les gestes (33.H)", "[host][seq]")
+{
+    auto s = std::make_unique<seq::Sequencer>();
+    s->press(16, 0, 100, 48, 0.0);
+    s->release(16, 0, 1000.0);
+    s->setLength(16, 20); // la page 2 gagnee est la copie de la page 1
+    const auto& p = s->set()[static_cast<std::size_t>(seq::trackOfPart(0))];
+    CHECK(p.length == 20);
+    CHECK(p.steps[16].trig());
+    s->setLength(16, 129);
+    CHECK(p.length == 20);
+    s->setSpeed(16, 0);
+    CHECK(p.speed == 0);
+    s->setSpeed(16, 7);
+    CHECK(p.speed == 0);
+    s->setSpeed(12, 3); // la track 13 montre la partie 1
+    CHECK(p.speed == 3);
+}
+
+TEST_CASE("page TRIG : conditions 1ST, A:B, PRE et NEI (33.C)", "[host][seq]")
+{
+    auto set = std::make_unique<seq::Set>();
+    auto& p1 = part(*set, 0);
+    p1.length = 4;
+    p1.steps[0] = trig(48);
+    p1.steps[0].cond = seq::condFirst;
+    p1.steps[1] = trig(50);
+    p1.steps[1].cond = static_cast<std::uint8_t>(seq::condRatio + 1); // 2:2
+    p1.steps[2] = trig(52);
+    p1.steps[2].cond = seq::condPre; // suit le 2:2
+    auto& p2 = part(*set, 1);
+    p2.length = 4;
+    p2.steps[3] = trig(60);
+    p2.steps[3].cond = seq::condNotNei; // la partie 1 est sa voisine
+    for (auto* each : {&p1, &p2})
+        for (auto& step : each->steps)
+            step.length = 0.25f;
+    auto s = std::make_unique<seq::Sequencer>();
+    s->load(*set);
+    Log log;
+    s->start(log);
+    s->top(0.0);
+    run(*s, log, 8 * 6.0 - 1.0); // deux tours de 4 pas
+    std::vector<std::string> ons;
+    for (const auto& line : log.lines)
+        if (line.rfind("on", 0) == 0)
+            ons.push_back(line);
+    const std::vector<std::string> expected{
+        "on 0 48 100",                // tour 1 : 1ST ; 2:2 faux, donc PRE faux
+        "on 1 60 100",                // /NEI : le dernier resultat de la partie 1 est faux
+        "on 0 50 100", "on 0 52 100"}; // tour 2 : 2:2 vrai, PRE vrai, /NEI faux
+    REQUIRE(ons == expected);
+    int a = 0, b = 0;
+    bool negated = false;
+    REQUIRE(seq::ratioOf(seq::condRatio + 1, a, b, negated));
+    CHECK((a == 2 && b == 2 && !negated));
+    REQUIRE(seq::ratioOf(seq::conds - 1, a, b, negated));
+    CHECK((a == 8 && b == 8 && negated));
+}
+
+TEST_CASE("page TRIG : FILL, probabilite et micro-decalage (33.C)", "[host][seq]")
+{
+    auto set = std::make_unique<seq::Set>();
+    auto& p = part(*set, 0);
+    p.length = 4;
+    p.steps[0] = trig(48, 100, 0.25f);
+    p.steps[0].fill = seq::fillOn;
+    p.steps[1] = trig(50, 100, 0.25f);
+    p.steps[1].fill = seq::fillOff;
+    p.steps[2] = trig(52, 100, 0.25f);
+    p.steps[2].prob = 0;
+    p.steps[3] = trig(55, 100, 0.25f);
+    p.steps[3].micro = -12; // un demi-pas en avance : tic 15
+    auto s = std::make_unique<seq::Sequencer>();
+    s->load(*set);
+    Log log;
+    s->start(log);
+    s->top(0.0);
+    run(*s, log, 14.9);
+    CHECK(log.lines == std::vector<std::string>{"on 0 50 100", "off 0 50"}); // hors fill, pas encore le pas 4
+    run(*s, log, 15.0);
+    CHECK(log.lines.back() == "on 0 55 100");
+    s->setFill(true);
+    log.lines.clear();
+    run(*s, log, 24.0 + 6.0);
+    CHECK(log.lines == std::vector<std::string>{"off 0 55", "on 0 48 100", "off 0 48"}); // second tour : fill
+}
+
+TEST_CASE("page TRIG : retrig, cadence, duree et fondu de velocite (33.C)", "[host][seq]")
+{
+    auto set = std::make_unique<seq::Set>();
+    auto& p = part(*set, 0);
+    p.steps[0] = trig(48, 100, 0.125f);
+    p.steps[0].retrig = 1;
+    p.steps[0].retrigRate = 11;      // 1/32 : deux coups par pas, tous les 3 tics
+    p.steps[0].retrigLength = 2.0f;  // sur 2 pas : tics 0, 3, 6, 9
+    p.steps[0].retrigFade = -64;     // fondu sortant
+    p.steps[4] = trig(60, 100, 0.125f);
+    auto s = std::make_unique<seq::Sequencer>();
+    s->load(*set);
+    Log log;
+    s->start(log);
+    s->top(0.0);
+    run(*s, log, 24.0);
+    std::vector<std::string> ons;
+    for (const auto& line : log.lines)
+        if (line.rfind("on", 0) == 0)
+            ons.push_back(line);
+    const std::vector<std::string> expected{"on 0 48 100", "on 0 48 75", "on 0 48 50", "on 0 48 25", "on 0 60 100"};
+    REQUIRE(ons == expected);
 }

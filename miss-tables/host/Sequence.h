@@ -35,6 +35,43 @@ namespace misstables::host::seq
     inline constexpr float maxLength = static_cast<float>(maxSteps);
     inline constexpr int maxLocks = 32;                    // reglages distincts verrouilles par sequence (proposition 17)
 
+    // Multiplicateur de vitesse d'une track (33.H), les sept valeurs du menu
+    // PAGE SETUP du Digitone II. Duree d'un pas en tics de clock : 6 / facteur,
+    // toujours entiere (1/8X : 48 tics, 3/4X : 8, 1X : 6, 2X : 3).
+    inline constexpr int speeds = 7;
+    inline constexpr std::array<int, speeds> speedTicks{48, 24, 12, 8, 6, 4, 3};
+    inline constexpr std::array<const char*, speeds> speedNames{"1/8X", "1/4X", "1/2X", "3/4X", "1X", "3/2X", "2X"};
+    inline constexpr int speedDefault = 4; // 1X
+
+    // Conditions d'un trig (33.C), celles de la case `COND` du Digitone II
+    // (manuel OS 1.12, 10.12.3) : 0 aucune, puis PRE, /PRE, NEI, /NEI, 1ST,
+    // /1ST, LST, /LST, les 35 `A:B` (B de 2 a 8, A de 1 a B) et leurs 35
+    // contraires.
+    inline constexpr int condNone = 0, condPre = 1, condNotPre = 2, condNei = 3, condNotNei = 4;
+    inline constexpr int condFirst = 5, condNotFirst = 6, condLast = 7, condNotLast = 8, condRatio = 9;
+    inline constexpr int ratios = 35;
+    inline constexpr int conds = condRatio + 2 * ratios; // 79
+    inline constexpr int fillNone = 0, fillOn = 1, fillOff = 2; // case `FILL`
+    inline constexpr int microMax = 23; // micro-decalage, en 24es de pas, de -23 a 23
+    // Cadences du retrig (case `RATE`) : 1/16 = un coup par pas, 1/32 = deux.
+    inline constexpr int retrigRates = 16;
+    inline constexpr std::array<int, retrigRates> retrigDens{1, 2, 3, 4, 5, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80};
+    inline constexpr int retrigRateDefault = 11; // 1/32
+
+    // `A:B` d'une condition : vrai si `cond` en est une, `a` de 1 a `b`, `b`
+    // de 2 a 8, `negated` pour `/A:B`.
+    constexpr bool ratioOf(int cond, int& a, int& b, bool& negated) noexcept
+    {
+        if (cond < condRatio || cond >= conds)
+            return false;
+        negated = cond >= condRatio + ratios;
+        int rank = (cond - condRatio) % ratios;
+        for (b = 2; rank >= b; ++b)
+            rank -= b;
+        a = rank + 1;
+        return true;
+    }
+
     constexpr int trackOfPart(int part) noexcept { return dtTracks + part; }
 
     // Tracks de la DT2 dont la sequence est jouee et emise vers mr-brain, qui
@@ -76,6 +113,15 @@ namespace misstables::host::seq
         std::uint8_t velocity = 100;                // de 1 a 127
         std::uint8_t pressure = 0;                  // `AT`, de 0 a 127 : pression rendue a la note
         float length = 1.0f;                        // `LEN`, en pas (1 = une double croche)
+        // 33.C, page `TRIG` :
+        std::uint8_t prob = 100;                    // `PROB`, de 0 a 100 %
+        std::uint8_t cond = condNone;               // `COND`
+        std::uint8_t fill = fillNone;               // `FILL` : fillOn joue en fill, fillOff hors fill
+        std::int8_t micro = 0;                      // micro-decalage, de -microMax a microMax 24es de pas
+        std::uint8_t retrig = 0;                    // `RTRG` : 1 = le trig se repete
+        std::uint8_t retrigRate = retrigRateDefault; // `RATE`, rang de retrigDens
+        std::int8_t retrigFade = 0;                 // `VFAD`, de -64 (fondu sortant) a 64 (fondu entrant)
+        float retrigLength = 1.0f;                  // `LEN` du retrig, en pas ; maxLength : `INF`, jusqu'au trig suivant
         std::uint32_t locked = 0;                   // bit i : le reglage Sequence::lockParams[i] est verrouille sur ce pas
         std::array<float, maxLocks> locks{};        // valeurs des verrous, en unites du patch
 
@@ -86,6 +132,7 @@ namespace misstables::host::seq
     struct Sequence
     {
         int length = pageSteps; // de 1 a maxSteps
+        std::uint8_t speed = speedDefault; // rang de speedTicks (33.H)
         std::array<Step, maxSteps> steps{};
         // Reglages verrouilles par au moins un pas (rang de param) ; -1 : place libre.
         std::array<std::int16_t, maxLocks> lockParams = freeLocks();
@@ -104,6 +151,20 @@ namespace misstables::host::seq
     };
 
     using Set = std::array<Sequence, tracks>;
+
+    // Jeu de depart : 18 sequences de 16 pas, sans trig.
+    inline bool blank(const Set& set) noexcept
+    {
+        for (const Sequence& s : set)
+        {
+            if (s.length != pageSteps || s.speed != speedDefault)
+                return false;
+            for (const Step& step : s.steps)
+                if (step.trig())
+                    return false;
+        }
+        return true;
+    }
 
     // Verrous du pad de pas tenu, pour les cases de la page (33.D.2) : publies
     // par le fil audio a chaque bloc.
@@ -179,13 +240,21 @@ namespace misstables::host::seq
         void load(const Set& set) noexcept { set_ = set; }
         const Set& set() const noexcept { return set_; }
 
+        // Compte tournant des retouches (33.F) : chaque geste qui change une
+        // sequence l'avance, load() non. L'hote le compare a sa marque pour
+        // dire le pattern `UNSAVED`.
+        std::uint32_t edits() const noexcept { return edits_; }
+
         bool running() const noexcept { return state_ == State::running; }
 
         template <class Sink>
         void start(Sink& sink) noexcept
         {
             release(sink);
-            next_ = 0;
+            cursors_.fill(0);
+            judged_.fill(false);
+            passed_.fill(false);
+            last_ = -1.0;
             frozen_ = 0.0;
             state_ = State::armed;
         }
@@ -221,14 +290,22 @@ namespace misstables::host::seq
         {
             if (state_ != State::running)
                 return std::numeric_limits<double>::infinity();
-            double tick = static_cast<double>(next_) * ticksPerStep;
+            double tick = std::numeric_limits<double>::infinity();
+            for (int track = 0; track < tracks; ++track)
+                if (played(track))
+                {
+                    tick = std::fmin(tick, stepTick(track, cursors_[static_cast<std::size_t>(track)]));
+                    if (repeats_[static_cast<std::size_t>(track)].on)
+                        tick = std::fmin(tick, repeats_[static_cast<std::size_t>(track)].next);
+                }
             for (int i = 0; i < offCount_; ++i)
                 tick = std::fmin(tick, offs_[static_cast<std::size_t>(i)].tick);
             return origin_ + tick;
         }
 
-        // Joue ce qui est du a `position` : les relachements, puis le pas.
-        // Une position qui a saute plusieurs pas ne joue que le dernier.
+        // Joue ce qui est du a `position` : les relachements, puis les pas,
+        // chaque track a sa vitesse (33.H). Une position qui a saute plusieurs
+        // pas d'une track ne joue que le dernier.
         template <class Sink>
         void fire(Sink& sink, double position) noexcept
         {
@@ -246,17 +323,19 @@ namespace misstables::host::seq
                 noteOff(sink, off.track, off.note);
                 offs_[static_cast<std::size_t>(i)] = offs_[static_cast<std::size_t>(--offCount_)];
             }
-            const auto due = static_cast<std::int64_t>(std::floor(now / ticksPerStep));
-            if (due < next_)
-                return;
-            next_ = due;
+            last_ = now;
             for (int part = 0; part < numParts; ++part)
-                play(sink, trackOfPart(part));
+                advance(sink, trackOfPart(part), now);
             for (int track = 0; track < dtTracks; ++track)
                 if (relayed(track))
-                    play(sink, track);
-            ++next_;
+                    advance(sink, track, now);
         }
+
+        // `FILL` (33.C) : tenu sur la MK2, il vaut pour toutes les sequences.
+        void setFill(bool on) noexcept { fill_ = on; }
+        bool fill() const noexcept { return fill_; }
+        // Tirage des probabilites : graine posee par les tests.
+        void seed(std::uint32_t value) noexcept { rng_ = value != 0 ? value : 1; }
 
         // --- Gestes des pads de pas (33.B, propositions 6 et 7) -----------------
         // `track` : de 0 a 17, les tracks 13 et 14 visent les parties
@@ -294,6 +373,34 @@ namespace misstables::host::seq
                 std::copy(first - pageSteps, first, first);
             }
             s.length = pages * pageSteps;
+            ++edits_;
+        }
+
+        // Longueur au pas pres, de 1 a 128 (33.H, page `SETUP`). Les pages
+        // gagnees sont remplies comme par setPages. Hors plage : sans effet.
+        void setLength(int track, int steps) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || steps < 1 || steps > maxSteps)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            const int pages = (steps + pageSteps - 1) / pageSteps;
+            if (pages > s.pages())
+                setPages(track, pages);
+            s.length = steps;
+            ++edits_;
+        }
+
+        // Multiplicateur de vitesse de la track : rang de speedTicks, de 0
+        // (1/8X) a 6 (2X). La track reste calee sur le Start : son pas en
+        // cours est celui que la nouvelle vitesse aurait atteint.
+        void setSpeed(int track, int speed) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || speed < 0 || speed >= speeds)
+                return;
+            set_[static_cast<std::size_t>(shown)].speed = static_cast<std::uint8_t>(speed);
+            ++edits_;
         }
 
         // --- Copier, vider, ecrire (slice 33.E) ---------------------------------
@@ -306,7 +413,10 @@ namespace misstables::host::seq
             const Step* source = stepAt(track, from);
             Step* target = stepAt(track, to);
             if (source != nullptr && target != nullptr)
+            {
                 *target = *source;
+                ++edits_;
+            }
         }
 
         // La page `from` recopiee sur la page `to` (0 a 7). Une page cible
@@ -322,6 +432,7 @@ namespace misstables::host::seq
             if (to >= s.pages())
                 setPages(track, to + 1);
             std::copy_n(s.steps.begin() + from * pageSteps, pageSteps, s.steps.begin() + to * pageSteps);
+            ++edits_;
         }
 
         // La sequence entiere de `from` (pas et longueur) recopiee sur `to`.
@@ -329,7 +440,10 @@ namespace misstables::host::seq
         {
             const int source = shownTrack(from), target = shownTrack(to);
             if (source >= 0 && target >= 0 && source != target)
+            {
                 set_[static_cast<std::size_t>(target)] = set_[static_cast<std::size_t>(source)];
+                ++edits_;
+            }
         }
 
         // Vider. `scope` : clearStep (le pas `index`, de 0 a 127), clearPage
@@ -344,6 +458,7 @@ namespace misstables::host::seq
             if (shown < 0 || index < 0)
                 return;
             Sequence& s = set_[static_cast<std::size_t>(shown)];
+            ++edits_;
             if (scope == clearLocks && index < maxSteps && s.steps[static_cast<std::size_t>(index)].locked != 0)
                 s.steps[static_cast<std::size_t>(index)].locked = 0;
             else if ((scope == clearStep || scope == clearLocks) && index < maxSteps)
@@ -374,6 +489,7 @@ namespace misstables::host::seq
             else if (target.count >= maxNotes || std::find(target.notes.begin(), target.notes.begin() + target.count, note) != target.notes.begin() + target.count)
                 return;
             target.notes[target.count++] = static_cast<std::uint8_t>(note);
+            ++edits_;
         }
 
         // --- Verrous (33.D) ------------------------------------------------------
@@ -390,7 +506,10 @@ namespace misstables::host::seq
                 return false;
             if (shown < dtTracks && (param < 0 || param > 127 || value < 0.0f || value > 127.0f))
                 return false;
-            return setLock(set_[static_cast<std::size_t>(shown)], step, param, value);
+            if (!setLock(set_[static_cast<std::size_t>(shown)], step, param, value))
+                return false;
+            ++edits_;
+            return true;
         }
 
         // Pad de pas tenu + encodeur (33.D.2) : le reglage est verrouille sur
@@ -411,7 +530,10 @@ namespace misstables::host::seq
                 if (target == nullptr || !target->trig())
                     continue;
                 if (setLock(set_[static_cast<std::size_t>(hold.track)], hold.step, param, value))
+                {
                     hold.fresh = true;
+                    ++edits_;
+                }
                 else
                     ++refused_;
             }
@@ -480,6 +602,7 @@ namespace misstables::host::seq
                 target->notes[0] = static_cast<std::uint8_t>(note < 0 ? 0 : note > 127 ? 127 : note);
                 target->count = 1;
                 target->velocity = static_cast<std::uint8_t>(velocity < 1 ? 1 : velocity > 127 ? 127 : velocity);
+                ++edits_;
             }
             Hold* hold = holdOf(shownTrack(track), step);
             if (hold == nullptr)
@@ -498,7 +621,10 @@ namespace misstables::host::seq
                 return;
             const int kept = value < 0 ? 0 : value > 127 ? 127 : value;
             if (kept > target->pressure)
+            {
                 target->pressure = static_cast<std::uint8_t>(kept);
+                ++edits_;
+            }
         }
 
         // Pad relache. Appui bref sur un pas qui etait deja pose : retire.
@@ -509,17 +635,30 @@ namespace misstables::host::seq
                 return;
             Step* target = stepAt(track, step);
             if (target != nullptr && !hold->fresh && timeMs - hold->sinceMs < briefMs)
+            {
                 *target = Step{};
+                ++edits_;
+            }
             hold->track = -1;
         }
 
-        // Dernier pas joue par la sequence d'une track, de 0 a sa longueur
-        // - 1 ; -1 a l'arret ou avant le premier pas.
+        // Pas en cours de la sequence d'une track, de 0 a sa longueur - 1 ;
+        // -1 a l'arret ou avant le premier pas.
         int playing(int track) const noexcept
         {
-            if (state_ != State::running || next_ < 1 || track < 0 || track >= tracks)
+            if (state_ != State::running || last_ < 0.0 || track < 0 || track >= tracks)
                 return -1;
-            return static_cast<int>((next_ - 1) % length(set_[static_cast<std::size_t>(track)]));
+            const Sequence& s = set_[static_cast<std::size_t>(track)];
+            return static_cast<int>(static_cast<std::int64_t>(std::floor(last_ / ticksOf(s))) % length(s));
+        }
+
+        // Pas que la sequence d'une track jouera au prochain passage, de 0 a
+        // sa longueur - 1 ; -1 a l'arret.
+        int head(int track) const noexcept
+        {
+            if (state_ != State::running || track < 0 || track >= tracks)
+                return -1;
+            return static_cast<int>(cursors_[static_cast<std::size_t>(track)] % length(set_[static_cast<std::size_t>(track)]));
         }
 
         // La page affichee, pour les LED : etat de ses 16 pas, longueur, pas en cours.
@@ -540,15 +679,6 @@ namespace misstables::host::seq
                 out.steps[static_cast<std::size_t>(i)] = step >= length(s) ? stepBeyond : !s.steps[static_cast<std::size_t>(step)].trig() ? stepEmpty : s.steps[static_cast<std::size_t>(step)].locked != 0 ? stepLocked : stepTrig;
             }
             return out;
-        }
-
-        // Pas que la sequence d'une track jouera au prochain passage, de 0 a
-        // sa longueur - 1 ; -1 a l'arret.
-        int head(int track) const noexcept
-        {
-            if (state_ != State::running || track < 0 || track >= tracks)
-                return -1;
-            return static_cast<int>(next_ % length(set_[static_cast<std::size_t>(track)]));
         }
 
     private:
@@ -599,6 +729,104 @@ namespace misstables::host::seq
         static constexpr double slack = 1.0e-6; // arrondi de la position, en tics
 
         static std::int64_t length(const Sequence& s) noexcept { return s.length < 1 ? 1 : s.length > maxSteps ? maxSteps : s.length; }
+        static int ticksOf(const Sequence& s) noexcept { return speedTicks[s.speed < speeds ? s.speed : speedDefault]; }
+        // Sequences jouees : les parties, et les tracks de la DT2 relayees.
+        static bool played(int track) noexcept { return track >= dtTracks || relayed(track); }
+
+        // Tic (depuis le pas 1) du pas de rang `ordinal` de la track, compte
+        // depuis le Start, micro-decalage compris (33.C).
+        double stepTick(int track, std::int64_t ordinal) const noexcept
+        {
+            const Sequence& s = set_[static_cast<std::size_t>(track)];
+            const int micro = s.steps[static_cast<std::size_t>(ordinal % length(s))].micro;
+            const int kept = micro < -microMax ? -microMax : micro > microMax ? microMax : micro;
+            return (static_cast<double>(ordinal) + kept / 24.0) * ticksOf(s);
+        }
+
+        // Le trig joue-t-il a ce tour (33.C) : condition, `FILL`, probabilite.
+        // PRE et /PRE lisent le dernier resultat de la track sans le
+        // remplacer ; NEI celui de la track d'avant (la partie 1 pour la
+        // partie 2, la track 16 pour la partie 1), faux si elle n'a rien
+        // evalue. LST n'est jamais vrai : l'app ne sait pas qu'un pattern
+        // va changer.
+        bool passes(int track, const Sequence& s, const Step& step, std::int64_t ordinal) noexcept
+        {
+            const auto self = static_cast<std::size_t>(track);
+            const std::int64_t loop = ordinal / length(s);
+            bool result = true, counted = false;
+            int a = 0, b = 0;
+            bool negated = false;
+            if (step.cond == condPre || step.cond == condNotPre)
+                result = (judged_[self] && passed_[self]) == (step.cond == condPre);
+            else if (step.cond == condNei || step.cond == condNotNei)
+            {
+                const bool neighbour = track > 0 && judged_[self - 1] && passed_[self - 1];
+                result = neighbour == (step.cond == condNei);
+                counted = true;
+            }
+            else if (step.cond >= condFirst && step.cond <= condNotLast)
+            {
+                const bool truth = step.cond <= condNotFirst && loop == 0;
+                result = truth == (step.cond == condFirst || step.cond == condLast);
+                counted = true;
+            }
+            else if (ratioOf(step.cond, a, b, negated))
+            {
+                result = (loop % b == a - 1) != negated;
+                counted = true;
+            }
+            if (step.fill == fillOn || step.fill == fillOff)
+            {
+                result = result && fill_ == (step.fill == fillOn);
+                counted = true;
+            }
+            if (step.prob < 100)
+            {
+                rng_ ^= rng_ << 13;
+                rng_ ^= rng_ >> 17;
+                rng_ ^= rng_ << 5;
+                result = result && rng_ % 100u < step.prob;
+                counted = true;
+            }
+            if (counted)
+            {
+                judged_[self] = true;
+                passed_[self] = result;
+            }
+            return result;
+        }
+
+        // Les pas de la track dus a `now` : le dernier seulement apres un saut.
+        template <class Sink>
+        void advance(Sink& sink, int track, double now) noexcept
+        {
+            std::int64_t& cursor = cursors_[static_cast<std::size_t>(track)];
+            const auto reached = static_cast<std::int64_t>(std::floor(now / ticksOf(set_[static_cast<std::size_t>(track)])));
+            if (cursor < reached)
+                cursor = reached;
+            // Les repetitions du retrig en cours, avant le pas qui l'arrete.
+            Repeat& repeat = repeats_[static_cast<std::size_t>(track)];
+            while (repeat.on && repeat.next <= now && repeat.next < stepTick(track, cursor) + slack)
+            {
+                const Sequence& s = set_[static_cast<std::size_t>(track)];
+                const Step& step = s.steps[static_cast<std::size_t>(repeat.ordinal % length(s))];
+                if (!step.trig() || repeat.next >= repeat.end)
+                {
+                    repeat.on = false;
+                    break;
+                }
+                // Fondu de velocite sur la duree du retrig : -64 sort jusqu'a 0, 64 entre depuis 0.
+                const double span = repeat.end - repeat.start;
+                const double along = span > 0.0 && span < 1.0e8 ? (repeat.next - repeat.start) / span : 0.0;
+                const double fade = repeat.fade / 64.0;
+                const double gain = fade < 0.0 ? 1.0 + fade * along : 1.0 - fade * (1.0 - along);
+                const int velocity = static_cast<int>(step.velocity * gain + 0.5);
+                notes(sink, track, s, step, velocity < 1 ? 1 : velocity > 127 ? 127 : velocity, repeat.next);
+                repeat.next += repeat.interval;
+            }
+            while (stepTick(track, cursor) <= now)
+                play(sink, track, cursor++);
+        }
 
         template <class Sink>
         void release(Sink& sink) noexcept
@@ -606,6 +834,8 @@ namespace misstables::host::seq
             for (int i = 0; i < offCount_; ++i)
                 noteOff(sink, offs_[static_cast<std::size_t>(i)].track, offs_[static_cast<std::size_t>(i)].note);
             offCount_ = 0;
+            for (auto& repeat : repeats_)
+                repeat.on = false;
             // Les verrous en cours rendent leur valeur de jeu.
             for (int track = 0; track < tracks; ++track)
             {
@@ -680,18 +910,50 @@ namespace misstables::host::seq
             }
         }
 
-        // Le pas du de la sequence `track` (rang de 0 a 17) : ses verrous, puis ses notes.
+        // Le pas de rang `ordinal` de la sequence `track` (de 0 a 17) : ses
+        // verrous, puis ses notes. Une duree se compte en pas de la track.
         template <class Sink>
-        void play(Sink& sink, int track) noexcept
+        void play(Sink& sink, int track, std::int64_t ordinal) noexcept
         {
             const Sequence& s = set_[static_cast<std::size_t>(track)];
-            const Step& step = s.steps[static_cast<std::size_t>(next_ % length(s))];
+            const Step& step = s.steps[static_cast<std::size_t>(ordinal % length(s))];
             if (!step.trig())
                 return;
+            if (!passes(track, s, step, ordinal))
+                return;
             applyLocks(sink, track, s, step);
-            const float held = step.length < minLength ? minLength : step.length > maxLength ? maxLength : step.length;
-            const double until = (static_cast<double>(next_) + static_cast<double>(held)) * ticksPerStep;
+            const double at = stepTick(track, ordinal);
+            Repeat& repeat = repeats_[static_cast<std::size_t>(track)];
+            repeat.on = false; // un trig joue arrete le retrig d'avant
             const int velocity = step.velocity < 1 ? 1 : step.velocity > 127 ? 127 : step.velocity;
+            if (step.retrig != 0)
+            {
+                const double step16 = ticksOf(s);
+                const float span = step.retrigLength < minLength ? minLength : step.retrigLength;
+                repeat.interval = step16 * 16.0 / retrigDens[step.retrigRate < retrigRates ? step.retrigRate : retrigRateDefault];
+                repeat.start = at;
+                repeat.end = span >= maxLength ? std::numeric_limits<double>::infinity() : at + static_cast<double>(span) * step16;
+                repeat.next = at + repeat.interval;
+                repeat.fade = step.retrigFade < -64 ? -64 : step.retrigFade > 64 ? 64 : step.retrigFade;
+                repeat.ordinal = ordinal;
+                repeat.on = repeat.next < repeat.end;
+                // Fondu entrant : le premier coup part deja attenue.
+                if (repeat.on && repeat.fade > 0 && repeat.end < 1.0e8)
+                {
+                    const int first = static_cast<int>(velocity * (1.0 - repeat.fade / 64.0) + 0.5);
+                    notes(sink, track, s, step, first < 1 ? 1 : first, at);
+                    return;
+                }
+            }
+            notes(sink, track, s, step, velocity, at);
+        }
+
+        // Les notes du pas, enfoncees a `at` (tics depuis le pas 1) pour la duree du pas.
+        template <class Sink>
+        void notes(Sink& sink, int track, const Sequence& s, const Step& step, int velocity, double at) noexcept
+        {
+            const float held = step.length < minLength ? minLength : step.length > maxLength ? maxLength : step.length;
+            const double until = at + static_cast<double>(held) * ticksOf(s);
             for (int n = 0; n < step.count && n < maxNotes; ++n)
             {
                 const int note = step.notes[static_cast<std::size_t>(n)] & 0x7f;
@@ -725,9 +987,19 @@ namespace misstables::host::seq
             }
         }
 
+        // Retrig en cours d'une track (33.C).
+        struct Repeat
+        {
+            bool on = false;
+            double next = 0.0, interval = 0.0, start = 0.0, end = 0.0; // tics depuis le pas 1
+            int fade = 0;
+            std::int64_t ordinal = 0; // le pas qui se repete
+        };
+
         Set set_{};
         State state_ = State::stopped;
-        std::int64_t next_ = 0; // rang du prochain pas, compte depuis le Start
+        std::array<std::int64_t, tracks> cursors_{}; // par track, rang du prochain pas, compte depuis le Start
+        double last_ = -1.0;    // tics depuis le pas 1 au dernier fire ; -1 : rien joue depuis le Start
         double origin_ = 0.0;   // position du moteur au pas 1
         double frozen_ = 0.0;   // tics joues a l'arret : la reprise repart de la
         std::array<Off, maxOffs> offs_{};
@@ -735,6 +1007,12 @@ namespace misstables::host::seq
         std::array<Hold, pageSteps> holds_{};
         std::array<Held, tracks> held_{}; // par sequence ; DT2 : `param` = numero de CC
         std::uint8_t refused_ = 0;
+        std::uint32_t edits_ = 0;
+        std::array<Repeat, tracks> repeats_{};
+        std::array<bool, tracks> judged_{}; // la track a evalue une condition depuis le Start
+        std::array<bool, tracks> passed_{}; // son dernier resultat
+        bool fill_ = false;
+        std::uint32_t rng_ = 0x2545f491u;
         int viewTrack_ = -1;
         int viewPage_ = 0;
     };

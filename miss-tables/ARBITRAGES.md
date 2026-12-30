@@ -10456,12 +10456,12 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 |---|---|---|
 | 33.A (codée le 2026-12-30) | séquence d'une partie dans l'app : pages, longueur, pas (`NOTE`, `VEL`, `LEN`, `AT`), lecture sur la clock, fichier lu et écrit ; tests sans MK2 | |
 | 33.B (codée le 2026-12-30, côté app et table de `remote.py`) | messages avec `mr-brain` : pads, LED, page affichée (proposition 24) | 33.A |
-| 33.C | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
+| 33.C (33.C.1 codée le 2026-12-30, v0.96.0 : modèle, lecture, fichier ; 33.C.2 à venir : pages `TRIG` et `SETUP`, gestes) | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
 | 33.D | verrous des parties (propositions 13 à 15, 17, 18) | 33.B |
 | 33.E (codée le 2026-12-30, v0.90.0, sauf le collage d'un pattern à l'autre) | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
-| 33.F | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
+| 33.F (codée le 2026-12-30, v0.94.0) | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
 | 33.G (codée le 2026-12-30, v0.93.0) | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
-| 33.H | multiplicateur de vitesse par track | 33.A |
+| 33.H (codée le 2026-12-30, v0.95.0, sans la page `SETUP`) | multiplicateur de vitesse par track | 33.A |
 | 33.I | manuel de `miss-tables` et de `mr-brain` | |
 
 **Arbitré le 2026-12-30** (réponses de l'utilisateur, écrites en fin
@@ -10771,6 +10771,115 @@ jamais essayée)**, avec la 40.D de `mr-brain` (v0.94.0).
    de la DT2.
 8. **Mute d'une track** : l'app joue toujours ; la DT2 décide de ce
    qu'une track mutée fait d'une note reçue.
+
+### 33.F et 33.H : sauvegarde par pattern, vitesse par track (codées le 2026-12-30, v0.94.0 et v0.95.0, jamais essayées)
+
+Exemple : `mr-brain` lancé sur le projet `solaris` annonce
+`.../mr-brain/projects/solaris.seq.json`. La DT2 passe de A01 à A02 :
+à la barre, `mr-brain` envoie `F0 7D 15 01 F7`, l'app charge les 18
+séquences rangées sous A02. Quatre trigs sont posés : l'app dit
+`F0 7D 17 02 01 F7` (`UNSAVED`). BROWSE tenu + encodeur maître : les
+séquences sont rangées sous A02, le fichier est écrit, l'app dit
+`SAVED`.
+
+**Arbitré le 2026-12-30** (réponses de l'utilisateur) : ordre de la
+session 33.F, 33.H, 33.C ; micro-décalage sur une case libre de la
+TRIG PAGE 2 ; `FILL` sur le bouton STEP de la MK2, tenu ; vitesse et
+longueur au pas près sur une page `SETUP` rendue par l'app.
+
+**Écarts et choix de la 33.F, à confirmer** :
+
+1. **Chemin du fichier** (point ouvert 3) : annoncé par `mr-brain`
+   (`7D 14`), absolu, en ASCII imprimable, 512 caractères au plus. Un
+   chemin avec accent n'est pas annoncé : pas de sauvegarde, une ligne
+   au journal de `mr-brain`.
+2. **Un seul message de pattern**, daté par `mr-brain` à la barre : pas
+   de « prépare » puis « applique » comme pour les patchs, la banque
+   est en mémoire.
+3. **Pattern quitté retouché** : gardé en mémoire sous son nom, écrit
+   au prochain enregistrement (de n'importe quel pattern), perdu si
+   l'app ferme avant. Les propositions 21 à 23 ne le disaient pas ;
+   l'autre lecture (retouches perdues au changement de pattern) a été
+   écartée.
+4. **Pattern sans entrée** : les séquences en place restent et le
+   témoin dit `UNSAVED`, sauf si elles sont le jeu de départ (aucun
+   trig, 16 pas, `1X`).
+5. **Retirer l'entrée** : le geste d'effacement de la slice 39 (BROWSE
+   tenu + ERASE) retire aussi l'entrée des séquences ; celles en place
+   restent jouées.
+6. **Fichier refusé** (lecture stricte) : état 3, rien ne peut être
+   rangé tant que le fichier n'est pas corrigé ; il n'est pas écrasé.
+7. **Témoin** : `mr-brain` dit `SAVED` si le patch et les séquences le
+   sont. Le témoin reste par partie, sur la page PERF.
+8. **Sans `mr-brain`** : l'app ne connaît pas le fichier, elle ne lit
+   rien (la question 7 voulait qu'elle joue le fichier seule : pas
+   codé, il manque une option de lancement).
+9. **Collage d'un pattern à l'autre** (proposition 19) : pas de geste.
+   Un pattern sans entrée garde les séquences du précédent, qu'on
+   enregistre : c'est le seul chemin.
+10. **Chargement en lecture** : les notes en cours finissent à leur
+    durée, les verrous en cours sont rendus au trig suivant.
+
+**Écarts et choix de la 33.H, à confirmer** :
+
+1. **Durée d'une note** : en pas de la track (un `LEN` de 1 à `1/2X`
+   vaut une croche).
+2. **Changement de vitesse en lecture** : la track reste calée sur le
+   Start, son pas en cours saute à celui que la nouvelle vitesse aurait
+   atteint.
+3. **Pas de longueur de pattern** (`CHANGE`, `RESET` du Digitone) : les
+   tracks bouclent chacune sur sa longueur, sans remise commune.
+4. **Page `SETUP`** : pas encore dessinée ; les messages `7D 18` et
+   `7D 19` existent, `mr-brain` ne les émet pas (33.C).
+
+### 33.C : page `TRIG` (33.C.1 codée le 2026-12-30, v0.96.0, jamais essayée ; 33.C.2 à venir)
+
+Relevé du manuel : `DIGITONE.md`, « Pages TRIG, retrig, micro timing,
+PAGE SETUP ». Exemple de ce que la 33.C.1 joue, écrit à la main dans
+`<projet>.seq.json` : `"7": { "notes": [48], "prob": 50, "cond": "1:2",
+"retrig": { "rate": "1/32", "len": 1, "vfad": -32 } }` : le pas 7 joue
+un tour sur deux, une fois sur deux, en deux coups dont le second à
+mi-vélocité.
+
+**33.C.1, ce qui est codé** : `Step::prob`, `cond`, `fill`, `micro`,
+`retrig`, `retrigRate`, `retrigFade`, `retrigLength`
+(`host/Sequence.h`) ; `Sequencer::passes` ; clés du fichier ; SysEx
+`7D 1A` (`FILL`), émis par `mr-brain` bouton STEP tenu (sa v0.96.0).
+
+**Écarts et choix de la 33.C.1, à confirmer** :
+
+1. **`LST`** n'est jamais vrai (`/LST` toujours) : l'app ne sait pas
+   qu'un pattern va changer. `mr-brain` le sait dès le Program Change ;
+   un message serait à ajouter.
+2. **`NEI`** : la track d'avant ; pour la partie 2, la partie 1 ; pour
+   la partie 1, la track 16 de la DT2, que l'app ne joue pas : `NEI` y
+   est toujours faux.
+3. **`PROB` et `FILL` comptent comme des conditions** pour `PRE` et
+   `NEI` (exemple du manuel pour `PROB`).
+4. **Un trig dont la condition est fausse** ne pose pas ses verrous.
+5. **Tours** (`1ST`, `A:B`) : comptés par track, sur sa longueur, depuis
+   le Start ; Continue ne les remet pas à zéro.
+6. **Micro-décalage** : de -23 à 23 24es de pas (plage de mémoire, à
+   vérifier sur la machine).
+7. **Retrig** : chaque coup rejoue les notes du pas pour sa durée
+   `LEN` ; le trig suivant de la track l'arrête ; `len` 128 = `INF` ;
+   en fondu entrant, le premier coup part déjà atténué. Autorisé sur
+   les tracks de la DT2 (le Digitone le refuse aux tracks MIDI).
+8. **`LFO.T`, `FLT.T`, `PTIM`, `PORT`** : pas dans le modèle ; à
+   trancher avec la 33.C.2 (le moteur n'a pas de relance du LFO ni de
+   portamento par trig).
+9. **`FILL`** : tenu seulement, pas de verrouillage ni de fill d'un
+   cycle.
+10. **Tirage de `PROB`** : un générateur par séquenceur, graine fixe au
+    lancement.
+
+**33.C.2, à cadrer et coder** : pages `TRIG1`, `TRIG2` et `SETUP`
+dessinées par l'app (relevé des figures du manuel d'abord) ; pad de pas
+tenu + encodeur règle la valeur du pas, sans pad tenu les valeurs des
+prochains trigs (proposition 12) ; case du micro-décalage sur la TRIG
+PAGE 2 ; accès aux pages depuis la MK2 ; `LEN` en crans du Digitone ;
+accords (pad tenu + clavier sous NAVIGATE) ; émission de `7D 18` et
+`7D 19` par la page `SETUP`.
 
 **Hors périmètre de la 33.D** : verrou sans trig, verrou du patch entier
 par pas, verrous des tracks de la DT2 (33.G), page `TRIG` (33.C).
