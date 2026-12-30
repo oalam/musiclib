@@ -9563,60 +9563,60 @@ effets d'abord, tous les paramètres du patch ensuite.
 
 1. **Canal de la partie.** Les CC sont lus sur le canal de chaque
    partie (13 et 14), comme les notes. Rien sur le canal 16, qui reste
-   celui des commandes de la MK2.
+   celui des commandes de la MK2. ok
 2. **Valeur absolue.** Le CC pose la valeur : 0 à 127 sur toute la
    plage du réglage, comme une case de page (0 à 127, ou -64 à 63 pour
    un réglage bipolaire). Un réglage à crans prend le cran le plus
-   proche. C'est ce que la DT2 envoie : une valeur, pas un écart.
+   proche. C'est ce que la DT2 envoie : une valeur, pas un écart. OK
 3. **Valeur de jeu, pas retouche du patch.** Un CC reçu ne marque pas
    le patch comme retouché et n'est pas écrit par `Cmd` + `S` : la
    valeur vit dans le pattern de la DT2. Sans cela, chaque verrou
    ferait écrire `PATCH NOT SAVED` au rangement (slice 39 de
-   `mr-brain`). La page affiche la valeur reçue.
+   `mr-brain`). La page affiche la valeur reçue. OK
 4. **Retour à la valeur du patch** au chargement d'un patch : les
    valeurs reçues en CC sont oubliées, celles du nouveau patch valent
    jusqu'au prochain CC. La DT2 réémet les siennes au premier trig du
-   pattern.
+   pattern. ok
 5. **Macros : CC 70 à 77**, macros 1 à 8 de la partie. À assigner à
    `VAL1` à `VAL8`. Une macro reste une source de modulation : elle
-   agit par ses routes, rien ne change dans le moteur.
+   agit par ses routes, rien ne change dans le moteur. OK
 6. **Effets, niveau des 8 cases : CC 80 à 87**, cases `FX1` à `FX8` de
-   la page `FX` (une case = un effet = son niveau, slice 26).
+   la page `FX` (une case = un effet = son niveau, slice 26). OK
 7. **Effets, envois de la partie vers le bus : CC 88 à 90** (delay,
    réverbe, chorus), si la partie les porte comme réglages distincts
-   des cases ; sinon ces numéros restent libres. À vérifier en codant.
+   des cases ; sinon ces numéros restent libres. À vérifier en codant. OK
 8. **Réglages des pages d'effets** (`FX.FILT`, `FX.COMB`, `FX.NOISE`,
    `FX.DIST`, `FX.GATE`, `FX.DROP`, `FX.FLNG`, `FX.LFO`, et les pages
    du bus `FX.DLY`, `FX.REV`, `FX.CHOR`) : pas de numéro fixe. Ils
    passent par la table du patch (proposition 10), comme tout autre
-   paramètre.
+   paramètre. OK
 9. **Bus.** Un CC qui vise un réglage du bus est accepté sur le canal
    de l'une ou l'autre partie et règle le bus qui joue (celui du
-   porteur, slice 28). Il n'est pas écrit dans le patch porteur.
+   porteur, slice 28). Il n'est pas écrit dans le patch porteur. OK
 10. **Tout paramètre : une table de CC dans le patch.** Le patch porte
     un objet `"cc"` : numéro de CC vers nom de paramètre, 16 entrées au
     plus (le plafond de la DT2). Exemple :
     `"cc": {"20": "cutoff", "21": "res", "22": "fx.dist.mix"}` (noms
     des paramètres de `engine/Params.cpp`).
     Numéros permis : 20 à 31 et 102 à 119, hors des blocs fixes des
-    propositions 5 à 7. Un patch sans table n'a que les blocs fixes.
+    propositions 5 à 7. Un patch sans table n'a que les blocs fixes. OK
 11. **Table par défaut**, pour un patch sans objet `"cc"` : CC 20
     fréquence du filtre 1, CC 21 sa résonance, CC 22 niveau du patch
     (`level`), CC 23 à 27 libres. Reprend l'idée de la proposition 5 de
-    la slice 21. Liste à arrêter en codant.
+    la slice 21. Liste à arrêter en codant. OK
 12. **Assigner depuis la page** (tranche à part) : un geste sur la
     case d'une page pose ce paramètre dans la première entrée libre de
     la table du patch, et l'écran dit son numéro de CC. Geste à
     arbitrer (au clavier du Mac d'abord). Sans ce geste, la table se
-    remplit à la main dans le fichier du patch.
+    remplit à la main dans le fichier du patch. OK
 13. **Lissage.** Une valeur de CC saute par marches de 1 / 127 ; un
     verrou la fait sauter d'un coup. Le réglage rejoint sa cible par la
     rampe qui sert déjà aux encodeurs, s'il y en a une ; sinon une
     rampe courte, de l'ordre d'un bloc. À mesurer à l'écoute sur la
-    fréquence d'un filtre.
+    fréquence d'un filtre. OK
 14. **Affichage.** La page `PERF` montre déjà la valeur des macros :
     elle montrera la valeur reçue. Rien d'autre à dessiner dans cette
-    slice.
+    slice. OK
 
 **Découpage proposé** :
 
@@ -9633,21 +9633,21 @@ effets d'abord, tous les paramètres du patch ensuite.
 - **Absolu ou décalage ?** La proposition 2 pose la valeur. L'autre
   lecture : le CC déplace le réglage autour de la valeur du patch (64 =
   rien). Elle garde le patch comme repère, mais un `VAL` de la DT2 n'a
-  pas de position « rien » visible.
+  pas de position « rien » visible. plutot absolu
 - **Une valeur reçue en CC survit-elle à un changement de pattern sans
   changement de patch ?** Proposé : oui, elle reste jusqu'au prochain
-  CC ou au prochain chargement de patch.
+  CC ou au prochain chargement de patch. ok
 - **Les encodeurs de la MK2 et le CC se disputent le même réglage** :
   proposé, le dernier venu l'emporte, sans prise en charge de la
-  valeur.
+  valeur. ok
 - **Paramètres sans sens en cours de note** (type de machine, table
   d'onde, nombre de voix) : acceptés dans la table, ou refusés ? Un
   verrou sur la table d'onde est un cas voulu ; un changement de
-  machine en cours de note peut claquer.
+  machine en cours de note peut claquer. refusé
 - **Canal 16** : la partie 2 mise sur le canal 16 mêlerait ces CC aux
   commandes de la MK2 (point 10 de l'état de la 21.A). Les numéros
   proposés ici (20 à 31, 70 à 90, 102 à 119) croisent les commandes 16
-  à 47 et 102 à 108 : sur le canal 16, les commandes l'emportent.
+  à 47 et 102 à 108 : sur le canal 16, les commandes l'emportent. ok
 
 **Sondes à faire sur la DT2, avant 29.A** :
 
@@ -9659,6 +9659,402 @@ effets d'abord, tous les paramètres du patch ensuite.
 - Les réglages `PB`, `AT` et `MW` de la page `[SRC]` d'une track MIDI
   existent-ils sur la DT2, et se verrouillent-ils par pas ? Si oui, la
   pression verrouillée marche déjà, sans code.
+
+## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33, quatre points arbitrés, propositions à confirmer, rien de codé)
+
+Notes de l'utilisateur, telles quelles :
+
+- « je veux reprendre le menu FX, avec une chaine d'effets par defauts,
+  surchargée eventullement par patch, et les autres à défaut et pas à
+  none »
+- « je veux supprimer le mode mpc dont je ne me sert pas, il prends le
+  comporteement du mode KEYS actuel »
+- « le mode KEYS = TRACK lui ne joue pas un pad mais est un séquenceur à
+  la Elektron (16 pas par page = 1mesure / 8 pages possibles), il
+  devient l'equivalent d'une track DT2 »
+- « dans ce nouveau mode SEQ, on active un trig au pad (en stockant
+  VEL/KEY/AFtertouch/LENGTH), on a accès au menu TRIG Elektron (avec
+  retrig, prob, conditionnals, ...) => reprendre la mise en page et les
+  icones »
+- « on peut p-lock des parametres »
+- « un menu LFO plus accéssible qui permet de choisir (à la Elektron)
+  la cible du param (plus facilement qu'actuellement) »
+- « un nouvel FX (clipper si pas dispo en DIST actuellement) et un FX
+  equalizer, et un auto-gain qui limite à -6DBFS »
+- « la sequence de ce mode peur etre copy/paste/clear et elle est
+  sauvée avec les patch en cours dans le projet, au program change on
+  la charge automatiquement »
+- « on peut copier un ARP ou un ASEQ dans cette SEQ »
+
+**Arbitré le 2026-12-30** (réponses de l'utilisateur) :
+
+- **Le séquenceur vit dans `miss-tables`** : l'app tient la séquence et
+  la joue sur sa clock. `mr-brain` n'en est que la façade (pads, LED,
+  écrans de la MK2).
+- **`SEQ` séquence toute track sélectionnée** : les 16 tracks de la DT2
+  et les deux parties du synthé. Il remplace la grille `STEP` de la
+  slice 27 de `mr-brain`, jamais codée.
+- **La chaîne d'effets par défaut est fixe, dans le code** : la même
+  pour tous les projets, le patch la surcharge case par case.
+- **Le plafond à -6 dBFS est en sortie, à la place du limiteur** : une
+  seule correction sur la somme des parties, des échos et de la
+  réverbe.
+
+**Découpage en slices** (numéros à confirmer) :
+
+| Slice | Contenu | Dépend de |
+|---|---|---|
+| 30 | chaîne d'effets par défaut, plus de case à `OFF` | |
+| 31 | effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS | 30 pour la place dans la chaîne |
+| 32 | cible et profondeur sur la page `LFOn` | |
+| 33 | séquenceur `SEQ` dans l'app | |
+| `mr-brain` 40 | mode `MPC` retiré, mode `SEQ`, façade du séquenceur | 33.A, 33.B |
+
+## Slice 30 : chaîne d'effets par défaut (cadrée le 2026-12-30, propositions 1 à 9 à confirmer, rien de codé)
+
+Exemple visé : `bass/sub` ne cite aucune case. Chargé, sa page `FX`
+montre `DIST` `CHOR` `DLY` `REV` `FILT` `EQ` `CLIP` `GAIN`, toutes à 0 :
+il sonne comme avant, et monter la case 1 sature sans avoir à choisir
+un effet. `acid/tordu` cite `"fx1.type": "LOFI"` : sa case 1 porte
+`LOFI`, les sept autres celles de la chaîne par défaut.
+
+**Ce qui existe** : 8 cases par partie, `OFF` par défaut ; une case =
+un effet = son niveau, 0 pour hors circuit (26.A) ; un effet une seule
+fois par partie. Relevé du 2026-12-30 dans `patches/` hors `essais/` :
+157 cases citées (59 `REV` + 42 `DIST` + 23 `CHOR` + 22 `DLY` +
+5 `LOFI` + 4 `FLNG` + 2 `NOISE`), toutes dans les cases 1 à 3 ; `DIST`
+est en case 1 dans 41 patchs.
+
+**Propositions, à confirmer** :
+
+1. **Chaîne d'usine** : `DIST`, `CHOR`, `DLY`, `REV`, `FILT`, `EQ`,
+   `CLIP`, `GAIN`, cases 1 à 8. Les quatre premiers sont les quatre
+   effets les plus cités (59 + 42 + 23 + 22 = 146 cases sur 157) ;
+   `EQ` et `CLIP` viennent de la slice 31 ; `GAIN` est en dernière
+   case, à droite (idée du 2026-12-29). Avant la slice 31, les cases 6
+   et 7 portent `LOFI` et `COMB`. => ok
+2. **Surcharge par le patch** : une case citée (`fxN.type`) prend
+   l'effet du patch ; une case non citée prend celui de la chaîne, à 0. => CHOR peut aussi être un FLANG, le type de disto, les param de dly ou rev peuvent varier d'un patch à l'autre 
+3. **Doublon** : un effet ne se pose qu'une fois. Si le patch cite en
+   case 1 un effet que la chaîne porte ailleurs (`REV` en case 1 dans
+   19 patchs, alors que la chaîne le porte en case 4), la case de la
+   chaîne prend le premier effet de la chaîne encore absent, sinon le
+   premier type absent dans l'ordre des rangs. ok
+4. **Plus d'`OFF`** : la valeur sort du choix d'une case (`Ctrl` +
+   encodeur). Un ancien patch qui écrit `"fxN.type": "OFF"` est lu
+   comme une case non citée. ok
+5. **Son inchangé** : une case à 0 est hors circuit. Les 128 patchs de
+   la bibliothèque et les rendus de référence d'`essais/` doivent
+   sortir à l'octet près ; à vérifier par les tests de rendu, effet
+   par effet (`GAIN`, `FILT` et `LFO` sont bipolaires : leur neutre
+   est 0). ok
+6. **Écriture** : sauver n'écrit que les cases qui s'écartent de la
+   chaîne (type différent, ou valeur non nulle). Un patch sans effet
+   reste sans clé `fx`. ok
+7. **Menu `FXSET`** : il parcourt les 8 effets de la chaîne dans
+   l'ordre des cases, puis `BUS`, que l'effet soit à 0 ou non. ok
+8. **Routes et CC** : `fxN.value` reste la destination. Les CC 80 à 87
+   de la slice 29 (niveau des 8 cases) ont toujours un effet sous la
+   main. ok
+9. **Coût** : une case à 0 ne doit rien coûter. À mesurer sur le banc
+   avant et après (8 effets posés au lieu de 0 à 3). ok
+
+**Questions** :
+
+- « Reprendre le menu FX » : la demande s'arrête-t-elle à la chaîne par
+  défaut, ou vise-t-elle aussi la mise en page du menu (l'idée du
+  2026-12-29, un gain en dernière case de chaque page `FX.<effet>`,
+  n'a pas de slice) ?
+- `LOFI`, `COMB`, `NOISE`, `KILL`, `GATE`, `DROP`, `FLNG` et `LFO`
+  restent hors de la chaîne d'usine : accessibles en changeant le type
+  d'une case, comme aujourd'hui. Suffisant ? => ou en page 2 ?
+- La case `LFO` module « la case placée juste avant elle » : dans une
+  chaîne toujours pleine, sa place compte toujours. Rien à changer, à
+  dire dans le manuel.
+
+**Découpage proposé** : 30.A chaîne d'usine et lecture des patchs
+(propositions 1 à 5, 9) ; 30.B écriture, menu `FXSET`, manuel
+(propositions 6 à 8).
+
+## Slice 31 : effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS (cadrée le 2026-12-30, un point arbitré, propositions 1 à 8 à confirmer, rien de codé)
+
+**Ce qui existe** : `DIST` a un type `HARD` (borne à -1 / +1), mais
+c'est une saturation : drive de 0 à +36 dB, niveau de sortie compensé
+sur un sinus de référence. Elle n'a pas de seuil réglable et ne garantit
+pas une crête. Aucun égaliseur. Un limiteur unique en sortie, au plein
+niveau, après `bus.drive`.
+
+**Arbitré le 2026-12-30** : le plafond à -6 dBFS est en sortie, à la
+place du limiteur.
+
+**Propositions, à confirmer** :
+
+1. **`CLIP`, un type de case nouveau**, distinct de `DIST`. La case
+   règle le seuil : 0 = hors circuit, 1 = seuil à -24 dBFS, en parts
+   égales de dB. Rien n'est compensé : ce qui dépasse est coupé.
+2. **Page `FX.CLIP`** : `KNEE` (de l'écrêtage dur à l'arrondi), `GAIN`
+   de rattrapage en dernière case (de 0 à +24 dB). Suréchantillonnage
+   x4, par le même étage que `DIST`.
+3. **`EQ`, un type de case nouveau**, trois bandes : étagère basse,
+   cloche médium, étagère haute. La case dose la courbe : 0 = hors
+   circuit, 1 = les gains de la page en entier.
+4. **Page `FX.EQ`**, 8 cases : `LO.F` `LO.G` `MID.F` `MID.G` `MID.Q`
+   `HI.F` `HI.G` `GAIN`. Gains de -12 à +12 dB, comme `GAIN`.
+5. **Types** : 14 valeurs aujourd'hui, 16 avec `CLIP` et `EQ` (15 si
+   `OFF` sort, slice 30) ; les deux entrent dans la chaîne d'usine en
+   cases 6 et 7.
+6. **Plafond de sortie** : le limiteur de sortie garde sa place, son
+   plafond passe du plein niveau à -6 dBFS. Sous -6 dBFS, gain 1 et
+   sortie inchangée au bit près.
+7. **Lecture d'« auto-gain »** : il ne fait que baisser. Un son faible
+   n'est pas remonté.
+8. **Rendus qui changent** : tout rendu dont la crête dépasse
+   -6 dBFS. Les rendus de référence et les jeux de `miss-match` sont à
+   refaire après, pas pendant un entraînement.
+
+**Questions** :
+
+- Un `CLIP` à part, ou le type `HARD` de `DIST` suffit-il une fois le
+  plafond de sortie en place ?
+- « Auto-gain » : faut-il aussi remonter les sons faibles vers
+  -6 dBFS (gain suivi, avec un temps de retour), ou seulement plafonner
+  (proposition 7) ?
+- Le plafond est-il fixe à -6 dBFS, ou un réglage de la page `BUS` ?
+- Crête d'échantillon ou crête vraie (entre échantillons) ?
+- Le rendu hors ligne (`miss-tables-render`) passe-t-il par ce
+  plafond ? Si oui, tous les relevés de niveau de ce journal bougent.
+
+**Découpage proposé** : 31.A `CLIP` ; 31.B `EQ` ; 31.C plafond de
+sortie ; 31.D manuel et rendus de référence.
+
+## Slice 32 : cible et profondeur sur la page `LFOn` (cadrée le 2026-12-30, propositions 1 à 7 à confirmer, rien de codé)
+
+Exemple visé : page `LFO1`, case `DEST` tournée : la liste des cibles
+défile à l'écran, rangée par module ; arrêtée sur `FILTER1 FREQ`, puis
+`DEP` montée à 40 : le LFO 1 balaie le filtre. Aujourd'hui il faut
+ouvrir la zone `MOD`, trouver une route libre parmi 32 et y régler
+source, cible et profondeur.
+
+**Ce qui existe** : 4 LFO par voix ; leur cible passe par les 32 routes
+(pages `MOD1` à `MOD4`). La page `LFOn` reprend déjà les cases des
+Elektron (`SPD`, `MULT`, `FADE`, `MODE`, forme, phase), sans `DEST` ni
+`DEP`.
+
+**Propositions, à confirmer** :
+
+1. **Page `LFOn` case pour case celle du Digitone II** : `SPD` `MULT`
+   `FADE` `DEST` en haut, `WAVE` `SPH` `MODE` `DEP` en bas. À relever
+   dans le manuel du Digitone II avant de coder, comme pour la 24.D.
+2. **`DEST` et `DEP` règlent la route principale du LFO** : la première
+   route dont la source est `lfoN`. S'il n'y en a pas, `DEST` en ouvre
+   une dans la première route libre. Aucun réglage nouveau dans le
+   patch : ce sont deux vues sur une route.
+3. **Liste des cibles par module**, dans l'ordre des zones de l'app
+   (`SRC`, `OP`, `MIXER`, `FILTER`, `RESO`, `AMP`, `FX`...), sur
+   l'écran gauche pendant que la case tourne. Les destinations sans
+   effet (durées d'enveloppe, réglages à crans, bus) n'y figurent pas.
+4. **`DEST` à `---`** : la route principale est vidée.
+5. **Les autres routes du même LFO** restent dans `MOD`. La page le
+   dit : `+2` à côté de `DEST` quand deux autres routes partent de ce
+   LFO.
+6. **Pas d'un LFO** : la case `LEN` quitte la page si les 8 places
+   sont prises ; place à trouver en codant (seconde page `LFOn`).
+7. **Viser en tournant** (tranche à part) : `DEST` tenue, le premier
+   encodeur tourné sur n'importe quelle page devient la cible.
+
+**Questions** :
+
+- Sur les Elektron, la cible choisie ne vaut qu'après validation
+  (`YES`). Ici : appliquée à chaque cran (on entend en cherchant), ou
+  validée par un appui ?
+- Même traitement pour les 3 enveloppes libres (`ENVn`), ou les LFO
+  seuls ?
+- Deux cibles par LFO sur la page (`DEST` et `DEST2`), ou une seule ?
+
+**Découpage proposé** : 32.A `DEST` et `DEP` sur la page, liste par
+module (propositions 1 à 6) ; 32.B viser en tournant ; 32.C manuel.
+
+## Slice 33 : séquenceur `SEQ`, une séquence par track (cadrée le 2026-12-30, deux points arbitrés, propositions 1 à 24 à confirmer, rien de codé)
+
+Exemple visé : partie 1 du synthé choisie, mode `SEQ`. Les 16 pads
+montrent la page 1, une mesure. Un appui sur les pads des pas 1, 4, 7
+et 11 pose quatre trigs, à la vélocité de la frappe et sur la dernière
+note jouée. Pad du pas 7 tenu : la page `TRIG` s'affiche, `PROB` passe
+à 50, puis l'encodeur de la fréquence du filtre est tourné sur la page
+`FILTER1` : ce pas seul joue filtre ouvert, une fois sur deux.
+Bouton GROUP B : page 2, copie de la page 1, dont le dernier temps est
+retouché. La DT2 passe du pattern A01 au A02 : le patch et la séquence
+rangés sous A02 se chargent ensemble.
+
+**Arbitré le 2026-12-30** : le moteur est dans `miss-tables` ; `SEQ`
+vaut pour toute track sélectionnée (16 tracks de la DT2, 2 parties).
+
+**Repris des arbitrages du 2026-12-26** (`mr-brain/ARBITRAGES.md`,
+« p-locks vers miss-tables, 8 pages et multiplicateur ») : les pages
+jouent à la suite comme sur la DT2 ; une page ajoutée est la copie
+d'une page existante ; les boutons GROUP A à H montrent la page ;
+longueur et multiplicateur par track.
+
+**Ce que cette slice remplace** : la grille `STEP` de la slice 27 de
+`mr-brain` (cadrée, jamais codée) et les idées du 2026-12-26. Les
+gestes de la slice 27 qui tenaient sont repris tels quels (pads = pas
+par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
+
+**Propositions, à confirmer** :
+
+*La séquence*
+
+1. **18 séquences** : une par track de la DT2 (1 à 16) et une par
+   partie. Toutes jouent ensemble ; les pads montrent celle de la
+   track sélectionnée.
+2. **8 pages de 16 pas**, en doubles croches : une page = une mesure,
+   8 pages = 8 mesures, soit 8 x 16 = 128 pas, la taille d'un pattern
+   de la DT2. Une page au départ.
+3. **Longueur par track**, de 1 à 128 pas. Le multiplicateur de
+   vitesse (`SCALE` de la DT2 : 1/8 à 2) est remis à une tranche à
+   part.
+4. **Clock** : celle de l'app, calée sur le Start du transport. Start
+   repart du pas 1, Stop coupe les notes. Les séquences s'éditent
+   transport arrêté.
+
+*Un pas*
+
+5. **Un pas porte** : trig posé ou non, `NOTE`, `VEL`, `LEN`, pression
+   (`AT`), micro-décalage, probabilité, condition, retrig, verrous.
+6. **Poser un trig** : appui sur un pas vide. `VEL` = la force de la
+   frappe ; `NOTE` = la dernière note jouée au clavier sur cette
+   track ; `LEN` = la valeur de la page `TRIG` ; `AT` = 0. Appui bref
+   sur un pas posé : il est retiré. Tenu, ou suivi d'un réglage : il
+   reste.
+7. **Pression** : pad d'un pas tenu, appuyé plus fort : la pression
+   maximale est gardée dans `AT`. Au passage du pas, elle est rendue à
+   la partie comme pression de la note (source `pressure` des routes).
+8. **Note d'un pas** : pad tenu + case `NOTE`, ou NAVIGATE tenu = les
+   pads redeviennent un clavier (geste d'`ASEQ`, 30.C) et la note
+   frappée va au pas tenu.
+9. **Une note par pas** au départ. Les accords (4 notes par trig sur
+   le Digitone) sont une question ci-dessous.
+
+*Menu `TRIG`*
+
+10. **Mise en page et pictogrammes du Digitone II**, case pour case, à
+    relever dans son manuel avant de coder (la page des trigs n'est
+    pas dans `DIGITONE.md`). De mémoire, à vérifier : `NOTE`, `VEL`,
+    `LEN`, `PROB`, condition, puis le retrig (`RTRG`, `RTIM`, `RLEN`,
+    `RVEL`).
+11. **Conditions** : celles de la DT2 (`A:B`, `FILL`, `PRE`, `NEI`,
+    `1ST` et leurs contraires). `FILL` demande un bouton de la MK2 : à
+    choisir dans la slice 40 de `mr-brain`.
+12. **Sans pad tenu**, la page `TRIG` règle les valeurs des prochains
+    trigs posés sur la track.
+
+*Verrous*
+
+13. **Pad tenu + encodeur d'une page** : la valeur est verrouillée sur
+    ce pas. Elle vaut à partir du pas et jusqu'au trig suivant, qui
+    rend la valeur du patch s'il ne verrouille pas le même réglage
+    (règle Elektron).
+14. **Parties du synthé** : tout paramètre du patch, à sa pleine
+    résolution, posé à l'échantillon du pas. Pas de table de CC : le
+    verrou ne passe pas par le MIDI.
+15. **Valeur de jeu** : un verrou ne retouche pas le patch et ne
+    l'écrit pas, comme un CC de la slice 29 (sa proposition 3).
+16. **Tracks de la DT2** : un verrou est un CC de la page d'encodeurs
+    de `mr-brain` (p1, p2), comme dans sa slice 27 ; la note et le CC
+    partent de l'app vers la DT2 (question 1).
+17. **Plafond** : 32 réglages distincts verrouillés par séquence, à
+    mesurer. Au-delà, le geste est refusé avec un message.
+18. **Retirer** : ERASE tenu + pad retire les verrous du pas ; une
+    case ramenée à la valeur du patch avec le pad tenu ne retire rien.
+
+*Copier, coller, vider*
+
+19. **Trois étages** : le pas, la page, la séquence entière. Copier
+    puis coller, d'une track à l'autre et d'un pattern à l'autre ;
+    vider en deux temps (comme ERASE depuis la v0.89.1 de `mr-brain`).
+    Gestes de la MK2 : slice 40 de `mr-brain`.
+20. **Copier un `ARPG` ou une `ASEQ`** : `mr-brain` fige ce que joue
+    l'arpège ou la séquence sur la longueur de la `SEQ` (1 à 8
+    mesures) et l'envoie à l'app en pas : notes, vélocités, durées.
+    Les tirages (chance, `RND`) sont figés à ce tour-là ; conditions
+    et accumulation sont déroulées, pas recopiées. La `SEQ` de la
+    track que jouait l'`ASEQ` est remplacée ; l'`ASEQ` s'arrête.
+
+*Sauvegarde*
+
+21. **Par pattern de la DT2, avec les patchs** (slice 39 de
+    `mr-brain`) : un pattern garde le patch de chaque partie et les
+    18 séquences. Fichier à part du `patterns.yaml`, tenu par l'app :
+    `<projet>.seq.json`, une entrée par pattern (`A01` à `H16`).
+22. **Chargement au changement de pattern** : `mr-brain` reçoit le
+    Program Change de la DT2 (l'app les ignore) et annonce le pattern
+    à l'app, qui charge ses séquences au même instant que les patchs,
+    « comme la DT2 » (question 4 de la slice 39). Pattern sans
+    entrée : on garde les séquences en place, comme pour les patchs.
+23. **Enregistrer** : le geste et le témoin `SAVED` / `UNSAVED` de la
+    slice 39 valent pour les deux ; une séquence retouchée marque le
+    pattern `UNSAVED`.
+
+*Lien avec `mr-brain`*
+
+24. **Messages nouveaux** entre `mr-brain` et l'app, dans `Remote.h`
+    et `remote.py` : pad de pas frappé, tenu, relâché, avec sa
+    pression ; page affichée ; pattern annoncé ; pas reçus d'une copie
+    d'`ARPG` ou d'`ASEQ` ; en retour, l'état des 16 pas de la page et
+    la tête de lecture pour les LED. Les écrans de la page `TRIG` sont
+    rendus par l'app (21.D).
+
+**Questions** :
+
+1. **Chemin vers la DT2.** Le moteur est dans l'app, mais c'est
+   `mr-brain` qui tient le port de la DT2 et connaît la valeur de
+   track de chaque CC. Proposé : l'app émet notes et CC des tracks 1 à
+   16 sur son port de sortie, au canal de la track, et `mr-brain` les
+   relaie. Le calage à l'échantillon ne vaut alors que pour les deux
+   parties ; les tracks de la DT2 gardent la gigue du MIDI.
+2. **Tracks 13 et 14 de la DT2** : elles séquencent déjà le synthé
+   (slice 34). Une `SEQ` sur la track 13 et une sur la partie 1
+   joueraient la même partie deux fois. Proposé : en `SEQ`, les tracks
+   13 et 14 montrent la séquence de la partie 1 et de la partie 2.
+3. **« VEL / KEY / Aftertouch / LENGTH »** : lu comme quatre valeurs
+   portées par le pas, posées à la frappe et retouchées pad tenu
+   (propositions 5 à 8). L'autre lecture : un enregistrement en jouant
+   (clavier joué pendant que la séquence tourne, durée = temps tenu).
+   Lequel, ou les deux ?
+4. **Accords** : une note par pas, ou quatre comme le Digitone
+   (`NOT2` à `NOT4`) ?
+5. **Verrous de réglages à crans** (table d'onde, type de machine) :
+   même question que dans la slice 29.
+6. **Fichier des séquences** : tenu par l'app (proposition 21), ou
+   rangé dans `mr-brain/projects/` à côté de `patterns.yaml` ?
+7. **Sans MK2** : l'app seule, au clavier du Mac, doit-elle éditer les
+   pas, ou seulement jouer une séquence lue du fichier ?
+8. **Slice 29** : les CC de la DT2 restent-ils utiles pour les
+   parties, une fois les verrous faits par `SEQ` ? Proposé : 29.A et
+   29.B gardées (macros et niveaux d'effets depuis la DT2), 29.C et
+   29.D suspendues.
+9. **Boucle de gestes** (REC de la MK2) et `SEQ` : les deux jouent
+   ensemble, les gestes faits en `SEQ` ne sont pas enregistrés, comme
+   en `ASEQ` ?
+
+**Découpage proposé** :
+
+| Tranche | Contenu | Dépend de |
+|---|---|---|
+| 33.A | séquence d'une partie dans l'app : pages, longueur, pas (`NOTE`, `VEL`, `LEN`, `AT`), lecture sur la clock, fichier lu et écrit ; tests sans MK2 | |
+| 33.B | messages avec `mr-brain` : pads, LED, page affichée (proposition 24) | 33.A |
+| 33.C | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
+| 33.D | verrous des parties (propositions 13 à 15, 17, 18) | 33.B |
+| 33.E | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
+| 33.F | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
+| 33.G | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
+| 33.H | multiplicateur de vitesse par track | 33.A |
+| 33.I | manuel de `miss-tables` et de `mr-brain` | |
+
+**Hors périmètre** : lire ou effacer les trigs de la DT2, graver une
+`SEQ` dans la DT2 autrement que par son LIVE REC, verrou de patch ou
+de sample par pas, annuler / rétablir, euclidien et hasard (ils restent
+dans `ASEQ`, qu'on copie).
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 

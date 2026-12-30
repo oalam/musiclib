@@ -8,6 +8,12 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : notes du 2026-12-30 cadrées dans `ARBITRAGES.md`,
+  sans code, en quatre slices : chaîne d'effets par défaut [30],
+  effets `CLIP` et `EQ` et plafond de sortie à -6 dBFS [31], cible et
+  profondeur sur la page `LFOn` [32], séquenceur `SEQ` dans l'app, une
+  séquence par track [33]. Quatre points arbitrés, propositions à
+  confirmer.
 - Documentation : slice 29 cadrée le 2026-12-29 dans `ARBITRAGES.md`,
   sans code : les CC de la DT2 règlent les macros, les effets, puis
   tout paramètre par une table de CC du patch. Quatorze propositions à
