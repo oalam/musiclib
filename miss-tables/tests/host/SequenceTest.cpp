@@ -363,3 +363,49 @@ TEST_CASE("SEQ : la longueur en pages, une page gagnee copie la precedente", "[h
     REQUIRE(one.length == 32);
     REQUIRE(s.set()[0].length == seq::pageSteps);
 }
+
+TEST_CASE("SEQ : copier un pas, une page, une sequence ; vider ; ecrire un accord", "[host][seq][edit]")
+{
+    seq::Sequencer s;
+    s.press(12, 3, 100, 48, 0.0); // partie 1, pas 4
+    s.release(12, 3, 400.0);
+    const seq::Sequence& one = s.set()[16];
+
+    s.copyStep(12, 3, 7);
+    REQUIRE(one.steps[7] == one.steps[3]);
+    s.copyStep(12, 3, 16); // au-dela de la longueur : sans effet
+    REQUIRE_FALSE(one.steps[16].trig());
+
+    s.copyPage(12, 0, 2); // page cible au-dela : la sequence s'allonge jusqu'a elle
+    REQUIRE(one.length == 48);
+    REQUIRE(one.steps[32 + 7].notes[0] == 48);
+    s.clear(12, seq::Sequencer::clearStep, 7);
+    REQUIRE_FALSE(one.steps[7].trig());
+    s.copyPage(12, 0, 2); // une page deja ecrite est remplacee
+    REQUIRE_FALSE(one.steps[32 + 7].trig());
+    REQUIRE(one.steps[32 + 3].trig());
+    s.copyPage(12, 5, 0); // source au-dela de la longueur : sans effet
+    REQUIRE(one.steps[3].trig());
+
+    s.copyTrack(12, 4); // vers la track 5 de la DT2
+    REQUIRE(s.set()[4] == one);
+    s.clear(4, seq::Sequencer::clearPage, 2);
+    REQUIRE_FALSE(s.set()[4].steps[32 + 3].trig());
+    REQUIRE(s.set()[4].steps[3].trig());
+    s.clear(4, seq::Sequencer::clearAll, 0);
+    REQUIRE(s.set()[4].length == 48); // la longueur reste
+    REQUIRE_FALSE(s.set()[4].steps[3].trig());
+    REQUIRE(one.steps[3].trig());
+
+    s.write(0, 100, 90, 6, 60); // au-dela de la longueur : ecrit quand meme
+    s.write(0, 100, 20, 1, 64);
+    s.write(0, 100, 20, 1, 64); // deja presente
+    s.write(0, 100, 20, 1, 67);
+    s.write(0, 100, 20, 1, 71);
+    s.write(0, 100, 20, 1, 72); // cinquieme note : ignoree
+    const seq::Step& chord = s.set()[0].steps[100];
+    REQUIRE(chord.count == 4);
+    REQUIRE(chord.velocity == 90);
+    REQUIRE(chord.length == 1.5f);
+    REQUIRE(chord.notes[3] == 71);
+}

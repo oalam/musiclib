@@ -45,7 +45,7 @@ namespace misstables::host
         // `extra` = la note du trig pose (seqPress).
         // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
         // sequenceur `SEQ` (slice 33.A).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -58,6 +58,10 @@ namespace misstables::host
         // matrix (slice 8.G) : `note` = rang de mtx (engine/Matrix.h),
         // `velocity` = sa valeur, `extra` = l'emplacement (0 a 7).
         int extra = 0; // second entier d'un evenement route ou matrix
+        // seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite (slice
+        // 33.E) : les champs de remote::SeqRequest, `note` = step, `velocity`
+        // = value, `extra` = note, `extra2` = extra.
+        int extra2 = 0;
     };
 
     using EventQueue = ::host::SpscQueue<Event, 1024>;

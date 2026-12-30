@@ -207,6 +207,11 @@ namespace misstables::host::remote
     //   F0 7D 09 <track> <pas> F7                           : pad relache
     //   F0 7D 0A <track> <page 0 a 7> F7                    : page affichee
     //   F0 7D 0C <track> <pages 1 a 8> F7                   : longueur, en pages
+    //   F0 7D 0D <track> <pas source> <pas cible> F7        : pas recopie (33.E)
+    //   F0 7D 0E <track> <page source> <page cible> F7      : page recopiee
+    //   F0 7D 0F <track source> <track cible> F7            : sequence recopiee
+    //   F0 7D 10 <track> <0 pas, 1 page, 2 tout> <rang> F7  : vider
+    //   F0 7D 11 <track> <pas> <velocite> <quarts de pas> <note> F7 : note ecrite
     // Track : de 0 a 15 pour la DT2, 16 et 17 pour les parties. Pas : de 0 a
     // 127 dans la sequence. Note : la derniere jouee sur la track, que
     // mr-brain connait pour les 18 tracks.
@@ -216,15 +221,25 @@ namespace misstables::host::remote
     inline constexpr std::uint8_t sysexSeqView = 0x0a;
     inline constexpr std::uint8_t sysexSeqPage = 0x0b;
     inline constexpr std::uint8_t sysexSeqLength = 0x0c;
+    inline constexpr std::uint8_t sysexSeqCopyStep = 0x0d;
+    inline constexpr std::uint8_t sysexSeqCopyPage = 0x0e;
+    inline constexpr std::uint8_t sysexSeqCopyTrack = 0x0f;
+    inline constexpr std::uint8_t sysexSeqClear = 0x10;
+    inline constexpr std::uint8_t sysexSeqWrite = 0x11;
 
     struct SeqRequest
     {
-        enum class Kind { press, pressure, release, view, length };
+        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write };
         Kind kind = Kind::view;
         int track = 0;
         int step = 0;  // view : la page ; length : le nombre de pages
         int value = 0; // press : la velocite ; pressure : la pression
-        int note = 0;  // press seulement
+        int note = 0;  // press et write
+        int extra = 0; // write : la duree, en quarts de pas
+        // copyStep, copyPage : step = la source, value = la cible. copyTrack :
+        // track = la source, step = la cible. clear : step = l'etendue
+        // (seq::Sequencer::clearStep...), value = le rang. write : step,
+        // value = la velocite, note, extra.
     };
 
     // Un SysEx entier, F0 et F7 compris. Faux : ce n'en est pas un (autre
@@ -249,6 +264,16 @@ namespace misstables::host::remote
             out = {SeqRequest::Kind::view, track, step, 0, 0};
         else if (data[2] == sysexSeqLength && size == 6 && step >= 1 && step <= seq::maxPages)
             out = {SeqRequest::Kind::length, track, step, 0, 0};
+        else if (data[2] == sysexSeqCopyStep && size == 7)
+            out = {SeqRequest::Kind::copyStep, track, step, data[5], 0};
+        else if (data[2] == sysexSeqCopyPage && size == 7 && step < seq::maxPages && data[5] < seq::maxPages)
+            out = {SeqRequest::Kind::copyPage, track, step, data[5], 0};
+        else if (data[2] == sysexSeqCopyTrack && size == 6 && step < seq::tracks)
+            out = {SeqRequest::Kind::copyTrack, track, step, 0, 0};
+        else if (data[2] == sysexSeqClear && size == 7 && step <= seq::Sequencer::clearAll)
+            out = {SeqRequest::Kind::clear, track, step, data[5], 0};
+        else if (data[2] == sysexSeqWrite && size == 9 && data[5] >= 1 && data[6] >= 1)
+            out = {SeqRequest::Kind::write, track, step, data[5], data[7], data[6]};
         else
             return false;
         return true;

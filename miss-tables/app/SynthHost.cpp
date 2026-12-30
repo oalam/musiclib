@@ -684,14 +684,24 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
     {
         using Kind = host::remote::SeqRequest::Kind;
         host::Event event;
-        event.kind = step.kind == Kind::press ? host::Event::Kind::seqPress
-                   : step.kind == Kind::pressure ? host::Event::Kind::seqPressure
-                   : step.kind == Kind::release ? host::Event::Kind::seqRelease
-                   : step.kind == Kind::length ? host::Event::Kind::seqLength : host::Event::Kind::seqView;
+        switch (step.kind)
+        {
+            case Kind::press:     event.kind = host::Event::Kind::seqPress; break;
+            case Kind::pressure:  event.kind = host::Event::Kind::seqPressure; break;
+            case Kind::release:   event.kind = host::Event::Kind::seqRelease; break;
+            case Kind::view:      event.kind = host::Event::Kind::seqView; break;
+            case Kind::length:    event.kind = host::Event::Kind::seqLength; break;
+            case Kind::copyStep:  event.kind = host::Event::Kind::seqCopyStep; break;
+            case Kind::copyPage:  event.kind = host::Event::Kind::seqCopyPage; break;
+            case Kind::copyTrack: event.kind = host::Event::Kind::seqCopyTrack; break;
+            case Kind::clear:     event.kind = host::Event::Kind::seqClear; break;
+            case Kind::write:     event.kind = host::Event::Kind::seqWrite; break;
+        }
         event.part = step.track;
         event.note = step.step;
         event.velocity = (float) step.value;
         event.extra = step.note;
+        event.extra2 = step.extra;
         event.timeMs = host::nowMs();
         push (event);
         return;

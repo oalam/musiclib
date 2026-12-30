@@ -1079,6 +1079,11 @@ et `mr-brain` n'émet pas encore les messages (sa slice 40).
   | `F0 7D 09 <track> <pas> F7` | vers l'app | pad relâché : un pas déjà posé, tenu moins de 250 ms, est retiré |
   | `F0 7D 0A <track> <page> F7` | vers l'app | page affichée (0 à 7) |
   | `F0 7D 0C <track> <pages> F7` | vers l'app | longueur en pages (1 à 8) ; une page gagnée copie la précédente (v0.89.1) |
+  | `F0 7D 0D <track> <pas source> <pas cible> F7` | vers l'app | pas recopié (33.E, v0.90.0) |
+  | `F0 7D 0E <track> <page source> <page cible> F7` | vers l'app | page recopiée ; la séquence s'allonge si la cible est au-delà |
+  | `F0 7D 0F <track source> <track cible> F7` | vers l'app | séquence entière recopiée, longueur comprise |
+  | `F0 7D 10 <track> <étendue> <rang> F7` | vers l'app | vider : étendue 0 le pas, 1 la page, 2 tous les pas |
+  | `F0 7D 11 <track> <pas> <vélocité> <quarts de pas> <note> F7` | vers l'app | note écrite sur un pas, accord de 4 notes au plus |
   | `F0 7D 0B <track> <page> <longueur - 1> <lecture> <pas en cours> <16 états> F7` | vers `mr-brain` | état de la page, quand il change et chaque seconde ; état : 0 au-delà de la longueur, 1 vide, 2 trig |
 
   Track de 0 à 17, pas de 0 à 127. Les tracks 13 et 14 (rangs 12 et

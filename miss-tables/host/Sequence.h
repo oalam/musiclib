@@ -213,6 +213,82 @@ namespace misstables::host::seq
             s.length = pages * pageSteps;
         }
 
+        // --- Copier, vider, ecrire (slice 33.E) ---------------------------------
+        // Gestes de mr-brain (sa 40.C). Hors plage : sans effet.
+
+        // Le pas `from` de la sequence de `track` recopie sur le pas `to`,
+        // tous deux dans la longueur.
+        void copyStep(int track, int from, int to) noexcept
+        {
+            const Step* source = stepAt(track, from);
+            Step* target = stepAt(track, to);
+            if (source != nullptr && target != nullptr)
+                *target = *source;
+        }
+
+        // La page `from` recopiee sur la page `to` (0 a 7). Une page cible
+        // au-dela de la longueur l'allonge jusqu'a elle (setPages).
+        void copyPage(int track, int from, int to) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || from < 0 || to < 0 || from >= maxPages || to >= maxPages || from == to)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            if (from >= s.pages())
+                return;
+            if (to >= s.pages())
+                setPages(track, to + 1);
+            std::copy_n(s.steps.begin() + from * pageSteps, pageSteps, s.steps.begin() + to * pageSteps);
+        }
+
+        // La sequence entiere de `from` (pas et longueur) recopiee sur `to`.
+        void copyTrack(int from, int to) noexcept
+        {
+            const int source = shownTrack(from), target = shownTrack(to);
+            if (source >= 0 && target >= 0 && source != target)
+                set_[static_cast<std::size_t>(target)] = set_[static_cast<std::size_t>(source)];
+        }
+
+        // Vider. `scope` : clearStep (le pas `index`, de 0 a 127), clearPage
+        // (la page `index`, de 0 a 7), clearAll (tous les pas, pages masquees
+        // comprises ; la longueur reste).
+        static constexpr int clearStep = 0, clearPage = 1, clearAll = 2;
+        void clear(int track, int scope, int index) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || index < 0)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            if (scope == clearStep && index < maxSteps)
+                s.steps[static_cast<std::size_t>(index)] = Step{};
+            else if (scope == clearPage && index < maxPages)
+                std::fill_n(s.steps.begin() + index * pageSteps, pageSteps, Step{});
+            else if (scope == clearAll)
+                s.steps.fill(Step{});
+        }
+
+        // Une note ecrite sur le pas `step` (de 0 a 127, meme au-dela de la
+        // longueur) : copie d'un `ARPG` ou d'une `ASEQ` figes par mr-brain.
+        // Pas vide : `velocity` (1 a 127) et la duree, `quarters` quarts de pas
+        // (1 a 127), sont poses avec la note. Pas deja ecrit : la note s'ajoute
+        // a l'accord, jusqu'a maxNotes ; au-dela, ou deja presente : ignoree.
+        void write(int track, int step, int velocity, int quarters, int note) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || step < 0 || step >= maxSteps || note < 0 || note > 127)
+                return;
+            Step& target = set_[static_cast<std::size_t>(shown)].steps[static_cast<std::size_t>(step)];
+            if (!target.trig())
+            {
+                target = Step{};
+                target.velocity = static_cast<std::uint8_t>(velocity < 1 ? 1 : velocity > 127 ? 127 : velocity);
+                target.length = static_cast<float>(quarters < 1 ? 1 : quarters) / 4.0f;
+            }
+            else if (target.count >= maxNotes || std::find(target.notes.begin(), target.notes.begin() + target.count, note) != target.notes.begin() + target.count)
+                return;
+            target.notes[target.count++] = static_cast<std::uint8_t>(note);
+        }
+
         // Pad frappe. Pas vide : un trig est pose, `velocity` (1 a 127) = la
         // force de la frappe, `note` = la derniere note jouee sur la track
         // (mr-brain la connait), duree d'un pas, pression 0. Pas pose : il

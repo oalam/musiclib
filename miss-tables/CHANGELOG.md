@@ -6,6 +6,21 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.90.0] - 2026-12-30
+
+### Ajouté
+
+- [33.E] Copier, vider et écrire dans une séquence, depuis `mr-brain`
+  (sa 40.C) : SysEx `7D 0D` (pas recopié), `7D 0E` (page recopiée, la
+  séquence s'allonge si la cible est au-delà), `7D 0F` (séquence
+  entière d'une track vers une autre), `7D 10` (vider un pas, une page
+  ou tous les pas), `7D 11` (une note écrite sur un pas, accord de 4
+  notes au plus : copie d'un `ARPG` ou d'une `ASEQ`).
+  `Sequencer::copyStep`, `copyPage`, `copyTrack`, `clear`, `write` ;
+  champ `extra2` de `host::Event`.
+- 487 tests verts (1 nouveau). Jamais essayé. Le collage d'un pattern à
+  l'autre attend la 33.F.
+
 ## [0.89.1] - 2026-12-30
 
 ### Ajouté

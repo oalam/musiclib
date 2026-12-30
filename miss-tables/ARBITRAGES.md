@@ -10458,7 +10458,7 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 | 33.B (codée le 2026-12-30, côté app et table de `remote.py`) | messages avec `mr-brain` : pads, LED, page affichée (proposition 24) | 33.A |
 | 33.C | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
 | 33.D | verrous des parties (propositions 13 à 15, 17, 18) | 33.B |
-| 33.E | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
+| 33.E (codée le 2026-12-30, v0.90.0, sauf le collage d'un pattern à l'autre) | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
 | 33.F | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
 | 33.G | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
 | 33.H | multiplicateur de vitesse par track | 33.A |
@@ -10543,6 +10543,17 @@ La séquence de la partie 1 porte un trig au pas 7 ; l'app rend
   tests. Aucun geste de la MK2 ne l'émet : c'est sa 40.B, dont les
   propositions ne sont pas confirmées.
 - 485 tests verts (477 + 8), app reconstruite.
+
+**État de la 33.E (codée le 2026-12-30, v0.90.0, 487 tests verts,
+jamais essayée)** : SysEx `7D 0D` à `7D 11` (`host/Remote.h`),
+`Sequencer::copyStep`, `copyPage`, `copyTrack`, `clear`, `write`. Les
+gestes sont dans `mr-brain` (sa 40.C, `mr-brain/ARBITRAGES.md`). Choix
+à confirmer : `clear` de toute la séquence garde la longueur et vide
+aussi les pages masquées ; `copyPage` vers une page au-delà de la
+longueur allonge la séquence ; `copyTrack` recopie aussi la longueur ;
+`write` écrit au-delà de la longueur (pages masquées) et ignore une
+cinquième note ; durée d'une note écrite en quarts de pas. Le collage
+d'un pattern à l'autre n'est pas codé (33.F).
 
 **Écarts et choix de la 33.B, à confirmer** :
 
