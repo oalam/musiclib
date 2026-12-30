@@ -5,6 +5,23 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+## [0.92.0] - 2026-12-30
+
+### Ajouté
+
+- [40.C] Copier en `SEQ`, DUPLICATE tenu : pad source puis pads cibles
+  (un pas), GROUP source puis GROUP cibles (une page), SELECT + pad (la
+  séquence entière vers une autre track). `remote.seq_copy_step`,
+  `seq_copy_page`, `seq_copy_track` (SysEx `7D 0D` à `7D 0F`).
+- [40.C] Vider en `SEQ` : ERASE tenu + pad (le pas), ERASE tenu + GROUP
+  (la page), ERASE bref deux fois en moins de 3 s (la séquence).
+  `remote.seq_clear` (`7D 10`).
+- [40.C] Figer un `ARPG` ou une `ASEQ` dans `SEQ` : DUPLICATE + PAD
+  MODE, transport lancé. 8 mesures déroulées sur une copie du moteur,
+  écrites note par note dans l'app (`remote.seq_write`, `7D 11`),
+  l'arpège s'arrête, on entre en `SEQ`.
+- 561 tests verts (4 nouveaux). Jamais essayé sur la MK2 ni avec l'app.
+
 ## [0.91.0] - 2026-12-30
 
 ### Ajouté

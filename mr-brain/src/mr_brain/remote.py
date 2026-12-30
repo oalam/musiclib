@@ -86,6 +86,12 @@ SYSEX_SEQ_PRESSURE = 0x08  # 7D 08 <track> <pas> <pression 0 à 127> : pad tenu,
 SYSEX_SEQ_RELEASE = 0x09  # 7D 09 <track> <pas> : pad relâché
 SYSEX_SEQ_VIEW = 0x0A  # 7D 0A <track> <page 0 à 7> : page affichée
 SYSEX_SEQ_LENGTH = 0x0C  # 7D 0C <track> <pages 1 à 8> : la séquence s'arrête à la fin de cette page
+SYSEX_SEQ_COPY_STEP = 0x0D  # 7D 0D <track> <pas source> <pas cible>
+SYSEX_SEQ_COPY_PAGE = 0x0E  # 7D 0E <track> <page source> <page cible>
+SYSEX_SEQ_COPY_TRACK = 0x0F  # 7D 0F <track source> <track cible> : la séquence entière
+SYSEX_SEQ_CLEAR = 0x10  # 7D 10 <track> <étendue> <rang>
+SYSEX_SEQ_WRITE = 0x11  # 7D 11 <track> <pas> <vélocité> <quarts de pas> <note>
+CLEAR_STEP, CLEAR_PAGE, CLEAR_ALL = 0, 1, 2  # étendue de `seq_clear`
 SYSEX_SEQ_PAGE = 0x0B  # 7D 0B <track> <page> <longueur - 1> <lecture> <pas> <16 états>
 SEQ_TRACKS = 18  # 0 à 15 : tracks de la DT2 ; 16 et 17 : parties du synthé
 SEQ_PAGES = 8
@@ -136,6 +142,42 @@ def seq_length(track: int, pages: int) -> PatchSysex:
     if not 1 <= pages <= SEQ_PAGES:
         raise SeqRangeError(f"SEQ length: {pages} pages")
     return _seq(SYSEX_SEQ_LENGTH, track, pages)
+
+
+def seq_copy_step(track: int, source: int, target: int) -> PatchSysex:
+    """Le pas `source` de la séquence de `track` recopié sur le pas `target` (0 à 127)."""
+    return _seq(SYSEX_SEQ_COPY_STEP, track, source, target)
+
+
+def seq_copy_page(track: int, source: int, target: int) -> PatchSysex:
+    """La page `source` recopiée sur la page `target` (0 à 7) ; une cible au-delà de la
+    longueur allonge la séquence jusqu'à elle."""
+    if not (0 <= source < SEQ_PAGES and 0 <= target < SEQ_PAGES):
+        raise SeqRangeError(f"SEQ copy: pages {source}, {target}")
+    return _seq(SYSEX_SEQ_COPY_PAGE, track, source, target)
+
+
+def seq_copy_track(source: int, target: int) -> PatchSysex:
+    """La séquence entière de la track `source` recopiée sur la track `target`."""
+    if not 0 <= target < SEQ_TRACKS:
+        raise SeqRangeError(f"SEQ copy: track {target}")
+    return _seq(SYSEX_SEQ_COPY_TRACK, source, target)
+
+
+def seq_clear(track: int, scope: int, index: int = 0) -> PatchSysex:
+    """Vider : `CLEAR_STEP` (le pas `index`), `CLEAR_PAGE` (la page `index`), `CLEAR_ALL`
+    (tous les pas de la séquence, la longueur reste)."""
+    if scope not in (CLEAR_STEP, CLEAR_PAGE, CLEAR_ALL):
+        raise SeqRangeError(f"SEQ clear: scope {scope}")
+    return _seq(SYSEX_SEQ_CLEAR, track, scope, index)
+
+
+def seq_write(track: int, step: int, velocity: int, quarters: int, note: int) -> PatchSysex:
+    """Une note écrite sur le pas `step` (0 à 127, même au-delà de la longueur), durée en
+    quarts de pas (1 à 127). Sur un pas déjà écrit, elle s'ajoute à l'accord (4 au plus)."""
+    if velocity < 1 or quarters < 1:
+        raise SeqRangeError(f"SEQ write: velocity {velocity}, length {quarters}")
+    return _seq(SYSEX_SEQ_WRITE, track, step, velocity, quarters, note)
 
 
 @dataclass(frozen=True, slots=True)

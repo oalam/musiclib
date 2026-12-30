@@ -3434,7 +3434,7 @@ Détail dans `SPEC.md`, « Ranger depuis la MK2 ». Choix posés en codant,
 pattern » ; aide-mémoire, état, hub des projets ; `SPEC.md`. Écrit
 sans essai sur la DT2 : à relire après le premier essai.
 
-## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30 ; 40.A et 40.B arbitrées et codées le 2026-12-30, v0.91.0, jamais essayées ; propositions 8 à 11 à confirmer)
+## Slice 40 : mode `MPC` retiré, mode `SEQ`, façade du séquenceur de miss-tables (cadrée le 2026-12-30 ; 40.A et 40.B arbitrées et codées le 2026-12-30, v0.91.0 ; 40.C codée le 2026-12-30, v0.92.0 ; jamais essayées ; proposition 11 à confirmer)
 
 Le séquenceur lui-même est cadré dans `miss-tables/ARBITRAGES.md`
 (« Notes du 2026-12-30 », slice 33), qui fait foi pour ce que porte un
@@ -3590,6 +3590,49 @@ tests verts, jamais essayées sur la MK2 ni avec l'app)** :
 10. **Manuel** : non repris (40.E) ; `manual/10-pads-mpc.md` et les
     mentions de `MPC` des autres chapitres sont périmés. `docs/screens.py`
     garde la vue `10-frappe`, devenue une frappe au clavier.
+
+**40.C, arbitrée et codée le 2026-12-30 (v0.92.0, 561 tests verts,
+jamais essayée)**, avec la 33.E de `miss-tables` (v0.90.0) :
+
+- **Arbitré** : la 40.C entière, copie d'un `ARPG` ou d'une `ASEQ`
+  comprise ; ERASE tenu + pad vide le pas entier tant que les verrous
+  n'existent pas (33.D), à revoir ensuite.
+- **Messages** : `seq_copy_step` (`7D 0D`), `seq_copy_page` (`7D 0E`),
+  `seq_copy_track` (`7D 0F`), `seq_clear` (`7D 10`), `seq_write`
+  (`7D 11`).
+- **Gestes** : ceux des propositions 8 à 10 (`SPEC.md`, « Mode `SEQ` »).
+
+**Écarts et choix de la 40.C, à confirmer** :
+
+1. **Coller d'un pattern à l'autre** (fin de la proposition 8) : non
+   codé, il attend la sauvegarde par pattern (33.F).
+2. **DUPLICATE + GROUP** : source = le premier GROUP appuyé, pas la page
+   affichée ; la page cible devient la page affichée. Un pas source
+   déjà choisi : GROUP ne copie pas, il change de page.
+3. **Copie d'un pas** : dans la séquence d'une seule track ; la track
+   changée DUPLICATE tenu, le pad suivant redevient une source.
+4. **ERASE en deux temps** : le premier appui bref demande
+   (`SEQ CLEAR ? ERASE`), le second, moins de 3 s après, vide. Les pas
+   des pages masquées sont vidés aussi ; la longueur reste.
+5. **Figer** : transport lancé seulement (`SEQ COPY: PLAY FIRST`) ; 8
+   mesures toujours, écrites au pas de leur position depuis le Start
+   modulo 128, sans toucher à la longueur de la `SEQ` : une `SEQ` d'une
+   page joue la mesure tombée sur sa page, les autres restent sur les
+   pages masquées.
+6. **Figer, résolution** : la double croche. Le swing, le groove de la
+   page `TIME` et les ratchets plus fins sont ramenés au pas le plus
+   proche (pas de micro-décalage avant la 33.C) ; au-delà de 4 notes
+   sur un pas, les suivantes sont perdues.
+7. **Figer, durée** : en quarts de pas, d'après le note off déroulé ;
+   une note encore tenue à la fin des 8 mesures prend un pas.
+8. **Figer, track** : le canal de chaque note jouée ; la seconde voix
+   remplace donc la `SEQ` de sa propre track. La track sélectionnée
+   devient celle de la ligne.
+9. **Méthode** : le moteur est copié (`copy.deepcopy`) et son arpège
+   déroulé hors temps réel, avec les mêmes tirages que ceux qui
+   auraient joué. Le journal de session n'en reçoit rien.
+10. **LED DUPLICATE** : faible en `SEQ`, pleine dès qu'une source est
+    choisie.
 
 **Découpage proposé** : 40.A `MPC` retiré, `KEYS` sous SHIFT + PAD MODE
 (propositions 1 à 3), sans attendre `miss-tables` ; 40.B pads, LED et

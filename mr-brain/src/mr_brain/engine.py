@@ -58,6 +58,7 @@ Rend des messages datés `(instant_ns, message)` que l'ordonnanceur envoie.
 
 from __future__ import annotations
 
+import copy
 import math
 import random
 from collections.abc import Callable
@@ -531,6 +532,9 @@ class Engine:
         self._grid_asked = 0  # instant de la demande
         self._grid_down: dict[int, _GridHold] = {}  # pads de pas tenus
         self._last_note: dict[int, int] = {}  # track → dernière note partie des pads
+        # 40.C : source de DUPLICATE ("step" ou "page", track, rang) ; ERASE bref armé
+        self._grid_copy: tuple[str, int, int] | None = None
+        self._grid_erase_at: int | None = None
         # 36.B : SOLO tenu + pads = groupe de tracks que les encodeurs règlent ensemble ;
         # au relâché le groupe se vide et chaque valeur tournée revient
         self._latched: dict[int, int] = {}  # pads du groupe → track visée
@@ -2566,6 +2570,12 @@ class Engine:
         if "SOLO" in held and not held & {"SELECT", "MUTE"}:
             self._latch(pad)
             return []
+        if "SELECT" in held and self.grid_mode and "DUPLICATE" in held:
+            # 40.C : la séquence entière de la track sélectionnée, vers la track du pad
+            if pad != self.track:
+                self._remote.append(remote.seq_copy_track(self.track - 1, pad - 1))
+                self.last_control = f"COPY SEQ T{self.track:02d} > T{pad:02d}"
+            return []
         if "SELECT" in held:  # la 16 = AUTO CHANNEL : la track active de la DT2
             self.track = pad
             auto = pad == self.cfg.midi.auto_channel
@@ -2743,7 +2753,24 @@ class Engine:
                 self._consumed.add(pad)
                 return []
             step = self.grid_page * remote.SEQ_PAGE_STEPS + pad_step(pad)
-            self._grid_down[pad] = _GridHold(self.track - 1, step, now, ev.pressure)
+            track = self.track - 1
+            if "ERASE" in self._held_buttons:  # 40.C : ERASE tenu + pad, le pas est vidé
+                self._consumed.add(pad)
+                self._seq_erase_used = True
+                self._remote.append(remote.seq_clear(track, remote.CLEAR_STEP, step))
+                self.last_control = f"SEQ STEP {step + 1} CLEAR"
+                return []
+            if "DUPLICATE" in self._held_buttons:  # 40.C : le premier pad est la source
+                self._consumed.add(pad)
+                source = self._grid_copy
+                if source is None or source[:2] != ("step", track):
+                    self._grid_copy = ("step", track, step)
+                    self.last_control = f"COPY STEP {step + 1}"
+                elif step != source[2]:
+                    self._remote.append(remote.seq_copy_step(track, source[2], step))
+                    self.last_control = f"COPY {source[2] + 1} > {step + 1}"
+                return []
+            self._grid_down[pad] = _GridHold(track, step, now, ev.pressure)
             self.leds_dirty = True
         elif hold.sent is None:
             hold.peak = max(hold.peak, ev.pressure)
@@ -2767,14 +2794,107 @@ class Engine:
     def _grid_group(self, index: int, shift: bool) -> None:
         """GROUP n en SEQ : la page n. SHIFT + GROUP n : la séquence s'arrête à la fin de
         la page n (l'app copie la page précédente dans une page gagnée)."""
-        if shift:
-            self._remote.append(remote.seq_length(self.track - 1, index + 1))
+        held, track = self._held_buttons, self.track - 1
+        source = self._grid_copy
+        if "ERASE" in held:  # 40.C : ERASE tenu + GROUP, la page est vidée
+            self._seq_erase_used = True
+            self._remote.append(remote.seq_clear(track, remote.CLEAR_PAGE, index))
+            self.last_control = f"SEQ PAGE {GROUPS[index]} CLEAR"
+        elif "DUPLICATE" in held and (source is None or source[0] == "page"):
+            # 40.C : le premier GROUP est la page source, les suivants les cibles ; un pas
+            # source déjà choisi : GROUP change de page, pour le coller ailleurs
+            if source is None or source[1] != track:
+                self._grid_copy = ("page", track, index)
+                self.last_control = f"COPY PAGE {GROUPS[index]}"
+            elif index != source[2]:
+                self._remote.append(remote.seq_copy_page(track, source[2], index))
+                self.last_control = f"COPY PAGE {GROUPS[source[2]]} > {GROUPS[index]}"
+            self.grid_page = index
+        elif shift:
+            self._remote.append(remote.seq_length(track, index + 1))
             self.grid_page = min(self.grid_page, index)
             self.last_control = f"SEQ LEN {(index + 1) * remote.SEQ_PAGE_STEPS}"
         else:
             self.grid_page = index
             self.last_control = f"SEQ PAGE {GROUPS[index]}"
         self.leds_dirty = True
+
+    def _grid_erase(self, now: int) -> None:
+        """ERASE bref en SEQ, sans pad ni GROUP : en deux temps. Le premier demande, le
+        second, dans les 3 s, vide tous les pas de la séquence de la track."""
+        armed = self._grid_erase_at
+        if armed is not None and now - armed < PATCH_FRESH_NS:
+            self._grid_erase_at = None
+            self._remote.append(remote.seq_clear(self.track - 1, remote.CLEAR_ALL))
+            self._note(f"SEQ {track_label(self.track)} CLEAR")
+        else:
+            self._grid_erase_at = now
+            self._note("SEQ CLEAR ? ERASE")
+
+    def _grid_freeze(self, now: int) -> None:
+        """DUPLICATE + PAD MODE en ARPG ou ASEQ : ce qui joue est figé dans la SEQ de sa
+        track, l'arpège s'arrête et on entre en SEQ.
+
+        Les 8 mesures qui suivent la prochaine barre sont déroulées sur une copie du moteur
+        (mêmes tirages que ceux qui auraient joué), puis écrites dans l'app au pas de leur
+        position depuis le Start, modulo 128 : quelle que soit la longueur de la SEQ, chaque
+        page reçoit la mesure qui y serait tombée. Une note va au pas (double croche) le
+        plus proche ; plusieurs notes sur un pas font un accord. Chaque canal joué remplace
+        la SEQ de sa track (la seconde voix d'ASEQ garde la sienne)."""
+        ticks = self.clock.ticks_at(now)
+        if not self._arp_notes or self._arp_pos is None:
+            self._note("SEQ COPY: NO NOTES")
+            return
+        if ticks is None:
+            self._note("SEQ COPY: PLAY FIRST")  # transport arrêté : rien à dérouler
+            return
+        start = math.ceil(max(ticks, self._arp_pos) / TICKS_PER_BAR) * TICKS_PER_BAR
+        end = self.clock.position_time(start + (remote.SEQ_PAGES + 1) * TICKS_PER_BAR)
+        if end is None:
+            self._note("SEQ COPY: PLAY FIRST")
+            return
+        journal, self.journal = self.journal, None  # la copie n'écrit pas dans la session
+        try:
+            ghost = copy.deepcopy(self)
+        finally:
+            self.journal = journal
+        played = ghost._arp_tick(now, int(end), DIVISION_TICKS[self.division])
+        total = remote.SEQ_PAGES * remote.SEQ_PAGE_STEPS
+        ons: dict[tuple[int, int], tuple[int, float]] = {}  # (canal, note) → (pas, position)
+        steps: dict[tuple[int, int], list[tuple[int, int, float]]] = {}
+        lengths: dict[tuple[int, int, int], int] = {}
+        for t, msg in sorted(played, key=lambda item: item[0]):
+            pos = self.clock.ticks_at(t)
+            if pos is None or not isinstance(msg, NoteOn | NoteOff):
+                continue
+            key = (msg.channel, msg.note)
+            if isinstance(msg, NoteOff):
+                if key in ons:
+                    step, since = ons.pop(key)
+                    quarters = round((pos - since) / TICKS_PER_STEP * 4)
+                    lengths[(msg.channel, step, msg.note)] = max(1, min(127, quarters))
+                continue
+            rank = round((pos - start) / TICKS_PER_STEP)
+            if not 0 <= rank < total:
+                continue
+            step = round(pos / TICKS_PER_STEP) % total
+            ons[key] = (step, pos)
+            steps.setdefault((msg.channel, step), []).append((msg.note, msg.velocity, pos))
+        if not steps:
+            self._note("SEQ COPY: NOTHING PLAYED")
+            return
+        channels = sorted({channel for channel, _ in steps})
+        for channel in channels:
+            self._remote.append(remote.seq_clear(channel, remote.CLEAR_ALL))
+        for (channel, step), notes in sorted(steps.items()):
+            for note, vel, _ in notes[:4]:
+                quarters = lengths.get((channel, step, note), 4)
+                self._remote.append(remote.seq_write(channel, step, vel, quarters, note))
+        lead = next(iter(self._arp_notes.values())).channel
+        self.track = (lead if lead in channels else channels[0]) + 1
+        self._leave_arp()
+        self._enter("SEQ")
+        self._note(f"SEQ COPY {' '.join(track_label(c + 1) for c in channels)}")
 
     def _grid_groups(self, beat: bool) -> list[RGB]:
         """LED GROUP en SEQ : page affichée pleine, pages de la séquence faibles, au-delà
@@ -3291,7 +3411,12 @@ class Engine:
                 brief = down is not None and not down[1] and now - down[0] < SEQ_TAP_NS
                 if self.seq_mode and brief and self._seq_copy is None:  # aucun pad frappé
                     self._snap_toggle()
-                self._seq_copy = None
+                self._seq_copy = self._grid_copy = None
+                self.leds_dirty = True
+            if name == "ERASE" and self._erase_alone and self.grid_mode:
+                self._erase_alone = False  # en SEQ, ERASE ne vide pas la boucle de gestes
+                if not self._seq_erase_used:
+                    self._grid_erase(now)
             if name == "ERASE" and self._erase_alone and self.seq_mode:
                 self._erase_alone = False  # en ASEQ, ERASE ne vide pas la boucle de gestes
                 if not self._seq_erase_used and self.vox_page:  # page VOX : coups de B rendus
@@ -3340,7 +3465,8 @@ class Engine:
             self._seq_erase_used = False
             return
         if name == "DUPLICATE":
-            self._seq_copy = None
+            self._seq_copy = self._grid_copy = None
+            self.leds_dirty = True
             self._dup_down = (now, shift)
             if shift and self.seq_mode and self._snap is not None:  # la capture est oubliée
                 self._snap, self._snap_back = None, False
@@ -3473,7 +3599,10 @@ class Engine:
         elif name == "PATTERN":
             self._pattern_pressed(now)
         elif name == "PAD_MODE":  # 40.A : KEYS, SHIFT + PAD MODE : SEQ (`MPC` retiré)
-            self._enter("SEQ" if shift else "KEYS")
+            if "DUPLICATE" in held and self.arp_mode:  # 40.C : ce qui joue, figé dans SEQ
+                self._grid_freeze(now)
+            else:
+                self._enter("SEQ" if shift else "KEYS")
         elif name == "GRID":
             i = QUANTIZE_CYCLE.index(self.quantize)
             self.quantize = QUANTIZE_CYCLE[(i + 1) % len(QUANTIZE_CYCLE)]
@@ -3876,7 +4005,11 @@ class Engine:
             if self.seq_mode or self.grid_mode
             else 0,
             # capture d'ASEQ : allumée tant qu'elle existe, clignote en attendant son retour
-            "DUPLICATE": LED_MAX if snap and (beat or not self._snap_back) else 0,
+            "DUPLICATE": LED_MAX
+            if (snap and (beat or not self._snap_back)) or self._grid_copy is not None
+            else low
+            if self.grid_mode
+            else 0,
             "SWING": LED_MAX if self.swing > 50 or (self.seq_mode and self.time_page) else 0,
             "PLAY": LED_MAX if st is not None and st.half_beat_on else 0,  # au tempo
             "PAD_MODE": LED_MAX if self.mode in ("KEYS", "SEQ") else low,

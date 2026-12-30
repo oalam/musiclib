@@ -3593,3 +3593,97 @@ def test_seq_leds_show_steps_head_and_pages(cfg: Config) -> None:
     assert leds.pads[_index(5)] == (0, 0, 0)  # pas 25 : au-delà de la longueur
     keys(eng, 6 * MS)
     assert eng.leds().groups != leds.groups  # hors de SEQ : GROUP revient au compteur
+
+
+# --- slice 40.C : copier, vider, figer un arpège dans SEQ ---------------------------
+
+
+def _grid_ready(cfg: Config, track: int = 1) -> Engine:
+    """Moteur en SEQ, page A de `track` rendue par l'app."""
+    eng = Engine(cfg)
+    eng.track = track
+    grid(eng)
+    eng.tick(MS)
+    eng.on_seq_page(_seq_state(track - 1, 0, length=32), 2 * MS)
+    return eng
+
+
+def _hit(eng: Engine, pad: int, t: int) -> list[tuple[int, ...]]:
+    out = eng.handle(PadEvent(_index(pad), True, 3000), t)
+    return _sysex(out + eng.handle(PadEvent(_index(pad), False, 0), t + MS))
+
+
+def test_seq_duplicate_copies_steps_pages_and_the_whole_sequence(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    btn(eng, "DUPLICATE", t=SECOND)
+    assert eng.leds().buttons["DUPLICATE"] == round(LED_MAX * cfg.leds.dim)
+    assert _hit(eng, 13, SECOND) == [] and eng.last_control == "COPY STEP 1"  # la source
+    assert eng.leds().buttons["DUPLICATE"] == LED_MAX
+    assert _hit(eng, 15, SECOND + 10 * MS) == [(0x7D, 0x0D, 4, 0, 2)]  # vers le pas 3
+    assert _sysex(eng.handle(ButtonEvent("GROUP_B", True), 2 * SECOND)) == []  # page B affichée
+    eng.tick(2 * SECOND + MS)
+    eng.on_seq_page(_seq_state(4, 1, length=32), 2 * SECOND + 2 * MS)
+    assert _hit(eng, 13, 2 * SECOND + 10 * MS) == [(0x7D, 0x0D, 4, 0, 16)]  # pas 17
+    btn(eng, "DUPLICATE", False, t=3 * SECOND)
+    # DUPLICATE tenu, sans pad : le premier GROUP est la page source
+    btn(eng, "DUPLICATE", t=4 * SECOND)
+    assert _sysex(eng.handle(ButtonEvent("GROUP_A", True), 4 * SECOND)) == []
+    assert eng.last_control == "COPY PAGE A"
+    assert _sysex(eng.handle(ButtonEvent("GROUP_D", True), 4 * SECOND)) == [(0x7D, 0x0E, 4, 0, 3)]
+    assert eng.grid_page == 3 and eng.last_control == "COPY PAGE A > D"
+    # DUPLICATE + SELECT + pad 9 : la séquence entière vers la track 9, sans la sélectionner
+    btn(eng, "SELECT", t=5 * SECOND)
+    assert _hit(eng, 9, 5 * SECOND) == [(0x7D, 0x0F, 4, 8)]
+    assert eng.track == 5 and eng.last_control == "COPY SEQ T05 > T09"
+    btn(eng, "SELECT", False, t=6 * SECOND)
+    btn(eng, "DUPLICATE", False, t=6 * SECOND)
+    assert eng.leds().buttons["DUPLICATE"] == round(LED_MAX * cfg.leds.dim)
+
+
+def test_seq_erase_clears_a_step_a_page_and_the_sequence_in_two_taps(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    btn(eng, "ERASE", t=SECOND)
+    assert _hit(eng, 14, SECOND) == [(0x7D, 0x10, 4, 0, 1)]  # le pas 2
+    out = eng.handle(ButtonEvent("GROUP_B", True), SECOND)
+    assert _sysex(out) == [(0x7D, 0x10, 4, 1, 1)] and eng.grid_page == 0  # la page B
+    assert _sysex(eng.handle(ButtonEvent("ERASE", False), SECOND)) == []  # ERASE a servi
+    btn(eng, "ERASE", t=2 * SECOND)  # bref, sans pad : demande
+    assert _sysex(eng.handle(ButtonEvent("ERASE", False), 2 * SECOND)) == []
+    assert eng.last_control == "SEQ CLEAR ? ERASE"
+    btn(eng, "ERASE", t=3 * SECOND)  # second appui dans les 3 s : la séquence est vidée
+    assert _sysex(eng.handle(ButtonEvent("ERASE", False), 3 * SECOND)) == [(0x7D, 0x10, 4, 2, 0)]
+    btn(eng, "ERASE", t=4 * SECOND)  # la demande ne vaut qu'une fois
+    assert _sysex(eng.handle(ButtonEvent("ERASE", False), 4 * SECOND)) == []
+    btn(eng, "ERASE", t=9 * SECOND)  # plus de 3 s après : redemandé
+    assert _sysex(eng.handle(ButtonEvent("ERASE", False), 9 * SECOND)) == []
+
+
+def test_duplicate_pad_mode_freezes_the_arpeggio_into_seq(cfg: Config) -> None:
+    eng = arp(cfg, running_clock(300))
+    btn(eng, "NOTE_REPEAT")  # maintien
+    first, third = eng.target(1)[1], eng.target(3)[1]
+    press(eng, 1 * TICK, pad=_index(1))
+    press(eng, 1 * TICK, pad=_index(3))
+    btn(eng, "DUPLICATE", t=3 * TICK)
+    out = _sysex(eng.handle(ButtonEvent("PAD_MODE", True), 3 * TICK))
+    assert eng.mode == "SEQ" and not eng.arp and eng.last_control == "SEQ COPY T01"
+    assert out[0] == (0x7D, 0x10, 0, 2, 0)  # la SEQ de la track est vidée d'abord
+    writes = [d for d in out[1:] if d[1] == 0x11]
+    assert len(writes) == len(out) - 1 == 128  # 8 mesures en doubles croches
+    assert [d[3] for d in writes] == list(range(128))
+    assert {d[6] for d in writes} == {first, third} and writes[0][6] != writes[1][6]
+    assert {d[5] for d in writes} == {round(4 * eng.arp_gate / 100)}  # durée en quarts de pas
+    assert _ons(eng.tick(40 * TICK)) == []  # l'arpège ne joue plus
+
+
+def test_freeze_needs_notes_and_a_running_transport(cfg: Config) -> None:
+    eng = arp(cfg, running_clock(300))
+    btn(eng, "DUPLICATE")
+    assert _sysex(eng.handle(ButtonEvent("PAD_MODE", True), TICK)) == []
+    assert eng.mode == "ARPG" and eng.last_control == "SEQ COPY: NO NOTES"
+    stopped = arp(cfg, ClockTracker())
+    stopped.handle(PadEvent(_index(1), True, 3000), 0)
+    stopped.tick(3 * MS)
+    btn(stopped, "DUPLICATE")
+    assert _sysex(stopped.handle(ButtonEvent("PAD_MODE", True), 4 * MS)) == []
+    assert stopped.mode == "ARPG" and stopped.last_control.startswith("SEQ COPY:")

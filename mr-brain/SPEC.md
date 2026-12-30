@@ -445,7 +445,20 @@ GROUP B : la page B. SHIFT + GROUP C : la séquence fait 3 pages, soit
 - **Encodeurs et écrans** : inchangés (pages de la track) jusqu'à la
   page `TRIG` de l'app (33.C de `miss-tables`).
 - **Fond** : les séquences jouent dans l'app, mode `SEQ` ou non.
-- Copier, vider, copie d'un `ARPG` ou d'une `ASEQ` : 40.C, à faire.
+- **Copier** (40.C, DUPLICATE tenu) : pad source puis pads cibles, un
+  pas ; GROUP change alors de page, pour coller ailleurs. Sans pad :
+  GROUP source puis GROUP cibles, une page (une cible au-delà de la
+  longueur allonge la séquence). + SELECT + pad n : la séquence entière
+  de la track sélectionnée vers la track n.
+- **Vider** (40.C, ERASE) : tenu + pad, le pas ; tenu + GROUP, la
+  page ; bref et seul, deux fois en moins de 3 s, tous les pas de la
+  séquence (`SEQ CLEAR ? ERASE` au premier appui). La longueur reste.
+- **Figer un `ARPG` ou une `ASEQ`** (40.C) : depuis ce mode, transport
+  lancé, DUPLICATE + PAD MODE. Les 8 mesures qui suivent la prochaine
+  barre sont déroulées et écrites dans la `SEQ` de la track jouée (une
+  par track si la seconde voix joue), l'arpège s'arrête, on entre en
+  `SEQ`. Une note va à la double croche la plus proche ; plusieurs
+  notes sur un pas font un accord de 4 notes au plus.
 
 ### Clavier `KEYS`
 
@@ -1304,7 +1317,7 @@ et une version mineure dans `pyproject.toml`.
 | 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
 | 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) et 39.B (rangement depuis la MK2, v0.89.0) à essayer, avec l'app `miss-tables` de la slice 28 ; 39.C (manuel) faite (ARBITRAGES.md, « Slice 39 ») |
-| 40 | mode `MPC` retiré, mode `SEQ` : façade du séquenceur de `miss-tables` (sa slice 33) | 40.A et 40.B (v0.91.0) à essayer avec l'app ; 40.C (copier, vider), 40.D (relais vers la DT2), 40.E (manuel) à faire (ARBITRAGES.md, « Slice 40 ») |
+| 40 | mode `MPC` retiré, mode `SEQ` : façade du séquenceur de `miss-tables` (sa slice 33) | 40.A, 40.B (v0.91.0) et 40.C (v0.92.0) à essayer avec l'app ; 40.D (relais vers la DT2), 40.E (manuel) à faire (ARBITRAGES.md, « Slice 40 ») |
 | 41 | AUTO WRITE tenu en mode synthé : viser la cible d'un LFO de l'app (32.B de `miss-tables`) | v0.90.0, à essayer (ARBITRAGES.md, « Slice 41 ») |
 
 ## Questions ouvertes

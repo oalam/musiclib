@@ -75,6 +75,22 @@ def test_seq_messages_to_the_app() -> None:
     for pages in (0, 9):
         with pytest.raises(remote.SeqRangeError):
             remote.seq_length(0, pages)
+    assert remote.seq_copy_step(4, 0, 19).data == (0x7D, 0x0D, 4, 0, 19)
+    assert remote.seq_copy_page(4, 0, 7).data == (0x7D, 0x0E, 4, 0, 7)
+    assert remote.seq_copy_track(12, 17).data == (0x7D, 0x0F, 12, 17)
+    assert remote.seq_clear(4, remote.CLEAR_PAGE, 2).data == (0x7D, 0x10, 4, 1, 2)
+    assert remote.seq_clear(4, remote.CLEAR_ALL).data == (0x7D, 0x10, 4, 2, 0)
+    assert remote.seq_write(16, 100, 90, 6, 60).data == (0x7D, 0x11, 16, 100, 90, 6, 60)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_copy_page(0, 0, 8)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_copy_track(0, 18)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_clear(0, 3)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_write(0, 0, 0, 4, 60)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_write(0, 0, 90, 0, 60)
     with pytest.raises(remote.SeqRangeError):
         remote.seq_press(18, 0, 100, 48)  # track 19
     with pytest.raises(remote.SeqRangeError):
