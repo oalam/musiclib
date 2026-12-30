@@ -686,7 +686,8 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
         host::Event event;
         event.kind = step.kind == Kind::press ? host::Event::Kind::seqPress
                    : step.kind == Kind::pressure ? host::Event::Kind::seqPressure
-                   : step.kind == Kind::release ? host::Event::Kind::seqRelease : host::Event::Kind::seqView;
+                   : step.kind == Kind::release ? host::Event::Kind::seqRelease
+                   : step.kind == Kind::length ? host::Event::Kind::seqLength : host::Event::Kind::seqView;
         event.part = step.track;
         event.note = step.step;
         event.velocity = (float) step.value;

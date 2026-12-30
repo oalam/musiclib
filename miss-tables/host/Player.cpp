@@ -75,6 +75,7 @@ namespace misstables::host
             case Event::Kind::seqPressure: sequencer_.pressure(e.part, e.note, static_cast<int>(e.velocity), e.timeMs); break;
             case Event::Kind::seqRelease:  sequencer_.release(e.part, e.note, e.timeMs); break;
             case Event::Kind::seqView:     sequencer_.view(e.part, e.note); break;
+            case Event::Kind::seqLength:   sequencer_.setPages(e.part, e.note); break;
             case Event::Kind::param:       synth.setParam(part, e.note, e.velocity); break;
             case Event::Kind::bus:         synth.setBus(e.note, e.velocity, e.part); break; // `part` : la partie visee (slice 28.A)
             case Event::Kind::level:       synth.setPatchLevel(part, e.velocity); break; // niveau du patch, en dB (slice 22.B)

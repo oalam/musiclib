@@ -38,14 +38,14 @@ namespace misstables::host
         // ccEntry : une entree de la table de CC du patch change (slice
         // 29.D), `note` = son rang (0 a 15), `velocity` = le numero de CC
         // (-1 : entree liberee), `extra` = la cible (ccmap).
-        // seqPress, seqPressure, seqRelease, seqView : gestes des pads de pas
-        // et page affichee, venus de mr-brain (slice 33.B, host/Remote.h).
-        // `part` = la track (0 a 17), `note` = le pas (0 a 127) ou la page
-        // (seqView), `velocity` = la force ou la pression brute (0 a 127),
+        // seqPress, seqPressure, seqRelease, seqView, seqLength : gestes des
+        // pads de pas, page affichee et longueur, venus de mr-brain (slice
+        // 33.B, host/Remote.h). `part` = la track (0 a 17), `note` = le pas
+        // (0 a 127), la page (seqView) ou le nombre de pages (seqLength), `velocity` = la force ou la pression brute (0 a 127),
         // `extra` = la note du trig pose (seqPress).
         // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
         // sequenceur `SEQ` (slice 33.A).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)

@@ -2,6 +2,7 @@
 
 #include "engine/Config.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -189,6 +190,27 @@ namespace misstables::host::seq
                 return;
             viewTrack_ = track;
             viewPage_ = page;
+        }
+
+        // Longueur en pages (slice 33.B, complement du 2026-12-30) : la
+        // sequence de `track` s'arrete a la fin de la page `pages` (1 a 8),
+        // soit pages x 16 pas. Une page gagnee est la copie de celle qui la
+        // precede, sauf si elle porte deja un trig (des pas gardes d'un
+        // raccourcissement) : raccourcir n'efface rien. Hors plage : sans effet.
+        void setPages(int track, int pages) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || pages < 1 || pages > maxPages)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            for (int page = s.pages(); page < pages; ++page)
+            {
+                const auto first = s.steps.begin() + page * pageSteps;
+                if (std::any_of(first, first + pageSteps, [](const Step& step) { return step.trig(); }))
+                    continue;
+                std::copy(first - pageSteps, first, first);
+            }
+            s.length = pages * pageSteps;
         }
 
         // Pad frappe. Pas vide : un trig est pose, `velocity` (1 a 127) = la

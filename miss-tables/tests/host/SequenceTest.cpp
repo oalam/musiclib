@@ -331,3 +331,35 @@ TEST_CASE("page affichee : etat des 16 pas, longueur, pas en cours", "[host][seq
     s.stop(log, 121.0);
     REQUIRE(s.page().head == -1);
 }
+
+TEST_CASE("SEQ : la longueur en pages, une page gagnee copie la precedente", "[host][seq][pads]")
+{
+    seq::Sequencer s;
+    s.press(12, 3, 100, 48, 0.0); // track 13 : la partie 1, pas 4
+    s.release(12, 3, 400.0);
+    s.setPages(12, 3);
+    const seq::Sequence& one = s.set()[16];
+    REQUIRE(one.length == 48);
+    REQUIRE(one.steps[19].notes[0] == 48); // page 2 : copie de la page 1
+    REQUIRE(one.steps[35].trig());         // page 3 : copie de la page 2
+    REQUIRE_FALSE(one.steps[20].trig());
+
+    // Raccourcir n'efface rien ; rallonger garde la page deja ecrite.
+    s.press(12, 20, 90, 50, 500.0);
+    s.release(12, 20, 900.0);
+    s.setPages(12, 1);
+    REQUIRE(one.length == 16);
+    REQUIRE(one.steps[20].trig());
+    s.press(12, 3, 100, 48, 1000.0); // appui bref : le pas 4 est retire
+    s.release(12, 3, 1001.0);
+    s.setPages(12, 2);
+    REQUIRE(one.length == 32);
+    REQUIRE(one.steps[19].trig()); // page 2 gardee, pas recopiee de la page 1 videe
+    REQUIRE(one.steps[20].notes[0] == 50);
+
+    s.setPages(12, 0); // hors plage : sans effet
+    s.setPages(12, 9);
+    s.setPages(18, 2);
+    REQUIRE(one.length == 32);
+    REQUIRE(s.set()[0].length == seq::pageSteps);
+}

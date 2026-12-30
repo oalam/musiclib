@@ -217,6 +217,17 @@ TEST_CASE("SEQ : pad frappe, pression, relachement et page affichee, en SysEx", 
     CHECK(r.track == 12);
     CHECK(r.step == 7);
 
+    const std::uint8_t length[] = {0xf0, 0x7d, 0x0c, 12, 8, 0xf7};
+    REQUIRE(seqFromSysex(length, 6, r));
+    CHECK(r.kind == SeqRequest::Kind::length);
+    CHECK(r.track == 12);
+    CHECK(r.step == 8);
+    const std::uint8_t noPage[] = {0xf0, 0x7d, 0x0c, 12, 0, 0xf7};
+    const std::uint8_t page9[] = {0xf0, 0x7d, 0x0c, 12, 9, 0xf7};
+    CHECK_FALSE(seqFromSysex(noPage, 6, r));
+    CHECK_FALSE(seqFromSysex(page9, 6, r));
+    REQUIRE(seqFromSysex(view, 6, r));
+
     const SeqRequest before = r;
     const std::uint8_t track18[] = {0xf0, 0x7d, 0x09, 18, 3, 0xf7};
     const std::uint8_t page8[] = {0xf0, 0x7d, 0x0a, 0, 8, 0xf7};

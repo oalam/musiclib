@@ -10530,6 +10530,7 @@ La séquence de la partie 1 porte un trig au pas 7 ; l'app rend
 | `7D 08 <track> <pas> <pression>` | vers l'app | pad tenu, appuyé plus fort |
 | `7D 09 <track> <pas>` | vers l'app | pad relâché |
 | `7D 0A <track> <page>` | vers l'app | page affichée, de 0 à 7 |
+| `7D 0C <track> <pages>` | vers l'app | longueur en pages, de 1 à 8 (ajouté le 2026-12-30, v0.89.1, pour la 40.B de `mr-brain`) |
 | `7D 0B <track> <page> <longueur - 1> <lecture> <pas en cours> <16 états>` | vers `mr-brain` | état de la page ; état d'un pas : 0 au-delà de la longueur, 1 vide, 2 trig |
 
 - Track de 0 à 15 pour la DT2, 16 et 17 pour les parties ; pas de 0 à
@@ -10563,6 +10564,12 @@ La séquence de la partie 1 porte un trig au pas 7 ; l'app rend
    cadrer.
 9. **Séquences perdues à la fermeture** : rien n'est écrit avant la
    33.F.
+10. **Longueur en pages** (v0.89.1, arbitrée le 2026-12-30 avec la 40.B
+    de `mr-brain`) : `Sequencer::setPages` pose la longueur à pages x 16
+    pas. Une page gagnée est la copie de la précédente ; si elle porte
+    déjà un trig (pas gardés d'un raccourcissement), elle est gardée
+    telle quelle : ce second point est un choix du code, à confirmer.
+    Pas de longueur au pas près depuis la MK2.
 
 **Écarts et choix de la 33.A, à confirmer** :
 

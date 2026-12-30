@@ -6,6 +6,17 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.89.1] - 2026-12-30
+
+### Ajouté
+
+- [33.B] Longueur d'une séquence depuis `mr-brain` : SysEx
+  `7D 0C <track> <pages 1 à 8>`, `Sequencer::setPages`, évènement
+  `seqLength`. La séquence s'arrête à la fin de la page ; une page
+  gagnée est la copie de la précédente, sauf si elle porte déjà un trig
+  (raccourcir n'efface rien). Demandé par la 40.B de `mr-brain`
+  (SHIFT + GROUP n). 486 tests verts (1 nouveau), jamais essayé.
+
 ## [0.89.0] - 2026-12-30
 
 ### Ajouté

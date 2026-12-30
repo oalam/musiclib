@@ -206,6 +206,7 @@ namespace misstables::host::remote
     //   F0 7D 08 <track> <pas> <pression 0 a 127> F7        : pad tenu, appuye plus fort
     //   F0 7D 09 <track> <pas> F7                           : pad relache
     //   F0 7D 0A <track> <page 0 a 7> F7                    : page affichee
+    //   F0 7D 0C <track> <pages 1 a 8> F7                   : longueur, en pages
     // Track : de 0 a 15 pour la DT2, 16 et 17 pour les parties. Pas : de 0 a
     // 127 dans la sequence. Note : la derniere jouee sur la track, que
     // mr-brain connait pour les 18 tracks.
@@ -214,13 +215,14 @@ namespace misstables::host::remote
     inline constexpr std::uint8_t sysexSeqRelease = 0x09;
     inline constexpr std::uint8_t sysexSeqView = 0x0a;
     inline constexpr std::uint8_t sysexSeqPage = 0x0b;
+    inline constexpr std::uint8_t sysexSeqLength = 0x0c;
 
     struct SeqRequest
     {
-        enum class Kind { press, pressure, release, view };
+        enum class Kind { press, pressure, release, view, length };
         Kind kind = Kind::view;
         int track = 0;
-        int step = 0;  // view : la page
+        int step = 0;  // view : la page ; length : le nombre de pages
         int value = 0; // press : la velocite ; pressure : la pression
         int note = 0;  // press seulement
     };
@@ -245,6 +247,8 @@ namespace misstables::host::remote
             out = {SeqRequest::Kind::release, track, step, 0, 0};
         else if (data[2] == sysexSeqView && size == 6 && step < seq::maxPages)
             out = {SeqRequest::Kind::view, track, step, 0, 0};
+        else if (data[2] == sysexSeqLength && size == 6 && step >= 1 && step <= seq::maxPages)
+            out = {SeqRequest::Kind::length, track, step, 0, 0};
         else
             return false;
         return true;
