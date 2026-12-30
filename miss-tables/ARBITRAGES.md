@@ -9771,7 +9771,7 @@ verrou sur un pas. 8. `Cmd` + `S`, patch rechargé : le CC 23 vaut
 toujours. 9. CC vers `bus.delay.feedback` : la queue s'allonge, le
 témoin de retouche ne s'allume pas.
 
-## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33, quatre points arbitrés, propositions à confirmer, rien de codé)
+## Notes du 2026-12-30 : chaîne d'effets par défaut, effets nouveaux, cible des LFO, séquenceur `SEQ` (cadrées le 2026-12-30 en slices 30 à 33 ; slices 30, 31 et 32 arbitrées le même jour, slice 33 à confirmer ; slice 30 codée)
 
 Notes de l'utilisateur, telles quelles :
 
@@ -9821,7 +9821,7 @@ Notes de l'utilisateur, telles quelles :
 | 33 | séquenceur `SEQ` dans l'app | |
 | `mr-brain` 40 | mode `MPC` retiré, mode `SEQ`, façade du séquenceur | 33.A, 33.B |
 
-## Slice 30 : chaîne d'effets par défaut (cadrée le 2026-12-30, propositions 1 à 9 à confirmer, rien de codé)
+## Slice 30 : chaîne d'effets par défaut (cadrée et arbitrée le 2026-12-30 : propositions 1 à 9 confirmées ; codée le 2026-12-30, v0.84.0, jamais essayée)
 
 Exemple visé : `bass/sub` ne cite aucune case. Chargé, sa page `FX`
 montre `DIST` `CHOR` `DLY` `REV` `FILT` `EQ` `CLIP` `GAIN`, toutes à 0 :
@@ -9883,11 +9883,18 @@ est en case 1 dans 41 patchs.
   chaîne toujours pleine, sa place compte toujours. Rien à changer, à
   dire dans le manuel.
 
+**Arbitré le 2026-12-30** : « tout est ok pour la 30 ». Les
+propositions 1 à 9 sont confirmées. Les trois questions sont lues sur
+leur version proposée : la demande s'arrête à la chaîne par défaut (le
+gain en dernière case de chaque page reste une idée sans slice), les
+effets hors chaîne se posent en changeant le type d'une case, la case
+`LFO` ne change pas.
+
 **Découpage proposé** : 30.A chaîne d'usine et lecture des patchs
 (propositions 1 à 5, 9) ; 30.B écriture, menu `FXSET`, manuel
 (propositions 6 à 8).
 
-## Slice 31 : effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS (cadrée le 2026-12-30, un point arbitré, propositions 1 à 8 à confirmer, rien de codé)
+## Slice 31 : effets `CLIP` et `EQ`, plafond de sortie à -6 dBFS (cadrée et arbitrée le 2026-12-30 : propositions 1 à 9 confirmées, questions tranchées ; rien de codé)
 
 **Ce qui existe** : `DIST` a un type `HARD` (borne à -1 / +1), mais
 c'est une saturation : drive de 0 à +36 dB, niveau de sortie compensé
@@ -9915,7 +9922,8 @@ place du limiteur.
    `OFF` sort, slice 30) ; les deux entrent dans la chaîne d'usine en
    cases 6 et 7.
 6. **Plafond de sortie** : le limiteur de sortie garde sa place, son
-   plafond passe du plein niveau à -6 dBFS. Sous -6 dBFS, gain 1 et
+   plafond passe du plein niveau à -6 dBFS (par défaut : réglable,
+   voir les arbitrages). Sous -6 dBFS, gain 1 et
    sortie inchangée au bit près.
 7. **Lecture d'« auto-gain »** : il ne fait que baisser. Un son faible
    n'est pas remonté.
@@ -9923,22 +9931,64 @@ place du limiteur.
    -6 dBFS. Les rendus de référence et les jeux de `miss-match` sont à
    refaire après, pas pendant un entraînement.
 
-**Questions** :
+**Arbitré le 2026-12-30** (annotations de l'utilisateur dans ce
+fichier, citées telles quelles) :
 
-- Un `CLIP` à part, ou le type `HARD` de `DIST` suffit-il une fois le
-  plafond de sortie en place ?
-- « Auto-gain » : faut-il aussi remonter les sons faibles vers
-  -6 dBFS (gain suivi, avec un temps de retour), ou seulement plafonner
-  (proposition 7) ?
-- Le plafond est-il fixe à -6 dBFS, ou un réglage de la page `BUS` ?
-- Crête d'échantillon ou crête vraie (entre échantillons) ?
-- Le rendu hors ligne (`miss-tables-render`) passe-t-il par ce
-  plafond ? Si oui, tous les relevés de niveau de ce journal bougent.
+- **Propositions 1 à 8 : « ok ».**
+- **`CLIP` à part** : « je pense qu'on va implémenter un clipper avec
+  plusieur paremetres des clipping donc c'est spécifique ». Le type
+  `HARD` de `DIST` ne suffit pas.
+- **Plafond réglable** : « réglage ». Une case de la page `BUS`,
+  -6 dBFS par défaut.
+- **Crête vraie** (entre échantillons), pas crête d'échantillon.
+- **Le rendu hors ligne ne passe pas par le plafond** : « non ».
+  `miss-tables-render` garde sa sortie d'aujourd'hui ; les relevés de
+  niveau de ce journal, les rendus de référence et les jeux de
+  `miss-match` ne bougent pas. La proposition 8 n'a donc plus d'objet
+  pour les rendus : seule la sortie de l'app change.
+- **Remonter les sons faibles** : « ça harmoniserait la banque de
+  presets ? si oui ok ». Réponse ci-dessous : non, pas proprement. La
+  proposition 7 (plafonner seulement), elle-même marquée « ok », reste.
+
+**Réponse à la question de l'utilisateur** (un gain suivi en sortie
+harmoniserait-il la banque ?) : non, pour trois raisons.
+
+- Il agit sur la somme des deux parties, des échos et de la réverbe,
+  pas sur un patch : un patch faible joué avec un patch fort n'est pas
+  remonté.
+- Il suit le jeu : une note seule, un accord, une queue de réverbe ne
+  reçoivent pas le même gain. Le niveau pompe, et les queues remontent.
+- Il écrase la dynamique de jeu (vélocité, accent).
+
+Le moyen propre existe déjà : la clé `level` du patch (slice 22.B,
+case `VOL` de la page `AMP`), faite pour mettre deux patchs à égalité.
+
+**Proposition 9, confirmée le 2026-12-30** (« harmoniser la banque par
+level, oui ») :
+
+9. **Harmoniser la banque hors ligne** : un passage de
+   `miss-tables-render` mesure chaque patch de la bibliothèque sur une
+   note de référence et écrit dans sa clé `level` l'écart à un niveau
+   visé. À faire hors d'un entraînement de `miss-match`. Note, niveau
+   visé et mesure (crête ou sonie) à arrêter en cadrant la tranche
+   31.E.
+
+**Trois questions tranchées le 2026-12-30** (« ok » aux trois) :
+
+- **Page `FX.CLIP`** : `THR` (le seuil, doublé par la case), `KNEE`,
+  `SHAPE` (forme : dur, doux, tangente), `ASYM` (seuil différent en
+  haut et en bas), `MIX`, `GAIN`.
+- **Crête vraie** : détecteur suréchantillonné x4 et courte
+  anticipation ; le retard de sortie de l'ordre de la milliseconde est
+  accepté.
+- **Case du plafond** sur la page `BUS`, de -12 à 0 dBFS, -6 par
+  défaut ; sa place sur la page à choisir en codant.
 
 **Découpage proposé** : 31.A `CLIP` ; 31.B `EQ` ; 31.C plafond de
-sortie ; 31.D manuel et rendus de référence.
+sortie réglable, en crête vraie ; 31.D manuel ; 31.E niveaux de la
+banque (proposition 9).
 
-## Slice 32 : cible et profondeur sur la page `LFOn` (cadrée le 2026-12-30, propositions 1 à 7 à confirmer, rien de codé)
+## Slice 32 : cible et profondeur sur la page `LFOn` (cadrée et arbitrée le 2026-12-30 : propositions 1 à 7 confirmées, trois questions tranchées ; rien de codé)
 
 Exemple visé : page `LFO1`, case `DEST` tournée : la liste des cibles
 défile à l'écran, rangée par module ; arrêtée sur `FILTER1 FREQ`, puis
@@ -9973,14 +10023,15 @@ Elektron (`SPD`, `MULT`, `FADE`, `MODE`, forme, phase), sans `DEST` ni
 7. **Viser en tournant** (tranche à part) : `DEST` tenue, le premier
    encodeur tourné sur n'importe quelle page devient la cible.
 
-**Questions** :
+**Arbitré le 2026-12-30** (annotations de l'utilisateur dans ce
+fichier) :
 
-- Sur les Elektron, la cible choisie ne vaut qu'après validation
-  (`YES`). Ici : appliquée à chaque cran (on entend en cherchant), ou
-  validée par un appui ?
-- Même traitement pour les 3 enveloppes libres (`ENVn`), ou les LFO
-  seuls ?
-- Deux cibles par LFO sur la page (`DEST` et `DEST2`), ou une seule ?
+- **Propositions 1 à 7 : « ok ».**
+- **La cible est appliquée à chaque cran**, sans validation : on
+  entend en cherchant.
+- **LFO seuls** « pour le moment » : les enveloppes libres gardent
+  leurs routes dans `MOD`.
+- **Une seule cible par LFO** sur la page ; pas de `DEST2`.
 
 **Découpage proposé** : 32.A `DEST` et `DEP` sur la page, liste par
 module (propositions 1 à 6) ; 32.B viser en tournant ; 32.C manuel.
@@ -10017,34 +10068,34 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 
 1. **18 séquences** : une par track de la DT2 (1 à 16) et une par
    partie. Toutes jouent ensemble ; les pads montrent celle de la
-   track sélectionnée.
+   track sélectionnée. OK
 2. **8 pages de 16 pas**, en doubles croches : une page = une mesure,
    8 pages = 8 mesures, soit 8 x 16 = 128 pas, la taille d'un pattern
-   de la DT2. Une page au départ.
+   de la DT2. Une page au départ. OK
 3. **Longueur par track**, de 1 à 128 pas. Le multiplicateur de
    vitesse (`SCALE` de la DT2 : 1/8 à 2) est remis à une tranche à
-   part.
+   part. OK
 4. **Clock** : celle de l'app, calée sur le Start du transport. Start
    repart du pas 1, Stop coupe les notes. Les séquences s'éditent
-   transport arrêté.
+   transport arrêté. OK
 
 *Un pas*
 
 5. **Un pas porte** : trig posé ou non, `NOTE`, `VEL`, `LEN`, pression
-   (`AT`), micro-décalage, probabilité, condition, retrig, verrous.
+   (`AT`), micro-décalage, probabilité, condition, retrig, verrous. OK
 6. **Poser un trig** : appui sur un pas vide. `VEL` = la force de la
    frappe ; `NOTE` = la dernière note jouée au clavier sur cette
    track ; `LEN` = la valeur de la page `TRIG` ; `AT` = 0. Appui bref
    sur un pas posé : il est retiré. Tenu, ou suivi d'un réglage : il
-   reste.
+   reste. OK
 7. **Pression** : pad d'un pas tenu, appuyé plus fort : la pression
    maximale est gardée dans `AT`. Au passage du pas, elle est rendue à
-   la partie comme pression de la note (source `pressure` des routes).
+   la partie comme pression de la note (source `pressure` des routes). OK
 8. **Note d'un pas** : pad tenu + case `NOTE`, ou NAVIGATE tenu = les
    pads redeviennent un clavier (geste d'`ASEQ`, 30.C) et la note
-   frappée va au pas tenu.
+   frappée va au pas tenu. OK
 9. **Une note par pas** au départ. Les accords (4 notes par trig sur
-   le Digitone) sont une question ci-dessous.
+   le Digitone) sont une question ci-dessous.  OK ou sinon on peut faire comme au point 8 et poser un accord
 
 *Menu `TRIG`*
 
@@ -10052,59 +10103,59 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
     relever dans son manuel avant de coder (la page des trigs n'est
     pas dans `DIGITONE.md`). De mémoire, à vérifier : `NOTE`, `VEL`,
     `LEN`, `PROB`, condition, puis le retrig (`RTRG`, `RTIM`, `RLEN`,
-    `RVEL`).
+    `RVEL`).  OK
 11. **Conditions** : celles de la DT2 (`A:B`, `FILL`, `PRE`, `NEI`,
     `1ST` et leurs contraires). `FILL` demande un bouton de la MK2 : à
-    choisir dans la slice 40 de `mr-brain`.
+    choisir dans la slice 40 de `mr-brain`.   OK (y a bien un boutton libre sur mk2)
 12. **Sans pad tenu**, la page `TRIG` règle les valeurs des prochains
-    trigs posés sur la track.
+    trigs posés sur la track.  OK
 
 *Verrous*
 
 13. **Pad tenu + encodeur d'une page** : la valeur est verrouillée sur
     ce pas. Elle vaut à partir du pas et jusqu'au trig suivant, qui
     rend la valeur du patch s'il ne verrouille pas le même réglage
-    (règle Elektron).
+    (règle Elektron).  OK
 14. **Parties du synthé** : tout paramètre du patch, à sa pleine
     résolution, posé à l'échantillon du pas. Pas de table de CC : le
-    verrou ne passe pas par le MIDI.
+    verrou ne passe pas par le MIDI.  OK
 15. **Valeur de jeu** : un verrou ne retouche pas le patch et ne
-    l'écrit pas, comme un CC de la slice 29 (sa proposition 3).
+    l'écrit pas, comme un CC de la slice 29 (sa proposition 3).  OK
 16. **Tracks de la DT2** : un verrou est un CC de la page d'encodeurs
     de `mr-brain` (p1, p2), comme dans sa slice 27 ; la note et le CC
-    partent de l'app vers la DT2 (question 1).
+    partent de l'app vers la DT2 (question 1).  OK
 17. **Plafond** : 32 réglages distincts verrouillés par séquence, à
-    mesurer. Au-delà, le geste est refusé avec un message.
+    mesurer. Au-delà, le geste est refusé avec un message. OK
 18. **Retirer** : ERASE tenu + pad retire les verrous du pas ; une
-    case ramenée à la valeur du patch avec le pad tenu ne retire rien.
+    case ramenée à la valeur du patch avec le pad tenu ne retire rien. OK
 
 *Copier, coller, vider*
 
 19. **Trois étages** : le pas, la page, la séquence entière. Copier
     puis coller, d'une track à l'autre et d'un pattern à l'autre ;
     vider en deux temps (comme ERASE depuis la v0.89.1 de `mr-brain`).
-    Gestes de la MK2 : slice 40 de `mr-brain`.
+    Gestes de la MK2 : slice 40 de `mr-brain`.  OK
 20. **Copier un `ARPG` ou une `ASEQ`** : `mr-brain` fige ce que joue
     l'arpège ou la séquence sur la longueur de la `SEQ` (1 à 8
     mesures) et l'envoie à l'app en pas : notes, vélocités, durées.
     Les tirages (chance, `RND`) sont figés à ce tour-là ; conditions
     et accumulation sont déroulées, pas recopiées. La `SEQ` de la
-    track que jouait l'`ASEQ` est remplacée ; l'`ASEQ` s'arrête.
+    track que jouait l'`ASEQ` est remplacée ; l'`ASEQ` s'arrête. OK
 
 *Sauvegarde*
 
 21. **Par pattern de la DT2, avec les patchs** (slice 39 de
     `mr-brain`) : un pattern garde le patch de chaque partie et les
     18 séquences. Fichier à part du `patterns.yaml`, tenu par l'app :
-    `<projet>.seq.json`, une entrée par pattern (`A01` à `H16`).
+    `<projet>.seq.json`, une entrée par pattern (`A01` à `H16`).  OK
 22. **Chargement au changement de pattern** : `mr-brain` reçoit le
     Program Change de la DT2 (l'app les ignore) et annonce le pattern
     à l'app, qui charge ses séquences au même instant que les patchs,
     « comme la DT2 » (question 4 de la slice 39). Pattern sans
-    entrée : on garde les séquences en place, comme pour les patchs.
+    entrée : on garde les séquences en place, comme pour les patchs.  OK
 23. **Enregistrer** : le geste et le témoin `SAVED` / `UNSAVED` de la
     slice 39 valent pour les deux ; une séquence retouchée marque le
-    pattern `UNSAVED`.
+    pattern `UNSAVED`.  OK
 
 *Lien avec `mr-brain`*
 
@@ -10113,7 +10164,7 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
     pression ; page affichée ; pattern annoncé ; pas reçus d'une copie
     d'`ARPG` ou d'`ASEQ` ; en retour, l'état des 16 pas de la page et
     la tête de lecture pour les LED. Les écrans de la page `TRIG` sont
-    rendus par l'app (21.D).
+    rendus par l'app (21.D).  OK
 
 **Questions** :
 
@@ -10122,31 +10173,31 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
    track de chaque CC. Proposé : l'app émet notes et CC des tracks 1 à
    16 sur son port de sortie, au canal de la track, et `mr-brain` les
    relaie. Le calage à l'échantillon ne vaut alors que pour les deux
-   parties ; les tracks de la DT2 gardent la gigue du MIDI.
+   parties ; les tracks de la DT2 gardent la gigue du MIDI.  OK
 2. **Tracks 13 et 14 de la DT2** : elles séquencent déjà le synthé
    (slice 34). Une `SEQ` sur la track 13 et une sur la partie 1
    joueraient la même partie deux fois. Proposé : en `SEQ`, les tracks
-   13 et 14 montrent la séquence de la partie 1 et de la partie 2.
+   13 et 14 montrent la séquence de la partie 1 et de la partie 2.   OK
 3. **« VEL / KEY / Aftertouch / LENGTH »** : lu comme quatre valeurs
    portées par le pas, posées à la frappe et retouchées pad tenu
    (propositions 5 à 8). L'autre lecture : un enregistrement en jouant
    (clavier joué pendant que la séquence tourne, durée = temps tenu).
-   Lequel, ou les deux ?
+   Lequel, ou les deux ?  posées à la frappe et retouchées pad tenu
 4. **Accords** : une note par pas, ou quatre comme le Digitone
-   (`NOT2` à `NOT4`) ?
+   (`NOT2` à `NOT4`) ? on doit pouvoir trouver une façon d'enregistrer plusieur pads sur un TRIG 
 5. **Verrous de réglages à crans** (table d'onde, type de machine) :
    même question que dans la slice 29.
 6. **Fichier des séquences** : tenu par l'app (proposition 21), ou
-   rangé dans `mr-brain/projects/` à côté de `patterns.yaml` ?
+   rangé dans `mr-brain/projects/` à côté de `patterns.yaml` ? à côté 
 7. **Sans MK2** : l'app seule, au clavier du Mac, doit-elle éditer les
-   pas, ou seulement jouer une séquence lue du fichier ?
+   pas, ou seulement jouer une séquence lue du fichier ? pas d'edition sans mk2
 8. **Slice 29** : les CC de la DT2 restent-ils utiles pour les
    parties, une fois les verrous faits par `SEQ` ? Proposé : 29.A et
    29.B gardées (macros et niveaux d'effets depuis la DT2), 29.C et
-   29.D suspendues.
+   29.D suspendues. pas sûr que ce soit utile mais gardons le pour plus tard au cas où
 9. **Boucle de gestes** (REC de la MK2) et `SEQ` : les deux jouent
    ensemble, les gestes faits en `SEQ` ne sont pas enregistrés, comme
-   en `ASEQ` ?
+   en `ASEQ` ? on peut supprimer la boucle de geste, ça fait doublon
 
 **Découpage proposé** :
 

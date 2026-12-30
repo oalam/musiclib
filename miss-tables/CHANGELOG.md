@@ -8,6 +8,12 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ### Modifié
 
+- Documentation : slices 30, 31 et 32 arbitrées le 2026-12-30 dans
+  `ARBITRAGES.md` : chaîne par défaut confirmée [30] ; `CLIP` à part
+  (page `THR` `KNEE` `SHAPE` `ASYM` `MIX` `GAIN`), plafond de sortie
+  réglable sur la page `BUS` et en crête vraie, rendu hors ligne hors
+  plafond, niveaux de la banque harmonisés par `level` [31] ; cible des
+  LFO appliquée à chaque cran, LFO seuls, une cible [32].
 - Documentation : notes du 2026-12-30 cadrées dans `ARBITRAGES.md`,
   sans code, en quatre slices : chaîne d'effets par défaut [30],
   effets `CLIP` et `EQ` et plafond de sortie à -6 dBFS [31], cible et
