@@ -637,7 +637,7 @@ Elles n'ont pas encore de commande MIDI (table NRPN).
 retour d'écoute). Exemple :
 dans `acid/core`, la macro 1 ouvre le filtre de 2,5 octaves, la 2 pousse
 la résonance et le drive du filtre, la 3 creuse l'enveloppe du filtre,
-la 4 pousse la saturation. Les 138 patchs de `patches/` hors `essais/`
+la 4 pousse la saturation. Les 150 patchs de `patches/` hors `essais/`
 portent les macros 1 à 4 ; les macros 5 à 8 restent libres.
 
 - **Macro à 0 = le patch tel qu'il est écrit** : seules des routes ont
@@ -1057,7 +1057,10 @@ service dans le code : le modèle, la lecture, le fichier et les
 messages des pads, les verrous, la sauvegarde par pattern (33.F) et le
 multiplicateur de vitesse (33.H), les valeurs de la page `TRIG` dans la
 lecture et le fichier (33.C.1), les pages `TRIG1`, `TRIG2` et `SETUP`
-(33.C.2, v0.97.0, jamais essayées). Le manuel (33.I) est à venir.
+(33.C.2, v0.97.0, jamais essayées). Le manuel (33.I, v0.97.1) est
+écrit : `manual/05-sequenceur.md`, « Le séquenceur » ; les gestes et
+le plan d'essai sont dans le manuel de `mr-brain`, « Le séquenceur
+SEQ ».
 
 - **Pages `TRIG1`, `TRIG2`, `SETUP`** (33.C.2, `host/TrigPages`) :
   ouvertes par `mr-brain` (`CC 110` du canal 16 : 0 aucune, 1, 2, 3),
@@ -1083,6 +1086,30 @@ lecture et le fichier (33.C.1), les pages `TRIG1`, `TRIG2` et `SETUP`
 - **Accords** (33.C.2) : `F0 7D 1B <track> <pas> <note> <0 ou 1> F7`.
   Pad de pas tenu, NAVIGATE tenu sur la MK2 : la première note frappée
   remplace celles du pas, les suivantes s'ajoutent, 4 au plus.
+
+- **Mute d'une séquence** (33.J, v0.98.0) : `F0 7D 1C <track> <0 ou 1>
+  F7`, MUTE + pad de `mr-brain`. La séquence avance en silence et
+  reprend à sa place ; hors du fichier.
+
+- **Enregistrement en direct** (34.B, v0.99.0) : `F0 7D 1D <track>
+  <note> <vélocité> F7` note jouée au clavier de la MK2, REC armé en
+  mode `SEQ` ; `F0 7D 1F <track> <note> F7` la même, relâchée. Le trig
+  va au pas le plus proche de la position de lecture, micro-décalage à
+  0 ; `LEN` prend au relâché le cran le plus proche de la durée tenue,
+  plafonnée à la longueur de la séquence. Même pas, même tour : un
+  accord, 4 notes au plus. Un trig déjà posé est remplacé (notes,
+  vélocité, durée, pression) et garde verrous, condition, probabilité
+  et `FILL`. Le trig écrit ne joue qu'au tour suivant. Lecture
+  arrêtée : rien.
+- **Courbe de pression** (34.A, v0.101.0) : un trig enregistré en
+  jouant porte la pression de la note, 4 points par pas (512 au plus),
+  rejouée sur les parties en ligne droite entre deux points ; elle
+  passe devant `AT`. Clé `atc` du fichier.
+- **Swing** (34.C, v0.101.0) : de 50 à 75 %, commun aux séquences,
+  envoyé par `mr-brain` ; les pas pairs sont retardés de
+  (swing - 50) / 50 pas. Hors du fichier.
+- **Décalage d'une page** (35, v0.100.0) et **métronome** (36,
+  v0.102.0) : ARBITRAGES.md, « Slices 35 et 36 ».
 
 - **Valeurs de trig** (33.C.1, v0.96.0) : par pas, probabilité,
   condition (`PRE`, `NEI`, `1ST`, `LST`, `A:B` et leurs contraires),
@@ -1870,7 +1897,10 @@ ARBITRAGES.md, sous le même nom.
 | 30 | chaîne d'effets par défaut, plus de case à `OFF` | 0.84.0 | codée le 2026-12-30, jamais essayée |
 | 31 | effets `CLIP` et `EQ`, plafond de sortie en crête vraie | 0.85.0 | 31.A à 31.D codées le 2026-12-30, jamais écoutées ; 31.E à cadrer |
 | 32 | cible et profondeur sur la page `LFOn`, viser en tournant | 0.86.0, 0.87.0 | codée le 2026-12-30, jamais essayée |
-| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0 à 0.97.0 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.D, 33.E, 33.G codées ; 33.F (sauvegarde par pattern, v0.94.0) et 33.H (vitesse par track, v0.95.0) codées le 2026-12-30, jamais essayées ; 33.C.1 (valeurs de trig : modèle, lecture, fichier, v0.96.0) codée ; 33.C.2 (pages `TRIG1`, `TRIG2`, `SETUP`, accords, v0.97.0) codée le 2026-12-31, jamais essayée ; 33.I à venir |
+| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0 à 0.97.1 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.D, 33.E, 33.G codées ; 33.F (sauvegarde par pattern, v0.94.0) et 33.H (vitesse par track, v0.95.0) codées le 2026-12-30, jamais essayées ; 33.C.1 (valeurs de trig : modèle, lecture, fichier, v0.96.0) codée ; 33.C.2 (pages `TRIG1`, `TRIG2`, `SETUP`, accords, v0.97.0) codée le 2026-12-31, jamais essayée ; 33.I (manuel, v0.97.1) faite le 2026-12-31 ; 33.J (mute d'une séquence, v0.98.0) codée le 2026-12-31, jamais essayée |
+| 34 | enregistrement en direct dans `SEQ` : durée tenue vers `LEN`, courbe de pression dans le trig, swing du séquenceur | 0.99.0 | arbitrée le 2026-12-31 (ARBITRAGES.md, « Slice 34 ») ; 34.B (note et durée écrites au pas le plus proche) essayée ; 34.A (courbe de pression) et 34.C (swing) codées en 0.101.0, jamais essayées ; 34.D (manuel) complétée |
+| 35 | décaler d'un pas la page d'une séquence `SEQ` (slice 44 de `mr-brain`) | 0.100.0 | codée le 2026-12-31 (ARBITRAGES.md, « Slices 35 et 36 »), jamais essayée |
+| 36 | métronome de l'app quand `mr-brain` tient l'horloge (slice 45 de `mr-brain`) | 0.102.0 | codée le 2026-12-31, jamais écoutée |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

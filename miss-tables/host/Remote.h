@@ -246,15 +246,43 @@ namespace misstables::host::remote
     //   F0 7D 19 <track> <longueur - 1> F7    : longueur au pas pres, de 1 a 128
     // Slice 33.C : F0 7D 1A <track, ignoree> <0 ou 1> F7, `FILL` tenu sur la MK2.
     inline constexpr std::uint8_t sysexSeqFill = 0x1a;
+    // Mute d'une sequence (slice 33.J) : F0 7D 1C <track> <0 ou 1> F7, 1 = mutee.
+    inline constexpr std::uint8_t sysexSeqMute = 0x1c;
     inline constexpr std::uint8_t sysexSeqSpeed = 0x18;
     inline constexpr std::uint8_t sysexSeqSteps = 0x19;
     //   F0 7D 1B <track> <pas> <note> <0 ou 1> F7 : note frappee au clavier pad de pas
     //     tenu (33.C.2) ; 1 : elle remplace les notes du pas, 0 : elle s'ajoute a l'accord
     inline constexpr std::uint8_t sysexSeqNote = 0x1b;
+    // Slice 34.B, enregistrement en direct (REC en mode `SEQ` sur la MK2) :
+    //   F0 7D 1D <track> <note> <velocite 1 a 127> F7 : note jouee au clavier
+    //   F0 7D 1F <track> <note> F7                    : la meme, relachee
+    // L'app les date a leur reception sur sa position de lecture. 7D 1E est
+    // garde pour la pression (34.A).
+    inline constexpr std::uint8_t sysexSeqRecOn = 0x1d;
+    inline constexpr std::uint8_t sysexSeqRecOff = 0x1f;
+    // Slice 35, decalage d'une page (SHIFT + fleche du transport en `SEQ`) :
+    //   F0 7D 20 <track> <page 0 a 7> <0 gauche, 1 droite> F7
+    inline constexpr std::uint8_t sysexSeqShift = 0x20;
+    // Slice 34.A : F0 7D 1E <track> <note> <pression 0 a 127> F7, pression
+    // d'une note tenue en enregistrement.
+    // Slice 34.C : F0 7D 21 <track, ignoree> <swing 50 a 75> F7, swing des sequences.
+    // Slice 36 : F0 7D 22 <0 ou 1> F7, metronome coupe ou en service (metronomeFromSysex).
+    inline constexpr std::uint8_t sysexSeqRecPressure = 0x1e;
+    inline constexpr std::uint8_t sysexSeqSwing = 0x21;
+    inline constexpr std::uint8_t sysexMetronome = 0x22;
+
+    // Vrai : `data` est le message du metronome, `on` son etat.
+    inline bool metronomeFromSysex(const std::uint8_t* data, int size, bool& on) noexcept
+    {
+        if (data == nullptr || size != 5 || data[0] != 0xf0 || data[4] != 0xf7 || data[1] != sysexId || data[2] != sysexMetronome || data[3] > 1)
+            return false;
+        on = data[3] == 1;
+        return true;
+    }
 
     struct SeqRequest
     {
-        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc, speed, steps, fill, note };
+        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc, speed, steps, fill, note, mute, recOn, recOff, shift, recPressure, swing };
         Kind kind = Kind::view;
         int track = 0;
         int step = 0;  // view : la page ; length : le nombre de pages
@@ -266,6 +294,9 @@ namespace misstables::host::remote
         // (seq::Sequencer::clearStep...), value = le rang. write : step,
         // value = la velocite, note, extra.
         // note (33.C.2) : value = la note, note = 1 si elle remplace celles du pas.
+        // recOn, recOff (34.B) : step = la note jouee, value = la velocite.
+        // shift (35) : step = la page, value = 1 a droite, 0 a gauche.
+        // recPressure (34.A) : step = la note, value = la pression. swing (34.C) : step = le swing.
     };
 
     // Un SysEx entier, F0 et F7 compris. Faux : ce n'en est pas un (autre
@@ -302,10 +333,22 @@ namespace misstables::host::remote
             out = {SeqRequest::Kind::lockCc, track, step, data[5], 0};
         else if (data[2] == sysexSeqSpeed && size == 6 && step < seq::speeds)
             out = {SeqRequest::Kind::speed, track, step, 0, 0};
+        else if (data[2] == sysexSeqMute && size == 6 && step <= 1)
+            out = {SeqRequest::Kind::mute, track, step, 0, 0};
         else if (data[2] == sysexSeqFill && size == 6 && step <= 1)
             out = {SeqRequest::Kind::fill, track, step, 0, 0};
         else if (data[2] == sysexSeqNote && size == 8 && data[6] <= 1)
             out = {SeqRequest::Kind::note, track, step, data[5], data[6]};
+        else if (data[2] == sysexSeqRecOn && size == 7 && data[5] >= 1)
+            out = {SeqRequest::Kind::recOn, track, step, data[5], 0};
+        else if (data[2] == sysexSeqRecOff && size == 6)
+            out = {SeqRequest::Kind::recOff, track, step, 0, 0};
+        else if (data[2] == sysexSeqRecPressure && size == 7)
+            out = {SeqRequest::Kind::recPressure, track, step, data[5], 0};
+        else if (data[2] == sysexSeqSwing && size == 6 && step >= seq::swingMin && step <= seq::swingMax)
+            out = {SeqRequest::Kind::swing, track, step, 0, 0};
+        else if (data[2] == sysexSeqShift && size == 7 && step < seq::maxPages && data[5] <= 1)
+            out = {SeqRequest::Kind::shift, track, step, data[5], 0};
         else if (data[2] == sysexSeqSteps && size == 6)
             out = {SeqRequest::Kind::steps, track, step + 1, 0, 0};
         else if (data[2] == sysexSeqWrite && size == 9 && data[5] >= 1 && data[6] >= 1)

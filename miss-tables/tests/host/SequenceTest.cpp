@@ -1,6 +1,10 @@
 #include "host/Sequence.h"
 
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
+#include <array>
 
 #include <memory>
 
@@ -710,6 +714,31 @@ TEST_CASE("page TRIG : conditions 1ST, A:B, PRE et NEI (33.C)", "[host][seq]")
     CHECK((a == 8 && b == 8 && negated));
 }
 
+TEST_CASE("mute d'une sequence : elle avance en silence et reprend a sa place (33.J)", "[host][seq]")
+{
+    auto set = std::make_unique<seq::Set>();
+    auto& p = part(*set, 0);
+    p.length = 4;
+    p.steps[0] = trig(48, 100, 0.25f);
+    p.steps[2] = trig(52, 100, 0.25f);
+    auto s = std::make_unique<seq::Sequencer>();
+    s->load(*set);
+    Log log;
+    s->start(log);
+    s->top(0.0);
+    run(*s, log, 6.0);
+    CHECK(log.lines == std::vector<std::string>{"on 0 48 100", "off 0 48"});
+    s->setMute(16, true); // la partie 1, par son rang ; 12 (track 13) la vise aussi
+    CHECK(s->muted(12));
+    log.lines.clear();
+    run(*s, log, 24.0 + 6.0); // le pas 3, puis le pas 1 du second tour : rien
+    CHECK(log.lines.empty());
+    s->setMute(12, false);
+    CHECK_FALSE(s->muted(16));
+    run(*s, log, 24.0 + 13.0); // reprise a sa place : le pas 3 du second tour
+    CHECK(log.lines == std::vector<std::string>{"on 0 52 100"});
+}
+
 TEST_CASE("page TRIG : FILL, probabilite et micro-decalage (33.C)", "[host][seq]")
 {
     auto set = std::make_unique<seq::Set>();
@@ -895,4 +924,283 @@ TEST_CASE("accord : pad tenu, la premiere note remplace, les suivantes s'ajouten
     CHECK(step.trig());
     s->setNote(16, 5, 60, true); // pas sans trig : rien
     CHECK_FALSE(s->set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[5].trig());
+}
+
+// --- Slice 34.B : enregistrement en direct -----------------------------------
+
+TEST_CASE("enregistrement en direct : pas le plus proche, duree tenue vers LEN, joue au tour suivant", "[host][seq]")
+{
+    seq::Sequencer s;
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    run(s, log, 20.0);
+    // Frappe au tic 22 : 22 / 6 = 3,67, le pas 5 (rang 4) est le plus proche.
+    s.recOn(16, 60, 90, 22.0);
+    // Relache au tic 40 : (40 - 22) / 6 = 3 pas.
+    s.recOff(16, 60, 40.0);
+    const seq::Step& step = s.set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[4];
+    REQUIRE(step.trig());
+    CHECK(step.notes[0] == 60);
+    CHECK(step.velocity == 90);
+    CHECK(step.micro == 0);
+    CHECK(step.length == 3.0f);
+    // Ce tour : le pas 5 (tic 24) ne rejoue pas la note, deja sonnee au clavier.
+    run(s, log, 95.0);
+    CHECK(log.lines.empty());
+    // Tour suivant : tic 96 + 24 = 120, relachee 3 pas plus tard.
+    run(s, log, 96.0 + 24.0 + 18.0);
+    CHECK(log.lines == std::vector<std::string>{"on 0 60 90", "off 0 60"});
+}
+
+TEST_CASE("enregistrement en direct : accord sur un pas, quatre notes au plus, la plus longue duree", "[host][seq]")
+{
+    seq::Sequencer s;
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    run(s, log, 5.0);
+    for (int n = 0; n < 5; ++n)
+        s.recOn(16, 60 + n, 100, 6.5); // cinq pads sur le pas 2
+    s.recOff(16, 60, 12.5);            // 1 pas
+    s.recOff(16, 61, 18.5);            // 2 pas
+    s.recOff(16, 62, 9.5);             // 0,5 pas : ne raccourcit pas
+    const seq::Step& step = s.set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[1];
+    CHECK(step.count == 4);
+    CHECK(step.length == 2.0f);
+}
+
+TEST_CASE("enregistrement en direct : un trig remplace garde ses verrous et sa condition ; rien a l'arret", "[host][seq]")
+{
+    seq::Set set;
+    auto& p = part(set, 0);
+    p.steps[2] = trig(48, 70, 4.0f, 90);
+    p.steps[2].cond = seq::condFirst;
+    p.steps[2].prob = 50;
+    p.steps[2].micro = 5;
+    seq::Sequencer s;
+    s.load(set);
+    s.recOn(16, 72, 100, 12.0); // lecture arretee : rien
+    CHECK(s.set() == set);
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    run(s, log, 13.0);
+    s.recOn(16, 72, 110, 13.0); // pas 3, deja pose
+    s.recOff(16, 72, 19.0);
+    const seq::Step& step = s.set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[2];
+    CHECK(step.count == 1);
+    CHECK(step.notes[0] == 72);
+    CHECK(step.velocity == 110);
+    CHECK(step.pressure == 0);
+    CHECK(step.micro == 0);
+    CHECK(step.length == 1.0f);
+    CHECK(step.cond == seq::condFirst);
+    CHECK(step.prob == 50);
+}
+
+TEST_CASE("enregistrement en direct : duree plafonnee a la longueur, track 13 de la DT2 = partie 1", "[host][seq]")
+{
+    seq::Sequencer s;
+    Log log;
+    s.start(log);
+    s.top(0.0);
+    s.recOn(12, 50, 100, 0.0);          // track 13 : la sequence de la partie 1
+    s.recOff(12, 50, 40.0 * 6.0);       // tenue 40 pas, sequence de 16
+    const seq::Step& step = s.set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[0];
+    REQUIRE(step.trig());
+    CHECK(step.length == 16.0f);
+}
+
+TEST_CASE("une page decalee tourne en boucle dans la longueur", "[seq]")
+{
+    seq::Sequencer s;
+    for (int step : {0, 4, 8, 12})
+    {
+        s.press(4, step, 100, 36 + step, 0.0);
+        s.release(4, step, 400.0);
+    }
+    const seq::Sequence& five = s.set()[4];
+    const std::uint32_t before = s.edits();
+    s.shiftPage(4, 0, true);
+    for (int step : {1, 5, 9, 13})
+        REQUIRE(five.steps[static_cast<std::size_t>(step)].notes[0] == 36 + step - 1);
+    REQUIRE_FALSE(five.steps[0].trig());
+    REQUIRE(s.edits() == before + 1);
+    for (int i = 0; i < 15; ++i)
+        s.shiftPage(4, 0, true); // seize crans : retour a la place
+    REQUIRE(five.steps[0].notes[0] == 36);
+    s.shiftPage(4, 0, false); // a gauche : le pas 1 passe au pas 16
+    REQUIRE(five.steps[15].notes[0] == 36);
+    REQUIRE(five.steps[3].notes[0] == 40);
+    s.shiftPage(4, 0, true);
+
+    // 20 pas : seuls les 4 pas de la page B dans la longueur tournent
+    s.setLength(4, 20);
+    s.clear(4, seq::Sequencer::clearPage, 1);
+    s.write(4, 16, 100, 4, 60);
+    s.shiftPage(4, 1, false);
+    REQUIRE(five.steps[19].notes[0] == 60);
+    REQUIRE_FALSE(five.steps[16].trig());
+    REQUIRE(five.steps[20] == seq::Step{});
+    const std::uint32_t mark = s.edits();
+    s.shiftPage(4, 2, true); // page au-dela de la longueur : sans effet
+    s.shiftPage(4, 8, true);
+    REQUIRE(s.edits() == mark);
+}
+
+namespace
+{
+    // Note pour note, ce que le sequenceur envoie a une partie.
+    struct CurveSink
+    {
+        struct Seen
+        {
+            char kind; // 'n' note, 'p' pression, 'o' relache
+            int note;
+            float value;
+        };
+        std::vector<Seen> seen;
+        void noteOn(int, int note, float velocity) { seen.push_back({'n', note, velocity}); }
+        void noteOff(int, int note) { seen.push_back({'o', note, 0.0f}); }
+        void pressure(int, int note, float value) { seen.push_back({'p', note, value}); }
+        float param(int, int) const { return 0.0f; }
+        void setParam(int, int, float) {}
+        void trackOn(int, int, int) {}
+        void trackOff(int, int) {}
+        void trackCc(int, int, int) {}
+        void trackFree(int, int) {}
+    };
+
+    // Lance la lecture a la position 0 et la joue jusqu'a `until` tics.
+    void run(seq::Sequencer& s, CurveSink& sink, double until)
+    {
+        while (s.next() <= until)
+            s.fire(sink, s.next());
+    }
+}
+
+TEST_CASE("le swing retarde les pas pairs et cale l'enregistrement", "[seq]")
+{
+    seq::Sequencer s;
+    CurveSink sink;
+    s.write(16, 0, 100, 1, 60);
+    s.write(16, 1, 100, 1, 61);
+    s.write(16, 2, 100, 1, 62);
+    s.setSwing(60); // (60 - 50) / 50 = 0,2 pas = 1,2 tic
+    REQUIRE(s.swing() == 60);
+    s.start(sink);
+    s.top(0.0);
+    run(s, sink, 6.0 + 1.1);
+    REQUIRE(std::count_if(sink.seen.begin(), sink.seen.end(), [](const auto& e) { return e.kind == 'n'; }) == 1);
+    run(s, sink, 6.0 + 1.3); // le pas 2 tombe a 7,2 tics
+    REQUIRE(sink.seen.back().note == 61);
+    run(s, sink, 12.0); // le pas 3 n'est pas retarde
+    REQUIRE(std::count_if(sink.seen.begin(), sink.seen.end(), [](const auto& e) { return e.kind == 'n'; }) == 3);
+    s.setSwing(90);
+    REQUIRE(s.swing() == seq::swingMax);
+
+    // Swing a 75 % : le pas 2 joue a 9 tics. Une note a 4 tics est plus pres du pas 1 (4 tics) que du
+    // pas 2 (5 tics) ; sans swing elle irait au pas 2 (a 2 tics).
+    seq::Sequencer r;
+    r.setSwing(75);
+    r.start(sink);
+    r.top(0.0);
+    r.recOn(16, 72, 100, 4.0);
+    REQUIRE(r.set()[16].steps[0].notes[0] == 72);
+    r.recOn(16, 74, 100, 8.0); // a 1 tic du pas 2, a 4 du pas 3
+    REQUIRE(r.set()[16].steps[1].notes[0] == 74);
+}
+
+TEST_CASE("la pression jouee en enregistrement devient la courbe du trig", "[seq]")
+{
+    seq::Sequencer s;
+    CurveSink sink;
+    s.start(sink);
+    s.top(0.0);
+    s.recOn(16, 60, 100, 0.0);
+    s.recPressure(16, 60, 40, 0.5);  // quart 0
+    s.recPressure(16, 60, 30, 1.0);  // quart 0 : la plus forte reste
+    s.recPressure(16, 60, 80, 4.6);  // quart 3 : les quarts 1 et 2 gardent 40
+    s.recPressure(16, 61, 99, 5.0);  // une note qui n'est pas tenue : rien
+    s.recOff(16, 60, 12.0);          // tenue 2 pas : 8 points
+    const seq::Sequence& one = s.set()[16];
+    const seq::Step& step = one.steps[0];
+    REQUIRE(step.length == 2.0f);
+    REQUIRE(step.curveCount == 8);
+    const std::uint8_t* points = seq::curveOf(one, step);
+    REQUIRE(points != nullptr);
+    const std::vector<int> got(points, points + 8);
+    REQUIRE(got == std::vector<int>{40, 40, 40, 80, 80, 80, 80, 80});
+
+    // Au tour suivant : la courbe est rejouee, en ligne droite entre deux points, `AT` ignore.
+    sink.seen.clear();
+    run(s, sink, 96.0 + 11.9);
+    std::vector<float> pressed;
+    for (const auto& e : sink.seen)
+        if (e.kind == 'p')
+            pressed.push_back(e.value);
+    REQUIRE(pressed.size() == 32); // 2 pas x 16 valeurs
+    REQUIRE(pressed.front() == Catch::Approx(40.0 / 127.0));
+    REQUIRE(pressed[10] == Catch::Approx((40.0 + 0.5 * 40.0) / 127.0)); // a mi-chemin des quarts 2 et 3
+    REQUIRE(pressed.back() == Catch::Approx(80.0 / 127.0));
+
+    // Sans pression : pas de courbe. Un pad de pas tenu efface celle du pas.
+    s.recOn(16, 62, 100, 96.0 + 24.0);
+    s.recOff(16, 62, 96.0 + 30.0);
+    REQUIRE(one.steps[4].curveCount == 0);
+    s.press(16, 0, 100, 60, 0.0);
+    s.pressure(16, 0, 50, 400.0);
+    REQUIRE(one.steps[0].curveCount == 0);
+    REQUIRE(one.steps[0].pressure == 50);
+}
+
+TEST_CASE("la reserve des courbes se tasse et suit les pas copies", "[seq]")
+{
+    seq::Sequence s;
+    std::array<std::uint8_t, seq::maxCurve> points{};
+    points.fill(7);
+    for (int i = 0; i < 4; ++i) // 4 x 512 : la reserve est pleine
+        REQUIRE(seq::putCurve(s, s.steps[static_cast<std::size_t>(i)], points.data(), seq::maxCurve));
+    s.steps[5] = s.steps[3]; // copie : la meme courbe
+    s.steps[0] = seq::Step{};
+    points.fill(9);
+    REQUIRE(seq::putCurve(s, s.steps[6], points.data(), 100)); // tassee : la place du pas 1 est rendue
+    REQUIRE(s.curveUsed == 3 * seq::maxCurve + 100);
+    REQUIRE(s.steps[5].curveAt == s.steps[3].curveAt);
+    REQUIRE(seq::curveOf(s, s.steps[5])[0] == 7);
+    REQUIRE(seq::curveOf(s, s.steps[6])[99] == 9);
+    REQUIRE(seq::putCurve(s, s.steps[7], points.data(), seq::maxCurve)); // coupee a la place qui reste
+    REQUIRE(s.steps[7].curveCount == seq::curveRoom - 3 * seq::maxCurve - 100);
+    REQUIRE_FALSE(seq::putCurve(s, s.steps[8], points.data(), 4));
+}
+
+TEST_CASE("ralentir une track ne la fait pas taire, LENGTH va par multiples de 16 sous SHIFT", "[seq]")
+{
+    seq::Sequencer s;
+    CurveSink sink;
+    for (int step = 0; step < 16; ++step)
+        s.write(16, step, 100, 1, 60);
+    s.view(16, 0);
+    s.start(sink);
+    s.top(0.0);
+    s.turnTrig(seq::field::speed, 2); // 2X : un pas tous les 3 tics
+    run(s, sink, 96.0);
+    s.turnTrig(seq::field::speed, -2); // retour a 1X
+    sink.seen.clear();
+    run(s, sink, 96.0 + 12.5); // deux pas de 6 tics plus loin : des notes
+    REQUIRE(std::count_if(sink.seen.begin(), sink.seen.end(), [](const auto& e) { return e.kind == 'n'; }) == 2);
+
+    s.turnTrig(seq::field::steps, 4); // 20 pas
+    s.turnTrig(seq::field::pages, 1);
+    REQUIRE(s.set()[16].length == 32);
+    s.turnTrig(seq::field::pages, 2);
+    REQUIRE(s.set()[16].length == 64);
+    s.turnTrig(seq::field::steps, -3); // 61
+    s.turnTrig(seq::field::pages, -1);
+    REQUIRE(s.set()[16].length == 48);
+    s.turnTrig(seq::field::pages, -9);
+    REQUIRE(s.set()[16].length == 16);
+    s.turnTrig(seq::field::pages, 99);
+    REQUIRE(s.set()[16].length == 128);
 }

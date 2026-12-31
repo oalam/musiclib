@@ -359,6 +359,50 @@ TEST_CASE("telecommande : vitesse et longueur au pas pres d'une sequence (33.H)"
     REQUIRE(seqFromSysex(speed, sizeof speed, r));
     CHECK(r.kind == SeqRequest::Kind::speed);
     CHECK(r.step == 6);
+    const std::uint8_t mute[] = {0xf0, 0x7d, 0x1c, 12, 1, 0xf7}; // slice 33.J
+    REQUIRE(seqFromSysex(mute, sizeof mute, r));
+    CHECK(r.kind == SeqRequest::Kind::mute);
+    CHECK(r.track == 12);
+    CHECK(r.step == 1);
+    const std::uint8_t badMute[] = {0xf0, 0x7d, 0x1c, 12, 2, 0xf7};
+    CHECK_FALSE(seqFromSysex(badMute, sizeof badMute, r));
+    const std::uint8_t recOn[] = {0xf0, 0x7d, 0x1d, 16, 60, 90, 0xf7}; // slice 34.B
+    REQUIRE(seqFromSysex(recOn, sizeof recOn, r));
+    CHECK(r.kind == SeqRequest::Kind::recOn);
+    CHECK(r.track == 16);
+    CHECK(r.step == 60);
+    CHECK(r.value == 90);
+    const std::uint8_t recOff[] = {0xf0, 0x7d, 0x1f, 16, 60, 0xf7};
+    REQUIRE(seqFromSysex(recOff, sizeof recOff, r));
+    CHECK(r.kind == SeqRequest::Kind::recOff);
+    CHECK(r.step == 60);
+    const std::uint8_t recPressure[] = {0xf0, 0x7d, 0x1e, 16, 60, 77, 0xf7}; // slice 34.A
+    REQUIRE(seqFromSysex(recPressure, sizeof recPressure, r));
+    CHECK(r.kind == SeqRequest::Kind::recPressure);
+    CHECK(r.step == 60);
+    CHECK(r.value == 77);
+    const std::uint8_t swing[] = {0xf0, 0x7d, 0x21, 0, 62, 0xf7}; // slice 34.C
+    REQUIRE(seqFromSysex(swing, sizeof swing, r));
+    CHECK(r.kind == SeqRequest::Kind::swing);
+    CHECK(r.step == 62);
+    const std::uint8_t badSwing[] = {0xf0, 0x7d, 0x21, 0, 76, 0xf7};
+    CHECK_FALSE(seqFromSysex(badSwing, sizeof badSwing, r));
+    const std::uint8_t click[] = {0xf0, 0x7d, 0x22, 1, 0xf7}; // slice 36
+    bool on = false;
+    REQUIRE(remote::metronomeFromSysex(click, sizeof click, on));
+    CHECK(on);
+    const std::uint8_t badClick[] = {0xf0, 0x7d, 0x22, 2, 0xf7};
+    CHECK_FALSE(remote::metronomeFromSysex(badClick, sizeof badClick, on));
+    const std::uint8_t shift[] = {0xf0, 0x7d, 0x20, 4, 1, 1, 0xf7}; // slice 35
+    REQUIRE(seqFromSysex(shift, sizeof shift, r));
+    CHECK(r.kind == SeqRequest::Kind::shift);
+    CHECK(r.track == 4);
+    CHECK(r.step == 1);
+    CHECK(r.value == 1);
+    const std::uint8_t badShift[] = {0xf0, 0x7d, 0x20, 4, 8, 1, 0xf7}; // page 9
+    CHECK_FALSE(seqFromSysex(badShift, sizeof badShift, r));
+    const std::uint8_t mute0[] = {0xf0, 0x7d, 0x1d, 16, 60, 0, 0xf7}; // velocite 0 : refuse
+    CHECK_FALSE(seqFromSysex(mute0, sizeof mute0, r));
     const std::uint8_t tooFast[] = {0xf0, 0x7d, 0x18, 16, 7, 0xf7};
     CHECK_FALSE(seqFromSysex(tooFast, sizeof tooFast, r));
     const std::uint8_t steps[] = {0xf0, 0x7d, 0x19, 3, 127, 0xf7};

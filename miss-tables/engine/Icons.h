@@ -309,8 +309,10 @@ namespace misstables::icon
         inline constexpr int macros = 4; // par partie : une par encodeur
         // Role par rang des patchs livres (SPEC.md, « Macros des patchs livres »).
         inline constexpr std::array<std::string_view, macros> names{"TON", "BITE", "MOVE", "SPACE"};
-        // Ligne du haut : la zone de chaque bouton d'ecran de la MK2.
-        inline constexpr std::array<std::string_view, 8> zones{"OP", "MTRX", "SRC", "FILT", "AMP", "ENV", "LFO", "FX"};
+        // Ligne du haut : la zone de chaque bouton d'ecran de la MK2, dans
+        // l'ordre que mr-brain leur donne (sa slice 42 : celui du mode SEQ,
+        // le bouton 1 rouvre cette page).
+        inline constexpr std::array<std::string_view, 8> zones{"PERF", "SRC", "FLTR", "AMP", "FX", "MOD", "OP", "MTRX"};
     }
     // Vrai si une route du patch part de la macro (0 a 7).
     bool macroRouted(const Patch& patch, int macro);

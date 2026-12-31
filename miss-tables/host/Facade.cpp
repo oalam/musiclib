@@ -1,5 +1,6 @@
 #include "host/Facade.h"
 
+#include "engine/Effects.h"
 #include "engine/Source.h"
 
 #include "engine/TableBank.h"
@@ -449,6 +450,20 @@ namespace misstables::host
         return icon::infoOf(id).continuous;
     }
 
+    namespace
+    {
+        // Vrai : `id` est la valeur d'une case d'effet dont l'effet ne va que de 0 a 1
+        // (tout sauf FILT, GAIN et LFO), ou d'une case sans effet.
+        bool oneWayFx(int id, const Patch& patch)
+        {
+            const int at = id - param::fxFirst;
+            if (at < 0 || at >= efx::cases * efx::count || at % efx::count != efx::value)
+                return false;
+            const auto type = static_cast<std::size_t>(icon::valueOf(patch, param::ofFx(at / efx::count, efx::type)));
+            return !(type >= 1 && type <= effectTable().size() && effectTable()[type - 1].bipolar);
+        }
+    }
+
     std::optional<Facade::Change> Facade::turn(int encoder, int steps, bool fine, const Patch& patch, bool alt, bool option)
     {
         if (encoder < 0 || encoder >= 8 || steps == 0)
@@ -640,6 +655,17 @@ namespace misstables::host
                 return Change{id, static_cast<float>(type)};
             }
             next = std::clamp(std::round(now) + static_cast<float>(notches), info.min, info.max);
+        }
+        else if (oneWayFx(id, patch))
+        {
+            // Case d'un effet a un seul sens : la plage du reglage va de -1 a 1 (FILT,
+            // GAIN, LFO), l'effet ne lit que de 0 a 1. La course entiere couvre 0 a 1 et
+            // bute a 0 : tourner sous 0 ne creuse plus une valeur negative, invisible et
+            // inaudible, qu'il fallait remonter avant d'entendre l'effet. Une valeur
+            // negative deja dans un patch repart de 0.
+            const double t = static_cast<double>(std::clamp(now, 0.0f, info.max)) / info.max
+                           + static_cast<double>(steps) / (course * (fine ? fineDivider : 1));
+            next = static_cast<float>(std::clamp(t, 0.0, 1.0)) * info.max;
         }
         else
         {

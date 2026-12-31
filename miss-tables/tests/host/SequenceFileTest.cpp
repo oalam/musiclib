@@ -313,3 +313,27 @@ TEST_CASE("fichier des sequences : valeurs des prochains trigs ecrites et relues
     CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"next":{"cond":"1:2"},"steps":{}}}}}})", read).empty());
     CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"next":{"prob":101},"steps":{}}}}}})", read).empty());
 }
+
+TEST_CASE("fichier des sequences : la courbe de pression d'un trig", "[host][seqfile]")
+{
+    auto set = std::make_unique<seq::Set>();
+    seq::Sequence& one = (*set)[16];
+    one.steps[2].notes[0] = 60;
+    one.steps[2].count = 1;
+    const std::uint8_t points[] = {0, 40, 127, 90};
+    REQUIRE(seq::putCurve(one, one.steps[2], points, 4));
+    seq::Bank bank;
+    bank["A01"] = *set;
+    const std::string text = seq::bankJson(bank);
+    REQUIRE(text.find("\"atc\"") != std::string::npos);
+    seq::Bank back;
+    REQUIRE(seq::parseBank(text, back).empty());
+    const seq::Sequence& read = back.at("A01")[16];
+    REQUIRE(read.steps[2].curveCount == 4);
+    REQUIRE(seq::curveOf(read, read.steps[2])[2] == 127);
+    REQUIRE(read.steps[3].curveCount == 0);
+    // Un point hors de 0 a 127 : le fichier est refuse.
+    std::string bad = text;
+    bad.replace(bad.find("127"), 3, "128");
+    REQUIRE_FALSE(seq::parseBank(bad, back).empty());
+}

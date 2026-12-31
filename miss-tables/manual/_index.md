@@ -18,6 +18,7 @@ conventions d'écriture en tête, des listes en annexe.
 |                    | [[02-vue-ensemble]]     | architecture, trajet du son, inspirations, possibilités                                 |
 |                    | [[03-prise-en-main]]    | rendre un patch en fichier son                                                          |
 |                    | [[04-app-mac]]          | jouer le synthé sur le Mac                                                              |
+|                    | [[05-sequenceur]]       | séquenceur de l'app : pas, conditions, retrig, verrous, pages `TRIG`, fichier par pattern |
 | Modules            | [[10-voix-jeu]]         | 16 voix, jeu à une voix, glissement, accent                                             |
 |                    | [[11-operateurs]]       | hauteur, niveau, enveloppe d'un opérateur                                               |
 |                    | [[12-tables]]           | tables d'onde, morphing, liste de formes                                                |

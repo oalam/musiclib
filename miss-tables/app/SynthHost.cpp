@@ -29,6 +29,17 @@ SynthHost::SynthHost()
     relayer = std::thread ([this] { relayLoop(); });
 }
 
+void SynthHost::sendOut (const juce::MidiMessage& message)
+{
+    // Un seul envoi a la fois : le fil du relais (notes et CC des sequences) et le fil
+    // des messages (ecrans, etats) partagent le port, et `sendMessageNow` de JUCE
+    // n'est pas protege. Deux envois croises ont fait tomber MIDIServer et l'app
+    // (essai du 2026-12-31).
+    const std::lock_guard<std::mutex> lock (outLock);
+    if (virtualOut != nullptr)
+        virtualOut->sendMessageNow (message);
+}
+
 void SynthHost::relayLoop()
 {
     using Kind = host::Player::Relay::Kind;
@@ -51,15 +62,15 @@ void SynthHost::relayLoop()
                 continue;
             const int channel = relay.track + 1;
             if (relay.kind == Kind::noteOn)
-                virtualOut->sendMessageNow (juce::MidiMessage::noteOn (channel, relay.data1, (juce::uint8) relay.data2));
+                sendOut (juce::MidiMessage::noteOn (channel, relay.data1, (juce::uint8) relay.data2));
             else if (relay.kind == Kind::noteOff)
-                virtualOut->sendMessageNow (juce::MidiMessage::noteOff (channel, relay.data1));
+                sendOut (juce::MidiMessage::noteOff (channel, relay.data1));
             else if (relay.kind == Kind::cc)
-                virtualOut->sendMessageNow (juce::MidiMessage::controllerEvent (channel, relay.data1, relay.data2));
+                sendOut (juce::MidiMessage::controllerEvent (channel, relay.data1, relay.data2));
             else
             {
                 const std::uint8_t body[] = { host::remote::sysexId, host::remote::sysexSeqFreeCc, relay.track, relay.data1 };
-                virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body, (int) sizeof body));
+                sendOut (juce::MidiMessage::createSysExMessage (body, (int) sizeof body));
             }
         }
         waiting.resize (kept);
@@ -70,7 +81,7 @@ void SynthHost::relayLoop()
 void SynthHost::sendScreenChunk (const std::uint8_t* data, int size)
 {
     if (virtualOut != nullptr)
-        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (data, size));
+        sendOut (juce::MidiMessage::createSysExMessage (data, size));
 }
 
 SynthHost::~SynthHost()
@@ -398,7 +409,7 @@ void SynthHost::sendPatchNames (int ticksPerSecond)
         auto body = host::remote::patchNameSysex (part, now, name);
         if (! all && body == namesSent[index (part)])
             continue;
-        virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+        sendOut (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
         namesSent[index (part)] = std::move (body);
     }
 }
@@ -459,7 +470,7 @@ void SynthHost::sendSeqState (int ticksPerSecond)
     }
     if (! all && body == seqStateSent)
         return;
-    virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+    sendOut (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
     seqStateSent = std::move (body);
 }
 
@@ -473,7 +484,7 @@ void SynthHost::sendSeqPage (int ticksPerSecond)
     auto body = host::remote::seqPageSysex (seqCell.read());
     if (body.empty() || (! all && body == seqSent))
         return;
-    virtualOut->sendMessageNow (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
+    sendOut (juce::MidiMessage::createSysExMessage (body.data(), (int) body.size()));
     seqSent = std::move (body);
 }
 
@@ -850,6 +861,16 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
         requestSeq (request);
         return;
     }
+    // Metronome (slice 36) : TEMPO verrouille sur la MK2, mr-brain tient l'horloge.
+    if (bool on = false; message.isSysEx() && host::remote::metronomeFromSysex (data, size, on))
+    {
+        host::Event event;
+        event.kind = host::Event::Kind::metronome;
+        event.note = on ? 1 : 0;
+        event.timeMs = host::nowMs();
+        push (event);
+        return;
+    }
     // Pad de pas ou page du sequenceur (slice 33.B) : joue par le fil audio, a sa place dans la file.
     if (host::remote::SeqRequest step; message.isSysEx() && host::remote::seqFromSysex (data, size, step))
     {
@@ -869,9 +890,15 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
             case Kind::write:     event.kind = host::Event::Kind::seqWrite; break;
             case Kind::lockCc:    event.kind = host::Event::Kind::seqLock; break;
             case Kind::fill:      event.kind = host::Event::Kind::seqFill; break;
+            case Kind::mute:      event.kind = host::Event::Kind::seqMute; break;
             case Kind::speed:     event.kind = host::Event::Kind::seqSpeed; break;
             case Kind::steps:     event.kind = host::Event::Kind::seqSteps; break;
             case Kind::note:      event.kind = host::Event::Kind::seqNote; break;
+            case Kind::recOn:     event.kind = host::Event::Kind::seqRecOn; break;
+            case Kind::recOff:    event.kind = host::Event::Kind::seqRecOff; break;
+            case Kind::shift:     event.kind = host::Event::Kind::seqShift; break;
+            case Kind::recPressure: event.kind = host::Event::Kind::seqRecPressure; break;
+            case Kind::swing:     event.kind = host::Event::Kind::seqSwing; break;
         }
         event.part = step.track;
         event.note = step.step;

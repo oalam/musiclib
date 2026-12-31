@@ -182,6 +182,25 @@ TEST_CASE("facade : case d'effet, la valeur sans touche, l'effet avec Ctrl ; reg
     CHECK(value(patch, typeId) == static_cast<float>(efx::filt));
     CHECK(value(patch, valueId) == moved);
 
+    // Effet a un seul sens (DIST) : bute a 0, sans creuser sous 0, et 1024 pas pour 0 a 1.
+    patch.params[static_cast<std::size_t>(typeId)] = static_cast<float>(efx::dist);
+    patch.params[static_cast<std::size_t>(valueId)] = 0.0f;
+    turn(facade, patch, 0, -512, false);
+    CHECK(value(patch, valueId) == 0.0f);
+    turn(facade, patch, 0, 256, false);
+    CHECK(value(patch, valueId) == Catch::Approx(0.25f));
+    turn(facade, patch, 0, 1024, false);
+    CHECK(value(patch, valueId) == 1.0f);
+    patch.params[static_cast<std::size_t>(valueId)] = -0.5f; // patch creuse avant le correctif
+    turn(facade, patch, 0, 8, false);
+    CHECK(value(patch, valueId) == Catch::Approx(8.0f / 1024.0f));
+    // Effet a deux sens (FILT) : la course va toujours de -1 a 1.
+    patch.params[static_cast<std::size_t>(typeId)] = static_cast<float>(efx::filt);
+    patch.params[static_cast<std::size_t>(valueId)] = 0.0f;
+    turn(facade, patch, 0, -256, false);
+    CHECK(value(patch, valueId) == Catch::Approx(-0.5f));
+    patch.params[static_cast<std::size_t>(valueId)] = moved;
+
     goTo(facade, "OP 1"); // hors d'une case d'effet, Ctrl ne fait rien
     CHECK_FALSE(facade.turn(1, 8, false, patch, true).has_value());
 

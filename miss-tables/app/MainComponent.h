@@ -116,7 +116,7 @@ private:
     host::trig::Page seqPage = host::trig::Page::none;
     host::trig::Turner seqTurner;
     host::seq::TrigView trigShown;
-    void turnPerf (int encoder, int steps);
+    void turnPerf (int encoder, int steps, bool fine);
     bool browsing = false;    // BROWSE tenu sur la MK2 : la liste des patchs sur l'ecran gauche (slice 21.E)
     std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent
     std::unique_ptr<juce::LookAndFeel> look; // habillage des boutons (slice 16.A)

@@ -10,7 +10,7 @@ SPEC.md.
 
 | Bloc | Notes | Pour quoi faire |
 |---|---|---|
-| Mode d'emploi | « Vue d'ensemble », « Prise en main », « Jouer le synthé sur le Mac » | savoir ce que fait le synthé, entendre un premier son |
+| Mode d'emploi | « Vue d'ensemble », « Prise en main », « Jouer le synthé sur le Mac », « Le séquenceur » | savoir ce que fait le synthé, entendre un premier son, écrire des pas |
 | Modules | de « Voix et jeu » à « Modulation », dans l'ordre du trajet du son | régler un son, module par module |
 | Fichiers et outils | « Écrire un patch », « Mesurer la charge » | écrire un fichier de patch, mesurer |
 | Annexes | « Quoi écouter », « État d'avancement », « Table des paramètres » | juger un rendu, retrouver un réglage |

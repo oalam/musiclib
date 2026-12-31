@@ -34,6 +34,14 @@ namespace misstables::host::seq
     inline constexpr float minLength = 1.0f / 16.0f;       // duree la plus courte d'un pas, en pas
     inline constexpr float maxLength = static_cast<float>(maxSteps);
     inline constexpr int maxLocks = 32;                    // reglages distincts verrouilles par sequence (proposition 17)
+    // Courbe de pression d'un trig (slice 34.A) : curvePerStep points par pas,
+    // sur la duree de la note, 128 x 4 = 512 points au plus. Les points des
+    // trigs d'une sequence sont ranges bout a bout dans sa reserve (curveRoom).
+    inline constexpr int curvePerStep = 4;
+    inline constexpr int maxCurve = maxSteps * curvePerStep;
+    inline constexpr int curveRoom = 2048;
+    // Swing du sequenceur (slice 34.C), en % : 50 = droit, 75 = le plus balance.
+    inline constexpr int swingMin = 50, swingMax = 75;
 
     // Multiplicateur de vitesse d'une track (33.H), les sept valeurs du menu
     // PAGE SETUP du Digitone II. Duree d'un pas en tics de clock : 6 / facteur,
@@ -95,6 +103,10 @@ namespace misstables::host::seq
         inline constexpr int retrig = 6, fade = 7, retrigLength = 8, rate = 9, micro = 10;
         inline constexpr int steps = 11, speed = 12; // page `SETUP` : longueur et vitesse de la track
         inline constexpr int count = 13;
+        // `LENGTH` tournee SHIFT tenu (comme `FUNC` sur le Digitone) : la
+        // longueur va au multiple de 16 suivant ou precedent. Hors des tables
+        // des pages : un geste de turnTrig seulement.
+        inline constexpr int pages = count;
     }
 
     // `A:B` d'une condition : vrai si `cond` en est une, `a` de 1 a `b`, `b`
@@ -163,6 +175,10 @@ namespace misstables::host::seq
         float retrigLength = 1.0f;                  // `LEN` du retrig, en pas ; maxLength : `INF`, jusqu'au trig suivant
         std::uint32_t locked = 0;                   // bit i : le reglage Sequence::lockParams[i] est verrouille sur ce pas
         std::array<float, maxLocks> locks{};        // valeurs des verrous, en unites du patch
+        // Courbe de pression (34.A) : curveCount points a partir du rang
+        // curveAt de Sequence::curves ; 0 : pas de courbe, `AT` vaut.
+        std::uint16_t curveAt = 0;
+        std::uint16_t curveCount = 0;
 
         bool trig() const noexcept { return count > 0; }
         // Egalite exacte voulue sur les flottants : l'app compile avec -Wfloat-equal.
@@ -202,6 +218,10 @@ namespace misstables::host::seq
         std::array<Step, maxSteps> steps{};
         // Reglages verrouilles par au moins un pas (rang de param) ; -1 : place libre.
         std::array<std::int16_t, maxLocks> lockParams = freeLocks();
+        // Points des courbes de pression de ses trigs (34.A), de 0 a 127 ;
+        // curveUsed : la place prise, restes de courbes effacees compris.
+        std::array<std::uint8_t, curveRoom> curves{};
+        std::uint16_t curveUsed = 0;
 
         static constexpr std::array<std::int16_t, maxLocks> freeLocks() noexcept
         {
@@ -217,6 +237,63 @@ namespace misstables::host::seq
     };
 
     using Set = std::array<Sequence, tracks>;
+
+    // Points de la courbe de pression d'un pas de `s` ; nullptr sans courbe.
+    inline const std::uint8_t* curveOf(const Sequence& s, const Step& step) noexcept
+    {
+        return step.curveCount > 0 && step.curveAt + step.curveCount <= curveRoom ? s.curves.data() + step.curveAt : nullptr;
+    }
+
+    // Tasse la reserve des courbes : seules restent celles que les pas
+    // portent encore. Deux pas copies l'un de l'autre gardent la meme.
+    inline void packCurves(Sequence& s) noexcept
+    {
+        std::array<std::uint8_t, curveRoom> packed{};
+        std::array<std::uint16_t, maxSteps> from{}, to{};
+        int spans = 0, used = 0;
+        for (Step& step : s.steps)
+        {
+            if (curveOf(s, step) == nullptr)
+            {
+                step.curveAt = step.curveCount = 0;
+                continue;
+            }
+            int known = 0;
+            while (known < spans && from[static_cast<std::size_t>(known)] != step.curveAt)
+                ++known;
+            if (known == spans)
+            {
+                from[static_cast<std::size_t>(spans)] = step.curveAt;
+                to[static_cast<std::size_t>(spans++)] = static_cast<std::uint16_t>(used);
+                std::copy_n(s.curves.begin() + step.curveAt, step.curveCount, packed.begin() + used);
+                used += step.curveCount;
+            }
+            step.curveAt = to[static_cast<std::size_t>(known)];
+        }
+        s.curves = packed;
+        s.curveUsed = static_cast<std::uint16_t>(used);
+    }
+
+    // Pose une courbe sur `step`, un pas de `s` ; `points` hors de la reserve
+    // de `s`. Elle remplace celle que le pas portait. Reserve pleine, meme
+    // tassee : la courbe est coupee a la place qui reste (faux si aucune).
+    inline bool putCurve(Sequence& s, Step& step, const std::uint8_t* points, int count) noexcept
+    {
+        step.curveAt = step.curveCount = 0;
+        count = std::min(count, maxCurve);
+        if (points == nullptr || count <= 0)
+            return false;
+        if (s.curveUsed + count > curveRoom)
+            packCurves(s);
+        count = std::min(count, curveRoom - static_cast<int>(s.curveUsed));
+        if (count <= 0)
+            return false;
+        std::copy_n(points, count, s.curves.begin() + s.curveUsed);
+        step.curveAt = s.curveUsed;
+        step.curveCount = static_cast<std::uint16_t>(count);
+        s.curveUsed = static_cast<std::uint16_t>(s.curveUsed + count);
+        return true;
+    }
 
     // Jeu de depart : 18 sequences de 16 pas, sans trig.
     inline bool blank(const Set& set) noexcept
@@ -332,6 +409,9 @@ namespace misstables::host::seq
         void start(Sink& sink) noexcept
         {
             release(sink);
+            for (auto& rec : recs_)
+                rec.track = -1;
+            skip_ = noSkip();
             cursors_.fill(0);
             judged_.fill(false);
             passed_.fill(false);
@@ -381,6 +461,9 @@ namespace misstables::host::seq
                 }
             for (int i = 0; i < offCount_; ++i)
                 tick = std::fmin(tick, offs_[static_cast<std::size_t>(i)].tick);
+            for (const Press& press : presses_)
+                if (press.on)
+                    tick = std::fmin(tick, press.next);
             return origin_ + tick;
         }
 
@@ -406,14 +489,42 @@ namespace misstables::host::seq
             }
             last_ = now;
             for (int part = 0; part < numParts; ++part)
+                glide(sink, part, now);
+            for (int part = 0; part < numParts; ++part)
                 advance(sink, trackOfPart(part), now);
             for (int track = 0; track < dtTracks; ++track)
                 if (relayed(track))
                     advance(sink, track, now);
         }
 
+        // Swing (slice 34.C), de swingMin a swingMax %, commun aux 18
+        // sequences : les pas pairs (rang impair compte depuis le Start) sont
+        // retardes. A 60 %, un pas pair tombe a 60 % de la paire de pas, soit
+        // (60 - 50) / 50 = 0,2 pas de retard. Hors du fichier des sequences :
+        // mr-brain l'envoie (swing de la MK2).
+        void setSwing(int percent) noexcept { swing_ = std::clamp(percent, swingMin, swingMax); }
+        int swing() const noexcept { return swing_; }
+
         // `FILL` (33.C) : tenu sur la MK2, il vaut pour toutes les sequences.
         void setFill(bool on) noexcept { fill_ = on; }
+        // Mute d'une sequence (slice 33.J, MUTE + pad de mr-brain) : elle avance
+        // en silence, conditions et tours comptes, et reprend a sa place. Ses
+        // trigs ne posent ni notes ni verrous ; une note en cours finit a sa
+        // duree, un retrig en cours s'arrete. Garde en memoire, hors du fichier.
+        void setMute(int track, bool on) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0)
+                return;
+            muted_[static_cast<std::size_t>(shown)] = on;
+            if (on)
+                repeats_[static_cast<std::size_t>(shown)].on = false;
+        }
+        bool muted(int track) const noexcept
+        {
+            const int shown = shownTrack(track);
+            return shown >= 0 && muted_[static_cast<std::size_t>(shown)];
+        }
         bool fill() const noexcept { return fill_; }
         // Tirage des probabilites : graine posee par les tests.
         void seed(std::uint32_t value) noexcept { rng_ = value != 0 ? value : 1; }
@@ -482,6 +593,17 @@ namespace misstables::host::seq
                 return;
             set_[static_cast<std::size_t>(shown)].speed = static_cast<std::uint8_t>(speed);
             ++edits_;
+            // Le rang du prochain pas est compte a l'ancienne vitesse : en
+            // ralentissant il restait loin devant la lecture, et la track se
+            // taisait jusqu'a ce qu'elle le rattrape (constat du 2026-12-31).
+            // Il repart du pas qui suit la position, a la nouvelle vitesse.
+            if (state_ == State::running && last_ >= 0.0)
+            {
+                const Sequence& s = set_[static_cast<std::size_t>(shown)];
+                cursors_[static_cast<std::size_t>(shown)] = static_cast<std::int64_t>(std::floor(last_ / ticksOf(s))) + 1;
+                repeats_[static_cast<std::size_t>(shown)].on = false;
+                skip_[static_cast<std::size_t>(shown)] = -1;
+            }
         }
 
         // --- Copier, vider, ecrire (slice 33.E) ---------------------------------
@@ -513,6 +635,25 @@ namespace misstables::host::seq
             if (to >= s.pages())
                 setPages(track, to + 1);
             std::copy_n(s.steps.begin() + from * pageSteps, pageSteps, s.steps.begin() + to * pageSteps);
+            ++edits_;
+        }
+
+        // Decalage d'une page (slice 35) : les pas de la page `page` (0 a 7) qui
+        // sont dans la longueur tournent d'un cran, a droite (`right`) ou a
+        // gauche, en boucle ; chaque pas garde tout ce qu'il porte. Une note en
+        // cours finit a sa duree, rien n'est rejoue. Page au-dela de la
+        // longueur, ou un seul pas dans la longueur : sans effet.
+        void shiftPage(int track, int page, bool right) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (shown < 0 || page < 0 || page >= maxPages)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            const int count = std::min(pageSteps, static_cast<int>(length(s)) - page * pageSteps);
+            if (count < 2)
+                return;
+            const auto first = s.steps.begin() + page * pageSteps;
+            std::rotate(first, right ? first + count - 1 : first + 1, first + count);
             ++edits_;
         }
 
@@ -633,9 +774,18 @@ namespace misstables::host::seq
         void turnTrig(int what, int notches) noexcept
         {
             const int shown = shownTrack(viewTrack_);
-            if (shown < 0 || notches == 0 || what < 0 || what >= field::count)
+            if (shown < 0 || notches == 0 || what < 0 || what > field::pages)
                 return;
             Sequence& s = set_[static_cast<std::size_t>(shown)];
+            if (what == field::pages)
+            {
+                const int now = static_cast<int>(length(s));
+                const int page = notches > 0 ? now / pageSteps : (now + pageSteps - 1) / pageSteps;
+                const int steps = std::clamp((page + notches) * pageSteps, pageSteps, maxSteps);
+                if (steps != s.length)
+                    setLength(viewTrack_, steps);
+                return;
+            }
             if (what == field::steps)
             {
                 const int steps = std::clamp(static_cast<int>(length(s)) + notches, 1, maxSteps);
@@ -820,6 +970,11 @@ namespace misstables::host::seq
             if (target == nullptr || hold == nullptr || !target->trig() || timeMs - hold->sinceMs < briefMs)
                 return;
             const int kept = value < 0 ? 0 : value > 127 ? 127 : value;
+            if (target->curveCount != 0) // 34.A : le pad de pas n'ecrit que `AT`, la courbe s'efface
+            {
+                target->curveAt = target->curveCount = 0;
+                ++edits_;
+            }
             if (kept > target->pressure)
             {
                 target->pressure = static_cast<std::uint8_t>(kept);
@@ -840,6 +995,161 @@ namespace misstables::host::seq
                 ++edits_;
             }
             hold->track = -1;
+        }
+
+        // --- Enregistrement en direct (slice 34.B) -------------------------------
+        // Note jouee au clavier de la MK2, REC arme en mode `SEQ` ; `position`
+        // = la position du moteur a sa reception. Le trig va au pas le plus
+        // proche, micro-decalage a 0 (le swing rendra le balancement, 34.C).
+        // Pas deja pose : notes, velocite, duree et pression sont remplacees,
+        // ses verrous, sa condition, sa probabilite et son `FILL` restent. Les
+        // notes jouees sur le meme pas dans le meme tour forment un accord,
+        // maxNotes au plus (au-dela : jouee, pas ecrite). Le trig ecrit ne
+        // joue qu'au tour suivant : la note sonne deja par le clavier.
+        // Lecture arretee : rien.
+        void recOn(int track, int note, int velocity, double position) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (state_ != State::running || shown < 0 || note < 0 || note > 127)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            const double now = position - origin_;
+            // Le pas dont l'instant de lecture, swing compris, est le plus proche (34.C).
+            const double steps = now / ticksOf(s);
+            const auto base = static_cast<std::int64_t>(std::floor(steps));
+            std::int64_t ordinal = std::max<std::int64_t>(0, base + 1);
+            for (std::int64_t near = base; near >= base - 1 && near >= 0; --near)
+                if (std::fabs(steps - (static_cast<double>(near) + swingOf(near))) < std::fabs(steps - (static_cast<double>(ordinal) + swingOf(ordinal))))
+                    ordinal = near;
+            Step& target = s.steps[static_cast<std::size_t>(ordinal % length(s))];
+            bool chord = false;
+            for (const auto& rec : recs_)
+                chord = chord || (rec.track == shown && rec.ordinal == ordinal);
+            if (chord)
+            {
+                const auto end = target.notes.begin() + target.count;
+                if (target.count >= maxNotes || std::find(target.notes.begin(), end, note) != end)
+                    return;
+                target.notes[target.count++] = static_cast<std::uint8_t>(note);
+            }
+            else
+            {
+                if (!target.trig())
+                {
+                    target = Step{};
+                    target.prob = s.next.prob;
+                    target.retrig = s.next.retrig;
+                    target.retrigRate = s.next.retrigRate;
+                    target.retrigFade = s.next.retrigFade;
+                    target.retrigLength = s.next.retrigLength;
+                }
+                target.notes = {};
+                target.notes[0] = static_cast<std::uint8_t>(note);
+                target.count = 1;
+                target.velocity = static_cast<std::uint8_t>(velocity < 1 ? 1 : velocity > 127 ? 127 : velocity);
+                target.pressure = 0;
+                target.curveAt = target.curveCount = 0;
+                target.micro = 0;
+                target.length = s.next.length; // jusqu'au relache, qui pose la duree tenue
+            }
+            ++edits_;
+            skip_[static_cast<std::size_t>(shown)] = ordinal;
+            for (auto& rec : recs_)
+                if (rec.track < 0)
+                {
+                    rec.track = shown;
+                    rec.note = note;
+                    rec.ordinal = ordinal;
+                    rec.start = now;
+                    rec.held = true;
+                    rec.points = 0;
+                    break;
+                }
+        }
+
+        // Pression d'une note tenue en enregistrement (34.A) : un point par
+        // quart de pas depuis la frappe, la plus forte pression recue dans le
+        // quart ; un quart sans message garde la valeur d'avant. Les notes
+        // d'un accord partagent la courbe du pas. Posee sur le trig au relache.
+        void recPressure(int track, int note, int value, double position) noexcept
+        {
+            const int shown = shownTrack(track);
+            if (state_ != State::running || shown < 0)
+                return;
+            const Rec* mine = nullptr;
+            for (const auto& rec : recs_)
+                if (rec.track == shown && rec.note == note && rec.held)
+                    mine = &rec;
+            if (mine == nullptr)
+                return;
+            Rec* lead = leader(shown, mine->ordinal);
+            const double steps = (position - origin_ - lead->start) / ticksOf(set_[static_cast<std::size_t>(shown)]);
+            const int at = static_cast<int>(std::floor(std::fmax(steps, 0.0) * curvePerStep));
+            if (at >= maxCurve)
+                return;
+            const auto kept = static_cast<std::uint8_t>(value < 0 ? 0 : value > 127 ? 127 : value);
+            const std::uint8_t before = lead->points > 0 ? lead->curve[static_cast<std::size_t>(lead->points - 1)] : std::uint8_t{0};
+            while (lead->points < at)
+                lead->curve[static_cast<std::size_t>(lead->points++)] = before;
+            if (lead->points == at)
+                lead->curve[static_cast<std::size_t>(lead->points++)] = kept;
+            else if (kept > lead->curve[static_cast<std::size_t>(at)])
+                lead->curve[static_cast<std::size_t>(at)] = kept;
+        }
+
+        // La note jouee en enregistrement est relachee : `LEN` du trig prend le
+        // cran le plus proche de la duree tenue, comptee en pas de la track et
+        // plafonnee a la longueur de la sequence. Accord : la plus longue des
+        // durees tenues.
+        void recOff(int track, int note, double position) noexcept
+        {
+            const int shown = shownTrack(track);
+            Rec* mine = nullptr;
+            for (auto& rec : recs_)
+                if (rec.track == shown && rec.note == note && rec.held && shown >= 0)
+                    mine = &rec;
+            if (mine == nullptr)
+                return;
+            mine->held = false;
+            bool first = true, pending = false; // premier relache du groupe ; une note du groupe encore tenue
+            for (const auto& rec : recs_)
+                if (rec.track == shown && rec.ordinal == mine->ordinal && &rec != mine)
+                {
+                    first = first && rec.held;
+                    pending = pending || rec.held;
+                }
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            Step& target = s.steps[static_cast<std::size_t>(mine->ordinal % length(s))];
+            if (state_ == State::running && target.trig())
+            {
+                const double steps = (position - origin_ - mine->start) / ticksOf(s);
+                const float capped = static_cast<float>(std::fmin(std::fmax(steps, 0.0), static_cast<double>(length(s))));
+                const float notch = lengthAt(lengthRank(capped));
+                if (first || notch > target.length)
+                {
+                    target.length = notch;
+                    ++edits_;
+                }
+            }
+            if (!pending)
+            {
+                const auto ordinal = mine->ordinal;
+                // 34.A : la courbe du groupe, tenue jusqu'a la fin de la note. Sans
+                // pression recue, ou toute a zero : pas de courbe.
+                Rec* lead = leader(shown, ordinal);
+                if (state_ == State::running && target.trig() && std::any_of(lead->curve.begin(), lead->curve.begin() + lead->points, [](std::uint8_t v) { return v != 0; }))
+                {
+                    const int count = std::clamp(static_cast<int>(std::lround(static_cast<double>(target.length) * curvePerStep)), 1, maxCurve);
+                    const std::uint8_t last = lead->curve[static_cast<std::size_t>(lead->points - 1)];
+                    while (lead->points < count)
+                        lead->curve[static_cast<std::size_t>(lead->points++)] = last;
+                    putCurve(s, target, lead->curve.data(), count);
+                    ++edits_;
+                }
+                for (auto& rec : recs_)
+                    if (rec.track == shown && rec.ordinal == ordinal)
+                        rec.track = -1;
+            }
         }
 
         // Pas en cours de la sequence d'une track, de 0 a sa longueur - 1 ;
@@ -896,6 +1206,33 @@ namespace misstables::host::seq
             int step = 0;
             bool fresh = false;    // le trig vient d'etre pose par cet appui
             double sinceMs = 0.0;
+        };
+        // Une note jouee en enregistrement (34.B), gardee jusqu'au relache de
+        // toutes les notes posees sur le meme pas dans le meme tour.
+        struct Rec
+        {
+            int track = -1;           // sequence visee ; -1 : place libre
+            int note = 0;
+            std::int64_t ordinal = 0; // rang du pas vise, compte depuis le Start
+            double start = 0.0;       // tics depuis le pas 1 a la frappe
+            bool held = false;
+            int points = 0;           // 34.A : points de pression recus (le premier du groupe les garde)
+            std::array<std::uint8_t, maxCurve> curve{};
+        };
+        // La premiere note jouee du groupe (meme pas, meme tour) : elle porte sa courbe.
+        Rec* leader(int track, std::int64_t ordinal) noexcept
+        {
+            for (auto& rec : recs_)
+                if (rec.track == track && rec.ordinal == ordinal)
+                    return &rec;
+            return nullptr;
+        }
+        // Courbe de pression en cours de lecture sur une partie (34.A).
+        struct Press
+        {
+            bool on = false;
+            std::int64_t ordinal = 0;                    // le pas qui la porte
+            double start = 0.0, next = 0.0, end = 0.0;   // tics depuis le pas 1
         };
         static constexpr int maxOffs = 64; // 2 parties et 13 tracks de la DT2
         // Verrous en cours d'une partie : le reglage et sa valeur de jeu.
@@ -975,7 +1312,60 @@ namespace misstables::host::seq
             const Sequence& s = set_[static_cast<std::size_t>(track)];
             const int micro = s.steps[static_cast<std::size_t>(ordinal % length(s))].micro;
             const int kept = micro < -microMax ? -microMax : micro > microMax ? microMax : micro;
-            return (static_cast<double>(ordinal) + kept / 24.0) * ticksOf(s);
+            return (static_cast<double>(ordinal) + kept / 24.0 + swingOf(ordinal)) * ticksOf(s);
+        }
+        // Retard du swing (34.C), en pas : les pas de rang impair seulement.
+        double swingOf(std::int64_t ordinal) const noexcept { return ordinal % 2 != 0 ? (swing_ - swingMin) / 50.0 : 0.0; }
+
+        // Valeur de la courbe d'un pas a `quarters` quarts de pas de son debut :
+        // en ligne droite entre deux points, le dernier tenu ensuite.
+        static float curveValue(const std::uint8_t* points, int count, double quarters) noexcept
+        {
+            const double at = std::fmin(std::fmax(quarters, 0.0), static_cast<double>(count - 1));
+            const int low = static_cast<int>(at);
+            const int high = std::min(low + 1, count - 1);
+            const double mix = at - low;
+            return static_cast<float>((points[low] * (1.0 - mix) + points[high] * mix) / 127.0);
+        }
+
+        // Rejoue la courbe de pression en cours d'une partie : une valeur tous
+        // les seiziemes de pas, pour chaque note du trig.
+        template <class Sink>
+        void glide(Sink& sink, int part, double now) noexcept
+        {
+            Press& press = presses_[static_cast<std::size_t>(part)];
+            const Sequence& s = set_[static_cast<std::size_t>(trackOfPart(part))];
+            while (press.on && press.next <= now)
+            {
+                const Step& step = s.steps[static_cast<std::size_t>(press.ordinal % length(s))];
+                const std::uint8_t* points = curveOf(s, step);
+                if (points == nullptr || !step.trig() || press.next >= press.end)
+                {
+                    press.on = false;
+                    break;
+                }
+                const float value = curveValue(points, step.curveCount, (press.next - press.start) / ticksOf(s) * curvePerStep);
+                for (int n = 0; n < step.count && n < maxNotes; ++n)
+                    sink.pressure(part, step.notes[static_cast<std::size_t>(n)] & 0x7f, value);
+                press.next += ticksOf(s) / 16.0;
+            }
+        }
+
+        // Un trig d'une partie vient de jouer a `at` : sa courbe part, celle
+        // du trig d'avant cesse. Le premier point est deja parti avec la note.
+        void startCurve(int track, const Sequence& s, const Step& step, std::int64_t ordinal, double at) noexcept
+        {
+            if (track < dtTracks)
+                return;
+            Press& press = presses_[static_cast<std::size_t>(track - dtTracks)];
+            press.on = curveOf(s, step) != nullptr;
+            if (!press.on)
+                return;
+            const float held = step.length < minLength ? minLength : step.length > maxLength ? maxLength : step.length;
+            press.ordinal = ordinal;
+            press.start = at;
+            press.next = at + ticksOf(s) / 16.0;
+            press.end = at + std::fmin(static_cast<double>(held), static_cast<double>(step.curveCount) / curvePerStep) * ticksOf(s);
         }
 
         // Le trig joue-t-il a ce tour (33.C) : condition, `FILL`, probabilite.
@@ -1071,6 +1461,8 @@ namespace misstables::host::seq
             offCount_ = 0;
             for (auto& repeat : repeats_)
                 repeat.on = false;
+            for (auto& press : presses_)
+                press.on = false;
             // Les verrous en cours rendent leur valeur de jeu.
             for (int track = 0; track < tracks; ++track)
             {
@@ -1154,7 +1546,13 @@ namespace misstables::host::seq
             const Step& step = s.steps[static_cast<std::size_t>(ordinal % length(s))];
             if (!step.trig())
                 return;
+            // Trig ecrit a ce tour par l'enregistrement en direct (34.B) : la
+            // note a deja sonne par le clavier.
+            if (skip_[static_cast<std::size_t>(track)] == ordinal)
+                return;
             if (!passes(track, s, step, ordinal))
+                return;
+            if (muted_[static_cast<std::size_t>(track)]) // la condition est jugee, rien ne sort
                 return;
             applyLocks(sink, track, s, step);
             const double at = stepTick(track, ordinal);
@@ -1177,10 +1575,12 @@ namespace misstables::host::seq
                 {
                     const int first = static_cast<int>(velocity * (1.0 - repeat.fade / 64.0) + 0.5);
                     notes(sink, track, s, step, first < 1 ? 1 : first, at);
+                    startCurve(track, s, step, ordinal, at);
                     return;
                 }
             }
             notes(sink, track, s, step, velocity, at);
+            startCurve(track, s, step, ordinal, at);
         }
 
         // Les notes du pas, enfoncees a `at` (tics depuis le pas 1) pour la duree du pas.
@@ -1213,7 +1613,9 @@ namespace misstables::host::seq
                 if (track >= dtTracks)
                 {
                     sink.noteOn(track - dtTracks, note, static_cast<float>(velocity) / 127.0f);
-                    if (step.pressure > 0)
+                    if (const std::uint8_t* points = curveOf(s, step)) // 34.A : la courbe passe devant `AT`
+                        sink.pressure(track - dtTracks, note, static_cast<float>(points[0]) / 127.0f);
+                    else if (step.pressure > 0)
                         sink.pressure(track - dtTracks, note, static_cast<float>(step.pressure > 127 ? 127 : step.pressure) / 127.0f);
                 }
                 else
@@ -1247,6 +1649,18 @@ namespace misstables::host::seq
         std::array<bool, tracks> judged_{}; // la track a evalue une condition depuis le Start
         std::array<bool, tracks> passed_{}; // son dernier resultat
         bool fill_ = false;
+        std::array<bool, tracks> muted_{};
+        std::array<Rec, 16> recs_{};
+        std::array<Press, numParts> presses_{};
+        int swing_ = swingMin;
+        std::array<std::int64_t, tracks> skip_ = noSkip(); // rang du pas a ne pas rejouer a ce tour ; -1 : aucun
+        static constexpr std::array<std::int64_t, tracks> noSkip() noexcept
+        {
+            std::array<std::int64_t, tracks> none{};
+            for (auto& ordinal : none)
+                ordinal = -1;
+            return none;
+        }
         std::uint32_t rng_ = 0x2545f491u;
         int viewTrack_ = -1;
         int viewPage_ = 0;

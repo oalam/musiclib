@@ -6,6 +6,155 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.102.1] - 2026-12-31
+
+### Corrigé
+
+- [33.H] Une track ralentie à la page `SETUP` se taisait (constat de
+  l'utilisateur : « quand on repasse par 1 il n'y a plus de son ») : le
+  rang du prochain pas restait compté à l'ancienne vitesse, loin devant
+  la lecture. `Sequencer::setSpeed` le recale sur le pas qui suit la
+  position, à la nouvelle vitesse.
+
+### Ajouté
+
+- [33.H] SHIFT + `LENGTH` (page `SETUP`) : la longueur va au multiple
+  de 16 suivant ou précédent, de 16 à 128, comme `FUNC` sur le Digitone
+  (`seq::field::pages`, geste de `turnTrig`). 532 tests verts.
+
+## [0.102.0] - 2026-12-31
+
+### Ajouté
+
+- [36] Métronome (TEMPO verrouillé sur la MK2, slice 45 de `mr-brain`) :
+  SysEx `F0 7D 22 <0 ou 1> F7` (`remote::metronomeFromSysex`,
+  `Event::Kind::metronome`). `Player::click` ajoute à la sortie, après
+  les parties et leurs effets, un sinus de 20 ms en fondu, 2 kHz sur
+  le premier temps de la mesure, 1 kHz sur les autres, -18 dBFS en
+  crête, un par temps (24 tics de la position du moteur) tant que la
+  lecture tourne. Hors du rendu hors ligne. 531 tests verts. Jamais
+  écouté.
+
+## [0.101.0] - 2026-12-31
+
+### Ajouté
+
+- [34.C] Swing du séquenceur, de 50 à 75 %, commun aux 18 séquences
+  (`Sequencer::setSwing`, SysEx `F0 7D 21 <track ignorée> <swing> F7`) :
+  les pas pairs sont retardés de (swing - 50) / 50 pas, soit 0,2 pas à
+  60 % (21 ms à 143 BPM : 0,2 x 105). Hors du fichier des séquences.
+  L'enregistrement en direct vise le pas dont l'instant de lecture,
+  swing compris, est le plus proche.
+- [34.A] Courbe de pression d'un trig : 4 points par pas sur la durée
+  de la note, 512 au plus (`Step::curveAt` / `curveCount`, réserve
+  `Sequence::curves` de 2048 points par séquence, `seq::putCurve`,
+  `curveOf`, `packCurves`). SysEx `F0 7D 1E <track> <note> <pression>
+  F7` (`Sequencer::recPressure`) : le point d'un quart de pas garde la
+  plus forte pression reçue, un quart sans message celle d'avant ; la
+  courbe est posée au relâché. À la lecture, sur les parties : une
+  valeur tous les seizièmes de pas, en ligne droite entre deux points ;
+  `AT` est ignoré. Un pad de pas tenu efface la courbe. Clé `atc` du
+  trig dans `<set>.seq.json`.
+
+## [0.100.0] - 2026-12-31
+
+### Ajouté
+
+- [35] Décalage d'une page d'une séquence (SHIFT + flèche du transport
+  en `SEQ`, slice 44 de `mr-brain`) : SysEx
+  `F0 7D 20 <track> <page> <0 gauche, 1 droite> F7`,
+  `Sequencer::shiftPage` ; les pas de la page qui sont dans la longueur
+  tournent d'un cran, en boucle, avec tout ce qu'ils portent.
+
+## [0.99.0] - 2026-12-31
+
+### Ajouté
+
+- [34.B] Enregistrement en direct dans une séquence `SEQ` (REC en mode
+  `SEQ` sur la MK2, slice 43.A de `mr-brain`) : SysEx
+  `F0 7D 1D <track> <note> <vélocité> F7` (note jouée) et
+  `F0 7D 1F <track> <note> F7` (relâchée). `Sequencer::recOn` /
+  `recOff` : le trig va au pas le plus proche de la position de
+  lecture, micro-décalage à 0 ; au relâché `LEN` prend le cran le plus
+  proche de la durée tenue, plafonnée à la longueur de la séquence ;
+  les notes jouées sur le même pas dans le même tour forment un accord
+  de 4 notes au plus (la plus longue durée) ; un trig déjà posé est
+  remplacé et garde ses verrous, sa condition, sa probabilité et son
+  `FILL` ; le trig écrit ne joue qu'au tour suivant ; lecture arrêtée,
+  rien ne s'écrit. Pas encore : courbe de pression (34.A), swing
+  (34.C). Le retard du relais n'est ni mesuré ni compensé. 525 tests
+  verts (4 nouveaux), app reconstruite. Jamais essayé.
+- [hors slice] `patches/minimal-glitch/` : 12 patchs pour la techno
+  minimale et le glitch, sur les tables d'usine. Glitch : `clic`,
+  `begaie`, `bits`, `hasard`, `trame`, `poussiere` ; techno minimale :
+  `stab-mineur`, `basse-ronde`, `blip-fm`, `tonale`, `pouls`, `tic`.
+  Chacun porte des effets, les macros 1 à 4 de la convention et le
+  même objet `bus`. Macros mesurées par rendu (macro à 0 puis à 1) :
+  45 sur 48 au-dessus de 5 dB d'écart de spectre (90e centile des
+  écarts par tiers d'octave), 3 en dessous : macro 4 de `poussiere`
+  (3,7 dB), macro 3 de `stab-mineur` (4,2 dB) et de `basse-ronde`
+  (4,9 dB). Crêtes entre -24 et -15 dBFS sur une
+  note. La bibliothèque passe de 138 à 150 patchs hors `essais/` :
+  l'empreinte relevée par `miss-match` change. Jamais écoutés.
+
+## [0.98.1] - 2026-12-31
+
+### Corrigé
+
+- Page `PERF`, ligne du haut : les noms des zones suivent le nouvel
+  ordre des boutons d'écran de `mr-brain` (sa slice 42, constat
+  d'essai du 2026-12-31) : `PERF SRC FLTR AMP FX MOD OP MTRX` au lieu
+  de `OP MTRX SRC FILT AMP ENV LFO FX`.
+
+## [0.98.0] - 2026-12-31
+
+### Ajouté
+
+- [33.J] Mute d'une séquence `SEQ` : SysEx `F0 7D 1C <track> <0 ou 1>
+  F7`, émis par MUTE + pad de `mr-brain` (sa 40.K, v0.99.0).
+  `Sequencer::setMute` / `muted` : la séquence avance en silence
+  (conditions et tours comptés) et reprend à sa place ; ses trigs ne
+  posent ni notes ni verrous ; une note en cours finit, un retrig
+  s'arrête. Gardé en mémoire, hors du fichier. 521 tests verts
+  (1 nouveau), app reconstruite. Jamais essayé.
+
+## [0.97.1] - 2026-12-31
+
+### Ajouté
+
+- [33.I] Manuel : note « Le séquenceur » (`manual/05-sequenceur.md`) :
+  ce que porte un pas, le temps (clock, longueur et vitesse par track),
+  conditions, micro-décalage, retrig, verrous, pages `TRIG1`, `TRIG2`
+  et `SETUP`, sauvegarde par pattern, format de `<set>.seq.json`,
+  résumé des messages avec `mr-brain`, recettes, pièges. Les gestes de
+  la MK2 et le plan d'essai sont dans le manuel de `mr-brain` (sa
+  40.E).
+
+### Corrigé
+
+- Case d'un effet à un seul sens (tout sauf `FILT`, `GAIN`, `LFO`),
+  constat de l'essai du 2026-12-31 : la valeur `fxN.value` va de -1 à
+  1 dans la table, l'effet ne lit que de 0 à 1, et l'encodeur tourné
+  sous 0 creusait une valeur négative, affichée 0 et inaudible, qu'il
+  fallait remonter avant d'entendre l'effet. `Facade::turn` bute
+  maintenant à 0, et la course entière (1024 pas) couvre 0 à 1 au lieu
+  de 512 pas : même geste que les autres cases de 0 à 127. Une valeur
+  négative déjà dans un patch repart de 0 au premier tour. Les effets
+  à deux sens sont inchangés. 520 tests verts, app reconstruite.
+- Macros de la page `PERF`, constat de l'essai du 2026-12-31 (« un peu
+  trop sensibles ») : un pas valait 1 / 127 de la plage, alors que
+  `mr-brain` envoie des pas d'une course de 1024, soit toute la plage
+  en 127 / 1024 = 12 % du geste d'une autre case. `turnPerf` prend la
+  course d'une case continue (`Facade::course`, 1024 pas ; 8 fois plus
+  sous SHIFT), 8 fois moins sensible. Ctrl et Alt sans effet sur une
+  macro au clavier du Mac. Code de l'app, sans test automatique.
+- Plantage du mode `SEQ`, essai du 2026-12-31 (rapports macOS :
+  `MIDIServer` tombé sur une liste de paquets mal formée, puis l'app
+  dans `SynthHost::relayLoop`) : le fil du relais des séquences (33.G)
+  et le fil des messages (écrans, états) envoyaient en même temps sur
+  le même port MIDI, sans protection. Tous les envois passent par
+  `SynthHost::sendOut`, sous un verrou. Sans test automatique.
+
 ## [0.97.0] - 2026-12-31
 
 ### Ajouté

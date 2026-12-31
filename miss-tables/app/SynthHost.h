@@ -295,6 +295,8 @@ private:
     std::thread relayer;
     std::atomic<bool> relayQuit { false };
     void relayLoop();
+    void sendOut (const juce::MidiMessage& message); // tout envoi sur `virtualOut`, un a la fois
+    std::mutex outLock;
     /** Partie dont le patch regle le bus (regle du moteur, slice 28.A), -1 : aucune. */
     int busOwner() const;
     /** Les copies des deux parties montrent le bus qui sonne. Verrou swapLock pris par l'appelant. */

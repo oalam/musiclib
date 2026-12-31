@@ -32,6 +32,10 @@ du dernier lancement.
 | Un clavier ou une interface MIDI | à cocher une fois dans `AUDIO / MIDI`, liste « Active MIDI inputs » ; le choix est gardé |
 | Le clavier dessiné dans la fenêtre | clic sur une touche, ou les touches du Mac (`A W S E D F T G Y H U J K`, rangée de do 2 à do 3) quand la fenêtre a le focus et que le clavier est en mode `PLAY` |
 
+Une quatrième source est dans l'app elle-même : son séquenceur, dont
+les pas se posent aux pads de la MK2 (« Le séquenceur »). Il suit la
+clock et le Start reçus sur le port virtuel.
+
 Aucune entrée matérielle n'est cochée au départ : la DT2 ou la MK2
 branchées ne font donc rien sonner tant qu'on ne les a pas choisies.
 

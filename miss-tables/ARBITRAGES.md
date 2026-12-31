@@ -10462,7 +10462,7 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 | 33.F (codée le 2026-12-30, v0.94.0) | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
 | 33.G (codée le 2026-12-30, v0.93.0) | tracks de la DT2 : notes et verrous en CC (question 1) | 33.D |
 | 33.H (codée le 2026-12-30, v0.95.0, sans la page `SETUP`) | multiplicateur de vitesse par track | 33.A |
-| 33.I | manuel de `miss-tables` et de `mr-brain` | |
+| 33.I (faite le 2026-12-31, v0.97.1 ; côté `mr-brain` : sa 40.E, v0.98.0) | manuel de `miss-tables` (`manual/05-sequenceur.md`) et de `mr-brain` (`manual/19b-seq.md`, avec le plan d'essai) | |
 
 **Arbitré le 2026-12-30** (réponses de l'utilisateur, écrites en fin
 de ligne ci-dessus) :
@@ -10944,6 +10944,209 @@ et la 40.D de `mr-brain` en entier (notes et CC).
 la 33.G et la 40.D ne sont pas codées avant la 33.D, pas de tranche
 réduite aux notes ; le relais sert les tracks 1 à 12 et 15 de la DT2,
 pas la 16 (kick fantôme), pas les 13 et 14 (parties).
+
+## Slice 34 : enregistrement en direct dans `SEQ`, durée tenue et courbe de pression (cadrée le 2026-12-31 : geste, calage et pression arbitrés ; lecture du swing et propositions 1 à 14 confirmées le même jour ; 34.B codée, v0.99.0, essayée le 2026-12-31 avec la 43.A de `mr-brain` : « le mode REC est ok »)
+
+Exemple : mode `SEQ`, track 13, séquence d'une mesure qui tourne à
+143 BPM. REC : les pads deviennent le clavier de la track. Un pad
+frappé un peu avant le pas 5, tenu 0,3 s en appuyant de plus en plus
+fort, puis relâché. Au tour suivant la séquence rejoue la note au
+pas 5, tenue 3 pas (0,3 / 0,105 = 2,9), avec la même montée de
+pression. REC encore : les pads redeviennent les pas, le pas 5 porte
+un trig.
+
+**Constat du 2026-12-31** (question de l'utilisateur) : en `SEQ` la
+durée de l'appui n'est pas gardée (la note dure `LEN`), et un trig ne
+porte qu'une pression, la crête (`Step::pressure`, `Sequence.h`). Le
+séquenceur ne s'écrit qu'au pas.
+
+**Arbitré le 2026-12-31** (trois réponses de l'utilisateur) :
+
+- **Geste** : REC en mode `SEQ` arme l'enregistrement ; les pads
+  deviennent le clavier de la track, ce qui est joué s'écrit dans sa
+  séquence au pas en lecture ; REC à nouveau rend les pas. La boucle
+  de gestes reste sur REC hors du mode `SEQ`.
+- **Calage** : « au pas le plus proche, et si [il] y [a] décalage on
+  utilise le swing ». Lu ainsi (lecture à confirmer, proposition 5) :
+  le trig va au pas le plus proche, `MICR` reste à 0, et c'est un
+  swing du séquenceur qui rend le balancement, pas un micro-décalage
+  par trig.
+- **Pression** : courbe fine dans le trig.
+
+**Propositions, confirmées le 2026-12-31 :**
+
+1. **Durée** : au relâché, `LEN` du trig prend le cran le plus proche
+   de la durée tenue, parmi ses 46 crans (1/8 de pas à 128 pas),
+   comptée en pas de la track (sa vitesse `SPEED` comprise).
+2. **Note tenue à cheval sur la fin de la séquence** : la durée
+   continue de compter ; elle est plafonnée à la longueur de la
+   séquence.
+3. **Note du trig** : celle du pad joué, vélocité de la frappe. Les
+   pads frappés sur le même pas dans le même tour forment un accord,
+   4 notes au plus (la 5e est jouée, pas écrite).
+4. **Overdub** : un trig déjà posé sur le pas visé est remplacé
+   (notes, vélocité, durée, pression) ; ses verrous, sa condition, sa
+   probabilité et son `FILL` restent. Les pas que rien ne touche ne
+   bougent pas.
+5. **Swing du séquenceur** : nouveau réglage, 50 à 75 %, commun aux
+   16 séquences. À la lecture il retarde les pas pairs : à 60 %, un
+   pas pair tombe à 60 % de la paire de pas au lieu de 50 %, soit
+   (0,60 - 0,50) x 2 x 105 = 21 ms de retard à 143 BPM. Sa valeur est
+   celle du swing de la MK2 (SWING + encodeur maître), envoyée par
+   `mr-brain` ; elle n'est pas dans le fichier des séquences.
+6. **Pas le plus proche, swing compris** : la note jouée va au pas
+   dont l'instant de lecture (swing appliqué) est le plus proche.
+7. **Pas de double frappe** : la note jouée sonne par le chemin du
+   clavier, comme en `KEYS` ; le trig écrit ne joue qu'à partir du
+   tour suivant.
+8. **Courbe de pression** : 4 points par pas, soit un tous les
+   6 vingt-quatrièmes de pas (26 ms à 143 BPM : 105 / 4), valeurs de
+   0 à 127, sur toute la durée de la note. Entre deux points la
+   pression glisse en ligne droite. Le point gardé est la plus forte
+   pression reçue dans son quart de pas. (La question posée disait
+   « un tous les 6 tics » : c'était une erreur de ma part, un pas ne
+   fait que 6 tics.)
+9. **Plafond** : 128 pas x 4 = 512 points par trig.
+10. **`AT` et la courbe** : un trig qui porte une courbe la rejoue et
+    ignore `AT` ; sans courbe, `AT` comme aujourd'hui. Un pad de pas
+    tenu plus de 250 ms n'écrit toujours que `AT` et efface la courbe.
+    La courbe ne s'édite pas : on rejoue la note.
+11. **Fichier** : clé `atc` du trig dans `<set>.seq.json`, liste
+    d'entiers ; absente sans courbe. Un ancien fichier se charge tel
+    quel.
+12. **Tracks** : la durée et l'accord s'écrivent sur toutes les
+    tracks de `SEQ`. La courbe n'est rejouée que sur les tracks 13 et
+    14 (le synthé) dans un premier temps ; vers la DT2, question 1.
+13. **Transport arrêté** : REC arme le clavier, rien ne s'écrit
+    (pas de pas en lecture).
+14. **Messages** (de `mr-brain`, façon `7D 07` à `7D 09`) :
+    `F0 7D 1D <track> <note> <vélocité> F7` note jouée en
+    enregistrement, `F0 7D 1E <track> <note> <pression> F7`,
+    `F0 7D 1F <track> <note> F7` relâché ; le swing par un quatrième
+    message, numéro à prendre à la suite. L'app date chaque message à
+    sa réception sur sa position de lecture.
+
+**Questions ouvertes :**
+
+1. **Pression vers la DT2** (tracks 1 à 12 et 15) : la courbe
+   part-elle en pression de canal ? La DT2 n'a pas enregistré la
+   pression à l'essai du 2026-12-29 (à sonder en CC / `VAL`).
+2. **Retard du relais** : l'app date la note à la réception du
+   SysEx. Le retard MK2, Pi, USB, app n'est pas mesuré ; s'il dépasse
+   un demi-pas (52 ms à 143 BPM) les notes tombent un pas trop tard.
+   À mesurer en 34.B avant de trancher une compensation.
+3. **Effacer en jouant** (ERASE tenu pendant l'enregistrement vide
+   les pas parcourus) : hors de cette slice, sauf demande.
+
+**Tranches :**
+
+| Tranche | Contenu | État |
+|---|---|---|
+| 34.A | courbe dans le modèle (`atc`), lecture avec glissement, fichier ; message `7D 1E` | codée le 2026-12-31, v0.101.0, jamais essayée |
+| 34.B | écriture en direct : messages `7D 1D` et `7D 1F`, pas le plus proche, `LEN` au relâché, accord, overdub | codée le 2026-12-31, v0.99.0, jamais essayée ; retard du relais non mesuré |
+| 34.C | swing du séquenceur, calage swing compris ; message `7D 21` | codée le 2026-12-31, v0.101.0, jamais essayée |
+| 34.D | manuel `05-sequenceur` | complété le 2026-12-31 (courbe, swing, décalage, métronome) |
+
+Le pendant côté MK2 est la slice 43 de `mr-brain`
+(`mr-brain/ARBITRAGES.md`).
+
+**34.B, codée le 2026-12-31** (`Sequencer::recOn` / `recOff`,
+`host/Sequence.h`). Écarts et précisions, à confirmer :
+
+- **Accord** : `LEN` du pas prend la plus longue des durées tenues de
+  ses notes (un pas n'a qu'une durée).
+- **Pas neuf** : probabilité et retrig viennent des valeurs des
+  prochains trigs de la track (`NEXT TRIGS`), comme pour un pad de
+  pas ; `LEN` vaut la leur jusqu'au relâché.
+- **Trig remplacé** : son retrig reste aussi (non listé à la
+  proposition 4).
+- **Pas de double frappe** : tenu par le rang du pas compté depuis le
+  Start ; une note jouée dans la seconde moitié d'un pas est écrite
+  sur le suivant, qui ne la rejoue pas à ce tour.
+- **Tracks 13 et 14 de la DT2** : elles écrivent dans la séquence de
+  la partie 1 et de la partie 2, comme les pads de pas.
+- **Retard** : la note est datée sur la position du moteur quand le
+  fil audio la lit, sans compensation (question 2).
+
+**34.A et 34.C, codées le 2026-12-31 (v0.101.0).** Écarts et
+précisions, à confirmer :
+
+- **Rangement** : les points ne sont pas dans le pas mais dans une
+  réserve de 2048 points par séquence (4 fois une séquence de 128 pas
+  tenue de bout en bout), tassée quand elle est pleine ; au-delà, la
+  courbe posée est coupée à la place qui reste. 512 points dans
+  chacun des 2304 pas auraient porté un jeu de séquences de 324 Kio à
+  1,5 Mio (2304 x 512 = 1,18 Mio de plus).
+- **Durée de la courbe** : celle du trig au relâché, `LEN` x 4 points ;
+  la dernière pression reçue tient jusqu'au bout.
+- **Accord** : une courbe par pas, comptée depuis la première note
+  jouée du groupe ; chaque note du groupe y écrit, la plus forte reste.
+- **Pas de courbe** si aucune pression n'est reçue ou si elle reste à
+  zéro : `AT` vaut comme avant (0 pour un trig enregistré).
+- **Lecture** : une valeur tous les seizièmes de pas (6,6 ms à
+  143 BPM : 105 / 16), pour chaque note du trig ; le premier point part
+  avec la note. Un retrig ne relance pas la courbe.
+- **Swing** : appliqué au rang du pas compté depuis le Start (les pas
+  2, 4, 6 d'une séquence de longueur paire), à la vitesse de la track.
+  Le micro-décalage s'y ajoute. 75 % = un demi-pas de retard.
+- **Message du swing** : `F0 7D 21 <track, ignorée> <50 à 75> F7`.
+- Question 1 (pression vers la DT2) : toujours ouverte, la courbe
+  n'est rejouée que sur les parties.
+
+## Slices 35 et 36 : décalage d'une page, métronome (cadrées le 2026-12-31 ; codées le même jour sur demande, v0.100.0 et v0.102.0 ; propositions et écarts à confirmer ; jamais essayées)
+
+Les gestes de la MK2 sont dans `mr-brain/ARBITRAGES.md`, « Slices 44 à
+47 », qui fait foi pour eux.
+
+**Slice 35, décalage.** Exemple : page A de la track 5, trigs aux pas
+1, 5, 9 et 13 ; un décalage à droite les met aux pas 2, 6, 10 et 14.
+
+1. Message `F0 7D 20 <track> <page 0 à 7> <0 gauche, 1 droite> F7`.
+2. Les pas de la page qui sont dans la longueur tournent d'un cran, en
+   boucle ; chaque pas garde tout ce qu'il porte.
+3. Une note en cours finit à sa durée ; le pas en lecture n'est pas
+   rejoué.
+
+**Slice 36, métronome.** Exemple : `mr-brain` tient l'horloge, TEMPO
+verrouillé : un clic à chaque temps.
+
+1. Message `F0 7D 22 <0 ou 1> F7` : métronome coupé ou en service.
+   (`7D 1E` est gardé pour la pression de la 34.A, `7D 21` pour le
+   swing de la 34.C.)
+2. Le clic est produit par l'app, hors des deux parties et de leurs
+   effets : un sinus bref (20 ms), à 2 kHz sur le premier temps de la
+   mesure, 1 kHz sur les autres, à -18 dBFS en crête.
+3. Il suit la position de la clock, comme les séquences ; lecture
+   arrêtée, il se tait. Il n'est pas dans le rendu hors ligne.
+
+**Codées le 2026-12-31.** Écarts et précisions, à confirmer :
+
+- Décalage : une page dont un seul pas est dans la longueur ne bouge
+  pas. Les courbes de pression suivent leur pas.
+- Métronome : le clic décroît en ligne droite sur ses 20 ms. Le
+  premier temps de la mesure est compté depuis le Start (un temps sur
+  quatre) ; après un Continue il reprend la position du moteur.
+- Le clic sort avec le reste, par la sortie de l'app : il s'entend
+  dans la sono, pas seulement au casque.
+
+**Deux demandes du 2026-12-31, traitées le même jour (v0.102.1) :**
+
+- « Le TRIG setup a un bug quand on change le speed, quand on repasse
+  par 1 il n'y a plus de son. » Cause : `setSpeed` gardait le rang du
+  prochain pas compté à l'ancienne vitesse. De 2X à 1X après 96 tics,
+  ce rang valait 33 (96 / 3 + 1) alors que la lecture en était au pas
+  17 (96 / 6 + 1) : la track attendait le tic 198 (33 x 6). Corrigé :
+  le rang repart du pas qui suit la position. Un retrig en cours
+  s'arrête au changement de vitesse.
+- « SHIFT + potard LENGTH soit un multiple de 16 comme dans Elektron. »
+  SHIFT tenu, chaque cran de `LENGTH` mène au multiple de 16 suivant
+  ou précédent (20 pas : 32 en montant, 16 en descendant), de 16 à
+  128. Sans SHIFT : au pas près, comme avant. Rien à changer dans
+  `mr-brain` (SHIFT + encoder part déjà en pas fins).
+
+Le tempo lui-même ne demande rien à l'app : elle suit la clock que
+`mr-brain` émet. L'accord par NAVIGATE (slice 46) et BROWSE partout
+(slice 47) ne demandent rien non plus, sauf constat à l'essai.
 
 ## Bibliothèque partagée (slice 0, faite le 2026-12-23)
 

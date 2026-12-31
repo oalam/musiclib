@@ -63,8 +63,11 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 31.A à 31.D | écrêteur `CLIP` et égaliseur `EQ` (cases 4 et 3 de la chaîne, rangée `DIST` `LOFI` `EQ` `CLIP` `CHOR` `DLY` `REV` `GAIN`), plafond de sortie de l'app en crête vraie, -6 dBFS par défaut, réglable par `CEIL` sur la page `BUS` ; jamais écoutés | « Effets », « L'écrêteur `CLIP` », « L'égaliseur `EQ` », « Le plafond de sortie » |
 | 32.A, 32.C | page `LFOn` case pour case celle du Digitone II : `DEST` et `DEP` règlent la route principale du LFO, liste des cibles à l'écran ; `LEN` sur la page `LFOnB` ; jamais essayé | « Modulation », « Viser une cible depuis la page du LFO » |
 | 32.B | viser en tournant : `L` tenue (Mac) ou AUTO WRITE tenu (MK2) sur une page `LFOn`, la première touche d'encodeur d'une autre page devient la cible du LFO ; jamais essayé | « Modulation », « Viser en tournant » |
+| 33.A à 33.H | séquenceur de l'app : 18 séquences de 1 à 128 pas, notes et accords, verrous des parties et CC des tracks de la DT2, conditions, `FILL`, micro-décalage, retrig, vitesse par track, pages `TRIG1`, `TRIG2`, `SETUP`, fichier par pattern ; jamais essayé | « Le séquenceur » |
+| 33.J | mute d'une séquence, par MUTE + pad de `mr-brain` ; jamais essayé | « Le séquenceur », « Le mute » |
+| 33.I | manuel du séquenceur ; gestes et plan d'essai dans le manuel de `mr-brain`, « Le séquenceur SEQ » | « Le séquenceur » |
 
-À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
+À écouter ou à essayer (codé, pas encore jugé par l'oreille ou à l'écran) : tout le séquenceur (33) ; les 71 instruments de la bibliothèque, le rendu à deux patchs (9.A), les deux parties dans la fenêtre (9.B), le LFO à pas et l'édition de ses pas (11.A, 11.B), les vignettes larges (8.F), le parcours des tables à l'encodeur `TBL` et le tri d'akwf (12), la clock MIDI sur la DT2 elle-même.
 
 Pas encore là : prendre ou libérer un emplacement de la liste de matrices dans la fenêtre, la page de la source qui reste sans effet à l'oreille dans l'app (à reprendre), niveau et panoramique d'une partie réglables dans la fenêtre, `LINK` et split, page d'édition à la MK2, version Pi 5. Voir
 « Vue d'ensemble », « Ce qu'il n'a pas encore ».

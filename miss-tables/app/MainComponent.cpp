@@ -557,7 +557,7 @@ void MainComponent::aimAt (int encoder)
     }
 }
 
-void MainComponent::turnPerf (int encoder, int steps)
+void MainComponent::turnPerf (int encoder, int steps, bool fine)
 {
     // Encodeurs 1 a 4 : macros 1 a 4 de la partie 1 ; 5 a 8 : celles de la partie 2.
     const int part = encoder / icon::perf::macros;
@@ -566,7 +566,9 @@ void MainComponent::turnPerf (int encoder, int steps)
         return;
     const int id = param::ofMacro (macro);
     const float now = host.patchOf (part).params[(size_t) id];
-    host.setParamOf (part, id, juce::jlimit (0.0f, 1.0f, now + (float) steps / 127.0f));
+    // Meme course qu'une case continue d'une page : 1024 pas pour 0 a 1, 8 fois plus avec `fine`.
+    const float span = (float) (host::Facade::course * (fine ? host::Facade::fineDivider : 1));
+    host.setParamOf (part, id, juce::jlimit (0.0f, 1.0f, now + (float) steps / span));
     screensStale = true;
 }
 
@@ -587,7 +589,8 @@ void MainComponent::turnEncoder (int encoder, int steps, bool fine, bool alt, bo
 {
     if (perfPage) // clavier du Mac sur la page PERF : memes encodeurs
     {
-        turnPerf (encoder, steps);
+        if (! alt && ! option)
+            turnPerf (encoder, steps, fine);
         return;
     }
     // Encodeur tourne = encodeur touche (slice 13.B) : sa valeur sous le dessin, son nom long au bandeau.
@@ -669,10 +672,11 @@ void MainComponent::pollRemote()
                 if (seqPage != host::trig::Page::none)
                 {
                     // Pas bruts seulement (SHIFT : les memes) : chaque case a sa course (host::trig::stepsPer).
+                    // SHIFT + `LENGTH` : par multiples de 16, comme `FUNC` sur le Digitone.
                     const int field = host::trig::fieldAt (seqPage, command.index);
                     if (field >= 0 && (command.scale == Scale::raw || command.scale == Scale::fine))
                         if (const int notches = seqTurner.notches (command.index, field, command.steps); notches != 0)
-                            host.turnTrig (field, notches);
+                            host.turnTrig (field == host::seq::field::steps && command.scale == Scale::fine ? host::seq::field::pages : field, notches);
                     break;
                 }
                 if (perfPage)
@@ -680,7 +684,7 @@ void MainComponent::pollRemote()
                     // Une macro est continue : les pas acceleres, ou les pas fins sous SHIFT.
                     // CONTROL tenu (slice 25) : sans effet sur une macro.
                     if (command.scale == Scale::fast || command.scale == Scale::fine)
-                        turnPerf (command.index, command.steps);
+                        turnPerf (command.index, command.steps, command.scale == Scale::fine);
                     break;
                 }
                 // Le patch regarde peut avoir change de pages depuis le dernier passage (STEPS, SRC).

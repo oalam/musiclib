@@ -54,9 +54,17 @@ namespace misstables::host
         // seqNote : note frappee au clavier pad de pas tenu, `part` = la
         // track, `note` = le pas, `velocity` = la note, `extra` = 1 si elle
         // remplace celles du pas.
+        // seqRecOn, seqRecOff : note jouee puis relachee en enregistrement en
+        // direct (slice 34.B), `part` = la track, `note` = la note,
+        // `velocity` = la force (1 a 127).
+        // seqRecPressure (34.A) : `part` = la track, `note` = la note,
+        // `velocity` = la pression (0 a 127). seqSwing (34.C) : `note` = le
+        // swing, de 50 a 75. metronome (slice 36) : `note` = 1 en service.
+        // seqShift (slice 35) : `part` = la track, `note` = la page,
+        // `velocity` = 1 a droite, 0 a gauche.
         // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
         // sequenceur `SEQ` (slice 33.A).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock, seqSpeed, seqSteps, seqFill, seqTrig, seqNote };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock, seqSpeed, seqSteps, seqFill, seqTrig, seqNote, seqMute, seqRecOn, seqRecOff, seqShift, seqRecPressure, seqSwing, metronome };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)
@@ -208,6 +216,13 @@ namespace misstables::host
         std::int64_t ticks_ = 0; // rang du prochain top
         bool started_ = false;   // Start recu, top 0 attendu
         seq::Sequencer sequencer_;
+        // Metronome (slice 36) : un clic par temps tant que la lecture tourne,
+        // ajoute a la sortie apres les parties et leurs effets.
+        void click(const Synth& synth, double before, float* left, float* right, int frames) noexcept;
+        bool metronome_ = false;
+        std::int64_t clickBeat_ = -1; // dernier temps clique ; -1 : aucun depuis le Start
+        int clickLeft_ = 0;           // echantillons du clic en cours qui restent
+        double clickPhase_ = 0.0, clickStep_ = 0.0;
         Event pending_{};
         bool hasPending_ = false;
     };

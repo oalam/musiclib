@@ -110,7 +110,7 @@ namespace misstables::host::seq
             return std::strtod(text, nullptr);
         }
 
-        Step readStep(const json& node, const std::string& where, std::vector<Lock>& locks, bool part)
+        Step readStep(const json& node, const std::string& where, std::vector<Lock>& locks, std::vector<std::uint8_t>& curve, bool part)
         {
             if (!node.is_object())
                 throw Refusal(where + ": object expected");
@@ -130,6 +130,13 @@ namespace misstables::host::seq
                     step.velocity = static_cast<std::uint8_t>(integer(value, 1, 127, where + ".vel"));
                 else if (key == "at")
                     step.pressure = static_cast<std::uint8_t>(integer(value, 0, 127, where + ".at"));
+                else if (key == "atc") // courbe de pression (34.A)
+                {
+                    if (!value.is_array() || value.empty() || value.size() > static_cast<std::size_t>(maxCurve))
+                        throw Refusal(where + ".atc: 1 to " + std::to_string(maxCurve) + " points expected");
+                    for (const auto& point : value)
+                        curve.push_back(static_cast<std::uint8_t>(integer(point, 0, 127, where + ".atc")));
+                }
                 else if (key == "len")
                 {
                     if (!value.is_number() || value.get<double>() < static_cast<double>(minLength) || value.get<double>() > static_cast<double>(maxLength))
@@ -262,7 +269,11 @@ namespace misstables::host::seq
                     if (index < 0)
                         throw Refusal(where + ".steps: step \"" + rank + "\" out of 1 to " + std::to_string(sequence.length));
                     std::vector<Lock> locks;
-                    sequence.steps[static_cast<std::size_t>(index - 1)] = readStep(step, where + ".steps." + rank, locks, part);
+                    std::vector<std::uint8_t> curve;
+                    Step& target = sequence.steps[static_cast<std::size_t>(index - 1)];
+                    target = readStep(step, where + ".steps." + rank, locks, curve, part);
+                    if (!curve.empty() && !putCurve(sequence, target, curve.data(), static_cast<int>(curve.size())))
+                        throw Refusal(where + ".steps." + rank + ".atc: more than " + std::to_string(curveRoom) + " pressure points in the sequence");
                     for (const auto& [id, locked] : locks)
                         if (!setLock(sequence, index - 1, id, locked))
                             throw Refusal(where + ".steps." + rank + ".locks: more than " + std::to_string(maxLocks) + " locked parameters in the sequence");
@@ -281,6 +292,13 @@ namespace misstables::host::seq
             node["vel"] = static_cast<int>(step.velocity);
             node["len"] = std::round(static_cast<double>(step.length) * 10000.0) / 10000.0; // sans les decimales du flottant
             node["at"] = static_cast<int>(step.pressure);
+            if (const std::uint8_t* points = curveOf(sequence, step))
+            {
+                auto curve = ordered::array();
+                for (int i = 0; i < step.curveCount; ++i)
+                    curve.push_back(static_cast<int>(points[i]));
+                node["atc"] = curve;
+            }
             if (step.prob < 100)
                 node["prob"] = static_cast<int>(step.prob);
             if (!condName(step.cond).empty())

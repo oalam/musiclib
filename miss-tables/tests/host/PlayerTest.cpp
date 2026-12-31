@@ -847,3 +847,40 @@ TEST_CASE("SEQ : un trig pose par un pad de pas se joue au tour suivant", "[host
     rig.render(128, 200.0);
     CHECK(rig.player.sequencer().page().steps[0] == mh::seq::stepEmpty);
 }
+
+TEST_CASE("metronome : un clic par temps tant que la lecture tourne, rien a l'arret", "[host][player]")
+{
+    Rig rig;
+    // 120 BPM : un top toutes les 20,833 ms. Start, puis 30 tops (un temps et quart).
+    const double top = 60000.0 / (24.0 * 120.0);
+    Event on;
+    on.kind = Event::Kind::metronome;
+    on.note = 1;
+    on.timeMs = 1000.0;
+    rig.queue.push(on);
+    rig.queue.push({Event::Kind::start, 0, 0.0f, 1000.0});
+    for (int i = 0; i < 30; ++i)
+        rig.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0 + top * (i + 1)});
+    const int frames = static_cast<int>(0.7 * misstables::sampleRate);
+    rig.render(frames, 1000.0);
+    float peak = 0.0f;
+    for (float x : rig.left)
+        peak = std::max(peak, std::fabs(x));
+    CHECK(peak > 0.05f);
+    CHECK(peak <= 0.1259f); // -18 dBFS en crete
+    CHECK(rig.left == rig.right);
+
+    // Sans le message, ou lecture arretee : silence.
+    Rig quiet;
+    quiet.queue.push({Event::Kind::start, 0, 0.0f, 1000.0});
+    for (int i = 0; i < 30; ++i)
+        quiet.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0 + top * (i + 1)});
+    quiet.render(frames, 1000.0);
+    CHECK(firstSound(quiet.left) == -1);
+    Rig stopped;
+    stopped.queue.push(on);
+    for (int i = 0; i < 30; ++i)
+        stopped.queue.push({Event::Kind::clock, 0, 0.0f, 1000.0 + top * (i + 1)});
+    stopped.render(frames, 1000.0);
+    CHECK(firstSound(stopped.left) == -1);
+}

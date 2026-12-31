@@ -77,10 +77,17 @@ namespace misstables::host
             case Event::Kind::seqView:     sequencer_.view(e.part, e.note); break;
             case Event::Kind::seqLength:   sequencer_.setPages(e.part, e.note); break;
             case Event::Kind::seqFill:     sequencer_.setFill(e.note != 0); break;
+            case Event::Kind::seqMute:     sequencer_.setMute(e.part, e.note != 0); break;
+            case Event::Kind::seqRecOn:    sequencer_.recOn(e.part, e.note, static_cast<int>(e.velocity), synth.position()); break;
+            case Event::Kind::seqRecOff:   sequencer_.recOff(e.part, e.note, synth.position()); break;
             case Event::Kind::seqSpeed:    sequencer_.setSpeed(e.part, e.note); break;
             case Event::Kind::seqSteps:    sequencer_.setLength(e.part, e.note); break;
             case Event::Kind::seqCopyStep: sequencer_.copyStep(e.part, e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::seqCopyPage: sequencer_.copyPage(e.part, e.note, static_cast<int>(e.velocity)); break;
+            case Event::Kind::seqRecPressure: sequencer_.recPressure(e.part, e.note, static_cast<int>(e.velocity), synth.position()); break;
+            case Event::Kind::seqSwing:    sequencer_.setSwing(e.note); break;
+            case Event::Kind::metronome:   metronome_ = e.note != 0; break;
+            case Event::Kind::seqShift:    sequencer_.shiftPage(e.part, e.note, e.velocity > 0.5f); break;
             case Event::Kind::seqCopyTrack: sequencer_.copyTrack(e.part, e.note); break;
             case Event::Kind::seqClear:    sequencer_.clear(e.part, e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::seqLock:     sequencer_.lockHeld(e.part, e.note, e.velocity); break;
@@ -165,6 +172,41 @@ namespace misstables::host
         lastClockMs_ = timeMs;
     }
 
+    // Metronome (ARBITRAGES.md, « Slices 35 et 36 ») : sinus de 20 ms, 2 kHz sur
+    // le premier temps de la mesure, 1 kHz sur les autres, -18 dBFS en crete,
+    // fondu vers zero. Un temps = 24 tics de la position du moteur, une mesure
+    // = 4 temps. `before` : la position avant la tranche.
+    void Player::click(const Synth& synth, double before, float* left, float* right, int frames) noexcept
+    {
+        constexpr double pi = 3.14159265358979323846;
+        constexpr double seconds = 0.020;
+        constexpr float peak = 0.1259f; // -18 dBFS
+        int from = 0;
+        const double after = synth.position();
+        if (metronome_ && sequencer_.running())
+        {
+            const auto beat = static_cast<std::int64_t>(std::floor(after / 24.0));
+            if (beat != clickBeat_ && beat >= 0)
+            {
+                clickBeat_ = beat;
+                const double span = after - before;
+                const double along = span > 0.0 ? (static_cast<double>(beat) * 24.0 - before) / span : 0.0;
+                from = std::clamp(static_cast<int>(along * frames), 0, frames - 1);
+                clickLeft_ = static_cast<int>(seconds * sampleRate);
+                clickPhase_ = 0.0;
+                clickStep_ = 2.0 * pi * (beat % 4 == 0 ? 2000.0 : 1000.0) / sampleRate;
+            }
+        }
+        const auto total = static_cast<float>(seconds * sampleRate);
+        for (int i = from; i < frames && clickLeft_ > 0; ++i, --clickLeft_)
+        {
+            const float sample = peak * static_cast<float>(clickLeft_) / total * static_cast<float>(std::sin(clickPhase_));
+            clickPhase_ += clickStep_;
+            left[i] += sample;
+            right[i] += sample;
+        }
+    }
+
     void Player::render(Synth& synth, EventQueue& queue, float* left, float* right, int frames, double fromMs) noexcept
     {
         if (lastClockMs_ >= 0.0 && fromMs - lastClockMs_ > clockTimeoutMs)
@@ -196,6 +238,7 @@ namespace misstables::host
                         {
                             // Le prochain top porte la position 0.
                             ticks_ = 0;
+                            clickBeat_ = -1;
                             started_ = true;
                             synth.setPosition(0.0);
                             sequencer_.start(sink);
@@ -227,7 +270,9 @@ namespace misstables::host
                 if (samples < static_cast<double>(n))
                     n = std::max(1, static_cast<int>(samples));
             }
+            const double before = synth.position();
             synth.process(left + pos, right + pos, n);
+            click(synth, before, left + pos, right + pos, n);
             pos += n;
         }
     }
