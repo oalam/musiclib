@@ -5,6 +5,31 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+## [0.97.0] - 2026-12-31
+
+### Ajouté
+
+- [40.H] Mode `SEQ` : les boutons d'écran prennent l'ordre des touches
+  du Digitone (33.C.2 de `miss-tables`, sa v0.97.0). Bouton 1 `TRIG` :
+  `TRIG1`, `TRIG2`, `SETUP`, puis retour aux pages de la track
+  (`remote.seq_show`, CC 110). Tracks 13 et 14 : boutons 2 à 8 = `SRC`,
+  `FLTR`, `AMP`, `FX`, `MOD` (zone élargie `ENV` puis `LFO`, CC 103
+  valeur 8), `OP`, `MTRX`, zones de l'app ouvertes sans quitter `SEQ` ;
+  BROWSE ◀ ▶ en change la page. Tracks de la DT2 : boutons 2 à 8 sans
+  effet.
+- Page de l'app ouverte depuis `SEQ` : écrans de l'app, encodeurs
+  relayés à l'app (`Engine.grid_app`) ; rien ne part vers la DT2.
+- Accords : pad de pas tenu + NAVIGATE + clavier, la première note
+  remplace celles du pas, les suivantes s'ajoutent (`remote.seq_note`,
+  SysEx `7D 1B`).
+- 577 tests verts (5 nouveaux). Jamais essayé.
+
+### Modifié
+
+- Mode `SEQ` : le menu GAMME / TRACK / QUANT / PHRASE / `DIV` des
+  boutons d'écran 1 à 5 n'y est plus accessible (l'appui sur l'encodeur
+  maître parcourt toujours ses entrées).
+
 ## [0.96.0] - 2026-12-30
 
 ### Ajouté

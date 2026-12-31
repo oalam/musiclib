@@ -3826,3 +3826,89 @@ def test_step_held_is_the_fill_of_the_sequences(cfg: Config) -> None:
     assert [m for _, m in out] == [remote.seq_fill(False)]
     assert not eng.filling
     assert remote.seq_fill(True).data == (0x7D, 0x1A, 0, 1)
+
+
+# --- slice 40.H : pages TRIG et SETUP, zones du synthé et accords en SEQ ------------
+
+
+from mr_brain.remote import Remote  # noqa: E402
+
+
+def _remotes(out: list[Timed]) -> list[Remote]:
+    return [m for _, m in out if isinstance(m, Remote)]
+
+
+def test_seq_screen_button_1_walks_trig1_trig2_setup_then_the_track_pages(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    assert not eng.synth_page
+    seen = []
+    for i in range(4):
+        out = eng.handle(ButtonEvent("DISPLAY_1", True), SECOND + i * MS)
+        seen.append((_remotes(out), eng.last_control, eng.synth_page))
+    assert seen == [
+        ([Remote(110, 1)], "SEQ TRIG1", True),
+        ([Remote(110, 2)], "SEQ TRIG2", True),
+        ([Remote(110, 3)], "SEQ SETUP", True),
+        ([Remote(110, 0)], "SEQ TRACK PAGES", False),
+    ]
+    eng.handle(ButtonEvent("DISPLAY_1", True), 2 * SECOND)
+    assert eng.leds().buttons["DISPLAY_1"] == LED_MAX
+    assert eng.leds().buttons["DISPLAY_2"] == 0  # track de la DT2 : boutons 2 à 8 sans effet
+    assert _remotes(eng.handle(ButtonEvent("DISPLAY_3", True), 2 * SECOND + MS)) == []
+    assert eng.grid_view == 1 and eng.grid_zone is None
+
+
+def test_seq_trig_page_sends_the_encoders_to_the_app_not_to_the_dt2(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    eng.handle(ButtonEvent("DISPLAY_1", True), SECOND)
+    before = eng.faders.value(5, eng.faders.page[0][1])
+    eng.handle(PadEvent(_index(14), True, 3000), SECOND + 10 * MS)
+    eng.tick(SECOND + 100 * MS)
+    out = eng.handle(EncoderEvent(1, 5, 0), SECOND + 500 * MS) + eng.tick(SECOND + 501 * MS)
+    assert Remote(16, 5) in _remotes(out)  # pas bruts de l'encodeur 1 : la case NOTE
+    assert not [d for d in _sysex(out) if d[1] == 0x12]  # pas un verrou de CC
+    assert all(not isinstance(m, ControlChange) for _, m in out)
+    assert eng.faders.value(5, eng.faders.page[0][1]) == before
+    assert eng.last_control == "SEQ TRIG1 ENC 1"
+    out = eng.handle(ButtonEvent("PAD_MODE", True), 2 * SECOND)  # sortie de SEQ vers KEYS
+    assert eng.grid_view == 0
+    assert Remote(110, 0) in _remotes(out)  # l'app rend ses écrans aux pages du patch
+
+
+def test_seq_screen_buttons_open_the_synth_zones_in_elektron_order(cfg: Config) -> None:
+    track = cfg.synth.channels[1]  # la partie 2
+    eng = _grid_ready(cfg, track=track)
+    zones = []
+    for i in range(2, 9):
+        out = _remotes(eng.handle(ButtonEvent(f"DISPLAY_{i}", True), SECOND + i * MS))
+        assert out[0] == Remote(102, 1)  # la partie redite
+        zones.append(out[1])
+    # SRC, FLTR, AMP, FX, MOD (ENV puis LFO), OP, MATRIX
+    assert zones == [Remote(103, z) for z in (2, 3, 4, 7, 8, 0, 1)]
+    assert eng.last_control == "SYN2 MTRX" and eng.synth_page
+    leds = eng.leds().buttons
+    assert leds["DISPLAY_8"] == LED_MAX and 0 < leds["DISPLAY_2"] < LED_MAX
+    out = _remotes(eng.handle(EncoderEvent(3, 2, 0), 2 * SECOND))
+    assert Remote(18, 2) in out  # l'encodeur 3 va à la case de l'app
+    out = _remotes(eng.handle(ButtonEvent("BROWSE_RIGHT", True), 2 * SECOND + MS))
+    assert out == [Remote(104, 1)]  # la page suivante de la zone
+    # TRIG depuis une zone, puis une zone depuis TRIG : l'app est prévenue
+    assert _remotes(eng.handle(ButtonEvent("DISPLAY_1", True), 3 * SECOND)) == [Remote(110, 1)]
+    assert eng.grid_zone is None
+    out = _remotes(eng.handle(ButtonEvent("DISPLAY_2", True), 3 * SECOND + MS))
+    assert out == [Remote(110, 0), Remote(102, 1), Remote(103, 2)]
+    eng.track = 5  # une track de la DT2 : la zone ne vaut plus
+    assert not eng.synth_page
+
+
+def test_seq_held_step_and_keyboard_notes_make_a_chord(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    eng.handle(PadEvent(_index(14), True, 3000), SECOND)
+    eng.tick(SECOND + 100 * MS)
+    btn(eng, "NAVIGATE", t=SECOND + 200 * MS)
+    out = press(eng, SECOND + 300 * MS, pad=_index(1))
+    out += press(eng, SECOND + 400 * MS, pad=_index(3))
+    notes = [d for d in _sysex(out) if d[1] == 0x1B]
+    assert [d[:4] + d[5:] for d in notes] == [(0x7D, 0x1B, 4, 1, 1), (0x7D, 0x1B, 4, 1, 0)]
+    assert notes[0][4] != notes[1][4]  # deux notes du clavier
+    assert eng.last_control == f"SEQ NOTE {notes[1][4]}"

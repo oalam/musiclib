@@ -3675,6 +3675,50 @@ question 2 closes). Pas de verrouillage du `FILL`. Les pages `TRIG` et
 `SETUP` de l'app et leurs gestes restent à cadrer (33.C.2 de
 `miss-tables`).
 
+**40.H (codée le 2026-12-31, v0.97.0, 577 tests verts, jamais
+essayée)** : pendant de la 33.C.2 de `miss-tables`
+(`miss-tables/ARBITRAGES.md`, « 33.C », où sont les écarts des pages).
+Exemple : track 13, mode `SEQ`, bouton d'écran 3 : les écrans montrent
+`FILTER1` de la partie 1 ; pad du pas 5 tenu + encodeur 1 : la coupure
+est verrouillée sur ce pas. Bouton 1 : `TRIG1` ; encodeur 4, pad
+toujours tenu : `PROB` du pas 5.
+
+**Arbitré le 2026-12-31** (réponses de l'utilisateur) : pas de bouton
+dédié ; en `SEQ` les boutons d'écran prennent l'ordre des touches du
+Digitone (`TRIG`, `SRC`, `FLTR`, `AMP`, `FX`, `MOD`), les deux restants
+vont au synthé pur (7 `OP`, 8 `MATRIX`), `ENV` passe sous `MOD` ;
+`SETUP` au troisième appui du bouton `TRIG` ; tracks de la DT2 :
+boutons 2 à 8 « rien dans un premier temps » ; accords : la première
+note remplace, les suivantes s'ajoutent.
+
+Code : `Engine.grid_view`, `grid_zone`, `grid_app`, `_grid_screen`,
+`_grid_chord` ; `remote.seq_show` (CC 110), `seq_note` (`7D 1B`),
+`ZONE_MOD`.
+
+**Écarts et choix de la 40.H, à confirmer** :
+
+1. **Quatrième appui du bouton `TRIG`** : retour aux pages de la track
+   (sur une track de la DT2, c'est la seule sortie ; l'arbitrage disait
+   « en boucle » sans la nommer).
+2. **Menu** : GAMME, TRACK, QUANT, PHRASE et `DIV` n'ont plus leur
+   bouton en `SEQ` ; l'appui sur l'encodeur maître les parcourt encore.
+3. **Zone ouverte sur la track 13, puis track de la DT2 sélectionnée** :
+   les écrans reviennent aux pages de la track ; la zone est retrouvée
+   au retour sur une track du synthé. Une page `TRIG` ouverte suit la
+   track sélectionnée.
+4. **SCENE** (bref ou tenu) referme la page `TRIG` et la zone ; au
+   retour en `SEQ`, les pages de la track.
+5. **Encodeurs d'une page `TRIG`** : les pas bruts, sans accélération ;
+   SHIFT et CONTROL sans effet propre. La course de chaque case est
+   posée par l'app (son écart 5).
+6. **Accord** : la note sonne sur la track comme au clavier, et devient
+   la note des prochains trigs de la track. Encodeur ou note avant la
+   fin de la fenêtre de vélocité du pad de pas : la frappe est dite à
+   l'app d'abord (l'écart 7 de la 40.D ne vaut pas ici).
+7. **Écrans de l'app périmés** (app fermée) : la ligne des zones du
+   mode synthé s'affiche à la place, sans les noms de `SEQ`.
+8. **LED des boutons 2 à 8** : éteintes sur une track de la DT2.
+
 **Écarts et choix de la 40.D, à confirmer** :
 
 1. **Valeur de départ d'un verrou de CC** : la valeur de la track, ou

@@ -132,3 +132,15 @@ def test_seq_cc_locks_of_the_dt2_tracks() -> None:
     assert remote.seq_free_cc((0x7D, 0x13, 16, 74)) is None
     assert remote.seq_free_cc((0x7D, 0x13, 2)) is None
     assert {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15} == remote.RELAY_TRACKS
+
+
+def test_seq_pages_and_chord_notes() -> None:
+    assert remote.seq_show(2) == remote.Remote(110, 2)
+    assert remote.seq_show(0) == remote.Remote(110, 0)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_show(4)
+    assert remote.seq_note(16, 5, 60, True).data == (0x7D, 0x1B, 16, 5, 60, 1)
+    assert remote.seq_note(4, 127, 48, False).data == (0x7D, 0x1B, 4, 127, 48, 0)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_note(4, 0, 128, False)
+    assert remote.zone(remote.ZONE_MOD) == remote.Remote(103, 8)

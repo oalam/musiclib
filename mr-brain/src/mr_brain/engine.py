@@ -233,6 +233,10 @@ MidiOut = (
     | PatchSysex
 )
 MODIFIERS = ("MUTE", "SELECT", "SOLO")  # tenus, + pad : commande, pas de note (36.B)
+# 40.H : boutons d'écran en mode SEQ, dans l'ordre des touches du Digitone. Le 1 ouvre les
+# pages TRIG de l'app ; sur une track du synthé, les 2 à 8 ouvrent une zone de l'app.
+GRID_SCREENS = ("TRIG", "SRC", "FLTR", "AMP", "FX", "MOD", "OP", "MTRX")
+GRID_ZONES = (None, 2, 3, 4, 7, remote.ZONE_MOD, 0, 1)  # zones de l'app (`ZONES`), MOD élargie
 # slice 36.A : un seul mode à la fois, on en sort en entrant dans un autre
 Mode = Literal["KEYS", "SEQ", "ARPG", "ASEQ", "SYNTH"]
 KEYBOARD_GROUP = 0  # chromatique, disposition du clavier sans banque
@@ -294,6 +298,7 @@ class _GridHold:
     start: int
     peak: int  # pression la plus forte de la fenêtre de vélocité
     sent: int | None = None  # pression dite à l'app ; None : frappe pas encore envoyée
+    chord: bool = False  # 40.H : une note du clavier a déjà remplacé celles du pas
 
 
 @dataclass
@@ -542,6 +547,8 @@ class Engine:
         self._grid_asked = 0  # instant de la demande
         self._grid_down: dict[int, _GridHold] = {}  # pads de pas tenus
         self._grid_locks: dict[int, int] = {}  # 40.D : CC verrouillés par ce geste, vidé au relâché
+        self.grid_view = 0  # 40.H : page du séquenceur à l'écran, rang de `remote.SEQ_SCREENS`
+        self.grid_zone: int | None = None  # 40.H : bouton d'écran 2 à 8 choisi (rang 1 à 7)
         self._last_note: dict[int, int] = {}  # track → dernière note partie des pads
         # 40.C : source de DUPLICATE ("step" ou "page", track, rang) ; ERASE bref armé
         self._grid_copy: tuple[str, int, int] | None = None
@@ -607,6 +614,21 @@ class Engine:
         if page is None or not self.grid_mode:
             return None
         return page if (page.track, page.page) == (self.track - 1, self.grid_page) else None
+
+    @property
+    def grid_part(self) -> int | None:
+        """40.H : partie du synthé que la track sélectionnée séquence, None pour une track
+        de la DT2."""
+        channels = self.cfg.synth.channels
+        return channels.index(self.track) if self.track in channels else None
+
+    @property
+    def grid_app(self) -> bool:
+        """40.H : en SEQ, les écrans et les encodeurs sont à l'app : une page TRIG ou SETUP
+        est ouverte, ou une zone du synthé sur une track qui le séquence."""
+        if not self.grid_mode or self.selector is not None or self._latched:
+            return False
+        return self.grid_view != 0 or (self.grid_zone is not None and self.grid_part is not None)
 
     @property
     def arp_mode(self) -> bool:
@@ -984,8 +1006,9 @@ class Engine:
 
     @property
     def synth_page(self) -> bool:
-        """Les encodeurs règlent la page de miss-tables : mode synthé."""
-        return self.synth_part is not None
+        """Les encodeurs règlent la page de miss-tables : mode synthé, ou page de l'app
+        ouverte depuis le mode SEQ (40.H)."""
+        return self.synth_part is not None or self.grid_app
 
     # --- modes exclusifs (slice 36.A) ----------------------------------------------
 
@@ -1042,6 +1065,7 @@ class Engine:
                 self.last_control = f"SYN{self.overlay_part + 1}"
             return
         self._scene_down = (self.mode, False)
+        self.grid_view, self.grid_zone = 0, None  # 40.H : SCENE rend les écrans au synthé
         self.mode = "SYNTH"  # rien n'est quitté tant que SCENE est tenu
         # slice 37 : SCENE affiche la page PERF, à l'entrée comme déjà en mode synthé ;
         # aucune zone n'est allumée tant qu'elle est affichée
@@ -1250,6 +1274,10 @@ class Engine:
             return []
         if (part := self.synth_part) is not None:  # 34.C : la page affichée par l'app
             return [(now, m) for m in self._synth_turn(index, delta, part, now)]
+        if self.grid_app:  # 40.H : page TRIG, SETUP ou zone du synthé, réglée par l'app
+            turns = self._synth_turn(index, delta, self.grid_part or 0, now)
+            self.last_control = f"SEQ {self.grid_label} ENC {index}"
+            return [(now, m) for m in turns]
         if self.grid_mode and self._grid_down:
             self._grid_lock(index, delta, now)
             return []
@@ -2779,6 +2807,49 @@ class Engine:
 
     # --- mode SEQ (slice 40.B) : façade du séquenceur de miss-tables ---------------
 
+    @property
+    def grid_label(self) -> str:
+        """40.H : nom de la page de l'app ouverte depuis SEQ, vide sans page."""
+        if self.grid_view:
+            return remote.SEQ_SCREENS[self.grid_view]
+        return GRID_SCREENS[self.grid_zone] if self.grid_zone is not None else ""
+
+    def _grid_screen(self, index: int) -> None:
+        """40.H : bouton d'écran `index` (0 à 7) en SEQ. Le 1 parcourt TRIG1, TRIG2, SETUP
+        puis rend les pages de la track. Les 2 à 8, sur une track du synthé : une zone de
+        l'app (le même bouton renvoyé vaut un appui répété) ; sur une track de la DT2 :
+        rien dans un premier temps (arbitré le 2026-12-31)."""
+        if index == 0:
+            self.grid_view = (self.grid_view + 1) % len(remote.SEQ_SCREENS)
+            self.grid_zone = None
+            self._remote.append(remote.seq_show(self.grid_view))
+            self.last_control = f"SEQ {self.grid_label or 'TRACK PAGES'}"
+        elif (part := self.grid_part) is None:
+            self.last_control = f"SEQ {GRID_SCREENS[index]}: synth tracks only"
+            return
+        else:
+            if self.grid_view:
+                self.grid_view = 0
+                self._remote.append(remote.seq_show(0))
+            self.grid_zone = index
+            zone = GRID_ZONES[index]
+            assert zone is not None
+            self._part_sent = part
+            self._remote += [remote.part(part), remote.zone(zone)]
+            self.last_control = f"SYN{part + 1} {GRID_SCREENS[index]}"
+        self.leds_dirty = True
+
+    def _grid_chord(self, note: int) -> None:
+        """40.H : note frappée au clavier (NAVIGATE tenu), pads de pas tenus. La première
+        note du geste remplace celles du pas, les suivantes s'ajoutent à l'accord."""
+        for hold in self._grid_down.values():
+            if hold.sent is None:
+                self._grid_fire(hold)  # le trig est posé avant sa note
+            self._remote.append(remote.seq_note(hold.track, hold.step, note, not hold.chord))
+            hold.chord = True
+        if self._grid_down:
+            self.last_control = f"SEQ NOTE {note}"
+
     def _grid_lock(self, index: int, delta: int, now: int) -> None:
         """40.D : pad de pas tenu + encodeur sur une track de la DT2. Le CC de la case est
         verrouillé sur les pads tenus, dans l'app ; rien ne part vers la DT2 et la valeur
@@ -2844,6 +2915,8 @@ class Engine:
                 self.leds_dirty = True
             self._grid_sent, self._grid_asked = want, now
             self._remote.append(remote.seq_view(*want))
+            if self.grid_view:  # 40.H : l'app a pu être relancée, sa page est redite
+                self._remote.append(remote.seq_show(self.grid_view))
 
     def _grid_note(self, track: int) -> int:
         """Note d'un trig posé sur `track` : la dernière partie des pads sur cette track,
@@ -2920,6 +2993,9 @@ class Engine:
             self._consumed.add(pad)  # pas de note au relâché dans le mode suivant
         self._grid_down.clear()
         self._grid_locks.clear()
+        if self.grid_view:  # 40.H : l'app rend ses écrans aux pages du patch
+            self._remote.append(remote.seq_show(0))
+        self.grid_view, self.grid_zone = 0, None
 
     def _grid_group(self, index: int, shift: bool) -> None:
         """GROUP n en SEQ : la page n. SHIFT + GROUP n : la séquence s'arrête à la fin de
@@ -3710,7 +3786,13 @@ class Engine:
             # ASEQ : SEQ, VOX, puis les pages de la track, en boucle dans les deux sens
             page = self.faders.page_index
             part = self.synth_part
-            if part is not None:  # mode synthé : la page de la zone
+            if self.grid_app:  # 40.H : la page de la zone ; TRIG et SETUP n'en ont qu'une
+                if not self.grid_view:
+                    self._remote.append(remote.page(step))
+                    self.last_control = f"SEQ {self.grid_label} PAGE"
+                self.leds_dirty = True
+                return
+            elif part is not None:  # mode synthé : la page de la zone
                 self._scene_gesture()
                 self.perf = False  # une flèche de page quitte la page PERF
                 self._remote.append(remote.page(step))
@@ -3765,6 +3847,8 @@ class Engine:
                     self._repeats.clear()
             else:
                 self.repeat_held = True
+        elif name.startswith("DISPLAY_") and self.grid_mode:
+            self._grid_screen(int(name[-1]) - 1)  # 40.H : ordre des touches du Digitone
         elif name.startswith("DISPLAY_") and (part := self.synth_part) is not None:
             self._zone(int(name[-1]) - 1, part)  # 34.C : zone du synthé
         elif name.startswith("DISPLAY_"):  # plus de divisions aux boutons d'écran (34.B)
@@ -3983,6 +4067,8 @@ class Engine:
         self.last_played = (pad, note, vel)
         self.last_hit = (pad, note, vel, now)
         self._last_note[channel + 1] = note  # 40.B : la note d'un trig posé sur cette track
+        if self.grid_mode and self._grid_down:  # 40.H : pad de pas tenu + NAVIGATE + clavier
+            self._grid_chord(note)
         ticks = self.clock.ticks_at(att.start)  # instant de la frappe, pas de la fin de fenêtre
         if ticks is None:  # transport arrêté : immédiat, pas de repeat
             self._sounding[pad] = (channel, note, now)
@@ -4188,6 +4274,12 @@ class Engine:
         if self.transit:  # 35.B : les 8 types de scène, la dernière posée pleine
             for i in range(len(transit.SCENES)):
                 buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.transit_scene else low
+        elif self.grid_mode:  # 40.H : TRIG, puis les zones du synthé sur ses tracks
+            synth = self.grid_part is not None
+            buttons["DISPLAY_1"] = LED_MAX if self.grid_view else low
+            for i in range(1, len(GRID_SCREENS)):
+                glow = LED_MAX if i == self.grid_zone and not self.grid_view else low
+                buttons[f"DISPLAY_{i + 1}"] = glow if synth else 0
         elif self.synth_part is not None:  # 34.C : les 8 zones du synthé, la choisie pleine
             for i in range(len(ZONES)):
                 buttons[f"DISPLAY_{i + 1}"] = LED_MAX if i == self.zone else low

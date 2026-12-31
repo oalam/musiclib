@@ -15,13 +15,16 @@ from pathlib import Path
 CHANNEL = 16  # canal réservé du port, de 1 à 16, hors des canaux des parties
 CC_ENCODER = 16  # 16 à 23 : encodeurs 1 à 8, pas bruts en relatif (réglage à crans)
 CC_PART = 102  # 0 : partie 1, 1 : partie 2
-CC_ZONE = 103  # 0 à 7 : zone du bouton d'écran 1 à 8
+CC_ZONE = 103  # 0 à 7 : zone du bouton d'écran 1 à 8 ; 8 : zone MOD élargie (`ZONE_MOD`)
 CC_PAGE = 104  # valeur relative : page suivante ou précédente
 CC_BROWSER = 105  # 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermée (34.E)
 CC_PATCH = 106  # valeur relative : patch suivant ou précédent dans la famille, un cran chacun
 CC_FAMILY = 107  # valeur relative : famille suivante ou précédente
 CC_PERF = 108  # 127 : page PERF, les macros 1 à 4 des deux parties (slice 37)
 CC_AIM = 109  # 127 : visée d'un LFO armée (AUTO WRITE tenu), 0 : relâchée (slice 41)
+CC_SEQ_PAGE = 110  # page du séquenceur à l'écran : 0 aucune, 1 TRIG1, 2 TRIG2, 3 SETUP (40.H)
+ZONE_MOD = 8  # zone MOD élargie de l'app : ENV 1 à 3 puis LFO, STEPS, MOD (40.H)
+SEQ_SCREENS = ("", "TRIG1", "TRIG2", "SETUP")
 MAX_STEPS = 63  # pas par message, dans un sens ou dans l'autre
 CC_ENCODER_FAST = 24  # 24 à 31 : les mêmes, pas accélérés (réglage continu)
 CC_ENCODER_FINE = 32  # 32 à 39 : les mêmes, SHIFT tenu, pas bruts (réglage fin)
@@ -203,6 +206,12 @@ SYSEX_SEQ_STEPS = 0x19  # 7D 19 <track> <longueur - 1> : longueur au pas près, 
 SEQ_SPEEDS = ("1/8X", "1/4X", "1/2X", "3/4X", "1X", "3/2X", "2X")  # `seq::speedNames` de l'app
 
 
+def seq_note(track: int, step: int, note: int, replace: bool) -> PatchSysex:
+    """Note frappée au clavier, pad de pas tenu (33.C.2 de miss-tables) : `replace`, elle
+    remplace les notes du pas ; sinon elle s'ajoute à l'accord (4 notes au plus)."""
+    return _seq(0x1B, track, step, note, int(replace))
+
+
 def seq_fill(on: bool) -> PatchSysex:
     """`FILL` tenu : les trigs `FILL ON` de toutes les séquences jouent, les `FILL OFF`
     se taisent."""
@@ -321,6 +330,14 @@ def part(index: int) -> Remote:
 def zone(index: int) -> Remote:
     """Bouton d'écran `index` (0 à 7). La même zone renvoyée vaut un appui répété."""
     return Remote(CC_ZONE, index)
+
+
+def seq_show(page: int) -> Remote:
+    """Page du séquenceur que l'app dessine (33.C.2 de miss-tables) : rang de `SEQ_SCREENS`,
+    0 pour rendre les écrans aux pages de la track."""
+    if not 0 <= page < len(SEQ_SCREENS):
+        raise SeqRangeError(f"SEQ page {page}")
+    return Remote(CC_SEQ_PAGE, page)
 
 
 def perf() -> Remote:
