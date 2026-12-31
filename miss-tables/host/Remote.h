@@ -28,22 +28,23 @@ namespace misstables::host::remote
     inline constexpr int ccEncoderFine = 32; // 32 a 39 : les memes, SHIFT tenu, pas bruts (reglage fin)
     inline constexpr int ccEncoderAlt = 40;  // 40 a 47 : les memes, CONTROL tenu, pas bruts : le Ctrl du clavier (slice 25)
     inline constexpr int ccPart = 102;       // 0 : partie 1, 1 : partie 2
-    inline constexpr int ccZone = 103;       // 0 a 7 : zone du bouton d'ecran 1 a 8
+    inline constexpr int ccZone = 103;       // 0 a 7 : zone du bouton d'ecran 1 a 8 ; 8 : zone MOD elargie (ENV puis LFO, 33.C.2)
     inline constexpr int ccPage = 104;       // valeur relative : page suivante ou precedente
     inline constexpr int ccBrowser = 105;    // 127 : liste des patchs ouverte (BROWSE tenu), 0 : fermee (21.E)
     inline constexpr int ccPatch = 106;      // valeur relative : patchs plus loin dans la famille, un par cran
     inline constexpr int ccFamily = 107;     // valeur relative : famille suivante ou precedente
     inline constexpr int ccPerf = 108;       // 127 : page PERF, les macros des deux parties (slice 23)
     inline constexpr int ccAim = 109;        // 127 : visee armee (AUTO WRITE tenu), 0 : relachee (slice 32.B)
+    inline constexpr int ccSeqPage = 110;    // page du sequenceur a l'ecran (33.C.2) : 0 aucune, 1 TRIG1, 2 TRIG2, 3 SETUP
 
     struct Command
     {
-        enum class Kind { part, zone, page, turn, browser, patch, family, perf, aim };
+        enum class Kind { part, zone, page, turn, browser, patch, family, perf, aim, seqPage };
         // raw : pour une case a crans ; fast : pour une case continue ; fine : reglage fin, toute case ;
         // alt : CONTROL tenu, ce que la case porte (l'effet d'une case FX), comme Ctrl au clavier.
         enum class Scale { raw, fast, fine, alt };
         Kind kind = Kind::part;
-        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7 ; browser : 1 ouverte, 0 fermee ; aim : 1 armee, 0 relachee
+        int index = 0;     // part : 0 ou 1 ; zone : 0 a 7 ; turn : encodeur 0 a 7 ; browser : 1 ouverte, 0 fermee ; aim : 1 armee, 0 relachee ; seqPage : 0 a 3
         int steps = 0;     // page, family : +1 ou -1 ; turn : pas de la facade, signes ; patch : crans, signes
         Scale scale = Scale::raw; // turn
     };
@@ -76,7 +77,7 @@ namespace misstables::host::remote
             out = {Command::Kind::part, value, 0, Command::Scale::raw};
             return true;
         }
-        if (cc == ccZone && value < 8)
+        if (cc == ccZone && value <= 8) // 8 : la zone MOD elargie (Facade::modZone, 33.C.2)
         {
             out = {Command::Kind::zone, value, 0, Command::Scale::raw};
             return true;
@@ -104,6 +105,11 @@ namespace misstables::host::remote
         if (cc == ccPerf && value == 127)
         {
             out = {Command::Kind::perf, 0, 0, Command::Scale::raw};
+            return true;
+        }
+        if (cc == ccSeqPage && value <= 3)
+        {
+            out = {Command::Kind::seqPage, value, 0, Command::Scale::raw};
             return true;
         }
         if (cc == ccAim && (value == 0 || value == 127))
@@ -242,10 +248,13 @@ namespace misstables::host::remote
     inline constexpr std::uint8_t sysexSeqFill = 0x1a;
     inline constexpr std::uint8_t sysexSeqSpeed = 0x18;
     inline constexpr std::uint8_t sysexSeqSteps = 0x19;
+    //   F0 7D 1B <track> <pas> <note> <0 ou 1> F7 : note frappee au clavier pad de pas
+    //     tenu (33.C.2) ; 1 : elle remplace les notes du pas, 0 : elle s'ajoute a l'accord
+    inline constexpr std::uint8_t sysexSeqNote = 0x1b;
 
     struct SeqRequest
     {
-        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc, speed, steps, fill };
+        enum class Kind { press, pressure, release, view, length, copyStep, copyPage, copyTrack, clear, write, lockCc, speed, steps, fill, note };
         Kind kind = Kind::view;
         int track = 0;
         int step = 0;  // view : la page ; length : le nombre de pages
@@ -256,6 +265,7 @@ namespace misstables::host::remote
         // track = la source, step = la cible. clear : step = l'etendue
         // (seq::Sequencer::clearStep...), value = le rang. write : step,
         // value = la velocite, note, extra.
+        // note (33.C.2) : value = la note, note = 1 si elle remplace celles du pas.
     };
 
     // Un SysEx entier, F0 et F7 compris. Faux : ce n'en est pas un (autre
@@ -294,6 +304,8 @@ namespace misstables::host::remote
             out = {SeqRequest::Kind::speed, track, step, 0, 0};
         else if (data[2] == sysexSeqFill && size == 6 && step <= 1)
             out = {SeqRequest::Kind::fill, track, step, 0, 0};
+        else if (data[2] == sysexSeqNote && size == 8 && data[6] <= 1)
+            out = {SeqRequest::Kind::note, track, step, data[5], data[6]};
         else if (data[2] == sysexSeqSteps && size == 6)
             out = {SeqRequest::Kind::steps, track, step + 1, 0, 0};
         else if (data[2] == sysexSeqWrite && size == 9 && data[5] >= 1 && data[6] >= 1)

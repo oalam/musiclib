@@ -1056,15 +1056,39 @@ Cadrage, arbitrages et tranches : `ARBITRAGES.md`, « Slice 33 ». En
 service dans le code : le modèle, la lecture, le fichier et les
 messages des pads, les verrous, la sauvegarde par pattern (33.F) et le
 multiplicateur de vitesse (33.H), les valeurs de la page `TRIG` dans la
-lecture et le fichier (33.C.1). Les pages `TRIG` et `SETUP` elles-mêmes
-(33.C.2) et le manuel (33.I) sont à venir.
+lecture et le fichier (33.C.1), les pages `TRIG1`, `TRIG2` et `SETUP`
+(33.C.2, v0.97.0, jamais essayées). Le manuel (33.I) est à venir.
+
+- **Pages `TRIG1`, `TRIG2`, `SETUP`** (33.C.2, `host/TrigPages`) :
+  ouvertes par `mr-brain` (`CC 110` du canal 16 : 0 aucune, 1, 2, 3),
+  elles prennent les deux écrans et les 8 encodeurs ; pas d'édition
+  sans la MK2. Une case à la place de son encodeur, comme sur le
+  Digitone II :
+
+  | Page | A | B | C | D | E | F | G | H |
+  |---|---|---|---|---|---|---|---|---|
+  | `TRIG1` | `NOTE` | `VEL` | `LEN` | `PROB` | | | `FILL` | `COND` |
+  | `TRIG2` | `RTRG` | `VFAD` | `LEN` | `RATE` | `MICR` | | | |
+  | `SETUP` | | | | | `LENGTH` | `SPEED` | | |
+
+  Pad de pas tenu sur un trig : les cases montrent et règlent ce pas
+  (bandeau `STEP 7`), qui reste posé au relâché. Sans pad tenu
+  (bandeau `NEXT TRIGS`) : `LEN`, `PROB` et les quatre cases du retrig
+  règlent les valeurs des prochains trigs posés sur la track, rangées
+  dans le fichier (clé `next`) ; `NOTE` et `VEL` viennent de la frappe
+  (`KB`, `PAD`) ; `FILL`, `COND` et `MICR` montrent un cadenas. `LEN` :
+  46 crans, de 1/8 à 128 pas (`INF` pour le retrig). `SETUP` : longueur
+  au pas près (1 à 128) et vitesse de la track. Places vides : `LFO.T`,
+  `FLT.T`, `PTIM`, `PORT` (le moteur ne les joue pas).
+- **Accords** (33.C.2) : `F0 7D 1B <track> <pas> <note> <0 ou 1> F7`.
+  Pad de pas tenu, NAVIGATE tenu sur la MK2 : la première note frappée
+  remplace celles du pas, les suivantes s'ajoutent, 4 au plus.
 
 - **Valeurs de trig** (33.C.1, v0.96.0) : par pas, probabilité,
   condition (`PRE`, `NEI`, `1ST`, `LST`, `A:B` et leurs contraires),
   `FILL` (`F0 7D 1A 00 <0 ou 1> F7`, bouton STEP de la MK2 tenu),
   micro-décalage en 24es de pas, retrig (cadence 1/1 à 1/80, durée,
-  fondu de vélocité). Posées par le fichier seulement tant que la page
-  n'existe pas. Écarts : `ARBITRAGES.md`, « 33.C ».
+  fondu de vélocité). Écarts : `ARBITRAGES.md`, « 33.C ».
 
 - **Sauvegarde par pattern** (33.F, v0.94.0, `seq::Store`) : `mr-brain`
   annonce le fichier du projet puis, à chaque Program Change de la DT2,
@@ -1846,7 +1870,7 @@ ARBITRAGES.md, sous le même nom.
 | 30 | chaîne d'effets par défaut, plus de case à `OFF` | 0.84.0 | codée le 2026-12-30, jamais essayée |
 | 31 | effets `CLIP` et `EQ`, plafond de sortie en crête vraie | 0.85.0 | 31.A à 31.D codées le 2026-12-30, jamais écoutées ; 31.E à cadrer |
 | 32 | cible et profondeur sur la page `LFOn`, viser en tournant | 0.86.0, 0.87.0 | codée le 2026-12-30, jamais essayée |
-| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0 à 0.96.0 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.D, 33.E, 33.G codées ; 33.F (sauvegarde par pattern, v0.94.0) et 33.H (vitesse par track, v0.95.0) codées le 2026-12-30, jamais essayées ; 33.C.1 (valeurs de trig : modèle, lecture, fichier, v0.96.0) codée ; 33.C.2 (pages `TRIG` et `SETUP`) et 33.I à venir |
+| 33 | séquenceur `SEQ` dans l'app : une séquence par track, 8 pages de 16 pas, page `TRIG`, verrous, sauvegarde par pattern | 0.88.0 à 0.97.0 | arbitrée le 2026-12-30 (ARBITRAGES.md, « Slice 33 ») ; 33.A (modèle, lecture, fichier) et 33.B (messages des pads, état de la page) codées, jamais essayées ; 33.D, 33.E, 33.G codées ; 33.F (sauvegarde par pattern, v0.94.0) et 33.H (vitesse par track, v0.95.0) codées le 2026-12-30, jamais essayées ; 33.C.1 (valeurs de trig : modèle, lecture, fichier, v0.96.0) codée ; 33.C.2 (pages `TRIG1`, `TRIG2`, `SETUP`, accords, v0.97.0) codée le 2026-12-31, jamais essayée ; 33.I à venir |
 | à venir | hôte du Pi 5 ; `LINK` et split (en suspens, slice 21) ; scènes | | à cadrer, ordre non arbitré |
 
 ## Questions ouvertes

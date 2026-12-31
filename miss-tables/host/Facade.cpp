@@ -114,6 +114,33 @@ namespace misstables::host
 
     void Facade::pressZone(int zone)
     {
+        if (zone == modZone)
+        {
+            // ENV puis LFO, STEPS, MOD : arrive au bout de l'une, l'appui passe a l'autre.
+            constexpr int envZone = 5, lfoZone = 6;
+            const int now = this->zone();
+            if (now != envZone && now != lfoZone)
+            {
+                pressZone(modLast_);
+                return;
+            }
+            const Zone& here = zones[static_cast<std::size_t>(now)];
+            const Module& shown = modules_[static_cast<std::size_t>(module_)];
+            const ZoneEntry& last = here.entries[static_cast<std::size_t>(here.count - 1)];
+            const bool end = last.module == shown.name && (!last.walk || shown.shown + 1 >= static_cast<int>(shown.pages.size()));
+            if (!end)
+            {
+                pressZone(now);
+                return;
+            }
+            modLast_ = now == envZone ? lfoZone : envZone;
+            module_ = zoneFirst(modLast_);
+            modules_[static_cast<std::size_t>(module_)].shown = 0;
+            zoneLast_[static_cast<std::size_t>(modLast_)] = module_;
+            rest_.fill(0);
+            touched_ = -1;
+            return;
+        }
         if (zone < 0 || zone >= zoneCount)
             return;
         const Zone& z = zones[static_cast<std::size_t>(zone)];

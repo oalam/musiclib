@@ -688,6 +688,36 @@ cases et leurs pictogrammes, restent à relever avant de dessiner.
   en mode par track, `CHANGE` et `RESET` pour le pattern. Longueur de
   track de 2/16 à 128/128.
 
+### Pages TRIG, micro timing, PAGE SETUP : relevé des figures (2026-12-31)
+
+Figures des pages 48, 49, 57 et 58 du même manuel, lues sur les
+captures (128 x 64) [E]. Chaque page : bandeau, case de la track
+(`SYN 1`) et fader `LEV` à gauche, puis deux rangées de quatre cases,
+encodeurs A à D en haut, E à H en bas.
+
+| Page | A | B | C | D | E | F | G | H |
+|---|---|---|---|---|---|---|---|---|
+| « Trig Parameters (1/2) » | `NOTE` : cadre, `C 5` et `(60)` | `VEL` : fader | `LEN` : cadran | `PROB` : `100%` en clair | `LFO.T` : pilule | `FLT.T` : pilule | `FILL` : cadenas | `COND` : cadenas |
+| « Retrig Parameters (2/2) » | `RTRG` : pilule | `VFAD` : cadran, aiguille en haut à 0 | `LEN` : `1/16` dans un cadre | `RATE` : `1/32` dans un cadre | carré pointillé (libre) | carré pointillé (libre) | `PTIM` : cadran | `PORT` : pilule |
+
+- **Cadenas** : `FILL` et `COND` ne se règlent que trig tenu ; trig
+  tenu sans valeur, la case écrit `---`.
+- **Points de page** : deux points au bord droit, le courant en carré.
+- **MICRO TIMING** : fenêtre surgissante, règle graduée de 49 traits
+  (un grand au centre et tous les 6), curseur dessous, valeur
+  `+1/384` : l'unité est le 384e de ronde, soit un 24e de pas.
+- **SEQUENCER PAGE SETUP**, mode PER PATTERN : `LENGTH` (`16/16`,
+  encodeur E) et `SPEED` (`1x`, encodeur F) sous un crochet
+  `PATTERN` ; mode PER TRACK : `LENGTH` et `SPEED` sous un crochet
+  `TRK.1`, `CHANGE` (`OFF`, G) et `RESET` (`16`, H) sous `PATTERN`. La
+  lettre de l'encodeur entre parenthèses sous chaque valeur ; en bas,
+  `Fn+Y: PER TRACK`.
+
+Repris dans `miss-tables` le 2026-12-31 (v0.97.0, `host/TrigPages`) :
+la place des cases, le cadre de `NOTE`, `LEN` et `RATE` du retrig, le
+fader, le cadran, la pilule, le cadenas, `PROB` en clair, `LENGTH` et
+`SPEED` sur E et F. Écarts : `ARBITRAGES.md`, « 33.C ».
+
 Repris dans `miss-tables` le 2026-12-26 (v0.60.0) : `SPD`, `MULT`,
 `FADE`, `MODE`, `WAVE` / `SPH`. `DEST` et `DEP` n'existent pas sur la
 page `LFOn` (les routes sont à part, slice 8.H) ; le dessin de `DEST`

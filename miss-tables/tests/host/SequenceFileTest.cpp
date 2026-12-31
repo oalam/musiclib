@@ -293,3 +293,23 @@ TEST_CASE("fichier des sequences : valeurs de la page TRIG ecrites et relues (33
     CHECK(seq::condFromName("9:9") == -1);
     CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"steps":{"1":{"notes":[48],"cond":"FILL"}}}}}}})", read).empty());
 }
+
+TEST_CASE("fichier des sequences : valeurs des prochains trigs ecrites et relues (33.C.2)", "[host][seqfile]")
+{
+    seq::Bank bank = sample();
+    auto& track = bank["A01"][static_cast<std::size_t>(seq::trackOfPart(0))];
+    track.next.length = 0.5f;
+    track.next.prob = 80;
+    track.next.retrig = 1;
+    track.next.retrigRate = 7;
+    track.next.retrigFade = 16;
+    track.next.retrigLength = seq::maxLength;
+    const std::string text = seq::bankJson(bank);
+    CHECK(text.find("\"next\"") != std::string::npos);
+    CHECK(text.find("\"rate\": \"1/12\"") != std::string::npos);
+    seq::Bank read;
+    REQUIRE(seq::parseBank(text, read).empty());
+    CHECK(read == bank);
+    CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"next":{"cond":"1:2"},"steps":{}}}}}})", read).empty());
+    CHECK_FALSE(seq::parseBank(R"({"version":1,"patterns":{"A01":{"tracks":{"part1":{"length":16,"next":{"prob":101},"steps":{}}}}}})", read).empty());
+}

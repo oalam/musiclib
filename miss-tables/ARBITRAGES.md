@@ -10456,7 +10456,7 @@ par rangées, pad tenu + encodeur = verrou, copie par DUPLICATE).
 |---|---|---|
 | 33.A (codée le 2026-12-30) | séquence d'une partie dans l'app : pages, longueur, pas (`NOTE`, `VEL`, `LEN`, `AT`), lecture sur la clock, fichier lu et écrit ; tests sans MK2 | |
 | 33.B (codée le 2026-12-30, côté app et table de `remote.py`) | messages avec `mr-brain` : pads, LED, page affichée (proposition 24) | 33.A |
-| 33.C (33.C.1 codée le 2026-12-30, v0.96.0 : modèle, lecture, fichier ; 33.C.2 à venir : pages `TRIG` et `SETUP`, gestes) | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
+| 33.C (33.C.1 codée le 2026-12-30, v0.96.0 : modèle, lecture, fichier ; 33.C.2 codée le 2026-12-31, v0.97.0 : pages `TRIG1`, `TRIG2`, `SETUP`, accords) | page `TRIG` : probabilité, conditions, micro-décalage, retrig, pictogrammes du Digitone | 33.A |
 | 33.D | verrous des parties (propositions 13 à 15, 17, 18) | 33.B |
 | 33.E (codée le 2026-12-30, v0.90.0, sauf le collage d'un pattern à l'autre) | copier, coller, vider ; copie d'un `ARPG` ou d'une `ASEQ` | 33.B |
 | 33.F (codée le 2026-12-30, v0.94.0) | sauvegarde par pattern et chargement au Program Change | 33.A, slice 39 de `mr-brain` |
@@ -10832,7 +10832,7 @@ longueur au pas près sur une page `SETUP` rendue par l'app.
 4. **Page `SETUP`** : pas encore dessinée ; les messages `7D 18` et
    `7D 19` existent, `mr-brain` ne les émet pas (33.C).
 
-### 33.C : page `TRIG` (33.C.1 codée le 2026-12-30, v0.96.0, jamais essayée ; 33.C.2 à venir)
+### 33.C : page `TRIG` (33.C.1 codée le 2026-12-30, v0.96.0 ; 33.C.2 codée le 2026-12-31, v0.97.0 ; jamais essayées)
 
 Relevé du manuel : `DIGITONE.md`, « Pages TRIG, retrig, micro timing,
 PAGE SETUP ». Exemple de ce que la 33.C.1 joue, écrit à la main dans
@@ -10865,21 +10865,73 @@ mi-vélocité.
    `LEN` ; le trig suivant de la track l'arrête ; `len` 128 = `INF` ;
    en fondu entrant, le premier coup part déjà atténué. Autorisé sur
    les tracks de la DT2 (le Digitone le refuse aux tracks MIDI).
-8. **`LFO.T`, `FLT.T`, `PTIM`, `PORT`** : pas dans le modèle ; à
-   trancher avec la 33.C.2 (le moteur n'a pas de relance du LFO ni de
-   portamento par trig).
+8. **`LFO.T`, `FLT.T`, `PTIM`, `PORT`** : pas dans le modèle (le moteur
+   n'a pas de relance du LFO ni de portamento par trig). Tranché le
+   2026-12-31 : places laissées vides sur les pages (33.C.2).
 9. **`FILL`** : tenu seulement, pas de verrouillage ni de fill d'un
    cycle.
 10. **Tirage de `PROB`** : un générateur par séquenceur, graine fixe au
     lancement.
 
-**33.C.2, à cadrer et coder** : pages `TRIG1`, `TRIG2` et `SETUP`
-dessinées par l'app (relevé des figures du manuel d'abord) ; pad de pas
-tenu + encodeur règle la valeur du pas, sans pad tenu les valeurs des
-prochains trigs (proposition 12) ; case du micro-décalage sur la TRIG
-PAGE 2 ; accès aux pages depuis la MK2 ; `LEN` en crans du Digitone ;
-accords (pad tenu + clavier sous NAVIGATE) ; émission de `7D 18` et
-`7D 19` par la page `SETUP`.
+**33.C.2 (codée le 2026-12-31, v0.97.0, 520 tests verts, jamais
+essayée).** Exemple : track 5, mode `SEQ`, bouton d'écran 1. Les écrans
+montrent `T05 TRIG 1/2`, bandeau `NEXT TRIGS` ; l'encodeur D ramène
+`PROB` à 75 % : les trigs posés ensuite sur la track 5 naissent à
+75 %. Pad du pas 7 tenu : bandeau `STEP 7`, les cases montrent ce pas ;
+l'encodeur H pose `1:2` dans `COND`, sur ce pas seulement.
+
+**Arbitré le 2026-12-31** (réponses de l'utilisateur) :
+
+- **Accès** : en mode `SEQ`, les boutons d'écran de la MK2 prennent
+  l'ordre des touches du Digitone : 1 `TRIG` (appuis répétés : `TRIG1`,
+  `TRIG2`, `SETUP`), puis sur les tracks 13 et 14 : 2 `SRC`, 3 `FLTR`,
+  4 `AMP`, 5 `FX`, 6 `MOD`, 7 `OP`, 8 `MATRIX`. `ENV` passe sous `MOD` :
+  la zone MOD élargie (`CC 103` valeur 8) enchaîne `LFO 1` à `4`,
+  `STEPS`, `MOD`, puis `ENV 1` à `3`. Tracks de la DT2 : boutons 2 à 8
+  sans effet dans un premier temps. Gestes : slice 40.H de `mr-brain`.
+- **Accords** : pad de pas tenu + NAVIGATE, la première note frappée
+  remplace celles du pas, les suivantes s'ajoutent, 4 au plus.
+- **`LFO.T`, `FLT.T`, `PTIM`, `PORT`** : places laissées vides (écart 8
+  de la 33.C.1 clos) ; le micro-décalage sur l'encodeur E de `TRIG2`.
+
+**Ce qui est codé** : `host/TrigPages` (cases, valeurs en clair,
+dessin, `Turner`) ; `Sequencer::turnTrig`, `trig`, `setNote` ;
+`seq::Next`, `seq::lengthAt` ; clé `next` du fichier ; `CC 110` (page
+du séquenceur), SysEx `7D 1B` (note d'un pas tenu) ; `Facade::modZone`.
+
+**Écarts et choix de la 33.C.2, à confirmer** :
+
+1. **Crans de `LEN`** : le manuel du Digitone ne donne pas sa table
+   (« 0,125 à INF »). Posés ici : 8 crans de 1/8 à 1 pas, 12 jusqu'à 4
+   (par quarts), 12 jusqu'à 16 (par pas), 14 jusqu'à 128 (par
+   demi-mesures), soit 8 + 12 + 12 + 14 = 46 crans. Une durée d'un
+   fichier hors des crans va au cran le plus proche au premier tour.
+2. **Sans pad tenu** : `NOTE` et `VEL` ne se règlent pas (la note vient
+   du clavier, la vélocité de la frappe : proposition 6), elles
+   s'écrivent `KB` et `PAD`. `FILL`, `COND` et `MICR` ne se posent que
+   sur un trig tenu, cadenas du Digitone ; `PROB`, `LEN` et le retrig
+   sont des valeurs des prochains trigs, pas une valeur de track lue à
+   chaque passage comme sur le Digitone : changer `PROB` sans pad tenu
+   ne touche pas les trigs déjà posés.
+3. **Valeurs des prochains trigs** : par track, rangées avec le pattern
+   (clé `next` du fichier, écrite seulement quand elle s'écarte du
+   départ) ; les retoucher marque le pattern `UNSAVED`.
+4. **Plusieurs pads tenus** : tous sont réglés, le premier est montré.
+   `NOTE` transpose l'accord entier, borné pour qu'il reste entier.
+5. **Courses des encodeurs** (pas bruts par cran) : `NOTE`, `FILL`,
+   `RTRG`, `RATE`, `SPEED` 64 ; `LEN` 24 ; `COND`, `MICR` 16 ; `PROB`
+   10 ; `VEL`, `VFAD`, `LENGTH` 8. SHIFT : sans effet de finesse.
+6. **`SETUP`** : mode PER TRACK seul (pas de longueur de pattern,
+   écart 3 de la 33.H) ; les encodeurs sont relayés à l'app, qui règle
+   elle-même : `mr-brain` n'émet toujours pas `7D 18` ni `7D 19`.
+7. **Dessin** : les places vides ne sont pas dessinées (pas de carré
+   pointillé) ; la police de l'écran n'a ni parenthèse ni virgule
+   (`E`, `F` sous les valeurs de `SETUP`) ; pas de fenêtre surgissante
+   du micro timing, une case `MICR` en 24es de pas (de -23 à 23).
+8. **Pad de pas tenu sur une page du patch** : le tour reste un verrou
+   (33.D.2) ; sur une page `TRIG`, il règle le trig.
+9. **Sans MK2** : les pages ne s'ouvrent pas (pas d'édition sans MK2,
+   question 7).
 
 **Hors périmètre de la 33.D** : verrou sans trig, verrou du patch entier
 par pas, verrous des tracks de la DT2 (33.G), page `TRIG` (33.C).

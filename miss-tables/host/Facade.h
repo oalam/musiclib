@@ -60,11 +60,17 @@ namespace misstables::host
         // qu'il avait. Appui repete : l'exemplaire suivant de MATRIX, FILTER,
         // ENV et LFO (leurs pages), puis le module suivant de la zone, en
         // boucle ; OP, SRC, MIXER, RESO, AMP, STEPS, MOD, FX et FXSET gardent leur page, que
-        // stepPage parcourt. Hors de 0 a 7 : rien.
+        // stepPage parcourt. Hors de 0 a 7 : rien, sauf modZone (plus bas).
         // Zone FX (slice 26.B) : depuis une autre zone, toujours les 8 cases ;
         // depuis le menu des reglages, retour aux 8 cases. Tant que mr-brain
         // n'envoie pas SHIFT + bouton d'ecran 8 (a cadrer de son cote),
         // l'appui repete sur les 8 cases ouvre le menu des reglages.
+        // Zone MOD elargie (33.C.2, bouton MOD de la MK2 en mode SEQ, arbitre le
+        // 2026-12-31) : `zone` = modZone parcourt les enveloppes ENV 1 a 3
+        // puis LFO, STEPS et MOD comme une seule zone, en boucle. Depuis une
+        // autre zone : celle des deux (ENV ou LFO) vue la derniere fois, LFO
+        // au depart.
+        static constexpr int modZone = zoneCount;
         void pressZone(int zone);
 
         // Menu des reglages des effets (ARBITRAGES.md, slice 26, « Pages de
@@ -244,6 +250,7 @@ namespace misstables::host
         int fx_ = 0; // rang du module FX, les 8 cases
         int fxSet_ = 0; // rang du module FXSET, le menu des reglages des effets
         std::array<int, zoneCount> zoneLast_{}; // module montre par chaque zone a sa derniere visite
+        int modLast_ = 6; // zone MOD elargie : la zone (ENV = 5, LFO = 6) vue la derniere fois
         int moduleNamed(std::string_view name) const; // rang d'un module, 0 s'il manque
         int zoneFirst(int zone) const;                // rang du premier module d'une zone
         // Remplace les pages du module `module` ; vrai : la page affichee a change.

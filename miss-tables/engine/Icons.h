@@ -295,6 +295,12 @@ namespace misstables::icon
     // patch ou de la partie, et la valeur prend la place du nom sous le dessin.
     void drawPage(screen::Screen& left, screen::Screen& right, const Page& page, const Patch& patch, const Live* live = nullptr, const Marks& marks = {});
 
+    // Pictogramme (v de 0 a 1) et valeur dans un cadre ouvert, coin haut
+    // gauche de la vignette en (x, y), pour une page qui ne lit pas un patch
+    // (pages TRIG du sequenceur, host/TrigPages.h, slice 33.C.2).
+    void drawSignAt(screen::Screen& screen, int x, int y, Sign sign, float v);
+    void drawNumberAt(screen::Screen& screen, int x, int y, const std::string& text);
+
     // Page PERF (ARBITRAGES.md, slice 23) : les macros 1 a 4 des deux
     // parties, ecran gauche pour la partie 1, droit pour la partie 2. Hors
     // des pages d'un patch : elle ne depend pas de la partie visee.

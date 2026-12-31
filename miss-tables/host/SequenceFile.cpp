@@ -210,9 +210,47 @@ namespace misstables::host::seq
                     throw Refusal(where + ".speed: one of 1/8X, 1/4X, 1/2X, 3/4X, 1X, 3/2X, 2X expected");
                 sequence.speed = static_cast<std::uint8_t>(speed);
             }
+            // Valeurs des prochains trigs (33.C.2) : seules les cles ecartees du depart sont ecrites.
+            if (node.contains("next"))
+            {
+                const json& next = node["next"];
+                if (!next.is_object())
+                    throw Refusal(where + ".next: object expected");
+                const auto length = [&](const json& value, const std::string& name)
+                {
+                    if (!value.is_number() || value.get<double>() < static_cast<double>(minLength) || value.get<double>() > static_cast<double>(maxLength))
+                        throw Refusal(where + ".next." + name + ": number from 0.0625 to 128 expected");
+                    return value.get<float>();
+                };
+                for (const auto& [key, value] : next.items())
+                {
+                    if (key == "len")
+                        sequence.next.length = length(value, key);
+                    else if (key == "prob")
+                        sequence.next.prob = static_cast<std::uint8_t>(integer(value, 0, 100, where + ".next.prob"));
+                    else if (key == "rtrg")
+                        sequence.next.retrig = static_cast<std::uint8_t>(integer(value, 0, 1, where + ".next.rtrg"));
+                    else if (key == "rate")
+                    {
+                        int rate = -1;
+                        for (int i = 0; i < retrigRates && value.is_string(); ++i)
+                            if (value.get<std::string>() == "1/" + std::to_string(retrigDens[static_cast<std::size_t>(i)]))
+                                rate = i;
+                        if (rate < 0)
+                            throw Refusal(where + ".next.rate: 1/1 to 1/80 expected");
+                        sequence.next.retrigRate = static_cast<std::uint8_t>(rate);
+                    }
+                    else if (key == "rlen")
+                        sequence.next.retrigLength = length(value, key);
+                    else if (key == "vfad")
+                        sequence.next.retrigFade = static_cast<std::int8_t>(integer(value, -64, 64, where + ".next.vfad"));
+                    else
+                        throw Refusal(where + ".next: unknown key \"" + key + "\"");
+                }
+            }
             for (const auto& [key, value] : node.items())
             {
-                if (key == "length" || key == "speed")
+                if (key == "length" || key == "speed" || key == "next")
                     continue;
                 if (key != "steps")
                     throw Refusal(where + ": unknown key \"" + key + "\"");
@@ -356,6 +394,25 @@ namespace misstables::host::seq
                 node["length"] = sequence.length;
                 if (sequence.speed != speedDefault && sequence.speed < speeds)
                     node["speed"] = speedNames[sequence.speed];
+                if (!(sequence.next == Next{}))
+                {
+                    const Next start;
+                    const auto rounded = [](float value) { return std::round(static_cast<double>(value) * 10000.0) / 10000.0; };
+                    ordered next;
+                    if (sequence.next.length != start.length)
+                        next["len"] = rounded(sequence.next.length);
+                    if (sequence.next.prob != start.prob)
+                        next["prob"] = static_cast<int>(sequence.next.prob);
+                    if (sequence.next.retrig != start.retrig)
+                        next["rtrg"] = static_cast<int>(sequence.next.retrig);
+                    if (sequence.next.retrigRate != start.retrigRate && sequence.next.retrigRate < retrigRates)
+                        next["rate"] = "1/" + std::to_string(retrigDens[sequence.next.retrigRate]);
+                    if (sequence.next.retrigLength != start.retrigLength)
+                        next["rlen"] = rounded(sequence.next.retrigLength);
+                    if (sequence.next.retrigFade != start.retrigFade)
+                        next["vfad"] = static_cast<int>(sequence.next.retrigFade);
+                    node["next"] = next;
+                }
                 node["steps"] = steps;
                 tracksNode[trackName(track)] = node;
             }

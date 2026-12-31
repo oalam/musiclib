@@ -4,6 +4,7 @@
 #include <optional>
 #include "app/SynthHost.h"
 #include "host/Facade.h"
+#include "host/TrigPages.h"
 #include "screen/Screen.h"
 
 #include <array>
@@ -110,6 +111,11 @@ private:
     void pageChanged();       // la page affichee a change : le fil audio suit ses 8 reglages
     bool editing = false;     // mode du clavier : faux PLAY, vrai EDIT
     bool perfPage = false;    // page PERF affichee : macros des deux parties (slice 23)
+    // Page du sequenceur a l'ecran (33.C.2), ouverte et fermee par mr-brain : TRIG1, TRIG2 ou
+    // SETUP. Elle prend les deux ecrans et les 8 encodeurs ; pas d'edition sans la MK2.
+    host::trig::Page seqPage = host::trig::Page::none;
+    host::trig::Turner seqTurner;
+    host::seq::TrigView trigShown;
     void turnPerf (int encoder, int steps);
     bool browsing = false;    // BROWSE tenu sur la MK2 : la liste des patchs sur l'ecran gauche (slice 21.E)
     std::array<bool, numParts> partKeyHeld {}; // touches 1 et 2 au passage precedent

@@ -21,7 +21,9 @@ TEST_CASE("commandes de la MK2 : partie, zone et page sur le canal 16", "[remote
     REQUIRE(remote::fromMidi(cc16, 103, 7, c));
     CHECK(c.kind == Kind::zone);
     CHECK(c.index == 7);
-    CHECK_FALSE(remote::fromMidi(cc16, 103, 8, c));
+    REQUIRE(remote::fromMidi(cc16, 103, 8, c)); // zone MOD elargie (33.C.2)
+    CHECK(c.index == 8);
+    CHECK_FALSE(remote::fromMidi(cc16, 103, 9, c));
 
     REQUIRE(remote::fromMidi(cc16, 104, 1, c));
     CHECK(c.kind == Kind::page);
@@ -364,4 +366,27 @@ TEST_CASE("telecommande : vitesse et longueur au pas pres d'une sequence (33.H)"
     CHECK(r.kind == SeqRequest::Kind::steps);
     CHECK(r.track == 3);
     CHECK(r.step == 128);
+}
+
+TEST_CASE("telecommande : page du sequenceur et note d'un pas tenu (33.C.2)", "[host][remote]")
+{
+    remote::Command c;
+    REQUIRE(remote::fromMidi(cc16, 110, 2, c));
+    CHECK(c.kind == Kind::seqPage);
+    CHECK(c.index == 2);
+    REQUIRE(remote::fromMidi(cc16, 110, 0, c));
+    CHECK(c.index == 0);
+    CHECK_FALSE(remote::fromMidi(cc16, 110, 4, c));
+
+    using misstables::host::remote::SeqRequest;
+    SeqRequest r;
+    const std::uint8_t note[] = {0xf0, 0x7d, 0x1b, 16, 5, 60, 1, 0xf7};
+    REQUIRE(remote::seqFromSysex(note, sizeof note, r));
+    CHECK(r.kind == SeqRequest::Kind::note);
+    CHECK(r.track == 16);
+    CHECK(r.step == 5);
+    CHECK(r.value == 60);
+    CHECK(r.note == 1);
+    const std::uint8_t wrong[] = {0xf0, 0x7d, 0x1b, 16, 5, 60, 2, 0xf7};
+    CHECK_FALSE(remote::seqFromSysex(wrong, sizeof wrong, r));
 }

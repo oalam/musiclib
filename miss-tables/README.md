@@ -97,7 +97,7 @@ ctest --preset default                                    # tout
 ~/.cache/miss-tables/build/miss-tables-tests "la position glisse*"   # un test, par son nom
 ctest --preset default -R "prereglages"                   # les tests dont le nom contient un mot
 ~/.cache/miss-tables/build/miss-tables-tests "[player]"   # un fichier de `tests/host/`, par tag
-~/.cache/miss-tables/build/miss-tables-tests "[seq],[seqfile]"   # le séquenceur `SEQ` et son fichier
+~/.cache/miss-tables/build/miss-tables-tests "[seq],[seqfile],[trig]"   # le séquenceur `SEQ`, son fichier, ses pages `TRIG`
 ```
 
 Les tests d'un fichier portent sur une classe (`tests/engine/MatrixTest.cpp`

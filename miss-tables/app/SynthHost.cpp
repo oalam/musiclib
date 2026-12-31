@@ -550,6 +550,16 @@ void SynthHost::lockHeldSteps (int id, float value) noexcept
     push (event);
 }
 
+void SynthHost::turnTrig (int field, int notches) noexcept
+{
+    host::Event event;
+    event.kind = host::Event::Kind::seqTrig;
+    event.note = field;
+    event.velocity = (float) notches;
+    event.timeMs = host::nowMs();
+    push (event);
+}
+
 void SynthHost::setParam (int id, float value)
 {
     if (id < 0 || id >= icon::editCount || ! partOn (focus))
@@ -861,6 +871,7 @@ void SynthHost::handleIncomingMidiMessage (juce::MidiInput*, const juce::MidiMes
             case Kind::fill:      event.kind = host::Event::Kind::seqFill; break;
             case Kind::speed:     event.kind = host::Event::Kind::seqSpeed; break;
             case Kind::steps:     event.kind = host::Event::Kind::seqSteps; break;
+            case Kind::note:      event.kind = host::Event::Kind::seqNote; break;
         }
         event.part = step.track;
         event.note = step.step;
@@ -938,6 +949,7 @@ void SynthHost::audioDeviceIOCallbackWithContext (const float* const*, int,
         scopeCell.publish (trace);
         seqCell.publish (player.sequencer().page());
         lockCell.publish (player.sequencer().locks());
+        trigCell.publish (player.sequencer().trig());
         seqEdits.store (player.sequencer().edits(), std::memory_order_relaxed);
     }
     else

@@ -58,6 +58,45 @@ namespace misstables::host::seq
     inline constexpr std::array<int, retrigRates> retrigDens{1, 2, 3, 4, 5, 6, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80};
     inline constexpr int retrigRateDefault = 11; // 1/32
 
+    // Crans des cases `LEN` des pages `TRIG` (33.C.2), en pas : de 1/8 a 1 par
+    // huitiemes (8 crans), jusqu'a 4 par quarts (12), jusqu'a 16 par pas (12),
+    // jusqu'a 128 par demi-mesures (14), soit 8 + 12 + 12 + 14 = 46 crans. Le
+    // manuel du Digitone ne donne pas sa table (« 0,125 a INF ») : crans poses
+    // ici. Pour le retrig, le dernier cran (maxLength) vaut `INF`.
+    inline constexpr int lengthNotches = 46;
+    constexpr float lengthAt(int rank) noexcept
+    {
+        return rank < 8 ? 0.125f * static_cast<float>(rank + 1)
+             : rank < 20 ? 1.0f + 0.25f * static_cast<float>(rank - 7)
+             : rank < 32 ? 4.0f + static_cast<float>(rank - 19)
+                         : 16.0f + 8.0f * static_cast<float>(rank - 31);
+    }
+    // Cran le plus proche d'une duree (un fichier ecrit a la main peut en porter une autre).
+    constexpr int lengthRank(float length) noexcept
+    {
+        int best = 0;
+        float gap = lengthAt(0) > length ? lengthAt(0) - length : length - lengthAt(0);
+        for (int rank = 1; rank < lengthNotches; ++rank)
+        {
+            const float here = lengthAt(rank) > length ? lengthAt(rank) - length : length - lengthAt(rank);
+            if (here < gap)
+            {
+                gap = here;
+                best = rank;
+            }
+        }
+        return best;
+    }
+
+    // Cases des pages `TRIG1`, `TRIG2` et `SETUP` (33.C.2), pour turnTrig.
+    namespace field
+    {
+        inline constexpr int note = 0, velocity = 1, length = 2, prob = 3, fill = 4, cond = 5;
+        inline constexpr int retrig = 6, fade = 7, retrigLength = 8, rate = 9, micro = 10;
+        inline constexpr int steps = 11, speed = 12; // page `SETUP` : longueur et vitesse de la track
+        inline constexpr int count = 13;
+    }
+
     // `A:B` d'une condition : vrai si `cond` en est une, `a` de 1 a `b`, `b`
     // de 2 a 8, `negated` pour `/A:B`.
     constexpr bool ratioOf(int cond, int& a, int& b, bool& negated) noexcept
@@ -126,13 +165,40 @@ namespace misstables::host::seq
         std::array<float, maxLocks> locks{};        // valeurs des verrous, en unites du patch
 
         bool trig() const noexcept { return count > 0; }
+        // Egalite exacte voulue sur les flottants : l'app compile avec -Wfloat-equal.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wfloat-equal"
         friend bool operator==(const Step&, const Step&) = default;
+#pragma GCC diagnostic pop
+    };
+
+    // Valeurs des prochains trigs poses sur une track (33.C.2, proposition 12
+    // de la slice 33) : la page `TRIG` les regle quand aucun pad de pas n'est
+    // tenu. La note et la velocite viennent de la frappe ; `FILL`, `COND` et
+    // le micro-decalage ne se posent que sur un trig, comme sur le Digitone.
+    struct Next
+    {
+        float length = 1.0f;
+        std::uint8_t prob = 100;
+        std::uint8_t retrig = 0;
+        std::uint8_t retrigRate = retrigRateDefault;
+        std::int8_t retrigFade = 0;
+        float retrigLength = 1.0f;
+
+        // Egalite exacte, ecrite sans `==` sur les flottants (l'app compile avec -Wfloat-equal).
+        friend bool operator==(const Next& a, const Next& b) noexcept
+        {
+            const auto same = [](float x, float y) { return !(x < y) && !(y < x); };
+            return same(a.length, b.length) && a.prob == b.prob && a.retrig == b.retrig && a.retrigRate == b.retrigRate
+                && a.retrigFade == b.retrigFade && same(a.retrigLength, b.retrigLength);
+        }
     };
 
     struct Sequence
     {
         int length = pageSteps; // de 1 a maxSteps
         std::uint8_t speed = speedDefault; // rang de speedTicks (33.H)
+        Next next{};
         std::array<Step, maxSteps> steps{};
         // Reglages verrouilles par au moins un pas (rang de param) ; -1 : place libre.
         std::array<std::int16_t, maxLocks> lockParams = freeLocks();
@@ -157,7 +223,7 @@ namespace misstables::host::seq
     {
         for (const Sequence& s : set)
         {
-            if (s.length != pageSteps || s.speed != speedDefault)
+            if (s.length != pageSteps || s.speed != speedDefault || !(s.next == Next{}))
                 return false;
             for (const Step& step : s.steps)
                 if (step.trig())
@@ -177,6 +243,21 @@ namespace misstables::host::seq
         std::array<float, maxLocks> values{};
 
         friend bool operator==(const LockView&, const LockView&) = default;
+    };
+
+    // Ce que les pages `TRIG` et `SETUP` montrent (33.C.2) : publie par le fil
+    // audio a chaque bloc. Pad de pas tenu sur un trig de la track affichee :
+    // les valeurs de ce pas ; sinon celles des prochains trigs (Next), le
+    // reste au depart d'un pas.
+    struct TrigView
+    {
+        std::int8_t track = -1;  // track affichee, de 0 a 17 ; -1 : aucune page demandee
+        std::int16_t step = -1;  // pas du premier pad tenu sur un trig, de 0 a 127 ; -1 : aucun
+        std::uint8_t length = 0; // longueur de la sequence, de 1 a 128
+        std::uint8_t speed = speedDefault;
+        Step values{};
+
+        friend bool operator==(const TrigView&, const TrigView&) = default;
     };
 
     // Place du reglage `param` dans la table des verrous de la sequence, prise
@@ -539,6 +620,117 @@ namespace misstables::host::seq
             }
         }
 
+        // --- Pages `TRIG` et `SETUP` (33.C.2) --------------------------------------
+        // Une case tournee de `notches` crans sur la track affichee (view).
+        //  - field::steps, field::speed : longueur au pas pres et vitesse de la
+        //    track, bornees.
+        //  - les autres, pad de pas tenu sur un trig de cette track : la valeur
+        //    de chaque pas tenu, qui reste pose au relache, meme bref. `note`
+        //    transpose l'accord entier ; `retrig` : un cran vers le haut le met
+        //    en service, vers le bas le coupe.
+        //  - sans pad tenu : la valeur des prochains trigs (Next) pour length,
+        //    prob, retrig, fade, retrigLength et rate ; rien pour les autres.
+        void turnTrig(int what, int notches) noexcept
+        {
+            const int shown = shownTrack(viewTrack_);
+            if (shown < 0 || notches == 0 || what < 0 || what >= field::count)
+                return;
+            Sequence& s = set_[static_cast<std::size_t>(shown)];
+            if (what == field::steps)
+            {
+                const int steps = std::clamp(static_cast<int>(length(s)) + notches, 1, maxSteps);
+                if (steps != s.length)
+                    setLength(viewTrack_, steps);
+                return;
+            }
+            if (what == field::speed)
+            {
+                const int speed = std::clamp(static_cast<int>(s.speed < speeds ? s.speed : speedDefault) + notches, 0, speeds - 1);
+                if (speed != s.speed)
+                    setSpeed(viewTrack_, speed);
+                return;
+            }
+            bool held = false;
+            for (auto& hold : holds_)
+            {
+                if (hold.track != shown)
+                    continue;
+                Step* target = stepAt(hold.track, hold.step);
+                if (target == nullptr || !target->trig())
+                    continue;
+                held = true;
+                hold.fresh = true;
+                if (turnStep(*target, what, notches))
+                    ++edits_;
+            }
+            if (held || what == field::note || what == field::velocity || what == field::fill || what == field::cond || what == field::micro)
+                return;
+            Step probe;
+            probe.length = s.next.length;
+            probe.prob = s.next.prob;
+            probe.retrig = s.next.retrig;
+            probe.retrigRate = s.next.retrigRate;
+            probe.retrigFade = s.next.retrigFade;
+            probe.retrigLength = s.next.retrigLength;
+            if (turnStep(probe, what, notches))
+            {
+                s.next = {probe.length, probe.prob, probe.retrig, probe.retrigRate, probe.retrigFade, probe.retrigLength};
+                ++edits_;
+            }
+        }
+
+        // Ce que les pages montrent : voir TrigView.
+        TrigView trig() const noexcept
+        {
+            TrigView out;
+            const int shown = shownTrack(viewTrack_);
+            if (shown < 0)
+                return out;
+            const Sequence& s = set_[static_cast<std::size_t>(shown)];
+            out.track = static_cast<std::int8_t>(viewTrack_);
+            out.length = static_cast<std::uint8_t>(length(s));
+            out.speed = s.speed < speeds ? s.speed : static_cast<std::uint8_t>(speedDefault);
+            out.values.length = s.next.length;
+            out.values.prob = s.next.prob;
+            out.values.retrig = s.next.retrig;
+            out.values.retrigRate = s.next.retrigRate;
+            out.values.retrigFade = s.next.retrigFade;
+            out.values.retrigLength = s.next.retrigLength;
+            for (const auto& hold : holds_)
+            {
+                if (hold.track != shown || hold.step < 0 || hold.step >= length(s) || !s.steps[static_cast<std::size_t>(hold.step)].trig())
+                    continue;
+                out.step = static_cast<std::int16_t>(hold.step);
+                out.values = s.steps[static_cast<std::size_t>(hold.step)];
+                break;
+            }
+            return out;
+        }
+
+        // Note frappee au clavier, pad de pas tenu (NAVIGATE tenu sur la MK2,
+        // proposition 8 et question 4 de la slice 33, arbitre le 2026-12-31) :
+        // `replace`, la premiere note du geste, remplace les notes du pas ;
+        // les suivantes s'ajoutent a l'accord, jusqu'a maxNotes (au-dela, ou
+        // deja presente : ignoree). Pas sans trig ou hors longueur : rien.
+        void setNote(int track, int step, int note, bool replace) noexcept
+        {
+            Step* target = stepAt(track, step);
+            if (target == nullptr || !target->trig() || note < 0 || note > 127)
+                return;
+            if (Hold* hold = holdOf(shownTrack(track), step))
+                hold->fresh = true;
+            const auto end = target->notes.begin() + target->count;
+            if (replace)
+            {
+                target->notes = {};
+                target->count = 0;
+            }
+            else if (target->count >= maxNotes || std::find(target->notes.begin(), end, note) != end)
+                return;
+            target->notes[target->count++] = static_cast<std::uint8_t>(note);
+            ++edits_;
+        }
+
         // Ce que les cases de la page montrent pad tenu.
         LockView locks() const noexcept
         {
@@ -588,8 +780,9 @@ namespace misstables::host::seq
 
         // Pad frappe. Pas vide : un trig est pose, `velocity` (1 a 127) = la
         // force de la frappe, `note` = la derniere note jouee sur la track
-        // (mr-brain la connait), duree d'un pas, pression 0. Pas pose : il
-        // reste, le relachement dira s'il est retire.
+        // (mr-brain la connait), pression 0 ; duree, probabilite et retrig :
+        // les valeurs des prochains trigs de la track (Next, 33.C.2). Pas
+        // pose : il reste, le relachement dira s'il est retire.
         void press(int track, int step, int velocity, int note, double timeMs) noexcept
         {
             Step* target = stepAt(track, step);
@@ -599,6 +792,13 @@ namespace misstables::host::seq
             if (fresh)
             {
                 *target = Step{};
+                const Next& next = set_[static_cast<std::size_t>(shownTrack(track))].next;
+                target->length = next.length;
+                target->prob = next.prob;
+                target->retrig = next.retrig;
+                target->retrigRate = next.retrigRate;
+                target->retrigFade = next.retrigFade;
+                target->retrigLength = next.retrigLength;
                 target->notes[0] = static_cast<std::uint8_t>(note < 0 ? 0 : note > 127 ? 127 : note);
                 target->count = 1;
                 target->velocity = static_cast<std::uint8_t>(velocity < 1 ? 1 : velocity > 127 ? 127 : velocity);
@@ -727,6 +927,41 @@ namespace misstables::host::seq
             return nullptr;
         }
         static constexpr double slack = 1.0e-6; // arrondi de la position, en tics
+
+        // Une case de la page `TRIG` tournee sur un pas. Vrai : le pas a change.
+        static bool turnStep(Step& t, int what, int n) noexcept
+        {
+            const auto moved = [n](int now, int low, int high) { return std::clamp(now + n, low, high); };
+            const Step before = t;
+            switch (what)
+            {
+                case field::note:
+                {
+                    int low = 127, high = 0;
+                    for (int i = 0; i < t.count; ++i)
+                    {
+                        low = std::min<int>(low, t.notes[static_cast<std::size_t>(i)]);
+                        high = std::max<int>(high, t.notes[static_cast<std::size_t>(i)]);
+                    }
+                    const int shift = std::clamp(n, -low, 127 - high); // l'accord reste entier
+                    for (int i = 0; i < t.count; ++i)
+                        t.notes[static_cast<std::size_t>(i)] = static_cast<std::uint8_t>(t.notes[static_cast<std::size_t>(i)] + shift);
+                    break;
+                }
+                case field::velocity:     t.velocity = static_cast<std::uint8_t>(moved(t.velocity, 1, 127)); break;
+                case field::length:       t.length = lengthAt(moved(lengthRank(t.length), 0, lengthNotches - 1)); break;
+                case field::prob:         t.prob = static_cast<std::uint8_t>(moved(t.prob, 0, 100)); break;
+                case field::fill:         t.fill = static_cast<std::uint8_t>(moved(t.fill, fillNone, fillOff)); break;
+                case field::cond:         t.cond = static_cast<std::uint8_t>(moved(t.cond, condNone, conds - 1)); break;
+                case field::retrig:       t.retrig = n > 0 ? 1 : 0; break;
+                case field::fade:         t.retrigFade = static_cast<std::int8_t>(moved(t.retrigFade, -64, 64)); break;
+                case field::retrigLength: t.retrigLength = lengthAt(moved(lengthRank(t.retrigLength), 0, lengthNotches - 1)); break;
+                case field::rate:         t.retrigRate = static_cast<std::uint8_t>(moved(t.retrigRate < retrigRates ? t.retrigRate : retrigRateDefault, 0, retrigRates - 1)); break;
+                case field::micro:        t.micro = static_cast<std::int8_t>(moved(t.micro, -microMax, microMax)); break;
+                default:                  return false;
+            }
+            return !(t == before);
+        }
 
         static std::int64_t length(const Sequence& s) noexcept { return s.length < 1 ? 1 : s.length > maxSteps ? maxSteps : s.length; }
         static int ticksOf(const Sequence& s) noexcept { return speedTicks[s.speed < speeds ? s.speed : speedDefault]; }

@@ -6,6 +6,33 @@ entrée balise sa slice de SPEC.md entre crochets.
 
 ## [Non publié]
 
+## [0.97.0] - 2026-12-31
+
+### Ajouté
+
+- [33.C.2] Pages `TRIG1`, `TRIG2` et `SETUP` du séquenceur, dessinées
+  par l'app (`host/TrigPages`), une case à la place de son encodeur
+  comme sur le Digitone II : `NOTE VEL LEN PROB / - - FILL COND`,
+  `RTRG VFAD LEN RATE / MICR - - -`, `LENGTH` et `SPEED` sur les
+  encodeurs E et F. `LFO.T`, `FLT.T`, `PTIM` et `PORT` : places vides.
+- Pad de pas tenu : les cases règlent ce pas (`Sequencer::turnTrig`).
+  Sans pad tenu : les valeurs des prochains trigs de la track
+  (`seq::Next` : `LEN`, `PROB`, retrig), prises à la pose d'un trig et
+  rangées dans le fichier sous la clé `next` ; `FILL`, `COND` et `MICR`
+  montrent un cadenas.
+- Crans des cases `LEN` (`seq::lengthAt`, 46 crans de 1/8 à 128 pas).
+- Accords : `F0 7D 1B <track> <pas> <note> <0 ou 1> F7`, la première
+  note d'un geste remplace celles du pas, les suivantes s'ajoutent
+  (`Sequencer::setNote`).
+- Commande `CC 110` du canal 16 : page du séquenceur à l'écran (0
+  aucune, 1 `TRIG1`, 2 `TRIG2`, 3 `SETUP`).
+- Zone MOD élargie (`CC 103` valeur 8, `Facade::modZone`) : `ENV 1` à
+  `ENV 3` puis `LFO`, `STEPS`, `MOD` sous un seul bouton, pour le mode
+  `SEQ` de `mr-brain`.
+- Relevé des figures des pages TRIG, du micro timing et du menu PAGE
+  SETUP (`DIGITONE.md`).
+- 520 tests verts (12 nouveaux). Jamais essayé.
+
 ## [0.96.0] - 2026-12-30
 
 ### Ajouté

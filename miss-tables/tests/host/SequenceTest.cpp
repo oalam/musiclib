@@ -761,3 +761,138 @@ TEST_CASE("page TRIG : retrig, cadence, duree et fondu de velocite (33.C)", "[ho
     const std::vector<std::string> expected{"on 0 48 100", "on 0 48 75", "on 0 48 50", "on 0 48 25", "on 0 60 100"};
     REQUIRE(ons == expected);
 }
+
+TEST_CASE("page TRIG : crans des cases LEN (33.C.2)", "[host][seq]")
+{
+    CHECK(seq::lengthAt(0) == 0.125f);
+    CHECK(seq::lengthAt(7) == 1.0f);
+    CHECK(seq::lengthAt(19) == 4.0f);
+    CHECK(seq::lengthAt(31) == 16.0f);
+    CHECK(seq::lengthAt(seq::lengthNotches - 1) == seq::maxLength);
+    for (int rank = 0; rank < seq::lengthNotches; ++rank)
+        CHECK(seq::lengthRank(seq::lengthAt(rank)) == rank);
+    CHECK(seq::lengthRank(0.0625f) == 0); // duree d'un fichier hors des crans : le plus proche
+    CHECK(seq::lengthRank(2.6f) == seq::lengthRank(2.5f));
+}
+
+TEST_CASE("page TRIG : pad tenu, les cases reglent le pas (33.C.2)", "[host][seq]")
+{
+    namespace field = seq::field;
+    auto s = std::make_unique<seq::Sequencer>();
+    s->view(16, 0);
+    s->press(16, 2, 100, 48, 0.0);
+    s->release(16, 2, 1000.0);
+    const auto& step = s->set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[2];
+    CHECK(s->trig().step == -1);
+
+    s->press(16, 2, 90, 60, 2000.0); // repris : le trig reste, ses valeurs sont montrees
+    CHECK(s->trig().step == 2);
+    CHECK(s->trig().values.notes[0] == 48);
+    const auto edits = s->edits();
+    s->turnTrig(field::note, 3);
+    s->turnTrig(field::velocity, -200);
+    s->turnTrig(field::length, 2);
+    s->turnTrig(field::prob, -30);
+    s->turnTrig(field::fill, 1);
+    s->turnTrig(field::cond, seq::condRatio);
+    s->turnTrig(field::retrig, 1);
+    s->turnTrig(field::fade, -100);
+    s->turnTrig(field::retrigLength, 100);
+    s->turnTrig(field::rate, -2);
+    s->turnTrig(field::micro, 50);
+    CHECK(step.notes[0] == 51);
+    CHECK(step.velocity == 1);
+    CHECK(step.length == 1.5f);
+    CHECK(step.prob == 70);
+    CHECK(step.fill == seq::fillOn);
+    CHECK(step.cond == seq::condRatio); // 1:2
+    CHECK(step.retrig == 1);
+    CHECK(step.retrigFade == -64);
+    CHECK(step.retrigLength == seq::maxLength); // INF
+    CHECK(step.retrigRate == seq::retrigRateDefault - 2);
+    CHECK(step.micro == seq::microMax);
+    CHECK(s->edits() != edits);
+    s->turnTrig(field::retrig, -1);
+    CHECK(step.retrig == 0);
+    s->release(16, 2, 2050.0); // appui bref, mais le pas a ete regle : il reste
+    CHECK(step.trig());
+    CHECK(s->trig().step == -1);
+}
+
+TEST_CASE("page TRIG : sans pad tenu, les valeurs des prochains trigs (33.C.2)", "[host][seq]")
+{
+    namespace field = seq::field;
+    auto s = std::make_unique<seq::Sequencer>();
+    s->view(4, 0);
+    const auto& track = s->set()[4];
+    s->turnTrig(field::length, -4); // 1 -> 0.5
+    s->turnTrig(field::prob, -25);
+    s->turnTrig(field::retrig, 1);
+    s->turnTrig(field::rate, 1);
+    s->turnTrig(field::note, 5);  // la note vient du clavier
+    s->turnTrig(field::cond, 3);  // FILL, COND et micro : sur un trig tenu seulement
+    s->turnTrig(field::micro, 3);
+    CHECK(track.next.length == 0.5f);
+    CHECK(track.next.prob == 75);
+    CHECK(track.next.retrig == 1);
+    CHECK(track.next.retrigRate == seq::retrigRateDefault + 1);
+    CHECK(s->trig().values.prob == 75);
+    CHECK_FALSE(seq::blank(s->set()));
+
+    s->press(4, 0, 100, 60, 0.0); // le trig pose prend ces valeurs
+    CHECK(track.steps[0].length == 0.5f);
+    CHECK(track.steps[0].prob == 75);
+    CHECK(track.steps[0].retrig == 1);
+    CHECK(track.steps[0].cond == seq::condNone);
+    CHECK(track.steps[0].micro == 0);
+    s->release(4, 0, 1000.0);
+    s->press(5, 0, 100, 60, 0.0); // une autre track garde le depart
+    CHECK(s->set()[5].steps[0].prob == 100);
+}
+
+TEST_CASE("page SETUP : longueur et vitesse de la track affichee (33.C.2)", "[host][seq]")
+{
+    namespace field = seq::field;
+    auto s = std::make_unique<seq::Sequencer>();
+    s->view(12, 0); // la track 13 montre la partie 1
+    const auto& p = s->set()[static_cast<std::size_t>(seq::trackOfPart(0))];
+    s->turnTrig(field::steps, 4);
+    CHECK(p.length == 20);
+    CHECK(s->trig().length == 20);
+    s->turnTrig(field::steps, 500);
+    CHECK(p.length == seq::maxSteps);
+    s->turnTrig(field::steps, -500);
+    CHECK(p.length == 1);
+    s->turnTrig(field::speed, -1);
+    CHECK(p.speed == seq::speedDefault - 1);
+    s->turnTrig(field::speed, 10);
+    CHECK(p.speed == seq::speeds - 1);
+    CHECK(s->trig().speed == seq::speeds - 1);
+}
+
+TEST_CASE("accord : pad tenu, la premiere note remplace, les suivantes s'ajoutent (33.C.2)", "[host][seq]")
+{
+    auto s = std::make_unique<seq::Sequencer>();
+    s->view(16, 0);
+    s->press(16, 0, 100, 48, 0.0);
+    s->release(16, 0, 1000.0);
+    const auto& step = s->set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[0];
+    s->press(16, 0, 100, 48, 2000.0);
+    s->setNote(16, 0, 60, true);
+    CHECK(step.count == 1);
+    CHECK(step.notes[0] == 60);
+    s->setNote(16, 0, 64, false);
+    s->setNote(16, 0, 64, false); // deja presente
+    s->setNote(16, 0, 67, false);
+    s->setNote(16, 0, 71, false);
+    s->setNote(16, 0, 74, false); // au-dela de 4 notes
+    CHECK(step.count == 4);
+    CHECK(step.notes[3] == 71);
+    s->turnTrig(seq::field::note, 100); // l'accord transpose reste entier : 71 + 56 = 127
+    CHECK(step.notes[0] == 116);
+    CHECK(step.notes[3] == 127);
+    s->release(16, 0, 2050.0); // bref, mais la note a ete posee : le pas reste
+    CHECK(step.trig());
+    s->setNote(16, 5, 60, true); // pas sans trig : rien
+    CHECK_FALSE(s->set()[static_cast<std::size_t>(seq::trackOfPart(0))].steps[5].trig());
+}

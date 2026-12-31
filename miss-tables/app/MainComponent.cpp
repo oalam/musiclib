@@ -645,6 +645,7 @@ void MainComponent::pollRemote()
                 focusPart (command.index);
                 break;
             case Kind::zone:
+                seqPage = host::trig::Page::none; // une zone du patch quitte les pages du sequenceur
                 perfPage = false;
                 facade.pressZone (command.index);
                 pageChanged();
@@ -655,10 +656,25 @@ void MainComponent::pollRemote()
                 pageChanged();
                 break;
             case Kind::perf: // slice 23 : la page des macros des deux parties
+                seqPage = host::trig::Page::none;
                 perfPage = true;
                 screensStale = true;
                 break;
+            case Kind::seqPage: // 33.C.2 : TRIG1, TRIG2, SETUP, ou retour aux pages du patch
+                seqPage = (host::trig::Page) command.index;
+                seqTurner.reset();
+                screensStale = true;
+                break;
             case Kind::turn:
+                if (seqPage != host::trig::Page::none)
+                {
+                    // Pas bruts seulement (SHIFT : les memes) : chaque case a sa course (host::trig::stepsPer).
+                    const int field = host::trig::fieldAt (seqPage, command.index);
+                    if (field >= 0 && (command.scale == Scale::raw || command.scale == Scale::fine))
+                        if (const int notches = seqTurner.notches (command.index, field, command.steps); notches != 0)
+                            host.turnTrig (field, notches);
+                    break;
+                }
                 if (perfPage)
                 {
                     // Une macro est continue : les pas acceleres, ou les pas fins sous SHIFT.
@@ -855,6 +871,11 @@ void MainComponent::timerCallback()
         heardMacros = heard;
         screensStale = screensStale || perfPage;
     }
+    if (const auto trig = host.trigView(); ! (trig == trigShown))
+    {
+        trigShown = trig;
+        screensStale = screensStale || seqPage != host::trig::Page::none;
+    }
     if (const auto locks = host.stepLocks(); locks != stepLocks)
     {
         // Plafond de verrous atteint pad tenu : mention au bandeau jusqu'au relache.
@@ -899,7 +920,9 @@ void MainComponent::timerCallback()
         for (int which = 0; which < numParts; ++which)
             marks.parts[(size_t) which] = host.partOn (which) ? host.patchName (which).toStdString()
                                                               : (which == part ? std::string ("OFF") : std::string());
-        if (perfPage)
+        if (seqPage != host::trig::Page::none && trigShown.track >= 0)
+            host::trig::draw (screens[0], screens[1], seqPage, trigShown);
+        else if (perfPage)
             icon::drawPerf (screens[0], screens[1], &host.patchOf (0), host.partOn (1) ? &host.patchOf (1) : nullptr, &heardMacros);
         else if (host.partOn (part))
             icon::drawPage (screens[0], screens[1], facade.page(), stepShown ? *stepShown : host.currentPatch(), &live, marks);

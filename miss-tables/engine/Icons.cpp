@@ -2971,6 +2971,16 @@ namespace misstables::icon
         return false;
     }
 
+    void drawSignAt(screen::Screen& screen, int x, int y, Sign sign, float v)
+    {
+        drawSign(Pen{screen, x, y, W, H}, sign, std::clamp(v, 0.0f, 1.0f));
+    }
+
+    void drawNumberAt(screen::Screen& screen, int x, int y, const std::string& text)
+    {
+        drawNumber(Pen{screen, x, y, W, H}, text);
+    }
+
     void drawPerf(screen::Screen& left, screen::Screen& right, const Patch* first, const Patch* second, const PerfValues* heard)
     {
         using screen::Screen;

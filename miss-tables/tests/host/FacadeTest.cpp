@@ -977,7 +977,7 @@ TEST_CASE("facade : huit zones, l'appui repete passe a l'exemplaire ou au module
     facade.pressZone(7);
     CHECK(facade.moduleName() == "FXSET");
 
-    facade.pressZone(8); // hors des huit zones : rien
+    facade.pressZone(9); // hors des huit zones et de la zone MOD elargie (8, 33.C.2) : rien
     facade.pressZone(-1);
     CHECK(facade.moduleName() == "FXSET");
 }
@@ -1278,4 +1278,28 @@ TEST_CASE("facade : viser en tournant, la case d'une autre page devient la cible
     goTo(facade, "AMP");
     REQUIRE(facade.endAim());
     CHECK(facade.moduleName() == "AMP");
+}
+
+TEST_CASE("facade : zone MOD elargie, ENV puis LFO, STEPS et MOD en boucle (33.C.2)", "[facade][zones]")
+{
+    host::Facade facade;
+    facade.pressZone(host::Facade::modZone); // depuis OP : la zone LFO au depart
+    CHECK(facade.page().module == "LFO1");
+    std::vector<std::string> seen;
+    for (int press = 0; press < 12 && (seen.empty() || facade.page().module != "LFO1"); ++press)
+    {
+        facade.pressZone(host::Facade::modZone);
+        seen.push_back(facade.page().module);
+    }
+    // LFO2 a LFO4, STEPS, MOD (sa page affichee), puis ENV1 a ENV3, puis retour a LFO1.
+    REQUIRE(seen.size() == 9);
+    CHECK(seen[0] == "LFO2");
+    CHECK(seen[2] == "LFO4");
+    CHECK(seen[5] == "ENV1");
+    CHECK(seen[7] == "ENV3");
+    CHECK(seen[8] == "LFO1");
+    facade.pressZone(5); // ENV par son bouton, puis une autre zone
+    facade.pressZone(0);
+    facade.pressZone(host::Facade::modZone); // revient a la zone LFO, vue la derniere par ce bouton
+    CHECK(facade.zone() == 6);
 }

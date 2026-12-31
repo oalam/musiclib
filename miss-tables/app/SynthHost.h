@@ -134,6 +134,10 @@ public:
         table des parametres) verrouille a `value` sur les pads tenus. */
     host::seq::LockView stepLocks() const noexcept { return lockCell.read(); }
     void lockHeldSteps (int id, float value) noexcept;
+    // Pages TRIG et SETUP du sequenceur (33.C.2) : ce qu'elles montrent, et une case
+    // (host::seq::field) tournee de `notches` crans sur la track que mr-brain affiche.
+    host::seq::TrigView trigView() const noexcept { return trigCell.read(); }
+    void turnTrig (int field, int notches) noexcept;
     /** Vrai : des reglages faits en jeu ne sont pas dans le fichier. */
     bool modified() const noexcept { return modified (focus); }
     bool modified (int part) const noexcept { return parts[index (part)].dirty; }
@@ -323,6 +327,7 @@ private:
     ::host::StatusCell<ScopeFrame> scopeCell;
     ::host::StatusCell<host::seq::PageView> seqCell;
     ::host::StatusCell<host::seq::LockView> lockCell;
+    ::host::StatusCell<host::seq::TrigView> trigCell;
 };
 
 } // namespace misstables

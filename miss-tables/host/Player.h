@@ -49,9 +49,14 @@ namespace misstables::host
         // parametre, `velocity` = la valeur verrouillee, `part` = -1. Track de
         // la DT2 (slice 33.G) : `part` = la track (0 a 15), `note` = le numero
         // de CC, `velocity` = sa valeur (0 a 127).
+        // seqTrig : une case des pages `TRIG` ou `SETUP` tournee (33.C.2),
+        // `note` = la case (seq::field), `velocity` = les crans, signes.
+        // seqNote : note frappee au clavier pad de pas tenu, `part` = la
+        // track, `note` = le pas, `velocity` = la note, `extra` = 1 si elle
+        // remplace celles du pas.
         // stop, resume : Stop (0xFC) et Continue (0xFB) du transport, pour le
         // sequenceur `SEQ` (slice 33.A).
-        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock, seqSpeed, seqSteps, seqFill };
+        enum class Kind { noteOn, noteOff, allNotesOff, pressure, channelPressure, wheel, bend, clock, param, start, bus, watch, channel, step, route, matrix, level, cc, ccEntry, stop, resume, seqPress, seqPressure, seqRelease, seqView, seqLength, seqCopyStep, seqCopyPage, seqCopyTrack, seqClear, seqWrite, seqLock, seqSpeed, seqSteps, seqFill, seqTrig, seqNote };
         Kind kind = Kind::allNotesOff;
         int note = 0;
         float velocity = 0.0f; // de 0 a 1 ; valeur pour pression et molettes (hauteur : -1 a 1)

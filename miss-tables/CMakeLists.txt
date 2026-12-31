@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 # La version suit CHANGELOG.md : mineure par slice, patch pour un correctif.
-project(MissTables VERSION 0.96.0 LANGUAGES C CXX)
+project(MissTables VERSION 0.97.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -160,7 +160,7 @@ target_compile_options(miss-tables-host PRIVATE ${MISSTABLES_WARNINGS})
 
 # Facade d'edition sans JUCE (SPEC.md, slice 8.C) : page affichee, course des
 # encodeurs. A part de l'hote de jeu : elle depend du dessin des pages.
-add_library(miss-tables-facade STATIC host/Facade.cpp host/PatchBrowser.cpp host/Schema.cpp host/SequenceFile.cpp host/Session.cpp host/TableCatalog.cpp)
+add_library(miss-tables-facade STATIC host/Facade.cpp host/PatchBrowser.cpp host/Schema.cpp host/SequenceFile.cpp host/Session.cpp host/TrigPages.cpp host/TableCatalog.cpp)
 target_link_libraries(miss-tables-facade PUBLIC miss-tables-icons-draw PRIVATE nlohmann_json::nlohmann_json)
 target_compile_options(miss-tables-facade PRIVATE ${MISSTABLES_WARNINGS})
 
@@ -226,7 +226,8 @@ add_executable(miss-tables-tests
     tests/host/SequenceTest.cpp
     tests/host/SchemaTest.cpp
     tests/host/SessionTest.cpp
-    tests/host/TableCatalogTest.cpp)
+    tests/host/TableCatalogTest.cpp
+    tests/host/TrigPagesTest.cpp)
 target_link_libraries(miss-tables-tests PRIVATE miss-tables-host miss-tables-facade miss-tables-icons-draw Catch2::Catch2WithMain)
 # SourceTest fixe la graine du tirage au hasard de Plaits (stmlib), pour ses rendus de reference.
 target_include_directories(miss-tables-tests SYSTEM PRIVATE $<TARGET_PROPERTY:miss-tables-mutable,INTERFACE_INCLUDE_DIRECTORIES>)

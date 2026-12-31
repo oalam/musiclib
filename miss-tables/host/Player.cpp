@@ -84,6 +84,8 @@ namespace misstables::host
             case Event::Kind::seqCopyTrack: sequencer_.copyTrack(e.part, e.note); break;
             case Event::Kind::seqClear:    sequencer_.clear(e.part, e.note, static_cast<int>(e.velocity)); break;
             case Event::Kind::seqLock:     sequencer_.lockHeld(e.part, e.note, e.velocity); break;
+            case Event::Kind::seqTrig:     sequencer_.turnTrig(e.note, static_cast<int>(e.velocity)); break;
+            case Event::Kind::seqNote:     sequencer_.setNote(e.part, e.note, static_cast<int>(e.velocity), e.extra != 0); break;
             case Event::Kind::seqWrite:    sequencer_.write(e.part, e.note, static_cast<int>(e.velocity), e.extra2, e.extra); break;
             case Event::Kind::param:
                 // Regle tenu par un verrou de pas (33.D) : la valeur de jeu attend le trig suivant.
