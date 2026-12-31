@@ -7,10 +7,23 @@ pads les 16 tracks : un doigt tient MUTE, l'autre main coupe et rouvre,
 puis les pads redeviennent des instruments dès que MUTE est relâché.
 L'état des 16 tracks reste affiché en permanence sur l'écran gauche.
 
+Depuis la v0.99.0, il y a deux mutes, et MUTE + pad n'en fait plus
+qu'un :
+
+| Mute | Ce qu'il fait taire | Où on le fait | Où on le voit |
+|---|---|---|---|
+| mute de séquence | la séquence `SEQ` de la track, jouée par l'app `miss-tables` (« Le séquenceur SEQ ») | MUTE + pad sur la MK2 | pads, MUTE tenu |
+| mute de pattern de la DT2 | les trigs de la track dans le pattern de la DT2 | sur la DT2 seulement | 16 cases de l'écran gauche |
+
+Une séquence mutée continue d'avancer en silence et reprend à sa
+place ; une note en cours finit. Le reste de cette note décrit le mute
+de pattern de la DT2 tel que la MK2 le lit et l'affiche : elle ne
+l'envoie plus.
+
 Exemple : le pattern tourne. MUTE tenu, les pads s'allument dans la
 couleur de leur track. Pads 5, 6, 7 et 8 frappés : les quatre tracks se
 taisent, leurs pads s'éteignent, leurs cases se vident à l'écran. MUTE
-relâché : on rejoue le kit. Huit mesures plus tard, MUTE + pad 5 : le
+relâché : les pads rejouent. Huit mesures plus tard, MUTE + pad 5 : le
 charley revient.
 
 ![MUTE tenu : la seconde rangée est coupée](img/14-mute.png)
@@ -19,12 +32,12 @@ charley revient.
 
 | Geste | Effet |
 |---|---|
-| MUTE + pad n | coupe ou rouvre la track n |
-| MUTE tenu | les pads montrent l'état des tracks ; l'étiquette affiche `MUTE` |
+| MUTE + pad n | coupe ou rouvre la séquence `SEQ` de la track n |
+| MUTE tenu | les pads montrent les séquences ouvertes (couleur de la track) et mutées (éteints) ; l'étiquette affiche `MUTE` |
 | MUTE + pad 16 | refusé : la track 16 n'a pas de canal à elle |
 
-Sous MUTE, **pad n = track n**, pas la disposition du kit : le pad 5
-coupe la track 5, même si en kit il joue la track 8.
+Sous MUTE, **pad n = track n**, selon les numéros imprimés sur les
+pads : le pad 5 coupe la track 5.
 
 Un pad relâché depuis moins de 150 ms ne rebascule pas : un doigt qui
 rebondit ne fait pas un mute suivi d'un démute.
@@ -74,8 +87,8 @@ main ; ou de jouer une fois chaque mute au début du set.
 Les mutes ne sont pas enregistrés par la boucle de gestes : ce sont des
 gestes de structure, on les fait à la main.
 
-Quoi vérifier : MUTE + pad 3 fait taire la snare sur le temps suivant et
-allume le mute de la track 3 sur la DT2 ; un mute joué sur la DT2 vide
+Quoi vérifier : MUTE + pad 3 fait taire la séquence `SEQ` de la track 3,
+qui reprend à sa place au second appui, sans rien changer sur la DT2 ; un mute joué sur la DT2 vide
 la case sur la MK2 ; revenir sur un pattern déjà joué réaffiche ses
 mutes.
 

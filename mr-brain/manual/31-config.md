@@ -1,8 +1,7 @@
 # Configuration
 
 Tout ce qui se règle dans mr-brain et qui n'appartient pas à un set est
-dans un seul fichier : `mr-brain/config/default.yaml`. Le kit de pads,
-les pages d'encodeurs, les gammes du clavier, les motifs et les presets
+dans un seul fichier : `mr-brain/config/default.yaml`. Les pages d'encodeurs, les gammes du clavier, les motifs et les presets
 de l'arpège, la courbe de vélocité, les couleurs. C'est un fichier
 texte, commenté, qu'on édite sur le Mac.
 
@@ -62,22 +61,8 @@ geste dans le terminal (« Tracks et encodeurs »).
 | `leds`, `roles`, `families`, `track_colors` | couleurs | « Lire les écrans et les LED » |
 | `track_names` | codes de track affichés | celle-ci |
 | `layouts` | dispositions et gammes du clavier | « Le clavier » |
-| `mpc` | le kit, pad par pad | « Le kit » |
 
 ## Changements courants
-
-### Un pad du kit
-
-```yaml
-mpc:
-  - {pad: 6, track: 4, note: 60, label: PC, color: [255, 80, 0]}
-```
-
-Une ligne par pad, 16 lignes. `track` est la track jouée, `note` la
-note envoyée (60 = le sample à sa hauteur, ou la tranche 1 d'un kit en
-tranches ; 61 la tranche 2), `label` 4 caractères au plus. Deux pads
-peuvent viser la même track avec deux notes : deux tranches d'un même
-kit.
 
 ### Une page d'encodeurs
 

@@ -4,7 +4,9 @@ L'arpégiateur joue les notes tenues sur un rythme tout prêt, choisi
 dans une liste. Le séquenceur part des mêmes notes et laisse fabriquer
 la ligne à la main : les 16 pads deviennent 16 pas qu'on allume, qu'on
 éteint et qu'on règle un par un, pendant que ça joue. Le mode s'appelle
-`ASEQ` et s'ouvre par NAVIGATE, depuis l'arpège.
+`ASEQ` et s'ouvre par SHIFT + PATTERN, depuis l'arpège. À ne pas
+confondre avec le mode `SEQ` (« Le séquenceur SEQ »), où chaque pas
+porte sa propre note, écrite à la main.
 
 Son idée tient en deux boucles qui tournent ensemble. La première est
 un **rythme** : quels pas jouent, avec quel accent, quelle durée. La
@@ -27,7 +29,8 @@ sont posées sans écoute.
 Exemple : DT2 à 160 BPM, banque B en fa mineur harmonique, track 10.
 
 1. **Poser.** En `ARPG`, maintien allumé, le pad fa est frappé : fa
-   joue à chaque double croche. NAVIGATE : l'étiquette passe à `ASEQ`,
+   joue à chaque double croche. SHIFT + PATTERN : l'étiquette passe à
+   `ASEQ`,
    les 16 pads montrent 16 pas allumés, la basse continue.
 2. **Creuser.** Encodeur 2 `PLS` descendu à 5 : il reste cinq coups,
    aux pas 1, 5, 8, 11 et 14. Un appui bref sur le pad du pas 4 en
@@ -77,9 +80,11 @@ Deux règles à garder en tête :
 
 | Geste | Effet |
 |---|---|
-| NAVIGATE, depuis `ARPG`, `KEYS` ou `MPC` | entre en `ASEQ` ; LED pleine |
-| NAVIGATE bref | sort vers `ARPG` ; les notes restent tenues, la séquence est gardée |
-| PAD MODE | sort vers `MPC` et coupe tout |
+| SHIFT + PATTERN, depuis tout mode | entre en `ASEQ` ; LED PATTERN pleine |
+| PATTERN bref | sort vers `ARPG` ; les notes restent tenues, la séquence est gardée |
+| PATTERN tenu | la config (`KEY`, `SCAL`, banque de séquences) |
+| PAD MODE, SHIFT + PAD MODE, SCENE | sort vers `KEYS`, `SEQ`, le synthé ; la séquence continue en fond |
+| DUPLICATE + PAD MODE, transport lancé | fige 8 mesures dans la `SEQ` de la track (« Le séquenceur SEQ ») |
 | NAVIGATE tenu + pads | les pads redeviennent clavier : le premier remplace les notes, les suivants s'ajoutent |
 
 - **Les notes sont toujours maintenues** en `ASEQ` : LED NOTE REPEAT
@@ -352,12 +357,13 @@ boucle déjà enregistrée continue de jouer.
 | question et réponse sur deux tracks | `VOX`, `TRK` sur une autre track, `RHY` `GAPS`, `HITS` 5 |
 | chercher une ligne | `RAND` jusqu'à ce qu'une plaise, DUPLICATE, retouches aux pads |
 
-Quoi vérifier : un pad posé en `ARPG` avec le maintien, NAVIGATE : la
+Quoi vérifier : un pad posé en `ARPG` avec le maintien, SHIFT +
+PATTERN : la
 note continue et les 16 pads s'allument ; `PLS` à 5 allume les pas 1,
 5, 8, 11 et 14 ; pad tenu + `OFS` change la hauteur de ce seul pas ;
 `OLEN` à 5 fait entendre une ligne qui met 5 mesures à revenir ;
 DUPLICATE, dégâts, DUPLICATE : la ligne revient à la barre de mesure ;
-NAVIGATE bref rend l'arpège, notes toujours tenues.
+PATTERN bref rend l'arpège, notes toujours tenues.
 
 ## Réglages
 

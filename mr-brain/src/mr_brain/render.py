@@ -58,7 +58,7 @@ from mr_brain.aseq import Sequence
 from mr_brain.display import HEIGHT, WIDTH, new_image, text_image
 from mr_brain.layouts import FLAT_NAMES, degree_name, flat_note
 from mr_brain.phrase import BLOCK_BARS
-from mr_brain.remote import ZONES
+from mr_brain.remote import SYNTH_SCREENS
 from mr_brain.repeat import DIVISIONS
 from mr_brain.voice import Vox
 
@@ -625,7 +625,7 @@ def _zones(d: ImageDraw.ImageDraw, zone: int | None, screen: int) -> None:
         if k == zone:
             d.rectangle((x, BAND + 1, x + COL - 2, HEIGHT - 1), fill=1)
             ink = 0
-        _centered(d, (x, BAND + 1, x + COL - 2, HEIGHT - 1), ZONES[k], small, ink)
+        _centered(d, (x, BAND + 1, x + COL - 2, HEIGHT - 1), SYNTH_SCREENS[k], small, ink)
 
 
 def _faders(d: ImageDraw.ImageDraw, engine: Engine, now: int, screen: int) -> None:

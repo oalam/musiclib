@@ -9,23 +9,23 @@ notes avec celles de la gamme allumées. On joue sur la track
 sélectionnée, comme on jouerait les touches de la DT2 en mode
 chromatique, mais avec la force de frappe et la tonalité sous les yeux.
 
-Exemple : banque E en la# phrygien, SELECT + pad 13 puis PAD MODE.
-L'étiquette passe à `KEYS`, les pads s'allument : pad 1 rouge (la#),
+Exemple : banque E en la# phrygien, SELECT + pad 13. L'étiquette dit
+`KEYS`, les pads s'allument : pad 1 rouge (la#),
 puis les six autres notes du mode phrygien, la tierce en jaune, la
 quinte en vert. Chaque frappe joue la track 13 et affiche sa note et son
 degré : `Db6 minor 3rd`.
 
 ## Entrer, sortir
 
-- **PAD MODE** bascule entre le kit et le clavier. Sa LED est pleine en
-  clavier.
+- Le clavier est le mode du lancement. **PAD MODE** y ramène depuis
+  tout autre mode (`SEQ`, `ARPG`, `ASEQ`, synthé) ; sa LED est pleine.
+  SHIFT + PAD MODE ouvre le mode `SEQ` (« Le séquenceur SEQ »).
 - Le clavier joue la **track sélectionnée** : SELECT + pad pour en
   changer, sans quitter le clavier.
 - Une note tenue au moment de la bascule ou d'un changement de track est
   relâchée proprement : pas de note bloquée.
 
-Les écrans restent ceux du kit, avec un cadre autour de l'écran gauche
-pour signaler le clavier.
+Un cadre entoure l'écran gauche.
 
 ## Deux sortes de disposition
 
@@ -132,7 +132,9 @@ Cinq entrées, une par bouton d'écran, de gauche à droite :
   bouton d'écran donne le focus à la sienne.
 - La valeur choisie passe 1,5 s dans le bandeau gauche.
 
-Le menu marche aussi en kit, en `ARPG` et en `ASEQ`. Un raccourci :
+Le menu marche aussi en `ARPG` et en `ASEQ` ; en `SEQ`, ses boutons
+d'écran sont pris par le séquenceur, l'appui sur l'encodeur maître le
+parcourt encore. Un raccourci :
 tant que NOTE REPEAT ou PATTERN est tenu, l'encodeur maître règle la
 division, quelle que soit l'entrée au focus.
 

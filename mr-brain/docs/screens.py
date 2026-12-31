@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from mr_brain import render
+from mr_brain import remote, render
 from mr_brain.clock import ClockTracker
 from mr_brain.config import Config, load_config
 from mr_brain.engine import Engine
@@ -175,11 +175,23 @@ def live_mute(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
     return eng, now + 3 * SECOND, True
 
 
-def mpc_hit(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
+def seq_page(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
+    """Mode SEQ, track 5, page A d'une séquence de 2 pages : l'état que rendrait l'app."""
     eng = Engine(cfg, ClockTracker(), project)
     now = running(eng, 6, program=4 * 16 + 2)
-    hit(eng, 12, now, 1600)  # OH : T5, tranche 62
-    return eng, now + 20 * MS, True
+    eng.track = 5
+    btn(eng, "SHIFT", t=now)
+    btn(eng, "PAD_MODE", t=now)
+    btn(eng, "PAD_MODE", False, t=now)
+    btn(eng, "SHIFT", False, t=now)
+    eng.tick(now + MS)
+    trigs, locked = (0, 2, 4, 6, 8, 10, 12, 14, 15), (6,)
+    steps = tuple(
+        remote.STEP_LOCKED if i in locked else remote.STEP_TRIG if i in trigs else remote.STEP_EMPTY
+        for i in range(16)
+    )
+    eng.on_seq_page(remote.SeqPage(4, 0, 32, 9, steps), now + 2 * MS)
+    return eng, now + 3 * MS, True
 
 
 def design_chroma(cfg: Config, project: Project) -> tuple[Engine, int, bool]:
@@ -295,7 +307,6 @@ SCENES: dict[str, Scene] = {
     "04-ecrans-arret": live_stopped,
     "16-annonce-banque": live_announce,
     "04-ecrans-jeu": live_playing,
-    "10-frappe": mpc_hit,
     "16-compte-a-rebours": live_countdown,
     "13-encodeur": live_encoder,
     "17-repeat": live_repeat,
@@ -308,6 +319,7 @@ SCENES: dict[str, Scene] = {
     "19-pas": sequence_step,
     "19-sequence": sequence_rest,
     "20-boucle": gesture_loop,
+    "19b-seq-page": seq_page,
 }
 
 

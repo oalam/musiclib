@@ -8,6 +8,10 @@ d'être faits, et la DT2 reçoit les mêmes notes et les mêmes réglages.
 On pose ainsi une ligne et un mouvement de filtre sur 8 mesures, puis
 on a les deux mains libres pour autre chose.
 
+La boucle de gestes fait doublon avec le mode `SEQ` (« Le séquenceur
+SEQ ») : son retrait est arbitré, pas encore fait. Elle marche encore
+comme décrit ici ; les gestes faits en `SEQ` n'y sont pas enregistrés.
+
 C'est un brouillon. La boucle vit dans la mémoire du Pi : elle est
 perdue à l'extinction et au changement de projet. Pour garder ce
 qu'elle joue, on passe la DT2 en LIVE REC pendant un tour (« Garder
@@ -127,7 +131,7 @@ du LIVE REC, vider la boucle.
 | But | Gestes |
 |---|---|
 | basse arpégée et filtre qui s'ouvre | `ARPG`, REC, pads tenus, `CUT` sur les deux dernières mesures, REC |
-| percussions en couches | kit, boucle de 2 mesures, REC, un pad par tour, annuler la couche de trop |
+| percussions en couches | boucle de 2 mesures, REC, une track par tour (SELECT + pad entre deux), annuler la couche de trop |
 | break | SHIFT + REC sur le dernier temps, SHIFT + REC pour la relance |
 | essayer un mouvement sans le garder | boucle en `LOOP`, tourner l'encodeur : au tour suivant, l'ancien revient |
 | graver dans le pattern | boucle en `LOOP`, GRID sur `off`, LIVE REC sur la DT2 pendant un tour |

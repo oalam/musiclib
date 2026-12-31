@@ -29,6 +29,14 @@ class InternalClock:
         self.running = False
         self._next_ns = 0
 
+    def set_bpm(self, bpm: float) -> None:
+        """Slice 45 : tempo changé en route. Le prochain top garde son heure, les suivants
+        prennent la nouvelle période."""
+        if not MIN_BPM <= bpm <= MAX_BPM:
+            raise ClockError(f"tempo {bpm:g} BPM hors bornes ({MIN_BPM:g} à {MAX_BPM:g})")
+        self.bpm = bpm
+        self.period_ns = round(60e9 / (bpm * TICKS_PER_QUARTER))
+
     @property
     def next_tick_ns(self) -> int:
         """Heure du prochain top : celui que l'hôte envoie d'avance au synthé."""

@@ -62,9 +62,8 @@ notes partent déjà à l'instant exact du pas, GRID allumé ou non.
 
 | Ce qu'on joue | Ce qu'elle écrit | Vérifié |
 |---|---|---|
-| pad du kit | un trig sur la track du pad, **qu'elle soit active ou non** | oui, 2026-11-10 |
-| tranche d'un kit en tranches | un trig qui porte la note, et rejoue la même tranche | oui, 2026-11-10 |
-| note du clavier | un trig sur la track sélectionnée, à la hauteur jouée | oui |
+| note du clavier | un trig sur la track sélectionnée, à la hauteur jouée, **qu'elle soit active ou non** sur la DT2 | oui |
+| note d'une séquence `SEQ` (tracks 1 à 12 et 15) | un trig sur sa track, comme une note du clavier | à essayer |
 | vélocité | celle de la frappe | oui |
 | note repeat, arpège | les notes telles qu'entendues | oui, à l'usage |
 | séquenceur | les notes telles qu'entendues | à essayer |
@@ -73,10 +72,8 @@ notes partent déjà à l'instant exact du pas, GRID allumé ou non.
 | boucle de gestes | ce qu'elle rejoue pendant le tour | à essayer |
 
 - **Toutes les tracks s'enregistrent en un passage.** Chaque track
-  ayant son canal, un kit joué à deux mains s'écrit sur toutes ses
-  tracks à la fois, sans changer de track active sur la DT2.
-- **Le pad 16 du kit** joue la track active de la DT2 : son trig
-  s'écrit sur celle-là.
+  ayant son canal, des séquences `SEQ` sur plusieurs tracks s'écrivent
+  toutes à la fois, sans changer de track active sur la DT2.
 - **Le hasard est figé.** Un pas `?` d'un motif, le `RND` ou le `PRB`
   du séquenceur sont tirés par mr-brain ; la DT2 n'enregistre que le
   résultat. Le pattern relu rejoue toujours ce tirage-là.
@@ -160,7 +157,7 @@ DT2. Les frappes y sont, les accidents aussi.
 
 | But | Gestes |
 |---|---|
-| kit complet en un passage | kit, GRID `off`, LIVE REC, finger drumming sur les deux rangées du bas |
+| batterie complète en un passage | séquences `SEQ` posées sur les tracks 1 à 6, LIVE REC, un tour |
 | basse arpégée | `ARPG`, pads posés et maintenus avant d'engager le LIVE REC, un tour, sortir |
 | filtre sur trois tracks | SOLO, taps sur les trois pads, LIVE REC, `CUT` |
 | variation tirée au hasard, gardée | `ASEQ`, `RND` à 30, LIVE REC sur un tour qui plaît |

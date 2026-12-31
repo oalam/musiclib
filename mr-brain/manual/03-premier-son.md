@@ -8,8 +8,8 @@ de la même façon, sans la ligne de commande.
 
 Exemple de ce qu'on obtient au bout : la DT2 tourne sur un pattern de la
 banque B, la MK2 affiche `B01`, `B-FLATIRON  F Harm. min` et la mesure
-`3 / 32` ; le pad 1 frappe le kick, PAD MODE transforme les pads en
-clavier en fa mineur harmonique, PATTERN arpège les pads tenus.
+`3 / 32` ; les pads sont un clavier en fa mineur harmonique sur la
+track sélectionnée, PATTERN arpège les pads tenus.
 
 ## Brancher
 
@@ -90,20 +90,22 @@ Pour revenir à cette liste : SHIFT + BROWSE (◀ ou ▶), transport arrêté.
 2. **Changer de pattern sur la DT2.** Le coin gauche affiche le nouveau
    pattern ; si la banque change, son nom et sa tonalité passent 2 s en
    grand.
-3. **Frapper le pad 1.** Le kick de la track 1 sonne. Frapper plus fort
-   le fait sonner plus fort. Les 16 pads sont les 16 tracks.
+3. **Frapper un pad.** L'étiquette dit `KEYS` : les pads sont un
+   clavier sur la track sélectionnée (`TR 1` au premier lancement, le
+   kick). Frapper plus fort le fait sonner plus fort.
 4. **SELECT + pad 9.** `TR 9` : les encodeurs règlent maintenant la
    basse.
 5. **Tourner l'encodeur 2**, après BROWSE ▶ : `CUT`, le filtre de la
    basse bouge sur la DT2.
 6. **MUTE + pad 5.** La track 5 se tait, sa case se vide à l'écran.
    MUTE + pad 5 la rouvre.
-7. **PAD MODE.** `KEYS` : les pads sont un clavier dans la tonalité de
-   la banque, sur la track 9. Le pad rouge est la tonique.
+7. **Frapper les pads.** Le clavier joue maintenant la track 9, dans
+   la tonalité de la banque. Le pad rouge est la tonique.
 8. **PATTERN.** `ARPG` : tenir trois pads, ils sont joués un par un,
    calés sur la DT2. PATTERN tenu, l'encodeur maître change la division.
 9. **NOTE REPEAT.** Sa LED s'allume : l'arpège continue pads relâchés.
-10. **PAD MODE.** Retour au kit, l'arpège s'arrête.
+10. **NOTE REPEAT**, puis **PAD MODE.** Le maintien est coupé,
+    l'arpège s'arrête ; retour au clavier `KEYS`.
 
 ## Si ça ne marche pas
 

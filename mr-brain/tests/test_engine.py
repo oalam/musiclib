@@ -325,13 +325,17 @@ def test_pad16_mute_refused_select_targets_active_track(cfg: Config) -> None:
     assert eng.handle(EncoderEvent(2, CC_STEP, 0), 0) == [(0, ControlChange(15, 54, 65))]
 
 
-def test_mute_pad_sends_pattern_mute_cc110(cfg: Config) -> None:
+def test_mute_pad_mutes_the_seq_of_the_track_in_the_app_not_the_dt2(cfg: Config) -> None:
     from mr_brain.engine import ControlChange
 
     eng = Engine(cfg)
     btn(eng, "MUTE")
-    assert eng.handle(PadEvent(PAD1, True, 2500), 0) == [(0, ControlChange(0, 110, 127))]
+    out = eng.handle(PadEvent(PAD1, True, 2500), 0)
+    assert _sysex(out) == [(0x7D, 0x1C, 0, 1)]  # 40.K : la séquence de la track 1, mutée
+    assert not [m for _, m in out if isinstance(m, ControlChange)]  # rien vers la DT2
+    assert eng.last_control == "T01 SEQ muted" and eng.seq_muted == {1}
     assert eng.leds().pads[PAD1] == (0, 0, 0)  # muté : éteint pendant MUTE
+    assert eng.faders.muted.get(1) is None  # le mute de la DT2 n'est pas touché
 
 
 def test_dt2_knob_on_auto_channel_goes_to_selected_track(cfg: Config) -> None:
@@ -861,17 +865,16 @@ def test_solo_pitch_bend_with_shift_recenters_group(cfg: Config) -> None:
 
 
 def test_mute_tap_ignores_release_bounces(cfg: Config) -> None:
-    from mr_brain.engine import ControlChange
 
     eng = Engine(cfg)
     btn(eng, "MUTE")
-    assert eng.handle(PadEvent(PAD7, True, 2500), 0) == [(0, ControlChange(6, 110, 127))]
+    assert _sysex(eng.handle(PadEvent(PAD7, True, 2500), 0)) == [(0x7D, 0x1C, 6, 1)]
     eng.handle(PadEvent(PAD7, False, 0), 200 * MS)
     assert eng.handle(PadEvent(PAD7, True, 600), 205 * MS) == []  # rebond : pas de démute
     eng.handle(PadEvent(PAD7, False, 0), 210 * MS)
-    assert eng.faders.muted[7]
+    assert 7 in eng.seq_muted
     reopened = eng.handle(PadEvent(PAD7, True, 2500), 500 * MS)
-    assert reopened == [(500 * MS, ControlChange(6, 110, 0))]
+    assert _sysex(reopened) == [(0x7D, 0x1C, 6, 0)]
 
 
 def _hold_shift_erase(eng: Engine, t: int = 0) -> None:
@@ -1849,7 +1852,7 @@ def test_journal_tells_mute_origins_apart(cfg: Config) -> None:
     track = int(str(tape.of("mute")[0]["track"]))
     eng.on_control_change(track - 1, eng.faders.mute_cc, 0)  # rouvert sur la DT2
     assert tape.of("mute") == [
-        {"track": track, "on": True, "scope": "pattern", "src": "mk2"},
+        {"track": track, "on": True, "scope": "seq", "src": "mk2"},
         {"track": track, "on": False, "scope": "pattern", "src": "dt2"},
     ]
     assert tape.of("cc") == []  # un mute n'est pas compté comme un CC
@@ -1878,15 +1881,15 @@ def test_pattern_change_forgets_mutes(cfg: Config) -> None:
     assert eng.faders.muted == {5: True}  # pattern retrouvé : ses mutes vus reviennent
 
 
-def test_mute_leds_dim_unknown_tracks(cfg: Config) -> None:
+def test_mute_leds_show_the_seq_mutes_not_those_of_the_dt2(cfg: Config) -> None:
     eng = Engine(cfg)
-    eng.on_control_change(0, eng.faders.mute_cc, 0)  # track 1 : ouverte, vue
-    eng.on_control_change(1, eng.faders.mute_cc, 1)  # track 2 : mutée
+    eng.on_control_change(1, eng.faders.mute_cc, 1)  # track 2 : mutée sur la DT2
     btn(eng, "MUTE")
+    eng.handle(PadEvent(PAD1, True, 2500), 0)  # track 1 : séquence mutée
     pads = {pad_label(i): rgb for i, rgb in enumerate(eng.leds().pads)}
-    full = cfg.track_colors[3]
-    assert pads[1] == cfg.track_colors[1] and pads[2] == (0, 0, 0)
-    assert pads[3] == cfg.leds.mute_unknown and pads[3] not in ((0, 0, 0), full)  # inconnue
+    assert pads[1] == (0, 0, 0)
+    assert pads[2] == cfg.track_colors[2] and pads[3] == cfg.track_colors[3]  # 40.K
+    assert eng.faders.muted[2]  # le mute de la DT2 reste lu, pour l'écran
 
 
 def test_journal_gesture_followed_from_dt2_names_its_source(cfg: Config) -> None:
@@ -2779,11 +2782,11 @@ def test_screen_buttons_choose_a_zone_on_a_synth_track(cfg: Config, project: Pro
     scene_tap(eng, -SECOND)  # calque du synthé, partie 1
     menu = eng.menu
     out = eng.handle(ButtonEvent("DISPLAY_4", True), MS)
-    assert out == [(MS, Remote(102, 0)), (MS, Remote(103, 3))]  # la partie redite, la zone
+    assert out == [(MS, Remote(102, 0)), (MS, Remote(103, 4))]  # la partie redite, la zone
     assert eng.zone == 3 and eng.menu == menu  # le menu ne bouge pas
-    assert eng.last_control == "SYN1 FILTER"
+    assert eng.last_control == "SYN1 AMP"  # 42 : ordre du Digitone, comme en SEQ
     assert eng.leds().buttons["DISPLAY_4"] == LED_MAX
-    assert eng.handle(ButtonEvent("DISPLAY_4", True), 2 * MS)[-1] == (2 * MS, Remote(103, 3))
+    assert eng.handle(ButtonEvent("DISPLAY_4", True), 2 * MS)[-1] == (2 * MS, Remote(103, 4))
 
 
 def test_encoders_and_browse_go_to_the_synth_page(cfg: Config, project: Project) -> None:
@@ -2848,7 +2851,7 @@ def test_play_synth_also_needs_the_layer(cfg: Config) -> None:
     eng.synth_direct = True  # `play --synth` : pas de DT2, pas de projet
     assert select(eng, PAD14) == [] and eng.synth_part is None
     scene_tap(eng)
-    assert eng.handle(ButtonEvent("DISPLAY_1", True), SECOND)[-1] == (SECOND, Remote(103, 0))
+    assert eng.handle(ButtonEvent("DISPLAY_7", True), SECOND)[-1] == (SECOND, Remote(103, 0))
 
 
 def test_cc_of_a_synth_midi_track_does_not_move_the_selection(
@@ -2881,7 +2884,7 @@ def test_scene_tap_latches_the_synth_layer_and_leaves_the_track(cfg: Config) -> 
     assert eng.mode == "SYNTH" and eng.synth_page and eng.track == 7
     assert eng.mode_name == "SYN1" and eng.last_control == "SYN1"
     assert eng.leds().buttons["SCENE"] == LED_MAX
-    assert eng.handle(ButtonEvent("DISPLAY_4", True), SECOND)[-1] == (SECOND, Remote(103, 3))
+    assert eng.handle(ButtonEvent("DISPLAY_4", True), SECOND)[-1] == (SECOND, Remote(103, 4))
     assert eng.handle(EncoderEvent(2, 5, 0), SECOND)[0] == (SECOND, Remote(17, 5))
     assert eng.handle(ButtonEvent("BROWSE_RIGHT", True), SECOND) == [(SECOND, Remote(104, 1))]
     scene_tap(eng, 3 * SECOND)  # 36.A : SCENE ne sort pas du mode
@@ -3038,9 +3041,9 @@ def test_browse_needs_the_synth_and_works_under_the_layer(cfg: Config) -> None:
 
     eng = Engine(cfg)
     select(eng, PAD7)
-    assert eng.handle(ButtonEvent("BROWSE", True), MS) == []  # track audio : rien
+    assert eng.handle(ButtonEvent("BROWSE", True), MS) == []  # app muette : rien
     assert not eng.browsing and eng.last_control == "BROWSE: no synth"
-    assert eng.leds().buttons["BROWSE"] == 0
+    assert 0 < eng.leds().buttons["BROWSE"] < LED_MAX  # 47 : disponible dans tous les modes
     eng.handle(ButtonEvent("BROWSE", False), 2 * MS)
     btn(eng, "SCENE", True, SECOND)  # calque le temps de l'appui
     assert eng.handle(ButtonEvent("BROWSE", True), SECOND)[-1] == (SECOND, Remote(105, 127))
@@ -3149,7 +3152,8 @@ def test_scene_shows_the_perf_page_and_a_zone_leaves_it(cfg: Config) -> None:
     eng = Engine(cfg)
     out = scene_tap(eng)
     assert (0, Remote(108, 127)) in out and eng.perf and eng.zone is None
-    assert all(eng.leds().buttons[f"DISPLAY_{i}"] < LED_MAX for i in range(1, 9))
+    assert eng.leds().buttons["DISPLAY_1"] == LED_MAX  # 42 : le bouton 1 = PERF
+    assert all(eng.leds().buttons[f"DISPLAY_{i}"] < LED_MAX for i in range(2, 9))
     # encodeur 6 : macro 2 de la partie 2, par les mêmes CC, sans CC de partie
     turned = eng.handle(EncoderEvent(6, 3, 0), SECOND)
     assert turned[0] == (SECOND, Remote(21, 3)) and eng.last_control == "PERF ENC 6"
@@ -3677,7 +3681,8 @@ def test_duplicate_pad_mode_freezes_the_arpeggio_into_seq(cfg: Config) -> None:
     assert eng.mode == "SEQ" and not eng.arp and eng.last_control == "SEQ COPY T01"
     assert out[0] == (0x7D, 0x10, 0, 2, 0)  # la SEQ de la track est vidée d'abord
     writes = [d for d in out[1:] if d[1] == 0x11]
-    assert len(writes) == len(out) - 1 == 128  # 8 mesures en doubles croches
+    assert out[-1][1] == 0x21  # 43.B : le swing est redit à l'entrée en SEQ
+    assert len(writes) == len(out) - 2 == 128  # 8 mesures en doubles croches
     assert [d[3] for d in writes] == list(range(128))
     assert {d[6] for d in writes} == {first, third} and writes[0][6] != writes[1][6]
     assert {d[5] for d in writes} == {round(4 * eng.arp_gate / 100)}  # durée en quarts de pas
@@ -3853,9 +3858,95 @@ def test_seq_screen_button_1_walks_trig1_trig2_setup_then_the_track_pages(cfg: C
     ]
     eng.handle(ButtonEvent("DISPLAY_1", True), 2 * SECOND)
     assert eng.leds().buttons["DISPLAY_1"] == LED_MAX
-    assert eng.leds().buttons["DISPLAY_2"] == 0  # track de la DT2 : boutons 2 à 8 sans effet
+    assert eng.leds().buttons["DISPLAY_2"] == 0  # track de la DT2 : boutons 2 à 6 sans effet
     assert _remotes(eng.handle(ButtonEvent("DISPLAY_3", True), 2 * SECOND + MS)) == []
     assert eng.grid_view == 1 and eng.grid_zone is None
+
+
+def test_seq_screen_buttons_7_and_8_open_the_two_cc_pages_of_a_dt2_track(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    leds = eng.leds().buttons
+    assert leds["DISPLAY_7"] == LED_MAX and 0 < leds["DISPLAY_8"] < LED_MAX  # page 1 affichée
+    assert leds["DISPLAY_6"] == 0
+    assert _remotes(eng.handle(ButtonEvent("DISPLAY_8", True), SECOND)) == []
+    assert eng.faders.page_index == 1 and eng.last_control == "T05 PAGE 2"
+    assert not eng.synth_page and eng.grid_zone is None
+    leds = eng.leds().buttons
+    assert leds["DISPLAY_8"] == LED_MAX and 0 < leds["DISPLAY_7"] < LED_MAX
+    # depuis une page TRIG : l'app reprend ses écrans, les deux LED sont faibles entre-temps
+    eng.handle(ButtonEvent("DISPLAY_1", True), 2 * SECOND)
+    leds = eng.leds().buttons
+    assert 0 < leds["DISPLAY_7"] < LED_MAX and 0 < leds["DISPLAY_8"] < LED_MAX
+    out = _remotes(eng.handle(ButtonEvent("DISPLAY_7", True), 2 * SECOND + MS))
+    assert out == [Remote(110, 0)]
+    assert eng.grid_view == 0 and eng.faders.page_index == 0 and not eng.synth_page
+    # l'encodeur 2 règle le CC de la page, vers la DT2
+    name, cc = eng.faders.page[1]
+    out = eng.handle(EncoderEvent(2, 60, 0), 3 * SECOND)
+    assert any(isinstance(m, ControlChange) and m.control == cc for _, m in out), name
+
+
+def test_seq_on_a_synth_track_opens_trig1_by_itself(cfg: Config) -> None:
+    track = cfg.synth.channels[0]
+    eng = Engine(cfg)
+    eng.track = track
+    grid(eng)
+    assert Remote(110, 1) in _remotes(eng.tick(MS))  # pas de pages de CC sur une partie
+    eng.on_seq_page(_seq_state(track - 1, 0, length=16, trigs=(0,)), 2 * MS)
+    assert eng.grid_view == 1 and eng.synth_page
+    # pad de pas tenu + encodeur : le tour va à la case de la page TRIG, pas en verrou de CC
+    eng.handle(PadEvent(_index(13), True, 3000), SECOND)
+    eng.tick(SECOND + 100 * MS)
+    out = eng.handle(EncoderEvent(2, 5, 0), SECOND + 500 * MS) + eng.tick(SECOND + 501 * MS)
+    assert Remote(17, 5) in _remotes(out)
+    assert not [d for d in _sysex(out) if d[1] == 0x12]
+    eng.handle(PadEvent(_index(13), False, 0), 2 * SECOND)
+    # BROWSE ▶ ou ◀ : l'autre page TRIG (l'écran dit `TRIG 1/2`)
+    assert _remotes(eng.handle(ButtonEvent("BROWSE_RIGHT", True), 2 * SECOND + MS)) == [
+        Remote(110, 2)
+    ]
+    assert eng.last_control == "SEQ TRIG2"
+    assert _remotes(eng.handle(ButtonEvent("BROWSE_LEFT", True), 2 * SECOND + 2 * MS)) == [
+        Remote(110, 1)
+    ]
+    # le bouton 1 tourne sur TRIG1, TRIG2, SETUP, sans pages de track
+    seen = []
+    for i in range(3):
+        eng.handle(ButtonEvent("DISPLAY_1", True), 3 * SECOND + i * MS)
+        seen.append(eng.grid_view)
+    assert seen == [2, 3, 1]
+    # track de la DT2 : la page ouverte d'office se referme, les pages de CC reviennent
+    eng = Engine(cfg)
+    eng.track = track
+    grid(eng)
+    eng.tick(MS)
+    eng.track = 5
+    assert Remote(110, 0) in _remotes(eng.tick(2 * MS))
+    assert eng.grid_view == 0 and not eng.synth_page
+    # une page choisie à la main, elle, suit la track
+    eng.handle(ButtonEvent("DISPLAY_1", True), SECOND)
+    eng.track = track
+    eng.tick(SECOND + MS)
+    eng.track = 5
+    eng.tick(SECOND + 2 * MS)
+    assert eng.grid_view == 1
+
+
+def test_seq_shift_scene_goes_to_the_other_synth_track(cfg: Config) -> None:
+    first, second = cfg.synth.channels
+    eng = _grid_ready(cfg, track=first)
+    btn(eng, "SHIFT", t=SECOND)
+    btn(eng, "SCENE", t=SECOND)
+    btn(eng, "SCENE", False, t=SECOND)
+    assert eng.mode == "SEQ" and eng.track == second and eng.grid_part == 1
+    assert (0x7D, 0x0A, second - 1, 0) in _sysex(eng.tick(SECOND + MS))  # la page redemandée
+    btn(eng, "SCENE", t=2 * SECOND)
+    btn(eng, "SCENE", False, t=2 * SECOND)
+    assert eng.track == first
+    eng.track = 5  # une track de la DT2 : rien ne change
+    btn(eng, "SCENE", t=3 * SECOND)
+    btn(eng, "SCENE", False, t=3 * SECOND)
+    assert eng.mode == "SEQ" and eng.track == 5
 
 
 def test_seq_trig_page_sends_the_encoders_to_the_app_not_to_the_dt2(cfg: Config) -> None:
@@ -3878,9 +3969,12 @@ def test_seq_trig_page_sends_the_encoders_to_the_app_not_to_the_dt2(cfg: Config)
 def test_seq_screen_buttons_open_the_synth_zones_in_elektron_order(cfg: Config) -> None:
     track = cfg.synth.channels[1]  # la partie 2
     eng = _grid_ready(cfg, track=track)
+    assert eng.grid_view == 1  # 40.J : TRIG1 ouverte d'office sur une track du synthé
     zones = []
     for i in range(2, 9):
         out = _remotes(eng.handle(ButtonEvent(f"DISPLAY_{i}", True), SECOND + i * MS))
+        if i == 2:
+            assert out.pop(0) == Remote(110, 0)  # la page TRIG d'office est refermée
         assert out[0] == Remote(102, 1)  # la partie redite
         zones.append(out[1])
     # SRC, FLTR, AMP, FX, MOD (ENV puis LFO), OP, MATRIX
@@ -3912,3 +4006,241 @@ def test_seq_held_step_and_keyboard_notes_make_a_chord(cfg: Config) -> None:
     assert [d[:4] + d[5:] for d in notes] == [(0x7D, 0x1B, 4, 1, 1), (0x7D, 0x1B, 4, 1, 0)]
     assert notes[0][4] != notes[1][4]  # deux notes du clavier
     assert eng.last_control == f"SEQ NOTE {notes[1][4]}"
+
+
+# --- slice 43.A : REC en SEQ, enregistrement en direct dans la séquence -----------------
+
+
+def _rec(eng: Engine, t: int) -> None:
+    btn(eng, "REC", True, t)
+    btn(eng, "REC", False, t + MS)
+
+
+def test_seq_rec_turns_the_pads_into_the_keyboard_and_sends_the_notes_to_the_app(
+    cfg: Config,
+) -> None:
+    eng = _grid_ready(cfg, track=5)
+    _rec(eng, SECOND)
+    assert eng.grid_rec and eng.loop is None  # pas la boucle de gestes
+    assert eng.loop_tag == "REC SEQ"
+    out = press(eng, SECOND + 100 * MS, pad=_index(1))
+    ons = [m for _, m in out if isinstance(m, NoteOn)]
+    assert [m.channel for m in ons] == [4]  # la note sonne sur la track 5
+    rec = [d for d in _sysex(out) if d[1] == 0x1D]
+    assert rec == [(0x7D, 0x1D, 4, ons[0].note, ons[0].velocity)]
+    assert not [d for d in _sysex(out) if d[1] == 0x07]  # aucun pad de pas
+    out = eng.handle(PadEvent(_index(1), False, 0), SECOND + 400 * MS)
+    out += eng.tick(SECOND + 401 * MS)
+    assert [d for d in _sysex(out) if d[1] == 0x1F] == [(0x7D, 0x1F, 4, ons[0].note)]
+
+
+def test_seq_rec_again_gives_the_steps_back_and_releases_the_held_notes(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    _rec(eng, SECOND)
+    out = press(eng, SECOND + 100 * MS, pad=_index(2))
+    note = next(d for d in _sysex(out) if d[1] == 0x1D)[3]
+    out = eng.handle(ButtonEvent("REC", True), SECOND + 200 * MS)  # pad encore tenu
+    out += eng.handle(ButtonEvent("REC", False), SECOND + 201 * MS)
+    assert not eng.grid_rec and eng.loop_tag is None
+    out += eng.tick(SECOND + 210 * MS)
+    assert (0x7D, 0x1F, 4, note) in _sysex(out)
+    eng.handle(PadEvent(_index(2), False, 0), SECOND + 300 * MS)
+    out = eng.handle(PadEvent(_index(14), True, 3000), SECOND + 400 * MS)
+    out += eng.tick(SECOND + 500 * MS)
+    assert [d[1] for d in _sysex(out)] == [0x07]  # de nouveau un pad de pas
+
+
+def test_seq_rec_ends_when_leaving_seq_and_rec_outside_seq_stays_the_loop(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    _rec(eng, SECOND)
+    assert eng.grid_rec
+    btn(eng, "PAD_MODE", t=SECOND + 100 * MS)  # PAD MODE seul : retour à KEYS
+    btn(eng, "PAD_MODE", False, t=SECOND + 101 * MS)
+    assert not eng.grid_mode and not eng.grid_rec
+    _rec(eng, SECOND + 200 * MS)
+    assert not eng.grid_rec  # hors SEQ : la boucle de gestes (transport arrêté : refusée)
+    assert eng.last_control != "REC SEQ on"
+
+
+def test_seq_rec_messages() -> None:
+    assert remote.seq_rec_on(16, 60, 0).data == (0x7D, 0x1D, 16, 60, 1)
+    assert remote.seq_rec_off(4, 60).data == (0x7D, 0x1F, 4, 60)
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_rec_on(18, 60, 100)
+
+
+# --- slices 44, 46, 47 et 43.D ---------------------------------------------------------
+
+
+def test_seq_shift_and_transport_arrows_rotate_the_shown_page(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    btn(eng, "SHIFT", t=SECOND)
+    out = eng.handle(ButtonEvent("TRANSPORT_RIGHT", True), SECOND + MS)
+    assert _sysex(out + eng.tick(SECOND + 2 * MS)) == [(0x7D, 0x20, 4, 0, 1)]
+    assert eng.last_control == "SHIFT A >" and eng.octave == 0
+    btn(eng, "SHIFT", False, t=SECOND + 3 * MS)
+    btn(eng, "GROUP_B", t=SECOND + 4 * MS)
+    eng.tick(SECOND + 5 * MS)
+    btn(eng, "SHIFT", t=SECOND + 6 * MS)
+    out = eng.handle(ButtonEvent("TRANSPORT_LEFT", True), SECOND + 7 * MS)
+    assert (0x7D, 0x20, 4, 1, 0) in _sysex(out + eng.tick(SECOND + 8 * MS))
+    assert eng.last_control == "SHIFT B <"
+    btn(eng, "SHIFT", False, t=SECOND + 9 * MS)
+    btn(eng, "TRANSPORT_RIGHT", t=SECOND + 10 * MS)  # sans SHIFT : l'octave du clavier
+    assert eng.octave == 1
+    with pytest.raises(remote.SeqRangeError):
+        remote.seq_shift(4, 8, True)
+
+
+def test_rec_held_in_seq_is_a_rehearsal_keyboard_and_arms_on_release(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    btn(eng, "REC", True, SECOND)
+    assert not eng.grid_rec and eng.grid_keys and eng.last_control == "REC SEQ try"
+    assert eng.leds().buttons["REC"] == LED_MAX
+    out = press(eng, SECOND + 100 * MS, pad=_index(1))
+    assert [m.channel for _, m in out if isinstance(m, NoteOn)] == [4]  # la note sonne
+    assert _sysex(out) == []  # rien ne s'écrit : ni pad de pas, ni note enregistrée
+    out = eng.handle(PadEvent(_index(1), False, 0), SECOND + 200 * MS)
+    assert _sysex(out + eng.tick(SECOND + 201 * MS)) == []
+    btn(eng, "REC", False, SECOND + 300 * MS)
+    assert eng.grid_rec and eng.last_control == "REC SEQ on"
+    out = press(eng, SECOND + 400 * MS, pad=_index(1))
+    assert [d[1] for d in _sysex(out)] == [0x1D]
+    # REC appuyé armé : l'écriture cesse dès l'appui, le relâché ne réarme pas
+    out = eng.handle(ButtonEvent("REC", True), SECOND + 500 * MS)
+    assert not eng.grid_rec and eng.grid_keys
+    assert [d[1] for d in _sysex(out)] == [0x1F]
+    btn(eng, "REC", False, SECOND + 600 * MS)
+    assert not eng.grid_rec and not eng.grid_keys
+
+
+def test_navigate_in_seq_chooses_the_chord_of_the_next_trigs(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    btn(eng, "NAVIGATE", t=SECOND)
+    notes = []
+    for i, pad in enumerate((1, 3, 5)):  # trois pads tenus ensemble
+        out = press(eng, SECOND + (10 + 10 * i) * MS, pad=_index(pad))
+        notes += [m.note for _, m in out if isinstance(m, NoteOn)]
+    assert len(set(notes)) == 3 and eng.last_control == "SEQ CHORD 3"
+    for i, pad in enumerate((1, 3, 5)):
+        eng.handle(PadEvent(_index(pad), False, 0), SECOND + (100 + i) * MS)
+    btn(eng, "NAVIGATE", False, t=SECOND + 200 * MS)
+    eng.tick(SECOND + 201 * MS)
+    assert _hit(eng, 13, SECOND + 300 * MS)[:3] == [
+        (0x7D, 0x07, 4, 0, 127, notes[0]),
+        (0x7D, 0x1B, 4, 0, notes[1], 0),
+        (0x7D, 0x1B, 4, 0, notes[2], 0),
+    ]
+    # une note seule sous NAVIGATE remplace l'accord
+    btn(eng, "NAVIGATE", t=2 * SECOND)
+    press(eng, 2 * SECOND + 10 * MS, pad=_index(3))
+    eng.handle(PadEvent(_index(3), False, 0), 2 * SECOND + 100 * MS)
+    btn(eng, "NAVIGATE", False, t=2 * SECOND + 200 * MS)
+    eng.tick(2 * SECOND + 201 * MS)
+    assert [d[1] for d in _hit(eng, 14, 2 * SECOND + 300 * MS)] == [0x07, 0x09]
+
+
+def test_chord_under_navigate_keeps_four_notes_at_most(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    btn(eng, "NAVIGATE", t=SECOND)
+    for i, pad in enumerate((1, 2, 3, 4, 5)):
+        press(eng, SECOND + (10 + 10 * i) * MS, pad=_index(pad))
+    assert len(eng._grid_chords[5]) == 4 and eng.last_control == "SEQ CHORD 4"
+
+
+def test_browse_outside_the_synth_aims_at_the_last_part(cfg: Config) -> None:
+    from mr_brain.remote import Remote
+
+    eng = Engine(cfg)
+    select(eng, PAD7)
+    eng.on_synth_patch(0, remote.STATE_SAVED, "pad/brume", MS)  # l'app parle
+    out = eng.handle(ButtonEvent("BROWSE", True), 2 * MS)
+    assert _remotes(out + eng.tick(3 * MS)) == [Remote(102, 0), Remote(105, 127)]
+    assert eng.browsing and eng.app_screens and not eng.synth_page  # écrans à l'app
+    assert eng.last_control == "SYN1 BROWSE"
+    assert _remotes(eng.handle(EncoderEvent(0, 1, 0), 4 * MS) + eng.tick(5 * MS)) == [
+        Remote(106, 1)
+    ]
+    out = eng.handle(ButtonEvent("BROWSE", False), 6 * MS)
+    assert _remotes(out + eng.tick(7 * MS)) == [Remote(105, 0)]
+    assert not eng.app_screens
+    # la track 14 choisie en SEQ : la partie 2 reste visée de retour en KEYS
+    eng.track = cfg.synth.channels[1]
+    grid(eng, SECOND)
+    eng.tick(SECOND + MS)
+    keys(eng, SECOND + 2 * MS)
+    eng.track = 5
+    eng.tick(SECOND + 3 * MS)
+    out = eng.handle(ButtonEvent("BROWSE", True), SECOND + 4 * MS)
+    assert Remote(102, 1) in _remotes(out + eng.tick(SECOND + 5 * MS))
+    assert eng.last_control == "SYN2 BROWSE"
+
+
+# --- slice 45, 43.B et pression de la 43.A ------------------------------------------------
+
+
+def test_tempo_locks_the_master_encoder_and_the_metronome_when_mr_brain_is_the_clock(
+    cfg: Config,
+) -> None:
+    eng = Engine(cfg)
+    assert _sysex(eng.handle(ButtonEvent("TEMPO", True), MS)) == []  # DT2 maître : rien
+    assert eng.last_control == "TEMPO: DT2 clock" and eng.leds().buttons["TEMPO"] == 0
+    eng.tempo = 143.0  # posé par l'hôte quand il tient l'horloge
+    out = eng.handle(ButtonEvent("TEMPO", True), 2 * MS)
+    assert (0x7D, 0x22, 1) in _sysex(out) and eng.tempo_locked
+    assert eng.leds().buttons["TEMPO"] == LED_MAX
+    eng.handle(ButtonEvent("TEMPO", False), 3 * MS)  # un appui verrouille : il reste
+    eng.handle(EncoderEvent(0, 5, 0), 4 * MS)
+    assert eng.tempo == 148.0 and eng.last_control == "TEMPO 148.0"
+    btn(eng, "SHIFT", t=5 * MS)
+    eng.handle(EncoderEvent(0, -3, 0), 6 * MS)
+    btn(eng, "SHIFT", False, t=7 * MS)
+    assert eng.tempo == 147.7
+    eng.handle(EncoderEvent(0, 100, 0), 8 * MS)
+    assert eng.tempo == 200.0  # borné de 60 à 200
+    out = eng.handle(ButtonEvent("TEMPO", True), 9 * MS)
+    assert (0x7D, 0x22, 0) in _sysex(out) and not eng.tempo_locked
+    eng.handle(EncoderEvent(0, 1, 0), 10 * MS)
+    assert eng.tempo == 200.0  # l'encodeur maître a retrouvé son rôle
+
+
+def test_internal_clock_takes_a_new_tempo_from_the_next_tick() -> None:
+    from mr_brain.internal_clock import ClockError, InternalClock
+
+    clock = InternalClock(120.0)
+    clock.start(0)
+    first = clock.next_tick_ns
+    clock.set_bpm(150.0)
+    assert clock.next_tick_ns == first and clock.period_ns == round(60e9 / (150 * 24))
+    with pytest.raises(ClockError):
+        clock.set_bpm(10.0)
+
+
+def test_swing_goes_to_the_app_when_it_changes_and_on_entering_seq(cfg: Config) -> None:
+    eng = Engine(cfg)
+    assert _sysex(eng.handle(ButtonEvent("GRID", True), MS)) == []  # rien tant qu'il ne bouge pas
+    btn(eng, "SWING", t=3 * MS)
+    out = eng.handle(EncoderEvent(0, 4, 0), 4 * MS) + eng.tick(5 * MS)
+    assert (0x7D, 0x21, 0, eng.swing) in _sysex(out)
+    btn(eng, "SWING", False, t=6 * MS)
+    btn(eng, "SHIFT", t=SECOND)
+    out = eng.handle(ButtonEvent("PAD_MODE", True), SECOND)  # entrée en SEQ : redit
+    assert (0x7D, 0x21, 0, eng.swing) in _sysex(out)
+
+
+def test_seq_rec_sends_the_pressure_of_held_notes(cfg: Config) -> None:
+    eng = _grid_ready(cfg, track=5)
+    _rec(eng, SECOND)
+    out = press(eng, SECOND + 100 * MS, pad=_index(1))
+    note = next(d for d in _sysex(out) if d[1] == 0x1D)[3]
+    full = cfg.aftertouch.full_scale
+    out = eng.handle(PadEvent(_index(1), True, full), SECOND + 200 * MS)
+    assert (0x7D, 0x1E, 4, note, 127) in _sysex(out)
+    half = (cfg.aftertouch.threshold + full) // 2
+    out = eng.handle(PadEvent(_index(1), True, half), SECOND + 201 * MS)
+    assert not [d for d in _sysex(out) if d[1] == 0x1E]  # trop tôt après la précédente
+    out = eng.handle(PadEvent(_index(1), True, full), SECOND + 300 * MS)
+    assert not [d for d in _sysex(out) if d[1] == 0x1E]  # la valeur n'a pas changé
+    out = eng.handle(PadEvent(_index(1), True, half), SECOND + 400 * MS)
+    sent = [d for d in _sysex(out) if d[1] == 0x1E]
+    assert len(sent) == 1 and 0 < sent[0][4] < 127

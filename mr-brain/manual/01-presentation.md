@@ -17,7 +17,7 @@ le pourquoi des choix dans ARBITRAGES.md.
 | Bloc | Notes | Pour quoi faire |
 |---|---|---|
 | Mode d'emploi | « Vue d'ensemble », « Prise en main », « Lire les écrans et les LED » | savoir qui fait quoi, entendre un premier son, comprendre ce que la MK2 affiche |
-| Jouer | de « Le kit » à « Garder dans la DT2 », du plus simple au plus construit | une façon de jouer par note : ses gestes, ce qu'on voit, ce que la DT2 reçoit |
+| Jouer | de « Le clavier » à « Garder dans la DT2 », du plus simple au plus construit | une façon de jouer par note : ses gestes, ce qu'on voit, ce que la DT2 reçoit |
 | Fichiers et outils | « Projets », « Configuration », « Le Pi », « Sans matériel », « Journal de session », « Façade de miss-track » | préparer un set, régler la machine, travailler sans la MK2 |
 | Annexes | « Aide-mémoire », « État d'avancement », « Table des réglages » | retrouver un geste ou un réglage, savoir ce qui est validé |
 
@@ -39,7 +39,7 @@ puis les pièges, et finit par la fiche « Réglages » quand il y en a.
 | bouton d'écran 2 | un des 8 boutons au-dessus des écrans, de gauche à droite |
 | BROWSE ◀ ▶ | les deux flèches à côté des écrans |
 | flèches de transport ◀ ▶ | les deux flèches de la rangée du bas, à côté de RESTART |
-| `MPC`, `KEYS`, `ARPG` | un texte affiché par la MK2 |
+| `KEYS`, `SEQ`, `ARPG` | un texte affiché par la MK2 |
 | `play.quantize` | un réglage de `config/default.yaml` |
 | `T03`, track 3 | une track de la DT2 ; son canal MIDI porte le même numéro |
 | `B03` | un pattern de la DT2 : banque B, pattern 3 |

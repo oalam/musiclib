@@ -11,7 +11,7 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 5 | écrans, encodeurs en CC, valeurs apprises de la DT2 | « Lire les écrans et les LED », « Tracks et encodeurs » |
 | 6 | projets, sélection, session par projet | « Prise en main », « Projets » |
 | 7 | le Pi : service, mise à jour, retour arrière, extinction, synchro avec le Mac | « Le Pi » |
-| 8 | mode unique, kit `MPC`, clavier à PAD MODE | « Le kit », « Le clavier » |
+| 8 | clavier à PAD MODE ; le kit `MPC` est retiré par la 40.A | « Le clavier » |
 | 9 | SOLO, réglage temporaire à SHIFT, LED GROUP et PLAY | « Perform », « Tracks et encodeurs » |
 | 10 | aftertouch de canal | « Vélocité et pression » |
 | 11 à 21 | arpégiateur : motifs, presets, accords, progressions, ratchets, longueurs libres, pas au hasard, renversements | « L'arpégiateur » |
@@ -30,6 +30,10 @@ Versions dans CHANGELOG.md, cadrages et arbitrages dans ARBITRAGES.md.
 | 39.A, 39.B | patchs du synthé par pattern de la DT2 : rappel à la barre, rangement à BROWSE tenu + appui sur l'encodeur maître, avec l'app `miss-tables` de la slice 28 | « Le synthé » |
 | 41 | AUTO WRITE tenu en mode synthé : viser la cible d'un LFO, avec l'app `miss-tables` v0.87.0 ou plus ; jamais essayé | « Le synthé » |
 | 35.B, 35.C | transition `miss-track` sous SHIFT depuis `play`, avec verrou | « Façade de miss-track » |
+| 36.A, 36.B | modes exclusifs (`KEYS`, `SEQ`, `ARPG`, `ASEQ`, synthé), fond qui continue, SOLO tenu seulement | « Vue d'ensemble », « Perform », « L'arpégiateur », « Le séquenceur » |
+| 40.A à 40.D, 40.F à 40.I | mode `SEQ` : façade du séquenceur de l'app `miss-tables`, pages, verrous, relais vers la DT2, copies, `FILL`, pages `TRIG` et `SETUP`, accords, séquences par pattern | « Le séquenceur SEQ » |
+| 40.K | MUTE + pad = mute de la séquence `SEQ` de la track, plus de mute envoyé à la DT2 | « Mutes » |
+| 40.E | manuel du mode `SEQ`, notes remises à jour des modes | toutes |
 
 À essayer (codé, tests verts, pas encore validé sur la machine) : la
 boucle de gestes (22) ; le journal de session sur le Pi (25.A) ; la
@@ -41,10 +45,13 @@ synthé aux boutons d'écran avec l'app miss-tables (34.C) ; les écrans
 de l'app sur la MK2 (34.D) ; le calque du synthé au bouton SCENE
 (35.A) ; la transition `miss-track` sous SHIFT (35.B, 35.C) ; les
 patchs du synthé par pattern (39.A, 39.B), avec leur plan d'essai dans
-« Le synthé », « Plan d'essai des patchs par pattern ».
+« Le synthé », « Plan d'essai des patchs par pattern » ; les modes
+exclusifs et SOLO tenu (36.A, 36.B) ; tout le mode `SEQ` (40), avec son
+plan d'essai dans « Le séquenceur SEQ », « Plan d'essai ».
 
-Pas encore là : menu des réglages sur la MK2, grille de pas `STEP`,
-mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,
+Pas encore là : menu des réglages sur la MK2, boutons d'écran 2 à 6
+des tracks de la DT2 en `SEQ`, retrait de la boucle de gestes, collage
+d'un pattern à l'autre, mode ACID V, pression des doigts sur le gate et le ratchet de l'arpège,
 audio et rapport de session, départ d'effet par track, dessin des
 écrans hors de la boucle de jeu, dessins animés du séquenceur. Voir
 SPEC.md, « Cibles non codées ».

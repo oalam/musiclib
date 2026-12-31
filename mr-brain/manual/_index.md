@@ -2,7 +2,7 @@
 
 Mode d'emploi et référence de mr-brain : la Maschine MK2 jouée devant la
 Digitakt II, sans Mac ni logiciel Native Instruments. Ce manuel décrit ce
-qui est codé aujourd'hui (v0.67.0), pas ce qui est prévu (voir SPEC.md
+qui est codé aujourd'hui (v0.99.0), pas ce qui est prévu (voir SPEC.md
 pour la cible).
 
 ## Notes
@@ -19,8 +19,7 @@ d'écriture en tête, des listes en annexe.
 | | [[02-qui-fait-quoi]] | qui fait quoi, ce que le Pi sait de la DT2, les rôles des pads, ce qui est gardé où | écrite |
 | | [[03-premier-son]] | brancher, régler la DT2, lancer, premier son, pannes courantes | écrite |
 | | [[04-ecrans]] | lire les deux écrans et les LED | écrite |
-| Jouer | [[10-pads-mpc]] | le kit : un pad par track | écrite |
-| | [[11-clavier]] | PAD MODE, dispositions, gammes, octave, menu | écrite |
+| Jouer | [[11-clavier]] | PAD MODE, dispositions, gammes, octave, menu | écrite |
 | | [[12-velocite-pression]] | force de frappe, aftertouch | écrite |
 | | [[13-tracks-encodeurs]] | track sélectionnée, pages de CC, valeurs apprises, réglage temporaire, pitch bend | écrite |
 | | [[14-mutes]] | mutes de pattern, état inconnu | écrite |
@@ -29,7 +28,8 @@ d'écriture en tête, des listes en annexe.
 | | [[17-quantize-repeat]] | quantize, swing, note repeat | écrite |
 | | [[18-arpege]] | mode `ARPG` : motifs, accords, progressions, renversements, presets | écrite |
 | | [[19-sequenceur]] | mode `ASEQ` : prise en main, renvoi à SEQUENCEUR.md | écrite |
-| | [[20-boucle-gestes]] | REC : enregistrer, superposer, annuler, couper | écrite |
+| | [[19b-seq]] | mode `SEQ` : pas, pages, verrous, pages `TRIG`, copies, séquences par pattern, plan d'essai | écrite |
+| | [[20-boucle-gestes]] | REC : enregistrer, superposer, annuler, couper (retrait arbitré) | écrite |
 | | [[21-synthe]] | le synthé miss-tables joué par les tracks MIDI 13 et 14 de la DT2 | écrite |
 | | [[22-enregistrer]] | garder dans la DT2 : LIVE REC, trigs et p-locks | écrite |
 | Fichiers et outils | [[30-projets]] | de la doctrine du set au fichier projet | écrite |

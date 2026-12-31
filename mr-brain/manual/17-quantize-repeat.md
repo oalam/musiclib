@@ -42,7 +42,8 @@ La règle est celle du pas le plus proche :
 - **Sur `off`**, tout part à l'instant de la frappe.
 - **Transport arrêté**, il n'y a pas de grille : tout part tout de
   suite.
-- La quantize vaut pour tous les pads, en kit comme au clavier.
+- La quantize vaut pour toutes les notes jouées aux pads. Les pas du
+  mode `SEQ` n'en dépendent pas : l'app les joue sur sa propre grille.
 
 **Avant un LIVE REC, mettre GRID sur `off`.** La DT2 quantize
 elle-même ce qu'elle enregistre, y compris les frappes en retard, que

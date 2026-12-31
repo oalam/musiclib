@@ -343,6 +343,8 @@ def cmd_play(
     direct = synth and port is not None  # DT2 présente, synthé joué sans passer par elle
     alone = synth and not direct  # le synthé à la place de la DT2
     internal = InternalClock(cfg.sim.bpm if bpm is None else bpm) if alone else None
+    if internal is not None:
+        engine.tempo = internal.bpm  # 45 : TEMPO + encodeur maître le règle
     out: Dt2Out | None  # DT2 ; avec --synth, le synthé à sa place
     synth_out: Dt2Out | None  # relais de la DT2 : clock, tracks MIDI 13 et 14, PC (34.A)
     inp: Dt2In | None
@@ -494,6 +496,8 @@ def cmd_play(
             if internal is not None:
                 if window is not None and window.take_transport():  # Espace
                     feed_internal(internal.toggle(now))
+                if engine.tempo is not None and engine.tempo != internal.bpm:  # 45 : TEMPO
+                    internal.set_bpm(engine.tempo)
                 feed_internal(internal.due(now))
             for hid_ev in hid_events:
                 if not isinstance(hid_ev, EncoderEvent) and hid_ev.pressed:
@@ -559,7 +563,7 @@ def cmd_play(
                 images = tuple(render.splash(s, version, progress) for s in (0, 1))
             elif engine.transit and track_screens.fresh(now):  # 35.B : ceux de miss-track
                 images = (track_screens.image(0), track_screens.image(1))
-            elif engine.synth_page and synth_screens.fresh(now):  # 34.D : ceux de l'app
+            elif engine.app_screens and synth_screens.fresh(now):  # 34.D : ceux de l'app
                 images = render.synth_overlay(  # + pattern, rangé ou non, messages
                     (synth_screens.image(0), synth_screens.image(1)), engine, now, notice
                 )

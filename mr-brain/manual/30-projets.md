@@ -27,8 +27,9 @@ cause.
 |---|---|
 | samples de chaque banque, tonalités et tempos relevés | `library/lives/<set>.json` |
 | fiche de chaque banque : titre, description, tempo, tonique, mode, longueur de phrase | front matter `mrbrain:` de `digitakt/doctrine-dt2-<set>.md` |
-| kit, dispositions, pages d'encodeurs, motifs, presets, couleurs | `mr-brain/config/default.yaml` (« Configuration ») |
+| dispositions, pages d'encodeurs, motifs, presets, couleurs | `mr-brain/config/default.yaml` (« Configuration ») |
 | projet prêt à jouer | `mr-brain/projects/<set>.yaml`, généré |
+| séquences `SEQ` par pattern | `mr-brain/projects/<set>.seq.json`, écrit par l'app `miss-tables` (« Le séquenceur SEQ ») |
 | patchs du synthé par pattern | `mr-brain/projects/<set>.patterns.yaml`, écrit depuis la MK2 (« Le synthé », « Un patch par pattern ») |
 
 ## Écrire la fiche d'une banque

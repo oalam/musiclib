@@ -44,6 +44,9 @@ de mesures à 1.
 **La DT2 mène.** Elle seule lance, arrête et change de pattern. PLAY et
 REC de la MK2 ne sont pas des boutons de transport : PLAY ne sert
 qu'avec SHIFT (recalage du compteur), REC est la boucle de gestes.
+Seule exception à « la DT2 joue » : les séquences du mode `SEQ` sont
+tenues par l'app `miss-tables`, qui envoie leurs notes à la DT2 à
+travers `mr-brain` (« Le séquenceur SEQ »).
 
 **La DT2 ne reçoit que du MIDI ordinaire.** Une note d'arpège, un coup
 de repeat ou un encodeur tourné lui arrivent comme si on jouait ses
@@ -75,11 +78,11 @@ trigs, encodeurs en p-locks (« Garder dans la DT2 »).
 |---|---|
 | 16 pads | jouent ; leur rôle dépend du mode (ci-dessous) |
 | 8 encodeurs, sous les écrans | les 8 réglages de la track sélectionnée, ou ceux du mode quand un bouton est tenu |
-| 8 boutons d'écran, au-dessus des écrans | menu (1 à 5 ; le 5 = division du repeat, de l'arpège et du séquenceur) |
+| 8 boutons d'écran, au-dessus des écrans | menu (1 à 5 ; le 5 = division du repeat, de l'arpège et du séquenceur) ; zones du synthé sous SCENE ; pages du séquenceur en `SEQ` |
 | Encodeur maître | valeur de l'entrée de menu, division (NOTE REPEAT ou PATTERN tenu), choix du projet |
 | BROWSE ◀ ▶ | page d'encodeurs |
-| GROUP A à H | banque courante ; transport lancé, leurs LED comptent les mesures |
-| Colonne de gauche (SHIFT, SELECT, MUTE, SOLO, PAD MODE, PATTERN, NAVIGATE, DUPLICATE) | modificateurs et modes |
+| GROUP A à H | banque courante ; transport lancé, leurs LED comptent les mesures ; en `SEQ`, les 8 pages de la séquence |
+| Colonne de gauche (SCENE, PATTERN, PAD MODE, NAVIGATE, DUPLICATE, SELECT, SOLO, MUTE) et SHIFT | modes et modificateurs |
 | Rangée du bas (flèches, GRID, PLAY, REC, ERASE) | octave du clavier, quantize, recalage, boucle de gestes |
 
 Un bouton sans rôle a sa LED éteinte. Tout geste à risque (recaler,
@@ -87,20 +90,28 @@ Un bouton sans rôle a sa LED éteinte. Tout geste à risque (recaler,
 
 ## Les rôles des pads
 
-Il n'y a qu'un mode de jeu : encodeurs, mutes, banques et compteur se
-comportent toujours de la même façon. Seuls les pads changent de rôle.
-L'étiquette en haut à droite de l'écran droit dit lequel est en cours.
+Les pads ont un seul rôle à la fois, et on quitte un rôle en entrant
+dans un autre. L'étiquette en haut à droite de l'écran droit dit
+lequel est en cours. Encodeurs, mutes et compteur se comportent de la
+même façon dans tous, sauf en `SEQ` et au synthé, qui prennent aussi
+les boutons d'écran.
 
 | Étiquette | Les pads | On y entre par | On en sort par | Note |
 |---|---|---|---|---|
-| `MPC` | un pad par track : le kit | au chargement ; PAD MODE | PAD MODE | « Le kit » |
-| `KEYS` | un clavier dans la gamme de la banque, sur la track sélectionnée | PAD MODE | PAD MODE | « Le clavier » |
-| `ARPG` | le même clavier, mais les pads tenus sont joués un par un | PATTERN | PATTERN bref (vers `KEYS`), PAD MODE (vers `MPC`) | « L'arpégiateur » |
-| `ASEQ` | 16 pas d'une séquence qui joue les notes tenues de l'arpège | NAVIGATE | NAVIGATE bref (vers `ARPG`), PAD MODE (vers `MPC`) | « Le séquenceur » |
-| `SOLO` | pad n = track n, pour mettre plusieurs tracks sous les encodeurs | SOLO | SOLO, PAD MODE | « Perform » |
+| `KEYS` | un clavier dans la gamme de la banque, sur la track sélectionnée | au chargement ; PAD MODE | un autre mode | « Le clavier » |
+| `SEQ` | les 16 pas d'une page de la séquence de la track sélectionnée | SHIFT + PAD MODE | un autre mode | « Le séquenceur SEQ » |
+| `ARPG` | le même clavier, mais les pads tenus sont joués un par un | PATTERN | un autre mode | « L'arpégiateur » |
+| `ASEQ` | 16 pas d'une séquence qui joue les notes tenues de l'arpège | SHIFT + PATTERN | PATTERN bref (vers `ARPG`), un autre mode | « Le séquenceur » |
+| `SYN1`, `SYN2` | le clavier d'une partie du synthé `miss-tables` | SCENE | un autre mode | « Le synthé » |
+| `SOLO` | pad n = track n, pour mettre plusieurs tracks sous les encodeurs | SOLO tenu | SOLO relâché | « Perform » |
 
-Tant que SELECT ou MUTE est tenu, les pads montrent les 16 tracks
-(pad n = track n) et l'étiquette affiche `SELECT` ou `MUTE`.
+Tant que SELECT, MUTE ou SOLO est tenu, les pads montrent les 16
+tracks (pad n = track n) et l'étiquette affiche le nom du bouton : ce
+ne sont pas des modes, ils ne valent que tenus.
+
+Un arpège maintenu ou une séquence `ASEQ` continue de jouer en fond
+quand on entre dans un autre mode ; PATTERN clignote alors au temps.
+Les séquences `SEQ` jouent toujours en fond.
 
 ## Deux notions à garder en tête
 
@@ -121,7 +132,8 @@ de banque ; GROUP A à H la choisit à la main, sans rien envoyer.
 | notes et mouvements enregistrés | pattern de la DT2 (LIVE REC) | tant que le projet de la DT2 est sauvé |
 | track sélectionnée, banque, page, valeurs des encodeurs, réglages de l'arpège, séquence | session du projet, sur le Pi ou le Mac | retrouvée au prochain chargement du projet |
 | presets d'arpège sauvés depuis la MK2 | fichier commun à tous les projets | permanent |
-| banque de 16 séquences | un fichier par projet | permanent |
+| banque de 16 séquences `ASEQ` | un fichier par projet | permanent |
+| séquences `SEQ`, par pattern de la DT2 | `<set>.seq.json`, à côté du projet, écrit par l'app `miss-tables` | permanent, une fois rangées (« Le séquenceur SEQ ») |
 | boucle de gestes | mémoire | perdue à l'extinction et au changement de projet |
 | quantize, swing | mémoire | repartent de la config à chaque lancement |
 

@@ -5,6 +5,153 @@ de `SPEC.md` § Phases = une entrée balisée `[N]` et une version mineure.
 
 ## [Non publié]
 
+## [0.104.0] - 2026-12-31
+
+### Ajouté
+
+- [45] TEMPO quand `mr-brain` tient l'horloge (lancé seul) : un appui
+  verrouille, l'encodeur maître règle le tempo (1 BPM par cran, 0,1
+  sous SHIFT, de 60 à 200), `InternalClock.set_bpm` l'applique dès le
+  top suivant ; le métronome de l'app sonne tant que TEMPO est
+  verrouillé (`remote.metronome`, SysEx `7D 22`, slice 36 de
+  `miss-tables`). DT2 maître : `TEMPO: DT2 clock`. LED TEMPO pleine
+  verrouillé, faible disponible. Le tempo n'est pas écrit dans le
+  projet.
+- [43.B] Le swing de la MK2 part vers l'app à chaque changement et à
+  l'entrée en `SEQ` (`remote.seq_swing`, `7D 21`, 34.C de
+  `miss-tables`).
+- [43.A] Pression des notes tenues en enregistrement
+  (`remote.seq_rec_pressure`, `7D 1E`, 34.A de `miss-tables`) : à
+  l'échelle de l'aftertouch, quand elle change, au plus une fois par
+  tic d'horloge et par pad (20 ms sans clock).
+- [43.D] REC tenu en `SEQ` : clavier d'essai, les notes sonnent et rien
+  ne s'écrit (`REC SEQ try`) ; l'enregistrement ne s'arme qu'au
+  relâché. REC appuyé armé : l'écriture cesse dès l'appui.
+
+### Modifié
+
+- [43.D] `_grid_rec_toggle` devient `_grid_rec_press` /
+  `_grid_rec_release` ; propriété `Engine.grid_keys`. 593 tests verts.
+  Jamais essayé.
+
+## [0.103.0] - 2026-12-31
+
+### Ajouté
+
+- [47] BROWSE dans tous les modes : hors d'une track du synthé il vise
+  la dernière partie visée (mode synthé, track 13 ou 14 en `SEQ`,
+  BROWSE ; la partie 1 au départ) et rend les écrans à l'app le temps
+  de l'appui (`Engine.app_screens`). `BROWSE: no synth` ne reste que si
+  l'app ne dit plus ses patchs depuis 3 s, à la sélection de projet ou
+  groupe SOLO tenu. LED BROWSE faible partout.
+
+## [0.102.0] - 2026-12-31
+
+### Ajouté
+
+- [46] En `SEQ`, les notes tenues ensemble au clavier sous NAVIGATE
+  deviennent l'accord des prochains trigs de la track (4 notes au
+  plus, `SEQ CHORD 3` à l'écran) : le trig est posé avec la première
+  (`7D 07`), les autres suivent par `7D 1B`. Une note seule remplace
+  l'accord. Un accord par track, gardé pour la session.
+
+## [0.101.0] - 2026-12-31
+
+### Ajouté
+
+- [44] En `SEQ`, SHIFT + flèche `<` ou `>` du transport décale d'un pas
+  la page affichée de la track, en boucle (`remote.seq_shift`, SysEx
+  `7D 20`, slice 35 de `miss-tables`) ; `SHIFT A >` à l'écran. Sans
+  SHIFT, les flèches restent l'octave du clavier.
+
+## [0.100.0] - 2026-12-31
+
+### Ajouté
+
+- [43.A] REC en mode `SEQ` arme l'enregistrement en direct dans la
+  séquence de la track (34.B de `miss-tables`, v0.99.0) : les pads
+  deviennent le clavier de la track, celui de NAVIGATE tenu ; chaque
+  note sonne comme d'habitude et part en plus vers l'app
+  (`remote.seq_rec_on`, SysEx `7D 1D`, puis `remote.seq_rec_off`,
+  `7D 1F`, au relâché), qui l'écrit au pas le plus proche avec sa
+  durée. REC à nouveau, ou la sortie du mode `SEQ`, rend les pas ; les
+  notes encore tenues sont dites relâchées. LED REC pleine armée,
+  faible en `SEQ` ; `REC SEQ` à l'écran droit.
+
+### Modifié
+
+- [43.A] En mode `SEQ`, REC n'arme plus la boucle de gestes ; SHIFT +
+  REC et REC + bouton d'écran la règlent encore. Hors `SEQ`, rien ne
+  change. 584 tests verts (4 nouveaux). Jamais essayé.
+
+## [0.99.0] - 2026-12-31
+
+### Modifié
+
+- [40.K] MUTE + pad n s'adresse au séquenceur `SEQ` de l'app
+  `miss-tables` (sa 33.J, v0.98.0), plus à la DT2 (arbitré le
+  2026-12-31, à l'essai) : il mute ou rouvre la séquence de la track n
+  (`remote.seq_mute`, SysEx `7D 1C`). Plus aucun CC de mute n'est
+  envoyé à la DT2 ; ses mutes, faits sur la machine, sont toujours lus
+  et affichés sur l'écran gauche. MUTE tenu : pads des séquences
+  ouvertes à la couleur de la track, mutées éteints. Les mutes sont
+  redits à l'app avec le chemin du fichier (chargement du projet, app
+  relancée). Journal : mute d'origine `mk2`, portée `seq`.
+- [42] Mode synthé (SCENE) : les boutons d'écran prennent l'ordre du
+  mode `SEQ` (arbitré le 2026-12-31, constat d'essai : « la page fx
+  n'est pas à la même place ») : bouton 1 = page `PERF` des macros,
+  boutons 2 à 8 = `SRC FLTR AMP FX MOD OP MTRX` ; `MOD` parcourt
+  `ENV` puis `LFO` (`remote.SYNTH_SCREENS`, `SYNTH_ZONES`).
+- 579 tests verts (4 adaptés). Jamais essayé.
+
+### Corrigé
+
+- Mode `SEQ`, page `TRIG` ouverte (constat de l'essai du 2026-12-31 :
+  « pas de page 2 de TRIG ») : l'écran dit `TRIG 1/2` mais BROWSE ◀ ▶
+  ne faisait rien, seul le bouton d'écran 1 passait à `TRIG2`. Les
+  flèches passent maintenant de `TRIG1` à `TRIG2` et retour ; `SETUP`
+  reste au bouton 1.
+- Mode `SEQ`, SHIFT + SCENE (constat de l'essai du 2026-12-31 : sans
+  effet) : sur la track 13 ou 14, il passe à l'autre partie du synthé,
+  comme en mode synthé (la track sélectionnée devient l'autre, la page
+  est redemandée). Sur une track de la DT2 : `SEQ: select a synth
+  track first`. 580 tests verts.
+
+## [0.98.0] - 2026-12-31
+
+### Ajouté
+
+- [40.I] Mode `SEQ`, track de la DT2 : les boutons d'écran 7 et 8
+  ouvrent les deux pages de CC de la track (`GRID_TRACK_PAGES`), LED
+  pleine sur la page affichée ; depuis une page `TRIG`, ils rendent les
+  écrans à la track (`remote.seq_show(0)`). Boutons 2 à 6 toujours sans
+  effet (pages calquées sur la DT2 reportées, arbitré le 2026-12-31).
+- [40.E] Manuel : note « Le séquenceur SEQ » (`manual/19b-seq.md`),
+  avec son plan d'essai ; capture `19b-seq-page` dans
+  `docs/screens.py`.
+- [40.J] Mode `SEQ`, tracks 13 et 14 (constat de l'essai du
+  2026-12-31 : pad tenu + encodeur sans effet) : une partie du synthé
+  n'a pas de pages de CC, et le geste y posait un verrou de CC que
+  l'app ignore. La page `TRIG1` s'ouvre d'office quand aucune page ni
+  zone n'est ouverte ; le bouton 1 y tourne sur `TRIG1`, `TRIG2`,
+  `SETUP` ; elle se referme en passant à une track de la DT2, sauf si
+  elle a été choisie à la main.
+- 579 tests verts (2 nouveaux).
+
+### Modifié
+
+- [40.E] Manuel remis à jour des modes (36.A, 36.B, 40.A) : `KEYS` au
+  lancement, `SEQ` sous SHIFT + PAD MODE, `ASEQ` sous SHIFT + PATTERN,
+  synthé au bouton SCENE, fond qui continue, SOLO tenu seulement.
+  Notes touchées : 01 à 04, 11, 12, 14, 15, 17 à 22, 30, 31, 40, 41,
+  index. Captures refaites.
+
+### Retiré
+
+- [40.E] Note « Le kit » (`manual/10-pads-mpc.md`), capture
+  `10-frappe`, section `mpc` de « Configuration » : le mode `MPC` est
+  retiré depuis la 40.A.
+
 ## [0.97.0] - 2026-12-31
 
 ### Ajouté

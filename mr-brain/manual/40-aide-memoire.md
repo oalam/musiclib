@@ -23,26 +23,31 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 
 | Geste | Mode | Étiquette | Note |
 |---|---|---|---|
-| au lancement | kit : un pad par track | `MPC` | « Le kit » |
-| PAD MODE | kit ↔ clavier de la track sélectionnée | `KEYS` | « Le clavier » |
-| PATTERN | arpège ; bref : retour au clavier | `ARPG` | « L'arpégiateur » |
-| NAVIGATE * | séquenceur ; bref : retour à l'arpège | `ASEQ` | « Le séquenceur » |
-| SOLO | perform ; SOLO ou PAD MODE pour sortir | `SOLO` | « Perform » |
-| PAD MODE, depuis `ARPG` ou `ASEQ` | retour au kit, tout est coupé | `MPC` | |
+| au lancement, PAD MODE | clavier de la track sélectionnée | `KEYS` | « Le clavier » |
+| SHIFT + PAD MODE * | 16 pas de la séquence de la track, tenue par l'app `miss-tables` | `SEQ` | « Le séquenceur SEQ » |
+| PATTERN * | arpège | `ARPG` | « L'arpégiateur » |
+| SHIFT + PATTERN * | séquenceur de l'arpège ; PATTERN bref : retour à l'arpège | `ASEQ` | « Le séquenceur » |
+| SCENE * | synthé : clavier d'une partie, boutons d'écran, encodeurs et écrans à `miss-tables` | `SYN1`, `SYN2` | « Le synthé » |
+| SOLO tenu * | perform, le temps de l'appui | `SOLO` | « Perform » |
+
+Un seul mode à la fois ; on en sort en entrant dans un autre. Un
+arpège maintenu, une séquence `ASEQ` et les séquences `SEQ` continuent
+en fond.
 
 ## Pads
 
 | Geste | Effet | Note |
 |---|---|---|
-| pad, en `MPC` | joue la track du pad ; pad 16 : la track active de la DT2 | « Le kit » |
 | pad, en `KEYS` | joue une note sur la track sélectionnée | « Le clavier » |
 | pads tenus, en `ARPG` | forment l'arpège | « L'arpégiateur » |
+| pad, en `SEQ` * | pose un trig ; bref sur un trig : le retire ; tenu : pression dans `AT` | « Le séquenceur SEQ » |
+| pad tenu + encodeur, en `SEQ` * | verrou sur ce pas, ou réglage du trig sur une page `TRIG` | « Le séquenceur SEQ » |
 | pad bref, en `ASEQ` * | allume ou éteint le pas | « Le séquenceur » |
 | pad tenu + encodeur, en `ASEQ` * | règle ce pas | « Le séquenceur » |
-| tap sur un pad, en `SOLO` | ajoute ou retire la track du groupe | « Perform » |
+| tap sur un pad, SOLO tenu * | ajoute ou retire la track du groupe | « Perform » |
 | pad tenu, plus fort | pression : aftertouch de la track | « Vélocité et pression » |
 | SELECT + pad | track sélectionnée ; pad 16 : la track active de la DT2 | « Tracks et encodeurs » |
-| MUTE + pad | mute de pattern de la track | « Mutes » |
+| MUTE + pad * | mute de la séquence `SEQ` de la track, dans l'app | « Mutes » |
 | SHIFT + pad 1 / pad 2 * | boucle : annuler / rétablir | « La boucle de gestes » |
 
 ## Tracks, banques, phrases
@@ -50,8 +55,8 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 | Geste | Effet | Note |
 |---|---|---|
 | SELECT + pad | track des encodeurs et du clavier | « Tracks et encodeurs » |
-| GROUP A à H | banque courante, sans rien envoyer à la DT2 | « Banques et phrases » |
-| SHIFT + GROUP n | recale le compteur de phrases au bloc n | « Banques et phrases » |
+| GROUP A à H | banque courante, sans rien envoyer à la DT2 ; en `SEQ` * : page de la séquence | « Banques et phrases », « Le séquenceur SEQ » |
+| SHIFT + GROUP n | recale le compteur de phrases au bloc n ; en `SEQ` * : la séquence s'arrête à la page n | « Banques et phrases », « Le séquenceur SEQ » |
 | SHIFT + PLAY | phrase à 1 à la barre de mesure suivante | « Banques et phrases » |
 | flèches de transport ◀ ▶ | octave du clavier | « Le clavier » |
 
@@ -59,7 +64,7 @@ L'étiquette en haut à droite de l'écran droit dit le mode.
 
 | Geste | Effet | Note |
 |---|---|---|
-| encodeur 1 à 8 | réglage de la track sélectionnée, ou du groupe en `SOLO` | « Tracks et encodeurs » |
+| encodeur 1 à 8 | réglage de la track sélectionnée, ou du groupe SOLO tenu | « Tracks et encodeurs » |
 | SHIFT + encodeur | réglage temporaire, rendu au relâché ; `PB` : pitch bend, revient au centre | « Tracks et encodeurs » |
 | BROWSE ◀ ▶ | page d'encodeurs, en boucle | « Tracks et encodeurs » |
 | PATTERN tenu + encodeur | config de l'arpège : `ORD OCT GATE MOT INV CHD PRG BAR` | « L'arpégiateur » |
@@ -108,9 +113,9 @@ Pages de la track :
 | pad frappé sous maintien, un autre tenu | s'ajoute |
 | PATTERN tenu + pad n | rappelle le preset n |
 | PATTERN tenu, SHIFT + pad n | écrit les réglages dans l'emplacement n |
-| PATTERN bref | sort vers le clavier, coupe l'arpège |
+| ERASE bref | vide les notes de l'arpège |
 
-## Séquenceur *
+## Séquenceur `ASEQ` *
 
 | Geste | Effet |
 |---|---|
@@ -128,6 +133,37 @@ Pages de la track :
 | SHIFT + NAVIGATE | échange les deux voix |
 | pad bref, page `VOX` | coupe ou rend un coup de la voix B |
 
+## Séquenceur `SEQ` *
+
+| Geste | Effet |
+|---|---|
+| SHIFT + PAD MODE | entre ; PAD MODE : retour au clavier |
+| pad | pose un trig, sur la dernière note jouée sur la track ; bref sur un trig : le retire |
+| GROUP n / SHIFT + GROUP n | page n / longueur en pages |
+| NAVIGATE tenu + pads | clavier : choisit la note des prochains trigs |
+| pad de pas tenu + NAVIGATE tenu + pads | note ou accord du pas, 4 notes au plus |
+| pad de pas tenu + encodeur | verrou : case de l'app (tracks 13, 14) ou CC (tracks de la DT2) ; sur une page `TRIG` : réglage du trig |
+| bouton d'écran 1 | `TRIG1`, `TRIG2`, `SETUP`, puis les pages de la track |
+| boutons d'écran 2 à 8, tracks 13 et 14 | `SRC`, `FLTR`, `AMP`, `FX`, `MOD`, `OP`, `MTRX` |
+| boutons d'écran 7 et 8, tracks de la DT2 | pages de CC 1 et 2 de la track |
+| STEP tenu | `FILL` |
+| DUPLICATE tenu + pad, puis pads | copie le pas |
+| DUPLICATE tenu + GROUP, puis GROUP | copie la page |
+| DUPLICATE tenu + SELECT + pad n | copie la séquence vers la track n |
+| ERASE tenu + pad | retire les verrous du pas, sinon vide le pas |
+| ERASE tenu + GROUP n | vide la page n |
+| ERASE bref, deux fois en 3 s | vide la séquence |
+| DUPLICATE + PAD MODE, depuis `ARPG` ou `ASEQ`, transport lancé | fige 8 mesures dans la `SEQ` de la track |
+| synthé, BROWSE tenu + appui sur l'encodeur maître | range séquences et patchs pour le pattern en cours |
+
+Pages de l'app :
+
+| Page | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| `TRIG1` | `NOTE` | `VEL` | `LEN` | `PROB` | | | `FILL` | `COND` |
+| `TRIG2` | `RTRG` | `VFAD` | `LEN` | `RATE` | `MICR` | | | |
+| `SETUP` | | | | | `LENGTH` | `SPEED` | | |
+
 ## Boucle de gestes *
 
 | Geste | Effet | Écran |
@@ -137,7 +173,7 @@ Pages de la track :
 | REC | lecture seule ; de nouveau : overdub | `LOOP`, `REC` |
 | SHIFT + pad 1 / pad 2 | annuler / rétablir le dernier geste | `UNDO…`, `REDO…` |
 | SHIFT + REC | coupe sans vider ; de nouveau, ou REC : relance | `OFF`, `LOOP` |
-| ERASE bref, hors `ASEQ` | vide la boucle ; en `ARPG`, d'abord les notes de l'arpège s'il y en a | |
+| ERASE bref, hors `ASEQ` et `SEQ` | vide la boucle ; en `ARPG`, d'abord les notes de l'arpège s'il y en a | |
 
 ## Transition miss-track *
 
@@ -170,8 +206,7 @@ Pages de la track :
 
 ## Boutons sans rôle
 
-STEP, SAMPLING, RESTART, TEMPO, VOLUME, ALL : LED éteintes,
-sans effet.
+SAMPLING, RESTART, TEMPO, VOLUME, ALL : LED éteintes, sans effet.
 
 ## Commandes
 

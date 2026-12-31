@@ -29,9 +29,16 @@ prend un rythme de ligne acid. Pad 6, PATTERN toujours tenu : le preset
 | Geste | Effet |
 |---|---|
 | PATTERN | entre en `ARPG` ; LED allumée |
-| PATTERN bref, en `ARPG` | sort vers le clavier `KEYS` |
-| PAD MODE | sort vers le kit `MPC` |
-| NAVIGATE | passe au séquenceur `ASEQ`, les notes restent (« Le séquenceur ») |
+| PAD MODE | sort vers le clavier `KEYS` |
+| SHIFT + PATTERN | passe au séquenceur `ASEQ`, les notes restent (« Le séquenceur ») |
+| SHIFT + PAD MODE, SCENE | sort vers `SEQ`, vers le synthé |
+| DUPLICATE + PAD MODE, transport lancé | fige 8 mesures de l'arpège dans la `SEQ` de la track et entre en `SEQ` (« Le séquenceur SEQ ») |
+
+- **Un arpège maintenu continue en fond** quand on sort (NOTE REPEAT
+  allumé) : PATTERN clignote au temps, les pads du nouveau mode n'y
+  ajoutent pas de note. PATTERN y revient avec les mêmes notes. Pour
+  l'arrêter : revenir en `ARPG`, puis NOTE REPEAT. Sans maintien,
+  l'arpège s'arrête à la sortie.
 
 - Les pads sont ceux du clavier : même disposition, même gamme, même
   octave (« Le clavier »). L'arpège joue la track sélectionnée.

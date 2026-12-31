@@ -83,9 +83,9 @@ Le calcul : 127 × (pression − 1800) / (3000 − 1800). À 2400 :
   et 2263 : tenu légèrement il n'envoie rien, tenu un peu plus fermement
   il module déjà. Le seuil valait 2350 jusqu'au 2026-12-28 ; il fallait
   alors trop appuyer.
-- **En kit**, chaque pad module sa propre track. **Au clavier**, tous
-  les pads jouent la même track : c'est la pression la plus forte des
-  pads tenus qui compte.
+- **Au clavier**, tous les pads jouent la même track : c'est la
+  pression la plus forte des pads tenus qui compte. **En `SEQ`**, la
+  pression d'un pad de pas tenu est écrite dans le pas (`AT`).
 - **Au relâché**, la pression retombe à 0 tout de suite.
 - **Pas de pression pendant un repeat ou un arpège** : la pression du
   pad y règle déjà la vélocité des coups.

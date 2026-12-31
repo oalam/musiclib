@@ -448,13 +448,18 @@ GROUP B : la page B. SHIFT + GROUP C : la séquence fait 3 pages, soit
   | Bouton | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
   |---|---|---|---|---|---|---|---|---|
   | Tracks 13 et 14 | `TRIG` | `SRC` | `FLTR` | `AMP` | `FX` | `MOD` | `OP` | `MTRX` |
-  | Tracks de la DT2 | `TRIG` | | | | | | | |
+  | Tracks de la DT2 | `TRIG` | | | | | | page 1 | page 2 |
 
   Bouton 1, appuis répétés : `TRIG1`, `TRIG2`, `SETUP`, puis retour aux
-  pages de la track. Boutons 2 à 8 : une zone de l'app sur la partie de
+  pages de la track. Tracks 13 et 14 (40.J, v0.98.0) : pas de pages de
+  track, `TRIG1` s'ouvre d'office et le bouton 1 tourne sur les trois
+  pages. Boutons 2 à 8 : une zone de l'app sur la partie de
   la track, sans quitter `SEQ` ; appui répété : exemplaire ou module
   suivant de la zone ; `MOD` enchaîne `LFO 1` à `4`, `STEPS`, `MOD`,
-  puis `ENV 1` à `3`. BROWSE ◀ ▶ : page de la zone. LED : page ou zone
+  puis `ENV 1` à `3`. BROWSE ◀ ▶ : page de la zone. Tracks de la DT2 (40.I,
+  v0.98.0, à essayer) : boutons 7 et 8 = les deux pages de CC de la
+  track, boutons 2 à 6 sans effet (pages calquées sur la DT2
+  reportées). LED : page ou zone
   ouverte pleine. Le menu GAMME / TRACK / QUANT / PHRASE / `DIV` n'est
   pas accessible par ses boutons en `SEQ`. SCENE referme tout.
 - **Encodeurs et écrans** : ceux de la track (CC de la page), sauf
@@ -858,7 +863,8 @@ le filtre 1 ; l'encodeur 1 règle sa première case.
 | Geste, en mode synthé | Effet dans l'app | Message (canal 16 du port `miss-tables`) |
 |---|---|---|
 | entrer en mode synthé, changer de partie | partie visée | CC 102 |
-| bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` ; appui répété : exemplaire ou module suivant | CC 102 puis CC 103 |
+| bouton d'écran 1 | page `PERF` des macros (slice 42, v0.99.0) | CC 102 puis CC 108 |
+| bouton d'écran 2 à 8 | zone `SRC`, `FLTR`, `AMP`, `FX`, `MOD`, `OP`, `MTRX`, comme en mode `SEQ` (slice 42 ; avant : `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX`) ; appui répété : exemplaire ou module suivant | CC 102 puis CC 103 |
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : même course et même accélération que les CC de la DT2 (`encoders`), toute la plage en 127 × 15 / 1024 = 1,86 tour au geste lent, 127 × 4 / 1024 = 0,50 tour au geste rapide. Réglage à choix : sans accélération, 16 crans par tour | le geste part deux fois, l'app choisit selon la case : CC 16 à 23, pas bruts ; CC 24 à 31, pas accélérés (1 024 pour toute la plage) |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu, centièmes de `TUNE`, `PIT` et des pas de `STEPS` | CC 32 à 39, pas bruts |
 | BROWSE ◀ ▶ | page précédente, suivante de la zone | CC 104 |
@@ -1170,9 +1176,9 @@ LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░
 | SWING + encodeur maître | swing 50 à 75 % | en service |
 | SWING bref | page `TIME` | à essayer |
 | NOTE REPEAT | tenu + pad : repeat ; SHIFT : verrou ; en `ARPG` : maintien | en service |
-| 8 boutons d'écran | 1 à 5 : focus du menu GAMME, TRACK, QUANT, PHRASE, `DIV` ; 6 à 8 libres ; en `SEQ` : 1 `TRIG` (`TRIG1`, `TRIG2`, `SETUP`), et sur les tracks 13 et 14, 2 à 8 = `SRC`, `FLTR`, `AMP`, `FX`, `MOD`, `OP`, `MTRX` | en service ; `DIV` et `SEQ` (40.H) à essayer |
+| 8 boutons d'écran | 1 à 5 : focus du menu GAMME, TRACK, QUANT, PHRASE, `DIV` ; 6 à 8 libres ; en `SEQ` : 1 `TRIG` (`TRIG1`, `TRIG2`, `SETUP`), et sur les tracks 13 et 14, 2 à 8 = `SRC`, `FLTR`, `AMP`, `FX`, `MOD`, `OP`, `MTRX` ; tracks de la DT2 : 7 et 8 = pages de CC 1 et 2 (40.I) | en service ; `DIV` et `SEQ` (40.H, 40.I) à essayer |
 | Encodeur maître | valeur de l'entrée au focus ; NOTE REPEAT ou PATTERN tenu : division ; appui : entrée suivante, chargement d'un projet | en service ; division à essayer |
-| REC | boucle de gestes ; à la sélection : journal de session | à essayer |
+| REC | boucle de gestes ; à la sélection : journal de session ; en `SEQ` : tenu, clavier d'essai sans écriture ; relâché, enregistrement en direct dans la séquence (slice 43) | à essayer |
 | SHIFT + pad 1 / pad 2 | boucle : annuler / rétablir | à essayer |
 | SHIFT + REC | boucle : couper sans vider | à essayer |
 | ERASE | bref : vide la boucle (hors `ASEQ`) | à essayer |
@@ -1349,11 +1355,16 @@ et une version mineure dans `pyproject.toml`.
 | 33 | tracks 17 et 18 | retirée par la 34.A (v0.70.0) ; la clock relayée reste |
 | 34 | la DT2 séquence `miss-tables` par ses tracks 13 et 14, zones du synthé aux boutons d'écran, division au menu | 34.B (division au menu, v0.68.0), 34.A (relais v0.69.0, retrait des tracks 17 et 18 v0.70.0) et 34.C (zones, encodeurs et BROWSE vers l'app, v0.71.0) à essayer ; 34.D cadrée, propositions à confirmer |
 | 35 | calque du synthé au bouton SCENE, transition `miss-track` sous SHIFT | 35.A (v0.73.0), 35.B (v0.75.0) et 35.C (v0.76.0) à essayer ; propositions à confirmer |
-| 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) et manuel à faire |
+| 36 | modes exclusifs, SOLO temporaire, pads de la matrice en mode synthé | 36.A (v0.78.0), 36.B (v0.79.0) et 36.C (v0.80.0) à essayer ; 36.D (matrice, avec `miss-tables`) à faire ; manuel des modes et de SOLO tenu fait avec la 40.E (2026-12-31), mode synthé aux pads (36.C) à relire dans « Le synthé » |
 | 38 | CONTROL tenu + encodeur en mode synthé : poser un effet dans une case `FX` depuis la MK2 | v0.87.0, à essayer (ARBITRAGES.md, « Slice 38 ») |
 | 39 | patchs du synthé par pattern de la DT2 : table pattern vers patch des tracks 13 et 14, rappel à la barre du changement, rangement depuis la MK2 | 39.A (table et rappel à la barre, v0.88.0) et 39.B (rangement depuis la MK2, v0.89.0) à essayer, avec l'app `miss-tables` de la slice 28 ; 39.C (manuel) faite (ARBITRAGES.md, « Slice 39 ») |
-| 40 | mode `MPC` retiré, mode `SEQ` : façade du séquenceur de `miss-tables` (sa slice 33) | 40.A, 40.B (v0.91.0) et 40.C (v0.92.0) à essayer avec l'app ; 40.D (v0.94.0 : relais vers la DT2 des tracks 1 à 12 et 15, verrous en CC) à essayer ; 40.F (v0.95.0 : séquences par pattern, fichier `<set>.seq.json` tenu par l'app) à essayer ; 40.G (v0.96.0 : STEP tenu = `FILL`) à essayer ; 40.H (v0.97.0 : boutons d'écran dans l'ordre du Digitone, pages `TRIG` et `SETUP`, zones du synthé, accords) à essayer ; 40.E (manuel) à faire (ARBITRAGES.md, « Slice 40 ») |
+| 40 | mode `MPC` retiré, mode `SEQ` : façade du séquenceur de `miss-tables` (sa slice 33) | 40.A, 40.B (v0.91.0) et 40.C (v0.92.0) à essayer avec l'app ; 40.D (v0.94.0 : relais vers la DT2 des tracks 1 à 12 et 15, verrous en CC) à essayer ; 40.F (v0.95.0 : séquences par pattern, fichier `<set>.seq.json` tenu par l'app) à essayer ; 40.G (v0.96.0 : STEP tenu = `FILL`) à essayer ; 40.H (v0.97.0 : boutons d'écran dans l'ordre du Digitone, pages `TRIG` et `SETUP`, zones du synthé, accords) à essayer ; 40.I (v0.98.0 : boutons d'écran 7 et 8 = pages de CC d'une track de la DT2) à essayer ; 40.E (manuel, plan d'essai dans « Le séquenceur SEQ ») faite le 2026-12-31 ; 40.J (`TRIG1` d'office sur les tracks 13 et 14) et 40.K (v0.99.0 : MUTE + pad = mute de la séquence `SEQ` dans l'app, plus de mute envoyé à la DT2) à essayer ; boutons 2 à 6 des tracks de la DT2 reportés (ARBITRAGES.md, « Slice 40 ») |
 | 41 | AUTO WRITE tenu en mode synthé : viser la cible d'un LFO de l'app (32.B de `miss-tables`) | v0.90.0, à essayer (ARBITRAGES.md, « Slice 41 ») |
+| 43 | REC en mode `SEQ` : enregistrement en direct dans la séquence de la track (slice 34 de `miss-tables`) | 43.A (v0.100.0 : clavier, note et durée) essayée ; v0.104.0 : pression (`7D 1E`), 43.B (swing, `7D 21`), 43.D (REC tenu = clavier d'essai, armé au relâché), à essayer |
+| 44 | `SEQ` : SHIFT + flèche du transport décale d'un pas la page affichée, en boucle | v0.101.0, à essayer (ARBITRAGES.md, « Slices 44 à 47 ») |
+| 45 | TEMPO verrouillé + encodeur maître quand `mr-brain` tient l'horloge (1 BPM par cran, 0,1 sous SHIFT, 60 à 200), métronome dans l'app ; swing envoyé à l'app | v0.104.0, à essayer |
+| 46 | `SEQ` : les notes tenues ensemble sous NAVIGATE sont l'accord des prochains trigs (4 au plus) | v0.102.0, à essayer |
+| 47 | BROWSE + encodeur maître dans tous les modes, sur la dernière partie visée | v0.103.0, à essayer |
 
 ## Questions ouvertes
 

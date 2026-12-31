@@ -13,16 +13,16 @@ fait rien.
 Exemple : DT2 lancée sur D03 à 143 BPM, banque D en la# phrygien,
 phrase de 32 mesures, mesure 10. À gauche : `D03`, `TR 1`,
 `D-TRIBE  Bb Phrygian`, 16 cases de mutes dont un carré avance à chaque
-double croche. À droite : `PHR 01`, `10 / 32`, `-7 to 16`, `MPC`,
+double croche. À droite : `PHR 01`, `10 / 32`, `-7 to 16`, `KEYS`,
 `143.0`. Deux LED GROUP allumées, la seconde clignote.
 
-![Transport arrêté, pads en MPC](img/04-ecrans-arret.png)
+![Transport arrêté, pads en clavier](img/04-ecrans-arret.png)
 
 ## Le plan des deux écrans
 
 ```
 écran gauche                              écran droit
-[D03]  D-TRIBE  Bb Phrygian               [PHR 01] 10 / 32  -7 to 16    [MPC]
+[D03]  D-TRIBE  Bb Phrygian               [PHR 01] 10 / 32  -7 to 16   [KEYS]
 TR 1   ■ ▣ □ ■ ■ ■ ■ ■ ■ ■ □ ■ ■ ■ ■ ·                      > D04  42' 143.0
                                           [████:████|██░░:░░░░|░░░░:░░░░|░░░░:░░░░]
 LVL [██░] BR [░░░] OVER [█░░] SRR [░░░]   DEL [██░] REV [█░░] CHO [░░░] TUNE [─|─]
@@ -66,7 +66,7 @@ une case toutes les 60 / 143 / 4 = 105 ms à 143 BPM.
 | en gros | mesure / longueur de la phrase | `10 / 32` |
 | à sa droite | mesures avant le prochain cap | `-7 to 16` : le cap est la mesure 16, 32 ou 64 ; la mesure en cours compte |
 | dessous | le pattern suivant, ou l'octave du clavier | `> D04` quand la DT2 l'annonce ; `oct +1` |
-| coin haut droit | le rôle des pads | `MPC`, `KEYS`, `ARPG`, `ASEQ`, `SOLO` ; `MUTE` ou `SELECT` tant que le bouton est tenu ; l'état de la boucle de gestes quand elle tourne |
+| coin haut droit | le rôle des pads | `KEYS`, `SEQ`, `ARPG`, `ASEQ`, `SYN1` ou `SYN2` ; `MUTE`, `SELECT` ou `SOLO` tant que le bouton est tenu ; l'état de la boucle de gestes quand elle tourne |
 | dessous, noir sur blanc | minutes jouées | `42'`, depuis le premier Start après le chargement du projet ; continue pendant les arrêts |
 | à sa droite | le tempo | lu sur l'horloge de la DT2, lissé sur une mesure |
 | barre du bas du bandeau | la phrase, une case par mesure | trait toutes les 8 mesures, pointillé toutes les 4 |
@@ -128,6 +128,9 @@ Les mutes ne sont jamais masqués par un message.
 | `PB: hold SHIFT` | l'encodeur du pitch bend ne joue que SHIFT tenu | tenir SHIFT |
 | `page 2/2`, `page SEQ`, `page VOX`, `page TIME` | page d'encodeurs affichée | |
 | `NOTES ?` | `ASEQ` ouvert sans note tenue | tenir NAVIGATE et frapper des pads |
+| `SEQ: NO SYNTH` | pad frappé en `SEQ`, l'app `miss-tables` ne rend pas la page | lancer l'app |
+| `SEQ CLEAR ? ERASE` | premier ERASE bref en `SEQ` | ERASE de nouveau en moins de 3 s pour vider la séquence |
+| `SEQ COPY: PLAY FIRST` | DUPLICATE + PAD MODE, transport arrêté | lancer la DT2 |
 | `REC: start the DT2 first` | la boucle de gestes ne s'arme que transport lancé | lancer la DT2 |
 | `no loop` | SHIFT + REC sans boucle | |
 | `nothing to undo`, `nothing to redo` | pile d'annulation vide | |
@@ -135,9 +138,9 @@ Les mutes ne sont jamais masqués par un message.
 | `POWER OFF: hold 2 s` | extinction du Pi en cours d'armement | relâcher pour annuler |
 | `REC SESSION ON  21 GB free` | à la sélection : le journal de session est armé | |
 
-À la frappe d'un pad, le message dépend du mode : le label et la cible
-en `MPC` (`BD T01 60`), la note et son degré sur une barre de vélocité
-en `KEYS` (`Db6 minor 3rd`).
+À la frappe d'un pad du clavier, le bandeau écrit la note et son degré
+sur une barre de vélocité (`Db6 minor 3rd`). En `SEQ`, il écrit le
+geste fait sur la séquence (`COPY STEP 1`, `T05 LOCK REV 66`).
 
 ## Les LED des pads
 
@@ -146,8 +149,8 @@ en plein. Ce que disent les couleurs dépend du rôle des pads :
 
 | Mode | Couleur d'un pad | Détail |
 |---|---|---|
-| `MPC` | la famille de son instrument | rouge : kick, rumble, basse ; orange : snare, perc ; jaune : hats, cymbale, bruit ; bleu et cyan : mélodies ; « Le kit » |
 | `KEYS`, `ARPG` | le rôle de la note dans la gamme | tonique rouge, tierce jaune, quinte verte, autres degrés bleus ; en chromatique : tonique rouge, notes de la gamme blanches, hors gamme éteintes ; « Le clavier » |
+| `SEQ` | l'état du pas | trig : couleur de la track, pleine ; trig verrouillé : éclairci vers le blanc ; vide : couleur faible ; en lecture : blanc ; hors longueur : noir ; « Le séquenceur SEQ » |
 | `ASEQ` | l'état du pas | allumé : couleur de la track, pleine ; accentué : blanc ; éteint : couleur faible ; hors longueur : noir |
 | `SOLO` | l'appartenance au groupe | vert vif : dans le groupe ; bleu très faible : hors groupe |
 | MUTE tenu | l'état de la track | sa couleur : ouverte ; éteint : mutée ; blanc faible : inconnu |
@@ -175,10 +178,11 @@ rôle est actif ou pendant l'appui.
 | PLAY | | clignote au temps, allumée la première moitié de chaque temps, transport lancé (éteinte à l'arrêt) |
 | GRID | | quantize active (éteinte sur `off`) |
 | SWING | | swing au-dessus de 50 %, ou page `TIME` ouverte (éteinte sinon) |
-| PAD MODE | pads en `MPC` | pads en clavier |
-| PATTERN | hors `ARPG` | mode `ARPG` |
-| NAVIGATE | hors `ASEQ` | mode `ASEQ` |
-| SOLO | hors perform | perform |
+| PAD MODE | hors `KEYS` et `SEQ` | mode `KEYS` ou `SEQ` |
+| PATTERN | hors `ARPG` et `ASEQ` ; clignote au temps si un arpège joue en fond | mode `ARPG` ou `ASEQ` |
+| SCENE | hors synthé | mode synthé |
+| STEP | `FILL` relâché | `FILL` tenu |
+| SOLO | relâché | tenu : perform |
 | NOTE REPEAT | | repeat actif ; en `ARPG`, maintien (éteinte sinon) |
 | DUPLICATE | | une capture d'`ASEQ` existe ; clignote en attendant son retour |
 | REC | boucle en lecture seule | boucle qui enregistre ; clignote quand elle est armée ; à la sélection de projet : journal armé |

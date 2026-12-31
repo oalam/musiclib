@@ -34,6 +34,10 @@ COURSE = 1024  # pas de l'app pour toute la plage d'un réglage continu (`Facade
 # Zones des 8 boutons d'écran, dans l'ordre du signal (slice 21 de miss-tables,
 # proposition 2). Les noms servent à l'écran de la MK2 ; l'app tient les siens.
 ZONES = ("OP", "MATRIX", "SRC", "FILTER", "AMP", "ENV", "LFO", "FX")
+# Boutons d'écran 1 à 8 du mode synthé (42) : l'ordre des touches du Digitone, comme en
+# SEQ ; le 1 = page PERF des macros. Zone de l'app de chaque bouton, None : PERF.
+SYNTH_SCREENS = ("PERF", "SRC", "FLTR", "AMP", "FX", "MOD", "OP", "MTRX")
+SYNTH_ZONES = (None, 2, 3, 4, 7, ZONE_MOD, 0, 1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +98,13 @@ SYSEX_SEQ_COPY_STEP = 0x0D  # 7D 0D <track> <pas source> <pas cible>
 SYSEX_SEQ_COPY_PAGE = 0x0E  # 7D 0E <track> <page source> <page cible>
 SYSEX_SEQ_COPY_TRACK = 0x0F  # 7D 0F <track source> <track cible> : la séquence entière
 SYSEX_SEQ_CLEAR = 0x10  # 7D 10 <track> <étendue> <rang>
+# Enregistrement en direct (slice 43.A, 34.B de miss-tables) : REC armé en SEQ
+SYSEX_SEQ_REC_ON = 0x1D  # 7D 1D <track> <note> <vélocité 1 à 127> : note jouée au clavier
+SYSEX_SEQ_REC_OFF = 0x1F  # 7D 1F <track> <note> : la même, relâchée
+SYSEX_SEQ_REC_PRESSURE = 0x1E  # 7D 1E <track> <note> <pression 0 à 127> : la même, pressée (34.A)
+SYSEX_SEQ_SHIFT = 0x20  # 7D 20 <track> <page 0 à 7> <0 gauche, 1 droite> : page décalée d'un pas
+SYSEX_SEQ_SWING = 0x21  # 7D 21 <track, ignorée> <swing 50 à 75> : swing des séquences (34.C)
+SYSEX_METRONOME = 0x22  # 7D 22 <0 ou 1> : métronome de l'app coupé ou en service (slice 45)
 SYSEX_SEQ_WRITE = 0x11  # 7D 11 <track> <pas> <vélocité> <quarts de pas> <note>
 CLEAR_STEP, CLEAR_PAGE, CLEAR_ALL = 0, 1, 2  # étendue de `seq_clear`
 CLEAR_LOCKS = 3  # miss-tables 33.D.2 : verrous du pas retirés ; sans verrou, le pas est vidé
@@ -105,6 +116,7 @@ SYSEX_SEQ_PAGE = 0x0B  # 7D 0B <track> <page> <longueur - 1> <lecture> <pas> <16
 SEQ_TRACKS = 18  # 0 à 15 : tracks de la DT2 ; 16 et 17 : parties du synthé
 SEQ_PAGES = 8
 SEQ_PAGE_STEPS = 16
+SEQ_CHORD_NOTES = 4  # notes d'un pas, au plus (`seq::maxNotes` de l'app)
 STEP_BEYOND = 0  # au-delà de la longueur de la séquence
 STEP_EMPTY = 1
 STEP_TRIG = 2
@@ -200,6 +212,7 @@ def seq_free_cc(data: Sequence[int]) -> tuple[int, int] | None:
     return data[2], data[3]
 
 
+SYSEX_SEQ_MUTE = 0x1C  # 7D 1C <track> <0 ou 1> : mute de la séquence de la track (33.J)
 SYSEX_SEQ_FILL = 0x1A  # 7D 1A <track, ignorée> <0 ou 1> : `FILL` des conditions de trig (33.C)
 SYSEX_SEQ_SPEED = 0x18  # 7D 18 <track> <vitesse 0 à 6> : multiplicateur (33.H de miss-tables)
 SYSEX_SEQ_STEPS = 0x19  # 7D 19 <track> <longueur - 1> : longueur au pas près, de 1 à 128
@@ -216,6 +229,47 @@ def seq_fill(on: bool) -> PatchSysex:
     """`FILL` tenu : les trigs `FILL ON` de toutes les séquences jouent, les `FILL OFF`
     se taisent."""
     return _seq(SYSEX_SEQ_FILL, 0, 1 if on else 0)
+
+
+def seq_rec_on(track: int, note: int, velocity: int) -> PatchSysex:
+    """Note jouée au clavier, REC armé en SEQ (43.A) : l'app l'écrit dans la séquence de
+    `track` (0 à 17), au pas le plus proche de sa position de lecture."""
+    return _seq(SYSEX_SEQ_REC_ON, track, note, max(1, velocity))
+
+
+def seq_rec_off(track: int, note: int) -> PatchSysex:
+    """La note jouée en enregistrement est relâchée : l'app en tire la durée du trig."""
+    return _seq(SYSEX_SEQ_REC_OFF, track, note)
+
+
+def seq_rec_pressure(track: int, note: int, value: int) -> PatchSysex:
+    """Pression d'une note tenue en enregistrement (43.A, 34.A de miss-tables) : l'app en
+    tire la courbe de pression du trig."""
+    return _seq(SYSEX_SEQ_REC_PRESSURE, track, note, value)
+
+
+def seq_shift(track: int, page: int, right: bool) -> PatchSysex:
+    """Slice 44 : les pas de la page `page` (0 à 7) de la séquence de `track` tournent
+    d'un cran, en boucle, dans la longueur."""
+    if not 0 <= page < SEQ_PAGES:
+        raise SeqRangeError(f"SEQ shift: page {page}")
+    return _seq(SYSEX_SEQ_SHIFT, track, page, 1 if right else 0)
+
+
+def seq_swing(value: int) -> PatchSysex:
+    """43.B : le swing de la MK2 (50 à 75 %), appliqué par l'app à ses séquences."""
+    return _seq(SYSEX_SEQ_SWING, 0, value)
+
+
+def metronome(on: bool) -> PatchSysex:
+    """Slice 45 : métronome de l'app, un clic par temps tant qu'il est en service."""
+    return PatchSysex((SYSEX_ID, SYSEX_METRONOME, 1 if on else 0))
+
+
+def seq_mute(track: int, on: bool) -> PatchSysex:
+    """Mute de la séquence `SEQ` de `track` (0 à 17) dans l'app (33.J de `miss-tables`) :
+    elle avance en silence et reprend à sa place."""
+    return _seq(SYSEX_SEQ_MUTE, track, 1 if on else 0)
 
 
 def seq_speed(track: int, speed: int) -> PatchSysex:

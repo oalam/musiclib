@@ -19,7 +19,7 @@ la MK2.
 Exemple : l'app `miss-tables` ouverte, puis `mr-brain play`. Sur la
 DT2, pattern G16 à 120 BPM, track 13 en machine MIDI sur le canal 13,
 quatre trigs aux pas 1, 5, 9 et 13. PLAY : la partie 1 du synthé joue
-quatre noires. SELECT + pad 13 sur la MK2, PAD MODE : les pads sont un
+quatre noires. SELECT + pad 13 sur la MK2 : les pads sont un
 clavier, une frappe sonne dans le synthé. PATTERN, trois pads tenus :
 la partie 1 arpège, calée sur le kick. La DT2 en LIVE REC garde ce que
 l'arpège joue.
@@ -54,8 +54,8 @@ la DT2 n'émet rien sur son canal, rien ne part au synthé.
 
 ## Jouer le synthé depuis la MK2
 
-- **SELECT + pad 13** (ou 14) choisit la track, **PAD MODE** donne le
-  clavier. Clavier, `ARPG`, `ASEQ` et note repeat jouent alors la
+- **SELECT + pad 13** (ou 14) choisit la track, le clavier `KEYS` la
+  joue. Clavier, `ARPG`, `ASEQ` et note repeat jouent alors la
   partie.
 - **Le chemin d'une note** : MK2, `mr-brain`, DT2, puis retour par
   `mr-brain` vers l'app. La DT2 renvoie par l'USB toute note reçue sur
@@ -81,7 +81,7 @@ la DT2 n'émet rien sur son canal, rien ne part au synthé.
 ## Régler le patch depuis la MK2
 
 La DT2 joue souvent le synthé toute seule, par son pattern, pendant que
-les mains sont sur le kit. Le bouton SCENE pose un **calque** du synthé
+les mains sont sur une autre track. Le bouton SCENE pose un **calque** du synthé
 sur la MK2 : les 8 boutons d'écran choisissent ce qu'on regarde dans la
 fenêtre de l'app, les 8 encodeurs tournent ce qui est affiché, et les
 deux écrans de la MK2 recopient ceux de la fenêtre (la page, ses
@@ -95,10 +95,10 @@ Ces deux tracks se règlent comme les autres, en CC de la DT2.
 Pour cela l'app doit être lancée avant `mr-brain`. Si elle est fermée,
 les écrans de la MK2 écrivent seulement le nom des 8 zones.
 
-Exemple : track 3 sélectionnée, les pads jouent le kit. SCENE, bref :
+Exemple : track 3 sélectionnée, les pads jouent son clavier. SCENE, bref :
 sa LED s'allume, les écrans montrent l'app. Bouton d'écran 4 : le
 filtre 1 de la partie 1. Encodeur 1 : sa fréquence s'ouvre pendant que
-le kit joue. Bouton 4 encore : filtre 2. SCENE, bref : la MK2 est
+la track 3 joue. Bouton 4 encore : filtre 2. SCENE, bref : la MK2 est
 rendue. Pour une seule retouche : SCENE tenu, encodeur 1 tourné, SCENE
 relâché.
 
@@ -112,7 +112,8 @@ Calque allumé :
 
 | Geste | Effet dans l'app |
 |---|---|
-| bouton d'écran 1 à 8 | zone `OP`, `MATRIX`, `SRC`, `FILTER`, `AMP`, `ENV`, `LFO`, `FX` |
+| bouton d'écran 1 | page `PERF` des macros (LED pleine tant qu'elle est affichée) |
+| bouton d'écran 2 à 8 | zone `SRC`, `FLTR`, `AMP`, `FX`, `MOD`, `OP`, `MTRX` : l'ordre des touches du Digitone, le même qu'en mode `SEQ` ; `MOD` parcourt `ENV` 1 à 3 puis `LFO`, `STEPS`, `MOD` |
 | le même bouton encore | exemplaire ou module suivant de la zone (filtre 1, filtre 2, résonateur) |
 | encodeur 1 à 8 | case 1 à 8 de la page affichée. Réglage continu : 1,86 tour pour toute la plage tourné lentement, un demi tour tourné vite, la même accélération que pour les CC de la DT2. Réglage à choix : 16 crans par tour, sans accélération |
 | SHIFT + encodeur | réglage fin, sans accélération : 8 tours pour la plage d'un réglage continu ; `TUNE` et `PIT` au centième |
@@ -120,7 +121,7 @@ Calque allumé :
 | AUTO WRITE tenu + encodeur | viser en tournant : sur une page `LFOn`, AUTO WRITE tenu arme la visée (`LFO1 DEST ?` au bandeau) ; un bouton d'écran ou BROWSE ◀ ▶ change de page, le premier encodeur tourné fait de sa case la cible du LFO, la page du LFO revient. Relâcher pour doser `DEP` (app `miss-tables` v0.87.0 ou plus) |
 | BROWSE ◀ ▶ | page précédente, suivante (`OP1`, `OP1ENV`, `OP1MUT`) |
 
-- **Poser un effet** : bouton d'écran 8 (page `FX`), CONTROL tenu,
+- **Poser un effet** : bouton d'écran 5 (page `FX`), CONTROL tenu,
   encodeur de la case tourné jusqu'à l'effet voulu (`FILT`, `KILL`,
   `LOFI`…, `OFF` pour le retirer). CONTROL relâché, le même encodeur
   le dose. L'effet n'est gardé dans le patch que par `Cmd` + `S` au
@@ -373,8 +374,10 @@ pareil peut venir de là plutôt que de la règle du bus : noter son nom.
 - **L'écran de la MK2 montre `FILTER`, la fenêtre autre chose.** Rien ne
   revient de l'app : un module choisi au clavier du Mac ne se voit pas
   sur la MK2.
-- **Le kit sur la track 13.** PAD MODE revient au kit `MPC`, dont les
-  pads visent d'autres tracks : pour le synthé, rester en clavier.
+- **Écrire des pas pour le synthé** : SELECT + pad 13 ou 14, puis
+  SHIFT + PAD MODE. La séquence est celle de la partie, les boutons
+  d'écran 2 à 8 ouvrent ses zones sans quitter `SEQ` (« Le séquenceur
+  SEQ »).
 - **Le bouton `ALL`** ne choisit plus rien : les tracks 17 et 18
   (`SYN 1`, `SYN 2`) ont été retirées en v0.70.0. `AUTO WRITE` sert
   depuis la v0.90.0 à viser la cible d'un LFO.

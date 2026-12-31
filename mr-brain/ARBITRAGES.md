@@ -3717,7 +3717,76 @@ Code : `Engine.grid_view`, `grid_zone`, `grid_app`, `_grid_screen`,
    l'app d'abord (l'écart 7 de la 40.D ne vaut pas ici).
 7. **Écrans de l'app périmés** (app fermée) : la ligne des zones du
    mode synthé s'affiche à la place, sans les noms de `SEQ`.
-8. **LED des boutons 2 à 8** : éteintes sur une track de la DT2.
+8. **LED des boutons 2 à 8** : éteintes sur une track de la DT2
+   (jusqu'à la 40.I : 7 et 8 allumés).
+
+**40.I et 40.E (2026-12-31, v0.98.0, 578 tests verts, jamais
+essayées).**
+
+**Arbitré le 2026-12-31** (réponses de l'utilisateur) :
+
+- **Boutons d'écran 2 à 6 sur une track de la DT2** : reportés. La
+  proposition écartée pour l'instant : une page de 8 CC par bouton,
+  calquée sur la page du même nom de la DT2 (`SRC`, `FLTR`, `AMP`,
+  `FX`, `MOD` = LFO 1 à 3). Elle demande la table des CC de l'annexe B
+  du manuel de la DT2, que le dépôt n'a pas en entier
+  (`digitakt/kb/fiches/5-midi/01-cc-nrpn.md` n'en donne qu'une
+  douzaine).
+- **Boutons 7 et 8 sur une track de la DT2** : les deux pages de CC
+  actuelles de la track (page 1 `LVL BR OVER SRR DEL REV CHO TUNE`,
+  page 2 `LVL CUT RES ENV MW BC PB FBK`).
+- **Manuel (40.E)** : le mode `SEQ` et le rattrapage des modes dans
+  les autres notes ; plan d'essai écrit dans la note.
+
+Code de la 40.I : `GRID_TRACK_PAGES`, `Engine._grid_screen`,
+`Engine.leds`.
+
+**Écarts et choix de la 40.I et de la 40.E, à confirmer** :
+
+1. **Depuis une page `TRIG`**, le bouton 7 ou 8 la referme et rend les
+   écrans à la track (CC 110 valeur 0 vers l'app).
+2. **LED** : 7 ou 8 pleine pour la page affichée, les deux faibles
+   quand une page `TRIG` est ouverte.
+3. **La page est celle de toutes les tracks** : `faders.page_index`
+   n'est pas tenu par track ; le bouton 8 sur la track 5 laisse la
+   page 2 affichée sur la track 9.
+4. **Une config à plus de deux pages** : seules les deux premières ont
+   un bouton ; BROWSE ◀ ▶ atteint les autres.
+5. **Manuel** : la note « Le kit » est retirée, la nouvelle note est
+   `19b-seq`, « Le séquenceur SEQ », après « Le séquenceur » (`ASEQ`).
+   La note « La boucle de gestes » reste, avec une ligne qui dit son
+   retrait arbitré : le code existe encore.
+7. **40.J, constat de l'essai du 2026-12-31** : en `SEQ` sur la
+   track 13, les écrans montraient les pages de CC et pad tenu +
+   encodeur posait un verrou de CC sans effet sur une partie. Corrigé
+   sans arbitrage explicite (proposé, constat confirmé par
+   l'utilisateur) : `TRIG1` ouverte d'office sur les tracks 13 et 14,
+   bouton 1 sans retour aux pages de track ; elle se referme en
+   passant à une track de la DT2 (`Engine._grid_auto`). Revient sur
+   l'écart 1 de la 40.H pour ces deux tracks.
+8. **40.K, arbitrée le 2026-12-31 pendant l'essai** (v0.99.0, avec la
+   33.J de `miss-tables`) : MUTE + pad ne s'adresse plus qu'au
+   séquenceur `SEQ` de l'app (option 2 de trois : les deux, le
+   séquenceur seul, selon le mode). Les mutes de la DT2 se font sur la
+   DT2. Trois points posés sans réponse, codés par défaut, à
+   confirmer : la séquence mutée avance en silence et reprend à sa
+   place ; une note en cours finit, un retrig s'arrête ; le mute est
+   gardé en mémoire par `mr-brain` (ni session, ni fichier par
+   pattern) et redit à l'app. Autres choix : l'écran gauche montre
+   toujours les mutes de la DT2, les pads sous MUTE ceux des
+   séquences ; pad 16 refusé comme avant ; les mutes de la boucle de
+   gestes et la mémoire des mutes de la DT2 par pattern ne changent
+   pas. Le tableau « SELECT, MUTE » de SPEC.md et la section
+   « Mutes » de ce journal décrivent encore l'envoi du CC 110.
+9. **Slice 42, arbitrée le 2026-12-31 pendant l'essai** (v0.99.0) :
+   les boutons d'écran du mode synthé prennent l'ordre de `SEQ`
+   (`SRC FLTR AMP FX MOD OP MTRX` aux boutons 2 à 8), le bouton 1
+   ouvre la page `PERF`. `ENV` et `LFO` n'ont plus de bouton à eux :
+   `MOD` les parcourt (zone élargie de l'app, 40.H). L'app ne change
+   pas. À confirmer : `PERF` au bouton 1.
+6. **Manuel, rattrapage** : « Perform » réécrit pour SOLO tenu (36.B),
+   ce qui clôt le manuel de la slice 36 pour les modes ; la cellule de
+   la matrice (36.D) reste hors manuel, non codée.
 
 **Écarts et choix de la 40.D, à confirmer** :
 
@@ -4948,6 +5017,268 @@ n'importe quelle page devient la cible ».
 - **À confirmer** : rien ne dit sur l'écran de la MK2 qu'une case a été
   refusée (la mention `DEST ?` de l'app reste au bandeau des écrans
   relayés).
+
+## Slice 43 : REC en mode `SEQ`, enregistrement en direct dans la séquence (cadrée le 2026-12-31, geste arbitré, propositions 1 à 7 confirmées le même jour ; 43.A codée, v0.100.0, essayée le 2026-12-31 : « le mode REC est ok »)
+
+Exemple : mode `SEQ`, track 13, la séquence tourne. REC : LED pleine,
+`REC SEQ` à l'écran, les pads sont le clavier de la track. Une ligne
+jouée sur une mesure, pads tenus et pressés. REC : les pads
+redeviennent les pas, les trigs de la ligne y sont, avec leur durée
+et leur pression.
+
+Le modèle, le calage, la courbe de pression et le swing sont cadrés
+dans `miss-tables/ARBITRAGES.md` (« Slice 34 »), qui fait foi.
+
+- **Arbitré le 2026-12-31** : REC en mode `SEQ` arme l'enregistrement
+  dans la séquence de la track ; hors du mode `SEQ`, REC reste la
+  boucle de gestes.
+
+**Propositions, à confirmer :**
+
+1. **Le clavier de REC** est celui de NAVIGATE tenu en `SEQ` (gamme,
+   octave, tonique de la banque) ; NAVIGATE n'a plus d'effet tant que
+   REC est armé.
+2. **Les notes sonnent comme en `KEYS`** (synthé pour les tracks 13 et
+   14, DT2 pour les autres) et partent en plus vers l'app par les
+   messages `7D 1D` (frappe), `7D 1E` (pression), `7D 1F` (relâché).
+3. **Quantize de la MK2** (GRID) : sans effet sur ce qui s'écrit ;
+   l'app cale au pas. La note entendue suit GRID comme d'habitude.
+4. **Pression** : envoyée dès la fin de la fenêtre de vélocité, au
+   plus un message par tic d'horloge et par pad ; la règle des 250 ms
+   des pads de pas ne joue pas ici.
+5. **Swing** : la valeur de SWING + encodeur maître part vers l'app à
+   chaque changement et à l'entrée en `SEQ`.
+6. **Sortie de REC** : REC, ou tout changement de mode ; les pads
+   tenus sont relâchés (`7D 1F`) avant.
+7. **Écrans et LED** : LED REC pleine armée, faible en `SEQ` sans
+   REC ; écran droit `REC SEQ` et le pas en lecture ; SELECT + pad
+   change de track sans quitter REC.
+
+**Tranches :**
+
+| Tranche | Contenu | État |
+|---|---|---|
+| 43.A | REC en `SEQ`, clavier, messages `7D 1D` et `7D 1F` ; pression `7D 1E` | codée le 2026-12-31, v0.100.0, essayée ; pression codée en v0.104.0, jamais essayée |
+| 43.B | swing envoyé à l'app (`7D 21`) | codée le 2026-12-31, v0.104.0, jamais essayée |
+| 43.D | REC tenu = clavier d'essai, l'enregistrement s'arme au relâché | codée le 2026-12-31, v0.104.0, jamais essayée |
+| 43.C | manuel `19b-seq` et plan d'essai | section « Enregistrer en jouant » écrite avec la 43.A ; à compléter (pression, swing) |
+
+**43.A, codée le 2026-12-31.** Précisions, à confirmer :
+
+- La note part vers l'app à la fin de la fenêtre de vélocité, comme
+  la note entendue ; l'app la date à sa réception.
+- En `SEQ`, REC n'arme plus la boucle de gestes. SHIFT + REC et REC +
+  bouton d'écran la règlent encore (non revus).
+- REC armé avec des pads de pas tenus : ils sont relâchés d'abord.
+- NAVIGATE tenu reste le clavier, REC armé ou non ; un pad de pas ne
+  peut plus être tenu REC armé, donc plus d'accord écrit par
+  NAVIGATE tant que REC est armé.
+- Transport arrêté : REC s'arme quand même, les notes sonnent, l'app
+  n'écrit rien.
+
+**43.D, demandée et codée le 2026-12-31** (« REC tenu permet de
+s'entraîner et REC lâché active vraiment les recording »). Exemple :
+REC tenu, une ligne cherchée au clavier, rien ne s'écrit ; REC
+relâché, la même ligne rejouée s'écrit. Précisions, à confirmer :
+
+- REC tenu : `REC SEQ try`, LED pleine. Une note encore tenue au
+  relâché de REC n'est pas écrite ; seules les suivantes le sont.
+- REC appuyé alors qu'il est armé : l'écriture cesse dès l'appui (les
+  notes tenues sont dites relâchées), le clavier reste tant que REC
+  est tenu, le relâché rend les pas.
+- SHIFT + REC et REC + bouton d'écran (boucle de gestes) : inchangés,
+  et un REC qui a réglé la longueur de la boucle n'arme rien.
+
+**Pression et swing, codés le 2026-12-31 (v0.104.0).** Précisions, à
+confirmer :
+
+- Pression (proposition 4) : à l'échelle de l'aftertouch (`threshold`
+  à `full_scale`), envoyée quand elle change, au plus une fois par tic
+  d'horloge et par pad ; sans clock, une fois toutes les 20 ms.
+- Swing (proposition 5) : envoyé à chaque changement et à l'entrée en
+  `SEQ`, pas au lancement (l'app part à 50 %).
+
+## Essai du 2026-12-31 (REC en `SEQ`) : demandes consignées, cadrées le même jour en slices 44 à 47
+
+Retour de l'utilisateur après l'essai de la 43.A : « le mode REC est
+ok ». Cinq demandes, notées telles quelles ; les précisions de
+l'utilisateur et le cadrage sont dans la section suivante.
+
+1. **Décaler la séquence** : en `SEQ`, SHIFT + les flèches du
+   transport (`<` et `>`) décalent la séquence d'un pas.
+2. **TEMPO et SWING hors DT2** : TEMPO règle le tempo, avec un léger
+   métronome tant qu'il est actif ; « pareil pour le swing », quand la
+   DT2 n'est pas l'horloge.
+3. **NAVIGATE choisit aussi un accord** : les prochains trigs posés
+   portent l'accord joué au clavier, pas une seule note.
+4. **Constat** : pad de pas tenu sur `SRC` (verrou), « on ne peut pas
+   accéder aux sous-menus ». Cause non trouvée à la lecture du code :
+   le geste exact est à préciser.
+5. **BROWSE + encodeur maître** change de patch « dans n'importe
+   quel » mode (aujourd'hui BROWSE répond `BROWSE: no synth` hors
+   d'une track du synthé).
+
+
+## Slices 44 à 47 : décalage d'une page, TEMPO et métronome, accord par NAVIGATE, BROWSE partout (cadrées le 2026-12-31, réponses de l'utilisateur reprises ; codées le même jour sur demande, v0.101.0 à v0.104.0, propositions et écarts à confirmer, jamais essayées)
+
+Les pendants côté app sont les slices 35 et 36 de `miss-tables`
+(`miss-tables/ARBITRAGES.md`).
+
+### Slice 44 : décaler la page d'une séquence
+
+Exemple : `SEQ`, track 5, page A, trigs aux pas 1, 5, 9 et 13. SHIFT +
+flèche `>` du transport : les trigs passent aux pas 2, 6, 10 et 14.
+Encore quinze fois : ils sont revenus à leur place.
+
+- **Arbitré** : le décalage tourne en boucle, sur la page affichée.
+
+Propositions :
+
+1. SHIFT + flèche `<` ou `>` du transport, en `SEQ` : la page affichée
+   de la track choisie tourne d'un pas. Sans SHIFT, les flèches
+   restent l'octave du clavier.
+2. Le pas entier se déplace : notes, vélocité, durée, pression,
+   condition, micro-décalage, retrig, verrous.
+3. Sur la dernière page d'une séquence qui ne la remplit pas (20 pas :
+   4 pas en page B), seuls les pas dans la longueur tournent.
+4. Écran : `SHIFT A >` ou `SHIFT A <`. Message vers l'app : slice 35.
+
+**44, codée (v0.101.0).** Le message part même si l'app ne rend pas la
+page ; rien d'autre à signaler.
+
+### Slice 45 : TEMPO, métronome, swing quand `mr-brain` tient l'horloge
+
+Exemple : `mr-brain` lancé sans DT2 (horloge interne), 143 BPM. TEMPO :
+la LED s'allume, un clic léger sonne à chaque temps dans le synthé.
+Encodeur maître de 5 crans : 148 BPM, le clic suit. TEMPO : le clic se
+tait, l'encodeur maître retrouve son rôle.
+
+- **Arbitré** : TEMPO est un appui qui verrouille jusqu'au suivant ;
+  le métronome sonne dans le synthé de l'app ; pas de métronome pour
+  le swing.
+
+Propositions :
+
+1. TEMPO n'agit que si `mr-brain` tient l'horloge (lancé seul,
+   `InternalClock`). DT2 maître : `TEMPO: DT2 clock`, rien d'autre.
+2. TEMPO verrouillé : l'encodeur maître règle le tempo, 1 BPM par
+   cran, 0,1 avec SHIFT, de 60 à 200 BPM. Écran : `TEMPO 148.0`.
+3. Le métronome : un clic par temps, plus fort sur le premier temps de
+   la mesure, tant que TEMPO est verrouillé et que l'horloge tourne.
+   Produit par l'app (slice 36), hors des deux parties.
+4. Le tempo réglé vaut pour la session ; il n'est pas écrit dans le
+   projet.
+5. Swing : le geste ne change pas (SWING tenu + encodeur maître ;
+   bref : page `TIME`). Sa valeur part vers l'app, qui l'applique à
+   ses séquences (43.B, 34.C de `miss-tables`), que la DT2 soit
+   maître ou non.
+
+**Arbitré le 2026-12-31** : SWING reste un bouton tenu, il ne
+verrouille pas.
+
+**45, codée (v0.104.0).** Écarts et précisions, à confirmer :
+
+- Le tempo change au top suivant (`InternalClock.set_bpm`).
+- TEMPO verrouillé prend l'encodeur maître dans tous les modes ; la
+  sélection de projet, la transition `miss-track`, BROWSE tenu et
+  SWING tenu passent devant lui.
+- Le métronome n'est dit à l'app qu'à l'appui de TEMPO : une app
+  relancée TEMPO verrouillé reste muette jusqu'au prochain appui.
+- Rien à l'écran de l'app ; `TEMPO 148.0` sur la ligne de contrôle.
+
+### Slice 46 : NAVIGATE choisit aussi un accord
+
+Exemple : `SEQ`, track 13. NAVIGATE tenu, trois pads tenus ensemble
+(do, mi bémol, sol), relâchés, NAVIGATE relâché. Un pad de pas
+frappé : le trig porte les trois notes.
+
+- **Arbitré** : oui, les notes tenues ensemble sous NAVIGATE
+  deviennent l'accord des prochains trigs.
+
+Propositions :
+
+1. L'accord est fait des notes tenues en même temps, 4 au plus (les
+   suivantes sonnent sans y entrer). Tous les pads relâchés, la
+   prochaine note frappée commence un nouvel accord ou une note seule.
+2. Un accord par track, gardé pour la session, comme la dernière note
+   jouée aujourd'hui.
+3. Rien à changer dans l'app : le trig est posé avec la première note
+   (`7D 07`), les autres s'ajoutent par le message d'accord (`7D 1B`).
+4. Écran : `SEQ CHORD 3` (le nombre de notes).
+5. Pad de pas tenu + NAVIGATE + clavier (40.H) : inchangé.
+
+**46, codée (v0.102.0).** Écarts et précisions, à confirmer :
+
+- L'accord se forme en `SEQ` seulement, NAVIGATE tenu, sans pad de pas
+  tenu. Une note jouée ailleurs sur la track (mode `KEYS`, REC) le
+  remplace par cette note seule, comme la dernière note jouée.
+- « Tenues en même temps » : une note entre dans l'accord si un autre
+  pad du clavier est encore tenu quand elle part.
+
+### Slice 47 : BROWSE et l'encodeur maître dans tous les modes
+
+Exemple : mode `KEYS`, track 5. BROWSE tenu : la liste des patchs de
+la dernière partie visée s'ouvre sur les écrans. Encodeur maître : le
+patch change. BROWSE relâché : la liste se ferme, le patch reste.
+
+- **Arbitré** : hors d'une track du synthé, BROWSE vise la dernière
+  partie visée.
+
+Propositions :
+
+1. Dernière partie visée : celle du dernier geste adressé au synthé
+   (mode synthé, track 13 ou 14 en `SEQ`, BROWSE) ; rien encore : la
+   partie 1.
+2. BROWSE tenu rend les écrans à l'app dans tous les modes, comme en
+   mode synthé ; relâché, ils reviennent au mode en cours.
+3. `BROWSE: no synth` ne reste que si l'app ne répond pas.
+
+**47, codée (v0.103.0).** Écarts et précisions, à confirmer :
+
+- L'app « répond » si elle a dit ses patchs depuis moins de 3 s
+  (message `7D 06`, redit chaque seconde) ; sinon `BROWSE: no synth`.
+- En `SEQ` sur une track du synthé, BROWSE vise la partie de la track.
+- Les encodeurs 1 à 8 gardent leur rôle du mode en cours, BROWSE tenu.
+- ERASE et l'appui de l'encodeur maître, BROWSE tenu (39.B), valent
+  aussi hors du mode synthé.
+
+### Demande du 2026-12-31 : UNDO (consignée, à cadrer)
+
+« Je voudrais aussi pouvoir faire un UNDO. » Rien de codé : ce que
+l'UNDO annule n'est pas dit. Aujourd'hui seule la boucle de gestes en
+a un (SHIFT + pad 1 / pad 2). Question posée à l'utilisateur :
+annule-t-il la dernière retouche d'une séquence `SEQ` (trig posé,
+prise de REC, décalage, effacement), et par quel geste ?
+
+### Constat : pages de `SRC` inaccessibles en `SEQ` (non corrigé)
+
+Précision de l'utilisateur : aucun pad tenu, flèches de page. En
+`SEQ`, zone `SRC` ouverte sur une track du synthé (pour y poser un
+verrou), les flèches de page n'ouvrent pas les autres pages de `SRC`.
+
+- À la lecture : `mr-brain` envoie bien le pas de page (CC 104) quand
+  une zone est ouverte, et l'app le lit (`Facade::stepPage`). La
+  cause n'est pas trouvée.
+- À faire en premier : reproduire avec le journal de session, pour
+  voir si le CC part et ce que l'app affiche.
+
+**Instruit le 2026-12-31, à la lecture et par les tests (pas de journal
+de session sur le Mac, rien reproduit sur la machine) :**
+
+- La chaîne est juste des deux côtés. `mr-brain` : zone ouverte en
+  `SEQ`, la flèche envoie CC 104 (`engine._button`, couvert par
+  `test_seq_screen_buttons_open_the_synth_zones_in_elektron_order`).
+  App : CC 104 donne `Facade::stepPage`, qui parcourt les pages du
+  module affiché, les écrans suivent.
+- Seul cas trouvé où les flèches ne font rien : un patch sans modèle
+  de source. `SRC` n'a alors qu'une page (`MDL`, `PIT`, `LVL`,
+  `icon::buildSourcePages`). C'est le cas de 166 patchs sur 229 de
+  `patches/` (229 - 63 qui portent `source.model`). Les autres pages
+  viennent avec un modèle : encodeur 1 (`MDL`).
+- `MIXER`, second module de la zone, s'ouvre par un nouvel appui sur
+  le bouton `SRC`, pas par les flèches.
+- Cause probable, non établie : à confirmer avec le nom du patch
+  essayé. Rien de corrigé.
 
 ## Constats pan (slice 26 option A, 2026-11-30, DT2 sur le Mac)
 
